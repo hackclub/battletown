@@ -27,7 +27,7 @@ gem "solid_queue"
 gem "solid_cable"
 
 # Verifies the ES256 tokens Hack Club's data-deletion service sends (see docs/PRIVACY_API.md)
-gem "jwt", "~> 3.2"
+gem "jwt", "~> 3.3"
 
 # Reads the Hackatime hours CSV for hours:import (csv is a bundled gem, not default, since Ruby 3.4)
 gem "csv"
