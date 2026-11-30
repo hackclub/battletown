@@ -64,7 +64,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     names = css_select("input[name='hackatime_link[hackatime_projects][]']").map { |box| box["value"] }
     assert_equal [ "alpha", "space-farm", "Zebra Game" ], names, "sorted, without the linked one and the unlinkable one"
     assert_select "label.multi__option[data-name='zebra game'] input"
-    assert_select "input#hackatime_project", 0, "no typed field while the list is there"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0, "no typed field, ever"
     request = fake.requests_for("GET", "/api/v1/authenticated/projects").sole
     assert_equal "true", request.query["include_archived"]
     assert request.query["start_date"].present? && request.query["end_date"].present?
@@ -98,12 +98,35 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select "input#hackatime-option-0[checked]"
   end
 
-  test "when Hackatime cannot be asked the page says why, with no typed field" do
+  test "when Hackatime cannot be asked the dropdown is switched off, says why and offers Try again; the button waits" do
     serve_projects([], status: 500)
     get link_project_path(@project)
     assert_response :success
-    assert_select "[data-controller='multi-select']", 0
-    assert_select "input#hackatime_project", 0
-    assert_select "#hackatime-project-hint", /couldn't load your Hackatime projects/
+    assert_select "[data-controller='multi-select'][data-multi-select-disabled-value=true] summary[aria-disabled=true]", "Couldn't load your Hackatime projects"
+    assert_select "#hackatime-projects-hint a[href=?]", link_project_path(@project, retried: 1), text: "Try again"
+    assert_select ".projects-actions button[type=submit]", 0
+    assert_select "a.btn[href=?]", dashboard_path, text: "Close"
+    assert_select "input#hackatime_project, input[name='hackatime_link[hackatime_project]']", 0
+  end
+
+  test "with nothing coded yet the dropdown is switched off and says to start building first" do
+    serve_projects([])
+    get link_project_path(@project)
+    assert_select "summary[aria-disabled=true]", "Nothing to choose yet"
+    assert_select "#hackatime-projects-hint", "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back."
+    assert_select ".projects-actions button[type=submit]", 0
+  end
+
+  test "not connected: the dropdown is switched off with a link to Settings" do
+    get link_project_path(@project)
+    assert_select "summary[aria-disabled=true]", "Connect Hackatime to choose projects"
+    assert_select "#hackatime-projects-hint a[href=?][data-turbo-frame=_top]", settings_path(back: "link", project_id: @project.id, anchor: "hackatime"), text: "Connect Hackatime in Settings"
+    assert_select ".projects-actions button[type=submit]", 0, "no faded Link it with no reason"
+  end
+
+  test "an old form that still posts the typed field still links" do
+    patch link_project_path(@project), params: { hackatime_link: { hackatime_project: "typed-old" } }
+    assert_redirected_to dashboard_path
+    assert_equal [ "typed-old" ], @project.hackatime_links.pluck(:hackatime_project)
   end
 end

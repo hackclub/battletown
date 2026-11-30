@@ -107,6 +107,16 @@
 .multi__check { flex: none; inline-size: 1.4rem; block-size: 1.4rem; accent-color: var(--color-ink-blue); }
 .multi__name { min-width: 0; overflow-wrap: anywhere; }
 .multi__none { margin: var(--space-3) 0 0; color: var(--color-text-muted); }
+/* The same dropdown switched off (Hackatime cannot offer a list): it looks like the dropdown but dimmed, never opens, and the reason is in it and under it. */
+.multi__box--disabled > .multi__summary { background: var(--color-surface-raised); color: var(--color-text-muted); cursor: not-allowed; }
+.multi__box--disabled > .multi__summary::after { opacity: 0.45; transform: translateY(-0.15rem) rotate(45deg); }
+.multi__reason { margin-top: var(--space-1); }
+/* The button that fixes the reason (Connect Hackatime, Try again) sits on its own line, so it never wraps and is an ordinary button to hit. */
+.multi__action { display: block; margin-top: var(--space-2); }
+.multi__action:empty { display: none; }
+/* Pressing the switched-off box lights the reason up. */
+.multi__reason--nudge { outline: 3px solid var(--color-ink-blue); outline-offset: 0.3rem; border-radius: var(--radius-sm); }
+.multi__rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 
 /* The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> on the cream surface, a card that
    is almost full width on a phone and 34rem on a desktop, with its own scroll when the Hackatime list is long. */
@@ -132,7 +142,9 @@
 /* The open Hackatime list inside the dialog keeps to its own scroll (about a third of the window), so the title and the Add button never scroll
    far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
 .modal .multi__options { max-block-size: min(14rem, 32dvh); }
-.modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; padding-block: var(--space-3); background: var(--color-surface); }
+.modal .projects-actions { padding-block: var(--space-3); background: var(--color-surface); }
+/* Stuck to the bottom edge only where the window is roomy; on a phone, or with the keyboard up, it would take half the form. */
+@media (min-height: 44rem) and (min-width: 30.01rem) { .modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; } }
 @media (max-width: 30rem) {
   .modal { inline-size: calc(100vw - var(--space-2) * 2); max-block-size: calc(100dvh - var(--space-2) * 2); }
   .modal__body { padding: var(--space-4); }

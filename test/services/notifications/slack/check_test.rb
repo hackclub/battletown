@@ -201,7 +201,7 @@ class Notifications::Slack::CheckTest < ActiveSupport::TestCase
     assert_equal Notifications::Slack::Check::EXPECTED_SCOPES, manifest.dig("oauth_config", "scopes", "bot")
     assert_nil manifest.dig("oauth_config", "scopes", "user")
     assert_equal "Battletown", manifest.dig("display_information", "name")
-    assert_equal "Battletown", manifest.dig("features", "bot_user", "display_name")
+    assert_equal "Battletown Bot", manifest.dig("features", "bot_user", "display_name")
     assert_equal false, manifest.dig("features", "bot_user", "always_online")
     assert_equal({ "org_deploy_enabled" => false, "socket_mode_enabled" => false, "token_rotation_enabled" => false },
                  manifest["settings"])

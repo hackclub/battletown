@@ -55,12 +55,13 @@ class ProjectsController < ApplicationController
   # have coded on. It opens in a modal. With a project id it links to that project; without one (/projects/link) linking makes the
   # project, and the project takes its name from the Hackatime project.
   def link
+    @project.name = project_fields[:name].to_s.first(Project::NAME_RANGE.max) if project_fields[:name].present? # the name typed before "Try again"
     load_picker
   end
 
   def save_link
     chosen = params.dig(:hackatime_link, :hackatime_projects)
-    names = chosen.is_a?(Array) ? chosen.map { |name| name.to_s.strip }.reject(&:empty?) : []
+    names = (chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project))).map { |name| name.to_s.strip }.reject(&:empty?) # the old typed field is still accepted from an old form
     result = if @project.persisted?
       Projects::LinkHackatime.call(project: @project, user: current_user, project_name: nil, hackatime_names: names)
     else

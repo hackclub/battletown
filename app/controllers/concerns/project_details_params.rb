@@ -1,9 +1,9 @@
 # What the project forms have in common (the add-a-project modal, the edit page, the ship page and the link page): the project fields a
-# person may send, the Hackatime projects they ticked or typed, and the list of Hackatime projects to pick from.
+# person may send, the Hackatime projects they ticked (or, from an old form, typed), and the list of Hackatime projects to pick from.
 module ProjectDetailsParams
   extend ActiveSupport::Concern
 
-  # Seconds Hackatime gets to answer while a person waits on a page: a slow Hackatime must show the typed field, not a spinner for ten.
+  # Seconds Hackatime gets to answer while a person waits on a page: a slow Hackatime must show the switched-off dropdown, not a spinner for ten.
   PICKER_TIMEOUT = 3
 
   private
@@ -30,13 +30,13 @@ module ProjectDetailsParams
   # another tab after this page loaded survives a save from the stale form. Empty when the form did not say (then nothing is unlinked).
   def shown_hackatime_names = Array(hackatime_fields[:shown]).map { |name| name.to_s.strip }.reject(&:empty?).uniq
 
-  # The typed name (the fallback field): it only ever adds a link.
+  # The typed name (the old fallback field, no page renders it any more): still accepted from an old form or script, it only ever adds a link.
   def typed_hackatime_names = [ hackatime_fields[:hackatime_project].to_s.strip ].reject(&:empty?)
 
   # Every name a form is asking to have linked, ticked or typed (what to show ticked again when the page comes back with an error).
   def chosen_hackatime_names = (Array(hackatime_fields[:hackatime_projects]) + typed_hackatime_names).map { |name| name.to_s.strip }.uniq
 
-  # The Hackatime projects to pick from. `@options_ok` false means Hackatime could not be asked (the page then shows a typed field).
+  # The Hackatime projects to pick from. `@options_ok` false means Hackatime could not be asked (the page then shows the dropdown switched off, with the reason).
   def load_picker(project = nil)
     options = Hackatime::ProjectNames.for(current_user, project: project, timeout: PICKER_TIMEOUT)
     @options_ok = options.ok?

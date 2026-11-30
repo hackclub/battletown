@@ -1,22 +1,41 @@
-<%# The Hackatime part of every project form: a searchable list of the Hackatime projects someone has coded on, with this project's
-    linked ones first and ticked. Without JavaScript the list is simply open and every box works.
+<%# The Hackatime part of every project form: ALWAYS a searchable dropdown of the Hackatime projects someone has coded on, with this project's
+    linked ones first and ticked. Without JavaScript the list is simply open and every box works. When the list cannot be offered the same
+    dropdown is shown switched off with the reason inside it and under it (not connected, Hackatime did not answer, nothing coded on yet);
+    there is never a typed field. (The server still accepts a typed hackatime_link[hackatime_project] from an old form.)
     Locals: options (names Hackatime offered), options_ok (false: Hackatime could not be asked), linked (names already linked to this project,
     default none), options_reason (why options_ok is false: :not_connected or :unavailable; read from @options_reason when not given), chosen (names to show ticked, default the linked ones), managed (true: the form carries the whole list, so unticking
-    unlinks), hint (what the list says while nothing is ticked). -%>
+    unlinks), retry_path (where "Try again" goes: the same form), hint (what the list says while nothing is ticked),
+    back (where Settings sends someone back to after connecting Hackatime: {to: "new"} or {to: "link", project_id: 1}; none: no way back),
+    later (true: the project can be saved without Hackatime, so the reason says it can be linked later). -%>
 <% linked = local_assigns[:linked] || [] %>
 <% ticked = local_assigns[:chosen] || linked %>
 <% managed = local_assigns[:managed] %>
 <% names = (linked + options).uniq %>
-<% list_offered = options_ok && options.any? %>
+<% state = hackatime_picker_state(options: options, options_ok: options_ok, linked: linked, reason: local_assigns.fetch(:options_reason) { @options_reason }) %>
 <% cutoff = Ships::Config.current.project_time_from %>
-<% hint = local_assigns[:hint] || "Pick every Hackatime project that belongs to this one." %>
+<% hint = local_assigns[:hint] || "Choose the Hackatime projects you code this in so your time counts." %>
+<% retry_path = local_assigns[:retry_path] && hackatime_retry_path(local_assigns[:retry_path]) %>
+<% back = local_assigns[:back] || {} %>
+<% later = local_assigns[:later] %>
 <%= hidden_field_tag "hackatime_link[managed]", "1", id: nil if managed %>
 
 <% if managed %>
   <% names.each do |name| %><%= hidden_field_tag "hackatime_link[shown][]", name, id: nil %><% end %>
 <% end %>
 
-<% if names.any? %>
+<%# Why the list is not there (or, with some projects already linked, why it is not complete): nil when Hackatime answered. -%>
+<% reason = options_ok ? nil : (local_assigns.fetch(:options_reason) { @options_reason } == :not_connected ? :not_connected : :unavailable) %>
+<% reason_text = capture do %>
+  <% if reason == :not_connected %>
+    Hackatime counts the time you spend coding, and it isn't connected yet, so we can't list your projects.<%= " You can add the project now and link Hackatime later." if later %>
+    <span class="multi__action"><%= link_to "Connect Hackatime in Settings", settings_path(back.merge(anchor: "hackatime")), class: "btn btn--sm", data: { turbo_frame: "_top", action: "click->multi-select#carryName" } %></span>
+  <% elsif reason == :unavailable %>
+    <%= params[:retried].present? ? "Hackatime still isn't answering, so we can't list your projects. Wait a minute, then try again." : "Hackatime didn't answer just now, so we can't list your projects." %><%= " You can add the project now and link Hackatime later." if later %>
+    <span class="multi__action"><%= link_to "Try again", retry_path, class: "btn btn--sm", data: { action: "click->multi-select#retry" } if retry_path %></span>
+  <% end %>
+<% end %>
+
+<% if state == :ready %>
   <div class="field multi" data-controller="multi-select">
     <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
     <details class="multi__box" data-multi-select-target="box"<%= " open" if local_assigns[:open_list] %>>
@@ -38,26 +57,31 @@
       </div>
     </details>
     <p class="field__hint" id="hackatime-projects-hint" aria-live="polite" data-multi-select-target="status" data-multi-select-empty-hint="<%= hint %>"><%= hint %></p>
+    <% unless options_ok %>
+      <p class="field__hint multi__reason" id="hackatime-projects-reason"><%= reason_text %> Only the projects already linked are shown.</p>
+    <% end %>
+  </div>
+<% else %>
+  <%# The same dropdown, switched off: it does not open, and the reason is in it, under it, and read out with it. -%>
+  <% summary_text, hint_text = case state
+                               when :not_connected then [ "Connect Hackatime to choose projects", nil ]
+                               when :unavailable then [ "Couldn't load your Hackatime projects", nil ]
+                               else [ "Nothing to choose yet", "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back." ]
+                               end %>
+  <div class="field multi multi--disabled" data-controller="multi-select" data-multi-select-disabled-value="true" data-hackatime-picker-state="<%= state %>">
+    <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
+    <details class="multi__box multi__box--disabled" data-multi-select-target="box">
+      <summary class="input multi__summary" id="hackatime-projects-summary" aria-disabled="true" aria-labelledby="hackatime-projects-label hackatime-projects-summary"
+               aria-describedby="hackatime-projects-hint" data-multi-select-target="summary"><%= summary_text %></summary>
+    </details>
+    <p class="field__hint" id="hackatime-projects-hint" data-multi-select-target="reason"><%= hint_text || reason_text %></p>
   </div>
 <% end %>
 
-<% if !list_offered && (names.none? || !options_ok) %>
-  <%# Linking is picking from Hackatime's list: there is no typed name. With nothing to pick, the page says why. -%>
-  <p class="field__hint" id="hackatime-project-hint">
-    <% if options_ok %>
-      We didn't find a Hackatime project to pick yet. Code for a few minutes with Hackatime running, then come back.
-    <% elsif local_assigns.fetch(:options_reason) { @options_reason } == :not_connected %>
-      Hackatime isn't connected, so we can't list your projects. <%= link_to "Connect Hackatime in Settings", settings_path(anchor: "hackatime"), data: { turbo_frame: "_top" } %>.
-    <% else %>
-      We couldn't load your Hackatime projects just now. Try again in a moment.
-    <% end %>
-  </p>
-<% end %>
-
-<% if cutoff || managed || names.any? %>
-  <p class="field__hint" id="hackatime-rules-hint">
-    <% if names.any? %>Search the list to find a project. One you already linked to another of your projects isn't listed. <% end %>
-    <% if cutoff %>Only time you code from <%= cutoff.strftime("%b %-d") %> on counts toward a ship; earlier time is ignored. <% end %>
-    <% if managed %>Unticking a project stops counting its future time here; time already in a ship stays with that ship.<% end %>
-  </p>
+<% if cutoff || (managed && state == :ready) || names.any? %>
+  <ul class="field__hint multi__rules" id="hackatime-rules-hint">
+    <% if names.any? %><li>One you already linked to another of your projects isn't listed.</li><% end %>
+    <% if cutoff %><li>Only time you code from <%= cutoff.strftime("%b %-d") %> on counts toward a ship.</li><% end %>
+    <% if managed && state == :ready %><li>Unticking a project stops counting its future time here; time already in a ship stays with that ship.</li><% end %>
+  </ul>
 <% end %>
