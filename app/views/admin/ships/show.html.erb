@@ -5,7 +5,7 @@
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <p class="admin-back"><%= link_to "Back to the queue", admin_ships_path %></p>
     <header class="page-header">
-      <h1>Review: <%= ship.project.name %></h1>
+      <h1>Review: <%= ship.project.display_name %></h1>
       <p class="admin-dashboard__note"><%= ship.user.display_name.presence || "No name" %> &middot; <%= ship.status_submitted? ? "Waiting for review" : ship.status.humanize %></p>
       <%= render "admin/projects/flagged_chip", project: ship.project %>
     </header>
@@ -23,7 +23,7 @@
         <dl class="dl dl--key-10">
           <dt>Name</dt><dd><%= ship.user.display_name.presence || "No name" %></dd>
           <dt>Identity</dt><dd><%= ship.user.verification_status.humanize %><%= " (coins stay locked until verified)" unless ship.user.verification_verified? %><% if feature?(:eligibility_gate, ship.user) %> <span class="admin-eligibility">YSWS eligible: <%= ship.user.ysws_eligible? ? "yes" : "no" %><%= ", verification needs a re-check" if ship.user.verification_verified? && ship.user.verification_stale? %><%= " (coins stay locked)" if ship.user.spend_state == :not_eligible %></span><% end %></dd>
-          <dt>Project</dt><dd><%= ship.project.name %> (<%= project_kind_info(ship.project.kind)[:name] %>)</dd>
+          <dt>Project</dt><dd><%= ship.project.display_name %> (<%= project_kind_info(ship.project.kind)[:name] %>)</dd>
           <dt>Hackatime</dt><dd><%= @links.any? ? safe_join(@links.map { |name| tag.span(name, class: "chip-name") }, " ") : "None linked now" %></dd>
           <dt>GitHub</dt><dd><%= project_external_link ship.repo_url.to_s.delete_prefix("https://"), ship.repo_url %></dd>
           <dt>Demo</dt><dd><%= ship.demo_url.present? ? project_external_link(ship.demo_url.delete_prefix("https://"), ship.demo_url) : "None" %></dd>
@@ -118,12 +118,12 @@
           <tbody>
             <% @previous.each do |other| %>
               <tr>
-                <th scope="row"><%= other.project.name %></th>
+                <th scope="row"><%= other.project.display_name %></th>
                 <td><%= admin_ship_badge(other) %></td>
                 <td class="num admin-table__num"><%= ship_hours(other.coded_seconds) %></td>
                 <td class="num admin-table__num"><%= other.approved_seconds ? ship_hours(other.approved_seconds) : "-" %></td>
                 <td><%= ship_dates_text(other.window_start_date, other.window_end_date) %></td>
-                <td><%= link_to "Open", admin_ship_path(other), class: "btn btn--sm", "aria-label": "Open #{other.project.name} ship from #{ship_dates_text(other.window_start_date, other.window_end_date)}" %></td>
+                <td><%= link_to "Open", admin_ship_path(other), class: "btn btn--sm", "aria-label": "Open #{other.project.display_name} ship from #{ship_dates_text(other.window_start_date, other.window_end_date)}" %></td>
               </tr>
             <% end %>
           </tbody>

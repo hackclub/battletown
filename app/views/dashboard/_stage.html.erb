@@ -31,6 +31,14 @@
           <span class="stage__coins-amount"><%= d.coin_total_text %></span><span class="visually-hidden">. Open the armoury.</span>
         </span>
       <% end %>
+      <%# Slack lives here, not in onboarding: until their Hack Club account is linked to Slack, a small card says what joining gets them. -%>
+      <% if d.user.slack_id.blank? %>
+        <aside class="stage__slack card card--cream card--flat" aria-labelledby="stage-slack-title">
+          <h2 id="stage-slack-title" class="stage__slack-title">Join Hack Club's Slack</h2>
+          <p class="stage__slack-text">Get reminders and help when you're stuck.</p>
+          <%= link_to "Join Slack", DashboardHelper::SLACK_JOIN_URL, class: "btn btn--sm" %>
+        </aside>
+      <% end %>
       <% if prize && pace %>
         <div class="stage__pace stage__pace--<%= pace.state.to_s.dasherize %>">
           <p class="stage__pace-badge"><%= pace.badge %></p>
@@ -95,7 +103,6 @@
         Working on <strong class="stage__project-name"><%= project.name %></strong>
         <span class="stage__project-links">
           <%= link_to "Your projects", projects_path %>
-          <% if d.can_add_project? %><%= link_to "Add a project", new_project_path(return_to: "dashboard"), data: { turbo_frame: "new_project" } %><% end %>
         </span>
       </p>
     <% end %>
@@ -108,14 +115,22 @@
         <%= link_to stage.cta_label, edit_ship_path(project.ship.id), class: "btn btn--primary btn--lg stage__cta" %>
       <% when :view %>
         <%= link_to stage.cta_label, ship_path(project.ship.id), class: "btn btn--primary btn--lg stage__cta" %>
-      <% when :add_project %>
-        <%= link_to stage.cta_label, new_project_path(return_to: "dashboard"), class: "btn btn--primary btn--lg stage__cta", data: { turbo_frame: "new_project" } %>
+      <% when :guide %>
+        <%= link_to stage.cta_label, DashboardHelper::GUIDES_URL, class: "btn btn--primary btn--lg stage__cta" %>
       <% when :link %>
-        <%= link_to stage.cta_label, link_project_path(project.id), class: "btn btn--primary btn--lg stage__cta", data: { turbo_frame: "new_project" } %>
+        <%= link_to stage.cta_label, (project ? link_project_path(project.id) : link_projects_path), class: "btn btn--primary btn--lg stage__cta", data: { turbo_frame: "new_project" } %>
       <% else %>
         <button type="button" class="btn btn--primary btn--lg stage__cta" disabled aria-describedby="stage-reason"><%= stage.cta_label %></button>
       <% end %>
     </div>
+    <%# The first step, said in a few words: nothing counts until Hackatime sees a project of theirs. -%>
+    <% if stage.cta == :guide %>
+      <p class="stage__reason">New here? Follow a beginner guide, or just start coding. Hackatime counts your time once it sees your project, and then you can link it here.</p>
+    <% end %>
+    <%# Small and second: a project needs no name and no Hackatime link to exist, so this makes one at once. -%>
+    <% if d.can_add_project? %>
+      <%= button_to "Add a project", projects_path, params: { return_to: "dashboard" }, class: "btn btn--sm btn--ghost stage__add", form_class: "stage__add-form" %>
+    <% end %>
     <% if stage.reason %><p id="stage-reason" class="stage__reason"><%= stage.reason %></p><% end %>
     <%# A project made in the modal has only a name (and one nudge at a time: while no Hackatime project is linked the "Link" button is the next step): a ship also needs its GitHub link, which is filled in on the edit page or the ship page. -%>
     <% if project&.details_needed && ![ :view, :link ].include?(stage.cta) %>

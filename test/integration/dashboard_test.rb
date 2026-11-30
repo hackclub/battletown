@@ -194,14 +194,36 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#stage-reason", 0
   end
 
-  test "the stage's button follows the project: add one, link Hackatime, view a ship" do
+  test "the Slack card shows until their account is linked to Slack" do
+    @user.update!(slack_id: nil)
     dashboard
-    assert_select ".stage a.stage__cta[data-turbo-frame=new_project][href=?]", new_project_path(return_to: "dashboard"), text: "Add a project"
-    assert_select "dialog.modal[data-controller=modal] turbo-frame#new_project", 1, "the stage's button opens the add-a-project modal"
-
-    project = make_project(@user, hackatime: nil)
+    assert_select "aside.stage__slack a", "Join Slack"
+    @user.update!(slack_id: "U123TEST")
     get dashboard_path
-    assert_select ".stage a.stage__cta[href='#{link_project_path(project)}'][data-turbo-frame=new_project]", "Link a Hackatime project"
+    assert_select "aside.stage__slack", 0
+  end
+
+  test "the stage's button follows the project: guide, link Hackatime, view a ship" do
+    dashboard
+    assert_select "h2#stage-title", "Follow a guide or start coding."
+    assert_select ".stage a.stage__cta[href=?]", DashboardHelper::GUIDES_URL, text: "Follow a guide"
+    assert_select "form.stage__add-form button", "Add a project"
+
+    project = make_project(@user, name: "", hackatime: nil)
+    get dashboard_path
+    assert_select ".stage a.stage__cta", text: "Follow a guide"
+    assert_select ".stage__project-name", "Your project"
+
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "space-farm", "total_seconds" => 60 } ] } ] }
+    connect_hackatime(@user)
+    get dashboard_path
+    assert_select "h2#stage-title", "Link your Hackatime project to count toward a ship."
+    assert_select ".stage a.stage__cta[href='#{link_project_path(project)}'][data-turbo-frame=new_project]", "Link your Hackatime project"
+    project.destroy
+    get dashboard_path
+    assert_select ".stage a.stage__cta[href='#{link_projects_path}'][data-turbo-frame=new_project]", "Link your Hackatime project"
+    project = make_project(@user, hackatime: nil)
 
     project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
     code(@user, @today - 3, 3600)

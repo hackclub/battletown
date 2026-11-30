@@ -15,7 +15,11 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  resources :projects, except: :show do
+  resources :projects, except: %i[show new] do
+    collection do
+      get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
+      patch :link, action: :save_link
+    end
     member do
       patch :activate
       patch :archive

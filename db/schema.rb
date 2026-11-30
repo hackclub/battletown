@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -504,7 +504,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_190000) do
     t.check_constraint "(review_status::text = 'unreviewed'::text) = (reviewed_at IS NULL)", name: "projects_reviewed_at_check"
     t.check_constraint "NOT active OR status::text = 'active'::text", name: "projects_active_not_archived_check"
     t.check_constraint "char_length(idea) <= 500", name: "projects_idea_length_check"
-    t.check_constraint "char_length(name::text) >= 1 AND char_length(name::text) <= 60 AND btrim(name::text) <> ''::text", name: "projects_name_check"
+    t.check_constraint "char_length(name::text) <= 60", name: "projects_name_check"
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "projects_demo_url_check"
     t.check_constraint "guide_key IS NULL OR (guide_key::text = ANY (ARRAY['sd'::character varying, 'playground'::character varying]::text[]))", name: "projects_guide_key_check"
     t.check_constraint "jsonb_typeof(todos) = 'array'::text AND jsonb_array_length(todos) <= 10", name: "projects_todos_check"

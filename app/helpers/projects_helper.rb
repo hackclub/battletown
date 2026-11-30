@@ -32,7 +32,7 @@ module ProjectsHelper
     return unless project && !project.active?
 
     button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
-      safe_join([ "Make it active", tag.span(" (#{project.name})", class: "visually-hidden") ])
+      safe_join([ "Make it active", tag.span(" (#{project.display_name})", class: "visually-hidden") ])
     end
   end
 
@@ -55,7 +55,7 @@ module ProjectsHelper
 
   # The name a project is saved under. A form that came back with an error holds the typed (unsaved) name in the project; headings and
   # titles must keep showing the saved one, or the page looks as if the rename went through.
-  def project_saved_name(project) = project.name_was.presence || project.name
+  def project_saved_name(project) = project.name_was.presence || project.display_name
 
   # The add-a-project and link-Hackatime forms are the content of one modal and also plain pages. In the modal (a Turbo Frame request)
   # the content sits in the frame the dialog loads into; as a page there is no frame, so nothing is captured into it.

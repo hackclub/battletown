@@ -28,7 +28,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
   test "signed-out visitors are sent home from every projects route" do
     get projects_path
     assert_redirected_to root_path
-    get new_project_path
+    get link_projects_path
     assert_redirected_to root_path
     post projects_path, params: project_params
     assert_redirected_to root_path
@@ -136,15 +136,6 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_equal 2, @user.projects.count
   end
 
-  test "an invalid project keeps the form markup bare: no field_with_errors wrapper, the control is aria-invalid" do
-    sign_in_as @user
-    post projects_path, params: project_params(name: "")
-    assert_response :unprocessable_entity
-    assert_select ".field_with_errors", 0
-    assert_select "input#project_name[aria-invalid=true]", 1
-    assert_select "label[for=project_name][aria-invalid]", 0
-  end
-
   test "status, active, guide_key and user_id cannot be set from the form" do
     sign_in_as @user
     post projects_path, params: project_params(status: "archived", active: "1", guide_key: "sd", user_id: users(:new_user).id)
@@ -157,22 +148,22 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Renamed", "active", true, nil ], @mine.reload.values_at(:name, :status, :active, :guide_key)
   end
 
-  test "invalid input re-renders with friendly messages and saves nothing" do
+  test "a bad post makes nothing and says why in a banner" do
     sign_in_as @user
     assert_no_difference "Project.count" do
-      post projects_path, params: project_params(name: "", kind: "spaceship", idea: "x" * 501, repo_url: "https://gitlab.com/a/b", demo_url: "http://nope.example")
+      post projects_path, params: project_params(name: "x" * 61, kind: "spaceship", idea: "x" * 501, repo_url: "https://gitlab.com/a/b", demo_url: "http://nope.example")
     end
-    assert_response :unprocessable_content
-    assert_select "[role=alert]", /Name/
-    assert_select "[role=alert]", /GitHub link should look like https:\/\/github.com\/your-name\/your-repo/
-    assert_select "[role=alert]", /Demo link should be a full link starting with https/
-    assert_select "[role=alert]", /Idea is too long/
+    assert_response :see_other
+    follow_redirect!
+    assert_select ".flash", /Name is too long/
   end
 
-  test "a malformed project param is rejected cleanly" do
+  test "a malformed project param still makes the nameless project" do
     sign_in_as @user
-    post projects_path, params: { project: "abc" }
-    assert_response :unprocessable_content
+    assert_difference "Project.count", 1 do
+      post projects_path, params: { project: "abc" }
+    end
+    assert_response :see_other
   end
 
   test "editing and updating" do
@@ -184,7 +175,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert_equal "Moon Farm", @mine.reload.name
     assert_nil @mine.idea
-    patch project_path(@mine), params: project_params(name: "")
+    patch project_path(@mine), params: project_params(name: "x" * 61)
     assert_response :unprocessable_content
     assert_equal "Moon Farm", @mine.reload.name
     assert_select "h1", "Edit Moon Farm"
@@ -194,12 +185,13 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     (Project::MAX_PER_USER - 1).times { |i| Project.create!(user: @user, name: "P#{i}") }
     get projects_path
-    assert_select "a[href='#{new_project_path}']", 0
+    assert_select "form[action='#{projects_path}'] button", 0
     assert_no_difference "Project.count" do
       post projects_path, params: project_params
     end
-    assert_response :unprocessable_content
-    assert_select "[role=alert]", /up to 10 projects/
+    assert_response :see_other
+    follow_redirect!
+    assert_select ".flash", /up to 10 projects/
     @user.projects.where.not(id: @mine.id).first.discard!
     assert_difference "Project.count", 1 do
       post projects_path, params: project_params

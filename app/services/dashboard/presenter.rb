@@ -135,6 +135,15 @@ module Dashboard
       @project = build_project
     end
 
+    # Whether Hackatime has seen a project of theirs that they could link (the picker's list is not empty). Only asked while nothing is
+    # linked yet (it is what decides between "follow a guide" and "link your Hackatime project"), quickly, and never when Hackatime
+    # is not connected.
+    def hackatime_project_to_link?
+      return @hackatime_project_to_link if defined?(@hackatime_project_to_link)
+
+      @hackatime_project_to_link = Hackatime::ProjectNames.for(user, timeout: 2).names.any?
+    end
+
     # Whether another project can still be added (a person has up to Project::MAX_PER_USER).
     def can_add_project? = user.projects.count < Project::MAX_PER_USER
 
@@ -322,7 +331,7 @@ module Dashboard
       min_seconds = Ships::Config.current.min_seconds
       latest = active.ships.newest_first.first
       readiness = project_readiness(links, window, min_seconds, latest)
-      ProjectPanel.new(id: active.id, name: active.name, linked_count: links.size,
+      ProjectPanel.new(id: active.id, name: active.display_name, linked_count: links.size,
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds), min_text: hours_text(min_seconds),
                        readiness: readiness, reason: readiness_reason(readiness, window.seconds, min_seconds),

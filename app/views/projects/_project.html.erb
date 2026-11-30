@@ -3,7 +3,7 @@
 <% ships = ships_by_project.fetch(project.id, []) %>
 <li class="card project <%= "project--active" if project.active? %> <%= "project--archived" if project.status_archived? %>">
   <div class="project__head">
-    <h2 class="project__name"><%= project.name %></h2>
+    <h2 class="project__name"><%= project.display_name %></h2>
     <% if project.active? %><span class="badge badge--active">Active project</span><% end %>
     <% if project.status_archived? %><span class="badge badge--muted">Archived</span><% end %>
   </div>
@@ -37,12 +37,12 @@
     <% else %>
       <p class="project__ships-latest">
         Latest ship: <%= ship_status_badge(ships.first) %>
-        <%= link_to ship_path(ships.first) do %>View<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.name %></span><% end %>
+        <%= link_to ship_path(ships.first) do %>View<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.display_name %></span><% end %>
       </p>
       <% if ships.first.status_rejected? %>
         <p class="project__ships-fix">
           <% if ships.first.rejection_reason.present? %><span class="project__ships-reason">A reviewer said: <%= truncate(ships.first.rejection_reason, length: 140) %></span><% end %>
-          <%= link_to new_project_ship_path(project, from: ships.first.id) do %>Fix and ship again<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.name %></span><% end %>
+          <%= link_to new_project_ship_path(project, from: ships.first.id) do %>Fix and ship again<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.display_name %></span><% end %>
         </p>
       <% end %>
       <details class="project__ships-history">
@@ -50,7 +50,7 @@
         <ul class="project__ships-list">
           <% ships.first(ProjectsHelper::SHIP_HISTORY_LIMIT).each do |ship| %>
             <li>
-              <%= link_to ship_path(ship) do %><%= project_ship_date(ship) %><span class="visually-hidden"> ship of <%= project.name %></span><% end %>
+              <%= link_to ship_path(ship) do %><%= project_ship_date(ship) %><span class="visually-hidden"> ship of <%= project.display_name %></span><% end %>
               <%= ship_status_badge(ship) %>
               <span class="project__ships-hours"><%= project_ship_hours(ship) %></span>
             </li>

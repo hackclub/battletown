@@ -31,7 +31,7 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
   end
 
   test "projects pages" do
-    [ projects_path, new_project_path, edit_project_path(@project) ].each do |path|
+    [ projects_path, link_projects_path, edit_project_path(@project) ].each do |path|
       get path
       assert_page_structure
     end

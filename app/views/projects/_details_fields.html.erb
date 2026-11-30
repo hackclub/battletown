@@ -1,8 +1,8 @@
 <%# The project's details, one set of fields for the edit page and the ship page. Locals: f (the form builder, scope project), project,
     require_repo (the GitHub link is a must on this form: a ship needs it), needed_to_ship (not a must on this form, but say a ship needs it: every form that is not optional-for-everyone passes it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
 <div class="field">
-  <%= f.label :name, "Project name (required)" %>
-  <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, "aria-required": "true", autocomplete: "off", "aria-describedby": "project-name-hint" %>
+  <%= f.label :name, "Project name" %>
+  <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", "aria-describedby": "project-name-hint" %>
   <p class="field__hint" id="project-name-hint">Up to <%= Project::NAME_RANGE.max %> characters. You can rename it any time.</p>
 </div>
 
@@ -29,4 +29,4 @@
   <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
 </div>
 
-<%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, typed_value: nil %>
+<%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true %>

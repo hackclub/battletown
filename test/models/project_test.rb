@@ -16,9 +16,11 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not build(name: "Second").tap(&:save!).active?
   end
 
-  test "name is required and at most 60 characters" do
-    assert_not build(name: "").valid?
-    assert_not build(name: "   ").valid?
+  test "name is optional and at most 60 characters; a nameless project shows as Your project" do
+    assert build(name: "").valid?
+    assert_equal "", build(name: "   ").tap(&:valid?).name
+    assert_equal "Your project", build(name: "").display_name
+    assert_equal "Space Farm", build(name: "Space Farm").display_name
     assert_not build(name: "x" * 61).valid?
     assert build(name: "x" * 60).valid?
     assert_equal "Space Farm", build(name: "  Space   Farm ").tap(&:valid?).name
@@ -131,8 +133,6 @@ class ProjectTest < ActiveSupport::TestCase
 
   test "the database rejects what the model would" do
     project = Project.create!(user: @user, name: "Raw")
-    assert_rejected project, name: ""
-    assert_rejected project, name: "   "
     assert_rejected project, name: "x" * 61
     assert_rejected project, kind: "spaceship"
     assert_rejected project, idea: "x" * 501

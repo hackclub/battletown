@@ -63,7 +63,7 @@
           <tbody>
             <% @projects.each do |project| %>
               <tr>
-                <th scope="row"><%= project.name %> <small><%= project_kind_info(project.kind)[:name] %><%= ", archived" if project.status_archived? %></small></th>
+                <th scope="row"><%= project.display_name %> <small><%= project_kind_info(project.kind)[:name] %><%= ", archived" if project.status_archived? %></small></th>
                 <td><%= project.user.display_name.presence || "No name" %></td>
                 <td>
                   <%= admin_external_link(project.repo_url) || "No repo" %>
@@ -72,7 +72,7 @@
                 <td class="num admin-table__num"><%= ship_hours(project.coded_seconds.to_i) %></td>
                 <td><%= admin_ship_counts_text(@ship_counts[project.id]) %></td>
                 <td><%= admin_review_badge(project) %></td>
-                <td><%= link_to "Open", admin_project_path(project), class: "btn btn--sm", "aria-label": "Open #{project.name}" %></td>
+                <td><%= link_to "Open", admin_project_path(project), class: "btn btn--sm", "aria-label": "Open #{project.display_name}" %></td>
               </tr>
             <% end %>
           </tbody>

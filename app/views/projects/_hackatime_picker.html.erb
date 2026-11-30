@@ -2,7 +2,7 @@
     linked ones first and ticked. Without JavaScript the list is simply open and every box works.
     Locals: options (names Hackatime offered), options_ok (false: Hackatime could not be asked), linked (names already linked to this project,
     default none), options_reason (why options_ok is false: :not_connected or :unavailable; read from @options_reason when not given), chosen (names to show ticked, default the linked ones), managed (true: the form carries the whole list, so unticking
-    unlinks), typed_required (the typed fallback is required), typed_value, hint (what the list says while nothing is ticked). -%>
+    unlinks), hint (what the list says while nothing is ticked). -%>
 <% linked = local_assigns[:linked] || [] %>
 <% ticked = local_assigns[:chosen] || linked %>
 <% managed = local_assigns[:managed] %>
@@ -42,19 +42,16 @@
 <% end %>
 
 <% unless list_offered %>
-  <div class="field">
-    <%= label_tag "hackatime_project", names.any? ? "Add another Hackatime project" : "Hackatime project" %>
-    <%= text_field_tag "hackatime_link[hackatime_project]", local_assigns[:typed_value], id: "hackatime_project", class: "input", maxlength: HackatimeLink::NAME_MAX, required: local_assigns[:typed_required] ? true : nil, autocomplete: "off", aria: { describedby: "hackatime-project-hint" } %>
-    <p class="field__hint" id="hackatime-project-hint">
-      <% if options_ok %>
-        We didn't find a Hackatime project to pick yet. Code with Hackatime running, then come back, or type its name exactly as it shows on Hackatime.
-      <% elsif local_assigns.fetch(:options_reason) { @options_reason } == :not_connected %>
-        Hackatime isn't connected, so we can't list your projects. <%= link_to "Connect Hackatime in Settings", settings_path(anchor: "hackatime"), data: { turbo_frame: "_top" } %>, or type the name exactly as it shows on Hackatime.
-      <% else %>
-        We couldn't load your Hackatime projects just now. Type the name exactly as it shows on Hackatime.
-      <% end %>
-    </p>
-  </div>
+  <%# Linking is picking from Hackatime's list: there is no typed name. With nothing to pick, the page says why. -%>
+  <p class="field__hint" id="hackatime-project-hint">
+    <% if options_ok %>
+      We didn't find a Hackatime project to pick yet. Code for a few minutes with Hackatime running, then come back.
+    <% elsif local_assigns.fetch(:options_reason) { @options_reason } == :not_connected %>
+      Hackatime isn't connected, so we can't list your projects. <%= link_to "Connect Hackatime in Settings", settings_path(anchor: "hackatime"), data: { turbo_frame: "_top" } %>.
+    <% else %>
+      We couldn't load your Hackatime projects just now. Try again in a moment.
+    <% end %>
+  </p>
 <% end %>
 
 <% if cutoff || managed || names.any? %>

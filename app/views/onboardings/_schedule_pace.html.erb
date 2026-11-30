@@ -25,8 +25,5 @@
 
   <%# No time zone is asked: the browser reports its own, and the server maps and checks it. %>
   <%= hidden_field_tag "user[time_zone]", subject.time_zone, id: nil, data: { browser_time_zone_target: "field" } %>
-  <% if signed_in? && current_user.slack_id.blank? %>
-    <p class="alert alert--warning onboarding__note" role="note">Your Hack Club account isn't linked to a Slack account yet, so we can't DM you. Your plan is saved for when it is.</p>
-  <% end %>
   <% if paces.size > 1 %><div class="onboarding__actions onboarding__actions--center"><%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg" %></div><% end %>
 <% end %>

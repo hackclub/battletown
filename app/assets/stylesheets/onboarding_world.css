@@ -384,15 +384,6 @@ body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 .arrival.reveal { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 52rem) { .arrival.reveal:has(.reveal__boss) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---- Hackatime by editor: the editor cards (the kind cards' look), then only the chosen editor's steps once scripts run ---- */
-.editor { display: grid; gap: var(--ob-gap); }
-.editor .onboarding__fieldset { margin: 0; }
-
-.editor__steps[hidden] { display: none; }
-.editor__steps ol { margin: 0 0 var(--space-3); padding-inline-start: var(--space-6); display: grid; gap: var(--space-2); }
-.editor__steps p { margin: 0; }
-.editor__code { display: block; margin-top: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface); font-size: var(--text-sm); overflow-wrap: anywhere; }
-
 /* ---- The welcome and "others like you" moments: the same flat ground as the page, the words in navy, no painting and no card ---- */
 .transition { background: var(--color-page); }
 .transition__art, .transition::before { display: none; }

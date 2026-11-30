@@ -408,16 +408,13 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_equal 5, user.reload.onboarding_step
   end
 
-  test "the schedule step explains when Slack is not linked" do
+  test "the schedule step says nothing about Slack: that card lives on the dashboard" do
     user = users(:new_user)
     user.update!(onboarding_step: 3, slack_id: nil)
     sign_in_as user
     get onboarding_step_path("schedule")
-    assert_select "[role=note]", /isn't linked to a Slack account/
-
-    user.update!(slack_id: "U123TEST")
-    get onboarding_step_path("schedule")
     assert_select "[role=note]", 0
+    assert_no_match(/Slack/, response.body)
   end
 
   test "the last step keeps the controls and no longer holds the pledge" do

@@ -15,6 +15,9 @@ class HackatimeLink < ApplicationRecord
   # One place for every way a link is made (typed, repo match, confirmed suggestion); the name of the Hackatime project is never an event property.
   after_create { Analytics.track(:project_linked, user: user, method: link_method) }
 
+  # A project with no name takes its first Hackatime project's name.
+  after_create { project.adopt_name_from(hackatime_project) }
+
   validates :hackatime_project, length: { in: 1..NAME_MAX }, format: { with: NAME_FORMAT, message: "can only use letters, numbers, spaces and . _ - / : + # @ ( ) ~ [ ]" }
   validates :hackatime_project, uniqueness: { scope: :user_id, message: "is already linked to one of your projects" }
   validates :link_method, inclusion: { in: METHODS }

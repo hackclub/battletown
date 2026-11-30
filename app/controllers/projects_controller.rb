@@ -5,7 +5,8 @@ class ProjectsController < ApplicationController
 
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
-  before_action :set_project, only: %i[edit update destroy activate archive unarchive link save_link]
+  before_action :set_project, only: %i[edit update destroy activate archive unarchive]
+  before_action :set_project_to_link, only: %i[link save_link]
 
   def index
     @live = current_user.projects.live.oldest_first.includes(:hackatime_links)
@@ -15,34 +16,22 @@ class ProjectsController < ApplicationController
     @any_approved_ship = @ships_by_project.values.flatten.any?(&:status_approved?)
   end
 
-  # The "Add a project" form: a name and the Hackatime projects. It is the content of the modal (a Turbo Frame request opened from the
-  # dashboard and the projects page) and, with no JavaScript, a normal page.
-  def new
-    @project = current_user.projects.build(kind: "undecided")
-    @return_to = return_to_param
-    @form_token = SecureRandom.hex(8)
-    load_picker
-  end
-
   def create
     @return_to = return_to_param
-    @form_token = params[:form_token].to_s.first(32).presence || SecureRandom.hex(8)
-    # A second post of the same form (a double click, a retry) is answered like the first and creates nothing more.
-    return redirect_after_create("That project was already added.") if session[:project_form_token].present? && session[:project_form_token] == @form_token
+    # "Add a project" is one button with no form: it makes a project with no name and no Hackatime link (the name comes from the first
+    # Hackatime project linked, or from the edit page). A double click is answered like the first when the page sent a token.
+    @form_token = params[:form_token].to_s.first(32).presence
+    return redirect_after_create("That project was already added.") if @form_token && session[:project_form_token] == @form_token
 
-    # The name is the only must: no Hackatime project ticked still creates the project (the banner and the dashboard ask to link one).
-    names = Array(hackatime_fields[:hackatime_projects]) + typed_hackatime_names
-    result = Projects::Create.call(user: current_user, attributes: project_fields, hackatime_names: names)
+    result = Projects::Create.call(user: current_user, attributes: project_fields, hackatime_names: [])
     @project = result.project
     if result.ok?
-      session[:project_form_token] = @form_token
+      session[:project_form_token] = @form_token if @form_token
       track_event(:project_created, source: @return_to == "dashboard" ? "dashboard_modal" : "projects_page", project_kind: @project.kind,
                                     nth: Analytics::Buckets.nth(current_user.projects.count))
       redirect_after_create(created_notice)
     else
-      @chosen = names
-      load_picker
-      render :new, status: :unprocessable_content
+      redirect_after_create(@project.errors.full_messages.to_sentence.presence || "Couldn't add that project.", flash_type: :alert)
     end
   end
 
@@ -54,7 +43,7 @@ class ProjectsController < ApplicationController
   def update
     result = Projects::SaveDetails.call(project: @project, user: current_user, attributes: project_fields, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names, shown_names: shown_hackatime_names)
     if result.ok?
-      redirect_to projects_path, notice: "Saved #{@project.name}.", status: :see_other
+      redirect_to projects_path, notice: "Saved #{@project.display_name}.", status: :see_other
     else
       @chosen = chosen_hackatime_names if ticked_hackatime_names
       load_edit
@@ -62,19 +51,28 @@ class ProjectsController < ApplicationController
     end
   end
 
-  # The short way to link Hackatime, from the dashboard: only the name and the Hackatime projects, chosen from a searchable
-  # list of the ones they have coded on. It also opens in the same modal as a new project.
-  # A person with no Hackatime project to pick yet sees "Set up your editor" first (the editor guide, then Continue); Continue is this
-  # same page with step=link, which is the form. Only this GET shows it: a refused save re-renders the form itself.
+  # The short way to link Hackatime, from the dashboard: only the Hackatime projects, chosen from a searchable list of the ones they
+  # have coded on. It opens in a modal. With a project id it links to that project; without one (/projects/link) linking makes the
+  # project, and the project takes its name from the Hackatime project.
   def link
     load_picker
-    @editor_step = @options.blank? && params[:step] != "link"
   end
 
   def save_link
     chosen = params.dig(:hackatime_link, :hackatime_projects)
-    names = chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project)) # the typed field, when the list was not available
-    result = Projects::LinkHackatime.call(project: @project, user: current_user, project_name: params.dig(:project, :name), hackatime_names: names)
+    names = chosen.is_a?(Array) ? chosen.map { |name| name.to_s.strip }.reject(&:empty?) : []
+    result = if @project.persisted?
+      Projects::LinkHackatime.call(project: @project, user: current_user, project_name: nil, hackatime_names: names)
+    else
+      made = names.empty? ? nil : Projects::Create.call(user: current_user, attributes: {}, hackatime_names: names)
+      if made.nil?
+        Projects::LinkHackatime::Result.new(ok: false, error: "Pick a Hackatime project to link.", links: [])
+      elsif made.ok?
+        Projects::LinkHackatime::Result.new(ok: true, error: nil, links: made.project.hackatime_links.to_a)
+      else
+        Projects::LinkHackatime::Result.new(ok: false, error: made.project.errors.full_messages.to_sentence, links: [])
+      end
+    end
     if result.ok?
       redirect_to dashboard_path, notice: "Linked #{result.links.map(&:hackatime_project).to_sentence}.", status: :see_other
     else
@@ -87,29 +85,29 @@ class ProjectsController < ApplicationController
 
   def destroy
     unless @project.deletable?
-      return redirect_to(projects_path, alert: "#{@project.name} has a ship waiting or approved, so it can't be deleted. Archive it instead.", status: :see_other)
+      return redirect_to(projects_path, alert: "#{@project.display_name} has a ship waiting or approved, so it can't be deleted. Archive it instead.", status: :see_other)
     end
 
     @project.discard!
-    redirect_to projects_path, notice: "#{@project.name} deleted.", status: :see_other
+    redirect_to projects_path, notice: "#{@project.display_name} deleted.", status: :see_other
   end
 
   def activate
     if @project.make_active!
-      redirect_to projects_path, notice: "#{@project.name} is now your active project.", status: :see_other
+      redirect_to projects_path, notice: "#{@project.display_name} is now your active project.", status: :see_other
     else
-      redirect_to projects_path, alert: "Unarchive #{@project.name} first to make it active.", status: :see_other
+      redirect_to projects_path, alert: "Unarchive #{@project.display_name} first to make it active.", status: :see_other
     end
   end
 
   def archive
     @project.archive!
-    redirect_to projects_path, notice: "#{@project.name} archived. You can bring it back any time.", status: :see_other
+    redirect_to projects_path, notice: "#{@project.display_name} archived. You can bring it back any time.", status: :see_other
   end
 
   def unarchive
     @project.unarchive!
-    redirect_to projects_path, notice: "#{@project.name} is back.", status: :see_other
+    redirect_to projects_path, notice: "#{@project.display_name} is back.", status: :see_other
   end
 
   private
@@ -138,24 +136,29 @@ class ProjectsController < ApplicationController
   # Project#claim_active_slot); when another one already is, the banner says so and carries a "Make it active" button (the layout draws
   # it from flash[:activate_project]).
   def created_notice
-    notice = "#{@project.name} added."
+    notice = @project.name.present? ? "#{@project.name} added." : "Your project was added."
     linked = @project.hackatime_links.any?
     notice += " Link a Hackatime project so your coding time counts." unless linked
     if @project.active?
       notice += " It is your active project."
       notice += " Add its GitHub link and a few words about it before you ship, or edit it any time." if linked && @return_to == "dashboard"
     elsif (current = current_user.active_project)
-      notice += " #{current.name} is still your active project."
+      notice += " #{current.display_name} is still your active project."
       flash[:activate_project] = @project.id
     end
     notice
   end
 
-  def redirect_after_create(notice)
-    redirect_to(@return_to == "dashboard" ? dashboard_path : projects_path, notice: notice, status: :see_other)
+  def redirect_after_create(message, flash_type: :notice)
+    redirect_to(@return_to == "dashboard" ? dashboard_path : projects_path, flash_type => message, status: :see_other)
   end
 
   def set_project
     @project = current_user.projects.find(params[:id])
+  end
+
+  # The link page: the project in the address, or (at /projects/link) a new one that linking will save.
+  def set_project_to_link
+    @project = params[:id] ? current_user.projects.find(params[:id]) : Project.new(user: current_user, kind: "undecided")
   end
 end

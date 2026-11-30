@@ -68,7 +68,7 @@ module Notifications
       project = suggestion && user.projects.find_by(id: suggestion.project_id)
       return nil unless project
 
-      { project: short(project.name), hackatime_project: short(suggestion.hackatime_project), link: Links.projects }
+      { project: short(project.display_name), hackatime_project: short(suggestion.hackatime_project), link: Links.projects }
     end
 
     def ship_reminder(row, user)
@@ -76,14 +76,14 @@ module Notifications
       threshold = ShipReminders.threshold_seconds(row.kind)
       return nil unless project && Ships::Window.call(project).seconds >= threshold
 
-      { project: short(project.name), hours: hours_text(threshold), link: Links.ship_form(project.id) }
+      { project: short(project.display_name), hours: hours_text(threshold), link: Links.ship_form(project.id) }
     end
 
     def ship_approved(row, user)
       ship = user.ships.find_by(id: row.subject_id, status: "approved")
       return nil unless ship
 
-      { project: short(ship.project.name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total],
+      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total],
         unlock_note: unlock_note(user), link: Links.ship(ship) }
     end
 
@@ -91,7 +91,7 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "rejected")
       return nil unless ship
 
-      { project: short(ship.project.name), reason: sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
+      { project: short(ship.project.display_name), reason: sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
     end
 
     # Only while the `returning` flag is on, only while the idle period it was queued for is still the current one, and

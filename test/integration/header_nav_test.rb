@@ -171,7 +171,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     project = make_project(me, "Space Farm")
     ship = ship_for(project)
     sign_in_as me
-    [ projects_path, new_project_path, edit_project_path(project), new_project_ship_path(project), ship_path(ship), edit_ship_path(ship) ].each do |path|
+    [ projects_path, link_projects_path, edit_project_path(project), new_project_ship_path(project), ship_path(ship), edit_ship_path(ship) ].each do |path|
       get path
       next unless response.successful?
 
