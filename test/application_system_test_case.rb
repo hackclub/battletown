@@ -17,4 +17,10 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigi
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+
+  # The welcome splash covers the first onboarding step; a click skips it.
+  def skip_welcome
+    find(".transition--welcome").click if page.has_css?(".transition--welcome", wait: 2)
+    assert_no_selector ".transition"
+  end
 end

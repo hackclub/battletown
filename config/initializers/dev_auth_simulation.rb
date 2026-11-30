@@ -18,7 +18,7 @@ Rails.application.config.after_initialize do
       OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(
         provider: "hack_club", uid: "sim-#{SecureRandom.hex(6)}",
         extra: { raw_info: { "name" => "New Tester #{n}", "email" => "new-tester-#{n}@example.com",
-                             "verification_status" => "verified", "ysws_eligible" => true } }
+                             "verification_status" => "needs_submission", "ysws_eligible" => false } } # new teens are usually not ID-verified yet (Armand, 2026-11-30)
       )
     when "hackatime"
       OmniAuth.config.mock_auth[:hackatime] = OmniAuth::AuthHash.new(
