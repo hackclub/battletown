@@ -1,8 +1,7 @@
 <%# locals: (d:, pace:) -%>
-<%# The one progress element, compact: today's minutes on one bar with one line under it ("0 of 30 min today" over "Your 8BitDo Ultimate 2C by December 5"),
+<%# The one progress element, compact: today's minutes on one bar with one line under it ("0 of 30 min today"),
     and a small Change pace link. Coding time and goals appear nowhere else on the dashboard. -%>
 <% today = d.today %>
-<% prize_part = (pace.late_text || (pace.date_text ? "Your #{d.prize.name} by #{pace.date_text}" : pace.to_go.delete_suffix("."))) if pace %>
 <% today_part = today.goal_smashed ? "Goal smashed! #{today.minutes} min today" : "#{today.minutes} of #{today.goal_minutes} min today" %>
 <section id="dash-goal" class="stage__goal goal-card" aria-labelledby="dash-goal-title">
   <h2 id="dash-goal-title" class="visually-hidden">Daily goal</h2>
@@ -10,7 +9,6 @@
     <label for="dash-today-progress" class="visually-hidden">Minutes coded today</label>
     <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text"><%= today.progress_text %></progress>
     <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
-    <% if prize_part %><p class="progress__text goal-card__text goal-card__prize"><%= prize_part %></p><% end %>
   </div>
   <% if pace&.plan %><p class="stage__pace"><%= link_to "Change pace", onboarding_step_path("schedule", edit: 1) %></p><% end %>
 </section>

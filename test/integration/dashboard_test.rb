@@ -342,14 +342,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     fill_in_everything(@user)
     dashboard
     assert_select ".stage__prize-area #dash-today-text", /\d+ of \d+ min today/
-    assert_select ".stage__prize-area .goal-card__prize", /Your .+ by [A-Z][a-z]+ \d+|You have the coins|Ship your time|won't make it/
     assert_select ".stage__pace a[href=?]", onboarding_step_path("schedule", edit: 1), text: "Change pace"
   end
 
   test "an active streak bonus is not mentioned: plain time to the prize" do
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
     dashboard
-    assert_select ".goal-card__prize", /Your .+ by |You have the coins|Ship your time|won't make it/
     assert_no_match(/bonus/, css_select(".stage").text)
   end
 
