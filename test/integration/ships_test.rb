@@ -411,8 +411,8 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
     travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, now: Time.current) }
     get projects_path
-    assert_select ".ship-note", text: /Your coins unlock when you verify your identity with Hack Club/
-    assert_select ".ship-note form[action='/auth/hack_club'] input[name=return_to][value='#{projects_path}']", 1
+    assert_select ".verify-line", text: /Locked until you verify your identity/
+    assert_select ".verify-line form[action='/auth/hack_club'] input[name=return_to][value='#{projects_path}']", 1
 
     @user.update_columns(verification_status: "verified")
     get projects_path
@@ -474,22 +474,17 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
 
     get ship_path(ship)
-    assert_select ".ship-note", text: /Your coins unlock when you verify your identity with Hack Club/
-    assert_select ".ship-note", text: /you can spend them in the armoury/
-    assert_select ".ship-note a[href='https://auth.hackclub.com']"
-    assert_select ".ship-note .verify-refresh", text: /Finished verifying with Hack Club\? Sign in again to update\./
-    assert_select ".ship-note form[action='/auth/hack_club'][method=post] input[name=return_to][value='#{ship_path(ship)}']", 1
-    assert_select ".ship-note form[action='/auth/hack_club'] button", text: "I've verified, refresh"
+    assert_select ".verify-line", text: /Locked until you verify your identity/
+    assert_select ".verify-line a[href='https://auth.hackclub.com']"
+    assert_select ".verify-line form[action='/auth/hack_club'][method=post] input[name=return_to][value='#{ship_path(ship)}']", 1
 
     @user.update_columns(verification_status: "pending")
     get ship_path(ship)
-    assert_select ".ship-note", text: /being checked/
-    assert_select ".ship-note form[action='/auth/hack_club'] input[name=return_to][value='#{ship_path(ship)}']", 1
-    assert_select ".ship-note form[action='/auth/hack_club'] button", text: "I've verified, refresh"
+    assert_select ".verify-line", text: /Locked while Hack Club checks your identity/
     @user.update_columns(verification_status: "verified")
     get ship_path(ship)
     assert_select ".ship-note", 0
-    assert_select ".verify-refresh", 0
+    assert_select ".verify-line", 0
   end
 
   test "a project with a waiting ship cannot be deleted from the projects page" do

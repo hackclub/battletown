@@ -161,17 +161,15 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
         sign_in_as @user
         get merch_path
         assert_select "#merch-week-1 .merch-count strong", "5 of 5 days"
-        assert_select "#merch-week-1 #merch-verify-note", /Rewards unlock when you verify your identity with Hack Club/
+        assert_select "#merch-week-1 #merch-verify-note .verify-line", /Locked until you verify your identity/
         assert_select "#merch-week-1 #merch-verify-note a[href='https://auth.hackclub.com']", 1
         assert_select "#merch-week-1 .merch-status form", 1
-        assert_select "#merch-week-1 #merch-verify-note .verify-refresh", text: /Finished verifying with Hack Club\? Sign in again to update\./
         assert_select "#merch-week-1 #merch-verify-note form[action='/auth/hack_club'][method=post] input[name=return_to][value='/merch']", 1
-        assert_select "#merch-week-1 #merch-verify-note form[action='/auth/hack_club'] button", text: "I've verified, refresh"
+        assert_select "#merch-week-1 #merch-verify-note [data-controller=verify-recheck]", 1, "coming back to the tab re-checks by itself"
         assert_select "#merch-week-1 form[action='/merch/weeks/1/claim']", 0
         @user.update_columns(verification_status: "pending")
         get merch_path
-        assert_select "#merch-week-1 #merch-verify-note", /being reviewed/
-        assert_select "#merch-week-1 #merch-verify-note form[action='/auth/hack_club'] input[name=return_to][value='/merch']", 1
+        assert_select "#merch-week-1 #merch-verify-note", /Locked while Hack Club checks your identity/
       end
     end
   end
