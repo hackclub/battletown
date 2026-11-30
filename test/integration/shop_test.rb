@@ -54,6 +54,13 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   # --- access ---
 
+  test "Your orders on the Armoury is a button with a face, not a borderless ghost link that reads as stray text" do
+    sign_in_as @user
+    get shop_path
+    assert_select ".page-header a.btn[href='#{orders_path}']", text: "Your orders", count: 1
+    assert_select ".page-header a.btn--ghost[href='#{orders_path}']", 0
+  end
+
   test "signed-out visitors are sent home from every shop route" do
     get shop_path
     assert_redirected_to root_path

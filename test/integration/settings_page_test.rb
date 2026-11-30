@@ -28,11 +28,12 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", "Settings - Battletown"
     assert_select "h1", count: 1, text: "Settings"
-    %w[notifications hackatime profile].each do |id|
+    { "notifications" => "Notifications", "hackatime" => "Hackatime", "profile" => "Name and picture" }.each do |id, heading|
       assert_select "section##{id}[aria-labelledby='#{id}-heading']"
-      assert_select "h2##{id}-heading", text: id.capitalize
+      assert_select "h2##{id}-heading", text: heading
     end
-    assert_select "nav[aria-label='On this page'] a[href='#profile']", "Profile"
+    # The jump link says what the section holds, so it is not mistaken for the account menu's Profile (your profile page).
+    assert_select "nav[aria-label='On this page'] a[href='#profile']", "Name and picture"
     assert_select "[style]", 0
     assert_equal "no-store", response.headers["Cache-Control"]
   end

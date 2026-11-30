@@ -21,12 +21,18 @@ module ApplicationHelper
     "#{page ? CGI.unescapeHTML(page.to_s) : 'Home'} - #{TITLE_BRAND}"
   end
 
+  # Whether the request is on one of the path prefixes in `section` (a path or a list of them): the page itself or anything below it.
+  def nav_current?(section)
+    Array(section).any? { |prefix| request.path == prefix || request.path.start_with?("#{prefix}/") }
+  end
+
   # A header link that says which page you are on: aria-current="page" on the current section, so screen readers and
   # the stylesheet agree. `section` is the path prefix (or a list of them) that counts as "this page": the link's own
   # path by default, and "/profile" plus "/players" for the Profile link, since a player's page is a profile too.
-  def nav_link(label, path, section: path)
-    current = Array(section).any? { |prefix| request.path == prefix || request.path.start_with?("#{prefix}/") }
-    link_to label, path, class: ("is-current" if current), "aria-current": ("page" if current)
+  # `css` adds a class of its own and `html` more attributes (the account menu's items).
+  def nav_link(label, path, section: path, css: nil, **html)
+    current = nav_current?(section)
+    link_to label, path, class: [ css, ("is-current" if current) ].compact.presence, "aria-current": ("page" if current), **html
   end
 
   # The one link to Hack Club's global terms and privacy policy (Legal::URL): same tab, no referrer, and its text is its name.

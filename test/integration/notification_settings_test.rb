@@ -95,10 +95,11 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the header links to Settings, where it lives, for onboarded people" do
+  test "the account menu links to Settings, where it lives, for onboarded people" do
     sign_in_as(@user)
     get dashboard_path
-    assert_select "nav[aria-label=Main] a[href=?]", settings_path, text: "Settings"
+    assert_select ".account-menu a[href=?]", settings_path, text: "Settings"
+    assert_select "nav[aria-label=Main] a[href=?]", settings_path, 0
     assert_select "nav a[href=?]", settings_notifications_path, count: 0
   end
 
@@ -107,6 +108,15 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get settings_path
     assert_select ".notification-settings__note", /isn't linked to a Slack account/
+    # ...and says where to fix it: a link to the Hack Club account, then sign in again so the Slack id arrives.
+    assert_select ".notification-settings__note a[href=?]", Rails.configuration.x.hca.issuer, text: "your Hack Club account"
+    assert_select ".notification-settings__note", /sign out and back in/
+  end
+
+  test "with a Slack id there is no unlinked notice" do
+    sign_in_as(@user)
+    get settings_path
+    assert_select ".notification-settings__note", 0
   end
 
   test "the page never shows the Slack id" do
