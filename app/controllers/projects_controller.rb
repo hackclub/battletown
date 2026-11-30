@@ -36,6 +36,8 @@ class ProjectsController < ApplicationController
     @project = result.project
     if result.ok?
       session[:project_form_token] = @form_token
+      track_event(:project_created, source: @return_to == "dashboard" ? "dashboard_modal" : "projects_page", project_kind: @project.kind,
+                                    nth: Analytics::Buckets.nth(current_user.projects.count))
       redirect_after_create(created_notice)
     else
       @chosen = names

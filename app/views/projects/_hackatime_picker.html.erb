@@ -49,7 +49,7 @@
       <% if options_ok %>
         We didn't find a Hackatime project to pick yet. Code with Hackatime running, then come back, or type its name exactly as it shows on Hackatime.
       <% elsif local_assigns.fetch(:options_reason) { @options_reason } == :not_connected %>
-        Hackatime isn't connected, so we can't list your projects. <%= link_to "Connect Hackatime", hackatime_path, data: { turbo_frame: "_top" } %>, or type the name exactly as it shows on Hackatime.
+        Hackatime isn't connected, so we can't list your projects. <%= link_to "Connect Hackatime in Settings", settings_path(anchor: "hackatime"), data: { turbo_frame: "_top" } %>, or type the name exactly as it shows on Hackatime.
       <% else %>
         We couldn't load your Hackatime projects just now. Type the name exactly as it shows on Hackatime.
       <% end %>

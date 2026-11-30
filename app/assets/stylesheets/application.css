@@ -51,6 +51,7 @@
     text-decoration-line: underline;
     text-decoration-thickness: 0.12em;
     text-underline-offset: 0.2em;
+    text-decoration-skip-ink: none; /* a thick underline broken around a descender leaves a stray tick before the y or g */
   }
   a:hover { color: var(--color-link-hover); text-decoration-thickness: 0.2em; }
 
@@ -119,8 +120,8 @@
 }
 
 /* Site chrome. The header is a cream bar with the chunky cream edge of the Figma CTA; the footer is an ink-blue band.
-   Header: brand and account buttons on the first row, the main links on a second row of their own on phones; one row
-   from 48rem up. No JavaScript: Settings is a native <details>. */
+   Header: logo, three plain links (Dashboard, Projects, Armoury) and the round account button (account_menu.css) on ONE row
+   from 24rem (384px) up; on the very narrowest phones the links drop to a second row. The links need no JavaScript. */
 @layer components {
   .site-header {
     background: var(--color-bg);
@@ -174,9 +175,9 @@
     gap: var(--space-1);
   }
 
-  /* One pill shape for every header link and the Settings summary. The current page is solid ink blue (and carries
+  /* One pill shape for every header link. The current page is solid ink blue (and carries
      aria-current), so it is never marked by colour alone: it is also bold on a filled pill. */
-  .site-header__nav a, .site-menu summary {
+  .site-header__nav a {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-size);
@@ -186,45 +187,35 @@
     font-weight: 700;
     text-decoration: none;
   }
-  .site-header__nav a:hover, .site-menu summary:hover { background: var(--color-surface-raised); color: var(--color-ink-blue); }
-  .site-header__nav a[aria-current="page"], .site-header__nav a.is-current, .site-menu summary.is-current {
+  .site-header__nav a:hover { background: var(--color-surface-raised); color: var(--color-ink-blue); }
+  .site-header__nav a[aria-current="page"], .site-header__nav a.is-current {
     background: var(--color-ink-blue);
     color: var(--color-bg);
   }
 
-  .site-menu { position: relative; }
-  .site-menu summary { cursor: pointer; list-style: none; }
-  .site-menu summary::-webkit-details-marker { display: none; }
-  .site-menu summary::after {
-    content: "";
-    display: inline-block;
-    margin-inline-start: var(--space-2);
-    border: 0.3em solid transparent;
-    border-top-color: currentcolor;
-    vertical-align: -0.1em;
-  }
-  .site-menu[open] summary::after { border-top-color: transparent; border-bottom-color: currentcolor; vertical-align: 0.1em; }
-  .site-menu__panel {
-    position: absolute;
-    z-index: 10;
-    inset-inline-start: 0;
-    top: 100%;
-    display: grid;
-    gap: var(--space-1);
-    min-width: 12rem;
-    padding: var(--space-2);
-    border: 2px solid var(--color-surface-raised);
-    border-radius: var(--radius-md);
-    background: var(--color-bg);
-    box-shadow: var(--shadow-md);
-  }
-  .site-menu__panel a { justify-content: flex-start; border-radius: var(--radius-sm); }
-
-  @media (min-width: 48rem) {
-    .site-header__inner { flex-wrap: nowrap; }
-    .site-header__nav { order: 2; flex-basis: auto; margin-inline-start: auto; justify-content: flex-end; }
+  /* One row from 24rem (384px): logo, three links, picture. On phones (up to 30rem) the logo, the link text and the link padding
+     are a little smaller so all of it fits at 390px. */
+  @media (min-width: 24rem) {
+    .site-header__inner { flex-wrap: nowrap; gap: var(--space-1) var(--space-2); }
+    .site-header__brand { flex: none; }
+    .site-header__nav { order: 2; flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; margin-inline-start: auto; justify-content: flex-end; gap: 0; }
+    .site-header__nav a { padding-inline: 0.375rem; font-size: 0.9375rem; white-space: nowrap; }
+    .site-header__logo { height: 2rem; }
     .site-header__account { order: 3; margin-inline-start: 0; }
-    .site-menu__panel { inset-inline-start: auto; inset-inline-end: 0; }
+  }
+  @media (min-width: 30rem) {
+    .site-header__nav { gap: var(--space-1); }
+    .site-header__nav a { padding-inline: var(--space-3); font-size: inherit; }
+    .site-header__logo { height: 2.75rem; }
+  }
+  @media (min-width: 48rem) {
+    .site-header__inner { gap: var(--space-1) var(--space-4); }
+  }
+  /* An admin's extra "Admin" link does not fit on the first row of a phone: the links drop to a row of their own (the old layout). */
+  @media (min-width: 24rem) and (max-width: 47.99rem) {
+    .site-header__inner:has(.admin-only) { flex-wrap: wrap; }
+    .site-header__inner:has(.admin-only) .site-header__account { order: 2; margin-inline-start: auto; }
+    .site-header__inner:has(.admin-only) .site-header__nav { order: 3; flex: 1 1 100%; margin-inline-start: 0; justify-content: flex-start; }
   }
 
   .site-footer {

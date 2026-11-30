@@ -25,7 +25,7 @@ class OnboardingsController < ApplicationController
     "found" => %i[heard_about]
   }.freeze
 
-  helper_method :subject, :answers
+  helper_method :subject, :answers, :hackatime_required?
 
   # Back must ask the server every time, so someone who has finished can never land on an old onboarding page (below).
   before_action -> { response.headers["Cache-Control"] = "no-store" }
@@ -43,6 +43,7 @@ class OnboardingsController < ApplicationController
     @transition = transition_for_step
     return pass_step if passed_without_a_screen?
 
+    track_event(:onboarding_step_viewed, step: @step) unless current_user&.onboarded?
     OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
 
@@ -54,6 +55,7 @@ class OnboardingsController < ApplicationController
     return redirect_to onboarding_step_path("account") if @step == "account"
 
     if save_step
+      track_step_saved
       Notifications::Scheduler.refresh(current_user) if @step == "schedule" && signed_in?
       redirect_to after_save_path, notice: (current_user&.onboarded? ? "Saved." : nil)
     else
@@ -64,13 +66,17 @@ class OnboardingsController < ApplicationController
   private
 
   # Hackatime is how coding time counts, so the account step is finished only with a working connection. Someone who is
-  # already in (editing their plan later) is not stopped by it.
+  # already in (editing their plan later) is not stopped by it. HACKATIME_REQUIRED=0 (config.x.hackatime.required) makes the
+  # step optional for everyone: the escape hatch if Hackatime or its OAuth app is down.
   def hackatime_ready?
+    return true unless hackatime_required?
     return true if current_user&.onboarded?
 
     connection = current_user&.hackatime_connection
     connection.present? && !connection.needs_reconnect?
   end
+
+  def hackatime_required? = Rails.configuration.x.hackatime.required
 
   def hackatime_required
     redirect_to onboarding_step_path("account")
@@ -187,8 +193,10 @@ class OnboardingsController < ApplicationController
     if raw.is_a?(ActionController::Parameters) && raw[:age_group] == "teen" && subject.valid?
       advance
       subject.save
+      track_event(:onboarding_step_completed, step: "age")
       redirect_to onboarding_step_path(STEPS.fetch(next_index))
     else
+      track_event(:onboarding_ineligible)
       # Turbo only shows a form response that is a redirect or an error status, so this is a 422 like the other steps.
       render :ineligible, status: :unprocessable_content
     end
@@ -230,6 +238,14 @@ class OnboardingsController < ApplicationController
     subject.time_zone.presence || "UTC"
   end
 
+  # Analytics for a saved step: the first run through is onboarding events (the answers reduced to enums, never the idea or the times); a
+  # player who is already in and edits their plan records only the settings change.
+  def track_step_saved
+    editing = current_user&.onboarded?
+    track_event(:onboarding_step_completed, step: @step, **Analytics::Journey.onboarding_props(@step, subject)) unless editing
+    track_event(:settings_saved, section: "schedule") if editing && @step == "schedule"
+  end
+
   # An integer column quietly turns "15.5" into 15 and "15abc" into 15; only a plain whole number is an answer.
   def pace_not_a_whole_number?(user)
     raw = user.pace_minutes_before_type_cast
@@ -262,7 +278,8 @@ class OnboardingsController < ApplicationController
     return redirect_to onboarding_step_path(STEPS.fetch(unlocked_index)) unless signed_in?
     return hackatime_required unless hackatime_ready?
 
-    current_user.with_lock { current_user.update!(onboarded_at: Time.current) unless current_user.onboarded? }
+    finished = current_user.with_lock { !current_user.onboarded? && current_user.update!(onboarded_at: Time.current) }
+    track_event(:onboarding_completed) if finished
     Notifications::Scheduler.refresh(current_user)
     redirect_to dashboard_path
   end

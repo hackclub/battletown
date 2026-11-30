@@ -113,7 +113,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller=multi-select]", 0
     assert_select "#hackatime-project-hint", /Hackatime isn't connected/
     assert_select "#hackatime-project-hint", { text: /couldn't load/, count: 0 }
-    assert_select "#hackatime-project-hint a[href=?][data-turbo-frame=_top]", hackatime_path, text: "Connect Hackatime"
+    assert_select "#hackatime-project-hint a[href=?][data-turbo-frame=_top]", settings_path(anchor: "hackatime"), text: "Connect Hackatime in Settings"
   end
 
   test "the link modal has a gap under its heading (one stack) and focuses the name field" do
