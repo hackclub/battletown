@@ -4,10 +4,17 @@
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Weekly bosses</h1>
-      <p class="admin-dashboard__note">One boss per week, Friday to Thursday. When the live boss is defeated, the next boss in the queue spawns at once at full health (it does not wait for its Friday). Damage is the coded hours on the ships people submit while a boss is live (UTC), so coding alone does not hurt the boss; a ship counts once it is submitted or approved, at its approved hours, and only for the boss that was live when it was submitted. Health can be changed until a boss starts or spawns; names and pictures any time. All times are UTC. Aggregate numbers only.</p>
+      <p class="admin-dashboard__note">One boss per week, Friday to Thursday. When the live boss is defeated, the next boss in the queue spawns at once at full health. It does not wait for its Friday, and it still ends on its own Thursday.</p>
+      <p class="admin-dashboard__note">Damage is the coded hours on the ships people submit while a boss is live, so coding alone does not hurt the boss. A ship counts once it is submitted or approved (at its approved hours), and only for the boss that was live when it was submitted. Health can be changed until a boss starts or spawns; names and pictures any time. All times are UTC. Aggregate numbers only.</p>
     </header>
 
-    <% if @queue_empty %>
+    <% if @queue_empty && @waiting %>
+      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-queue-empty">
+        <strong>The stage is waiting for a boss.</strong>
+        <%= @waiting.name %> has fallen and nobody is queued, so players see "the next boss is on its way". Add one and it spawns at once, at full health.
+        <%= link_to "Add one.", new_admin_boss_path %>
+      </p>
+    <% elsif @queue_empty %>
       <p class="alert alert--warning admin-boss-notice" role="status" id="boss-queue-empty">
         <strong>No boss is queued.</strong>
         When the current boss falls, nobody comes next: the stage will say the next boss is on its way until you add one.
@@ -22,14 +29,14 @@
       </p>
     <% end %>
 
-    <% if @missing_week %>
+    <% if @missing_week && !@queue_empty %>
       <p class="alert alert--warning admin-boss-notice" role="status">
         <strong>No boss is set for the week of <%= @missing_week.strftime("%A %-d %B") %>.</strong>
         <%= link_to "Add one.", new_admin_boss_path %>
       </p>
     <% end %>
 
-    <p><%= link_to "Add next week's boss", new_admin_boss_path, class: "btn btn--primary" %></p>
+    <p><%= link_to "Add a boss", new_admin_boss_path, class: "btn btn--primary" %></p>
 
     <%= table_region("Bosses") do %>
       <table class="table table--zebra admin-table">
@@ -44,19 +51,24 @@
             <th scope="col">Dates</th>
             <th scope="col" class="num admin-table__num">Health (hours)</th>
             <th scope="col" class="num admin-table__num">Damage (hours)</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           <% @bosses.each do |boss| %>
             <tr>
               <td><%= image_tag boss.art_path, alt: boss.art_alt_text, class: "admin-boss-thumb", loading: "lazy" %></td>
-              <th scope="row"><%= boss.name %></th>
               <% phase = boss.phase(now: @now) %>
+              <% down_unrecorded = phase == :live && @waiting&.id == boss.id %>
+              <%# The Edit link sits with the name, so on a phone (the table scrolls sideways) it is never far from the boss it belongs to. -%>
+              <th scope="row">
+                <%= boss.name %>
+                <span class="admin-table__row-action"><%= link_to "Edit", edit_admin_boss_path(boss), class: "btn btn--sm", "aria-label": "Edit #{boss.name}" %></span>
+              </th>
               <td>
-                <% if phase == :live %><%= admin_badge("Live", "badge--info") %>
+                <% if down_unrecorded %><%= admin_badge("Defeated", "badge--success") %><br><small>the hits are in; recorded when a boss is added or within the hour</small>
+                <% elsif phase == :live %><%= admin_badge("Live", "badge--info") %>
                 <% elsif phase == :queued %><%= admin_badge("Queued", "badge--muted") %>
-                <% elsif phase == :defeated %><%= admin_badge("Defeated", "badge--success") %> <small><%= boss.defeated_at.utc.strftime("%-d %b %H:%M UTC") %></small>
+                <% elsif phase == :defeated %><%= admin_badge("Defeated", "badge--success") %><br><small class="admin-table__nowrap"><%= boss.defeated_at.utc.strftime("%-d %b %H:%M UTC") %></small>
                 <% else %><%= admin_badge("Escaped", "badge--danger") %><% end %>
               </td>
               <td class="admin-table__wrap">
@@ -73,12 +85,15 @@
               </td>
               <td class="num admin-table__num"><% if @queue[boss.id] %><%= @queue[boss.id] %><% if @queue[boss.id] == 1 %> <small>next up</small><% end %><% else %><span aria-label="not in the queue">-</span><% end %></td>
               <td class="admin-table__wrap">
-                <%= boss.occupied_from.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b %Y") %>
-                <% if boss.spawned_at %><small>(week of <%= boss.starts_on.strftime("%a %-d %b") %>)</small><% end %>
+                <% if boss.spawned_at %>
+                  Spawned <%= boss.spawned_at.utc.strftime("%a %-d %b") %>, ends <%= boss.ends_on.strftime("%a %-d %b %Y") %>
+                  <br><small>its scheduled week is <%= boss.starts_on.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b") %></small>
+                <% else %>
+                  <%= boss.starts_on.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b %Y") %>
+                <% end %>
               </td>
               <td class="num admin-table__num"><%= number_with_delimiter(boss.hp_hours) %></td>
               <td class="num admin-table__num"><%= number_with_precision(@damage[boss.id] / 3600.0, precision: 1, delimiter: ",") %></td>
-              <td><%= link_to "Edit", edit_admin_boss_path(boss), class: "btn btn--sm", "aria-label": "Edit #{boss.name}" %></td>
             </tr>
           <% end %>
         </tbody>

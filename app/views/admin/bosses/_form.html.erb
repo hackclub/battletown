@@ -41,7 +41,7 @@
       <div class="field">
         <%= form.label :starts_on, "Week" %>
         <%= form.select :starts_on, weeks.options.map { |friday| [ "#{friday.strftime('%a %-d %b')} to #{(friday + 6).strftime('%a %-d %b %Y')}", friday ] }, { selected: boss.starts_on, include_blank: false }, class: "select", "aria-describedby": "boss-week-hint", "aria-invalid": (failed.call(:starts_on) || failed.call(:ends_on) ? "true" : nil) %>
-        <span id="boss-week-hint" class="field__hint admin-form__hint">A week runs Friday to Thursday. Only the next <%= Bosses::FreeWeeks::OPTIONS %> weeks with no boss are listed. The week can't be changed later. The first boss in the queue appears on the stage the moment the live boss is defeated, or right away if the stage is already waiting for one. The week you pick sets the Thursday it ends, and the Friday it starts if the boss before it has not fallen by then.</span>
+        <span id="boss-week-hint" class="field__hint admin-form__hint">A week runs Friday to Thursday. Only the next <%= Bosses::FreeWeeks::OPTIONS %> weeks with no boss are listed, and the week can't be changed later. The boss spawns as soon as the one before it is defeated (at once, if the stage is already waiting for one), or on this Friday if that boss is still standing then. Either way it ends on this week's Thursday.</span>
       </div>
     <% end %>
 

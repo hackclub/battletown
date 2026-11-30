@@ -60,6 +60,7 @@ module Bosses
     # `now` is the instant the "last 24 hours" are counted back from (tests pass one).
     def initialize(user: nil, today: nil, facts: nil, now: Time.current)
       @user = user
+      @now = now
       @facts = facts || gather(user, today || Hours::Days.today("UTC", now: now), now)
     end
 
@@ -159,6 +160,21 @@ module Bosses
     # "Thursday", and "Thursday 10 December" for an early boss, whose end can be more than a week away.
     def end_day_text = (early? ? ends_on.strftime("%A %-d %B") : end_day_name if ends_on)
 
+    # "Ends Thursday." / "Ends today." / "Ends Thursday 10 December." (an early boss): when the live boss leaves. nil unless it is live and has days left.
+    def ends_text = ("Ends #{days_left == 1 ? 'today' : end_day_text}." if state == :in_progress && days_left.positive?)
+
+    # How long a boss that took over early keeps its "X was defeated, Y has appeared" note on the stage for people who were not watching.
+    SPAWN_NOTE_FOR = 24.hours
+
+    # For a boss that spawned because the one before it fell, within the last day: who fell and who came, in words a player who missed it can
+    # read. nil for every other boss. (The page also says this live, when it happens in front of you: boss_fighters_controller.js.)
+    def spawn_note
+      return unless state == :in_progress && boss.spawned_at && @now - boss.spawned_at < SPAWN_NOTE_FOR
+
+      fallen = Boss.where(closed_at: boss.spawned_at).pick(:name)
+      [ ("#{fallen} was defeated." if fallen), "#{boss.name} has appeared.", ends_text ].compact.join(" ")
+    end
+
     # Said once on the card: the summary already names the end of an early boss, so its "days left" line only counts.
     def days_left_text
       case days_left
@@ -172,7 +188,7 @@ module Bosses
     def summary
       case state
       when :in_progress
-        [ "#{health_sentence}, #{hours_to_go_text}.", ("Ends #{days_left == 1 ? 'today' : end_day_text}." if days_left.positive?) ].compact.join(" ")
+        [ "#{health_sentence}, #{hours_to_go_text}.", ends_text ].compact.join(" ")
       when :defeated then [ "Boss defeated.", ("Overkill: #{overkill_text}." if overkill_text) ].compact.join(" ")
       when :escaped then "Boss escaped #{escaped_health_phrase}, #{hours_to_go_text}."
       else "No boss right now."
@@ -189,8 +205,10 @@ module Bosses
       seconds = contributed_seconds_this_week
       if seconds.positive?
         "#{week_over? ? "You dealt" : "You've dealt"} #{self.class.human_duration(seconds)} of damage#{' this week' unless week_over? || early?}."
-      elsif state == :in_progress || (state == :defeated && !week_over?)
+      elsif state == :in_progress
         "Ship a project to land your first hit."
+      elsif state == :defeated && !week_over?
+        "Ship a project before the week ends to earn the Boss slayer badge." # the boss is down: there is no first hit to land, only the badge
       end
     end
 
@@ -237,7 +255,7 @@ module Bosses
     # bits of a circle: no id, no email, no real name, no exact minutes. `damage_text` is the viewer's own total.
     def live_payload
       { state: state, boss_id: boss&.id, boss_name: boss_name, art: art_payload, health_percent: health_percent, health_text: health_text, summary: summary,
-        damage_text: contributed_text, next_boss_text: next_boss_text, own_key: own_key, arena_text: arena_text, total: fighter_count, shippers: shipper_count,
+        damage_text: contributed_text, next_boss_text: next_boss_text, ends_text: ends_text, own_key: own_key, arena_text: arena_text, total: fighter_count, shippers: shipper_count,
         fighters: fighters.map { |circle| circle_payload(circle) } }
     end
 
@@ -248,7 +266,7 @@ module Bosses
     # spawn reaches every open page), `damage_percent` is the part of the health dealt.
     def public_payload
       { state: state, boss_id: boss&.id, boss_name: boss_name, art: art_payload, health_percent: health_percent, damage_percent: damage_percent, health_text: health_text,
-        summary: summary, community_text: community_text, outcome_text: outcome_text, next_boss_text: next_boss_text, total: fighter_count, shippers: shipper_count,
+        summary: summary, community_text: community_text, outcome_text: outcome_text, next_boss_text: next_boss_text, ends_text: ends_text, total: fighter_count, shippers: shipper_count,
         fighters: fighters.map { |circle| circle_payload(circle) } }
     end
 

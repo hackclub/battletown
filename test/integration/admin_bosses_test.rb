@@ -76,7 +76,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "title", text: "Admin bosses - Battletown"
     assert_select ".admin-only table.admin-table tbody tr", 2
-    assert_select "tbody tr:first-child th", "Boss 0"
+    assert_select "tbody tr:first-child th", text: /\ABoss 0/
     damage = ActiveSupport::NumberHelper.number_to_rounded(Bosses::Damage.for(@boss) / 3600.0, precision: 1) # however damage is derived, the list shows the same number
     assert_select "tbody tr", text: /Boss 2.*Live.*500.*#{Regexp.escape(damage)}/m
     assert_select "a[href=?]", "/admin/bosses/#{@boss.id}/edit", 1
@@ -483,14 +483,15 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
   test "the list always offers to add next week's boss, and warns when no boss covers next week" do
     admin!
     travel_to(TODAY) { get "/admin/bosses" }
-    assert_select "a.btn[href='/admin/bosses/new']", text: "Add next week's boss"
-    assert_select ".admin-boss-notice[role=status]", text: /No boss is set for the week of Friday 27 November\. Add one\./
+    assert_select "a.btn[href='/admin/bosses/new']", text: "Add a boss"
+    assert_select ".admin-boss-notice[role=status]", 1, "nobody is queued and that week is empty: one notice, not two that say the same thing"
+    assert_select ".admin-boss-notice", text: /No boss is queued/
     assert_select ".admin-boss-notice a[href='/admin/bosses/new']", "Add one."
 
     create_boss
     travel_to(TODAY) { get "/admin/bosses" }
     assert_select ".admin-boss-notice", 0, "the next week is covered, so the warning goes away"
-    assert_select "a.btn[href='/admin/bosses/new']", text: "Add next week's boss"
+    assert_select "a.btn[href='/admin/bosses/new']", text: "Add a boss"
   end
 
   test "the warning stays quiet while the next uncovered week is more than 8 days away" do

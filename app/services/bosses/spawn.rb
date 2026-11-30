@@ -12,6 +12,9 @@ module Bosses
   #   Spawn.after(boss, at:)     inside the transaction that records a defeat (Bosses::CheckDefeat holds the defeated boss's row lock)
   #   Spawn.fill_vacancy(now:)   the defeated boss had nobody queued, or a boss was added later: spawns it now. Safe to call as often as you
   #                              like (the admin after adding a boss, the hourly sync); it does nothing unless a defeated boss is waiting.
+  #                              A live boss whose damage has already reached its health but whose defeat was never recorded (the ship's
+  #                              own check failed, or the boss was created after the ships) is recorded as defeated first (Bosses::CheckDefeat),
+  #                              so the page, the admin and the queue all agree that it fell.
   #
   # Only the IMMEDIATE successor of a defeated boss whose week is still on ever spawns early. Once the defeated boss's week is over the
   # schedule governs (a boss is never spawned "late", weeks after the fact). A boss that is not defeated escapes at the end of its week
@@ -24,6 +27,16 @@ module Bosses
     # The smallest step the database keeps; the spawn is this far after the last ship it must not take (see `instant`).
     MICROSECOND = 0.000001
 
+    # The boss the stage is waiting to replace right now: the latest boss to have started, when it is down (recorded, or with the hits to fall
+    # that nothing recorded yet), its week is still on and nobody has taken over. nil otherwise. A plain read (no lock, no write): the admin
+    # pages use it to say "the stage is waiting for a boss" instead of "when the current boss falls".
+    def self.waiting_boss(now: Time.current)
+      latest = Boss.without_art_content.where("#{Boss::WINDOW_START_SQL} <= ?", now.utc).order(Arel.sql("#{Boss::WINDOW_START_SQL} DESC")).first
+      return unless latest && latest.closed_at.nil? && now < latest.window_ends_at
+
+      latest if latest.defeated_at || BossMath.defeated?(Damage.for(latest), latest.hp_seconds)
+    end
+
     # `boss` is the defeated boss, already row-locked by the caller inside a transaction. Returns the spawned boss, or nil when nothing spawns.
     def self.after(boss, at: Time.current) = new(boss, at).call
 
@@ -34,11 +47,22 @@ module Bosses
         # The latest boss to have started, locked even when it is not defeated: a defeat that is being recorded finishes first, so a boss
         # added at the same moment is seen by one of the two.
         latest = Boss.without_art_content.where("#{Boss::WINDOW_START_SQL} <= ?", now).order(Arel.sql("#{Boss::WINDOW_START_SQL} DESC")).lock.first
-        next unless latest&.defeated_at && latest.closed_at.nil? && now < latest.window_ends_at
+        next unless latest && latest.closed_at.nil? && now < latest.window_ends_at
 
-        after(latest, at: now)
+        latest.defeated_at ? after(latest, at: now) : record_missed_defeat(latest)
       end
     end
+
+    # The boss is live and already has the hits to fall, but nothing recorded it: record the defeat (which spawns the next boss, when one is
+    # queued). Returns the spawned boss or nil. Does nothing for a boss that is still standing.
+    def self.record_missed_defeat(boss)
+      return unless BossMath.defeated?(Damage.for(boss), boss.hp_seconds)
+
+      check = CheckDefeat.new(boss)
+      check.call
+      check.spawned
+    end
+    private_class_method :record_missed_defeat
 
     def initialize(boss, at)
       @boss = boss

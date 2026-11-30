@@ -121,6 +121,36 @@ class Bosses::SpawnTest < ActiveSupport::TestCase
     assert_equal 0, Bosses::Damage.for(added)
   end
 
+  test "fill_vacancy records a defeat nothing recorded (the hits are in, the boss is still marked live) and spawns the queued boss" do
+    ship_damage(@user, 5_000, on: TUESDAY - 1.hour) # no CheckDefeat ran for it: the boss stands in the database though it is dead on paper
+    assert_nil @a.reload.defeated_at
+
+    spawned = travel_to(TUESDAY) { Bosses::Spawn.fill_vacancy }
+
+    assert_equal @b.id, spawned.id
+    assert_predicate @a.reload, :defeated?
+    assert_equal @b.reload.spawned_at, @a.closed_at
+    assert_nil travel_to(TUESDAY + 1.minute) { Bosses::Spawn.fill_vacancy }, "and it is done once"
+  end
+
+  test "fill_vacancy records the missed defeat even when nobody is queued, so a boss added later spawns at once" do
+    @b.destroy!
+    ship_damage(@user, 5_000, on: TUESDAY - 1.hour)
+
+    assert_nil travel_to(TUESDAY) { Bosses::Spawn.fill_vacancy }
+    assert_predicate @a.reload, :defeated?, "the defeat is on record now"
+    assert_nil @a.closed_at
+
+    added = make_boss(starts_on: NEXT_FRIDAY, name: "Added later")
+    assert_equal added.id, travel_to(TUESDAY + 1.hour) { Bosses::Spawn.fill_vacancy }&.id
+  end
+
+  test "fill_vacancy leaves a live boss that has not taken enough damage alone" do
+    ship_damage(@user, 1_000, on: TUESDAY - 1.hour)
+    assert_nil travel_to(TUESDAY) { Bosses::Spawn.fill_vacancy }
+    assert_not_predicate @a.reload, :defeated?
+  end
+
   test "a caller whose clock was read before the defeat was recorded never spawns the boss before the defeat" do
     @b.destroy!
     kill_a

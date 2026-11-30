@@ -50,5 +50,17 @@ class BossSwapSystemTest < ApplicationSystemTestCase
     end
     assert_selector "label[for=stage-boss-health]", text: "Bravo Colossus, weekly boss, health", visible: :all
     assert_selector "section.stage [role=status][aria-live=polite]", text: /Alpha Wyrm was defeated\. Bravo Colossus has appeared at full health\./, visible: :all
+    assert_selector "section.stage p.stage__announce", text: /Alpha Wyrm was defeated\./, visible: :visible # on the screen, not only for screen readers
+  end
+
+  test "the announcement tells the new boss's real health when hits have already landed on it" do
+    @first.update_columns(defeated_at: 1.minute.ago)
+    assert Bosses::Spawn.fill_vacancy
+    ship_damage(users(:new_user), 8 * HOUR, on: Time.current + 1.second) # a ship after the spawn hits the new boss
+    push = Bosses::Presenter.new(user: nil).public_payload.merge(at: (Time.current.to_f * 1000).to_i)
+    page.execute_script("document.querySelector('section.stage').dispatchEvent(new CustomEvent('boss-live:draw', { detail: #{push.to_json} }))")
+
+    assert_selector "section.stage p.stage__announce", text: /Bravo Colossus has appeared, 92% left\./
+    assert_no_selector "section.stage p.stage__announce", text: /full health/
   end
 end

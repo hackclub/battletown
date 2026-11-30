@@ -55,7 +55,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "application/json", response.media_type
     assert_includes response.headers["Cache-Control"], "private"
-    assert_equal %w[arena_text art boss_id boss_name damage_text fighters health_percent health_text next_boss_text own_key shippers state summary total], json.keys.sort
+    assert_equal %w[arena_text art boss_id boss_name damage_text ends_text fighters health_percent health_text next_boss_text own_key shippers state summary total], json.keys.sort
     assert_equal [ "in_progress", @boss.name, 90, "90% left", 2, 1 ], json.values_at("state", "boss_name", "health_percent", "health_text", "total", "shippers")
     assert_match(/2 people coded in the last day\. 1 of them shipped\./, json["arena_text"])
     assert_match(/Boss at 90% health/, json["summary"])

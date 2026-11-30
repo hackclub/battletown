@@ -49,6 +49,9 @@
 .admin-table td, .admin-table th { overflow-wrap: anywhere; }
 .admin-table tbody th { font-weight: 700; text-align: start; }
 .admin-table td small { color: var(--color-text-muted); }
+.admin-table__nowrap { white-space: nowrap; }
+/* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
+.admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
 .admin-page .table-wrap, .dev-page .table-wrap { position: relative; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-actions form { margin: 0; }

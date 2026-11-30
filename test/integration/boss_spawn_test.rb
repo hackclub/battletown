@@ -48,7 +48,7 @@ class BossSpawnTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#boss-queue-empty", 0
-    assert_select "th[scope=row]", text: "Live one"
+    assert_select "th[scope=row]", text: /\ALive one/
     assert_select "tbody tr", text: /Live one.*Live.*Fri 20 Nov 00:00 UTC \(scheduled\)/m
     assert_select "tbody tr", text: /Queued one.*Queued.*When the live boss is defeated.*or else Fri 27 Nov 00:00 UTC.*1 next up/m
     assert_select "tbody tr", text: /Queued two.*Queued.*Fri 4 Dec 00:00 UTC.*or sooner, when the boss before it is defeated.*2/m
@@ -71,6 +71,42 @@ class BossSpawnTest < ActionDispatch::IntegrationTest
     assert_select "#boss-queue-empty", text: /No boss is queued/
     assert_select "#boss-queue-empty a[href=?]", "/admin/bosses/new"
     assert_predicate first.reload, :defeated?
+  end
+
+  test "once the live boss has fallen with nobody queued, the list and the dashboard tile say the stage is waiting, not 'when the boss falls'" do
+    make_boss(starts_on: Date.new(2026, 11, 20), name: "Fallen already", hp_seconds: 1 * HOUR)
+    ship = ship_damage(@user, 1 * HOUR, on: TODAY - 1.hour)
+    travel_to(TODAY) { Bosses::CheckDefeat.for_ship(ship) }
+    admin!
+
+    travel_to(TODAY + 1.hour) { get "/admin/bosses" }
+    assert_select "#boss-queue-empty", text: /The stage is waiting for a boss\..*Fallen already has fallen/m
+    assert_select "#boss-queue-empty", text: /when the current boss falls/i, count: 0
+    assert_select ".admin-boss-notice[role=status]", 1, "and the gap warning for the same week is not repeated"
+    assert_select "tbody tr:first-child th a[aria-label='Edit Fallen already']", 1, "the Edit link sits with the boss's name"
+
+    travel_to(TODAY + 1.hour) { get "/admin" }
+    assert_select ".admin-link", text: /The stage is waiting for a boss/
+    assert_select ".admin-dashboard__note", text: /leave out staff, simulated players and test accounts/
+  end
+
+  test "a live boss with the hits to fall but no recorded defeat shows as Defeated, and adding a boss records it and spawns the new one" do
+    stuck = make_boss(starts_on: Date.new(2026, 11, 20), name: "Stuck", hp_seconds: 1 * HOUR)
+    ship_damage(@user, 5 * HOUR, on: TODAY - 1.hour) # nothing ran CheckDefeat for it
+    assert_nil stuck.reload.defeated_at
+    admin!
+
+    travel_to(TODAY) { get "/admin/bosses" }
+    assert_select "tbody tr", text: /Stuck.*Defeated.*the hits are in/m
+    assert_select "#boss-queue-empty", text: /The stage is waiting for a boss/
+
+    travel_to(TODAY + 1.hour) { post "/admin/bosses", params: { boss: { name: "Neon", hp_hours: "50", starts_on: NEXT_FRIDAY.iso8601 } } }
+
+    assert_equal "Added Neon. It spawned straight away because the last boss was already defeated.", flash[:notice]
+    assert_predicate stuck.reload, :defeated?
+    neon = Boss.find_by!(name: "Neon")
+    assert_equal TODAY + 1.hour, neon.spawned_at
+    assert_equal neon, Bosses::Current.at(TODAY + 2.hours)
   end
 
   test "with nobody queued the list warns, and so does the admin dashboard tile" do
@@ -117,8 +153,8 @@ class BossSpawnTest < ActionDispatch::IntegrationTest
 
     travel_to(TODAY + 3.hours) { get "/admin/bosses" }
 
-    assert_select "tbody tr", text: /Was queued.*Defeated.*early: the boss before it fell.*Tue 24 Nov to Thu 3 Dec 2026 \(week of Fri 27 Nov\)/m
-    assert_select "tbody tr", text: /Added after.*Live.*early: added by staff after the boss before it fell.*Tue 24 Nov to Thu 17 Dec 2026 \(week of Fri 11 Dec\)/m
+    assert_select "tbody tr", text: /Was queued.*Defeated.*early: the boss before it fell.*Spawned Tue 24 Nov, ends Thu 3 Dec 2026.*its scheduled week is Fri 27 Nov to Thu 3 Dec/m
+    assert_select "tbody tr", text: /Added after.*Live.*early: added by staff after the boss before it fell.*Spawned Tue 24 Nov, ends Thu 17 Dec 2026.*its scheduled week is Fri 11 Dec to Thu 17 Dec/m
   end
 
   test "the edit page of an early boss says it spawned early, when, and when it ends" do
@@ -212,6 +248,30 @@ class BossSpawnTest < ActionDispatch::IntegrationTest
     assert_select "img.stage__art[alt=?]", "A red thing"
     assert_select ".stage__next-boss", text: ""
     assert_select "[data-boss-live-own-key-value=?]", Bosses::Fighters.key_for(@user.id, second)
+  end
+
+  test "a boss that took over after the one before it fell says so on the stage for the next day, with the day it ends" do
+    first = make_boss(starts_on: @friday, name: "First fell", hp_seconds: 3 * HOUR)
+    second = make_boss(starts_on: @friday + 7, name: "Second rose", hp_seconds: 40 * HOUR)
+    kill(first)
+    sign_in_as @user
+    get dashboard_path
+    assert_select "p.stage__announce[role=status]", text: "First fell was defeated. Second rose has appeared. Ends Thursday #{second.ends_on.strftime('%-d %B')}."
+    assert_select "p.stage__announce.visually-hidden", 0, "it is on the screen, not only for screen readers"
+
+    travel_to(Time.current + 25.hours) do
+      get dashboard_path
+      assert_select "p.stage__announce", text: ""
+    end
+  end
+
+  test "a defeated boss never invites a first hit" do
+    first = make_boss(starts_on: @friday, name: "Last one", hp_seconds: 3 * HOUR)
+    kill(first, user: users(:new_user))
+    sign_in_as @user
+    get dashboard_path
+    assert_select ".stage--defeated"
+    assert_no_match(/land your first hit/, response.body)
   end
 
   test "with nobody queued the stage keeps the fallen boss and says the next boss is on its way" do

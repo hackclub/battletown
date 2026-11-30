@@ -58,8 +58,9 @@
         </div>
         <%# Once the boss is down and nobody is queued to take over (empty otherwise: the CSS hides an empty one). Filled in live when that changes. -%>
         <p class="stage__next-boss" data-boss-fighters-target="nextBoss"><%= boss.next_boss_text %></p>
-        <%# Said to screen readers when the stage changes under them: the boss fell, or the next one arrived (boss_fighters_controller.js). Empty on load. -%>
-        <p class="visually-hidden" role="status" aria-live="polite" data-boss-fighters-target="announce"></p>
+        <%# What happened to the boss, in words everybody can read (and screen readers hear): the boss fell, the next one arrived. Live from
+            boss_fighters_controller.js; on load it carries the note for a boss that took over within the last day (empty otherwise: the CSS hides an empty one). -%>
+        <p class="stage__announce" role="status" aria-live="polite" data-boss-fighters-target="announce"><%= boss.spawn_note %></p>
       </div>
     <% end %>
   </div>

@@ -24,6 +24,7 @@ module Admin
       @queue = weeks.queued.each_with_index.to_h { |boss, index| [ boss.id, index + 1 ] } # boss id => place in the queue (1 spawns next)
       @spawn_cause = spawn_causes(@bosses)
       @queue_empty = weeks.queue_empty?
+      @waiting = Bosses::Spawn.waiting_boss(now: @now) # the boss the stage is waiting to replace (down, nobody took over), else nil
       @missing_week = weeks.missing_next
       @missing_current_week = weeks.missing_current
     end

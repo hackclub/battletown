@@ -6,7 +6,7 @@
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <header class="page-header">
       <h1>Admin dashboard</h1>
-      <p class="admin-dashboard__note">Read-only, aggregate counts only. No names, emails or ids are shown here. Signup days are UTC.</p>
+      <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Signup days are UTC.</p>
     </header>
 
     <nav aria-label="Admin sections" class="admin-sections">
@@ -65,7 +65,11 @@
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Weekly bosses", admin_bosses_path %></h3>
           <p class="small">Names, art and health for each week's boss. The next one spawns as soon as the live boss falls.</p>
-          <% if @boss_queue_empty %><p class="small"><strong>No boss is queued.</strong> <%= link_to "Add one", new_admin_boss_path %> before the live boss falls.</p><% end %>
+          <% if @boss_queue_empty && @boss_waiting %>
+            <p class="small"><strong>The stage is waiting for a boss.</strong> <%= @boss_waiting.name %> has fallen and nobody is queued. <%= link_to "Add one", new_admin_boss_path %> and it spawns at once.</p>
+          <% elsif @boss_queue_empty %>
+            <p class="small"><strong>No boss is queued.</strong> <%= link_to "Add one", new_admin_boss_path %> before the live boss falls.</p>
+          <% end %>
         </li>
         <% if feature?(:quests) %>
           <li class="card card--tight admin-link">

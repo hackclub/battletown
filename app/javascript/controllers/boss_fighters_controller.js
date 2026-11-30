@@ -201,20 +201,28 @@ export default class extends Controller {
     return STATES.find((name) => this.element.classList.contains(`stage--${name}`))
   }
 
-  // Says in words, to screen readers (the visually hidden polite region), what a sighted person sees happen on the stage: the next boss
-  // arrived, the boss fell, or the next one is on its way. Nothing is said for a redraw that changed none of these (health ticking down,
-  // people coming and going) and nothing on the first draw of a page.
+  // Says in words, on the stage and to screen readers (the polite status line under the health bar), what happens to the boss: the next boss
+  // arrived (and how much health it really has: shipped hours can land on it in the same moment), the boss fell, or the next one is on its
+  // way. Nothing is said for a redraw that changed none of these (health ticking down, people coming and going) and nothing on the first
+  // draw of a page (the server fills the line in for a boss that took over within the last day).
   announceChange(data, { swapped, previousState, previousNext, previousName }) {
     if (!this.hasAnnounceTarget) return
     const nextText = typeof data.next_boss_text === "string" ? data.next_boss_text : ""
     let message = null
     if (swapped && typeof data.boss_name === "string") {
-      const fell = previousState === "in-progress" && previousName ? `${previousName} was defeated. ` : ""
-      message = `${fell}${data.boss_name} has appeared${data.state === "in_progress" ? " at full health" : ""}.`
+      const fell = (previousState === "in-progress" || previousState === "defeated") && previousName ? `${previousName} was defeated. ` : ""
+      const ends = typeof data.ends_text === "string" && data.ends_text ? ` ${data.ends_text}` : ""
+      message = `${fell}${data.boss_name} has appeared${this.healthWords(data)}.${ends}`
     }
-    else if (nextText && nextText !== previousNext) message = `${typeof data.boss_name === "string" ? `${data.boss_name} was defeated. ` : ""}${nextText}`
+    else if (nextText && nextText !== previousNext && typeof data.boss_name === "string") message = `${data.boss_name} was defeated.` // "the next boss is on its way" is already on the stage
     else if (data.state === "defeated" && previousState === "in-progress" && typeof data.boss_name === "string") message = `${data.boss_name} was defeated.`
     if (message && this.announceTarget.textContent !== message) this.announceTarget.textContent = message
+  }
+
+  // " at full health", or ", 99% left" when hits have already landed on the boss that just arrived. Nothing when it is not standing.
+  healthWords(data) {
+    if (data.state !== "in_progress" || typeof data.health_text !== "string") return ""
+    return data.health_text === "Full health" ? " at full health" : `, ${data.health_text.charAt(0).toLowerCase()}${data.health_text.slice(1)}`
   }
 
   // The page shows one boss (data-boss-id); a payload about a different one means the next boss took over. Returns true when it swapped.
