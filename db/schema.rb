@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,14 +108,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_160000) do
     t.string "art_sha256", limit: 64
     t.string "art_alt", limit: 200
     t.integer "lock_version", default: 0, null: false
+    t.datetime "spawned_at"
+    t.datetime "closed_at"
     t.index ["starts_on"], name: "index_bosses_on_starts_on", unique: true
+    t.check_constraint "COALESCE(spawned_at, starts_on::timestamp without time zone) < COALESCE(closed_at, (ends_on + 1)::timestamp without time zone)", name: "bosses_window_check"
     t.check_constraint "art_alt IS NULL OR char_length(art_alt::text) <= 200", name: "bosses_art_alt_check"
     t.check_constraint "art_content IS NULL AND art_width IS NULL AND art_height IS NULL AND art_byte_size IS NULL AND art_sha256 IS NULL OR art_content IS NOT NULL AND art_width > 0 AND art_height > 0 AND art_byte_size >= 1 AND art_byte_size <= 5000000 AND octet_length(art_content) = art_byte_size AND art_sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(art_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(art_content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "bosses_art_check"
     t.check_constraint "art_key::text ~ '^[a-z0-9_-]{1,40}$'::text", name: "bosses_art_key_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "bosses_name_check"
+    t.check_constraint "closed_at IS NULL OR defeated_at IS NOT NULL AND closed_at >= defeated_at AND closed_at <= (ends_on + 1)::timestamp without time zone", name: "bosses_closed_check"
     t.check_constraint "ends_on >= starts_on", name: "bosses_dates_check"
     t.check_constraint "hp_seconds >= 1 AND hp_seconds <= 360000000", name: "bosses_hp_seconds_check"
+    t.check_constraint "spawned_at IS NULL OR spawned_at <= starts_on::timestamp without time zone", name: "bosses_spawned_early_check"
     t.exclusion_constraint "daterange(starts_on, ends_on, '[]'::text) WITH &&", using: :gist, name: "bosses_no_overlap"
+    t.exclusion_constraint "tsrange(COALESCE(spawned_at, (starts_on)::timestamp without time zone), COALESCE(closed_at, ((ends_on + 1))::timestamp without time zone), '[)'::text) WITH &&", using: :gist, name: "bosses_windows_no_overlap"
   end
 
   create_table "coin_transactions", force: :cascade do |t|

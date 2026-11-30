@@ -7,6 +7,12 @@ module Bosses
   #   weeks.default        # the Friday after the latest boss (or the next Friday when it is already past)
   #   weeks.missing_next   # the first Friday with no boss, from today on, when it is at most 8 days away, else nil
   #   weeks.missing_current # the Friday a running week began on when it has no boss and can no longer be added, else nil
+  #   weeks.queued          # the bosses still waiting to start, in the order they will spawn
+  #   weeks.next_up         # the first of them, the boss that spawns when the live one falls
+  #   weeks.queue_empty?    # nobody is waiting: when the live boss falls, nobody comes next
+  #
+  # A boss occupies its days from the day it started (an early boss: the day it spawned) to its Thursday, so a week that falls inside an
+  # early boss is not free.
   class FreeWeeks
     OPTIONS = 10
     NOTICE_DAYS = 8
@@ -40,8 +46,17 @@ module Bosses
     end
 
     def free?(friday)
-      @bosses.none? { |boss| boss.starts_on <= friday + 6 && boss.ends_on >= friday }
+      @bosses.none? { |boss| boss.occupied_from <= friday + 6 && boss.ends_on >= friday }
     end
+
+    # Bosses that have not spawned and whose scheduled start has not come (Boss.queued), earliest first.
+    def queued
+      @queued ||= @bosses.select { |boss| boss.spawned_at.nil? && boss.defeated_at.nil? && boss.starts_on > @today }.sort_by(&:starts_on)
+    end
+
+    def next_up = queued.first
+
+    def queue_empty? = queued.empty?
 
     private
 

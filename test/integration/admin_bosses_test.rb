@@ -78,7 +78,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_select ".admin-only table.admin-table tbody tr", 2
     assert_select "tbody tr:first-child th", "Boss 0"
     damage = ActiveSupport::NumberHelper.number_to_rounded(Bosses::Damage.for(@boss) / 3600.0, precision: 1) # however damage is derived, the list shows the same number
-    assert_select "tbody tr", text: /Boss 2.*500.*#{Regexp.escape(damage)}.*In progress/m
+    assert_select "tbody tr", text: /Boss 2.*Live.*500.*#{Regexp.escape(damage)}/m
     assert_select "a[href=?]", "/admin/bosses/#{@boss.id}/edit", 1
     assert_not_includes response.body, "Secret Person"
     assert_not_includes response.body, users(:new_user).email
@@ -240,12 +240,12 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_select "input[name='boss[use_previous_art]']", 0, "nothing to copy while the latest boss has no picture"
   end
 
-  test "the form offers last week's picture, ticked, when the latest boss has one" do
+  test "the form offers the previous boss's picture, ticked, when the latest boss has one" do
     give_art(@boss)
     admin!
     travel_to(TODAY) { get "/admin/bosses/new" }
     assert_select "input[type=checkbox][name='boss[use_previous_art]'][checked]", 1
-    assert_select "label.option", text: /Use last week's picture/
+    assert_select "label.option", text: /Use the previous boss's picture/
   end
 
   test "an admin adds a boss without a picture: the week is Friday to Thursday, the built-in picture is used, one audit row with ids only" do
@@ -299,7 +299,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_equal content, response.body.b
   end
 
-  test "ticking use last week's picture copies the picture and alt text of the latest boss; a typed alt text replaces the copied one" do
+  test "ticking use the previous boss's picture copies the picture and alt text of the latest boss; a typed alt text replaces the copied one" do
     give_art(@boss, alt: "Last week's boss")
     admin!
     create_boss(name: "Copy A", use_previous_art: "1")
@@ -449,6 +449,19 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal 0, Boss.where(name: "Raced").count
     assert_empty audit_rows("boss_created")
+  end
+
+  test "a deadlock with a spawn in flight is a plain form error, not a 500, and nothing is saved" do
+    admin!
+    # The deadlock hits inside the save's transaction (the database picks this side as the victim), after the boss row was written.
+    calls = stub_method(AdminAudit, :record!, ->(**) { raise ActiveRecord::Deadlocked, "deadlock detected" }) do
+      travel_to(TODAY) { post "/admin/bosses", params: new_boss_params(name: "Deadlocked") }
+    end
+
+    assert_equal 1, calls.size
+    assert_response :unprocessable_content
+    assert_select ".admin-form__errors", text: /Press the button again/
+    assert_equal 0, Boss.where(name: "Deadlocked").count, "the boss row was rolled back with the failed transaction"
   end
 
   test "the list shows a thumbnail with its alt text and loads no picture bytes" do

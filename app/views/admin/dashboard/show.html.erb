@@ -64,7 +64,8 @@
         </li>
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Weekly bosses", admin_bosses_path %></h3>
-          <p class="small">Names, art and health for each week's boss.</p>
+          <p class="small">Names, art and health for each week's boss. The next one spawns as soon as the live boss falls.</p>
+          <% if @boss_queue_empty %><p class="small"><strong>No boss is queued.</strong> <%= link_to "Add one", new_admin_boss_path %> before the live boss falls.</p><% end %>
         </li>
         <% if feature?(:quests) %>
           <li class="card card--tight admin-link">

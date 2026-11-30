@@ -98,6 +98,24 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
     assert_equal 5 * 3600 + 3600, value("boss.damage_seconds")
   end
 
+  test "on the day a boss fell and the next spawned the gauge sums both, so the fallen boss's damage is not erased" do
+    first = make_boss(hp_seconds: 3 * 3600)
+    second = make_boss(starts_on: FRIDAY + 7, hp_seconds: 500 * 3600)
+    people = Array.new(5) { build_user }
+    people.first(3).each { |person| ship_damage(person, 3600, on: Time.utc(2026, 11, 16, 9)) } # kills the first boss
+    travel_to(Time.utc(2026, 11, 16, 9, 0, 1)) { Bosses::CheckDefeat.for_ship(Ship.order(:id).last) }
+    assert_not_nil second.reload.spawned_at
+    ship_damage(people.fourth, 7200, on: Time.utc(2026, 11, 16, 11)) # hits the new boss
+
+    snapshot
+    assert_equal 3 * 3600 + 7200, value("boss.damage_seconds")
+    assert_equal 3 * 3600, Bosses::Damage.for(first.reload)
+    assert_equal 7200, Bosses::Damage.for(second)
+    # The next day only the new boss is live.
+    snapshot(DAY + 1)
+    assert_equal 7200, value("boss.damage_seconds", DAY + 1)
+  end
+
   test "no boss key without a boss for the day" do
     snapshot
 

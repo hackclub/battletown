@@ -57,6 +57,9 @@
 @media (max-width: 40rem) {
   .admin-table th, .admin-table td { white-space: nowrap; }
   .admin-table .card__title, .admin-table caption { white-space: normal; }
+  /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
+  .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
+  .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
 }
 
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */

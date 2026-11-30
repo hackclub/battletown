@@ -23,6 +23,8 @@ module DevSimulator
         people_shipped: presenter.shipper_count,
         simulated_minutes_24h: HourEntry.where(user_id: sim_ids).where("recorded_at > ?", @now - Bosses::Fighters::WINDOW).sum(:seconds) / 60,
         simulated_ships_this_week: boss ? Bosses::Damage.ships_in(boss).where(user_id: sim_ids).count : 0,
+        queued_bosses: Boss.queued(@now).count,
+        next_boss: Boss.queued(@now).pick(:name),
         last: @last
       }
     end
@@ -33,8 +35,8 @@ module DevSimulator
 
     def presenter = @presenter ||= Bosses::Presenter.new(user: @user, today: @today, now: @now)
 
-    # The boss whose week covers today, a UTC date (what the damage is counted for); nil between bosses.
-    def boss = @boss ||= Boss.without_art_content.covering(@today).first
+    # The boss on the stage now (what the damage is counted for): the live one, a fallen one while the next has not spawned; nil between bosses.
+    def boss = @boss ||= Bosses::Current.stage_boss(today: @today, now: @now)
 
     def boss_numbers
       return unless presenter.boss?
@@ -42,7 +44,7 @@ module DevSimulator
       state = presenter.state
       { name: presenter.boss_name, state: state.to_s, damage_seconds: boss ? Bosses::Damage.for(boss) : 0,
         health_percent: presenter.health_percent, health_text: presenter.health_text, hours_to_go_text: presenter.hours_to_go_text,
-        summary: presenter.summary, community_text: presenter.community_text }
+        summary: presenter.summary, community_text: presenter.community_text, next_boss_text: presenter.next_boss_text }
     end
   end
 end

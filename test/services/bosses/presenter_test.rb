@@ -343,7 +343,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     closed = fighter("closed", seconds: 1800)
     payload = present(today: NOW.to_date, now: NOW).live_payload
 
-    assert_equal %i[state boss_name health_percent health_text summary damage_text arena_text total shippers fighters].sort, payload.keys.sort
+    assert_equal %i[state boss_id boss_name art health_percent health_text summary damage_text next_boss_text own_key arena_text total shippers fighters].sort, payload.keys.sort
     assert_equal [ :in_progress, "Boss 1", 100, 2, 1 ], [ payload[:state].to_sym, payload[:boss_name], payload[:health_percent], payload[:total], payload[:shippers] ]
     assert_equal %i[key name title initial tone size tier path avatar_url you label detail status hint motion].sort, payload[:fighters].first.keys.sort
     named, other = payload[:fighters]

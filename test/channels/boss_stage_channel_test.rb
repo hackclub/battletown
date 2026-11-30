@@ -10,10 +10,11 @@ class BossStageChannelTest < ActionCable::Channel::TestCase
     stub_connection current_user_id: @user.id
   end
 
-  test "an onboarded player follows the stream of the current boss, the same one for everybody" do
+  test "an onboarded player follows the one stream of the stage, the same for everybody and for every boss" do
     subscribe
     assert subscription.confirmed?
-    assert_has_stream "boss_stage:#{@boss.id}"
+    assert_has_stream "boss_stage"
+    assert_equal "boss_stage", Bosses::Live.stream_for(@boss)
   end
 
   test "it is turned away while the kill switch is on" do

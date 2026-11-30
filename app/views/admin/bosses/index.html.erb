@@ -4,8 +4,16 @@
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Weekly bosses</h1>
-      <p class="admin-dashboard__note">One boss per week, Friday to Thursday. Damage is the coded hours on the ships people submit during the boss's week (Friday to Thursday, UTC dates), so coding alone does not hurt the boss; a ship counts once it is submitted or approved, at its approved hours. Health can be changed until a boss starts; names and pictures any time. Aggregate numbers only.</p>
+      <p class="admin-dashboard__note">One boss per week, Friday to Thursday. When the live boss is defeated, the next boss in the queue spawns at once at full health (it does not wait for its Friday). Damage is the coded hours on the ships people submit while a boss is live (UTC), so coding alone does not hurt the boss; a ship counts once it is submitted or approved, at its approved hours, and only for the boss that was live when it was submitted. Health can be changed until a boss starts or spawns; names and pictures any time. All times are UTC. Aggregate numbers only.</p>
     </header>
+
+    <% if @queue_empty %>
+      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-queue-empty">
+        <strong>No boss is queued.</strong>
+        When the current boss falls, nobody comes next: the stage will say the next boss is on its way until you add one.
+        <%= link_to "Add one.", new_admin_boss_path %>
+      </p>
+    <% end %>
 
     <% if @missing_current_week %>
       <p class="alert alert--warning admin-boss-notice" role="status">
@@ -30,10 +38,12 @@
           <tr>
             <th scope="col"><span class="visually-hidden">Picture</span></th>
             <th scope="col">Boss</th>
+            <th scope="col">State</th>
+            <th scope="col">Starts (UTC)</th>
+            <th scope="col" class="num admin-table__num">Queue</th>
             <th scope="col">Dates</th>
             <th scope="col" class="num admin-table__num">Health (hours)</th>
             <th scope="col" class="num admin-table__num">Damage (hours)</th>
-            <th scope="col">Status</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
@@ -42,15 +52,32 @@
             <tr>
               <td><%= image_tag boss.art_path, alt: boss.art_alt_text, class: "admin-boss-thumb", loading: "lazy" %></td>
               <th scope="row"><%= boss.name %></th>
-              <td><%= boss.starts_on.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b %Y") %></td>
+              <% phase = boss.phase(now: @now) %>
+              <td>
+                <% if phase == :live %><%= admin_badge("Live", "badge--info") %>
+                <% elsif phase == :queued %><%= admin_badge("Queued", "badge--muted") %>
+                <% elsif phase == :defeated %><%= admin_badge("Defeated", "badge--success") %> <small><%= boss.defeated_at.utc.strftime("%-d %b %H:%M UTC") %></small>
+                <% else %><%= admin_badge("Escaped", "badge--danger") %><% end %>
+              </td>
+              <td class="admin-table__wrap">
+                <% if boss.spawned_at %>
+                  <%= boss.spawned_at.utc.strftime("%a %-d %b %H:%M UTC") %>
+                  <small>(early: <%= @spawn_cause[boss.id] == :added ? "added by staff after the boss before it fell" : "the boss before it fell" %>)</small>
+                <% elsif phase == :queued && @queue[boss.id] == 1 %>
+                  When the live boss is defeated<br><small>or else <%= boss.starts_on.strftime("%a %-d %b") %> 00:00 UTC</small>
+                <% elsif phase == :queued %>
+                  <%= boss.starts_on.strftime("%a %-d %b") %> 00:00 UTC<br><small>or sooner, when the boss before it is defeated</small>
+                <% else %>
+                  <%= boss.starts_on.strftime("%a %-d %b") %> 00:00 UTC <small>(scheduled)</small>
+                <% end %>
+              </td>
+              <td class="num admin-table__num"><% if @queue[boss.id] %><%= @queue[boss.id] %><% if @queue[boss.id] == 1 %> <small>next up</small><% end %><% else %><span aria-label="not in the queue">-</span><% end %></td>
+              <td class="admin-table__wrap">
+                <%= boss.occupied_from.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b %Y") %>
+                <% if boss.spawned_at %><small>(week of <%= boss.starts_on.strftime("%a %-d %b") %>)</small><% end %>
+              </td>
               <td class="num admin-table__num"><%= number_with_delimiter(boss.hp_hours) %></td>
               <td class="num admin-table__num"><%= number_with_precision(@damage[boss.id] / 3600.0, precision: 1, delimiter: ",") %></td>
-              <td>
-                <% if boss.defeated? %><%= admin_badge("Defeated", "badge--success") %> <small><%= boss.defeated_at.utc.strftime("%-d %b %H:%M UTC") %></small>
-                <% elsif boss.ends_on < @today %><%= admin_badge("Escaped", "badge--danger") %>
-                <% elsif boss.started? %><%= admin_badge("In progress", "badge--info") %>
-                <% else %><%= admin_badge("Not started", "badge--muted") %><% end %>
-              </td>
               <td><%= link_to "Edit", edit_admin_boss_path(boss), class: "btn btn--sm", "aria-label": "Edit #{boss.name}" %></td>
             </tr>
           <% end %>

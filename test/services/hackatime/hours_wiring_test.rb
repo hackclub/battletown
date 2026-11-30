@@ -118,6 +118,35 @@ module Hackatime
       assert_empty @fake.requests_for("GET", PROJECTS)
     end
 
+    test "the hourly sync is also the safety net for the next boss: a fallen boss with a queued successor hands over" do
+      connect_hackatime(@user)
+      serve({})
+      first = Boss.create!(name: "Fallen", art_key: "placeholder", starts_on: Date.new(2026, 11, 6), ends_on: Date.new(2026, 11, 12), hp_seconds: 3600, defeated_at: Time.utc(2026, 11, 10))
+      upcoming = Boss.create!(name: "Waiting", art_key: "placeholder", starts_on: Date.new(2026, 11, 13), ends_on: Date.new(2026, 11, 19), hp_seconds: 3600)
+
+      output = run_task("all")
+
+      assert_match(/boss_spawned=1/, output)
+      assert_equal NOW, upcoming.reload.spawned_at
+      assert_equal NOW, first.reload.closed_at
+      assert_match(/^hackatime:sync users=1/, output)
+      assert_no_match(/boss_spawned/, run_task("all"), "once is enough")
+    end
+
+    test "bosses:fill_vacancy spawns the waiting boss and says so" do
+      Rails.application.load_tasks unless Rake::Task.task_defined?("bosses:fill_vacancy")
+      Boss.create!(name: "Fallen", art_key: "placeholder", starts_on: Date.new(2026, 11, 6), ends_on: Date.new(2026, 11, 12), hp_seconds: 3600, defeated_at: Time.utc(2026, 11, 10))
+      upcoming = Boss.create!(name: "Waiting", art_key: "placeholder", starts_on: Date.new(2026, 11, 13), ends_on: Date.new(2026, 11, 19), hp_seconds: 3600)
+      task = Rake::Task["bosses:fill_vacancy"]
+      stub_method(ActionCable.server.pubsub, :shutdown, -> { }) do
+        task.reenable
+        assert_equal "bosses:fill_vacancy spawned=1\n", capture_io { task.invoke }.first
+        task.reenable
+        assert_equal "bosses:fill_vacancy spawned=0\n", capture_io { task.invoke }.first
+      end
+      assert_equal NOW, upcoming.reload.spawned_at
+    end
+
     test "hackatime:sync needs a target" do
       task = Rake::Task["hackatime:sync"]
       task.reenable

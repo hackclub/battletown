@@ -24,7 +24,7 @@ const PREVIEW_MESSAGE = "preview only: nothing was saved"
 
 export default class extends Controller {
   static targets = ["damage", "damageOutput", "count", "hoursMin", "hoursMax", "hitSize", "range", "auto", "seconds", "countdown", "clearDefeat", "message", "readout", "stat", "action"]
-  static values = { statusUrl: String, playersUrl: String, shipUrl: String, resetUrl: String }
+  static values = { statusUrl: String, playersUrl: String, shipUrl: String, defeatUrl: String, resetUrl: String }
 
   connect() {
     this.busy = false
@@ -75,6 +75,12 @@ export default class extends Controller {
   ship(event) {
     const { mode, percent } = event.params
     this.act(this.shipUrlValue, this.shipBody(mode, percent))
+  }
+
+  // One ship for exactly the health that is left: the boss falls and the next queued boss spawns (the stage swaps to it by itself).
+  defeat() {
+    this.stopAuto()
+    this.act(this.defeatUrlValue, {})
   }
 
   reset() {
@@ -321,6 +327,7 @@ export default class extends Controller {
       health: boss ? boss.health_text : "-",
       togo: boss ? (boss.hours_to_go_text || "-") : "-",
       players: status.players,
+      queue: status.queued_bosses === undefined ? "-" : (status.next_boss ? `${status.queued_bosses} (next: ${status.next_boss})` : status.queued_bosses),
       coded: status.people_coded,
       shipped: status.people_shipped
     }
