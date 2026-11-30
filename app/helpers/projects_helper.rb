@@ -67,4 +67,22 @@ module ProjectsHelper
   def project_modal_heading(text)
     turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")
   end
+
+  # What the Hackatime dropdown can do right now: :ready (there are names to pick, or already linked ones to show), or why it is switched off:
+  # :not_connected (no connection, or it needs reconnecting), :unavailable (Hackatime did not answer) or :empty (connected, nothing coded on yet).
+  # The control is always the dropdown; the state only decides whether it opens (see projects/_hackatime_picker).
+  def hackatime_picker_state(options:, options_ok:, linked: [], reason: nil)
+    return :ready if (Array(linked) + Array(options)).any?
+    return :empty if options_ok
+
+    reason == :not_connected ? :not_connected : :unavailable
+  end
+
+  # Where "Try again" goes: the same form, marked as a second try so the page can say Hackatime still is not answering (a retry that looks
+  # identical to the first failure reads as a button that did nothing).
+  def hackatime_retry_path(path)
+    uri = URI.parse(path.to_s)
+    uri.query = Rack::Utils.parse_nested_query(uri.query).merge("retried" => "1").to_query
+    uri.to_s
+  end
 end

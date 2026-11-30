@@ -1,11 +1,10 @@
 module Hackatime
-  # The names of the Hackatime projects a person has coded on, so the link page can offer them in a list instead of asking
-  # them to type a name exactly. It asks Hackatime once (GET /api/v1/authenticated/projects over the last year, or since the project
+  # The names of the Hackatime projects a person has coded on, so every project form can offer them in a dropdown. It asks Hackatime once (GET /api/v1/authenticated/projects over the last year, or since the project
   # time cutoff when that is later, archived ones included, the same endpoint the hours source reads) and keeps only names the app can link (see HackatimeLink::NAME_FORMAT).
   # Names are the person's own and are never logged or cached.
   #
   #   result = Hackatime::ProjectNames.for(user)
-  #   result.ok?    # false: no connection, it needs reconnecting, or Hackatime did not answer: offer a typed field instead
+  #   result.ok?    # false: no connection, it needs reconnecting, or Hackatime did not answer: the page shows the dropdown switched off, with the reason
   #   result.reason # nil when ok; :not_connected (no connection, or it needs reconnecting) or :unavailable (Hackatime did not answer)
   #   result.names  # sorted, de-duplicated, without any name this person has already linked
   #

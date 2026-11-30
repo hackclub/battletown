@@ -2,7 +2,7 @@
 <%= form_with model: project, scope: :project, url: project_path(project), class: "projects-form stack" do |f| %>
   <%= render "projects/errors", record: project %>
 
-  <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true %>
+  <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true, retry_path: edit_project_path(project) %>
 
   <div class="projects-actions">
     <%= f.button "Save changes", class: "btn btn--primary btn--lg" %>

@@ -1,6 +1,10 @@
 <h2 id="hackatime-heading">Hackatime</h2>
 <p class="lead">Hackatime tracks the time you spend coding. Connect it and your hours count toward your streak and your ships without you doing anything.</p>
 
+<% if @way_back %>
+  <p class="hackatime__back"><%= link_to @way_back.first, @way_back.last, class: "btn btn--primary" %></p>
+<% end %>
+
 <div class="card hackatime__card" role="group" aria-labelledby="hackatime-status-heading">
   <div class="hackatime__head">
     <h3 class="card__title" id="hackatime-status-heading">Your connection</h3>

@@ -1,6 +1,6 @@
 module Projects
   # The short "link your Hackatime projects" flow: rename the project (optional) and link one or more Hackatime projects by
-  # their exact names, in one step, all or nothing. The long edit page stays for everything else.
+  # the names the list offers, in one step, all or nothing. The long edit page stays for everything else.
   #
   #   result = Projects::LinkHackatime.call(project: project, user: user, project_name: "Space Farm", hackatime_names: %w[space-farm])
   #   result.ok?     # => true when the rename and every link are saved
@@ -15,7 +15,7 @@ module Projects
 
     # The sentence shown for a link that did not save (also used by the long edit page's link form).
     def self.error_message(link, name, user)
-      return "Type the name of the Hackatime project to link." if name.blank?
+      return "Pick a Hackatime project from the list." if name.blank?
 
       # The uniqueness error carries a custom message, so ask the table instead of the error's type.
       other = HackatimeLink.project_for(user, name)

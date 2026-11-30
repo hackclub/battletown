@@ -99,21 +99,24 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_select "select, textarea", 0
   end
 
-  test "with Hackatime unreachable or empty the list becomes an optional typed field" do
+  test "with Hackatime unreachable the dropdown is switched off and says so, with a way to try again; nothing is required" do
     serve_projects([], status: 500)
-    get new_project_path, headers: FRAME
-    assert_select "[data-controller=multi-select]", 0
-    assert_select "input#hackatime_project:not([required])", 1
-    assert_select "#hackatime-project-hint", /couldn't load your Hackatime projects/
-    assert_select "input[name='hackatime_link[offered]']", 0
+    get new_project_path(return_to: "dashboard"), headers: FRAME
+    assert_select "[data-controller=multi-select][data-multi-select-disabled-value=true] summary[aria-disabled=true]", "Couldn't load your Hackatime projects"
+    assert_select "#hackatime-projects-hint", /didn't answer/
+    assert_select "#hackatime-projects-hint a[href=?]", new_project_path(return_to: "dashboard", retried: 1), text: "Try again"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0
+    assert_select "input[name='hackatime_link[hackatime_projects][]']", 0
+    assert_select "input[required]", 0
   end
 
-  test "with Hackatime not connected the typed field says so and links to Settings, not 'couldn't load'" do
+  test "with Hackatime not connected the dropdown is switched off and links to Settings, not 'couldn't load'" do
     get new_project_path, headers: FRAME
-    assert_select "[data-controller=multi-select]", 0
-    assert_select "#hackatime-project-hint", /Hackatime isn't connected/
-    assert_select "#hackatime-project-hint", { text: /couldn't load/, count: 0 }
-    assert_select "#hackatime-project-hint a[href=?][data-turbo-frame=_top]", settings_path(anchor: "hackatime"), text: "Connect Hackatime in Settings"
+    assert_select "summary[aria-disabled=true][aria-describedby=hackatime-projects-hint]", "Connect Hackatime to choose projects"
+    assert_select "#hackatime-projects-hint", /isn't connected yet/
+    assert_select "#hackatime-projects-hint", { text: /couldn't load/, count: 0 }
+    assert_select "#hackatime-projects-hint a[href=?][data-turbo-frame=_top]", settings_path(back: "new", anchor: "hackatime"), text: "Connect Hackatime in Settings"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0
   end
 
   test "the link modal has a gap under its heading (one stack) and focuses the name field" do
@@ -127,13 +130,13 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     serve_projects([ "alpha" ])
     Ships::Config.instance_variable_set(:@current, Ships::Config.current.with(project_time_from: Date.new(2026, 11, 23)))
     get new_project_path, headers: FRAME
-    assert_select "#hackatime-rules-hint", /Only time you code from Nov 23 on counts toward a ship; earlier time is ignored/
+    assert_select "#hackatime-rules-hint", /Only time you code from Nov 23 on counts toward a ship\./
   end
 
   test "the list explains the search and why a project may be missing" do
     serve_projects([ "alpha" ])
     get new_project_path, headers: FRAME
-    assert_select "#hackatime-rules-hint", /Search the list to find a project\. One you already linked to another of your projects isn't listed/
+    assert_select "#hackatime-rules-hint", /One you already linked to another of your projects isn't listed/
   end
 
   # --- creating ---
@@ -244,7 +247,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#new_project .projects-actions button", "Add project"
     assert_select "button[name=link_later]", 0
     assert_not_includes response.body, "link one later"
-    assert_select "#hackatime-projects-hint[data-multi-select-empty-hint]", /Pick the Hackatime project\(s\) you code this in so your time counts\. You can do this later\./
+    assert_select "#hackatime-projects-hint[data-multi-select-empty-hint]", /Choose the Hackatime projects you code this in so your time counts\. You can do this later\./
     assert_select "label[for=project_name]", "Project name (required)"
     assert_select "input#hackatime-filter[placeholder='Search your Hackatime projects']", 1
     assert_select "label.visually-hidden[for=hackatime-filter]", "Search your Hackatime projects"
