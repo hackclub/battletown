@@ -1,8 +1,9 @@
 require "test_helper"
 require_relative "../support/profiles_helper"
 
-# The signed-in header: one labelled landmark with four plain links (Dashboard, Profile, Armoury, Settings), no menus and no
-# JavaScript, and the current page marked for screen readers.
+# The signed-in header: one labelled landmark with three plain links (Dashboard, Projects, Armoury) and, at the top right, the account
+# menu: a round picture button that opens Profile, Settings and Sign out. A native <details>, so it needs no JavaScript to open (the
+# real-browser behaviour is in test/system/account_menu_test.rb). The current page is marked for screen readers.
 class HeaderNavTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
 
@@ -10,32 +11,175 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   def nav_links = css_select("nav[aria-label=Main] > a").map { |link| [ link.text.strip, link["href"] ] }
 
-  test "onboarded people get exactly Dashboard, Profile, Armoury and Settings, in that order, inside a labelled Main landmark" do
+  def menu_items = css_select(".account-menu [role=menuitem]").map { |item| item.text.strip }
+
+  def slack_picture!(user, color: 0x5a)
+    bytes = (+"RIFF" << "WEBPfakepicture#{color}").b
+    SlackProfile.create!(user_id: user.id, display_name: "Slacky", use_name: false, use_picture: true, picture: bytes,
+                         picture_sha256: Digest::SHA256.hexdigest(bytes), picture_bytes: bytes.bytesize, status: "ok")
+  end
+
+  test "onboarded people get exactly Dashboard, Projects and Armoury in the bar, in that order, inside a labelled Main landmark" do
     sign_in_as users(:onboarded)
     get dashboard_path
     assert_select "nav[aria-label=Main]", 1
-    assert_equal [ [ "Dashboard", dashboard_path ], [ "Profile", profile_path ], [ "Armoury", shop_path ], [ "Settings", settings_path ] ], nav_links
-    assert_select "nav[aria-label=Main] > *", 4, "nothing in the nav but the four links"
+    assert_equal [ [ "Dashboard", dashboard_path ], [ "Projects", projects_path ], [ "Armoury", shop_path ] ], nav_links
+    assert_select "nav[aria-label=Main] > *", 3, "nothing in the nav but the three links"
   end
 
-  test "there is no dropdown, no Projects link, no Ships link and no old Shop label in the header" do
+  test "Profile, Settings and Sign out are gone from the bar and live in the account menu, in that order" do
     sign_in_as users(:onboarded)
     get dashboard_path
-    assert_select "header details, header summary, .site-menu, .site-menu__panel", 0
-    assert_select "header a[href='#{projects_path}']", 0
-    assert_select "header a[href='#{hackatime_path}'], header a[href='#{settings_notifications_path}']", 0
-    assert_select "header nav a", text: /\A\s*(Shop|Ships|Projects|Hackatime|Notifications)\s*\z/, count: 0
-    assert_select "nav[aria-label=Main] a[href='#{settings_path}']", text: "Settings", count: 1
+    assert_select "nav[aria-label=Main] a[href='#{profile_path}'], nav[aria-label=Main] a[href='#{settings_path}'], nav[aria-label=Main] form", 0
+    assert_select "header > .container > .site-header__account details.account-menu", 1
+    assert_equal [ "Profile", "Settings", "Sign out" ], menu_items
+    assert_select ".account-menu a[role=menuitem][href='#{profile_path}']", text: "Profile", count: 1
+    assert_select ".account-menu a[role=menuitem][href='#{settings_path}']", text: "Settings", count: 1
+    assert_select ".account-menu form[action='#{logout_path}'][method=post] button[role=menuitem]", text: "Sign out", count: 1
+    assert_select ".account-menu form input[name=_method][value=delete]", 1
+    assert_select "header > .container > .site-header__account details.account-menu:last-child", 1, "the menu is the last thing in the header, top right"
   end
 
-  test "the current page is marked with aria-current, and only one link at a time" do
+  test "the account button says what it is and exposes its popup; open state is the details element's own" do
     sign_in_as users(:onboarded)
-    { dashboard_path => "Dashboard", player_path(users(:onboarded).public_slug) => "Profile", shop_path => "Armoury", settings_path => "Settings" }.each do |path, label|
+    get dashboard_path
+    assert_select "details.account-menu > summary.account-menu__button[aria-label='Your account menu'][aria-haspopup=menu]", 1
+    assert_select "details.account-menu[open]", 0, "closed until opened"
+    assert_select "details.account-menu summary[aria-expanded]", 0, "aria-expanded is kept by the controller, so it is never stale without JavaScript"
+    assert_select "details.account-menu[data-controller=account-menu]", 1
+    assert_select "details.account-menu summary > span.avatar[aria-hidden=true]", 1, "the picture is decorative: the button's name is its label"
+    assert_select ".account-menu [role=menu][aria-label='Your account']", 1
+    assert_select ".account-menu__panel"
+  end
+
+  test "there is no Projects dropdown, no Ships link, no old Shop label and no Hackatime or notification link in the bar" do
+    sign_in_as users(:onboarded)
+    get dashboard_path
+    assert_select "header details", 1, "the account menu is the only menu"
+    assert_select "header a[href='#{hackatime_path}'], header a[href='#{settings_notifications_path}']", 0
+    assert_select "header nav a", text: /\A\s*(Shop|Ships|Profile|Settings|Hackatime|Notifications)\s*\z/, count: 0
+  end
+
+  test "the avatar is the generated initial on a colour without a Slack picture" do
+    me = users(:onboarded)
+    me.update!(profile_name: "Maya")
+    sign_in_as me
+    get dashboard_path
+    tone = Profiles::Presenter.tone_for(me.public_slug)
+    assert_select ".account-menu__button .avatar.avatar--tone-#{tone}", text: "M"
+    assert_select ".account-menu__button img", 0
+  end
+
+  test "the avatar is the player's own Slack picture (this app's copy, never Slack's address) when they have one and use it" do
+    me = users(:onboarded)
+    slack_picture!(me)
+    sign_in_as me
+    get dashboard_path
+    version = SlackProfile.picture_version(me.id)
+    assert_select ".account-menu__button img.avatar__img[alt='']", 1
+    assert_select ".account-menu__button img.avatar__img[src=?]", player_avatar_path(me.public_slug, v: version)
+    assert_no_match(/slack-edge|slack\.com/, css_select(".account-menu").to_s)
+    src = css_select(".account-menu__button img").first["src"]
+    get src
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+  end
+
+  test "a player who turned the Slack picture off keeps the generated avatar, and the menu shows the name everyone sees" do
+    me = users(:onboarded)
+    slack_picture!(me)
+    SlackProfile.where(user_id: me.id).update_all(use_picture: false, use_name: true)
+    sign_in_as me
+    get dashboard_path
+    assert_select ".account-menu__button img", 0
+    assert_select ".account-menu__button .avatar", text: me.public_name.first.upcase
+    assert_select ".account-menu__name", text: me.public_name
+  end
+
+  test "the shown name is escaped (an apostrophe in a real page, markup in the partial)" do
+    me = users(:onboarded)
+    me.update!(profile_name: "O'Brien-Smith")
+    sign_in_as me
+    get dashboard_path
+    assert_select ".account-menu__name", text: "O'Brien-Smith"
+    assert_includes response.body, "O&#39;Brien-Smith"
+
+    player = ProfilesHelper::AccountMenuPlayer.new(name: "<img src=x onerror=alert(1)>", initial: "<", tone: 1, avatar_url: nil, slug: "abc")
+    html = ApplicationController.render(partial: "layouts/account_menu", locals: { player: player })
+    assert_no_match(/<img src=x/, html)
+    assert_includes html, "&lt;img src=x onerror=alert(1)&gt;"
+  end
+
+  test "the menu only asks the database for the name and picture row, never the picture bytes" do
+    me = users(:onboarded)
+    slack_picture!(me)
+    sign_in_as me
+    statements = []
+    callback = ->(*, payload) { statements << payload[:sql] if payload[:sql].match?(/slack_profiles/i) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get dashboard_path }
+    assert_predicate statements, :any?
+    assert statements.none? { |sql| sql.match?(/"slack_profiles"\."picture"|slack_profiles\.\*|"slack_profiles"\.\*/) }, statements.inspect
+  end
+
+  test "Sign out in the menu ends the session" do
+    sign_in_as users(:onboarded)
+    get dashboard_path
+    assert_response :success
+    delete logout_path
+    assert_response :redirect
+    get dashboard_path
+    assert_redirected_to root_path
+    get root_path
+    assert_select ".account-menu", 0
+  end
+
+  test "the Profile item goes to your own page" do
+    me = users(:onboarded)
+    sign_in_as me
+    get dashboard_path
+    href = css_select(".account-menu a[role=menuitem]").first["href"]
+    assert_equal profile_path, href
+    get href
+    assert_redirected_to player_path(me.public_slug)
+  end
+
+  test "the current page is marked with aria-current, and only one place at a time" do
+    me = users(:onboarded)
+    sign_in_as me
+    { dashboard_path => "Dashboard", projects_path => "Projects", shop_path => "Armoury" }.each do |path, label|
       get path
       assert_response :success, path
       assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: label
       assert_select "nav[aria-label=Main] a.is-current", count: 1, text: label
+      assert_select ".account-menu [aria-current]", 0, "the account menu is not current on #{path}"
+      assert_select "[aria-current=page]", 1, path
     end
+    { settings_path => "Settings", player_path(me.public_slug) => "Profile" }.each do |path, item|
+      get path
+      assert_response :success, path
+      assert_select "nav[aria-label=Main] a[aria-current]", 0, path
+      assert_select "summary.account-menu__button[aria-current=page].is-current", 1, path
+      assert_select ".account-menu a[aria-current=page]", count: 1, text: item
+      assert_select "[aria-current=page]", 2, "the button and its item, nothing else on #{path}"
+    end
+  end
+
+  test "Projects is current on the list, the new and edit pages and the ship pages of a project" do
+    me = users(:onboarded)
+    project = make_project(me, "Space Farm")
+    ship = ship_for(project)
+    sign_in_as me
+    [ projects_path, new_project_path, edit_project_path(project), new_project_ship_path(project), ship_path(ship), edit_ship_path(ship) ].each do |path|
+      get path
+      next unless response.successful?
+
+      assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: "Projects"
+    end
+    get edit_project_path(project)
+    assert_response :success
+    get ship_path(ship)
+    assert_response :success
+    assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: "Projects"
   end
 
   test "Profile is current on your own player page but not on someone else's, and Settings on the old Hackatime and notification addresses once they redirect" do
@@ -45,28 +189,28 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     sign_in_as me
     get player_path(owner.public_slug)
     assert_response :success
-    assert_select "nav[aria-label=Main] a[aria-current=page]", 0
-    assert_select "nav[aria-label=Main] a.is-current", 0
+    assert_select "[aria-current]", 0
+    assert_select ".is-current", 0
 
     get player_path(me.public_slug)
     assert_response :success
-    assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: "Profile"
+    assert_select ".account-menu a[aria-current=page]", count: 1, text: "Profile"
 
     get hackatime_path
     assert_redirected_to settings_path(anchor: "hackatime")
     follow_redirect!
-    assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: "Settings"
+    assert_select ".account-menu a[aria-current=page]", count: 1, text: "Settings"
 
     get settings_notifications_path
     assert_redirected_to settings_path(anchor: "notifications")
   end
 
-  test "pages that are not in the nav (projects, orders) mark no link as current" do
+  test "your orders belong to the Armoury, so that link is the current one there" do
     sign_in_as users(:onboarded)
-    get projects_path
+    get orders_path
     assert_response :success
-    assert_select "nav[aria-label=Main] a[aria-current]", 0
-    assert_select "nav[aria-label=Main] a", 4
+    assert_select "header [aria-current=page]", count: 1, text: "Armoury"
+    assert_select "nav[aria-label=Main] a", 3
   end
 
   test "Sign out stays outside the Main landmark and the skip link is still first" do
@@ -92,14 +236,18 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select "footer nav[aria-label=Legal] a[href='https://hackclub.com/privacy-and-terms/']", 1
   end
 
-  test "signed-out visitors and people still onboarding get no Main nav" do
+  test "signed-out visitors get the header they always had: no Main nav, no account menu" do
     get root_path
     assert_select "nav[aria-label=Main]", 0
-    assert_select "header details, header summary", 0
+    assert_select "header details, header summary, .account-menu", 0
+    assert_select ".site-header__account form[action='#{logout_path}']", 0
+  end
+
+  test "people still onboarding get no Main nav and no account menu, just the Sign out button" do
     sign_in_as users(:new_user)
     get onboarding_path
     follow_redirect!
-    assert_select "nav[aria-label=Main], header details, header summary", 0
-    assert_select ".site-header__account form[action='#{logout_path}']", 1
+    assert_select "nav[aria-label=Main], header details, header summary, .account-menu", 0
+    assert_select ".site-header__account form[action='#{logout_path}'] button", text: "Sign out", count: 1
   end
 end

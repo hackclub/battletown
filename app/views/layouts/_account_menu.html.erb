@@ -1,0 +1,21 @@
+<%# locals: (player:) -%>
+<%# The account menu at the top right of the signed-in header: a round picture button (the player's own Slack picture, else their
+    initial on their colour) that opens Profile, Settings and Sign out. A native <details>, so it opens and closes without JavaScript;
+    the account-menu Stimulus controller adds Escape, a click outside, the arrow keys and aria-expanded. `player` is
+    ProfilesHelper#account_menu_player. The button is the current page on Settings and on your own profile. -%>
+<% current = nav_current?([ profile_path, player_path(player.slug), settings_path ]) %>
+<details class="account-menu" data-controller="account-menu"
+         data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
+  <summary class="account-menu__button<%= " is-current" if current %>" aria-label="Your account menu" aria-haspopup="menu" <%= tag.attributes("aria-current": ("page" if current)) %> data-account-menu-target="button">
+    <%= profile_avatar(player.initial, player.tone, url: player.avatar_url) %>
+  </summary>
+  <div class="account-menu__panel">
+    <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= player.name %></strong></p>
+    <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
+      <%# Profile is current on your own page (/profile, or your own /players/<address>), never on someone else's. %>
+      <%= nav_link "Profile", profile_path, section: [ profile_path, player_path(player.slug) ], css: "account-menu__item", role: "menuitem" %>
+      <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem" %>
+      <%= button_to "Sign out", logout_path, method: :delete, class: "account-menu__item", role: "menuitem", form_class: "account-menu__form" %>
+    </div>
+  </div>
+</details>

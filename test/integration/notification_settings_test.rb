@@ -95,10 +95,11 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the header links to Settings, where it lives, for onboarded people" do
+  test "the account menu links to Settings, where it lives, for onboarded people" do
     sign_in_as(@user)
     get dashboard_path
-    assert_select "nav[aria-label=Main] a[href=?]", settings_path, text: "Settings"
+    assert_select ".account-menu a[href=?]", settings_path, text: "Settings"
+    assert_select "nav[aria-label=Main] a[href=?]", settings_path, 0
     assert_select "nav a[href=?]", settings_notifications_path, count: 0
   end
 

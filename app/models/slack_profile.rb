@@ -33,6 +33,10 @@ class SlackProfile < ApplicationRecord
 
   def picture? = picture_sha256.present?
 
+  # The version tag of the picture to show for this person, from a row already in hand (the same rule as `.picture_version`, which
+  # reads it by id): nil when the picture is switched off or none is stored.
+  def picture_version = (picture_sha256.first(10) if use_picture && picture?)
+
   # Whether the next refresh may run now (the daily gate and the back-off after a failure; SlackProfiles::Refresh).
   def due?(now = Time.current)
     return false if next_attempt_at && next_attempt_at > now
