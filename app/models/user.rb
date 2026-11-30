@@ -98,7 +98,9 @@ class User < ApplicationRecord
     self.verification_status = status if self.class.verification_statuses.key?(status)
     self.ysws_eligible = claims["ysws_eligible"] == true
     self.verification_checked_at = Time.current
-    self.time_zone = AddressTimeZone.zone_name(claims) if time_zone.blank?
+    # A stored name that is not on the list (an IANA name written before the list was enforced, say) would fail the inclusion validation and block
+    # every sign-in with "Time zone is not included in the list": treat it as unset so the address default, or the schedule step, replaces it.
+    self.time_zone = AddressTimeZone.zone_name(claims) if time_zone.blank? || !ActiveSupport::TimeZone.all.map(&:name).include?(time_zone)
   end
 
   # People who finished onboarding (the same test as onboarded?, as SQL so a count never loads records).
