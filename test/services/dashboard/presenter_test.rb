@@ -509,7 +509,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     prize = present.prize
     assert prize.free
     assert_nil prize.progress_text
-    assert_equal "This one is free: claim it in the armoury.", prize.message
+    assert_equal "This one is free: claim it in the shop.", prize.message
   end
 
   # --- the boss, through the existing presenter ---

@@ -321,8 +321,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the prize's name and price are in plain sight under the tile, so the balance has something to be compared with" do
     fill_in_everything(@user) # prize: the T-shirt, 50 coins
     dashboard
-    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: "Battletown T-shirt \u00B7 50 coins"
-    assert_select "a.stage__prize .visually-hidden", text: /Battletown T-shirt, .*Open the armoury\./, count: 1
+    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: "#{Prize.find("tshirt").name} \u00B7 50 coins"
+    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("tshirt").name)}, .*Open the armoury\./, count: 1
     html = response.body
     assert_operator html.index("stage__prize-box"), :<, html.index("stage__prize-info")
     assert_operator html.index("stage__prize-info"), :<, html.index("stage__coins-text")
