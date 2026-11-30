@@ -116,7 +116,7 @@ class AnalyticsProductEventsIntegrationTest < ActionDispatch::IntegrationTest
     project = make_project(@user, name: "Cow Game PROBE-NAME")
     (7..9).each { |day| code(@user, D[day], HOUR) }
     sign_in_as @user
-    post project_ships_path(project), params: { ship: ship_attrs(description: "PROBE-DESCRIPTION"), ship_action: "submit" }, headers: browser_headers
+    post project_ships_path(project), params: { project: { repo_url: REPO, based_on_tutorial: "false" }, ship: { description: "PROBE-DESCRIPTION" }, ship_action: "submit" }, headers: browser_headers
     assert_response :redirect
     assert_equal({ "hours_bucket" => "2-5", "nth" => "1", "after_rejection" => false }, events(:ship_submitted).sole.props)
     assert_equal @user.id, events(:ship_submitted).sole.user_id

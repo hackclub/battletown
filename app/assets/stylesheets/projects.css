@@ -168,3 +168,8 @@
 
 /* An example in an empty field (the GitHub and demo links) is slanted so it never reads as a value someone already typed. */
 .projects-form :where(input, textarea)::placeholder { font-style: italic; }
+
+/* "Need an idea or a guide? Browse Hack Club Jams": a plain external link; a whole line tall so it is easy to tap. */
+.projects-jams a { display: inline-block; padding-block: var(--space-2); font-weight: 700; text-decoration: underline; }
+/* Inside a sentence the link stays inline, so the lines keep the same height as the paragraph above. */
+.empty__text.projects-jams a { display: inline; padding-block: 0; }

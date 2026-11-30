@@ -25,6 +25,7 @@
       <div class="empty__actions">
         <%= link_to "Add a project", new_project_path, class: "btn btn--primary btn--lg", data: { turbo_frame: "new_project" } %>
       </div>
+      <p class="empty__text projects-jams">Not sure what to build? <%= jams_link "Browse Hack Club Jams" %> <span class="visually-hidden">(opens in a new tab)</span> for ideas and step-by-step guides. Starting from one is fine; you make it your own before you ship.</p>
     </div>
   <% end %>
 

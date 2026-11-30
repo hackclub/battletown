@@ -12,8 +12,14 @@ module Admin
       @status = params[:status].to_s.presence_in(FILTERS)
       scope = visible.includes(:user, :project)
       scope = scope.where(status: @status) if @status
+      # Only ships whose teen said they started from a tutorial (the tutorial guard); combines with the status.
+      @tutorial = params[:tutorial].to_s == "1"
+      scope = scope.where(tutorial_based: true) if @tutorial
       @ships = scope.review_order.limit(LIMIT).to_a
-      @counts = visible.group(:status).count
+      # The status chips count what clicking them would show: with the tutorial filter on, only the tutorial ships (and the tutorial chip's own
+      # count follows the status chosen), so no chip promises ships that are not there.
+      @counts = (@tutorial ? visible.where(tutorial_based: true) : visible).group(:status).count
+      @tutorial_count = visible.where(tutorial_based: true).then { |tutorials| @status ? tutorials.where(status: @status) : tutorials }.count
     end
 
     def show

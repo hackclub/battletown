@@ -19,6 +19,7 @@ class Ship < ApplicationRecord
   URL_MAX = 300
   REASON_MAX = 300
   NOTE_MAX = 300
+  MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
 
   belongs_to :user
   belongs_to :project
@@ -31,6 +32,10 @@ class Ship < ApplicationRecord
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);
   # the database deletes them with the ship.
   has_many :images, -> { without_content.in_order }, class_name: "ShipImage", inverse_of: :ship
+
+  # Set by Ships::Submit when the ship is being sent for review (not saved as a draft): the tutorial question must then be answered. A draft, a
+  # ship from before the question existed (tutorial_based nil) and every later change by staff are not asked again.
+  attr_accessor :declaration_required
 
   before_validation :normalize_fields
 
@@ -49,6 +54,9 @@ class Ship < ApplicationRecord
   validate :project_belongs_to_user
   validate :repo_url_is_a_github_repo
   validate :demo_url_is_https
+  validates :made_it_own, length: { maximum: MADE_IT_OWN_MAX }
+  validate :tutorial_url_is_https
+  validate :tutorial_is_declared, if: :declaration_required
   validate :window_is_consistent
   validate :approved_seconds_in_range
   validate :window_is_frozen_after_submission, on: :update
@@ -67,6 +75,15 @@ class Ship < ApplicationRecord
   end
 
   def open? = OPEN_STATUSES.include?(status)
+
+  # The player said this was based on a tutorial, guide, jam or template (nil on ships from before the question: no badge).
+  def tutorial_based? = tutorial_based == true
+
+  # Rejected with the tutorial guard's reason (the stored reason is that preset, perhaps followed by ": a note"). Only then does the ship page add the
+  # tutorial words: a ship that says yes but was rejected for something else (a link that does not open) must not be told to add features.
+  def rejected_as_tutorial?
+    status_rejected? && rejection_reason.to_s.start_with?(Ships::Config.current.tutorial_rejection_reason)
+  end
 
   # { Date => seconds } from the snapshot, oldest first.
   def daily_seconds_by_date
@@ -96,6 +113,9 @@ class Ship < ApplicationRecord
     self.repo_url = repo_url.to_s.strip.presence
     self.demo_url = demo_url.to_s.strip.presence
     self.rejection_reason = rejection_reason.to_s.squish.presence
+    self.made_it_own = made_it_own.to_s.gsub(/\r\n?/, "\n").strip.presence
+    self.tutorial_url = tutorial_url.to_s.strip.presence
+    self.made_it_own = self.tutorial_url = nil unless tutorial_based? # the explanation and link only mean something with a "yes"
   end
 
   def project_belongs_to_user
@@ -123,6 +143,28 @@ class Ship < ApplicationRecord
       self.demo_url = uri.to_s
     else
       errors.add(:demo_url, "should be a full link starting with https://")
+    end
+  end
+
+  def tutorial_url_is_https
+    return if tutorial_url.blank?
+
+    if tutorial_url.length > URL_MAX
+      errors.add(:tutorial_url, "is too long (the limit is #{URL_MAX} characters)")
+    elsif (normalized = Tutorial.normalize_url(tutorial_url))
+      self.tutorial_url = normalized
+    else
+      errors.add(:tutorial_url, "should be a full link starting with https://")
+    end
+  end
+
+  # Sending a ship for review needs an answer to "is this based on a tutorial?", and a "yes" needs the player's own words about what they
+  # changed or added (the minimum is game.yml ships.tutorial_own_min_chars, counted after extra spaces and line breaks are collapsed).
+  def tutorial_is_declared
+    if tutorial_based.nil?
+      errors.add(:tutorial_based, "Tell us whether this is based on a tutorial, guide, jam or template.")
+    elsif tutorial_based? && Tutorial.own_length(made_it_own) < (minimum = Ships::Config.current.tutorial_own_min_chars)
+      errors.add(:made_it_own, "Tell us what you changed or added to make it your own (at least #{minimum} characters, you have #{Tutorial.own_length(made_it_own)}).")
     end
   end
 
@@ -162,8 +204,8 @@ class Ship < ApplicationRecord
   def window_is_frozen_after_submission
     return if status_was == "draft"
 
-    frozen = %w[coded_seconds window_start_date window_end_date daily_seconds hackatime_projects project_id user_id]
-    errors.add(:base, "A submitted ship's hours cannot change") if frozen.any? { |attribute| will_save_change_to_attribute?(attribute) }
+    frozen = %w[coded_seconds window_start_date window_end_date daily_seconds hackatime_projects project_id user_id tutorial_based made_it_own tutorial_url]
+    errors.add(:base, "A submitted ship's hours and tutorial answer cannot change") if frozen.any? { |attribute| will_save_change_to_attribute?(attribute) }
   end
 
   def one_open_ship_per_project

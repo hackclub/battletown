@@ -39,12 +39,14 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     { file: upload_file(bytes), alt: alt }.compact.then { |slot| { position.to_s => slot } }
   end
 
+  PROJECT_FIELDS = { repo_url: REPO, based_on_tutorial: "false" }.freeze
+
   def ship_form(action: "draft", **images)
-    { ship: ship_attrs, ship_action: action, images: images.values.reduce({}, :merge) }
+    { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: action, images: images.values.reduce({}, :merge) }
   end
 
   def create_with(*slots, action: "draft")
-    post project_ships_path(@project), params: { ship: ship_attrs, ship_action: action, images: slots.reduce({}, :merge) }
+    post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: action, images: slots.reduce({}, :merge) }
     Ship.order(:id).last
   end
 
@@ -152,7 +154,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) do
       sign_in_as @user
       assert_no_difference([ "Ship.count", "ShipImage.count" ]) do
-        post project_ships_path(@project), params: { ship: ship_attrs(description: "Kept words"), ship_action: "submit",
+        post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Kept words" }, ship_action: "submit",
                                                     images: pic(1).merge("2" => { file: upload_file("<svg/>", name: "logo.png", type: "image/png") }) }
       end
       assert_response :unprocessable_content
@@ -164,7 +166,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
   test "flag on: an oversized-dimension picture and a fourth slot are refused with their own messages" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
-      post project_ships_path(@project), params: { ship: ship_attrs, ship_action: "draft",
+      post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft",
                                                   images: pic(1, png_bytes(6000, 6000)).merge("4" => { file: upload_file(png_bytes) }) }
       assert_response :unprocessable_content
       assert_select ".alert--danger li", text: /Screenshot 1: That picture is too large/
@@ -182,7 +184,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select "input[type=checkbox][name='images[1][remove]']"
 
       before = stored(ship).map(&:sha256)
-      patch ship_path(ship), params: { ship: ship_attrs, ship_action: "draft", images: pic(1, png_bytes(77, 33)).merge("2" => { remove: "1" }) }
+      patch ship_path(ship), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", images: pic(1, png_bytes(77, 33)).merge("2" => { remove: "1" }) }
       assert_redirected_to ship_path(ship)
       images = stored(ship)
       assert_equal [ 1 ], images.map(&:position)
@@ -195,7 +197,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) do
       sign_in_as @user
       ship = create_with(pic(1))
-      patch ship_path(ship), params: { ship: ship_attrs, ship_action: "submit" }
+      patch ship_path(ship), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "submit" }
       assert_equal "submitted", ship.reload.status
       assert_equal 1, stored(ship).size
     end
@@ -205,7 +207,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) do
       sign_in_as @user
       ship = create_with(pic(1), action: "submit")
-      patch ship_path(ship), params: { ship: ship_attrs, images: { "1" => { remove: "1" }, "2" => { file: upload_file(png_bytes(9, 9)) } } }
+      patch ship_path(ship), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, images: { "1" => { remove: "1" }, "2" => { file: upload_file(png_bytes(9, 9)) } } }
       assert_redirected_to ship_path(ship)
       assert_equal [ 1 ], stored(ship).map(&:position)
       get edit_ship_path(ship)
@@ -223,7 +225,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select "input[type=hidden][name=from][value='#{rejected.id}']"
       assert_select ".ship-images__thumb[src='#{ship_image_path(rejected, 1)}']"
 
-      post project_ships_path(@project), params: { ship: ship_attrs, ship_action: "draft", from: rejected.id }
+      post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", from: rejected.id }
       fresh = Ship.order(:id).last
       assert_not_equal rejected.id, fresh.id
       assert_equal [ 1 ], stored(fresh).map(&:position)
@@ -238,7 +240,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       theirs = ship_with_image(user: @other, project: theirs_project)
       theirs.update_columns(status: "rejected", rejection_reason: "No", reviewed_at: Time.current)
       sign_in_as @user
-      post project_ships_path(@project), params: { ship: ship_attrs, ship_action: "draft", from: theirs.id }
+      post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", from: theirs.id }
       assert_equal 0, stored(Ship.order(:id).last).size
     end
   end
@@ -384,7 +386,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
   test "the original file name is never stored" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
-      post project_ships_path(@project), params: { ship: ship_attrs, ship_action: "draft",
+      post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft",
                                                   images: { "1" => { file: upload_file(png_bytes, name: "Jane-Doe-passport.png") } } }
       row = ActiveRecord::Base.connection.select_one("SELECT * FROM ship_images LIMIT 1")
       assert_not_includes row.values.map(&:to_s).join, "Jane-Doe"

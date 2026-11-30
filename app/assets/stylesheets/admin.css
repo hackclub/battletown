@@ -65,11 +65,27 @@
   .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
 }
 
+/* The ship queue on a phone: one card per ship (the name, then label and value pairs, then the Review button) instead of an 1100px table that hides the
+   status and the button off to the right. Each cell names itself in data-label. The headings stay for screen readers. */
+@media (max-width: 40rem) {
+  .admin-table--cards thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .admin-table--cards, .admin-table--cards tbody { display: block; }
+  .admin-table--cards tr { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
+  .admin-table--cards tbody tr:last-child { border-bottom: 0; }
+  .admin-table--cards th, .admin-table--cards td { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; border: 0; white-space: normal; text-align: start; }
+  .admin-table--cards.table--zebra tbody tr:nth-child(even) { background: var(--color-bg); }
+  .admin-table--cards.table--zebra tbody tr:nth-child(even) > * { background: transparent; }
+  .admin-table--cards td[data-label]::before { content: attr(data-label); font-weight: 700; }
+  .admin-table--cards td.admin-table__num { text-align: start; }
+  .admin-table--cards .admin-card__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  .admin-table--cards .admin-card__action { justify-content: flex-start; padding-top: var(--space-2); }
+}
+
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */
 .admin-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* Review page */
-.admin-dl { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
+.admin-dl { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
 .admin-dl dt { font-weight: 700; }
 .admin-dl dd { margin: 0; overflow-wrap: anywhere; }
 .admin-text { white-space: pre-line; }
@@ -77,6 +93,12 @@
 .admin-panel > h3 { margin-top: var(--space-6); }
 .admin-panel .table-wrap { margin-top: var(--space-4); }
 .admin-warning { margin: 0; }
+/* The tutorial guard on the review page: the declaration, the reviewer's hint and the one-click rejection under it. */
+.admin-tutorial { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+.admin-tutorial .card__title { margin: 0; }
+.admin-tutorial .admin-dl { margin: 0; }
+.admin-tutorial form { margin: 0; }
+.admin-tutorial .btn { max-inline-size: 100%; white-space: normal; }
 .admin-warning p + p { font-weight: 500; }
 @media (max-width: 30rem) {
   .admin-dl { grid-template-columns: minmax(0, 1fr); gap: 0; }

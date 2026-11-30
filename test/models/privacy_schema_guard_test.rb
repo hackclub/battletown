@@ -82,6 +82,22 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     assert_equal %w[coding_days coding_time coding_times], (User.column_names & %w[coding_days coding_time coding_times]).sort
   end
 
+  test "the tutorial answer (free text a teen wrote) lives only on the project and ship rows, which cascade from users and go with the person" do
+    holders = app_tables.select { |table| (connection.columns(table).map(&:name) & %w[made_it_own based_on_tutorial tutorial_based tutorial_url]).any? }
+    assert_equal %w[projects ships], holders.sort
+    assert_equal %w[made_it_own tutorial_based tutorial_url], (Ship.column_names & %w[made_it_own tutorial_based tutorial_url]).sort
+    assert_equal %w[based_on_tutorial tutorial_url], (Project.column_names & %w[based_on_tutorial tutorial_url]).sort
+    holders.each { |table| assert user_foreign_keys(table).any? { |fk| fk.on_delete == :cascade }, "#{table} must cascade from users" }
+
+    user = user_with_rows_in_every_table
+    assert Ship.where(user_id: user.id).where.not(made_it_own: nil).exists?, "the guard's ship must carry the explanation"
+    subject = Privacy::TokenVerifier::Subject.new(emails: [], slack_id: nil, identity_id: user.hca_uid)
+    Privacy::Deleter.new(subject).call(dry_run: false)
+    assert_not Ship.where(user_id: user.id).exists?
+    assert_not Project.where(user_id: user.id).exists?
+    assert_not Ship.where.not(made_it_own: nil).where(made_it_own: "guard words about what was changed").exists?
+  end
+
   test "every table referencing users is counted when a user is deleted" do
     user = user_with_rows_in_every_table
     subject = Privacy::TokenVerifier::Subject.new(emails: [], slack_id: nil, identity_id: user.hca_uid)

@@ -9,7 +9,7 @@ module EveryTableRows
     Notification.create!(user: user, kind: "daily_reminder", status: "sent", scheduled_for: Time.current, due_at: Time.current, idempotency_key: "guard-#{user.id}")
     HourEntry.create!(user: user, local_date: Date.new(2026, 11, 10), seconds: 600, source: "manual", note: "guard", idempotency_key: "guard-#{user.id}")
     NotificationPreference.create!(user: user, kind: "ship_reminder", enabled: false)
-    project = Project.create!(user: user, name: "Guard project", kind: "game")
+    project = Project.create!(user: user, name: "Guard project", kind: "game", based_on_tutorial: true, tutorial_url: "https://jams.hackclub.com/guard")
     project.hackatime_links.create!(user_id: user.id, hackatime_project: "guard-project", link_method: "manual")
     project.link_suggestions.create!(hackatime_project: "guard-other")
     Projects::Review.flag(project: project, reviewer: users(:new_user), preset: "Other", details: "guard") # reaches the teen only through the project
@@ -19,7 +19,9 @@ module EveryTableRows
     OrderAddress.create!(order: guard_order, user: user, recipient_name: "Guard Person", line_1: "1 Example Street", city: "Exampleville", country: "US")
     AddressOffer.create!(user: user, draft_key: "guard-#{user.id}", payload: "[]", expires_at: 10.minutes.from_now)
     HourEntry.create!(user: user, local_date: Date.new(2026, 11, 9), seconds: 3600, source: "manual", note: "guard", hackatime_project: "guard-project", idempotency_key: "guard-ship-#{user.id}")
+    # The tutorial answer (free text from a teen: what they changed to make it their own) lives on the ship row, which the database deletes with the person.
     Ship.create!(user: user, project: project, status: "submitted", description: "Guard ship", repo_url: "https://github.com/guard/ship", coded_seconds: 3600,
+                 tutorial_based: true, made_it_own: "guard words about what was changed", tutorial_url: "https://jams.hackclub.com/guard",
                  window_start_date: Date.new(2026, 11, 9), window_end_date: Date.new(2026, 11, 9), daily_seconds: { "2026-11-09" => 3600 }, submitted_at: Time.current)
     ShipImage.create!(ship: Ship.find_by!(user: user), user: user, position: 1, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: "a" * 64)
     DailyResult.create!(user: user, local_date: Date.new(2026, 11, 1), raw_seconds: 0, quick_met: false, goal_met: false,

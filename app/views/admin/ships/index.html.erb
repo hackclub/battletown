@@ -10,20 +10,26 @@
     <nav class="admin-filters" aria-label="Filter by status">
       <% filters = [ [ nil, "All", @counts.values.sum ] ] + Admin::ShipsController::FILTERS.map { |status| [ status, (status == "submitted" ? "Waiting" : status.humanize), @counts.fetch(status, 0) ] } %>
       <% filters.each do |status, label, count| %>
-        <%= link_to "#{label} (#{count})", admin_ships_path(status: status), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @status == status), "aria-current": (@status == status ? "page" : nil) %>
+        <%= link_to "#{label} (#{count})", admin_ships_path(status: status, tutorial: (@tutorial ? "1" : nil)), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @status == status), "aria-current": (@status == status ? "page" : nil) %>
       <% end %>
+    </nav>
+    <%# The tutorial guard: only ships whose teen said they started from a tutorial, jam, guide or template. Combines with the status above. -%>
+    <nav class="admin-filters" aria-label="Filter by tutorial">
+      <%= link_to "Any ship", admin_ships_path(status: @status), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": !@tutorial), "aria-current": (@tutorial ? nil : "page") %>
+      <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: @status, tutorial: "1"), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @tutorial), "aria-current": (@tutorial ? "page" : nil) %>
     </nav>
 
     <% if @ships.empty? %>
       <p class="alert">No ships here yet.</p>
     <% else %>
       <%= table_region("Ships") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table table--zebra admin-table admin-table--cards">
           <caption>Ships</caption>
           <thead>
             <tr>
               <th scope="col">Teen</th>
               <th scope="col">Project</th>
+              <th scope="col">Tutorial</th>
               <th scope="col" class="num admin-table__num">Coded</th>
               <th scope="col">Window</th>
               <th scope="col">Submitted</th>
@@ -34,13 +40,14 @@
           <tbody>
             <% @ships.each do |ship| %>
               <tr>
-                <th scope="row"><%= ship.user.display_name.presence || "No name" %></th>
-                <td><%= ship.project.name %></td>
-                <td class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
-                <td><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
-                <td><%= ship.submitted_at.utc.strftime("%b %-d %H:%M UTC") %></td>
-                <td><%= admin_ship_badge(ship) %></td>
-                <td><%= link_to(ship.status_submitted? ? "Review" : "View", admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": ship.status_submitted?), "aria-label": "#{ship.status_submitted? ? 'Review' : 'View'} #{ship.project.name}") %></td>
+                <th scope="row" class="admin-card__title"><%= ship.user.display_name.presence || "No name" %></th>
+                <td data-label="Project"><%= ship.project.name %></td>
+                <td data-label="Tutorial"><%= ship.tutorial_based? ? tag.span("Based on a tutorial", class: "badge badge--warning") : tag.span(ship.tutorial_based == false ? "No" : "Not asked", class: "muted") %></td>
+                <td data-label="Coded" class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
+                <td data-label="Window"><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
+                <td data-label="Submitted"><%= ship.submitted_at.utc.strftime("%b %-d %H:%M UTC") %></td>
+                <td data-label="Status"><%= admin_ship_badge(ship) %></td>
+                <td class="admin-card__action"><%= link_to(ship.status_submitted? ? "Review" : "View", admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": ship.status_submitted?), "aria-label": "#{ship.status_submitted? ? 'Review' : 'View'} #{ship.project.name}") %></td>
               </tr>
             <% end %>
           </tbody>

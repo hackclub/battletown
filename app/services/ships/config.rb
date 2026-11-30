@@ -3,7 +3,8 @@ require "bigdecimal"
 module Ships
   # Tunables from config/game.yml under `ships:`. Read through `Ships::Config.current`; every value is converted
   # once into integer seconds (the hours are decimals in the file, never floats at run time).
-  Config = Data.define(:min_seconds, :step_seconds, :rejection_reasons, :reminder_seconds, :project_time_from) do
+  Config = Data.define(:min_seconds, :step_seconds, :rejection_reasons, :reminder_seconds, :project_time_from, :tutorial_own_min_chars,
+                     :tutorial_rejection_reason) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game).fetch(:ships))
     end
@@ -25,8 +26,16 @@ module Ships
       reminders = Array(raw.fetch(:reminder_hours)).map { |hours| seconds(hours, "ships.reminder_hours") }
       raise ArgumentError, "game.yml: ships.reminder_hours must be two increasing positive numbers of hours" unless reminders.size == 2 && reminders.all?(&:positive?) && reminders.first < reminders.last
 
+      # The tutorial guard: the shortest explanation of what was made one's own, and the reviewer's one-click reason (one of the quick reasons).
+      own_min = raw.fetch(:tutorial_own_min_chars)
+      raise ArgumentError, "game.yml: ships.tutorial_own_min_chars must be a whole number from 1 to #{Ship::MADE_IT_OWN_MAX}" unless own_min.is_a?(Integer) && own_min.between?(1, Ship::MADE_IT_OWN_MAX)
+
+      tutorial_reason = raw.fetch(:tutorial_rejection_reason).to_s.squish
+      raise ArgumentError, "game.yml: ships.tutorial_rejection_reason must be one of ships.rejection_reasons" unless reasons.include?(tutorial_reason)
+
       new(min_seconds: min, step_seconds: step, rejection_reasons: reasons.freeze, reminder_seconds: reminders.freeze,
-          project_time_from: date(raw[:project_time_from], "ships.project_time_from"))
+          project_time_from: date(raw[:project_time_from], "ships.project_time_from"), tutorial_own_min_chars: own_min,
+          tutorial_rejection_reason: tutorial_reason)
     end
 
     # The first local date whose Hackatime time counts on a project ("2026-11-23"), or nil for no cutoff.

@@ -11,7 +11,7 @@ module Ships
   #   Ships::Submit.call(project: project, attributes: { description:, repo_url:, demo_url: }, submit: true)
   #   Ships::Submit.call(project: project, ship: draft, attributes: {...}, submit: true)   # continue a draft
   #
-  # The ship page is also where a project's details are edited, so `project_attributes` (name, kind, idea, GitHub link, demo link) and
+  # The ship page is also where a project's details are edited, so `project_attributes` (name, kind, idea, GitHub link, demo link, tutorial answer and link) and
   # `hackatime_names` / `add_names` (see Projects::SaveDetails) can ride along. They are saved in the same transaction, after the locks and
   # BEFORE the hours window is read (a link added on this page counts in this very save), and the ship's own GitHub and demo links are then
   # stamped from the project (one editable field; the ship column is a snapshot). The rules:
@@ -19,6 +19,11 @@ module Ships
   # - details valid but the ship cannot be written (refused, or the ship form is not complete): the details and link changes ARE saved,
   #   then the refusal is raised (or the unsaved ship returned) so the page can say what is still missing;
   # - everything valid: project, links and ship commit together.
+  #
+  # The tutorial guard (projects/battletown/DECISIONS.md): sending a ship for review needs an answer to "is this based on a tutorial, guide, jam or
+  # template?", and a "yes" needs the player's own words about what they changed (ships.made_it_own). The answer lives on the project too
+  # (`based_on_tutorial`, `tutorial_url`, saved with the other details) so the player is not asked twice; each ship keeps a snapshot. A draft may
+  # leave it open. Nothing here can tell whether a project really is a tutorial: staff read the answer and reject a tutorial followed as written.
   #
   # Emits `ship_submitted.battletown` (ship_id only) after the ship is saved as submitted, and then checks whether the hours
   # just shipped brought down the weekly boss (Bosses::CheckDefeat.for_ship: shipping is what damages the boss). Last of all it pushes the new
@@ -142,12 +147,23 @@ module Ships
     def apply(ship, window)
       ship.assign_attributes(@attributes)
       ship.assign_attributes(repo_url: @project.repo_url, demo_url: @project.demo_url) if @project_attributes
+      stamp_tutorial(ship)
+      ship.declaration_required = @submit # sending it for review needs the tutorial question answered; a draft may leave it open
       ship.assign_attributes(coded_seconds: window.seconds, window_start_date: window.start_date, window_end_date: window.end_date,
                              daily_seconds: window.seconds_by_date.transform_keys(&:iso8601), hackatime_projects: window.hackatime_projects)
       return ship.status = "draft" unless @submit
 
       ship.status = "submitted"
       ship.submitted_at = @now
+    end
+
+    # The tutorial guard: the ship keeps its own copy of the answer, like the links. An answer sent with this save (the project's, just
+    # saved) is copied onto the ship; with none sent, a ship that has no answer yet takes the project's earlier one (nil when never asked).
+    def stamp_tutorial(ship)
+      return unless @project_attributes&.key?(:based_on_tutorial) || ship.tutorial_based.nil?
+
+      ship.tutorial_based = @project.based_on_tutorial
+      ship.tutorial_url = @project.tutorial_url
     end
 
     def instrument
