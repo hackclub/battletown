@@ -14,7 +14,7 @@
       <% end %>
 
       <div class="field">
-        <%= label_tag "project_name", "Project name" %>
+        <%= label_tag "project_name", "Project name (required)" %>
         <%= text_field_tag "project[name]", @project.name, id: "project_name", class: "input", maxlength: Project::NAME_RANGE.max, required: true, autofocus: @error.blank?, autocomplete: "off" %>
       </div>
 

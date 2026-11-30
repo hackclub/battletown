@@ -7,7 +7,7 @@
     <% if project.active? %><span class="badge badge--active">Active project</span><% end %>
     <% if project.status_archived? %><span class="badge badge--muted">Archived</span><% end %>
   </div>
-  <p class="project__kind"><span aria-hidden="true"><%= info[:emoji] %></span> <%= info[:name] %></p>
+  <p class="project__kind">Type: <span aria-hidden="true"><%= info[:emoji] %></span> <%= info[:name] %></p>
   <% if project.idea.present? %><p class="project__idea"><%= project.idea %></p><% end %>
 
   <% if project.repo_url.present? || project.demo_url.present? %>

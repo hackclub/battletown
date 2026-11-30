@@ -45,11 +45,11 @@ class Projects::CreateTest < ActiveSupport::TestCase
     end
   end
 
-  test "require_link wants at least one name" do
-    result = create(require_link: true)
-    assert_not result.ok?
-    assert_match(/Pick a Hackatime project/, result.project.errors.full_messages.to_sentence)
-    assert create(require_link: true, hackatime_names: [ "space-farm" ]).ok?
+  test "no Hackatime project is fine: the name is the only must, and nothing is linked" do
+    result = create
+    assert result.ok?
+    assert_empty result.project.hackatime_links
+    assert_empty result.project.errors
   end
 
   test "the project limit holds" do

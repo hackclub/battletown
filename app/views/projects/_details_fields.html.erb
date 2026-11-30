@@ -1,13 +1,13 @@
 <%# The project's details, one set of fields for the edit page and the ship page. Locals: f (the form builder, scope project), project,
     require_repo (the GitHub link is a must on this form: a ship needs it), needed_to_ship (not a must on this form, but say a ship needs it: every form that is not optional-for-everyone passes it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
 <div class="field">
-  <%= f.label :name, "Project name" %>
-  <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, required: true, autocomplete: "off", "aria-describedby": "project-name-hint" %>
+  <%= f.label :name, "Project name (required)" %>
+  <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, "aria-required": "true", autocomplete: "off", "aria-describedby": "project-name-hint" %>
   <p class="field__hint" id="project-name-hint">Up to <%= Project::NAME_RANGE.max %> characters. You can rename it any time.</p>
 </div>
 
 <div class="field">
-  <%= f.label :kind, "What kind of project is it?" %>
+  <%= f.label :kind, "Type of project" %>
   <%= f.select :kind, project_kind_options, {}, class: "select" %>
 </div>
 
@@ -25,7 +25,7 @@
 
 <div class="field">
   <%= f.label :demo_url, "Demo link (optional)" %>
-  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
+  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
   <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
 </div>
 

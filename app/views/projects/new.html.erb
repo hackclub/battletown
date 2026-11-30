@@ -1,6 +1,6 @@
 <% content_for :title, "New project" %>
 <%# Opened from the dashboard and the projects page as a modal (projects/_modal loads this page's frame into a dialog); without JavaScript it is
-    this page. Only two things are asked: a name and the Hackatime projects. The rest is filled in on the edit page or when shipping. -%>
+    this page. Only two things are asked: a name (the one must) and the Hackatime projects (recommended, never required: the name alone creates the project). The rest is filled in on the edit page or when shipping. -%>
 <div class="container projects projects--narrow stack">
   <% unless turbo_frame_request? %><p class="projects-back"><%= link_to (@return_to == "dashboard" ? "Back to your dashboard" : "Back to your projects"), (@return_to == "dashboard" ? dashboard_path : projects_path) %></p><% end %>
   <%= project_modal_frame do %>
@@ -8,7 +8,7 @@
       <header class="page-header modal__header">
         <% unless turbo_frame_request? %><p class="eyebrow">New project</p><% end %>
         <%= project_modal_heading "Add a project" %>
-        <p class="lead">Name it and pick the Hackatime project you code it in. You can add the rest later.</p>
+        <p class="lead">Give it a name and pick the Hackatime project you code it in. You can add the rest later.</p>
       </header>
 
       <%= form_with model: @project, scope: :project, url: projects_path, class: "projects-form stack", data: { controller: "stale-errors", action: "input->stale-errors#fixed change->stale-errors#fixed" } do |f| %>
@@ -17,17 +17,16 @@
         <%= hidden_field_tag :return_to, @return_to, id: nil if @return_to %>
 
         <div class="field">
-          <%= f.label :name, "Project name" %>
-          <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, required: true, autofocus: true, autocomplete: "off",
+          <%= f.label :name, "Project name (required)" %>
+          <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, "aria-required": "true", autofocus: true, autocomplete: "off",
                              "aria-invalid": (@project.errors.include?(:name) ? "true" : nil), "aria-describedby": (@project.errors.include?(:name) ? "project-errors project-name-hint" : "project-name-hint") %>
           <p class="field__hint" id="project-name-hint">Up to <%= Project::NAME_RANGE.max %> characters. You can rename it any time.</p>
         </div>
 
-        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, chosen: @chosen, managed: false, offered_marker: true, typed_value: nil %>
+        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, chosen: @chosen, managed: false, typed_value: nil, hint: "Pick the Hackatime project(s) you code this in so your time counts. You can do this later." %>
 
         <div class="projects-actions">
           <%= f.button "Add project", class: "btn btn--primary btn--lg", data: { turbo_submits_with: "Adding..." } %>
-          <%= f.button "I'll link one later", name: "link_later", value: "1", class: "btn" %>
           <%= link_to "Cancel", (@return_to == "dashboard" ? dashboard_path : projects_path), class: "btn btn--ghost", data: { action: "click->modal#close" } %>
         </div>
       <% end %>

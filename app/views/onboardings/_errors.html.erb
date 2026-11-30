@@ -2,7 +2,7 @@
 <% errors = onboarding_errors %>
 <% if errors.any? %>
   <div class="alert alert--danger onboarding__errors" role="alert" tabindex="-1" data-onboarding-step-target="errors">
-    <p class="alert__title">Let's fix a couple of things:</p>
+    <p class="alert__title"><%= fix_heading(errors.size) %>:</p>
     <ul>
       <% errors.each do |attribute, message| %>
         <li>

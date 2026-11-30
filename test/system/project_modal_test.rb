@@ -32,7 +32,7 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
   test "the button opens a dialog with the name focused, and Escape closes it again" do
     click_link "Add a project"
     assert_selector "dialog.modal[open] h2#modal-title", text: "Add a project"
-    assert_equal "project_name", page.evaluate_script("document.activeElement.id")
+    assert_selector "dialog.modal[open] input#project_name:focus" # waits for the focus rather than reading it the instant the dialog opens
     page.send_keys(:escape)
     assert_no_selector "dialog.modal[open]"
     assert_selector "dialog.modal turbo-frame#new_project .modal__loading", visible: :all, text: "Loading", wait: 1
@@ -58,6 +58,25 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     assert_current_path dashboard_path
     assert_text "Space Farm added"
     assert_equal [ "Space Farm" ], @user.projects.reload.pluck(:name)
+  end
+
+  test "there is one Add project button: with no Hackatime project ticked it still creates the project and asks to link one" do
+    click_link "Add a project"
+    assert_selector "dialog.modal[open] button", text: "Add project", count: 1
+    assert_no_text "link one later"
+    fill_in "Project name", with: "Moon Base"
+    click_button "Add project"
+    assert_no_selector "dialog.modal[open]"
+    assert_text "Moon Base added. Link a Hackatime project so your coding time counts."
+    assert_equal [ [ "Moon Base", 0 ] ], @user.projects.reload.map { |project| [ project.name, project.hackatime_links.count ] }
+  end
+
+  test "an empty name shows the app's own box, the same as a spaces-only one" do
+    click_link "Add a project"
+    click_button "Add project"
+    assert_selector "dialog.modal[open] [role=alert]", text: "One thing to fix"
+    assert_selector "dialog.modal[open] [role=alert]", text: "Name can't be blank"
+    assert_equal 0, @user.projects.count
   end
 
   test "Escape on a form with something typed asks first, and keeping it leaves the form as it was" do

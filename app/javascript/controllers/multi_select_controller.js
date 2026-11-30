@@ -50,6 +50,6 @@ export default class extends Controller {
   count() {
     const names = this.optionTargets.map((option) => option.querySelector("input")).filter((box) => box.checked).map((box) => box.dataset.label)
     this.summaryTarget.textContent = names.length === 0 ? "Choose projects" : names.length <= 2 ? names.join(", ") : `${names.length} projects chosen`
-    this.statusTarget.textContent = names.length === 0 ? "Pick every Hackatime project that belongs to this one." : `${names.length} chosen: ${names.join(", ")}`
+    this.statusTarget.textContent = names.length === 0 ? (this.statusTarget.dataset.multiSelectEmptyHint || "Pick every Hackatime project that belongs to this one.") : `${names.length} chosen: ${names.join(", ")}`
   }
 }

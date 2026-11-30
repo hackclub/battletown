@@ -17,7 +17,7 @@ module ProjectDetailsParams
 
   def hackatime_fields
     raw = params[:hackatime_link]
-    (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:managed, :offered, :hackatime_project, hackatime_projects: [], shown: [])
+    (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:managed, :hackatime_project, hackatime_projects: [], shown: [])
   end
 
   # The names ticked in the list, or nil when the form did not carry the list (an old tab or a script): then no link is ever removed.

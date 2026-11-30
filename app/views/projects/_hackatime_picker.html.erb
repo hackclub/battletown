@@ -2,15 +2,15 @@
     linked ones first and ticked. Without JavaScript the list is simply open and every box works.
     Locals: options (names Hackatime offered), options_ok (false: Hackatime could not be asked), linked (names already linked to this project,
     default none), options_reason (why options_ok is false: :not_connected or :unavailable; read from @options_reason when not given), chosen (names to show ticked, default the linked ones), managed (true: the form carries the whole list, so unticking
-    unlinks), typed_required (the typed fallback is required), typed_value, offered_marker (true: say whether a list was on offer). -%>
+    unlinks), typed_required (the typed fallback is required), typed_value, hint (what the list says while nothing is ticked). -%>
 <% linked = local_assigns[:linked] || [] %>
 <% ticked = local_assigns[:chosen] || linked %>
 <% managed = local_assigns[:managed] %>
 <% names = (linked + options).uniq %>
 <% list_offered = options_ok && options.any? %>
 <% cutoff = Ships::Config.current.project_time_from %>
+<% hint = local_assigns[:hint] || "Pick every Hackatime project that belongs to this one." %>
 <%= hidden_field_tag "hackatime_link[managed]", "1", id: nil if managed %>
-<%= hidden_field_tag "hackatime_link[offered]", "1", id: nil if local_assigns[:offered_marker] && list_offered %>
 
 <% if managed %>
   <% names.each do |name| %><%= hidden_field_tag "hackatime_link[shown][]", name, id: nil %><% end %>
@@ -37,7 +37,7 @@
         <p class="multi__none" hidden data-multi-select-target="empty">No project matches your search.</p>
       </div>
     </details>
-    <p class="field__hint" id="hackatime-projects-hint" aria-live="polite" data-multi-select-target="status">Pick every Hackatime project that belongs to this one.</p>
+    <p class="field__hint" id="hackatime-projects-hint" aria-live="polite" data-multi-select-target="status" data-multi-select-empty-hint="<%= hint %>"><%= hint %></p>
   </div>
 <% end %>
 

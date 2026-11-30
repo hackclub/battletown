@@ -147,6 +147,36 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_equal [ "space-farm", "space-farm-api" ], @project.hackatime_project_names
   end
 
+  test "saving details says which project was saved" do
+    patch project_path(@project), params: { project: details }
+    follow_redirect!
+    assert_select ".flash", "Saved Space Farm 2."
+  end
+
+  test "the edit and ship forms label the name as required, the type, and show examples (not a bare https://) in the link fields" do
+    three_hours
+    [ edit_project_path(@project), new_project_ship_path(@project) ].each do |path|
+      get path
+      assert_select "label[for=project_name]", "Project name (required)"
+      assert_select "input#project_name[aria-required=true]", 1
+      assert_select "label[for=project_kind]", "Type of project"
+      assert_select "input#project_demo_url[placeholder='https://your-project.example.com']", 1
+      assert_select "input#project_repo_url[placeholder='https://github.com/you/your-repo']", 1
+    end
+  end
+
+  test "a blank name on the edit page says one thing to fix" do
+    patch project_path(@project), params: { project: details(name: "  ") }
+    assert_response :unprocessable_content
+    assert_select ".projects-errors .alert__title", "One thing to fix"
+    assert_select ".projects-errors li", "Name can't be blank"
+  end
+
+  test "each project card labels its type" do
+    get projects_path
+    assert_select ".project .project__kind", /\AType: .+ Game\z/
+  end
+
   test "unticking a Hackatime project unlinks it and remembers the no" do
     @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm-old", link_method: "manual")
     patch project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { managed: "1", shown: [ "space-farm", "space-farm-old" ], hackatime_projects: [ "space-farm" ] } }

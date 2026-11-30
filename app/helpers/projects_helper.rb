@@ -25,6 +25,20 @@ module ProjectsHelper
     end
   end
 
+  # The "Make it active" button inside the banner that follows adding a project while another one is active (flash[:activate_project]
+  # holds the new project's id). A PATCH to the same route as the card's Make active; the name rides along for screen readers only.
+  def flash_make_active_button
+    project = current_user && flash[:activate_project].presence && current_user.projects.live.find_by(id: flash[:activate_project])
+    return unless project && !project.active?
+
+    button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
+      safe_join([ "Make it active", tag.span(" (#{project.name})", class: "visually-hidden") ])
+    end
+  end
+
+  # The heading of an error box: singular for one problem, plural for several.
+  def fix_heading(count) = count == 1 ? "One thing to fix" : "A few things to fix"
+
   # How many ships a project card lists (the newest ones); the count above the list is always all of them.
   SHIP_HISTORY_LIMIT = 5
 

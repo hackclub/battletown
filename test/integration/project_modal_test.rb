@@ -79,11 +79,11 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_select "header.site-header", 0, "the frame layout has no site chrome"
     visible = css_select("form input:not([type=hidden]):not([type=search]), form select, form textarea").map { |field| field["name"] }
     assert_equal [ "project[name]", "hackatime_link[hackatime_projects][]", "hackatime_link[hackatime_projects][]" ], visible
-    assert_select "input#project_name[autofocus][required][maxlength='60']"
+    assert_select "input#project_name[autofocus][aria-required=true][maxlength='60']"
     assert_select "[data-controller=multi-select]", 1
     assert_select "input[type=hidden][name=return_to][value=dashboard]", 1
     assert_select "input[type=hidden][name=form_token]", 1
-    assert_select "input[type=hidden][name='hackatime_link[offered]'][value='1']", 1
+    assert_select "input[name='hackatime_link[offered]']", 0, "no list-offered marker any more: a pick is never required"
     assert_select "button[data-turbo-submits-with]", text: "Add project"
     assert_select "a[data-action='click->modal#close']", text: "Cancel"
     assert_select "select, textarea, input[name='project[repo_url]'], input[name='project[idea]']", 0
@@ -148,7 +148,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_equal [ "Space Farm", "undecided", true ], [ project.name, project.kind, project.active? ]
     assert_nil project.repo_url
     follow_redirect!
-    assert_select ".flash", /Space Farm added\. It is your active project/
+    assert_select ".flash", /Space Farm added\. Link a Hackatime project so your coding time counts\. It is your active project/
   end
 
   test "added from the dashboard it lands back on the dashboard, with a note about the rest" do
@@ -165,7 +165,10 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
     assert_not Project.find_by!(name: "Snake Battle").active?
     follow_redirect!
-    assert_select ".flash", /Snake Battle added\. Pocket Pets is still your active project\. Open Your projects and press Make active on Snake Battle/
+    assert_select ".flash", /\ASnake Battle added\. Pocket Pets is still your active project\.\s+Make it active/
+    assert_select ".flash form[action=?][method=post] input[name=_method][value=patch]", activate_project_path(Project.find_by!(name: "Snake Battle")), 1, "a PATCH to the card's own make-active route"
+    assert_select ".flash button", /Make it active/
+    assert_select ".flash .visually-hidden", /Snake Battle/
     assert_select ".stage__project .stage__project-name", "Pocket Pets"
     assert_select ".stage__project a[href=?]", projects_path, text: "Your projects"
     assert_select ".stage__project a[data-turbo-frame=new_project][href=?]", new_project_path(return_to: "dashboard"), text: "Add a project"
@@ -176,7 +179,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     make_project(@user, name: "Pocket Pets", hackatime: "pocket")
     create(name: "Snake Battle")
     follow_redirect!
-    assert_select ".flash", /Pocket Pets is still your active project\. Press Make active on Snake Battle/
+    assert_select ".flash", /Pocket Pets is still your active project\.\s+Make it active/
   end
 
   test "the dashboard's Add a project link is gone at the project limit" do
@@ -217,27 +220,54 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
 
   test "the Hackatime projects ticked are linked in the same save" do
     serve_projects([ "space-farm", "space-farm-api", "other" ])
-    create(hackatime_link: { offered: "1", hackatime_projects: [ "space-farm", "space-farm-api" ] })
+    create(hackatime_link: { hackatime_projects: [ "space-farm", "space-farm-api" ] })
     assert_response :see_other
     assert_equal [ "space-farm", "space-farm-api" ], mine.sole.hackatime_project_names
     assert_equal [ "manual" ], mine.sole.hackatime_links.pluck(:link_method).uniq
   end
 
-  test "when a list was on offer one project must be picked, unless the person chooses to link one later" do
+  test "no Hackatime project ticked still creates the project; the banner says to link one" do
     serve_projects([ "space-farm" ])
-    assert_no_difference -> { Project.count } do
-      create(hackatime_link: { offered: "1" }, headers: FRAME)
-    end
-    assert_response :unprocessable_content
-    assert_select "turbo-frame#new_project .projects-errors li", /Pick a Hackatime project, or choose "I'll link one later"/
-    assert_select "input#project_name[value='Space Farm'][aria-invalid]", 0 # the name is fine; only the base message shows
-    assert_select "input[name='hackatime_link[hackatime_projects][]']", 1, "the list is shown again"
-
     assert_difference -> { @user.projects.count }, 1 do
-      create(hackatime_link: { offered: "1" }, link_later: "1")
+      create
     end
     assert_response :see_other
     assert_equal 0, mine.sole.hackatime_links.count
+    follow_redirect!
+    assert_select ".flash", /Space Farm added\. Link a Hackatime project so your coding time counts\./
+  end
+
+  test "the form has one primary Add project button, no second one and no link-later wording" do
+    serve_projects([ "space-farm" ])
+    get new_project_path, headers: FRAME
+    assert_select "turbo-frame#new_project .projects-actions button", 1
+    assert_select "turbo-frame#new_project .projects-actions button", "Add project"
+    assert_select "button[name=link_later]", 0
+    assert_not_includes response.body, "link one later"
+    assert_select "#hackatime-projects-hint[data-multi-select-empty-hint]", /Pick the Hackatime project\(s\) you code this in so your time counts\. You can do this later\./
+    assert_select "label[for=project_name]", "Project name (required)"
+    assert_select "input#hackatime-filter[placeholder='Search your Hackatime projects']", 1
+    assert_select "label.visually-hidden[for=hackatime-filter]", "Search your Hackatime projects"
+  end
+
+  test "an empty name and a spaces-only name get the same words in the same box" do
+    create(name: "", headers: FRAME)
+    assert_response :unprocessable_content
+    assert_select ".projects-errors .alert__title", "One thing to fix"
+    assert_select ".projects-errors li", "Name can't be blank"
+    create(name: "   ", headers: FRAME)
+    assert_response :unprocessable_content
+    assert_select ".projects-errors .alert__title", "One thing to fix"
+    assert_select ".projects-errors li", "Name can't be blank"
+  end
+
+  test "several problems say a few things to fix" do
+    other = make_project(@user, name: "Other", hackatime: "taken")
+    create(name: "", hackatime_link: { hackatime_project: "taken" }, headers: FRAME)
+    assert_response :unprocessable_content
+    assert_select ".projects-errors .alert__title", "A few things to fix"
+    assert_select ".projects-errors li", 2
+    assert other.reload.persisted?
   end
 
   test "with no list on offer (no Hackatime, nothing coded) creating needs nothing but the name" do
@@ -255,7 +285,7 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
   test "a bad name comes back as 422 inside the frame, keeps what was typed and the ticks, and creates nothing" do
     serve_projects([ "alpha", "beta" ])
     assert_no_difference -> { Project.count } do
-      create(name: "x" * 61, hackatime_link: { offered: "1", hackatime_projects: [ "beta" ] }, return_to: "dashboard", headers: FRAME)
+      create(name: "x" * 61, hackatime_link: { hackatime_projects: [ "beta" ] }, return_to: "dashboard", headers: FRAME)
     end
     assert_response :unprocessable_content
     assert_select "turbo-frame#new_project [role=alert] li", /Name/

@@ -30,10 +30,9 @@ class ProjectsController < ApplicationController
     # A second post of the same form (a double click, a retry) is answered like the first and creates nothing more.
     return redirect_after_create("That project was already added.") if session[:project_form_token].present? && session[:project_form_token] == @form_token
 
-    later = params[:link_later].present?
-    names = later ? [] : (Array(hackatime_fields[:hackatime_projects]) + typed_hackatime_names)
-    result = Projects::Create.call(user: current_user, attributes: project_fields, hackatime_names: names,
-                                   require_link: !later && hackatime_fields[:offered].to_s == "1")
+    # The name is the only must: no Hackatime project ticked still creates the project (the banner and the dashboard ask to link one).
+    names = Array(hackatime_fields[:hackatime_projects]) + typed_hackatime_names
+    result = Projects::Create.call(user: current_user, attributes: project_fields, hackatime_names: names)
     @project = result.project
     if result.ok?
       session[:project_form_token] = @form_token
@@ -55,7 +54,7 @@ class ProjectsController < ApplicationController
   def update
     result = Projects::SaveDetails.call(project: @project, user: current_user, attributes: project_fields, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names, shown_names: shown_hackatime_names)
     if result.ok?
-      redirect_to projects_path, notice: "Saved.", status: :see_other
+      redirect_to projects_path, notice: "Saved #{@project.name}.", status: :see_other
     else
       @chosen = chosen_hackatime_names if ticked_hackatime_names
       load_edit
@@ -131,17 +130,20 @@ class ProjectsController < ApplicationController
   # Where a new project lands: the dashboard when it was added from there, otherwise the projects page. Anything else is ignored.
   def return_to_param = params[:return_to].to_s.in?(RETURN_TOS) ? params[:return_to].to_s : nil
 
-  # What the page says after a project was added. A new project is the active one only when none was (see Project#claim_active_slot), so
-  # when another one already is, say so and where to switch: the dashboard keeps showing the active project, not the one just added.
+  # What the page says after a project was added: one short banner. A project with no Hackatime project yet says to link one (the
+  # dashboard keeps its own "Link a Hackatime project" button). A new project is the active one only when none was (see
+  # Project#claim_active_slot); when another one already is, the banner says so and carries a "Make it active" button (the layout draws
+  # it from flash[:activate_project]).
   def created_notice
     notice = "#{@project.name} added."
+    linked = @project.hackatime_links.any?
+    notice += " Link a Hackatime project so your coding time counts." unless linked
     if @project.active?
       notice += " It is your active project."
-      notice += " Add its GitHub link and a few words about it before you ship, or edit it any time." if @return_to == "dashboard"
-    else
-      current = current_user.active_project
-      where = @return_to == "dashboard" ? "Open Your projects and press" : "Press"
-      notice += " #{current.name} is still your active project. #{where} Make active on #{@project.name} to count your coding on it instead." if current
+      notice += " Add its GitHub link and a few words about it before you ship, or edit it any time." if linked && @return_to == "dashboard"
+    elsif (current = current_user.active_project)
+      notice += " #{current.name} is still your active project."
+      flash[:activate_project] = @project.id
     end
     notice
   end
