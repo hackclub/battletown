@@ -14,10 +14,57 @@ module ProjectsHelper
   end
 
   # "Name is too long ..." style sentences with the labels people see on the form.
-  def project_error_messages(record)
+  def project_error_messages(record) = project_error_entries(record).map(&:first)
+
+  # The same sentences with the field each is about: [["Name can't be blank", :name], ...]. The error box marks each line with its field, so
+  # the add-a-project form can drop a line as soon as that field is fixed (stale_errors_controller.js).
+  def project_error_entries(record)
     record.errors.map do |error|
       label = FIELD_LABELS.fetch(error.attribute, error.attribute.to_s.humanize)
-      label.empty? ? error.message : "#{label} #{error.message}"
+      [ label.empty? ? error.message : "#{label} #{error.message}", error.attribute ]
     end
+  end
+
+  # The "Make it active" button inside the banner that follows adding a project while another one is active (flash[:activate_project]
+  # holds the new project's id). A PATCH to the same route as the card's Make active; the name rides along for screen readers only.
+  def flash_make_active_button
+    project = current_user && flash[:activate_project].presence && current_user.projects.live.find_by(id: flash[:activate_project])
+    return unless project && !project.active?
+
+    button_to activate_project_path(project), method: :patch, class: "btn btn--sm", form_class: "flash__action" do
+      safe_join([ "Make it active", tag.span(" (#{project.name})", class: "visually-hidden") ])
+    end
+  end
+
+  # The heading of an error box: singular for one problem, plural for several.
+  def fix_heading(count) = count == 1 ? "One thing to fix" : "A few things to fix"
+
+  # How many ships a project card lists (the newest ones); the count above the list is always all of them.
+  SHIP_HISTORY_LIMIT = 5
+
+  # The local date a ship counts from (submitted, or created for a draft) in the signed-in person's own time zone, "Nov 11" or
+  # "Nov 11, 2025" when it is not this year. Uses the current user, so a card never loads each ship's owner.
+  def project_ship_date(ship)
+    stamp = ship.submitted_at || ship.created_at
+    date = Game::Days.local_date(stamp, current_user.time_zone)
+    date.strftime(date.year == Game::Days.local_date(Time.current, current_user.time_zone).year ? "%b %-d" : "%b %-d, %Y")
+  end
+
+  # The hours a ship is about: what staff approved once it is approved, otherwise what was coded.
+  def project_ship_hours(ship) = ship_hours(ship.status_approved? ? ship.approved_seconds : ship.coded_seconds)
+
+  # The name a project is saved under. A form that came back with an error holds the typed (unsaved) name in the project; headings and
+  # titles must keep showing the saved one, or the page looks as if the rename went through.
+  def project_saved_name(project) = project.name_was.presence || project.name
+
+  # The add-a-project and link-Hackatime forms are the content of one modal and also plain pages. In the modal (a Turbo Frame request)
+  # the content sits in the frame the dialog loads into; as a page there is no frame, so nothing is captured into it.
+  def project_modal_frame(&block)
+    turbo_frame_request? ? turbo_frame_tag("new_project", class: "modal__body", &block) : capture(&block)
+  end
+
+  # The heading of a form that is a modal in one place and a page in another: the page's h1, or the dialog's own title.
+  def project_modal_heading(text)
+    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")
   end
 end

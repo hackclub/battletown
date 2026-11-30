@@ -31,7 +31,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
   end
 
   test "the page asks for two things only: the project name and the Hackatime project" do
-    get link_project_path(@project)
+    get link_project_path(@project, step: "link")
     assert_response :success
     assert_select "h1", "Link your Hackatime projects"
     assert_select "form[action='#{link_project_path(@project)}'] input[name='_method'][value='patch']", 1
@@ -40,7 +40,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select "textarea, select", 0
     assert_select "input#project_name[value='Space Farm'][required]"
     assert_select "input#hackatime_project[required][aria-describedby='hackatime-project-hint']"
-    assert_select "label[for='project_name']", "Project name"
+    assert_select "label[for='project_name']", "Project name (required)"
     assert_select "label[for='hackatime_project']", "Hackatime project"
   end
 
@@ -112,7 +112,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "the dashboard's button for a project with no link goes to this page" do
     get dashboard_path
-    assert_select "a.stage__cta[href=?]", link_project_path(@project, start: 1), text: "Link Hackatime"
+    assert_select "a.stage__cta[href='#{link_project_path(@project)}']", "Link a Hackatime project"
   end
 
   # --- the searchable multi-select ---
@@ -173,7 +173,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "when Hackatime cannot be asked the page falls back to a typed field and says why" do
     serve_projects([], status: 500)
-    get link_project_path(@project)
+    get link_project_path(@project, step: "link")
     assert_response :success
     assert_select "[data-controller='multi-select']", 0
     assert_select "input#hackatime_project[name='hackatime_link[hackatime_project]']", 1
@@ -182,12 +182,44 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "with nothing coded yet the page offers the typed field and says to code first" do
     serve_projects([])
-    get link_project_path(@project)
+    get link_project_path(@project, step: "link")
     assert_select "input#hackatime_project", 1
-    assert_select "#hackatime-project-hint", /Open your project in your editor and write a line/
-    assert_select "[data-controller='page-refresh']", 1
-    assert_select "a[href=?]", setup_project_path(@project), text: "Set up your editor"
-    get link_project_path(@project, start: 1)
-    assert_select ".eyebrow", "Step 3 of 3"
+    assert_select "#hackatime-project-hint", /didn't find a Hackatime project to pick yet/
+  end
+
+  # The editor guide: a person with no Hackatime project to pick yet sees "Set up your editor" before the link form.
+  test "with no Hackatime project to pick yet the link page starts with the editor guide, then Continue goes to the form" do
+    serve_projects([])
+    get link_project_path(@project)
+    assert_response :success
+    assert_select "h1", "Set up your editor"
+    assert_select "[data-controller=onboarding-editor] select#editor-choice.select", 1
+    assert_select "[data-onboarding-editor-target=panel][data-editor=vscode]", 1
+    assert_select "form input[name='project[name]']", 0
+    assert_select "a.btn--primary[href=?]", link_project_path(@project, step: "link"), text: "Continue"
+    get link_project_path(@project, step: "link")
+    assert_select "h1", "Link your Hackatime projects"
+    assert_select "[data-controller=onboarding-editor]", 0
+  end
+
+  test "in the modal the editor guide sits in the same frame, with the dialog's own title and a Cancel that closes it" do
+    serve_projects([])
+    get link_project_path(@project), headers: { "Turbo-Frame" => "new_project" }
+    assert_select "turbo-frame#new_project h2#modal-title", "Set up your editor"
+    assert_select "turbo-frame#new_project a[href=?]", link_project_path(@project, step: "link"), text: "Continue"
+    assert_select "turbo-frame#new_project a[data-action='click->modal#close']", text: "Cancel"
+  end
+
+  test "with a Hackatime project to pick the link page goes straight to the form" do
+    serve_projects([ "space-farm" ])
+    get link_project_path(@project)
+    assert_select "h1", "Link your Hackatime projects"
+    assert_select "[data-controller=onboarding-editor]", 0
+  end
+
+  test "a refused save shows the form again, not the editor guide" do
+    patch link_project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { hackatime_project: "" } }
+    assert_response :unprocessable_content
+    assert_select "[data-controller=onboarding-editor]", 0
   end
 end

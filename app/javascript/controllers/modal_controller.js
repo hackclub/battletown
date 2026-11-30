@@ -1,0 +1,93 @@
+import { Controller } from "@hotwired/stimulus"
+
+// The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> with one Turbo Frame.
+//
+// A link with data-turbo-frame="new_project" loads that page's frame into the dialog (Turbo does that part) and this controller opens
+// the dialog the moment it is clicked, so the person sees it at once with "Loading..." while the page behind the link answers. The link
+// keeps its real href, so without JavaScript it simply opens the same form as a page.
+//
+// What <dialog>.showModal() gives for free: the page behind goes inert, focus stays inside, Escape closes it and focus goes back to the
+// button that opened it. This controller adds: a click on the backdrop closes it (not a drag that began inside the form), the frame is
+// emptied on close so the next open starts fresh, the dialog is closed and emptied before Turbo caches the page (so the back button never
+// shows a stale open modal), and a successful save (which redirects to a page with no such frame) becomes a normal full visit.
+// Two more kindnesses: opening it clears the page's green/red flash banner (an old "Space Slug added." behind a new form reads as if something
+// was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
+// not throw the form away. The Cancel link is a clear "no", so it never asks.
+const FRAME_ID = "new_project"
+
+export default class extends Controller {
+  connect() {
+    this.frame = this.element.querySelector(`turbo-frame#${FRAME_ID}`)
+    this.placeholder = this.frame.innerHTML
+    this.pressedOnBackdrop = false
+    this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = event.target === this.element })
+  }
+
+  // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
+  open(event) {
+    const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${FRAME_ID}"]`) : null
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (this.element.open) return
+    document.querySelectorAll(".flash").forEach((flash) => flash.remove())
+    this.element.showModal()
+  }
+
+  // A click that lands on the <dialog> itself is a click on its backdrop (the form fills the rest of the dialog).
+  backdrop(event) {
+    if (event.target === this.element && this.pressedOnBackdrop && this.confirmDiscard()) this.element.close()
+    this.pressedOnBackdrop = false
+  }
+
+  // The dialog's own "cancel" (Escape, or the browser's light dismiss): stays open when the person says they want to keep what they typed.
+  cancel(event) {
+    if (!this.confirmDiscard()) event.preventDefault()
+  }
+
+  // Something in the form differs from how it arrived: a typed or changed text field, a ticked or unticked project.
+  dirty() {
+    return Array.from(this.frame.querySelectorAll("input, textarea")).some((field) => {
+      if (field.type === "hidden" || field.type === "search") return false
+      if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked
+      return field.value !== field.defaultValue
+    })
+  }
+
+  // One question per attempt to close: a click on the backdrop reaches both the browser's own dismiss and the handler above.
+  confirmDiscard() {
+    if (!this.dirty()) return true
+    if (this.asked && Date.now() - this.asked.at < 500) return this.asked.answer
+
+    const answer = window.confirm("Close this and lose what you typed?")
+    this.asked = { at: Date.now(), answer }
+    return answer
+  }
+
+  // The "Cancel" link inside the form: close instead of navigating (as a page it is just a link).
+  close(event) {
+    event.preventDefault()
+    this.element.close()
+  }
+
+  closed() {
+    this.empty()
+  }
+
+  // turbo:before-cache: never let Turbo snapshot an open modal.
+  reset() {
+    if (this.element.open) this.element.close()
+    this.empty()
+  }
+
+  // A saved project redirects to the dashboard (or the projects page), which has no such frame: Turbo reports the frame as missing.
+  // That is the success signal, so go there for real. A fresh visit (not the frame's copy of the page), so it has the normal layout.
+  visit(event) {
+    if (event.target !== this.frame) return
+    event.preventDefault()
+    event.detail.visit(event.detail.response.url)
+  }
+
+  empty() {
+    this.frame.removeAttribute("src")
+    this.frame.innerHTML = this.placeholder
+  }
+}

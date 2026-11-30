@@ -8,3 +8,5 @@
 </div>
 <%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
 <%= render "dashboard/simulator" if dev_simulator? %>
+<%# The add-a-project / link-Hackatime modal the stage's button opens (a frame request never renders it again, see projects/_modal). -%>
+<%= render "projects/modal" unless turbo_frame_request? %>

@@ -1,6 +1,8 @@
 require "test_helper"
 
 class RackAttackTest < ActionDispatch::IntegrationTest
+  include AdminSignIn
+
   # Throttle keys are Time.now.to_i / period, so a test that sends limit + 1 requests can straddle a window
   # boundary (a slow first request is enough) and see the count reset. Freezing time at the very start of a
   # window keeps every request in the same one.
@@ -28,6 +30,24 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
     post "/auth/hack_club", headers: { "REMOTE_ADDR" => "203.0.113.8" }
     assert_not_equal 429, response.status
+  end
+
+  test "adding projects is limited per signed-in person (30 an hour), however the address or the URL is spelled" do
+    user = users(:onboarded)
+    user.projects.destroy_all
+    sign_in_as user
+    shared = { "REMOTE_ADDR" => "203.0.113.120" }
+    30.times { |i| post projects_path, params: { project: { name: "P#{i}" }, form_token: "t#{i}" }, headers: shared }
+    assert_not_equal 429, response.status
+    post "/projects.json", params: { project: { name: "One too many" } }, headers: shared
+    assert_response :too_many_requests
+    get projects_path, headers: shared
+    assert_not_equal 429, response.status, "reading the page is not limited"
+
+    reset!
+    sign_in_as users(:new_user)
+    post projects_path, params: { project: { name: "Theirs" } }, headers: shared
+    assert_not_equal 429, response.status, "another person at the same address has their own allowance"
   end
 
   # Z2 review: Rails (and OmniAuth) answer to a format suffix, a repeated slash and, for OmniAuth, a different letter case, so a

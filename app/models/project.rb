@@ -32,7 +32,7 @@ class Project < ApplicationRecord
   before_validation :normalize_fields
   before_validation :claim_active_slot, on: :create
 
-  validates :name, length: { in: NAME_RANGE }
+  validates :name, length: { in: NAME_RANGE, too_short: "can't be blank" }
   validates :kind, inclusion: { in: KINDS }
   validates :idea, length: { maximum: IDEA_MAX }
   validates :status, inclusion: { in: STATUSES }

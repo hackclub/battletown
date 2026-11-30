@@ -196,11 +196,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "the stage's button follows the project: add one, link Hackatime, view a ship" do
     dashboard
-    assert_select ".stage a.stage__cta[href=?]", new_project_path(start: 1), text: "Start your project"
+    assert_select ".stage a.stage__cta[data-turbo-frame=new_project][href=?]", new_project_path(return_to: "dashboard"), text: "Add a project"
+    assert_select "dialog.modal[data-controller=modal] turbo-frame#new_project", 1, "the stage's button opens the add-a-project modal"
 
     project = make_project(@user, hackatime: nil)
     get dashboard_path
-    assert_select ".stage a.stage__cta[href=?]", link_project_path(project, start: 1), text: "Link Hackatime"
+    assert_select ".stage a.stage__cta[href='#{link_project_path(project)}'][data-turbo-frame=new_project]", "Link a Hackatime project"
 
     project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
     code(@user, @today - 3, 3600)

@@ -1,0 +1,9 @@
+<%# The modal for "Add a project" and "Link a Hackatime project": a native <dialog> with one empty Turbo Frame. A link with data-turbo-frame="new_project"
+    (its href is the real page, so it works without JavaScript too) loads that page's frame in here, and modal_controller.js opens the
+    dialog. Rendered once per page, never inside a frame response. -%>
+<dialog class="modal" aria-labelledby="modal-title" closedby="any"
+        data-controller="modal" data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit">
+  <turbo-frame id="new_project" class="modal__body">
+    <p class="modal__loading" role="status">Loading...</p>
+  </turbo-frame>
+</dialog>

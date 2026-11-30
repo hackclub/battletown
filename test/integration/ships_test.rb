@@ -109,13 +109,19 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=Main] a[href='#{ships_path}']", "Ships"
   end
 
-  test "a project with no linked Hackatime project asks to link one and shows no form" do
+  test "a project with no linked Hackatime project asks to link one, with the project's details to fill in instead of a ship form" do
     loose = make_project(@user, name: "Loose", hackatime: nil)
     sign_in_as @user
     get new_project_ship_path(loose)
     assert_response :success
-    assert_select "a[href=?]", edit_project_path(loose), text: /Link a Hackatime project/
+    assert_select "a[href='#project-details']", text: /Link a Hackatime project/
     assert_select "form.ship-form", 0
+    assert_select "form.details-form[action=?]", project_ships_path(loose) do
+      assert_select "input[name=ship_action][value=details]", 1
+      assert_select "input[name='project[name]'][value=Loose]", 1
+      assert_select "input[name='project[repo_url]']:not([required])", 1
+      assert_select "button", text: "Save details"
+    end
     assert_select "details.ship-rules", 1
   end
 
@@ -146,8 +152,9 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-window", text: /Nov 7 to Nov 9/
     assert_select "details.ship-rules li", text: /since your last ship/
     assert_select "textarea[name='ship[description]'][required]"
-    assert_select "input[name='ship[repo_url]'][required][value=?]", REPO
-    assert_select "input[name='ship[demo_url]'][value=?]", "https://play.example.com/farm"
+    assert_select "input[name='project[repo_url]'][required][value=?]", REPO
+    assert_select "input[name='project[demo_url]'][value=?]", "https://play.example.com/farm"
+    assert_select "input[name='ship[repo_url]'], input[name='ship[demo_url]']", 0, "the links belong to the project: one field each"
     assert_select "button[name=ship_action][value=submit]", "Submit ship"
   end
 
@@ -211,10 +218,10 @@ class ShipsTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: { ship: { description: "", repo_url: "https://example.com/not-github", demo_url: "http://insecure.example" }, ship_action: "submit" }
     end
     assert_response :unprocessable_content
-    assert_select ".error-summary li", text: /GitHub link should look like/
-    assert_select ".error-summary li", text: /Demo link should be a full link/
-    assert_select ".error-summary li", text: /Description needs a few words/
-    assert_select "input[name='ship[repo_url]'][value=?]", "https://example.com/not-github"
+    assert_select ".projects-errors li", text: /GitHub link should look like/
+    assert_select ".projects-errors li", text: /Demo link should be a full link/
+    assert_select ".projects-errors li", text: /Description needs a few words/
+    assert_select "input[name='project[repo_url]'][value=?]", "https://example.com/not-github"
   end
 
   test "submitting a project that cannot be shipped is explained, not an error page" do

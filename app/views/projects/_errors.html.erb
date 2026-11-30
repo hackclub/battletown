@@ -1,0 +1,15 @@
+<%# Locals: record, messages (defaults to the project's), title. Each line carries its field (data-field) when the project's own errors are shown. -%>
+<% entries = local_assigns[:messages] ? local_assigns[:messages].map { |message| [ message, nil ] } : project_error_entries(record) %>
+<% entries = entries.uniq(&:first) %>
+<% if entries.any? %>
+  <div tabindex="-1" data-controller="focus-errors">
+    <div class="alert alert--danger projects-errors" role="alert" id="project-errors">
+      <p class="alert__title"><%= local_assigns[:title] || fix_heading(entries.size) %></p>
+      <ul>
+        <% entries.each do |message, field| %>
+          <li data-field="<%= field %>"><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>

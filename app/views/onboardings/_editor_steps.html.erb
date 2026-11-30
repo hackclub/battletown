@@ -1,6 +1,6 @@
 <%# The editor question and the setup steps for the chosen editor. Steps are Hackatime's own (see OnboardingsHelper::HACKATIME_EDITORS);
     the choice is kept in the browser only. Without JavaScript every editor's steps show. %>
-<section class="editor" data-controller="onboarding-editor" data-action="change->onboarding-editor#choose" aria-labelledby="editor-question">
+<section class="editor stack" data-controller="onboarding-editor" data-action="change->onboarding-editor#choose" aria-labelledby="editor-question">
   <div class="field">
     <label for="editor-choice" id="editor-question">Which editor do you use?</label>
     <select id="editor-choice" class="select" data-onboarding-editor-target="choice">

@@ -141,4 +141,95 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     @project.hackatime_links.destroy_all
     assert_equal HOUR, ship.reload.coded_seconds
   end
+
+  # --- the project's details ride along (Projects::SaveDetails inside the same transaction) ---
+
+  def submit_with_details(project_attributes, submit: true, ship: nil, **extra)
+    Ships::Submit.call(project: @project, ship: ship, attributes: { description: "Built it" }, submit: submit, project_attributes: project_attributes, **extra)
+  end
+
+  test "the project's details are saved with the ship and the ship's links are stamped from the project" do
+    code(@user, D[9], HOUR)
+    ship = submit_with_details({ name: "Moon Farm", repo_url: REPO, demo_url: "https://moon.example" })
+    assert ship.persisted?
+    assert_equal [ "Moon Farm", REPO, "https://moon.example" ], @project.reload.values_at(:name, :repo_url, :demo_url)
+    assert_equal [ REPO, "https://moon.example" ], ship.values_at(:repo_url, :demo_url)
+  end
+
+  test "a link added in the same call counts toward the ship's window" do
+    @project.hackatime_links.destroy_all
+    code(@user, D[9], HOUR, hackatime: "new-name")
+    ship = submit_with_details({ repo_url: REPO }, hackatime_names: [ "new-name" ])
+    assert_equal [ HOUR, [ "new-name" ] ], [ ship.coded_seconds, ship.hackatime_projects ]
+  end
+
+  test "bad details write nothing, not the ship and not the links" do
+    code(@user, D[9], HOUR)
+    ship = nil
+    assert_no_difference -> { Ship.count } do
+      ship = submit_with_details({ name: "", repo_url: "https://gitlab.com/a/b" }, hackatime_names: [])
+    end
+    assert_not ship.persisted?
+    assert @project.errors[:name].any? && @project.errors[:repo_url].any?
+    assert_equal "Built it", ship.description
+    assert_equal [ "Space Farm", [ "space-farm" ] ], [ @project.reload.name, @project.hackatime_project_names ]
+  end
+
+  test "bad details still show the ship form's own problems alongside" do
+    code(@user, D[9], HOUR)
+    ship = Ships::Submit.call(project: @project, attributes: { description: "" }, submit: true, project_attributes: { name: "" })
+    assert_not ship.persisted?
+    assert ship.errors[:description].any?
+    assert @project.errors[:name].any?
+  end
+
+  test "good details are kept when the ship is refused, and the refusal is still raised" do
+    code(@user, D[9], 600)
+    assert_raises(Ships::Submit::TooFewHours) { submit_with_details({ name: "Kept", repo_url: REPO }) }
+    assert_equal [ "Kept", REPO ], @project.reload.values_at(:name, :repo_url)
+    assert_equal 0, Ship.count
+
+    HourEntry.delete_all
+    assert_raises(Ships::Submit::NoHours) { submit_with_details({ name: "Kept again" }) }
+    assert_equal "Kept again", @project.reload.name
+
+    @project.hackatime_links.destroy_all
+    assert_raises(Ships::Submit::NoHackatimeLink) { submit_with_details({ name: "Kept thrice" }) }
+    assert_equal "Kept thrice", @project.reload.name
+  end
+
+  test "good details are kept when the ship form is not complete, and nothing of the ship is written" do
+    code(@user, D[9], HOUR)
+    ship = Ships::Submit.call(project: @project, attributes: { description: "" }, submit: true, project_attributes: { name: "Kept", repo_url: REPO })
+    assert_not ship.persisted?
+    assert ship.errors[:description].any?
+    assert_equal [ "Kept", REPO ], @project.reload.values_at(:name, :repo_url)
+    assert_equal 0, Ship.count
+  end
+
+  test "details are kept when a ship is already open too, and the open one is reported" do
+    code(@user, D[9], HOUR)
+    open = submit_ship(@project, submit: false)
+    error = assert_raises(Ships::Submit::AlreadyOpen) { submit_with_details({ name: "Kept" }) }
+    assert_equal open, error.ship
+    assert_equal "Kept", @project.reload.name
+  end
+
+  test "a draft saved through the form keeps the ship and the project in step" do
+    code(@user, D[9], HOUR)
+    draft = submit_with_details({ repo_url: REPO }, submit: false)
+    assert_equal "draft", draft.status
+    updated = submit_with_details({ repo_url: "https://github.com/octo/other" }, ship: draft)
+    assert_equal draft.id, updated.id
+    assert_equal "https://github.com/octo/other", @project.reload.repo_url
+    assert_equal @project.repo_url, updated.reload.repo_url
+  end
+
+  test "without project details the ship keeps its own links, as before" do
+    code(@user, D[9], HOUR)
+    @project.update!(repo_url: "https://github.com/octo/project-own")
+    ship = submit_ship(@project)
+    assert_equal REPO, ship.repo_url
+    assert_equal "https://github.com/octo/project-own", @project.reload.repo_url
+  end
 end

@@ -59,7 +59,7 @@ module Dashboard
     end
 
     def prep_headline
-      return "Start your project, then ship it." unless project
+      return "Add a project, then ship it." unless project
 
       case project.readiness
       when :no_link then "Link Hackatime to count toward a ship."
@@ -87,8 +87,8 @@ module Dashboard
       when :ship then "Ship #{project.name}"
       when :continue then "Continue your draft"
       when :view then "View your ship"
-      when :add_project then "Start your project"
-      when :link then "Link Hackatime"
+      when :add_project then "Add a project"
+      when :link then "Link a Hackatime project"
       else "Ship"
       end
     end

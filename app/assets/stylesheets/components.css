@@ -523,6 +523,8 @@
   .alert > :last-child { margin-bottom: 0; }
   .flash { margin: 0; text-align: center; }
   .alert a, .flash a { color: inherit; }
+  /* A button inside a banner (the "Make it active" one after adding a project): sits after the sentence, wraps under it on a phone. */
+  .flash__action { display: inline-block; margin: var(--space-1) 0 0 var(--space-2); }
   .alert__title { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
   /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
   .error-summary { margin-bottom: var(--space-6); }
