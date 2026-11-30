@@ -103,10 +103,15 @@ shared:
       nth: { enum: *nth }
       after_rejection: bool
     ship_edited: {}
+    # The tutorial guard: what the player answered when sending a ship for review. A count only (yes / no), never the explanation or the link.
+    tutorial_declared:
+      answer: { enum: [ "yes", "no" ] }
     boss_hit:
       boss_id: { int: { min: 1, max: 1000000 } }
       hours_bucket: { enum: *hours_bucket }
     boss_defeated:
+      boss_id: { int: { min: 1, max: 1000000 } }
+    boss_spawned:
       boss_id: { int: { min: 1, max: 1000000 } }
     ship_approved:
       hours_bucket: { enum: *hours_bucket }

@@ -6,8 +6,10 @@ module Bosses
   #   Bosses::Live.ship_submitted(ship, defeated: true)   # Ships::Submit, after its transaction has committed
   #   Bosses::Live.hours_changed                          # HourEntry after_commit: coded time arrived, so the fighters may have changed
   #
-  # What goes out is Presenter#public_payload for ONE stream per boss week ("boss_stage:<boss id>"): only what the stage already shows to
-  # every signed-in player, with nobody marked `you` and no personal sentence. Each page keeps its own plan, ship button and totals.
+  # What goes out is Presenter#public_payload on ONE stream for the stage ("boss_stage"), whichever boss is on it: only what the stage already
+  # shows to every signed-in player, with nobody marked `you` and no personal sentence. Each page keeps its own plan, ship button and totals.
+  # One stream, not one per boss, so when a boss falls and the next one spawns (Bosses::Spawn) every open page hears about the new boss on the
+  # connection it already has: the payload carries the boss's id, name and picture and the page swaps (boss_fighters_controller.js).
   #
   # Coalescing: at most one broadcast per THROTTLE per boss (a cache lock, shared by every process and replica, because the hours sync can
   # credit hundreds of people in seconds). A change that arrives inside the window is not lost: it marks the boss dirty and schedules ONE
@@ -29,18 +31,30 @@ module Bosses
     # Live updates are on unless the kill switch is.
     def enabled? = !Features.enabled?(:live_updates_paused)
 
-    def stream_for(boss) = "boss_stage:#{boss.id}"
+    STREAM = "boss_stage".freeze
 
-    # The boss the stage shows today (the UTC date, as the dashboard and Bosses::Damage pick it): the one whose week it is, else one that
-    # ended within the afterglow. Same choice as Bosses::Presenter, read without the picture.
-    def current_boss(today = Hours::Days.today("UTC"))
-      Boss.without_art_content.covering(today).first ||
-        Boss.without_art_content.where(ends_on: (today - Config.current.afterglow_days)...today).order(ends_on: :desc).first
-    end
+    # The one stream every page listens to (the argument is kept for the callers that name a boss; it is ignored).
+    def stream_for(_boss = nil) = STREAM
+
+    # The boss the stage shows now: the one that is live (a fallen one while its successor has not spawned), else one that ended within the
+    # afterglow. Same choice as Bosses::Presenter, read without the picture.
+    def current_boss(today = Hours::Days.today("UTC"), now: Time.current) = Current.stage_boss(today: today, now: now)
 
     # A ship was submitted (and `defeated`: that submission brought the boss down).
     def ship_submitted(ship, defeated: false)
       changed(force: defeated) if ship&.submitted_at
+    end
+
+    # A boss was spawned by something other than a ship (staff added one while the last boss was waiting): every page swaps to it now.
+    def spawned(_boss = nil)
+      boss = current_boss
+      return unless boss
+
+      Rails.cache.delete(LandingHelper::BOSS_CACHE_KEY)
+      lock(boss)
+      publish(boss)
+    rescue StandardError => error
+      failed(error)
     end
 
     # Coded time was written to the ledger: the people fighting may be other people now.
@@ -52,6 +66,7 @@ module Bosses
       return unless boss
 
       if force
+        Rails.cache.delete(LandingHelper::BOSS_CACHE_KEY) # a defeat or a spawn: the landing page's boss bar (cached for a minute) must follow
         lock(boss)
         publish(boss)
       elsif lock(boss, only_if_free: true)
@@ -88,14 +103,14 @@ module Bosses
     # Sends the stage as it is now (or, with the kill switch on, tells the pages to go back to polling).
     def publish(boss)
       unless enabled?
-        ActionCable.server.broadcast(stream_for(boss), PAUSED_MESSAGE)
+        ActionCable.server.broadcast(STREAM, PAUSED_MESSAGE)
         return
       end
 
       now = Time.current
       Fighters.forget_for(boss, now: now) # the broadcast must not repeat a snapshot cached up to 20 seconds ago
       payload = Presenter.new(user: nil, today: Hours::Days.today("UTC", now: now), now: now).public_payload
-      ActionCable.server.broadcast("boss_stage:#{payload[:boss_id]}", payload.merge(at: (now.to_f * 1000).to_i)) if payload[:boss_id]
+      ActionCable.server.broadcast(STREAM, payload.merge(at: (now.to_f * 1000).to_i)) if payload[:boss_id]
     end
 
     # true for the one caller that takes the window (or, without `only_if_free`, always: it just starts a new window).

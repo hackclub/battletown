@@ -154,14 +154,14 @@ class Bosses::CheckDefeatTest < ActiveSupport::TestCase
     project = make_project(@user)
     at = Time.utc(2026, 11, 16, 12)
     code(@user, at.to_date, 7_200)
-    original = Bosses::CheckDefeat.method(:call)
-    Bosses::CheckDefeat.define_singleton_method(:call) { |_boss| raise "boom" }
+    original = Bosses::CheckDefeat.instance_method(:call)
+    Bosses::CheckDefeat.define_method(:call) { raise "boom" }
     ship = begin
       assert_difference "Ship.count", 1 do
         travel_to(at) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: at) }
       end
     ensure
-      Bosses::CheckDefeat.define_singleton_method(:call, original)
+      Bosses::CheckDefeat.define_method(:call, original)
     end
     assert ship.status_submitted?
     assert_nil @boss.reload.defeated_at

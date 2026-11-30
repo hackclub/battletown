@@ -1,7 +1,14 @@
 # The weekly community boss. One row per week, Friday to Thursday, with its health in seconds of coded time.
-# Damage is never stored: it is the coded hours on the ships submitted during the boss's week (Bosses::Damage); coding alone
+# Damage is never stored: it is the coded hours on the ships submitted during the boss's WINDOW (Bosses::Damage); coding alone
 # never hurts the boss.
 # `defeated_at` is set once by Bosses::CheckDefeat and is never cleared. A boss is not about a person.
+#
+# The window is a pair of instants (UTC): [COALESCE(spawned_at, starts_on 00:00), COALESCE(closed_at, ends_on + 1 00:00)).
+# A boss normally lives its calendar week (both columns NULL, which is what every boss before the spawn feature has). When a boss
+# is defeated and another is queued, the next one spawns at once: it gets `spawned_at` (the defeat instant) and the defeated one gets
+# `closed_at` (the same instant), so ships submitted before the spawn never hit the new boss and the ship that killed a boss counts
+# for that boss only. An early boss keeps its `ends_on`. The calendar dates stay what quests, the merch track and the admin call
+# "this boss week"; only damage and "which boss is live" read the window.
 #
 # A boss may have its own picture, uploaded by staff: the re-encoded WebP from ShipImages::Processor (the original upload is never
 # kept), with its alt text. Without one the boss uses the built-in picture named by `art_key`. List queries leave the bytes out
@@ -23,7 +30,19 @@ class Boss < ApplicationRecord
   # start it too: Hours::Credit accepts a user's tomorrow, which in UTC+14 is a date no zone has reached yet.
   EARLIEST_ZONE = "Pacific/Kiritimati".freeze
 
+  # The two ends of a boss's window as SQL (one definition for the scopes, Bosses::Damage.slain_count and the database
+  # constraint bosses_windows_no_overlap). With spawned_at and closed_at NULL this is exactly the old [starts_on, ends_on + 1).
+  WINDOW_START_SQL = "COALESCE(bosses.spawned_at, bosses.starts_on::timestamp)".freeze
+  WINDOW_END_SQL = "COALESCE(bosses.closed_at, (bosses.ends_on + 1)::timestamp)".freeze
+
+  # The boss whose CALENDAR week (Friday to Thursday) contains the date. For anything that is about boss weeks (quests, the merch
+  # track, admin labels). It is not "the live boss": use `live_at` for that, as an early spawn moves the live boss off the calendar.
   scope :covering, ->(date) { where(starts_on: ..date, ends_on: date..) }
+  # The boss whose window contains the instant, a defeated boss included while its window is still open (it stays on the stage,
+  # "defeated, the next boss is on its way", until its successor spawns or its week ends).
+  scope :live_at, ->(instant) { where("#{WINDOW_START_SQL} <= :at AND #{WINDOW_END_SQL} > :at", at: instant.utc) }
+  # The bosses still waiting: never spawned, never defeated, and the scheduled start has not come. In the order they will spawn.
+  scope :queued, ->(now = Time.current) { where(spawned_at: nil, defeated_at: nil).where(starts_on: (now.utc.to_date + 1)..).order(:starts_on) }
   scope :chronological, -> { order(:starts_on) }
   scope :without_art_content, -> { select(column_names - [ "art_content" ]) }
 
@@ -42,9 +61,11 @@ class Boss < ApplicationRecord
   validate :ends_on_not_before_starts_on
   validate :week_is_friday_to_thursday, on: :create
   validate :no_overlap
+  validate :spawned_before_scheduled_start
   validate :hp_fixed_once_started, on: :update
   validate :dates_fixed, on: :update
   validate :defeat_is_final, on: :update
+  validate :spawn_fields_final, on: :update
 
   # Whether it has its own uploaded picture. Safe on a row loaded without its bytes.
   def art? = art_sha256.present?
@@ -75,7 +96,7 @@ class Boss < ApplicationRecord
     assign_attributes(art_content: nil, art_width: nil, art_height: nil, art_byte_size: nil, art_sha256: nil, art_alt: nil)
   end
 
-  # Takes another boss's picture and alt text (the form's "Use last week's picture"). The other boss may have been loaded
+  # Takes another boss's picture and alt text (the form's "Use the previous boss's picture"). The other boss may have been loaded
   # without its bytes. Does nothing when it has no picture.
   def copy_art_from(other)
     return unless other.art?
@@ -85,6 +106,28 @@ class Boss < ApplicationRecord
   end
 
   def range = starts_on..ends_on
+
+  # The instants this boss takes hits: [window_starts_at, window_ends_at). See the header.
+  def window_starts_at = spawned_at || starts_on.in_time_zone("UTC")
+
+  def window_ends_at = closed_at || (ends_on + 1).in_time_zone("UTC")
+
+  def window = window_starts_at...window_ends_at
+
+  # Spawned before its scheduled Friday because the boss before it fell.
+  def spawned_early? = spawned_at.present?
+
+  # Its first calendar day, or the day it actually spawned when that was earlier (a UTC date).
+  def occupied_from = spawned_at ? spawned_at.utc.to_date : starts_on
+
+  # :queued (has not started), :live (taking hits), :defeated, or :escaped (its week ended with health left).
+  def phase(now: Time.current)
+    if window_starts_at > now then :queued
+    elsif defeated? then :defeated
+    elsif window_ends_at <= now then :escaped
+    else :live
+    end
+  end
 
   def defeated? = defeated_at.present?
 
@@ -112,7 +155,8 @@ class Boss < ApplicationRecord
 
   # Whether anybody's calendar could show the boss yet: its first day has begun in UTC+14. Dates only (no query), so the
   # public picture can be gated on it.
-  def begun?(now: Time.current) = starts_on.present? && now.in_time_zone(EARLIEST_ZONE).to_date >= starts_on
+  # A boss spawned early has begun the instant it spawned (its picture is public, its health is locked).
+  def begun?(now: Time.current) = spawned_at.present? || (starts_on.present? && now.in_time_zone(EARLIEST_ZONE).to_date >= starts_on)
 
   def self.human_attribute_name(attribute, options = {})
     case attribute.to_s
@@ -140,11 +184,26 @@ class Boss < ApplicationRecord
     errors.add(:ends_on, "can't be before the start date") if starts_on && ends_on && ends_on < starts_on
   end
 
+  # A new week may not overlap a boss's days, counting an early boss from the day it spawned (so staff cannot add a Friday week inside
+  # a boss that jumped ahead to it). Checked when the dates are set; a spawn writes its columns itself and the database
+  # (bosses_windows_no_overlap) refuses two live bosses.
   def no_overlap
     return unless starts_on && ends_on && ends_on >= starts_on
+    return unless new_record? || starts_on_changed? || ends_on_changed?
 
-    overlapping = Boss.where.not(id: id).where(starts_on: ..ends_on, ends_on: starts_on..)
+    overlapping = Boss.where.not(id: id).where("COALESCE(bosses.spawned_at::date, bosses.starts_on) <= ? AND bosses.ends_on >= ?", ends_on, occupied_from)
     errors.add(:base, "These dates overlap another boss") if overlapping.exists?
+  end
+
+  def spawned_before_scheduled_start
+    errors.add(:spawned_at, "can't be after the boss's scheduled start") if spawned_at && starts_on && spawned_at > starts_on.in_time_zone("UTC")
+    errors.add(:closed_at, "needs the boss to be defeated first") if closed_at && defeated_at.nil?
+  end
+
+  # A spawn is history like a defeat: it cannot be moved or cleared.
+  def spawn_fields_final
+    errors.add(:spawned_at, "can't be changed once set") if spawned_at_changed? && spawned_at_was.present?
+    errors.add(:closed_at, "can't be changed once set") if closed_at_changed? && closed_at_was.present?
   end
 
   def hp_fixed_once_started

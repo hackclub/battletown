@@ -169,6 +169,7 @@ Rails.application.routes.draw do
       get :status, action: :numbers
       post :create_players
       post :ship
+      post :defeat
       post :reset
     end
   end

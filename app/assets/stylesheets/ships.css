@@ -26,6 +26,9 @@
 .ship-result__line { margin: 0; font-size: var(--text-lg); }
 .ship-result__line strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
 .ship-result--rejected { box-shadow: 0 0 0 3px var(--color-danger), var(--shadow-sm); }
+.ship-dl { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-4); margin: 0; }
+.ship-dl dt { font-weight: 700; }
+.ship-dl dd { margin: 0; overflow-wrap: anywhere; }
 .ship-dl__text { white-space: pre-line; }
 
 
@@ -41,3 +44,11 @@
 .ship-shots__item .ship-images__thumb { max-width: none; }
 .ship-shots__link { display: block; }
 .ship-shots__link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
+
+/* The tutorial question on the ship form. The detail block is hidden by tutorial_toggle_controller.js while the answer is not yes; without
+   JavaScript it simply stays visible (the server asks for it when the answer is yes). */
+.tutorial-field > .option { margin-block: 0; }
+.tutorial-field__detail { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 2px solid var(--color-border); }
+.tutorial-field__detail[hidden] { display: none; }
+.tutorial-rule { margin: 0; font-weight: 500; }
+.tutorial-rule strong { font-weight: 700; }

@@ -6,7 +6,7 @@ class Project < ApplicationRecord
   KINDS = User::PROJECT_KINDS
   STATUSES = %w[active archived].freeze
   REVIEW_STATUSES = %w[unreviewed ok flagged].freeze # staff only; see ProjectReview and projects/battletown/specs/contract.md "Project review"
-  GUIDE_KEYS = %w[sd playground].freeze # nil for none; guides themselves are not built yet
+  GUIDE_KEYS = %w[sd playground].freeze # nil for none; unused: guides are not built, the app links to Jams instead (Jams::URL)
   MAX_PER_USER = 10
   NAME_RANGE = 0..60 # a project may have no name yet (see #display_name)
   NO_NAME = "Your project".freeze # what a nameless project is called everywhere
@@ -41,6 +41,7 @@ class Project < ApplicationRecord
   validates :guide_key, inclusion: { in: GUIDE_KEYS }, allow_nil: true
   validate :repo_url_is_a_github_repo
   validate :demo_url_is_https
+  validate :tutorial_url_is_https
   validate :within_project_limit, on: :create
   validate :archived_cannot_be_active
   validate :todos_are_short
@@ -181,6 +182,8 @@ class Project < ApplicationRecord
     self.repo_url = repo_url.to_s.strip.presence
     self.demo_url = demo_url.to_s.strip.presence
     self.guide_key = guide_key.presence
+    # The tutorial guard: what the player last said when shipping (nil = never asked). The link only means something with a "yes".
+    self.tutorial_url = based_on_tutorial == true ? tutorial_url.to_s.strip.presence : nil
   end
 
   # Input must be https; "www.", ".git", a trailing slash and capitals are tidied (RepoUrl), anything else is refused.
@@ -217,6 +220,18 @@ class Project < ApplicationRecord
     uri
   rescue URI::InvalidURIError
     nil
+  end
+
+  def tutorial_url_is_https
+    return if tutorial_url.blank?
+
+    if tutorial_url.length > URL_MAX
+      errors.add(:tutorial_url, "is too long (the limit is #{URL_MAX} characters)")
+    elsif (normalized = Tutorial.normalize_url(tutorial_url))
+      self.tutorial_url = normalized
+    else
+      errors.add(:tutorial_url, "should be a full link starting with https://")
+    end
   end
 
   def within_project_limit

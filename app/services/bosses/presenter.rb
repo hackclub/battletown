@@ -6,9 +6,10 @@ module Bosses
   #   render "bosses/card", presenter: presenter
   #
   # States:
-  #   :in_progress  a boss whose week covers the user's local today, still standing
-  #   :defeated     that boss is down (set once by Bosses::CheckDefeat; kept for the rest of the week), or a boss that
-  #                 ended within `afterglow_days` and fell
+  #   :in_progress  the boss that is live now (its window has opened and not closed, Boss#window), still standing
+  #   :defeated     that boss is down (set once by Bosses::CheckDefeat; it stays on the stage until the next boss spawns, or the end
+  #                 of its week when nobody is queued, "the next boss is on its way"), or a boss that ended within
+  #                 `afterglow_days` and fell
   #   :escaped      a boss that ended within `afterglow_days` and was not beaten. No penalty
   #   :none         before the first boss, between bosses, after the last
   #
@@ -59,6 +60,7 @@ module Bosses
     # `now` is the instant the "last 24 hours" are counted back from (tests pass one).
     def initialize(user: nil, today: nil, facts: nil, now: Time.current)
       @user = user
+      @now = now
       @facts = facts || gather(user, today || Hours::Days.today("UTC", now: now), now)
     end
 
@@ -74,11 +76,27 @@ module Bosses
 
     def boss_name = boss&.name
 
+    def boss_id = boss&.id
+
     # The key of the viewer's own circle in this boss's week (a keyed hash, not an id; the page needs it to mark its own circle in a live
     # push, which has nobody marked `you`). nil without a boss or a viewer.
     def own_key = (viewer_key if boss)
 
     def art_path = boss&.art_path
+
+    # The boss fell and nobody has taken over yet: the words that say so (card, stage and landing). nil in every other state, and
+    # once the next boss has spawned (it is on the stage then, and this one is not).
+    def next_boss_text = ("The next boss is on its way." if state == :defeated && boss.closed_at.nil? && !week_over?)
+
+    # What a page needs to draw the boss's picture, as plain values for the live payload (JSON cannot use image_tag): the built-in picture
+    # goes through the asset pipeline, an uploaded one is served by BossArtsController (its path carries the picture's version).
+    def art_payload
+      return unless boss
+
+      path, width, height = stage_art
+      url = boss.art? ? path : ActionController::Base.helpers.image_path(path)
+      { url: url, width: width, height: height, alt: art_alt, cutout: path.start_with?("design/") }
+    end
 
     # The boss's own alt text for an uploaded picture, else the built-in picture's, else "The boss, <name>".
     def art_alt = boss&.art_alt_text
@@ -136,11 +154,33 @@ module Bosses
 
     def end_day_name = ends_on&.strftime("%A")
 
+    # The boss spawned before its own week (Bosses::Spawn): its Thursday is not the coming one, so "Thursday" alone would point at the wrong day.
+    def early? = boss.present? && today < boss.starts_on
+
+    # "Thursday", and "Thursday 10 December" for an early boss, whose end can be more than a week away.
+    def end_day_text = (early? ? ends_on.strftime("%A %-d %B") : end_day_name if ends_on)
+
+    # "Ends Thursday." / "Ends today." / "Ends Thursday 10 December." (an early boss): when the live boss leaves. nil unless it is live and has days left.
+    def ends_text = ("Ends #{days_left == 1 ? 'today' : end_day_text}." if state == :in_progress && days_left.positive?)
+
+    # How long a boss that took over early keeps its "X was defeated, Y has appeared" note on the stage for people who were not watching.
+    SPAWN_NOTE_FOR = 24.hours
+
+    # For a boss that spawned because the one before it fell, within the last day: who fell and who came, in words a player who missed it can
+    # read. nil for every other boss. (The page also says this live, when it happens in front of you: boss_fighters_controller.js.)
+    def spawn_note
+      return unless state == :in_progress && boss.spawned_at && @now - boss.spawned_at < SPAWN_NOTE_FOR
+
+      fallen = Boss.where(closed_at: boss.spawned_at).pick(:name)
+      [ ("#{fallen} was defeated." if fallen), "#{boss.name} has appeared.", ends_text ].compact.join(" ")
+    end
+
+    # Said once on the card: the summary already names the end of an early boss, so its "days left" line only counts.
     def days_left_text
       case days_left
       when 0 then nil
       when 1 then "Last day, make it count"
-      else "#{days_left} days left, ends #{end_day_name}"
+      else early? ? "#{days_left} days left" : "#{days_left} days left, ends #{end_day_name}"
       end
     end
 
@@ -148,7 +188,7 @@ module Bosses
     def summary
       case state
       when :in_progress
-        [ "#{health_sentence}, #{hours_to_go_text}.", ("Ends #{days_left == 1 ? 'today' : end_day_name}." if days_left.positive?) ].compact.join(" ")
+        [ "#{health_sentence}, #{hours_to_go_text}.", ends_text ].compact.join(" ")
       when :defeated then [ "Boss defeated.", ("Overkill: #{overkill_text}." if overkill_text) ].compact.join(" ")
       when :escaped then "Boss escaped #{escaped_health_phrase}, #{hours_to_go_text}."
       else "No boss right now."
@@ -164,9 +204,11 @@ module Bosses
 
       seconds = contributed_seconds_this_week
       if seconds.positive?
-        "#{week_over? ? "You dealt" : "You've dealt"} #{self.class.human_duration(seconds)} of damage#{' this week' unless week_over?}."
-      elsif state == :in_progress || (state == :defeated && !week_over?)
+        "#{week_over? ? "You dealt" : "You've dealt"} #{self.class.human_duration(seconds)} of damage#{' this week' unless week_over? || early?}."
+      elsif state == :in_progress
         "Ship a project to land your first hit."
+      elsif state == :defeated && !week_over?
+        "Ship a project before the week ends to earn the Boss slayer badge." # the boss is down: there is no first hit to land, only the badge
       end
     end
 
@@ -212,18 +254,19 @@ module Bosses
     # Everything the live stage redraws from (GET /boss/fighters, boss_fighters_controller.js), as plain values. Only the public
     # bits of a circle: no id, no email, no real name, no exact minutes. `damage_text` is the viewer's own total.
     def live_payload
-      { state: state, boss_name: boss_name, health_percent: health_percent, health_text: health_text, summary: summary, damage_text: contributed_text,
-        arena_text: arena_text, total: fighter_count, shippers: shipper_count,
+      { state: state, boss_id: boss&.id, boss_name: boss_name, art: art_payload, health_percent: health_percent, health_text: health_text, summary: summary,
+        damage_text: contributed_text, next_boss_text: next_boss_text, ends_text: ends_text, own_key: own_key, arena_text: arena_text, total: fighter_count, shippers: shipper_count,
         fighters: fighters.map { |circle| circle_payload(circle) } }
     end
 
     # What is pushed to EVERY open dashboard (Bosses::Live, BossStageChannel): live_payload without anything about the viewer. Build it with
     # `user: nil`, so no circle is marked `you` and nobody's own total is read. The viewer's own sentence (`damage_text`) is not in it; the page
     # keeps its own and puts it back into the arena sentence from `community_text` and `outcome_text`, which are the parts that are the same for
-    # everyone. `boss_id` is the stream the message goes out on, `damage_percent` the part of the health dealt.
+    # everyone. `boss_id` says which boss it is about (a page that shows another one swaps to this one, picture included: that is how a
+    # spawn reaches every open page), `damage_percent` is the part of the health dealt.
     def public_payload
-      { state: state, boss_id: boss&.id, boss_name: boss_name, health_percent: health_percent, damage_percent: damage_percent, health_text: health_text,
-        summary: summary, community_text: community_text, outcome_text: outcome_text, total: fighter_count, shippers: shipper_count,
+      { state: state, boss_id: boss&.id, boss_name: boss_name, art: art_payload, health_percent: health_percent, damage_percent: damage_percent, health_text: health_text,
+        summary: summary, community_text: community_text, outcome_text: outcome_text, next_boss_text: next_boss_text, ends_text: ends_text, total: fighter_count, shippers: shipper_count,
         fighters: fighters.map { |circle| circle_payload(circle) } }
     end
 
@@ -253,12 +296,13 @@ module Bosses
 
     def defeated? = boss.present? && (boss.defeated_at.present? || BossMath.defeated?(damage, boss.hp_seconds))
 
-    def in_week? = boss.present? && boss.starts_on <= today && today <= boss.ends_on
+    # Today is within the boss's days: from the day it started (an early boss, the day it spawned) to its Thursday.
+    def in_week? = boss.present? && boss.occupied_from <= today && today <= boss.ends_on
 
     def week_over? = boss.present? && today > boss.ends_on
 
     def health_sentence
-      if !damage.positive? then "Boss at full health, no hits yet this week"
+      if !damage.positive? then "Boss at full health, no hits yet#{' this week' unless early?}"
       elsif damage_percent.zero? then "Boss has taken under 1% damage"
       else "Boss at #{health_percent}% health"
       end
@@ -272,8 +316,7 @@ module Bosses
     end
 
     def gather(user, today, now)
-      boss = Boss.without_art_content.covering(today).first
-      boss ||= Boss.without_art_content.where(ends_on: (today - Config.current.afterglow_days)...today).order(ends_on: :desc).first
+      boss = Current.stage_boss(today: today, now: now)
       return empty_facts(today, now) unless boss
 
       Facts.new(today: today, boss: boss, damage: Damage.for(boss),
@@ -288,7 +331,7 @@ module Bosses
     end
 
     def previous_escaped_name_for(boss, today)
-      return unless today >= boss.starts_on && today < boss.starts_on + PREVIOUS_NOTE_DAYS
+      return unless today >= boss.occupied_from && today < boss.occupied_from + PREVIOUS_NOTE_DAYS
 
       previous = Boss.without_art_content.find_by(ends_on: boss.starts_on - 1)
       previous.name if previous && previous.defeated_at.nil? && !BossMath.defeated?(Damage.for(previous), previous.hp_seconds)

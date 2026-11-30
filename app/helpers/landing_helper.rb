@@ -49,7 +49,8 @@ module LandingHelper
 
   def build_landing_boss
     today = Hours::Days.today("UTC")
-    boss = Boss.without_art_content.covering(today).first
+    live = Bosses::Current.at(Time.current) # the boss live now (a fallen one until the next spawns); no afterglow on the landing page
+    boss = live unless live == :none
     if boss
       facts = Bosses::Presenter::Facts.new(today: today, boss: boss, damage: Bosses::Damage.for(boss), user_seconds: 0,
                                            fighters: Bosses::Fighters::NOBODY, upcoming_on: nil, previous_escaped_name: nil)

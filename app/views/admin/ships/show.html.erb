@@ -17,6 +17,29 @@
       </div>
     <% end %>
 
+    <%# The tutorial guard: what the player declared, and what a reviewer should check. Nothing is shown for a ship from before the question existed. -%>
+    <% if ship.tutorial_based? %>
+      <section class="card admin-panel admin-tutorial" aria-labelledby="ship-tutorial">
+        <h2 id="ship-tutorial" class="card__title"><span class="badge badge--warning">Based on a tutorial</span> <span class="visually-hidden">The player says this project started from a tutorial, guide, jam or template.</span></h2>
+        <dl class="admin-dl">
+          <dt>Tutorial link</dt><dd><%= ship.tutorial_url.present? ? project_external_link(ship.tutorial_url.delete_prefix("https://"), ship.tutorial_url) : "Not given" %></dd>
+          <dt>Made it their own</dt><dd class="admin-text"><%= ship.made_it_own %></dd>
+        </dl>
+        <% if ship.status_submitted? %>
+          <p class="alert admin-warning" role="note"><strong>Is this more than the tutorial?</strong> Open the repository<%= " and the demo" if ship.demo_url.present? %> and compare<%= " it with the tutorial link" if ship.tutorial_url.present? %>. Reject it if it is the tutorial followed as written. A project that adds its own features, design or data is fine to approve.</p>
+        <% end %>
+        <% if ship.status_submitted? && ship.user_id != current_user.id %>
+          <%= form_with url: reject_admin_ship_path(ship), method: :patch, class: "admin-form",
+                        data: { turbo_confirm: "Reject this ship? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
+            <%= form.hidden_field :reason_preset, value: config.tutorial_rejection_reason, id: nil %>
+            <%= form.submit "Reject: this is the tutorial as written", class: "btn btn--danger" %>
+          <% end %>
+        <% end %>
+      </section>
+    <% elsif ship.tutorial_based == false %>
+      <p class="admin-dashboard__note">Declared by the teen: not based on a tutorial (their own idea).</p>
+    <% end %>
+
     <div class="admin-grid grid grid--2">
       <section class="card admin-panel" aria-labelledby="ship-who">
         <h2 id="ship-who" class="card__title">Teen and project</h2>

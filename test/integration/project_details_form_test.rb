@@ -32,7 +32,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
 
   def three_hours = (7..9).each { |day| code(@user, D[day], HOUR) }
 
-  def details(**extra) = { name: "Space Farm 2", kind: "website", idea: "Cows, but on the web", repo_url: REPO, demo_url: "https://play.example.com/farm" }.merge(extra)
+  def details(**extra) = { name: "Space Farm 2", kind: "website", idea: "Cows, but on the web", repo_url: REPO, demo_url: "https://play.example.com/farm", based_on_tutorial: "false" }.merge(extra)
 
   def ship_post(project: details, ship: { description: "Built the cow physics." }, action: "submit", **extra)
     { project: project, ship: ship, ship_action: action }.merge(extra)
@@ -57,7 +57,8 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     edit_fields = fields.call(edit_project_path(@project))
     ship_fields = fields.call(new_project_ship_path(@project))
     assert_equal %w[project[demo_url] project[idea] project[kind] project[name] project[repo_url]], edit_fields
-    assert_equal edit_fields, ship_fields
+    # The ship page asks one thing more: the tutorial question (never the edit page, nor the add-a-project form).
+    assert_equal (edit_fields + %w[project[based_on_tutorial] project[based_on_tutorial] project[tutorial_url]]).sort, ship_fields
     assert_select "input[type=checkbox][name='hackatime_link[hackatime_projects][]'][value=space-farm][checked]", 1
     assert_select "input[type=hidden][name='hackatime_link[managed]'][value='1']", 1
   end
@@ -308,7 +309,9 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     post project_ships_path(@project), params: ship_post(ship: { description: "" })
     assert_response :unprocessable_content
     assert_select ".projects-errors li", text: /Description needs a few words/
-    assert_select ".alert--success", /Your project details were saved/
+    assert_select ".projects-errors .alert__title", /This ship was not sent yet\. Your project details were saved/ # not a green all-is-well line: the ship itself failed
+    assert_select ".alert--success", 0
+    assert_select ".alert[role=status]", text: /Your project details were saved/, count: 0 # said once, in the box's title
     assert_select "input[name='project[name]'][value='Space Farm 2']"
     assert_equal [ "Space Farm 2", REPO ], @project.reload.values_at(:name, :repo_url)
     assert_equal 0, Ship.count
@@ -345,6 +348,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
 
   test "an older form that sends ship[repo_url] still works and updates the project's link" do
     three_hours
+    @project.update!(based_on_tutorial: false) # the old tab cannot send the tutorial answer: the project's earlier one is used
     post project_ships_path(@project), params: { ship: { description: "Old tab", repo_url: REPO, demo_url: "https://old.example.com" }, ship_action: "submit" }
     ship = Ship.last
     assert_equal "submitted", ship.status
@@ -353,7 +357,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   end
 
   test "a post with no project fields at all ships with the project's own links" do
-    @project.update!(repo_url: REPO)
+    @project.update!(repo_url: REPO, based_on_tutorial: false)
     three_hours
     post project_ships_path(@project), params: { ship: { description: "Just words" }, ship_action: "submit" }
     assert_equal REPO, Ship.last.repo_url

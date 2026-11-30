@@ -108,14 +108,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.string "art_sha256", limit: 64
     t.string "art_alt", limit: 200
     t.integer "lock_version", default: 0, null: false
+    t.datetime "spawned_at"
+    t.datetime "closed_at"
     t.index ["starts_on"], name: "index_bosses_on_starts_on", unique: true
+    t.check_constraint "COALESCE(spawned_at, starts_on::timestamp without time zone) < COALESCE(closed_at, (ends_on + 1)::timestamp without time zone)", name: "bosses_window_check"
     t.check_constraint "art_alt IS NULL OR char_length(art_alt::text) <= 200", name: "bosses_art_alt_check"
     t.check_constraint "art_content IS NULL AND art_width IS NULL AND art_height IS NULL AND art_byte_size IS NULL AND art_sha256 IS NULL OR art_content IS NOT NULL AND art_width > 0 AND art_height > 0 AND art_byte_size >= 1 AND art_byte_size <= 5000000 AND octet_length(art_content) = art_byte_size AND art_sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(art_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(art_content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "bosses_art_check"
     t.check_constraint "art_key::text ~ '^[a-z0-9_-]{1,40}$'::text", name: "bosses_art_key_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "bosses_name_check"
+    t.check_constraint "closed_at IS NULL OR defeated_at IS NOT NULL AND closed_at >= defeated_at AND closed_at <= (ends_on + 1)::timestamp without time zone", name: "bosses_closed_check"
     t.check_constraint "ends_on >= starts_on", name: "bosses_dates_check"
     t.check_constraint "hp_seconds >= 1 AND hp_seconds <= 360000000", name: "bosses_hp_seconds_check"
+    t.check_constraint "spawned_at IS NULL OR spawned_at <= starts_on::timestamp without time zone", name: "bosses_spawned_early_check"
     t.exclusion_constraint "daterange(starts_on, ends_on, '[]'::text) WITH &&", using: :gist, name: "bosses_no_overlap"
+    t.exclusion_constraint "tsrange(COALESCE(spawned_at, (starts_on)::timestamp without time zone), COALESCE(closed_at, ((ends_on + 1))::timestamp without time zone), '[)'::text) WITH &&", using: :gist, name: "bosses_windows_no_overlap"
   end
 
   create_table "coin_transactions", force: :cascade do |t|
@@ -497,12 +503,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.string "review_status", default: "unreviewed", null: false
     t.datetime "reviewed_at"
     t.jsonb "todos", default: [], null: false
+    t.boolean "based_on_tutorial"
+    t.string "tutorial_url"
     t.index ["id", "user_id"], name: "index_projects_on_id_and_user_id", unique: true
     t.index ["review_status", "created_at"], name: "index_projects_on_review_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_projects_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_projects_one_active_per_user", unique: true, where: "active"
     t.check_constraint "(review_status::text = 'unreviewed'::text) = (reviewed_at IS NULL)", name: "projects_reviewed_at_check"
     t.check_constraint "NOT active OR status::text = 'active'::text", name: "projects_active_not_archived_check"
+    t.check_constraint "based_on_tutorial IS TRUE OR tutorial_url IS NULL", name: "projects_tutorial_url_needs_yes_check"
     t.check_constraint "char_length(idea) <= 500", name: "projects_idea_length_check"
     t.check_constraint "char_length(name::text) <= 60", name: "projects_name_check"
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "projects_demo_url_check"
@@ -512,6 +521,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text", name: "projects_repo_url_check"
     t.check_constraint "review_status::text = ANY (ARRAY['unreviewed'::character varying, 'ok'::character varying, 'flagged'::character varying]::text[])", name: "projects_review_status_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'archived'::character varying]::text[])", name: "projects_status_check"
+    t.check_constraint "tutorial_url IS NULL OR char_length(tutorial_url::text) <= 300 AND tutorial_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "projects_tutorial_url_check"
   end
 
   create_table "quest_completions", force: :cascade do |t|
@@ -584,6 +594,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "hackatime_projects", default: [], null: false, array: true
+    t.boolean "tutorial_based"
+    t.text "made_it_own"
+    t.string "tutorial_url"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying])::text[]))"
     t.index ["reviewer_id"], name: "index_ships_on_reviewer_id"
@@ -597,6 +610,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_demo_url_check"
     t.check_constraint "description IS NULL OR char_length(description) <= 1000", name: "ships_description_length_check"
     t.check_constraint "jsonb_typeof(daily_seconds) = 'object'::text", name: "ships_daily_seconds_check"
+    t.check_constraint "made_it_own IS NULL OR char_length(made_it_own) <= 1000", name: "ships_made_it_own_length_check"
     t.check_constraint "payout_note IS NULL OR status::text = 'approved'::text", name: "ships_payout_note_check"
     t.check_constraint "rejection_reason IS NULL OR char_length(btrim(rejection_reason::text)) >= 1", name: "ships_rejection_reason_blank_check"
     t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text", name: "ships_repo_url_check"
@@ -604,6 +618,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
     t.check_constraint "status::text = 'draft'::text OR repo_url IS NOT NULL", name: "ships_repo_required_check"
     t.check_constraint "status::text = 'draft'::text OR submitted_at IS NOT NULL", name: "ships_submitted_at_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'submitted'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying]::text[])", name: "ships_status_check"
+    t.check_constraint "tutorial_based IS NOT TRUE OR (status::text <> ALL (ARRAY['submitted'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])) OR made_it_own IS NOT NULL AND char_length(btrim(made_it_own)) >= 1", name: "ships_made_it_own_required_check"
+    t.check_constraint "tutorial_based IS TRUE OR made_it_own IS NULL AND tutorial_url IS NULL", name: "ships_tutorial_fields_need_yes_check"
+    t.check_constraint "tutorial_url IS NULL OR char_length(tutorial_url::text) <= 300 AND tutorial_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_tutorial_url_check"
     t.check_constraint "window_end_date >= window_start_date", name: "ships_window_dates_check"
   end
 

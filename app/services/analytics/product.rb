@@ -55,7 +55,16 @@ module Analytics
         Analytics.track(:ship_submitted, user: ship.user, once: "ship_submitted:#{ship.id}", hours_bucket: Buckets.hours(ship.coded_seconds),
                                          nth: nth(ship), after_rejection: after_rejection?(ship))
         boss_hit(ship)
+        tutorial_declared(ship)
       end
+    end
+
+    # The answer to "is this based on a tutorial, guide, jam or template?" on a ship sent for review: yes or no, nothing else (a ship from
+    # before the question, with no answer, adds nothing).
+    def tutorial_declared(ship)
+      return if ship.tutorial_based.nil?
+
+      Analytics.track(:tutorial_declared, user: ship.user, once: "tutorial_declared:#{ship.id}", answer: ship.tutorial_based? ? "yes" : "no")
     end
 
     def ship_approved(ship)
@@ -85,9 +94,9 @@ module Analytics
       end
     end
 
-    # Shipping is what damages the weekly boss, so a submitted ship is one hit on the boss of its week (UTC date, as Bosses::Damage reads it).
+    # Shipping is what damages the weekly boss, so a submitted ship is one hit on the boss whose window it falls in (the instant, as Bosses::Damage reads it).
     def boss_hit(ship)
-      boss = Boss.without_art_content.covering(ship.submitted_at.utc.to_date).first
+      boss = Boss.without_art_content.live_at(ship.submitted_at).first
       return unless boss
 
       Analytics.track(:boss_hit, user: ship.user, once: "boss_hit:#{ship.id}", boss_id: boss.id, hours_bucket: Buckets.hours(ship.coded_seconds))
@@ -96,6 +105,13 @@ module Analytics
     # The ship whose hours brought the boss down: its owner is the person (Bosses::CheckDefeat records the defeat once).
     def boss_defeated(boss, ship)
       guard("boss_defeated") { Analytics.track(:boss_defeated, user: ship.user, once: "boss_defeated:#{boss.id}", boss_id: boss.id) }
+    end
+
+    # The boss that took over when the one above fell (Bosses::Spawn). Like boss_defeated, the person is the owner of the ship that brought the
+    # fallen boss down. Only that spawn is recorded: a boss that spawns because staff added one while the last boss waited has no person, and
+    # an event needs one (bosses.spawned_at is the record of every spawn).
+    def boss_spawned(boss, ship)
+      guard("boss_spawned") { Analytics.track(:boss_spawned, user: ship.user, once: "boss_spawned:#{boss.id}", boss_id: boss.id) }
     end
 
     # ---- The armoury ----

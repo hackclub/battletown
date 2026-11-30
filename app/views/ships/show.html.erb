@@ -29,6 +29,10 @@
     <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card__title">Needs changes</h2>
       <p class="alert alert--danger">A reviewer said: <%= @ship.rejection_reason %></p>
+      <%# A reason from the tutorial guard: encouraging, and says what to do. Not a new message: this page already shows the reviewer's reason. -%>
+      <% if @ship.rejected_as_tutorial? %>
+        <p>Starting from a tutorial is a great way to learn, and now the fun part: make it yours. Add your own features, change the design, or use your own data, then ship again.</p>
+      <% end %>
       <p>Your hours are still yours: fix it and ship the same hours again.</p>
       <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn btn--primary btn--lg" %></div>
     </section>
@@ -44,6 +48,12 @@
       <dt>Hours coded</dt><dd><%= ship_hours(@ship.coded_seconds) %> (<%= ship_dates_text(@ship.window_start_date, @ship.window_end_date) %>)</dd>
       <% if @ship.submitted_at %><dt>Submitted</dt><dd><%= ship_submitted_on(@ship, year: true) %></dd><% end %>
       <dt>Description</dt><dd class="ship-dl__text"><%= @ship.description.presence || "Not written yet" %></dd>
+      <% if @ship.tutorial_based? %>
+        <dt>Based on a tutorial</dt><dd>Yes<% if @ship.tutorial_url.present? %>: <%= project_external_link @ship.tutorial_url.delete_prefix("https://"), @ship.tutorial_url %><% end %></dd>
+        <% if @ship.made_it_own.present? %><dt>Made it your own</dt><dd class="ship-dl__text"><%= @ship.made_it_own %></dd><% end %>
+      <% elsif @ship.tutorial_based == false %>
+        <dt>Based on a tutorial</dt><dd>No, your own idea</dd>
+      <% end %>
       <% if @ship.repo_url.present? %><dt>GitHub</dt><dd><%= project_external_link @ship.repo_url.delete_prefix("https://"), @ship.repo_url %></dd><% end %>
       <% if @ship.demo_url.present? %><dt>Demo</dt><dd><%= project_external_link @ship.demo_url.delete_prefix("https://"), @ship.demo_url %></dd><% end %>
     </dl>

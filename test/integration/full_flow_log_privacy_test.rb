@@ -74,7 +74,7 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
       (7..9).each { |day| code(teen, Date.new(2026, 11, day), HOUR, hackatime: HACKATIME_NAME) }
       Game::Settle.call(teen, through: Time.utc(2026, 11, 11, 12))
       get dashboard_path
-      post project_ships_path(project), params: { ship: { description: DESCRIPTION, repo_url: REPO }, ship_action: "submit" }
+      post project_ships_path(project), params: { project: { repo_url: REPO, based_on_tutorial: "false" }, ship: { description: DESCRIPTION }, ship_action: "submit" }
       ship = teen.ships.last
       patch settings_notifications_path, params: { preferences: { ship_mvp: "0" } }
       get settings_path
@@ -88,7 +88,7 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
       delete logout_path
 
       sign_in_with(teen, claims)
-      post project_ships_path(project), params: { ship: { description: DESCRIPTION, repo_url: REPO }, ship_action: "submit" }
+      post project_ships_path(project), params: { project: { repo_url: REPO, based_on_tutorial: "false" }, ship: { description: DESCRIPTION }, ship_action: "submit" }
       delete logout_path
       sign_in_with(reviewer)
       patch approve_admin_ship_path(teen.ships.last)

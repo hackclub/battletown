@@ -15,7 +15,7 @@ module Analytics
   #   people.total, people.active, people.site_day, signups, hours.coded_seconds
   #   ships.<status>, ships.pending_review, ships.oldest_wait_hours, orders.<status>
   #   coins.issued.<kind>, coins.spent.<kind>               coins over the day
-  #   boss.damage_seconds                                   the boss whose week it is
+  #   boss.damage_seconds                                   damage on the boss(es) live today (two on the day one fell and the next spawned)
   #   visits.total, visits.signed_up                        sessions that began today, and those whose person signed up in them
   #   notifications.<channel>.<kind>.<status>               rows due today
   #   hackatime.healthy, .needs_reconnect, .never_synced
@@ -107,11 +107,14 @@ module Analytics
       rows.each { |kind, credit, sum| total("coins.#{credit ? 'issued' : 'spent'}.#{kind}", sum) }
     end
 
+    # The damage dealt to the bosses live on this UTC day, summed: one boss on an ordinary day, and on the day a boss fell and the next one
+    # spawned both of them (the fallen boss's final total and the new boss's so far), so the day's number never drops the first.
     def boss
-      current = Boss.without_art_content.covering(@day).first
-      return unless current
+      day_start = @day.in_time_zone("UTC")
+      bosses = Boss.without_art_content.where("#{Boss::WINDOW_START_SQL} < ? AND #{Boss::WINDOW_END_SQL} > ?", day_start + 1.day, day_start).to_a
+      return if bosses.empty?
 
-      seconds = Bosses::Damage.ships_in(current).where(user_id: measured).sum(Arel.sql(Bosses::Damage::SECONDS))
+      seconds = bosses.sum { |boss| Bosses::Damage.ships_in(boss).where(user_id: measured).sum(Arel.sql(Bosses::Damage::SECONDS)) }
       total("boss.damage_seconds", Bosses::BossMath.damage(seconds))
     end
 

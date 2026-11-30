@@ -18,7 +18,8 @@ module ShipsTestSupport
                       idempotency_key: SecureRandom.hex(8))
   end
 
-  def ship_attrs(**extra) = { description: "Built the cow physics.", repo_url: REPO }.merge(extra)
+  # Sending a ship for review needs the tutorial question answered (the tutorial guard), so a ship from these helpers says "no, my own idea" unless it says otherwise.
+  def ship_attrs(**extra) = { description: "Built the cow physics.", repo_url: REPO, tutorial_based: false }.merge(extra)
 
   def submit_ship(project, submit: true, **attrs)
     Ships::Submit.call(project: project, attributes: ship_attrs(**attrs), submit: submit)

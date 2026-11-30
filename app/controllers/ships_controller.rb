@@ -42,6 +42,7 @@ class ShipsController < ApplicationController
     @project = @ship.project
     @project.repo_url = @ship.repo_url if @project.repo_url.blank? # an older draft's links are not lost
     @project.demo_url = @ship.demo_url if @project.demo_url.blank?
+    carry_tutorial_answer(@ship)
     load_window
     load_picker(@project)
   end
@@ -71,10 +72,10 @@ class ShipsController < ApplicationController
 
   def open_ship_path(ship) = ship.status_draft? ? edit_ship_path(ship) : ship_path(ship)
 
-  # Only the description is the ship's own; the GitHub and demo links are the project's (see project_attributes).
+  # Only the description and the "what I made my own" text are the ship's own; the links and the tutorial answer are the project's (see project_attributes).
   def ship_params
     raw = params[:ship]
-    (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:description)
+    (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:description, :made_it_own)
   end
 
   # The project fields the form sent. A form from before the two were merged (an open tab, a script) sent the links as ship[repo_url]
@@ -178,8 +179,18 @@ class ShipsController < ApplicationController
     rejected = @project.ships.find_by(id: params[:from], status: "rejected")
     return unless rejected
 
-    @ship.assign_attributes(description: rejected.description)
+    @ship.assign_attributes(description: rejected.description, made_it_own: rejected.made_it_own)
     @project.repo_url = rejected.repo_url if @project.repo_url.blank?
     @project.demo_url = rejected.demo_url if @project.demo_url.blank?
+    carry_tutorial_answer(rejected)
+  end
+
+  # The tutorial question is not asked twice: the project's own answer fills the form, and a ship's answer fills it when the project has none yet
+  # (an older draft's, or the ship being fixed). Only the form's copy of the project: nothing is saved until the player sends it.
+  def carry_tutorial_answer(ship)
+    return unless @project.based_on_tutorial.nil? && !ship.tutorial_based.nil?
+
+    @project.based_on_tutorial = ship.tutorial_based
+    @project.tutorial_url = ship.tutorial_url
   end
 end
