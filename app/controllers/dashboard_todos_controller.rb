@@ -25,7 +25,7 @@ class DashboardTodosController < ApplicationController
 
   def no_project
     respond_to do |format|
-      format.html { redirect_to dashboard_path, alert: "Add a project first, then you can plan what to do on it." }
+      format.html { redirect_to dashboard_path, alert: "Start your project first, then you can plan what to do on it." }
       format.json { head :unprocessable_content }
     end
   end

@@ -126,6 +126,33 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_equal "active", project.status
   end
 
+  test "starting a project from the dashboard: no idea box, then the editor page, then the link page" do
+    sign_in_as @user
+    get new_project_path(start: 1)
+    assert_response :success
+    assert_select ".eyebrow", "Step 1 of 3"
+    assert_select "h1", "Start your project"
+    assert_select "textarea#project_idea", 0
+    assert_select "input[name=start][value='1']"
+    post projects_path, params: project_params.merge(start: 1)
+    project = @user.projects.order(:id).last
+    assert_redirected_to setup_project_path(project)
+    get setup_project_path(project)
+    assert_response :success
+    assert_select ".eyebrow", "Step 2 of 3"
+    assert_select "[data-controller=onboarding-editor]"
+    assert_select "a.btn--primary[href=?]", link_project_path(project, start: 1)
+    get setup_project_path(@theirs)
+    assert_response :not_found
+  end
+
+  test "the normal Add a project page keeps the idea box and its redirect" do
+    sign_in_as @user
+    get new_project_path
+    assert_select "textarea#project_idea"
+    assert_select "input[name=start]", 0
+  end
+
   test "a second project does not steal the active flag" do
     sign_in_as @user
     post projects_path, params: project_params

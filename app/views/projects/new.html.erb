@@ -1,10 +1,16 @@
-<% content_for :title, "New project" %>
+<% content_for :title, (@starting ? "Start your project" : "New project") %>
 <div class="container container--narrow projects stack">
-  <p class="projects-back"><%= link_to "Back to your projects", projects_path %></p>
+  <% unless @starting %><p class="projects-back"><%= link_to "Back to your projects", projects_path %></p><% end %>
   <header class="page-header">
-    <p class="eyebrow">New project</p>
-    <h1>Add a project</h1>
-    <p class="lead">Got something new to build? Add it here. You can keep a few going, with one active at a time.</p>
+    <% if @starting %>
+      <p class="eyebrow">Step 1 of 3</p>
+      <h1>Start your project</h1>
+      <p class="lead">Name it and say what kind it is. You can change both later.</p>
+    <% else %>
+      <p class="eyebrow">New project</p>
+      <h1>Add a project</h1>
+      <p class="lead">Got something new to build? Add it here. You can keep a few going, with one active at a time.</p>
+    <% end %>
   </header>
-  <div class="card"><%= render "projects/form", project: @project %></div>
+  <div class="card"><%= render "projects/form", project: @project, starting: @starting %></div>
 </div>

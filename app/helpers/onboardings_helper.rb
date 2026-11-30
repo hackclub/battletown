@@ -5,7 +5,8 @@ module OnboardingsHelper
     "project" => { label: "Project", title: "What do you want to make?", encouragement: "You can change it later.", progress: "onboarding progress" },
     "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress" },
     "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
-    "account" => { label: "Account", title: "Connect Hackatime", encouragement: "One last thing: Hackatime counts your coding time, so your hours show up on their own.", progress: "onboarding progress (almost done)" },
+    "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own. You'll come straight back.", progress: "onboarding progress (almost done)" },
+    "found" => { label: "One question", title: "How did you find us?", encouragement: "Optional. It helps us reach more people like you.", progress: "onboarding progress (almost done)" },
     "celebrate" => { label: "Go!", title: "You're in!", encouragement: "The town is better with you in it.", progress: "onboarding progress (done, you made it!)" }
   }.freeze
 
@@ -263,10 +264,8 @@ module OnboardingsHelper
     prize = subject.prize
     minutes = subject.pace.to_i
     mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
-    make = onboarding_make_phrase(subject)
     usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
     clauses = []
-    clauses << safe_join([ "make ", mark.(make) ]) if make
     clauses << safe_join([ "code ", mark.([ "#{pace_text(minutes)} a day", usual ].compact.join(" ")) ]) if minutes.positive?
     if prize
       date = Onboarding::Story.date_at(prize.hours, minutes) if minutes.positive? && Onboarding::DailyTime.reachable?(prize.hours, minutes)
@@ -274,7 +273,7 @@ module OnboardingsHelper
     end
     return "I'll show up and code." if clauses.empty?
 
-    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30): "I'll make a game," / "code 2 hours a day in the morning," / "and get my … by December 1."
+    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30): "I'll code 2 hours a day in the morning," / "and get my … by December 1."
     lines = clauses.each_with_index.map do |clause, i|
       lead = i.zero? ? "I'll " : (i == clauses.size - 1 ? "and " : "")
       tail = i == clauses.size - 1 ? "." : ","

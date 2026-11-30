@@ -15,7 +15,6 @@ module Onboarding
     def self.step(key, kind, phase, question: false, show: nil) = Step.new(key: key, kind: kind, phase: phase, question: question, if: show)
 
     # Not answered yet counts as shown (the progress bar then keeps its length); only a kind of "Not sure yet" hides the project follow-ups.
-    specific = ->(a) { a.kind != "undecided" }
 
     # Order and cuts from Armand's review, 2026-11-30: no "what would you do with it", cost, how-it-works, when-do-you-want-it, editor (the Hackatime
     # step asks it), first-projects chart, audience, started, size, reflection, pace date or summary screens. The pace slider is the first place a
@@ -25,14 +24,13 @@ module Onboarding
       step("prize", :prize, 1, question: true),
       step("made", :choice, 2, question: true),
       step("support", :info, 2, show: ->(a) { %w[never little].include?(a["made"]) }), # reassurance for new coders (Armand, 2026-11-30)
-      step("project", :choice, 2, question: true),
-      step("detail", :choice, 2, question: true, show: specific),
       step("coding_when", :choice, 2, question: true),
       step("schedule", :choice, 3, question: true),
       step("stops", :multi, 3, question: true, show: ->(a) { a["made"] != "never" }),
       step("stops_answer", :info, 3, show: ->(a) { a["made"] != "never" && (a["stops"].nil? || Story.obstacle_lines(a.multi("stops")).any?) }),
       step("signup", :pledge, 4),
-      step("account", :system, 5),
+      step("account", :system, 5), # Step 2 of 2 of signing up: Hackatime. Passes with no screen once it works.
+      step("found", :system, 5), # "How did you find us?", skipped when a referral link already told us (Armand, 2026-11-30)
       step("celebrate", :system, 6)
     ].freeze
 

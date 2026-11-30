@@ -112,7 +112,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "the dashboard's button for a project with no link goes to this page" do
     get dashboard_path
-    assert_select "a.stage__cta[href='#{link_project_path(@project)}']", "Link a Hackatime project"
+    assert_select "a.stage__cta[href=?]", link_project_path(@project, start: 1), text: "Link Hackatime"
   end
 
   # --- the searchable multi-select ---
@@ -184,6 +184,10 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     serve_projects([])
     get link_project_path(@project)
     assert_select "input#hackatime_project", 1
-    assert_select "#hackatime-project-hint", /didn't find a Hackatime project to pick yet/
+    assert_select "#hackatime-project-hint", /Open your project in your editor and write a line/
+    assert_select "[data-controller='page-refresh']", 1
+    assert_select "a[href=?]", setup_project_path(@project), text: "Set up your editor"
+    get link_project_path(@project, start: 1)
+    assert_select ".eyebrow", "Step 3 of 3"
   end
 end

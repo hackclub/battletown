@@ -1,20 +1,27 @@
 <% content_for :title, "Link Hackatime" %>
-<div class="container container--narrow projects stack">
+<% waiting = @options.empty? %>
+<div class="container container--narrow projects stack"<% if waiting %> data-controller="page-refresh" data-page-refresh-seconds-value="5"<% end %>>
   <header class="page-header">
-    <h1>Link your Hackatime projects</h1>
+    <% if @starting %><p class="eyebrow">Step 3 of 3</p><% end %>
+    <h1><%= @starting ? "Link it to Hackatime" : "Link your Hackatime projects" %></h1>
     <p class="lead">Time you log on them counts toward shipping <%= @project.name_was.presence || "this project" %>.</p>
   </header>
 
   <div class="card">
     <%= form_with url: link_project_path(@project), method: :patch, class: "projects-form stack" do %>
+      <%= hidden_field_tag :start, "1", id: nil if @starting %>
       <% if @error %>
         <%= render "shared/error_summary", title: @error %>
       <% end %>
 
+      <% if @starting %>
+        <%= hidden_field_tag "project[name]", @project.name, id: nil %><%# named a moment ago on step 1 %>
+      <% else %>
       <div class="field">
         <%= label_tag "project_name", "Project name" %>
         <%= text_field_tag "project[name]", @project.name, id: "project_name", class: "input", maxlength: Project::NAME_RANGE.max, required: true, autocomplete: "off" %>
       </div>
+      <% end %>
 
       <% if @options_ok && @options.any? %>
         <%# A dropdown of the Hackatime projects they have coded on: tick as many as belong to this project, search to narrow
@@ -46,7 +53,7 @@
           <%= text_field_tag "hackatime_link[hackatime_project]", Array(@chosen).first, id: "hackatime_project", class: "input", maxlength: HackatimeLink::NAME_MAX, required: true, autocomplete: "off", aria: { describedby: "hackatime-project-hint" } %>
           <p class="field__hint" id="hackatime-project-hint">
             <% if @options_ok %>
-              We didn't find a Hackatime project to pick yet. Code with Hackatime running, then come back, or type its name exactly as it shows on Hackatime.
+              Open your project in your editor and write a line. It'll show up here.
             <% else %>
               We couldn't load your Hackatime projects just now. Type the name exactly as it shows on Hackatime.
             <% end %>
@@ -57,6 +64,7 @@
       <div class="projects-actions">
         <%= button_tag "Link it", type: "submit", class: "btn btn--primary btn--lg" %>
         <%= link_to "Cancel", dashboard_path, class: "btn btn--ghost" %>
+        <%= link_to "Set up your editor", setup_project_path(@project), class: "btn btn--ghost" %>
       </div>
     <% end %>
   </div>

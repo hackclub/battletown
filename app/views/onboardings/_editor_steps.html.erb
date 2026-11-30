@@ -1,12 +1,14 @@
 <%# The editor question and the setup steps for the chosen editor. Steps are Hackatime's own (see OnboardingsHelper::HACKATIME_EDITORS);
     the choice is kept in the browser only. Without JavaScript every editor's steps show. %>
 <section class="editor" data-controller="onboarding-editor" data-action="change->onboarding-editor#choose" aria-labelledby="editor-question">
-  <fieldset class="onboarding__fieldset">
-    <legend class="onboarding__legend" id="editor-question">Which editor do you use?</legend>
-    <%= render "onboardings/choice_group", name: "editor", auto: false, input_data: { onboarding_editor_target: "choice" },
-          options: OnboardingsHelper::HACKATIME_EDITORS.map { |editor| { value: editor[:key], label: editor[:name], id: "editor_#{editor[:key]}", checked: answers["editor"] == editor[:key] } } +
-                   [ { value: "other", label: "Something else", id: "editor_other", checked: answers["editor"] == "other", apart: true } ] %>
-  </fieldset>
+  <div class="field">
+    <label for="editor-choice" id="editor-question">Which editor do you use?</label>
+    <select id="editor-choice" class="select" data-onboarding-editor-target="choice">
+      <option value="">Pick your editor</option>
+      <% OnboardingsHelper::HACKATIME_EDITORS.each do |editor| %><option value="<%= editor[:key] %>"><%= editor[:name] %></option><% end %>
+      <option value="other">Something else</option>
+    </select>
+  </div>
 
   <% OnboardingsHelper::HACKATIME_EDITORS.each do |editor| %>
     <div class="editor__steps card card--cream card--flat" data-editor="<%= editor[:key] %>" data-onboarding-editor-target="panel" id="editor-steps-<%= editor[:key] %>">

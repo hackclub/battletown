@@ -1,7 +1,7 @@
 class ProjectsController < ApplicationController
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
-  before_action :set_project, only: %i[edit update destroy activate archive unarchive link save_link]
+  before_action :set_project, only: %i[edit update destroy activate archive unarchive setup link save_link]
 
   def index
     @live = current_user.projects.live.oldest_first.includes(:hackatime_links)
@@ -11,13 +11,17 @@ class ProjectsController < ApplicationController
 
   def new
     @project = current_user.projects.build(kind: "undecided")
+    @starting = params[:start].present?
   end
 
   def create
     @project = current_user.projects.build(project_params)
     # The lock keeps two quick submits from slipping past the project limit.
     saved = current_user.with_lock { @project.save }
-    if saved
+    @starting = params[:start].present?
+    if saved && @starting
+      redirect_to setup_project_path(@project), status: :see_other
+    elsif saved
       redirect_to projects_path, notice: "#{@project.name} added.#{' It is your active project.' if @project.active?}"
     else
       render :new, status: :unprocessable_content
@@ -39,9 +43,14 @@ class ProjectsController < ApplicationController
     end
   end
 
+  # Step 2 of starting a project from the dashboard: pick an editor and follow Hackatime's short guide for it.
+  def setup
+  end
+
   # The short way to link Hackatime, from the dashboard: only the name and the Hackatime projects, chosen from a searchable
   # list of the ones they have coded on. The long edit page keeps every other field.
   def link
+    @starting = params[:start].present?
     load_hackatime_options
   end
 
@@ -54,6 +63,7 @@ class ProjectsController < ApplicationController
     else
       @error = result.error
       @chosen = names.map { |name| name.to_s.strip }
+      @starting = params[:start].present?
       load_hackatime_options
       render :link, status: :unprocessable_content
     end

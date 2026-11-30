@@ -10,20 +10,33 @@ export default class extends Controller {
   connect() {
     this.element.classList.add("is-scripted")
     const saved = this.read()
-    const match = saved && this.choiceTargets.find((choice) => choice.value === saved)
-    if (match) match.checked = true
+    if (saved) this.setPicked(saved)
     this.show()
   }
 
   choose() {
-    const picked = this.choiceTargets.find((choice) => choice.checked)
-    if (picked) this.write(picked.value)
+    const picked = this.picked()
+    if (picked) this.write(picked)
     this.show()
   }
 
   show() {
-    const picked = this.choiceTargets.find((choice) => choice.checked)?.value
+    const picked = this.picked()
     this.panelTargets.forEach((panel) => { panel.hidden = panel.dataset.editor !== picked })
+  }
+
+  // The choice is a <select> (one target) or radios (several targets).
+  picked() {
+    const select = this.choiceTargets.find((choice) => choice.tagName === "SELECT")
+    if (select) return select.value || null
+    return this.choiceTargets.find((choice) => choice.checked)?.value || null
+  }
+
+  setPicked(value) {
+    this.choiceTargets.forEach((choice) => {
+      if (choice.tagName === "SELECT") { if ([...choice.options].some((o) => o.value === value)) choice.value = value }
+      else if (choice.value === value) choice.checked = true
+    })
   }
 
   read() {

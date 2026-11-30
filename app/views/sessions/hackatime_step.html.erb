@@ -1,4 +1,4 @@
-<% content_for :title, "One more step" %>
+<% content_for :title, "Step 2 of 2: Hackatime" %>
 <% content_for :hide_site_header, true %>
 <% content_for :hide_footer, true %>
 <%# The second half of signing in, straight after Hack Club: the form posts itself on to Hackatime's OAuth. Hackatime signs in
@@ -7,8 +7,8 @@
   <div class="onboarding stack">
     <div class="panel onboarding__panel">
       <header class="onboarding__header">
-        <h1 tabindex="-1"><span class="onboarding__title">One more step: Hackatime</span></h1>
-        <p class="lead onboarding__encouragement">Taking you to Hackatime, the free tool that counts your coding time. You'll come straight back.</p>
+        <h1 tabindex="-1"><span class="onboarding__title">Step 2 of 2: Hackatime</span></h1>
+        <p class="lead onboarding__encouragement">Hackatime counts your coding time, so your hours add up on their own. You'll come straight back.</p>
       </header>
       <div class="onboarding__actions">
         <%= button_to "/auth/hackatime", method: :post, class: "btn btn--primary btn--lg",

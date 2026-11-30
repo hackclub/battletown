@@ -78,9 +78,9 @@
       <% when :view %>
         <%= link_to stage.cta_label, ship_path(project.ship.id), class: "btn btn--primary btn--lg stage__cta" %>
       <% when :add_project %>
-        <%= link_to stage.cta_label, new_project_path, class: "btn btn--primary btn--lg stage__cta" %>
+        <%= link_to stage.cta_label, new_project_path(start: 1), class: "btn btn--primary btn--lg stage__cta" %>
       <% when :link %>
-        <%= link_to stage.cta_label, link_project_path(project.id), class: "btn btn--primary btn--lg stage__cta" %>
+        <%= link_to stage.cta_label, link_project_path(project.id, start: 1), class: "btn btn--primary btn--lg stage__cta" %>
       <% else %>
         <button type="button" class="btn btn--primary btn--lg stage__cta" disabled aria-describedby="stage-reason"><%= stage.cta_label %></button>
       <% end %>

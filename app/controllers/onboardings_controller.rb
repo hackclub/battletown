@@ -4,7 +4,9 @@ class OnboardingsController < ApplicationController
   # The list itself lives in Onboarding::Flow (one ordered list read by this controller, the progress bar and the tests).
   STEPS = Onboarding::Flow::KEYS
   # The screens with a page of their own; every other step renders the generic choice, multi or info page.
-  OWN_PAGE = %w[age prize project schedule signup account celebrate].freeze
+  OWN_PAGE = %w[age prize schedule signup account found celebrate].freeze
+  # The page each saved phase (users.onboarding_step, 0-6) stands for, for people who come back with no session.
+  PHASE_PAGE = %w[age prize made schedule signup account celebrate].freeze
   # Steps a signed-in user has no need for: the age gate is for visitors, and they are already signed up.
   SKIPPED_WHEN_SIGNED_IN = %w[age signup].freeze
   # Saving these plays a short "N others picked this too" transition over the next step (see OnboardingProof).
@@ -13,14 +15,12 @@ class OnboardingsController < ApplicationController
   PERMITTED = {
     "age" => [],
     "prize" => [ :prize_key ],
-    "project" => %i[project_kind project_idea],
     "schedule" => [ :coding_time, :time_zone, :pace_minutes, { coding_day_names: [], coding_times: User::DAYS } ],
-    "account" => [ :referral_source ]
+    "found" => [ :referral_source ]
   }.freeze
 
   REQUIRED = {
     "prize" => %i[prize_key],
-    "project" => %i[project_kind],
     "schedule" => %i[coding_time time_zone]
   }.freeze
 
@@ -36,6 +36,8 @@ class OnboardingsController < ApplicationController
 
   def step
     @transition = transition_for_step
+    return pass_step if passed_without_a_screen?
+
     OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
 
@@ -44,7 +46,7 @@ class OnboardingsController < ApplicationController
     return update_generic unless OWN_PAGE.include?(@step)
     return redirect_to onboarding_step_path(@step) if @step == "signup"
     return answer_age if @step == "age"
-    return hackatime_required if @step == "account" && !hackatime_ready?
+    return redirect_to onboarding_step_path("account") if @step == "account"
 
     if save_step
       Notifications::Scheduler.refresh(current_user) if @step == "schedule" && signed_in?
@@ -66,7 +68,21 @@ class OnboardingsController < ApplicationController
   end
 
   def hackatime_required
-    redirect_to onboarding_step_path("account"), alert: "Connect Hackatime first. It's how your coding time counts."
+    redirect_to onboarding_step_path("account")
+  end
+
+  # The Hackatime step is done the moment Hackatime works (it usually does by the time they land here, through the sign-in chain),
+  # and "How did you find us?" is pointless when a referral link already told us. Neither shows a screen then.
+  def passed_without_a_screen?
+    return false unless signed_in? && !current_user.onboarded?
+
+    (@step == "account" && hackatime_ready?) || (@step == "found" && current_user.referral_source.present?)
+  end
+
+  def pass_step
+    advance
+    subject.save
+    redirect_to onboarding_step_path(STEPS.fetch(next_index))
   end
 
   # Whoever the answers belong to: the signed-in user, or the session-backed draft of a visitor who hasn't signed in.
@@ -105,7 +121,7 @@ class OnboardingsController < ApplicationController
   # phase always counts. Moved on past the steps these answers or being signed in make pointless.
   def unlocked_index
     saved = subject.onboarding_step.to_i
-    floor = Onboarding::Flow.index(OWN_PAGE.fetch(saved, OWN_PAGE.last))
+    floor = Onboarding::Flow.index(PHASE_PAGE.fetch(saved, PHASE_PAGE.last))
     floor = 0 if answers.pos && saved == 2 # inside the project phase the session knows better than the column
     reached = answers.pos ? Onboarding::Flow.index(answers.pos).to_i : 0
     reached = [ reached, Onboarding::Flow.index("prize") ].min if subject.prize_key.blank? # a prize that is gone sends them back to pick another
@@ -149,7 +165,6 @@ class OnboardingsController < ApplicationController
     raw = params[:user]
     attrs = (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(*PERMITTED.fetch(@step))
     attrs[:referral_source] = attrs[:referral_source].presence if attrs.key?(:referral_source)
-    attrs[:project_idea] = attrs[:project_idea].to_s.strip if attrs.key?(:project_idea)
     attrs.delete(:referral_source) if subject.try(:referral_source_in_database).present?
     attrs
   end
@@ -180,15 +195,7 @@ class OnboardingsController < ApplicationController
     return false if user.errors.any?
 
     advance
-    # The project step also creates or updates a signed-in user's first project (the old user columns stay populated);
-    # a visitor's project is created when they sign up.
-    saved = false
-    User.transaction do
-      saved = user.save && (@step != "project" || !signed_in? || Project.sync_first_from_onboarding(user))
-      raise ActiveRecord::Rollback unless saved
-    end
-    user.errors.add(:project_idea, :not_saved, message: "We couldn't save your project just now. Please try again.") if !saved && user.errors.empty?
-    saved
+    user.save
   end
 
   # The schedule step sends the browser's own time zone (an IANA name such as America/New_York) and never asks. It is mapped to the zone

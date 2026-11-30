@@ -1,0 +1,12 @@
+<%# The last question, on its own: how they found us. Skipped when a referral link already told us. %>
+<%= render layout: "onboardings/frame", locals: { step: "found" } do %>
+  <%= form_with model: current_user, scope: :user, url: onboarding_step_path("found"), method: :patch do |f| %>
+    <%= render "onboardings/errors" %>
+    <div class="field <%= "field--invalid" if onboarding_errors(:referral_source).any? %>">
+      <%= f.label :referral_source, "How did you hear about Battletown?", class: "visually-hidden" %>
+      <%= f.select :referral_source, referral_source_options, { include_blank: "Pick one (optional)" }, class: "select", aria: onboarding_aria(:referral_source, id: "user_referral_source") %>
+      <%= onboarding_field_error(:referral_source, id: "user_referral_source") %>
+    </div>
+    <div class="onboarding__actions"><%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg" %></div>
+  <% end %>
+<% end %>

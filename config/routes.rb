@@ -17,6 +17,7 @@ Rails.application.routes.draw do
       patch :activate
       patch :archive
       patch :unarchive
+      get :setup # step 2 of starting a project: the editor and its Hackatime guide
       get :link # the short page: just the name and the Hackatime project
       patch :link, action: :save_link
     end

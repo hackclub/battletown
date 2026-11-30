@@ -136,6 +136,7 @@
 .onboarding__counter--over { color: var(--color-danger-ink); font-weight: 700; }
 .onboarding__note { margin: 0 0 var(--space-3); }
 .onboarding__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-6); }
+.onboarding__actions > form { display: contents; } /* a button_to (its own little form) lays out like a plain button */
 .onboarding__fieldset > .field__error { margin-bottom: var(--space-3); }
 /* On phones the primary action stays in reach: pinned to the bottom of the screen while the form is on it. */
 @media (max-width: 40rem) {

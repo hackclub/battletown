@@ -2,7 +2,7 @@
 # signed in, and nothing here ever creates a user or starts a session. Connecting is a required step of onboarding (the
 # account step sends people here and takes them back); after that it is managed on /hackatime. It never blocks coding.
 class HackatimeConnectionsController < ApplicationController
-  ALREADY_LINKED = "That Hackatime account is already connected to another Battletown account.".freeze
+  ALREADY_LINKED = "That Hackatime account is already used by another Battletown account.".freeze
   # Revoking old tokens runs inside the request, so a slow Hackatime gets a short leash: all revoke calls together take
   # at most REVOKE_BUDGET seconds (each one's connect and read timeouts are cut to fit what is left of it).
   REVOKE_BUDGET = 2.0
@@ -28,12 +28,12 @@ class HackatimeConnectionsController < ApplicationController
     uid = auth&.provider.to_s == "hackatime" ? auth.uid.to_s : nil
     token = auth&.credentials&.token.to_s
     unless uid&.match?(HackatimeConnection::UID_FORMAT) && token.present?
-      return redirect_to after_path, alert: "We couldn't connect to Hackatime. Please try again."
+      return redirect_to after_path, alert: "We couldn't reach Hackatime. Please try again."
     end
 
     attributes = connection_attributes(auth, token)
     unless (HackatimeConnection::REQUIRED_SCOPES - attributes[:scopes].split).empty?
-      return redirect_to after_path, alert: "Hackatime didn't grant the access we need. Connect again and keep both permissions ticked."
+      return redirect_to after_path, alert: "Hackatime didn't grant the access we need. Try again and keep both permissions ticked."
     end
     return redirect_to after_path, alert: ALREADY_LINKED if taken_by_someone_else?(uid)
 
@@ -44,7 +44,7 @@ class HackatimeConnectionsController < ApplicationController
     connection.save!
     # After the save, as when disconnecting: they are no longer kept here, so Hackatime should drop them too. Never raises.
     revoke(replaced)
-    redirect_to after_path, notice: "Hackatime connected."
+    redirect_to after_path, notice: (current_user.onboarded? ? "Hackatime connected." : nil) # onboarding just moves on
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     # Two accounts racing for the same Hackatime uid: the unique index decides, and nobody is told who the other is.
     redirect_to after_path, alert: ALREADY_LINKED

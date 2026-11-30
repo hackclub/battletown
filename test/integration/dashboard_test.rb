@@ -196,11 +196,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "the stage's button follows the project: add one, link Hackatime, view a ship" do
     dashboard
-    assert_select ".stage a.stage__cta[href='#{new_project_path}']", "Add a project"
+    assert_select ".stage a.stage__cta[href=?]", new_project_path(start: 1), text: "Start your project"
 
     project = make_project(@user, hackatime: nil)
     get dashboard_path
-    assert_select ".stage a.stage__cta[href='#{link_project_path(project)}']", "Link a Hackatime project"
+    assert_select ".stage a.stage__cta[href=?]", link_project_path(project, start: 1), text: "Link Hackatime"
 
     project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
     code(@user, @today - 3, 3600)
@@ -412,11 +412,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "without a project there are no boxes to save, and saving says to add a project" do
     dashboard
     assert_select "#dash-plan form", 0
-    assert_select ".plan__empty", /Add a project/
+    assert_select ".plan__empty", /Start your project/
     patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash", /Add a project first/
+    assert_select ".flash", /Start your project first/
   end
 
   test "signed-out and not-onboarded people cannot save the boxes" do

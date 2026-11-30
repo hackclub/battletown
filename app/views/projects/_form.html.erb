@@ -1,4 +1,6 @@
+<%# locals: (project:, starting: false) -%>
 <%= form_with model: project, scope: :project, url: (project.persisted? ? project_path(project) : projects_path), class: "projects-form stack" do |f| %>
+  <%= hidden_field_tag :start, "1", id: nil if starting %>
   <% if project.errors.any? %>
     <%= render "shared/error_summary", title: "Let's fix a couple of things", items: project_error_messages(project).map { |message| [ message, nil ] } %>
   <% end %>
@@ -14,6 +16,7 @@
     <%= f.select :kind, project_kind_options, {}, class: "select" %>
   </div>
 
+  <% unless starting %>
   <div class="field">
     <%= f.label :idea, "What is it? (optional)" %>
     <%= f.text_area :idea, class: "textarea", rows: 3, maxlength: Project::IDEA_MAX, placeholder: "A sentence is plenty.", "aria-describedby": "project-idea-hint" %>
@@ -32,8 +35,10 @@
     <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
   </div>
 
+  <% end %>
+
   <div class="projects-actions">
-    <%= f.button (project.persisted? ? "Save changes" : "Add project"), class: "btn btn--primary btn--lg" %>
-    <%= link_to "Cancel", projects_path, class: "btn btn--ghost" %>
+    <%= f.button (project.persisted? ? "Save changes" : (starting ? "Continue" : "Add project")), class: "btn btn--primary btn--lg" %>
+    <%= link_to "Cancel", (starting ? dashboard_path : projects_path), class: "btn btn--ghost" %>
   </div>
 <% end %>

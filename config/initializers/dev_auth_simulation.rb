@@ -9,6 +9,7 @@ Rails.application.config.after_initialize do
   next if hca_id.present? || ENV["DEV_REAL_AUTH"].present?
 
   OmniAuth.config.test_mode = true
+  Rails.configuration.x.hackatime.sign_in_chain = true # Hack Club, then straight on to Hackatime, as in production
   OmniAuth.config.before_request_phase = lambda do |env|
     provider = env["PATH_INFO"].to_s.split("/")[2]
     case provider
@@ -27,4 +28,24 @@ Rails.application.config.after_initialize do
     end
   end
   Rails.logger.info("[dev] Hack Club Auth and Hackatime sign-in are simulated (no HCA credentials on this machine)")
+end
+
+# With simulated sign-in the Hackatime token is fake, so Hackatime's project list is simulated too: a Battletown project shows up
+# there (as its name in lowercase-with-dashes) about 15 seconds after it is made, the way a real one appears once you have coded in it.
+# That lets the link page's "write a line, it'll show up here" wait be walked for real.
+if Rails.env.development?
+  Rails.application.config.to_prepare do
+    next if ENV["HCA_CLIENT_ID"].present? || Rails.application.credentials.dig(:hca, :client_id).present? || ENV["DEV_REAL_AUTH"].present?
+
+    Hackatime::ProjectNames.singleton_class.prepend(Module.new do
+      def for(user, **options)
+        token = user.hackatime_connection&.access_token.to_s
+        return super unless token.start_with?("sim-")
+
+        linked = user.projects.flat_map(&:hackatime_project_names)
+        names = user.projects.where(created_at: ..15.seconds.ago).map { |project| project.name.parameterize }.compact_blank - linked
+        Hackatime::ProjectNames::Result.new(ok: true, names: names.uniq.sort)
+      end
+    end)
+  end
 end
