@@ -24,8 +24,8 @@ Rails.application.configure do
     policy.base_uri :self
     policy.frame_ancestors :none
     # Chrome also checks redirects after a form POST against form-action: the "Connect" buttons POST to this app,
-    # which redirects to Hack Club Auth or Hackatime, so both origins must be listed.
-    policy.form_action :self, Rails.configuration.x.hca.issuer, Rails.configuration.x.hackatime.base_url
+    # which redirects to Hack Club Auth or Hackatime, and "Yes, guide me" POSTs to /dashboard/guide, which redirects to Hack Club Jams, so all three origins must be listed.
+    policy.form_action :self, Rails.configuration.x.hca.issuer, Rails.configuration.x.hackatime.base_url, "https://jams.hackclub.com" # = Jams::URL (not autoloadable here; a test keeps them equal)
   end
 
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }

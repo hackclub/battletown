@@ -418,6 +418,13 @@ class HackatimeConnectionIntegrationTest < ActionDispatch::IntegrationTest
     assert_includes form_action, Rails.configuration.x.hca.issuer
   end
 
+  test "the CSP lets the guide choice's redirect reach Hack Club Jams" do
+    sign_in_as users(:onboarded)
+    get settings_path
+    form_action = response.headers["Content-Security-Policy"].to_s[/form-action [^;]+/]
+    assert_includes form_action, Jams::URL
+  end
+
   test "the page and the link flow keep tokens out of the log" do
     user = users(:onboarded)
     sign_in_as user
