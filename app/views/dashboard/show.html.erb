@@ -6,5 +6,6 @@
   <h1 class="visually-hidden">Dashboard</h1>
   <%= render "dashboard/stage", d: @dashboard %>
 </div>
+<%= render "dashboard/guide_modal", d: @dashboard if @dashboard.guide_offer? %>
 <%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
 <%= render "dashboard/simulator" if dev_simulator? %>

@@ -12,12 +12,11 @@
     <div class="stage__prize-area">
       <% if prize %>
         <%= link_to shop_path, class: "stage__prize" do %>
-          <span class="stage__prize-label">Prize</span>
           <span class="stage__prize-box" aria-hidden="true">
             <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "stage__prize-image", emoji_class: "stage__prize-emoji" %>
           </span>
           <%# What the prize is and what it costs, in plain words under the tile (the same facts are said once, hidden, just below). -%>
-          <span class="stage__prize-info" aria-hidden="true"><%= prize.name %> &middot; <%= prize.price_text %></span>
+          <span class="stage__prize-info" aria-hidden="true"><%= prize.name %></span>
           <span class="visually-hidden"><%= prize.name %>, <%= prize.free ? "free" : prize.progress_text %>. Open the armoury.</span>
         <% end %>
       <% end %>

@@ -61,11 +61,19 @@ class Onboarding::DailyTimeTest < ActiveSupport::TestCase
     assert_equal [ 120, 180 ], paces.(10, ends_on: TODAY + 4) # five days left: 10 hours needs 2 hours a day
   end
 
-  test "the end date comes from the environment override, never from the committed config" do
-    assert_nil Rails.application.config_for(:game).dig(:onboarding, :program_ends_on).presence
+  test "the committed end date is December 31, 2026; the environment override wins over it" do
+    assert_equal Date.new(2026, 12, 31), DT.ends_on
+    assert DT.real_date?
     ENV["ONBOARDING_PROGRAM_ENDS_ON"] = "2027-01-31"
     assert_equal Date.new(2027, 1, 31), DT.ends_on
   ensure
     ENV.delete("ONBOARDING_PROGRAM_ENDS_ON")
+  end
+
+  test "no pace is offered a date after December 31: a pace that cannot finish by then is not reachable" do
+    today = Date.new(2026, 12, 1) # 31 days left, counting today
+    assert DT.reachable?(10, 30, today: today) # 20 days at 30 minutes
+    assert_not DT.reachable?(20, 30, today: today) # 40 days: would land in January
+    assert_equal 60, DT.minutes_a_day(20, today: today), "the pace that would make it"
   end
 end

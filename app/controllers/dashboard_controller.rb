@@ -10,7 +10,7 @@ class DashboardController < ApplicationController
     @dashboard = Dashboard::Presenter.new(user: current_user, new_coder: new_coder?)
   end
 
-  # The new coder's first card: "Follow a guide" (the guide opens) or "I'll start on my own". Either puts the card away for good.
+  # The new coder's pop-up: "Yes, guide me" (the guide opens) or "No, I'll do it myself" (also what closing it means). Either puts it away for good.
   def guide
     choice = params[:choice].to_s == "guide" ? "guide" : "own"
     current_user.update_columns(guide_choice: choice)
@@ -37,11 +37,8 @@ class DashboardController < ApplicationController
     Rails.logger.error("dashboard auto-link failed error=#{error.class}")
   end
 
-  # Said "never" or "once or twice" to "Have you coded a project before?" (the answer lives in the session, see Onboarding::Answers).
-  def new_coder?
-    quiz = session[Onboarding::Answers::SESSION_KEY]
-    quiz.is_a?(Hash) && %w[never little].include?(quiz["made"])
-  end
+  # Said "never" or "once or twice" to "Have you coded a project before?" (kept on the account, so another device knows too).
+  def new_coder? = %w[never little].include?(current_user.coding_experience)
 
   # A settle that fails (a lock timeout, a bad row) must never take the page down: the presenter reads the live hours
   # for any day that is not settled yet. Only the error class is logged, never a message that could carry user data.

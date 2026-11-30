@@ -13,7 +13,7 @@ module Dashboard
   # It is an estimate: the real payout bonus is paid per settled day, deflates after six hours on one ship, and crew or quest
   # bonuses are not counted. Nothing here is stored. Nil when no prize is chosen or the prize is free.
   class PrizePace
-    Status = Data.define(:state, :badge, :to_go, :bonus, :plan, :bonus_percent)
+    Status = Data.define(:state, :badge, :to_go, :bonus, :plan, :bonus_percent, :date_text, :late_text)
 
     WEEK = 7
 
@@ -34,7 +34,8 @@ module Dashboard
       seconds_to_go = (to_go_coins * 3600 * 1000 / rate.to_r / 60).ceil * 60 # up to the next whole minute: never promised sooner than it can happen
 
       Status.new(state: state, badge: BADGES.fetch(state), to_go: to_go_text(state, prize, seconds_to_go), bonus: bonus_text,
-                 plan: plan_text(state, seconds_to_go), bonus_percent: bonus_bps)
+                 plan: plan_text(state, seconds_to_go), bonus_percent: bonus_bps,
+                 date_text: (finish_date_text(prize) unless state == :reached), late_text: (late_text(prize) unless state == :reached))
     end
 
     BADGES = { reached: "Enough for it", starting: nil, on_track: "On track", behind: "Behind" }.freeze # no badge for someone just starting
@@ -82,11 +83,39 @@ module Dashboard
       "At #{pace} minutes a day, #{finish_text(seconds)}"
     end
 
-    def finish_text(seconds)
+    # The prize date, worked out by the same sum the quiz used for the plan the player signed (Onboarding::Story.date_at), on the hours still to earn.
+    # Nil when that day is after the program's end: late_text says so instead.
+    def hours_left(prize)
+      full = user.prize&.hours.to_r
+      return full unless prize.price_coins.positive?
+
+      full * [ prize.price_coins - prize.balance - coded_unshipped_coins(coins_per_hour_milli), 0 ].max / prize.price_coins
+    end
+
+    def reachable_in_time?(prize) = Onboarding::DailyTime.reachable?(hours_left(prize), user.pace)
+
+    def finish_date_text(prize)
+      return unless user.prize && reachable_in_time?(prize)
+
+      Onboarding::Story.date_text(Onboarding::Story.date_at(hours_left(prize), user.pace, from: today))
+    end
+
+    # "This pace won't make it by December 31. 1 hour a day would." (the pace that would, from the real pace choices)
+    def late_text(prize)
+      return unless user.prize && !reachable_in_time?(prize)
+
+      ends = Onboarding::DailyTime.ends_on
+      by = ends ? " by #{Onboarding::Story.date_text(ends)}" : " before the program ends"
+      faster = Onboarding::DailyTime.minutes_a_day(hours_left(prize), today: today)
+      "#{Dashboard::Presenter.minutes_text(user.pace)} a day won't make it#{by}.#{" #{Onboarding::DailyTime.text(faster).sub('about ', '').capitalize} would." if faster}"
+    end
+
+    def finish_text(seconds) = "around #{finish_date(seconds).strftime('%-d %b')}"
+
+    def finish_date(seconds)
       week_seconds = pledged_week_minutes * 60
       days = (seconds * WEEK / week_seconds.to_r).ceil
-      date = today + [ days, 1 ].max
-      "around #{date.strftime('%-d %b')}"
+      today + [ days, 1 ].max
     end
 
     def pace = user.pace

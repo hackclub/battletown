@@ -49,8 +49,19 @@ module Dashboard
       @new_coder = new_coder
     end
 
-    # The "Follow a guide / start on my own" card: only for people who said they are new to coding, and only until they choose.
+    # The "Want a guide?" pop-up: only for people who said they are new to coding, and only until they choose.
     def guide_offer? = @new_coder && user.guide_choice.blank?
+
+    # Its heading and line, drawn from the quiz: whether this is their first project, and the prize and daily pace they picked.
+    def guide_heading
+      user.coding_experience == "never" ? "This is your first project. Want a guide?" : "You've only built a little so far. Want a guide?"
+    end
+
+    def guide_line
+      aim = [ ("a #{user.prize.name}" if user.prize), ("#{pace_phrase} a day" if user.pace_minutes) ].compact
+      lead = aim.empty? ? "" : "You're going for #{aim.to_sentence(two_words_connector: ' at ')}. "
+      "#{lead}A step-by-step guide gets you to a finished project with less guessing."
+    end
 
     # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet).
     def hackatime_options
@@ -187,6 +198,15 @@ module Dashboard
 
     private
 
+    def pace_phrase
+      minutes = user.pace_minutes
+      return "#{minutes} minutes" if minutes < 60
+
+      hours = (minutes / 60.0).round(1)
+      hours = hours.to_i if (hours % 1).zero?
+      "#{hours} #{hours == 1 ? 'hour' : 'hours'}"
+    end
+
     def config = Game::Config.current
 
     def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config)
@@ -222,14 +242,16 @@ module Dashboard
       snap = streaks
       seconds = snap.today_seconds
       quick_minutes = config.quick_seconds / 60
-      goal_minutes = config.goal_seconds / 60
+      # Today's goal is the pace they chose (the same number the prize date is worked out from); the game's own goal only when none is chosen.
+      goal_minutes = user.pace_minutes || config.goal_seconds / 60
+      goal_seconds = goal_minutes * 60
       minutes = seconds / 60
       # The bar and its numbers stop at the goal ("420 of 60" reads like a bug); a day past it gets its own words.
       progress_text = "#{[ minutes, goal_minutes ].min} of #{self.class.minutes_text(goal_minutes)}"
       goal_smashed = minutes > goal_minutes
       Today.new(date: today_date, seconds: seconds, minutes: minutes, goal_minutes: goal_minutes, quick_minutes: quick_minutes,
-                quick_met: snap.quick_today_met, goal_met: snap.goal_today_met, progress_max: config.goal_seconds,
-                progress_value: [ seconds, config.goal_seconds ].min, progress_text: progress_text,
+                quick_met: snap.quick_today_met, goal_met: seconds >= goal_seconds, progress_max: goal_seconds,
+                progress_value: [ seconds, goal_seconds ].min, progress_text: progress_text,
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
                 quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),

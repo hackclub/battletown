@@ -92,7 +92,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
     assert_equal %w[stage__top stage__prize-area stage__arena stage__next], parts.first(4)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
-    assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}']", /Prize/
+    assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}']"
     assert_select ".stage__prize-area #dash-goal", 1, "the goal and the time to the prize are one element under the prize"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
   end
@@ -127,10 +127,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     add_hours(@user, @today, 420 * 60)
     dashboard
     assert_select "progress#dash-today-progress[max='3600'][value='3600']"
-    assert_select "#dash-today-text", /Goal smashed! 420 minutes today\./
+    assert_select "#dash-today-text", /Goal smashed! 420 min today/
     assert_select ".goal-card__meter--done"
     assert_select ".goal-tick", 0, "the daily goal is said once: one title, one bar, one count"
-    assert_select "#dash-goal h2", "Daily goal"
+    assert_select "#dash-goal h2.visually-hidden", "Daily goal"
   end
   test "the daily goal is always on the page; the plan box only once there is a project" do
     dashboard
@@ -248,16 +248,30 @@ class DashboardTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the guide card is for new coders only, until they choose" do
+  test "the guide pop-up is for new coders only, until they choose, and reads their answers" do
     dashboard
-    assert_select ".stage__guide", 0
-    assert Dashboard::Presenter.new(user: @user, new_coder: true).guide_offer?
-    assert_not Dashboard::Presenter.new(user: @user, new_coder: false).guide_offer?
+    assert_select "dialog.modal--guide", 0, "someone who has not said they are new to coding never sees it"
+    @user.update_columns(coding_experience: "never", pace_minutes: 30)
+    get dashboard_path
+    assert_select "dialog.modal--guide h2", "This is your first project. Want a guide?"
+    assert_select "dialog.modal--guide .guide__line", /30 minutes a day/
+    assert_select "dialog.modal--guide button", count: 2
+    assert_select "dialog.modal--guide button", text: "Yes, guide me"
+    assert_select "dialog.modal--guide button", text: "No, I'll do it myself"
+    @user.update_columns(coding_experience: "little")
+    get dashboard_path
+    assert_select "dialog.modal--guide h2", "You've only built a little so far. Want a guide?"
+    @user.update_columns(coding_experience: "lots")
+    get dashboard_path
+    assert_select "dialog.modal--guide", 0
+    @user.update_columns(coding_experience: "never")
     post dashboard_guide_path, params: { choice: "own" }
     assert_redirected_to dashboard_path
     assert_equal "own", @user.reload.guide_choice
-    assert_not Dashboard::Presenter.new(user: @user, new_coder: true).guide_offer?, "chosen once, it never comes back"
+    get dashboard_path
+    assert_select "dialog.modal--guide", 0, "chosen once, it never comes back"
   end
+
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
     project = make_project(@user, name: "A tool that automates something…")
     add_hours(@user, @today, 2000) # past the commit mark, with nothing coded on the linked Hackatime project yet
@@ -324,15 +338,15 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "beside the prize: whether it is on pace, the time to go with the bonus, the plan and a way to change the pace" do
     fill_in_everything(@user)
     dashboard
-    assert_select ".stage__prize-area .stage__pace .stage__pace-badge", /On track|Behind|Just starting|Enough for it/
-    assert_select ".stage__pace-line", /of coding to go|You have the coins|Ship your time/
-    assert_select ".stage__pace-plan a[href=?]", onboarding_step_path("schedule", edit: 1), text: "Change pace"
+    assert_select ".stage__prize-area #dash-today-text", /\d+ of \d+ min today/
+    assert_select ".stage__prize-area .goal-card__prize", /Your .+ by [A-Z][a-z]+ \d+|You have the coins|Ship your time|won't make it/
+    assert_select ".stage__pace a[href=?]", onboarding_step_path("schedule", edit: 1), text: "Change pace"
   end
 
   test "an active streak bonus is not mentioned: plain time to the prize" do
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
     dashboard
-    assert_select ".stage__pace-line", /of coding to go|You have the coins|Ship your time/
+    assert_select ".goal-card__prize", /Your .+ by |You have the coins|Ship your time|won't make it/
     assert_no_match(/bonus/, css_select(".stage").text)
   end
 
@@ -356,8 +370,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "a.stage__coins .stage__coins-disc[aria-hidden='true']"
     # prize box first, then the coins, then the pace check
     html = response.body
-    assert_operator html.index("stage__prize-label"), :<, html.index("stage__coins-text")
-    assert_operator html.index("stage__coins-text"), :<, html.index("stage__pace-badge")
+    assert_operator html.index("stage__prize-box"), :<, html.index("stage__coins-text")
+    assert_operator html.index("stage__coins-text"), :<, html.index("dash-today-text")
   end
 
   test "the coin balance says it is the player's own: a visible 'You have' caption, read aloud as one sentence" do
@@ -372,7 +386,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the prize's name and price are in plain sight under the tile, so the balance has something to be compared with" do
     fill_in_everything(@user) # prize: the T-shirt, 50 coins
     dashboard
-    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: "#{Prize.find("tshirt").name} \u00B7 50 coins"
+    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: Prize.find("tshirt").name
     assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("tshirt").name)}, .*Open the armoury\./, count: 1
     html = response.body
     assert_operator html.index("stage__prize-box"), :<, html.index("stage__prize-info")
@@ -383,7 +397,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     fill_in_everything(@user)
     @user.update_columns(prize_key: "signup_sticker")
     dashboard
-    assert_select ".stage__prize .stage__prize-info", text: /\u00B7 Free\z/
+    assert_select ".stage__prize .stage__prize-info", text: Prize.find("signup_sticker").name
   end
 
   test "the prize name under the tile is escaped" do
@@ -391,7 +405,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     ShopItem.find_by!(key: "tshirt").update_columns(name: "<img src=x onerror=alert(1)> & Co")
     Prize.reload!
     dashboard
-    assert_select ".stage__prize-info", text: "<img src=x onerror=alert(1)> & Co \u00B7 50 coins"
+    assert_select ".stage__prize-info", text: "<img src=x onerror=alert(1)> & Co"
     assert_select ".stage__prize-info img", 0
     assert_not_includes response.body, "<img src=x"
   end

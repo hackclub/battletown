@@ -54,13 +54,13 @@ class ShareMetadataTest < ActionDispatch::IntegrationTest
   test "the head links the favicon set, the touch icon and the manifest, and each file is there" do
     get "/"
     hrefs = css_select("head link[rel~=icon], head link[rel=apple-touch-icon], head link[rel=manifest]").map { |l| l["href"] }
-    assert_equal %w[/manifest.json /favicon.ico /icon-32.png /icon-180.png], hrefs
-    (hrefs - [ "/manifest.json" ]).each { |href| assert Rails.public_path.join(href.delete_prefix("/")).file?, "#{href} is missing from public/" }
+    assert_equal %w[/manifest.json /favicon.ico?v=3 /icon.svg?v=3 /apple-touch-icon.png?v=3], hrefs
+    (hrefs - [ "/manifest.json" ]).each { |href| assert Rails.public_path.join(href.delete_prefix("/").split("?").first).file?, "#{href} is missing from public/" }
   end
 
   test "the icons and the share image have the right dimensions" do
-    { "/icon-32.png" => [ 32, 32 ], "/icon-180.png" => [ 180, 180 ], "/icon-192.png" => [ 192, 192 ],
-      "/icon.png" => [ 512, 512 ], "/icon-maskable.png" => [ 512, 512 ], "/og-image.png" => [ 1200, 630 ] }.each do |path, size|
+    { "/apple-touch-icon.png" => [ 180, 180 ], "/icon-192.png" => [ 192, 192 ],
+      "/icon.png" => [ 512, 512 ], "/icon-maskable-512.png" => [ 512, 512 ], "/og-image.png" => [ 1200, 630 ] }.each do |path, size|
       assert_equal size, image_size(path), "#{path} should be #{size.join('x')}"
     end
   end
@@ -77,7 +77,7 @@ class ShareMetadataTest < ActionDispatch::IntegrationTest
   end
 
   test "the icon files are real images by their magic bytes and stay small" do
-    %w[icon-32.png icon-180.png icon-192.png icon.png icon-maskable.png].each do |name|
+    %w[apple-touch-icon.png icon-192.png icon.png icon-maskable-512.png].each do |name|
       path = Rails.public_path.join(name)
       assert_equal "\x89PNG\r\n\x1a\n".b, path.binread(8), "#{name} is not a PNG"
       assert_operator path.size, :<, 100_000, "#{name} is too big for an icon"
@@ -86,8 +86,8 @@ class ShareMetadataTest < ActionDispatch::IntegrationTest
 
   test "the touch and maskable icons sit on a solid background (iOS paints transparency black) and the rest keep their alpha" do
     color_type = ->(name) { Rails.public_path.join(name).binread(26).getbyte(25) } # PNG IHDR colour type: 2 is RGB, 6 is RGBA
-    %w[icon-180.png icon-maskable.png].each { |name| assert_equal 2, color_type.(name), "#{name} should be opaque" }
-    %w[icon-32.png icon-192.png icon.png].each { |name| assert_equal 6, color_type.(name), "#{name} should keep its transparency" }
+    %w[apple-touch-icon.png icon-maskable-512.png].each { |name| assert_equal 2, color_type.(name), "#{name} should be opaque" }
+    %w[icon-192.png icon.png].each { |name| assert_equal 6, color_type.(name), "#{name} should keep its transparency" }
   end
 
   test "the manifest names Battletown, uses the brand colours and lists icons that exist at their stated sizes" do

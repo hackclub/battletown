@@ -1,6 +1,5 @@
 <%# locals: (d:) -%>
 <%# The one next step, in the right column. Exactly one of these shows:
-      * a new coder who has not chosen yet: "Follow a guide" or "I'll start on my own" (either puts the card away);
       * nothing linked yet and Hackatime has seen a project: the list of their Hackatime projects, right here (ticking one and pressing Link it links it);
       * nothing linked yet and Hackatime has seen nothing: one line saying to start coding;
       * a project that can ship: the Ship button (its page holds everything a ship needs);
@@ -12,14 +11,6 @@
 <section class="stage__next" aria-labelledby="stage-title">
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
-
-  <% if d.guide_offer? %>
-    <div class="stage__guide">
-      <p class="stage__guide-title">New to coding? Start here.</p>
-      <%= button_to "Follow a guide", dashboard_guide_path, params: { choice: "guide" }, class: "btn btn--primary btn--lg", form_class: "stage__guide-form" %>
-      <%= button_to "I'll start on my own", dashboard_guide_path, params: { choice: "own" }, class: "btn btn--ghost", form_class: "stage__guide-form" %>
-    </div>
-  <% end %>
 
   <% if project %>
     <%= render "dashboard/plan", plan: d.plan %>

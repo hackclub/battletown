@@ -34,7 +34,7 @@ shared:
     # `bin/rails launch:check`). With a date, each prize card says the time a day needed to earn that prize by then, and the quiz offers "by the end of
     # the program" and says when a pace is too slow (app/services/onboarding/daily_time.rb). With none, the cards still say a time a day, counted
     # against the stand-in below; a past date, or more than 8 hours a day, falls back to the total hours.
-    program_ends_on:
+    program_ends_on: "2026-12-31" # Armand, 2026-11-30: the final end date is December 31
     # STAND-IN until program_ends_on is set (Armand, 2026-11-27: about a month): the number of days the prize cards count against.
     program_length_stand_in_days: 30
     featured_prizes:
