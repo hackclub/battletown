@@ -31,13 +31,13 @@ class HackatimeConnectionsController < ApplicationController
     token = auth&.credentials&.token.to_s
     unless uid&.match?(HackatimeConnection::UID_FORMAT) && token.present?
       track_event(:hackatime_link_failed, reason: "other")
-      return redirect_to after_path, alert: "We couldn't connect to Hackatime. Please try again."
+      return redirect_to after_path, alert: "We couldn't reach Hackatime. Please try again."
     end
 
     attributes = connection_attributes(auth, token)
     unless (HackatimeConnection::REQUIRED_SCOPES - attributes[:scopes].split).empty?
       track_event(:hackatime_link_failed, reason: "scope")
-      return redirect_to after_path, alert: "Hackatime didn't grant the access we need. Connect again and keep both permissions ticked."
+      return redirect_to after_path, alert: "Hackatime didn't grant the access we need. Try again and keep both permissions ticked."
     end
     if taken_by_someone_else?(uid)
       track_event(:hackatime_link_failed, reason: "other")

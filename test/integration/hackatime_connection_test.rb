@@ -139,7 +139,7 @@ class HackatimeConnectionIntegrationTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to settings_path(anchor: "hackatime")
-    assert_match(/already connected to another Battletown account/, flash[:alert])
+    assert_match(/already used by another Battletown account/, flash[:alert])
     assert_no_match(/#{other.display_name}|#{other.email}|#{other.hca_uid}/, flash[:alert])
     assert_nil user.reload.hackatime_connection
     assert_equal "other-token", other.reload.hackatime_connection.access_token

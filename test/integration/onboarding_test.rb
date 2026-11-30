@@ -492,7 +492,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select ".onboarding__panel a[href='https://hackclub.com/privacy-and-terms/'][rel='noopener noreferrer']", 1
     assert_select ".onboarding__panel a[href='https://hackclub.com/privacy-and-terms/'][target]", 0
     assert_select ".onboarding__panel a[href='/privacy'], .onboarding__panel a[href='/terms']", 0
-    assert_select ".onboarding__hint", text: "By signing up you agree to Hack Club's terms and privacy policy."
+    assert_select ".pledge__terms", text: "By signing up you agree to Hack Club's terms and privacy policy."
   end
 
   test "the progress bar sits at the top, its numbers are for screen readers only, and there is no back button" do

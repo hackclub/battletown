@@ -1,15 +1,8 @@
 <%# Step 2 of 2 of signing up. The sign-in chain usually sends people through Hackatime with no screen, and this step passes by itself
     once Hackatime works (OnboardingsController#passed_without_a_screen?). It shows only when that hop failed or they said no. %>
 <%= render layout: "onboardings/frame", locals: { step: "account" } do %>
-  <%# Hackatime is how coding time counts. With HACKATIME_REQUIRED=0 (the launch-day escape hatch) the step can be skipped for now. %>
-  <% required = hackatime_required? %>
+  <%# Shown only when Hackatime is required and not yet working (with HACKATIME_REQUIRED=0, the launch-day escape hatch, the step passes with no screen). %>
   <div class="onboarding__actions onboarding__actions--center">
     <%= button_to "/auth/hackatime", method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } do %>Continue to Hackatime<% end %>
   </div>
-  <% unless required || current_user.onboarded? %>
-    <%= form_with model: current_user, scope: :user, url: onboarding_step_path("account"), method: :patch, html: { class: "onboarding__actions onboarding__actions--center" } do |f| %>
-      <%= f.button "Skip for now", class: "btn btn--lg" %>
-    <% end %>
-  <% end %>
-  <p class="muted small onboarding__note" id="profile-check">Every player has a profile page. Other players can see your name, projects and boss damage. They see <strong><%= current_user.fallback_name %></strong> unless you pick a display name in Settings, and never your email or your real name.</p>
 <% end %>

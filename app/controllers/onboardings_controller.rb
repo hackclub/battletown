@@ -172,6 +172,7 @@ class OnboardingsController < ApplicationController
     end
     advance
     subject.save
+    track_event(:onboarding_step_completed, step: @step) unless current_user&.onboarded?
     redirect_to onboarding_step_path(STEPS.fetch(next_index))
   end
 

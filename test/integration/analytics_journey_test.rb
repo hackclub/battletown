@@ -45,6 +45,12 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     step(name, params)
   end
 
+  # A generic screen (a pick, several picks or a plain Continue): the answer travels as answer[value] and nothing else.
+  def view_and_pick(name, value = nil)
+    get onboarding_step_path(name), headers: browser_headers
+    patch onboarding_step_path(name), params: (value ? { answer: { value: value } } : {}), headers: browser_headers
+  end
+
   def events(name) = AnalyticsEvent.where(name: name.to_s).order(:id)
 
   def assert_fired_once(name, props = {})
@@ -96,14 +102,17 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     view_and_answer("age", age_group: "teen")
     assert_fired_once(:onboarding_step_viewed, step: "age")
     view_and_answer("prize", prize_key: "tshirt")
-    view_and_answer("project", project_kind: "game", project_idea: IDEA)
+    view_and_pick("made", "never")
+    view_and_pick("support")
+    view_and_pick("coding_when", "morning")
     view_and_answer("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: PROBE_ZONE, pace_minutes: 45)
     get onboarding_step_path("signup"), headers: browser_headers
 
-    assert_equal %w[age prize project schedule signup], events(:onboarding_step_viewed).map { |event| event.props["step"] }.uniq.sort_by { |name| OnboardingsController::STEPS.index(name) }
+    assert_equal %w[age prize made support coding_when schedule signup],
+                 events(:onboarding_step_viewed).map { |event| event.props["step"] }.uniq.sort_by { |name| OnboardingsController::STEPS.index(name) }
     completed = events(:onboarding_step_completed).map(&:props)
     assert_equal [
-      { "step" => "age" }, { "step" => "prize", "prize_key" => "tshirt" }, { "step" => "project", "project_kind" => "game", "has_idea" => true },
+      { "step" => "age" }, { "step" => "prize", "prize_key" => "tshirt" }, { "step" => "made" }, { "step" => "support" }, { "step" => "coding_when" },
       { "step" => "schedule", "days_count" => 2, "pace_minutes" => 45 }
     ], completed
     assert_equal [ nil ], events(:onboarding_step_completed).map(&:user_id).uniq, "nobody is signed in yet: the events belong to the visit"
@@ -119,7 +128,7 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_equal user.id, visit.user_id
     assert_equal "haven", visit.referral_slug
     assert_equal [ user.id ], AnalyticsEvent.where(visit_id: visit.id).distinct.pluck(:user_id), "the whole pre-sign-up trail is now the person's"
-    assert_fired_once(:project_created, source: "onboarding", project_kind: "game", nth: "1")
+    assert_not_tracked(:project_created) # projects start from the dashboard, not from onboarding
   end
 
   test "signing up with nothing answered first has had_draft false" do
@@ -163,9 +172,16 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     get onboarding_step_path("age"), headers: browser_headers
     step("age", age_group: "teen")
     step("prize", prize_key: "tshirt")
-    step("project", project_kind: "app", project_idea: IDEA)
+    view_and_pick("made", "never")
+    view_and_pick("support")
+    view_and_pick("coding_when", "morning")
     step("schedule", coding_day_names: %w[tuesday], coding_time: "07:15", time_zone: PROBE_ZONE)
     sign_up_as("ident!probe-privacy")
+    User.find_by!(hca_uid: "ident!probe-privacy").update!(onboarding_step: 5)
+    connect_hackatime
+    get onboarding_step_path("account"), headers: browser_headers
+    step("found", heard_about: IDEA) # the one typed answer left
+    assert_equal IDEA, User.find_by!(hca_uid: "ident!probe-privacy").heard_about, "the typed answer was saved, so the dump below proves it did not leak"
 
     dump = [ AnalyticsEvent.pluck(:name, :props, :dedupe_key), AnalyticsVisit.pluck(*AnalyticsVisit.column_names) ].flatten.join(" ")
     [ IDEA, "PROBE-IDEA", PROBE_ZONE, "07:15", PROBE_NAME, PROBE_EMAIL, "ident!probe" ].each do |leak|
@@ -206,8 +222,8 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_fired_once(:hackatime_connect_started, from: "onboarding")
     assert_fired_once(:hackatime_linked, first: true, from: "onboarding")
 
-    step("account", {})
-    step("celebrate", {})
+    get onboarding_step_path("account"), headers: browser_headers # Hackatime works, so the step passes with no screen
+    step("found", heard_about: "A friend")
     patch onboarding_step_path("celebrate"), headers: browser_headers
     assert_fired_once(:onboarding_completed)
     assert_equal [ user.id ], AnalyticsEvent.distinct.pluck(:user_id)

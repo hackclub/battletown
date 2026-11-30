@@ -49,36 +49,34 @@ class OnboardingHackatimeOptionalTest < ActionDispatch::IntegrationTest
     assert_equal "false", required_after_boot("False")
   end
 
-  test "required by default: Required badge, no Skip for now, and the server still refuses" do
+  test "required by default: Continue to Hackatime, no Skip for now, and the server still refuses" do
     user = users(:new_user)
     at_account_step(user)
     get onboarding_step_path("account")
-    assert_select "#hackatime-check .badge", "Required"
+    assert_select "form[action='/auth/hackatime'] button", "Continue to Hackatime"
     assert_select "button", text: "Skip for now", count: 0
     patch onboarding_step_path("account")
     assert_redirected_to onboarding_step_path("account")
     assert_equal 5, user.reload.onboarding_step
   end
 
-  test "optional: Hackatime is recommended, Connect is still offered and the step can be skipped" do
-    with_hackatime_required(false) do
-      at_account_step(users(:new_user))
-      get onboarding_step_path("account")
-      assert_response :success
-      assert_select "#hackatime-check .badge", "Recommended"
-      assert_select "#hackatime-check form[action='/auth/hackatime'] button", "Connect Hackatime"
-      assert_select "button", text: "Skip for now"
-      assert_select "button", text: "Continue", count: 0
-      assert_select "#hackatime-check", text: /you can skip this for now/i
-      assert_no_match(/we need it before you start/, css_select("#hackatime-check").text)
-    end
-  end
-
-  test "optional: skipping goes through the last step and finishes with no connection, then Hackatime is still asked for" do
+  test "optional: the account step passes with no screen, connected or not" do
     user = users(:new_user)
     with_hackatime_required(false) do
       at_account_step(user)
-      patch onboarding_step_path("account"), params: { user: { referral_source: "" } }
+      get onboarding_step_path("account")
+      assert_redirected_to onboarding_step_path("found")
+    end
+  end
+
+  test "optional: with no connection the person goes through the last steps and finishes with no connection, then Hackatime is still asked for" do
+    user = users(:new_user)
+    user.update!(prize_key: "tshirt")
+    with_hackatime_required(false) do
+      at_account_step(user)
+      get onboarding_step_path("account")
+      assert_redirected_to onboarding_step_path("found")
+      patch onboarding_step_path("found"), params: { user: { heard_about: "A friend" } }
       assert_redirected_to onboarding_step_path("celebrate")
       assert_equal 6, user.reload.onboarding_step
       get onboarding_step_path("celebrate")
@@ -96,17 +94,15 @@ class OnboardingHackatimeOptionalTest < ActionDispatch::IntegrationTest
     assert_match(/Connect Hackatime/, panel.message)
   end
 
-  test "optional: someone who did connect sees Continue, not Skip for now, and a lapsed connection does not block" do
+  test "optional: someone who did connect passes the step with no screen, and a lapsed connection does not block" do
     user = users(:new_user)
     with_hackatime_required(false) do
       connect_hackatime(user)
       at_account_step(user)
       get onboarding_step_path("account")
-      assert_select "#hackatime-check .badge", "Connected"
-      assert_select "button", text: "Continue"
-      assert_select "button", text: "Skip for now", count: 0
+      assert_redirected_to onboarding_step_path("found")
 
-      other = User.create!(hca_uid: "ident!lapsed-optional", onboarding_step: 6)
+      other = User.create!(hca_uid: "ident!lapsed-optional", onboarding_step: 6, prize_key: "tshirt")
       connect_hackatime(other, uid: "5252", needs_reconnect: true)
       reset!
       sign_in_as other

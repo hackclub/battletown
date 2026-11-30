@@ -359,7 +359,9 @@ class AnalyticsCollectionTest < ActionDispatch::IntegrationTest
     assert session[:av]
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }, headers: browser_headers
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }, headers: browser_headers
-    patch onboarding_step_path("project"), params: { user: { project_kind: "game", project_idea: "😀" * 300 } }, headers: browser_headers
+    patch onboarding_step_path("made"), params: { answer: { value: "never" } }, headers: browser_headers
+    patch onboarding_step_path("support"), headers: browser_headers
+    patch onboarding_step_path("coding_when"), params: { answer: { value: "morning" } }, headers: browser_headers
     patch onboarding_step_path("schedule"), headers: browser_headers,
           params: { user: { coding_day_names: week, coding_time: "18:30", time_zone: "UTC", pace_minutes: "240", coding_times: week.to_h { |day| [ day, "23:59" ] } } }
 
@@ -373,10 +375,10 @@ class AnalyticsCollectionTest < ActionDispatch::IntegrationTest
   test "after a whole visit and sign-up no analytics row holds an address, a user agent, a referrer, an email, a name or a typed answer" do
     claims = { "email" => EMAILISH, "name" => "Probe Teenager", "slack_id" => "U0PROBE123", "verification_status" => "verified" }
     get "/haven?utm_source=#{EMAILISH}", headers: browser_headers("Referer" => SECRET_REFERER, "REMOTE_ADDR" => IP, "X-Forwarded-For" => IP), env: { "REMOTE_ADDR" => IP }
-    patch onboarding_step_path("project"), params: { user: { project_kind: "game", project_idea: "PROBE-IDEA-TEXT" } }, headers: browser_headers
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: "ident!probe", extra: { raw_info: claims })
     post "/auth/hack_club", headers: browser_headers
     follow_redirect!
+    patch onboarding_step_path("found"), params: { user: { heard_about: "PROBE-IDEA-TEXT" } }, headers: browser_headers # the one typed answer
     get "/onboarding", headers: browser_headers
 
     user = User.find_by!(hca_uid: "ident!probe")

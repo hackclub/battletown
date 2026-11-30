@@ -21,7 +21,7 @@ shared:
     project_kind: &project_kind [ game, website, app, tool, hardware, undecided ]
     hackatime_from: &hackatime_from [ onboarding, settings, other ]
     channel: &channel [ slack_dm, email ]
-    onboarding_step: &onboarding_step [ age, prize, project, schedule, signup, account, celebrate ]
+    onboarding_step: &onboarding_step [ age, prize, project, made, support, coding_when, schedule, stops, stops_answer, signup, account, found, celebrate ]
 
   # Values of utm_source / utm_medium / utm_campaign that may be stored (lowercased); anything else is stored as the literal `other`.
   # utm_content and utm_term are never stored. The path slugs in config/referrals.yml (/haven, /stardance, /terra) are the main
