@@ -108,6 +108,8 @@ shared:
       hours_bucket: { enum: *hours_bucket }
     boss_defeated:
       boss_id: { int: { min: 1, max: 1000000 } }
+    boss_spawned:
+      boss_id: { int: { min: 1, max: 1000000 } }
     ship_approved:
       hours_bucket: { enum: *hours_bucket }
       nth: { enum: *nth }

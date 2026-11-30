@@ -133,7 +133,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     stage
 
     assert_select "section.stage[data-controller~='boss-fighters'][data-boss-fighters-url-value=?]", boss_fighters_path
-    %w[bar healthText summary plate name arena crowd].each { |target| assert_select "section.stage [data-boss-fighters-target='#{target}']", 1, target }
+    %w[bar healthText summary plate name arena crowd bossLabel announce].each { |target| assert_select "section.stage [data-boss-fighters-target='#{target}']", 1, target }
     assert_select "section.stage [style]", 0, "no inline styles (CSP)"
     assert_select "section.stage script", 0
     assert_select "section.stage [onclick], section.stage [onmouseover]", 0

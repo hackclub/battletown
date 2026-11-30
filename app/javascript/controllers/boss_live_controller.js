@@ -75,8 +75,10 @@ export default class extends Controller {
   }
 
   personalize(message) {
-    const damageText = this.element.dataset.damageText || ""
-    const own = this.ownKeyValue
+    // A message about another boss than the page shows (the next one spawned): the viewer's sentence and circle belong to the old one.
+    const sameBoss = !message.boss_id || String(message.boss_id) === (this.element.dataset.bossId || "")
+    const damageText = sameBoss ? this.element.dataset.damageText || "" : ""
+    const own = sameBoss ? this.ownKeyValue : ""
     return {
       ...message,
       damage_text: damageText,

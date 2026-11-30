@@ -65,7 +65,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_select "details.event-simulator summary [data-event-simulator-target=readout]", 1
     assert_select "details.event-simulator", text: /Browser only/
     assert_select "details.event-simulator", text: /Writes to your dev database/
-    [ "apply preview", "restore live values", "create players", "everyone ships", "random 30% ship", "remove simulated players" ].each do |label|
+    [ "apply preview", "restore live values", "create players", "everyone ships", "random 30% ship", "defeat this boss", "remove simulated players" ].each do |label|
       assert_select "details.event-simulator button", text: label
     end
     assert_select "details.event-simulator input[type=range][name=damage][min='0'][max='100']", 1
@@ -92,8 +92,8 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
     assert_select ".event-simulator__body > :first-child.event-simulator__live" do
       assert_select "[role=status][aria-live=polite][data-event-simulator-target=message]", 1
-      assert_select "dl.event-simulator__numbers dd[data-event-simulator-target=stat]", 7
-      %w[boss damage health togo players coded shipped].each { |key| assert_select "dd[data-stat='#{key}']", 1 }
+      assert_select "dl.event-simulator__numbers dd[data-event-simulator-target=stat]", 8
+      %w[boss damage health togo players queue coded shipped].each { |key| assert_select "dd[data-stat='#{key}']", 1 }
     end
     assert_select ".event-simulator__body > form:last-child[aria-labelledby=simulator-preview-title]", 1
   end
@@ -122,7 +122,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     %w[test production].each do |env|
       in_env(env) { get "/dev/simulator/status" }
       assert_response :not_found, env
-      %w[create_players ship reset].each do |action|
+      %w[create_players ship defeat reset].each do |action|
         dev_post("/dev/simulator/#{action}", { count: 3, mode: "all" }, env: env)
         assert_response :not_found, "#{env} #{action}"
       end
@@ -303,6 +303,47 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
     dev_post("/dev/simulator/reset", { clear_defeat: true })
     assert_nil @boss.reload.defeated_at
+  end
+
+  test "defeat this boss: one ship for the health that is left, the queued boss spawns, and the answer says so" do
+    sign_in_as @user
+    upcoming = make_boss(starts_on: friday_on_or_before(utc_today) + 7, name: "Up next", hp_seconds: 100 * HOUR)
+    dev_post("/dev/simulator/defeat")
+    assert_response :unprocessable_content
+    assert_equal "No players yet: create some first.", json["error"]
+
+    dev_post("/dev/simulator/create_players", { count: 2 })
+    dev_post("/dev/simulator/defeat")
+    assert_response :success
+    assert_equal "#{@boss.name} defeated. Up next spawned at full health.", json["message"]
+    assert_equal [ "Up next", "in_progress", 100 ], json["status"]["boss"].values_at("name", "state", "health_percent")
+    assert_equal [ 0, 1 ], [ json["status"]["queued_bosses"], Boss.where.not(spawned_at: nil).count ]
+    assert_predicate @boss.reload, :defeated?
+    assert_equal upcoming.reload.spawned_at, @boss.closed_at
+    assert_equal 0, Bosses::Damage.for(upcoming)
+
+    dev_post("/dev/simulator/defeat") # the new boss falls too, and nobody is queued
+    assert_match(/Up next defeated\. No boss is queued: add one at \/admin\/bosses\./, json["message"])
+    dev_post("/dev/simulator/defeat")
+    assert_response :unprocessable_content
+    assert_match(/already defeated/, json["error"])
+  end
+
+  test "a ship that kills the boss says the next one spawned, and reset with clear_defeat puts the queue back" do
+    sign_in_as @user
+    @boss.update_columns(hp_seconds: 10 * HOUR)
+    upcoming = make_boss(starts_on: friday_on_or_before(utc_today) + 7, name: "Up next")
+    dev_post("/dev/simulator/create_players", { count: 6 })
+    dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
+    assert_match(/The boss is defeated and the next boss has spawned!/, json["message"])
+    assert_equal "Up next", json.dig("status", "boss", "name")
+    assert_not_nil upcoming.reload.spawned_at
+
+    dev_post("/dev/simulator/reset", { clear_defeat: true })
+    assert_nil @boss.reload.defeated_at
+    assert_nil @boss.closed_at
+    assert_nil upcoming.reload.spawned_at
+    assert_equal [ @boss.name, 1 ], [ json.dig("status", "boss", "name"), json.dig("status", "queued_bosses") ]
   end
 
   test "out-of-range numbers are refused with a clear message and write nothing" do

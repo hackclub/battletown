@@ -22,6 +22,11 @@ import { Controller } from "@hotwired/stimulus"
 // While the socket is up ("boss-live:state" live) the poll only reconciles every LIVE_POLL_MS (a safety net for a message that never came);
 // when it is down the poll is the 30-second one again, and a reconnect asks once at once.
 //
+// A payload about ANOTHER boss than the page shows (the boss fell and the next one spawned, Bosses::Spawn) swaps the stage to the new boss on
+// the spot, whether it came by push or by the poll: the picture (same-origin address only), its alt text and size, the bar at full health with
+// no hit flash, the crowd cleared at once (the new boss has its own circles and keys), the viewer's own sentence emptied, and then one request
+// for the viewer's own circle key and sentence, which belong to the new boss.
+//
 // Everything from the server goes in with createElement, textContent and setAttribute, never as markup.
 const POLL_MS = 30_000
 const MIN_GAP_MS = 5_000
@@ -35,7 +40,7 @@ const MOTION_STEPS = { da: 8, db: 12, dc: 6, de: 10, ba: 4, la: 8, lb: 7 } // ho
 const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
-  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena"]
+  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "nextBoss", "art", "ring", "bossLabel", "announce"]
   static values = { url: String }
 
   connect() {
@@ -168,7 +173,14 @@ export default class extends Controller {
   // ---- drawing ----
 
   draw(data) {
+    const previousState = this.currentState()
+    const previousNext = this.hasNextBossTarget ? this.nextBossTarget.textContent : ""
+    const previousName = this.hasNameTarget ? this.nameTarget.textContent.trim() : ""
+    const swapped = this.swapBoss(data)
     if (typeof data.damage_text === "string") this.element.dataset.damageText = data.damage_text // the viewer's own sentence, kept for live pushes
+    // The viewer's own circle key comes only with a poll's answer (a push has nobody marked `you`). Keep it whenever it is there, not only
+    // when this answer swapped the boss: after a push-initiated swap the poll that follows is about the same boss and still has to store it.
+    if (typeof data.own_key === "string") this.element.dataset.bossLiveOwnKeyValue = data.own_key
     this.element.classList.remove(...STATES.map((name) => `stage--${name}`))
     this.element.classList.add(`stage--${String(data.state).replaceAll("_", "-")}`)
     this.setBar(data)
@@ -176,8 +188,70 @@ export default class extends Controller {
     this.setText(this.hasSummaryTarget && this.summaryTarget, data.summary)
     this.setText(this.hasPlateTarget && this.plateTarget, data.health_text)
     this.setText(this.hasNameTarget && this.nameTarget, data.boss_name)
+    if (typeof data.boss_name === "string") this.setText(this.hasBossLabelTarget && this.bossLabelTarget, `${data.boss_name}, weekly boss, health`)
     this.setText(this.hasArenaTarget && this.arenaTarget, data.arena_text)
+    if (this.hasNextBossTarget && "next_boss_text" in data) this.nextBossTarget.textContent = typeof data.next_boss_text === "string" ? data.next_boss_text : ""
     if (this.hasCrowdTarget) this.drawFighters(Array.isArray(data.fighters) ? data.fighters.slice(0, SLOTS) : [])
+    this.announceChange(data, { swapped, previousState, previousNext, previousName })
+    // A push has nothing about the viewer: ask once for their own circle and sentence on the new boss (a poll's answer already has them).
+    if (swapped && !("own_key" in data)) this.refresh()
+  }
+
+  currentState() {
+    return STATES.find((name) => this.element.classList.contains(`stage--${name}`))
+  }
+
+  // Says in words, on the stage and to screen readers (the polite status line under the health bar), what happens to the boss: the next boss
+  // arrived (and how much health it really has: shipped hours can land on it in the same moment), the boss fell, or the next one is on its
+  // way. Nothing is said for a redraw that changed none of these (health ticking down, people coming and going) and nothing on the first
+  // draw of a page (the server fills the line in for a boss that took over within the last day).
+  announceChange(data, { swapped, previousState, previousNext, previousName }) {
+    if (!this.hasAnnounceTarget) return
+    const nextText = typeof data.next_boss_text === "string" ? data.next_boss_text : ""
+    let message = null
+    if (swapped && typeof data.boss_name === "string") {
+      const fell = (previousState === "in-progress" || previousState === "defeated") && previousName ? `${previousName} was defeated. ` : ""
+      const ends = typeof data.ends_text === "string" && data.ends_text ? ` ${data.ends_text}` : ""
+      message = `${fell}${data.boss_name} has appeared${this.healthWords(data)}.${ends}`
+    }
+    else if (nextText && nextText !== previousNext && typeof data.boss_name === "string") message = `${data.boss_name} was defeated.` // "the next boss is on its way" is already on the stage
+    else if (data.state === "defeated" && previousState === "in-progress" && typeof data.boss_name === "string") message = `${data.boss_name} was defeated.`
+    if (message && this.announceTarget.textContent !== message) this.announceTarget.textContent = message
+  }
+
+  // " at full health", or ", 99% left" when hits have already landed on the boss that just arrived. Nothing when it is not standing.
+  healthWords(data) {
+    if (data.state !== "in_progress" || typeof data.health_text !== "string") return ""
+    return data.health_text === "Full health" ? " at full health" : `, ${data.health_text.charAt(0).toLowerCase()}${data.health_text.slice(1)}`
+  }
+
+  // The page shows one boss (data-boss-id); a payload about a different one means the next boss took over. Returns true when it swapped.
+  swapBoss(data) {
+    const next = data.boss_id == null ? "" : String(data.boss_id)
+    const current = this.element.dataset.bossId || ""
+    if (!next || !current || next === current) return false
+
+    this.element.dataset.bossId = next
+    this.element.dataset.damageText = ""
+    this.element.dataset.bossLiveOwnKeyValue = typeof data.own_key === "string" ? data.own_key : ""
+    this.setArt(data.art)
+    if (this.hasBarTarget) this.barTarget.value = Math.min(100, Math.max(0, Number(data.health_percent) || 0)) // no flash: it is a new boss, not a hit
+    if (this.hasCrowdTarget) {
+      if (this.crowdTarget.contains(document.activeElement)) this.crowdTarget.focus({ preventScroll: true })
+      this.crowdTarget.replaceChildren() // the old boss's circles go at once; the new boss's are drawn right after
+    }
+    return true
+  }
+
+  // The boss's picture: only an address on this site (the built-in pictures and the uploaded ones are both served by it).
+  setArt(art) {
+    if (!art || typeof art !== "object" || !this.hasArtTarget) return
+    const image = this.artTarget
+    if (typeof art.url === "string" && /^\/(?!\/)[A-Za-z0-9_\-./]+(\?v=[0-9a-f]{1,12})?$/.test(art.url) && image.getAttribute("src") !== art.url) image.setAttribute("src", art.url)
+    if (typeof art.alt === "string") image.setAttribute("alt", art.alt)
+    if (Number.isInteger(art.width) && art.width > 0) image.setAttribute("width", String(art.width))
+    if (Number.isInteger(art.height) && art.height > 0) image.setAttribute("height", String(art.height))
+    if (this.hasRingTarget) this.ringTarget.classList.toggle("stage__ring--cutout", art.cutout === true)
   }
 
   setText(element, value) {

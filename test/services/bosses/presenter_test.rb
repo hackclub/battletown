@@ -171,6 +171,15 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal :defeated, present(today: THURSDAY + 3).state, "and for a few days after the week"
   end
 
+  test "a defeated boss never invites a first hit: it points at the slayer badge instead, and says nothing once the week is over" do
+    ship_damage(@other, 500 * HOUR, on: FRIDAY)
+    presenter = present
+
+    assert_equal "Ship a project before the week ends to earn the Boss slayer badge.", presenter.contributed_text
+    assert_no_match(/first hit/, presenter.arena_text)
+    assert_nil present(today: THURSDAY + 2).contributed_text
+  end
+
   test "exact health: defeated, no overkill" do
     ship_damage(@other, 500 * HOUR, on: FRIDAY)
     presenter = present
@@ -343,7 +352,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     closed = fighter("closed", seconds: 1800)
     payload = present(today: NOW.to_date, now: NOW).live_payload
 
-    assert_equal %i[state boss_name health_percent health_text summary damage_text arena_text total shippers fighters].sort, payload.keys.sort
+    assert_equal %i[state boss_id boss_name art health_percent health_text summary damage_text next_boss_text ends_text own_key arena_text total shippers fighters].sort, payload.keys.sort
     assert_equal [ :in_progress, "Boss 1", 100, 2, 1 ], [ payload[:state].to_sym, payload[:boss_name], payload[:health_percent], payload[:total], payload[:shippers] ]
     assert_equal %i[key name title initial tone size tier path avatar_url you label detail status hint motion].sort, payload[:fighters].first.keys.sort
     named, other = payload[:fighters]

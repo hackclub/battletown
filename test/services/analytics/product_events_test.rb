@@ -109,6 +109,43 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_equal 1, events(:boss_defeated).count
   end
 
+  test "the ship that brings the boss down spawns the next one and records boss_spawned once, for the owner of that ship" do
+    boss = make_boss(hp_seconds: 2 * HOUR)
+    upcoming = make_boss(starts_on: FRIDAY + 7, hp_seconds: 100 * HOUR)
+    submit_ship(shippable_project(build_user(created_on: D[1]), hours: 1, from: 12))
+    assert_not_tracked :boss_spawned
+
+    ship = submit_ship(shippable_project(from: 12))
+    assert boss.reload.defeated?
+    assert_not_nil upcoming.reload.spawned_at, "the next boss spawned"
+    event = only(:boss_spawned)
+    assert_equal [ @user.id, { "boss_id" => upcoming.id } ], [ event.user_id, event.props ]
+
+    Bosses::CheckDefeat.for_ship(ship) # a repeat changes nothing
+    assert_equal 1, events(:boss_spawned).count
+  end
+
+  test "a defeat with nobody queued records boss_defeated and no boss_spawned, and a boss added later records nothing (it has no person)" do
+    boss = make_boss(hp_seconds: 1 * HOUR)
+    submit_ship(shippable_project(from: 12))
+    assert boss.reload.defeated?
+    assert_not_tracked :boss_spawned
+    added = make_boss(starts_on: FRIDAY + 7)
+    assert_equal added, Bosses::Spawn.fill_vacancy
+    assert_not_tracked :boss_spawned
+  end
+
+  test "a boss hit belongs to the boss whose window holds the ship, early spawn included" do
+    first = make_boss(hp_seconds: 2 * HOUR)
+    second = make_boss(starts_on: FRIDAY + 7, hp_seconds: 100 * HOUR)
+    submit_ship(shippable_project(build_user(created_on: D[1]), hours: 1, from: 12))
+    submit_ship(shippable_project(from: 12)) # brings the first down; the second spawns
+    assert_equal [ first.id ], events(:boss_hit).map { |event| event.props["boss_id"] }.uniq
+    later = shippable_project(build_user(created_on: D[2]), hours: 1, from: 12)
+    travel_to(NOW + 1.hour) { submit_ship(later) }
+    assert_equal second.id, events(:boss_hit).order(:id).last.props["boss_id"]
+  end
+
   test "approving records ship_approved once with the approved hours bucket and how long it waited" do
     ship = submit_ship(shippable_project)
     approve(ship)
@@ -454,7 +491,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     declared = Analytics::Events.names
     fired = File.read(Rails.root.join("app/services/analytics/product.rb")).scan(/Analytics\.track\(:(\w+)/).flatten.uniq
     assert_empty fired - declared
-    assert_empty %w[ship_submitted ship_approved ship_rejected ship_withdrawn boss_hit boss_defeated order_placed purchase_refused first_hours_credited quick_day_reached
+    assert_empty %w[ship_submitted ship_approved ship_rejected ship_withdrawn boss_hit boss_defeated boss_spawned order_placed purchase_refused first_hours_credited quick_day_reached
                     daily_goal_reached streak_extended streak_broken freeze_used pace_set notification_sent notification_failed nps_answered quest_completed
                     team_joined plinko_dropped] - fired # (the four order_* events are named by the order's action, and have their own test)
   end

@@ -49,6 +49,9 @@
 .admin-table td, .admin-table th { overflow-wrap: anywhere; }
 .admin-table tbody th { font-weight: 700; text-align: start; }
 .admin-table td small { color: var(--color-text-muted); }
+.admin-table__nowrap { white-space: nowrap; }
+/* A row's own action sits under the row's name, so it stays beside it when the table scrolls sideways on a phone. */
+.admin-table__row-action { display: block; margin-block-start: var(--space-1); font-weight: 400; }
 .admin-page .table-wrap, .dev-page .table-wrap { position: relative; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .admin-actions form { margin: 0; }
@@ -57,6 +60,9 @@
 @media (max-width: 40rem) {
   .admin-table th, .admin-table td { white-space: nowrap; }
   .admin-table .card__title, .admin-table caption { white-space: normal; }
+  /* A cell with a sentence in it (when a boss starts) wraps in a column about as wide as the phone screen, instead of one long line. */
+  .admin-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
+  .admin-table tbody th[scope=row] { white-space: normal; overflow-wrap: break-word; min-width: 8rem; }
 }
 
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */

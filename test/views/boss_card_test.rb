@@ -87,6 +87,7 @@ class BossCardTest < ActionView::TestCase
     assert_select "progress[value='0']", 1
     assert_select ".boss-card__badge-label", /Boss slayer/
     assert_select ".boss-card__badge-label span[aria-hidden='true']", 1, "the star is decorative"
+    assert_select ".boss-card__banner p", text: "The next boss is on its way."
     assert_select ".boss-card__yours", "You've dealt 20 minutes of damage this week."
   end
 

@@ -24,6 +24,7 @@
         <div class="callout boss-card__banner on-light" role="status">
           <p class="callout__title">Boss defeated!</p>
           <p>Together you took down <%= presenter.boss_name %>. Nice work, everyone.<%= " That is #{presenter.overkill_text} of overkill." if presenter.overkill_text %></p>
+          <% if presenter.next_boss_text %><p><%= presenter.next_boss_text %></p><% end %>
         </div>
       <% end %>
 

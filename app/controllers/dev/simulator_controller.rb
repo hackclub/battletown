@@ -27,13 +27,25 @@ module Dev
       respond_with_status(message, result)
     end
 
+    # "defeat this boss": one ship for exactly the health that is left, so the boss falls and the next queued one spawns.
+    def defeat
+      result = DevSimulator::Defeat.call
+      message = if result.spawned_name
+        "#{result.boss_name} defeated. #{result.spawned_name} spawned at full health."
+      else
+        "#{result.boss_name} defeated. No boss is queued: add one at /admin/bosses."
+      end
+      respond_with_status(message, result, hit_seconds: result.seconds)
+    end
+
     def ship
       state = presenter_state
+      stage_before = stage_boss_id
       result = DevSimulator::Ship.call(mode: params[:mode].to_s, percent: params.fetch(:percent, 30), count: params.fetch(:count, 3), today: today,
                                        hours_min: params.fetch(:hours_min, DevSimulator::DEFAULT_HOURS_MIN), hours_max: params.fetch(:hours_max, DevSimulator::DEFAULT_HOURS_MAX))
       # Only a boss still in the fight takes damage; `hit_seconds` is what the panel floats up from the boss.
       hit = state == :in_progress ? result.seconds : 0
-      respond_with_status(ship_message(result, state), result, hit_seconds: hit)
+      respond_with_status(ship_message(result, state, stage_before), result, hit_seconds: hit)
     end
 
     def reset
@@ -62,17 +74,26 @@ module Dev
     def presenter_state = Bosses::Presenter.new(user: current_user, today: today).state
 
     # Says plainly what a ship did to the boss, and why not when it did nothing.
-    def ship_message(result, state)
+    def ship_message(result, state, stage_before)
       hours = (result.seconds / 3600.0).round(1)
       return "Nobody shipped#{skipped_words(result.skipped)}. The boss took no damage." if result.shipped.zero?
 
       shipped = "#{result.shipped} of #{result.players} shipped#{skipped_words(result.skipped)}"
       case state
-      when :in_progress then "#{shipped}. #{hours} hours hit the boss.#{' The boss is defeated!' if presenter_state == :defeated}"
+      when :in_progress then "#{shipped}. #{hours} hours hit the boss.#{boss_fell_words(stage_before)}"
       when :defeated then "#{shipped}, but the boss is already defeated, so the bar cannot move. Remove players with 'let this week's boss fall again' ticked to fight it again."
       when :escaped then "#{shipped}, but the boss got away this week, so the bar cannot move."
       else "#{shipped}, but there is no boss this week to hit."
       end
+    end
+
+    def stage_boss_id = Bosses::Current.stage_boss(today: today)&.id
+
+    # After a ship: the boss fell when it is down, or when it was replaced (the next boss spawned straight away, so the stage is standing again).
+    def boss_fell_words(stage_before)
+      return " The boss is defeated!" if presenter_state == :defeated
+
+      " The boss is defeated and the next boss has spawned!" if stage_boss_id != stage_before
     end
 
     def skipped_words(skipped)
