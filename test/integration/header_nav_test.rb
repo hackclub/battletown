@@ -19,12 +19,12 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
                          picture_sha256: Digest::SHA256.hexdigest(bytes), picture_bytes: bytes.bytesize, status: "ok")
   end
 
-  test "onboarded people get exactly Dashboard, Projects and Armoury in the bar, in that order, inside a labelled Main landmark" do
+  test "onboarded people get exactly Dashboard and Armoury in the bar (no Projects tab for now), in that order, inside a labelled Main landmark" do
     sign_in_as users(:onboarded)
     get dashboard_path
     assert_select "nav[aria-label=Main]", 1
-    assert_equal [ [ "Dashboard", dashboard_path ], [ "Projects", projects_path ], [ "Armoury", shop_path ] ], nav_links
-    assert_select "nav[aria-label=Main] > *", 3, "nothing in the nav but the three links"
+    assert_equal [ [ "Dashboard", dashboard_path ], [ "Armoury", shop_path ] ], nav_links
+    assert_select "nav[aria-label=Main] > *", 2, "nothing in the nav but the two links"
   end
 
   test "Profile, Settings and Sign out are gone from the bar and live in the account menu, in that order" do
@@ -148,7 +148,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
   test "the current page is marked with aria-current, and only one place at a time" do
     me = users(:onboarded)
     sign_in_as me
-    { dashboard_path => "Dashboard", projects_path => "Projects", shop_path => "Armoury" }.each do |path, label|
+    { dashboard_path => "Dashboard", shop_path => "Armoury" }.each do |path, label|
       get path
       assert_response :success, path
       assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: label
@@ -166,22 +166,12 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Projects is current on the list, the new and edit pages and the ship pages of a project" do
-    me = users(:onboarded)
-    project = make_project(me, "Space Farm")
-    ship = ship_for(project)
-    sign_in_as me
-    [ projects_path, link_projects_path, edit_project_path(project), new_project_ship_path(project), ship_path(ship), edit_ship_path(ship) ].each do |path|
+  test "there is no Projects tab, on any page" do
+    sign_in_as users(:onboarded)
+    [ dashboard_path, shop_path ].each do |path|
       get path
-      next unless response.successful?
-
-      assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: "Projects"
+      assert_select "nav[aria-label=Main] a[href=?]", projects_path, 0
     end
-    get edit_project_path(project)
-    assert_response :success
-    get ship_path(ship)
-    assert_response :success
-    assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: "Projects"
   end
 
   test "Profile is current on your own player page but not on someone else's, and Settings on the old Hackatime and notification addresses once they redirect" do
@@ -212,7 +202,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     get orders_path
     assert_response :success
     assert_select "header [aria-current=page]", count: 1, text: "Armoury"
-    assert_select "nav[aria-label=Main] a", 3
+    assert_select "nav[aria-label=Main] a", 2
   end
 
   test "Sign out stays outside the Main landmark and the skip link is still first" do

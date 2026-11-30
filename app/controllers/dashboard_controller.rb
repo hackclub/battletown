@@ -32,7 +32,7 @@ class DashboardController < ApplicationController
     return unless made.ok?
 
     track_event(:project_created, source: "hackatime_auto_link", project_kind: made.project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
-    flash.now[:notice] = "Linked #{options.names.first}. Not the one? Change it on your Projects page."
+    flash.now[:notice] = "Linked #{options.names.first}."
   rescue StandardError => error
     Rails.logger.error("dashboard auto-link failed error=#{error.class}")
   end
