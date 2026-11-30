@@ -11,6 +11,7 @@ class OnboardingTransitionTest < ActionDispatch::IntegrationTest
   CONTROLLER = Rails.root.join("app/javascript/controllers/onboarding_transition_controller.js")
 
   def step(name, params = {})
+    walk_quiz_to(name) unless %w[age prize].include?(name)
     patch onboarding_step_path(name), params: { user: params }
   end
 
@@ -31,17 +32,6 @@ class OnboardingTransitionTest < ActionDispatch::IntegrationTest
     assert_select ".transition > .transition__body > .transition__hint"
   end
 
-  test "the others-like-you transition keeps its sentence, its hint and a badge that is only decoration" do
-    get onboarding_step_path("age")
-    step("age", age_group: "teen")
-    step("prize", prize_key: "tshirt")
-    follow_redirect!
-    assert_select ".transition--proof[aria-hidden=true] .transition__body > .transition__title"
-    assert_select ".transition--proof .transition__body > .transition__sub"
-    assert_select ".transition--proof .transition__body > .transition__hint", "Click anywhere to skip"
-    assert_select ".transition--proof .transition__badge img[alt=''], .transition--proof .transition__badge-emoji"
-    assert_select "p.onboarding-note", /Battletown T-shirt/ # the frame mirrors it for screen readers
-  end
 
   test "the panel behind the words is nearly solid white with rounded corners and a lift" do
     rule = css_rule(".transition__body")

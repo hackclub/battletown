@@ -79,31 +79,15 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   # --- the Add a project modal and page ---
 
   STATES.each_key do |state|
-    test "Add a project, in the modal and as a page: #{state} shows the dropdown switched off" do
+    test "link page with no project (the dashboard's button): #{state} shows the dropdown switched off" do
       hackatime_is(state)
-      get new_project_path(return_to: "dashboard"), headers: FRAME
+      get link_projects_path, headers: FRAME
       assert_response :success
       assert_dropdown_off(state)
-      assert_select "input[required]", 0, "the name is the only must"
-      assert_select "a.btn[href=?]", new_project_path(return_to: "dashboard", retried: 1), text: "Try again" if state == :unavailable
-      assert_select "a.btn[href=?][data-turbo-frame=_top]", settings_path(back: "new", anchor: "hackatime") if state == :not_connected
-      assert_select "#hackatime-projects-hint", /You can add the project now and link Hackatime later/ unless state == :empty
-      get new_project_path
-      assert_dropdown_off(state)
-    end
-
-    test "Add a project: #{state}, the name alone still creates the project" do
-      hackatime_is(state)
-      assert_difference -> { @user.projects.count }, 1 do
-        post projects_path, params: { project: { name: "Only A Name" } }
-      end
-      assert_empty @user.projects.find_by!(name: "Only A Name").hackatime_links
-    end
-
-    test "Add a project: #{state}, a failed save shows the same switched-off dropdown and keeps the name" do
-      hackatime_is(state)
-      post projects_path, params: { project: { name: "" } }
-      assert_response :unprocessable_content
+      assert_select "input[required]", 0
+      assert_select "a.btn[href=?]", link_projects_path(retried: 1), text: "Try again" if state == :unavailable
+      assert_select "a.btn[href=?][data-turbo-frame=_top]", settings_path(back: "link", anchor: "hackatime") if state == :not_connected
+      get link_projects_path
       assert_dropdown_off(state)
     end
 
@@ -174,18 +158,17 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
 
   test "the first failure says it did not answer; after Try again it says it still is not answering" do
     hackatime_is(:unavailable)
-    get new_project_path, headers: FRAME
+    get link_projects_path, headers: FRAME
     assert_select "#hackatime-projects-hint", /didn't answer just now/
     assert_select "#hackatime-projects-hint", { text: /still isn't answering/, count: 0 }
-    get new_project_path(retried: 1, project: { name: "Robot Pals" }), headers: FRAME
+    get link_projects_path(retried: 1), headers: FRAME
     assert_select "#hackatime-projects-hint", /Hackatime still isn't answering.*Wait a minute, then try again/m
-    assert_select "input#project_name[value='Robot Pals']"
     assert_select "#hackatime-projects-hint a.btn[data-action='click->multi-select#retry']", text: "Try again"
   end
 
   test "the fix for each reason is a button on its own line, not a link inside the sentence" do
     hackatime_is(:unavailable)
-    get new_project_path
+    get link_projects_path
     assert_select "#hackatime-projects-hint .multi__action > a.btn", text: "Try again"
     stop_fake_hackatime
     get link_project_path(@project)
@@ -194,19 +177,16 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
 
   test "the empty box and its hint do not say the same thing twice" do
     hackatime_is(:empty)
-    get new_project_path
+    get link_projects_path
     assert_select "summary.multi__summary", "Nothing to choose yet"
     assert_select "#hackatime-projects-hint", /\ANo Hackatime projects to pick yet\./
   end
 
-  test "Settings, reached from the add-a-project form, offers the way back with the typed name, also after the connect trip" do
-    get settings_path(back: "new", project: { name: "Robot Pals" }, anchor: "hackatime")
-    back_path = new_project_path(project: { name: "Robot Pals" }, return_to: "dashboard")
-    assert_select "#hackatime a.btn[href=?]", back_path, text: "Back to adding your project"
+  test "Settings, reached from the dashboard's link button (no project yet), goes back to that page, also after the connect trip" do
+    get settings_path(back: "link", anchor: "hackatime")
+    assert_select "#hackatime a.btn[href=?]", link_projects_path, text: "Back to linking your project"
     get settings_path # the connect trip comes back without the parameters
-    assert_select "#hackatime a.btn[href=?]", back_path, text: "Back to adding your project"
-    get back_path
-    assert_select "input#project_name[value='Robot Pals']"
+    assert_select "#hackatime a.btn[href=?]", link_projects_path, text: "Back to linking your project"
   end
 
   test "Settings, reached from the link form, goes back to that project's link form, and the button goes once Hackatime is connected" do
@@ -251,21 +231,21 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   test "connected, but every Hackatime project is already linked elsewhere: the same switched-off empty state" do
     make_project(@user, name: "Other", hackatime: "alpha")
     hackatime_is(:ready, names: [ "alpha" ])
-    get new_project_path
+    get link_projects_path
     assert_dropdown_off(:empty)
   end
 
   test "a connection that needs reconnecting counts as not connected" do
     connect_hackatime(@user, needs_reconnect: true)
-    get new_project_path
+    get link_projects_path
     assert_dropdown_off(:not_connected)
   end
 
   # --- the server still takes the old typed param ---
 
-  test "an old form's typed hackatime_link[hackatime_project] still links on create, edit save and ship details" do
-    post projects_path, params: { project: { name: "Old Form" }, hackatime_link: { hackatime_project: "old-typed" } }
-    assert_equal [ "old-typed" ], @user.projects.find_by!(name: "Old Form").hackatime_project_names
+  test "an old form's typed hackatime_link[hackatime_project] still links on link, edit save and ship details" do
+    patch link_projects_path, params: { hackatime_link: { hackatime_project: "old-new" } }
+    assert_equal [ "old-new" ], @user.projects.find_by!(name: "old-new").hackatime_project_names
 
     patch project_path(@project), params: { project: { name: "Space Farm", kind: "game" }, hackatime_link: { hackatime_project: "old-edit" } }
     assert_equal [ "old-edit" ], @project.reload.hackatime_project_names

@@ -32,7 +32,7 @@ module Notifications
         ship = user.ships.find_by(id: row.subject_id, status: "approved")
         return nil unless ship
 
-        { project: Message.short(ship.project.name), hours: Message.hours_text(ship.approved_seconds),
+        { project: Message.short(ship.project.display_name), hours: Message.hours_text(ship.approved_seconds),
           coins: ship.coin_breakdown[:total], locked: !user.verification_verified?, verify_url: ShopHelper::VERIFY_URL,
           link: Links.ship(ship) }
       end
@@ -41,7 +41,7 @@ module Notifications
         ship = user.ships.find_by(id: row.subject_id, status: "rejected")
         return nil unless ship
 
-        { project: Message.short(ship.project.name), reason: Message.sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
+        { project: Message.short(ship.project.display_name), reason: Message.sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
       end
     end
   end

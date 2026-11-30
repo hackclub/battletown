@@ -2,6 +2,7 @@ require "test_helper"
 require_relative "../support/profiles_helper"
 
 class RackAttackTest < ActionDispatch::IntegrationTest
+  include AdminSignIn
   include ProfilesHelper
 
   # Throttle keys are Time.now.to_i / period, so a test that sends limit + 1 requests can straddle a window

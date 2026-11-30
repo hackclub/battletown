@@ -22,6 +22,23 @@ module ShopItems
       end
     end
 
+    # Development only (db/seeds.rb): gives each item that has no picture the placeholder photo config/prizes.yml names, so a fresh
+    # local database shows pictures on the dashboard, the quiz and the shop like the live one. Never replaces a picture; returns how many it set.
+    def attach_placeholder_pictures
+      count = 0
+      Rails.application.config_for(:prizes).fetch(:prizes).map(&:to_h).each do |entry|
+        path = Rails.root.join("app/assets/images", entry[:image].to_s)
+        item = entry[:image].present? && File.file?(path) ? ShopItem.find_by(key: entry.fetch(:key)) : nil
+        next if item.nil? || item.image?
+
+        item.attach_image(ShipImages::Processor.call(path.to_s, config: ShopItems::Config.current))
+        item.save!
+        count += 1
+      end
+      Prize.reload!
+      count
+    end
+
     # Adds the missing items and returns how many it added.
     def call
       ShopItem.reset_column_information

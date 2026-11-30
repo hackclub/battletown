@@ -102,7 +102,7 @@
         <%# Armand's health bar, driven by the real boss through LandingHelper#landing_boss (aggregate only, cached for a
             minute). A native progress bar: no inline style is needed for the fill. -%>
         <div class="fight__health">
-          <progress class="fight__bar" max="100" value="<%= boss[:percent] %>" aria-labelledby="landing-boss-health" aria-describedby="landing-boss-label"><%= boss[:text] %></progress>
+          <progress class="progress__bar fight__bar" max="100" value="<%= boss[:percent] %>" aria-labelledby="landing-boss-health" aria-describedby="landing-boss-label"><%= boss[:text] %></progress>
           <span class="visually-hidden" id="landing-boss-health">Boss health</span>
           <p class="fight__label" id="landing-boss-label"><span><%= boss[:label] %></span></p>
         </div>
@@ -135,11 +135,7 @@
         <% @prizes.each do |prize| %>
           <% art = prize_art(prize) %>
           <li class="prize">
-            <% if art %>
-              <%= image_tag art, alt: "", loading: "lazy", decoding: "async" %>
-            <% else %>
-              <span class="prize__emoji" aria-hidden="true"><%= prize.emoji %></span>
-            <% end %>
+            <%= render "shared/prize_art", image: art, emoji: prize.emoji, image_class: nil, emoji_class: "prize__emoji", image_options: { loading: "lazy", decoding: "async" } %>
             <div class="prize__label"><h3><%= prize.name %></h3><span class="prize__hours"><%= prize.hours_text %></span></div>
           </li>
         <% end %>
@@ -165,15 +161,7 @@
           </details>
           <details name="landing-faq">
             <summary>What counts as coding time?</summary>
-            <ul class="faq__rules">
-              <li>Hackatime is a free tool that tracks the time you spend coding.</li>
-              <li>Only time tracked with Hackatime while you build your project counts.</li>
-              <li>Log only time you really spent. Never add extra hours.</li>
-              <li>Reading docs or watching videos counts only once you build something with what you learned.</li>
-              <li>Time spent on art usually counts only up to about a third of your project time.</li>
-              <li>Time can only count toward one You Ship We Ship program.</li>
-              <li>Time you logged before the program started does not count.</li>
-            </ul>
+            <p>The time Hackatime tracks while you build your project. It has to be real time you spent, and a few limits apply. <%= link_to "Read the full rules", coding_time_docs_path %>.</p>
           </details>
           <details name="landing-faq">
             <summary>How do I earn prizes?</summary>

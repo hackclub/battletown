@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -328,8 +328,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.datetime "updated_at", null: false
     t.bigint "subject_id"
     t.index ["idempotency_key"], name: "index_notifications_on_idempotency_key", unique: true
-    t.index ["subject_id"], name: "index_notifications_on_pending_subject_id", where: "(((status)::text = 'pending'::text) AND (subject_id IS NOT NULL))"
     t.index ["status", "due_at"], name: "index_notifications_on_status_and_due_at"
+    t.index ["subject_id"], name: "index_notifications_on_pending_subject_id", where: "(((status)::text = 'pending'::text) AND (subject_id IS NOT NULL))"
     t.index ["user_id", "kind"], name: "index_notifications_one_pending_per_user_kind", unique: true, where: "(((status)::text = 'pending'::text) AND ((kind)::text = 'daily_reminder'::text))"
     t.index ["user_id"], name: "index_notifications_on_user_id"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "notifications_attempts_check"
@@ -513,7 +513,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.check_constraint "NOT active OR status::text = 'active'::text", name: "projects_active_not_archived_check"
     t.check_constraint "based_on_tutorial IS TRUE OR tutorial_url IS NULL", name: "projects_tutorial_url_needs_yes_check"
     t.check_constraint "char_length(idea) <= 500", name: "projects_idea_length_check"
-    t.check_constraint "char_length(name::text) >= 1 AND char_length(name::text) <= 60 AND btrim(name::text) <> ''::text", name: "projects_name_check"
+    t.check_constraint "char_length(name::text) <= 60", name: "projects_name_check"
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "projects_demo_url_check"
     t.check_constraint "guide_key IS NULL OR (guide_key::text = ANY (ARRAY['sd'::character varying, 'playground'::character varying]::text[]))", name: "projects_guide_key_check"
     t.check_constraint "jsonb_typeof(todos) = 'array'::text AND jsonb_array_length(todos) <= 10", name: "projects_todos_check"
@@ -752,10 +752,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.datetime "verification_checked_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.jsonb "coding_times", default: {}, null: false
     t.integer "pace_minutes"
+    t.string "heard_about", limit: 500
     t.string "profile_name", limit: 30
     t.string "public_slug", limit: 12, null: false
     t.boolean "analytics_excluded", default: false, null: false
     t.uuid "analytics_id", default: -> { "gen_random_uuid()" }, null: false
+    t.string "guide_choice"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
@@ -763,12 +765,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_120000) do
     t.check_constraint "char_length(project_idea) <= 500", name: "users_project_idea_length_check"
     t.check_constraint "coding_days >= 0 AND coding_days <= 127", name: "users_coding_days_check"
     t.check_constraint "coding_time IS NULL OR coding_time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text", name: "users_coding_time_check"
+    t.check_constraint "guide_choice IS NULL OR (guide_choice::text = ANY (ARRAY['guide'::character varying, 'own'::character varying]::text[]))", name: "users_guide_choice_check"
     t.check_constraint "jsonb_typeof(coding_times) = 'object'::text", name: "users_coding_times_check"
     t.check_constraint "onboarding_step >= 0 AND onboarding_step <= 6", name: "users_onboarding_step_check"
     t.check_constraint "pace_minutes IS NULL OR (pace_minutes = ANY (ARRAY[15, 30, 45, 60, 90, 120, 180, 240]))", name: "users_pace_minutes_check"
     t.check_constraint "profile_name IS NULL OR char_length(profile_name::text) >= 1 AND char_length(profile_name::text) <= 30", name: "users_profile_name_length_check"
-    t.check_constraint "project_kind IS NULL OR (project_kind::text = ANY (ARRAY['game'::character varying, 'website'::character varying, 'app'::character varying, 'tool'::character varying, 'hardware'::character varying, 'undecided'::character varying]::text[]))", name: "users_project_kind_check"
-    t.check_constraint "verification_status::text = ANY (ARRAY['needs_submission'::character varying, 'pending'::character varying, 'verified'::character varying, 'ineligible'::character varying]::text[])", name: "users_verification_status_check"
+    t.check_constraint "project_kind IS NULL OR (project_kind::text = ANY (ARRAY['game'::character varying::text, 'website'::character varying::text, 'app'::character varying::text, 'tool'::character varying::text, 'hardware'::character varying::text, 'undecided'::character varying::text]))", name: "users_project_kind_check"
+    t.check_constraint "verification_status::text = ANY (ARRAY['needs_submission'::character varying::text, 'pending'::character varying::text, 'verified'::character varying::text, 'ineligible'::character varying::text])", name: "users_verification_status_check"
   end
 
   create_table "welcome_back_windows", force: :cascade do |t|

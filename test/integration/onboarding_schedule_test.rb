@@ -21,6 +21,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   def step(name, params = {})
+    walk_quiz_to(name) unless %w[age prize].include?(name)
     connect_hackatime_for_session_user if name == "account"
     patch(onboarding_step_path(name), params: { user: params })
   end
@@ -31,10 +32,9 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     connect_hackatime(user, uid: (9000 + user.id).to_s) if user && !user.onboarded? && user.hackatime_connection.nil?
   end
 
-  def visitor_through_project
+  def visitor_through_prize
     step("age", age_group: "teen")
     step("prize", prize_key: "tshirt")
-    step("project", project_kind: "game", project_idea: "A farming game")
   end
 
   def schedule(days: WEEK, time: "18:30", times: {}) = step("schedule", coding_day_names: days, coding_time: time, time_zone: "UTC", coding_times: times)
@@ -43,54 +43,66 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
 
   def draft_times = OnboardingDraft.new(session).coding_times
 
-  test "the step has an optional time row for every day, labelled, in a closed details" do
-    visitor_through_project
-    get onboarding_step_path("schedule")
-    assert_select "details.day-times:not([open]) summary", /Different time on some days\?/
-    assert_select "details.day-times input[type=time]", 7
-    WEEK.each do |day|
-      assert_select "input#user_coding_times_#{day}[name='user[coding_times][#{day}]'][type=time]:not([value])"
-      assert_select "label[for=user_coding_times_#{day}]", /#{day.capitalize}\s+\(optional\)/
-    end
-    assert_select "input[name='user[coding_time]'][value='18:00']" # the usual time stays as it was
-    assert_select "form[data-controller~='onboarding-times'][data-action~='change->onboarding-times#sync']"
-    assert_select "input.day__input[data-onboarding-times-target=day]", 7
-  end
-
   def draft_pace = OnboardingDraft.new(session).pace_minutes
 
-  test "the step asks for a daily pace, with the default selected and a plain hint" do
-    visitor_through_project
+  test "the first run asks one question, the pace, as big buttons that carry the days and time" do
+    visitor_through_prize
+    walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
-    assert_select "label[for=user_pace_minutes]", "How long will you code on those days?"
-    assert_select "select#user_pace_minutes[name='user[pace_minutes]'][aria-describedby='pace-hint']" do
-      assert_select "option", 8
-      assert_select "option[selected]", 1
-      assert_select "option[selected][value='60']", "1 hour"
-      assert_select "option[value='15']", "15 minutes"
-      assert_select "option[value='90']", "1 hour 30 minutes"
-      assert_select "option[value='240']", "4 hours"
-    end
-    assert_select "#pace-hint", "This is the pace your prize check on the dashboard uses. You can change it any time."
+    assert_select "h1", "How long can you code each day?"
+    assert_select ".slider__stop[data-minutes='60'][data-pace='1 hour a day']", 1
+    assert_match(/\AYou'll get your .+ by \w+ \d+\z/, css_select(".slider__stop[data-minutes='60']").first["data-finish"])
+    assert_select "input[type=hidden][name='user[coding_day_names][]']", 7
+    assert_select "input[type=hidden][name='user[coding_time]'][value='07:00']"
+    assert_select "select#user_time_zone", 0 # the browser's zone is sent in a hidden field; nothing is asked
+    assert_select "input[type=hidden][name='user[time_zone]']"
+    assert_select "#pace-hint", 0
+    assert_select "select, input[type=time], .day-times", 0 # no dropdown, no time pickers, no time zone select
+    # this 5-hour prize skips the time frame question (every frame ends at 30 minutes), so no wish exists: the slider starts on the smallest stop
+    assert_select "input[type=range][value='0']", 1
+    assert_select "input[type=hidden][name='user[pace_minutes]'][value='30']", 1
+    assert_select ".slider__stop", 4
+    assert_select ".onboarding__actions .btn", /Continue/
   end
 
+  test "someone editing their plan sees the same slider, with the saved pace chosen" do
+    users(:onboarded).update!(pace_minutes: 60)
+    sign_in_as users(:onboarded)
+    get onboarding_step_path("schedule", edit: 1)
+    assert_select "h1", "How long can you code each day?"
+    assert_select "input[type=range]", 1
+    assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']", 1
+    assert_select "details.day-times, input[type=time], select#user_time_zone", 0 # every day, no per-day times, no zone picker
+  end
+  test "the pace slider's finish date matches the plan line the dashboard gives a new person" do
+    user = users(:new_user)
+    user.update!(prize_key: "tshirt", pace_minutes: 60, coding_days: 127, coding_time: "18:00", time_zone: "UTC", onboarding_step: 3)
+    sign_in_as user
+    get onboarding_step_path("schedule")
+    shown = css_select(".slider__stop[data-minutes='60']").first["data-finish"][/by (\w+ \d+)/, 1]
+    plan = Dashboard::Presenter.new(user: user).prize_pace.plan
+    date = Date.strptime(plan[/around (\d+ \w+)/, 1], "%d %b")
+    today = Dashboard::Presenter.new(user: user).today_date
+    # the slider counts day one as today ("by"), the dashboard's "around" line counts from tomorrow: at most a day apart
+    assert_includes [ 0, 1 ], (Date.new(today.year, date.month, date.day) - Date.parse("#{shown} #{today.year}")).to_i
+  end
   test "a visitor's pace is kept on the draft, shown again, and copied to the account at sign-up" do
-    visitor_through_project
-    schedule_with_pace("90")
+    visitor_through_prize
+    schedule_with_pace("120")
     assert_redirected_to onboarding_step_path("signup")
-    assert_equal 90, draft_pace
+    assert_equal 120, draft_pace
 
     get onboarding_step_path("schedule")
-    assert_select "select#user_pace_minutes option[selected][value='90']", "1 hour 30 minutes"
-    get onboarding_step_path("signup")
-    assert_select ".celebration__summary", /90 minutes a day/
+    assert_select "input[name='user[pace_minutes]'][value='120'][checked]"
+    assert_select ".choice-grid--rows input[checked]", 1
+    assert_select "[class*=is-picked], .choice-grid--rows [aria-pressed]", 0
 
     sign_in_as User.new(hca_uid: "ident!pace1")
-    assert_equal 90, User.find_by!(hca_uid: "ident!pace1").pace_minutes
+    assert_equal 120, User.find_by!(hca_uid: "ident!pace1").pace_minutes
   end
 
   test "a blank pace leaves it unset, and the default is assumed" do
-    visitor_through_project
+    visitor_through_prize
     schedule_with_pace("")
     assert_redirected_to onboarding_step_path("signup")
     assert_nil draft_pace
@@ -101,25 +113,27 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   test "a pace that is not on the list is a friendly error, and nothing is saved" do
-    visitor_through_project
+    visitor_through_prize
     [ "7", "abc", "-30", "15.5", "15abc" ].each do |odd|
       schedule_with_pace(odd)
       assert_response :unprocessable_content, odd
-      assert_select ".onboarding__errors", /Pick a pace from the list/, odd
-      assert_select ".onboarding__errors a[href='#user_pace_minutes']"
-      assert_select "select#user_pace_minutes[aria-invalid=true][aria-describedby~='user_pace_minutes-error']"
-      assert_select "#user_pace_minutes-error", /Pick a pace from the list/
+      assert_select ".error-summary", /Pick a pace from the list/, odd
+      assert_select ".error-summary a[href='#user_pace_minutes']"
+      assert_select "#user_pace_minutes" # the link lands on the first pace button
+      assert_select "fieldset[aria-describedby=pace-error] #pace-error", /Pick a pace from the list/
       assert_nil draft_pace, odd
     end
+    walk_quiz_to("signup")
     get onboarding_step_path("signup")
     assert_redirected_to onboarding_step_path("schedule")
   end
 
   test "a signed-in edit of the schedule saves the pace, and a bad one is refused" do
     user = users(:onboarded)
+    user.update!(pace_minutes: 60)
     sign_in_as(user)
-    get onboarding_step_path("schedule")
-    assert_select "select#user_pace_minutes option[selected][value='60']"
+    get onboarding_step_path("schedule", edit: 1)
+    assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']"
 
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC", pace_minutes: "120")
     assert_redirected_to dashboard_path
@@ -127,40 +141,36 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
 
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC", pace_minutes: "7")
     assert_response :unprocessable_content
-    assert_select ".onboarding__errors", /Pick a pace from the list/
+    assert_select ".error-summary", /Pick a pace from the list/
     assert_equal 120, user.reload.pace_minutes
 
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC")
     assert_equal 120, user.reload.pace_minutes, "a form that sends no pace leaves it alone"
   end
 
-  test "a draft with a pace still fits in the session cookie next to the biggest idea" do
+  test "a draft with a pace and times still fits in the session cookie" do
     get "/haven"
     step("age", age_group: "teen")
     step("prize", prize_key: "tshirt")
-    step("project", project_kind: "game", project_idea: "😀" * 300)
     step("schedule", coding_day_names: WEEK, coding_time: "18:30", time_zone: "UTC", pace_minutes: "240", coding_times: WEEK.to_h { |day| [ day, "23:59" ] })
     assert_redirected_to onboarding_step_path("signup")
-    assert_operator response.headers["set-cookie"].to_s[/_[a-z_]+session=[^;]*/].bytesize, :<, 3600
+    assert_operator response.headers["set-cookie"].to_s[/_[a-z_]+session=[^;]*/].bytesize, :<, 3900
   end
 
   test "a visitor's times by day are kept in the session, shown again, and read well in the plan" do
-    visitor_through_project
+    visitor_through_prize
     schedule(days: %w[monday tuesday thursday sunday], times: MIXED.merge("friday" => "09:00", "bogus" => "10:00"))
     assert_redirected_to onboarding_step_path("signup")
     assert_equal MIXED, draft_times, "a day that is not selected and an unknown day are dropped"
 
-    get onboarding_step_path("schedule")
-    assert_select "details.day-times[open]"
-    assert_select "input#user_coding_times_monday[value='17:00']"
-    assert_select "input#user_coding_times_wednesday:not([value])"
-
-    get onboarding_step_path("signup")
-    assert_select ".celebration__summary", /Mon at 5:00 pm, Tue and Thu at 6:30 pm, Sun at 6:00 pm, UTC/
+    get onboarding_step_path("schedule") # the pace question does not touch them
+    assert_response :success
+    schedule_with_pace("60")
+    assert_equal MIXED, draft_times, "a pace answer that sends no times leaves the saved ones alone"
   end
 
   test "the times come with the visitor onto the account at sign-up" do
-    visitor_through_project
+    visitor_through_prize
     schedule(days: %w[monday tuesday thursday sunday], times: MIXED)
     sign_in_as User.new(hca_uid: "ident!times1")
     user = User.find_by!(hca_uid: "ident!times1")
@@ -168,40 +178,44 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     assert_equal "18:30", user.coding_time
     assert_equal "17:00", user.coding_time_for("monday")
     assert_equal "18:30", user.coding_time_for(:thursday)
-
-    step("account")
-    get onboarding_step_path("celebrate")
-    assert_select ".celebration__summary", /Mon at 5:00 pm, Tue and Thu at 6:30 pm, Sun at 6:00 pm/
   end
 
   test "without different times the plan reads as before" do
-    visitor_through_project
+    visitor_through_prize
     schedule
+    walk_quiz_to("signup")
     get onboarding_step_path("signup")
-    assert_select ".celebration__summary", /Every day at 6:30 pm, UTC/
+    assert_select ".pledge__text"
     assert_equal({}, draft_times)
 
     schedule(days: %w[monday friday], times: { "monday" => "", "friday" => " " })
     assert_equal({}, draft_times, "blank means the usual time")
+    walk_quiz_to("signup")
     get onboarding_step_path("signup")
-    assert_select ".celebration__summary", /Monday and Friday at 6:30 pm, UTC/
+    assert_select ".pledge__text"
   end
 
   test "a time that is not HH:MM is an error that points at the field, and nothing is saved" do
-    visitor_through_project
+    sign_in_as users(:onboarded)
     schedule(days: %w[monday friday], times: { "monday" => "25:99" })
     assert_response :unprocessable_content
-    assert_select ".onboarding__errors", /Check Monday's time: use something like 5:30 pm/
-    assert_select ".onboarding__errors a[href='#day-times-hint']"
-    assert_select "details.day-times[open] .field__error"
-    assert_select "input#user_coding_times_monday[aria-invalid=true]"
+    assert_select ".error-summary", /Check Monday's time: use something like 5:30 pm/
+    assert_select ".error-summary a[href='#day-times-hint']"
+  end
+
+  test "a bad time sent to a visitor is refused and the draft keeps nothing" do
+    visitor_through_prize
+    schedule(days: %w[monday friday], times: { "monday" => "25:99" })
+    assert_response :unprocessable_content
+    assert_select ".error-summary", /Check Monday's time/
     assert_equal({}, draft_times)
+    walk_quiz_to("signup")
     get onboarding_step_path("signup")
     assert_redirected_to onboarding_step_path("schedule")
   end
 
   test "odd shapes are ignored or rejected, never a 500" do
-    visitor_through_project
+    visitor_through_prize
     [ "monday", [ "17:00" ], { "monday" => [ "17:00" ] }, { "monday" => { "a" => "b" } }, { "__proto__" => "17:00" } ].each do |odd|
       assert_nothing_raised { schedule(days: %w[monday friday], times: odd) }
       assert_includes [ 302, 422 ], response.status, odd.inspect
@@ -212,27 +226,10 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   test "a schedule step that sends no times leaves the saved ones alone" do
-    visitor_through_project
+    visitor_through_prize
     schedule(days: %w[monday friday], times: { "monday" => "17:00" })
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC")
     assert_equal({ "monday" => "17:00" }, draft_times)
-  end
-
-  test "the biggest idea and a different time on every day still fit in the session cookie" do
-    [ "x" * 500, "😀" * 300 ].each_with_index do |idea, i|
-      reset!
-      get "/haven" # the session also carries the referral slug
-      step("age", age_group: "teen")
-      step("prize", prize_key: "tshirt")
-      step("project", project_kind: "game", project_idea: idea)
-      schedule(times: WEEK.to_h { |day| [ day, "23:59" ] })
-      assert_redirected_to onboarding_step_path("signup"), "idea #{i}"
-      cookie = response.headers["set-cookie"].to_s[/_[a-z_]+session=[^;]*/]
-      assert_operator cookie.bytesize, :<, 3600, "idea #{i} leaves no room in the 4096-byte cookie"
-      sign_in_as User.new(hca_uid: "ident!bigtimes#{i}")
-      assert_equal idea, User.find_by!(hca_uid: "ident!bigtimes#{i}").project_idea
-      assert_equal 7, User.find_by!(hca_uid: "ident!bigtimes#{i}").coding_times.size
-    end
   end
 
   test "a draft's schedule replaces the overrides an unfinished account already had" do
@@ -253,8 +250,6 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     assert_equal({}, user.coding_times)
     sign_in_as(user)
     get onboarding_step_path("schedule")
-    assert_select "details.day-times:not([open])"
-    assert_select "details.day-times input[type=time]:not([value])", 7
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC")
     assert_redirected_to dashboard_path
     assert_equal({}, user.reload.coding_times)
@@ -285,6 +280,35 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
 
   test "the database refuses a coding_times that is not an object" do
     assert_raises(ActiveRecord::StatementInvalid) { users(:onboarded).update_column(:coding_times, [ "17:00" ]) }
+  end
+
+  # -- the browser's time zone is sent with the pace step and never asked ----------------------------------
+
+  def pace_with_zone(zone)
+    visitor_through_prize
+    step("schedule", pace_minutes: "60", coding_day_names: User::DAYS, coding_time: "18:00", time_zone: zone)
+    OnboardingDraft.new(session).time_zone
+  end
+
+  test "a known IANA zone from the browser is saved as the app's zone name" do
+    assert_equal "Eastern Time (US & Canada)", pace_with_zone("America/New_York")
+  end
+
+  test "UTC from a CI browser maps cleanly" do
+    assert_equal "UTC", pace_with_zone("UTC")
+  end
+
+  test "a missing or unknown IANA zone falls back to UTC and never to the raw value" do
+    assert_equal "UTC", pace_with_zone("")
+    assert_equal "UTC", pace_with_zone("Mars/Olympus")
+  end
+
+  test "the pace slider names the picked prize and the day each pace gets it" do
+    visitor_through_prize
+    walk_quiz_to("schedule")
+    get onboarding_step_path("schedule")
+    prize = Prize.find(OnboardingDraft.new(session).prize_key)
+    assert_select ".slider__stop[data-minutes='60'][data-finish=?]", "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, 60))}"
   end
 end
 

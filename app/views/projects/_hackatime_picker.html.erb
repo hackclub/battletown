@@ -6,7 +6,8 @@
     default none), options_reason (why options_ok is false: :not_connected or :unavailable; read from @options_reason when not given), chosen (names to show ticked, default the linked ones), managed (true: the form carries the whole list, so unticking
     unlinks), retry_path (where "Try again" goes: the same form), hint (what the list says while nothing is ticked),
     back (where Settings sends someone back to after connecting Hackatime: {to: "new"} or {to: "link", project_id: 1}; none: no way back),
-    later (true: the project can be saved without Hackatime, so the reason says it can be linked later). -%>
+    later (true: the project can be saved without Hackatime, so the reason says it can be linked later),
+    hide_rules (true: leave out the notes about what counts, as on the dashboard, where the ship page says them). -%>
 <% linked = local_assigns[:linked] || [] %>
 <% ticked = local_assigns[:chosen] || linked %>
 <% managed = local_assigns[:managed] %>
@@ -38,7 +39,7 @@
 <% if state == :ready %>
   <div class="field multi" data-controller="multi-select">
     <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
-    <details class="multi__box" data-multi-select-target="box">
+    <details class="multi__box" data-multi-select-target="box"<%= " open" if local_assigns[:open_list] %>>
       <summary class="input multi__summary" aria-labelledby="hackatime-projects-label" data-multi-select-target="summary">Choose projects</summary>
       <div class="multi__panel">
         <label for="hackatime-filter" class="visually-hidden">Search your Hackatime projects</label>
@@ -78,7 +79,7 @@
   </div>
 <% end %>
 
-<% if cutoff || (managed && state == :ready) || names.any? %>
+<% if !local_assigns[:hide_rules] && (cutoff || (managed && state == :ready) || names.any?) %>
   <ul class="field__hint multi__rules" id="hackatime-rules-hint">
     <% if names.any? %><li>One you already linked to another of your projects isn't listed.</li><% end %>
     <% if cutoff %><li>Only time you code from <%= cutoff.strftime("%b %-d") %> on counts toward a ship.</li><% end %>

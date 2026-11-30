@@ -1,6 +1,5 @@
 /* Projects: list, new/edit form, Hackatime links and the "is this yours?" callout. Only what differs from the shared
    components (components.css); tokens only. Ships reuse the header, actions and list classes. */
-.projects--narrow { max-width: 48rem; }
 .projects > * { min-width: 0; }
 
 .projects-header {
@@ -82,8 +81,6 @@
 .suggestion__text { margin-bottom: var(--space-3); }
 .suggestion .chip-name { font-weight: 700; }
 
-.projects-errors ul { margin: 0; padding-inline-start: var(--space-6); font-weight: 500; }
-
 /* A card whose title sits right above a form (not a .stack): give the title room. */
 .card > .card__title + form, .card > .card__title + .projects-form { margin-top: var(--space-4); }
 
@@ -92,19 +89,13 @@
 .multi__label { display: block; margin-bottom: var(--space-1); font-weight: 700; }
 .multi__box { position: relative; }
 .multi__summary {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: var(--tap-size);
   padding: var(--space-2) var(--space-4);
   border: 2px solid var(--color-field-border);
   border-radius: var(--radius-md);
   background: var(--color-bg);
-  cursor: pointer;
-  list-style: none;
 }
-.multi__summary::-webkit-details-marker { display: none; }
 .multi__summary::after { content: ""; flex: none; inline-size: 0.6rem; block-size: 0.6rem; border: solid currentcolor; border-width: 0 3px 3px 0; transform: translateY(-0.15rem) rotate(45deg); }
 .multi__box[open] > .multi__summary::after { transform: translateY(0.1rem) rotate(-135deg); }
 .multi__panel { margin-top: var(--space-2); padding: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }

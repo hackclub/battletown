@@ -4,37 +4,38 @@
  * Everything is in cascade layers (see the top of application.css): page stylesheets and staff.css are not layered and
  * always win, so a page only writes what differs from these defaults.
  * Class reference with usage snippets: projects/battletown/specs/contract.md ("Design system"). Live preview: /dev/styleguide (development).
- * Interactive states: hover = slight brightness lift and the slab grows taller (base fixed), press = the face drops and the chunky edge shrinks to a sliver, focus-visible
+ * Interactive states: flat by default (hover one step darker, press one more); the sparing .slab-btn lifts its face over a fixed base. focus-visible
  * = the 3px --color-focus ring, disabled = 55% opacity. Motion only under prefers-reduced-motion: no-preference.
  */
 @layer reset, base, layout, components, utilities;
 
 /* ------------------------------------------------------------------ Buttons */
 @layer components {
+  /* FLAT by default (Armand, 2026-11-27: the animated 3D button is for sparing use): a solid fill in the button's own color, no edge, no
+     shadow, no movement. Hover is one step darker, pressed one more, through an inset fill (hard, zero blur) so the box never changes.
+     The raised slab is the opt-in .slab-btn below (the landing .cta and the onboarding hold-to-sign). */
   .btn {
     --btn-bg: var(--color-bg);
     --btn-fg: var(--color-ink-blue);
-    --btn-border: var(--btn-bg); /* no outline: the border is the face's own color, so the edge below is the only rim */
-    --btn-edge: var(--color-cream-edge);
+    --btn-border: var(--btn-bg); /* no outline: the border is the fill's own color */
+    --btn-edge: color-mix(in oklab, var(--btn-bg) 87%, black); /* the raised edge is ALWAYS the button's own fill, darker: a page that changes --btn-bg (or --color-primary) changes the edge with it. Never set an edge color by hand (ghost: transparent) */
     --btn-edge-size: 0.2em;
     --btn-min-h: var(--tap-size);
-    --btn-pt: 0.4em;
+    --btn-pt: 0.45em;
     --btn-px: 1.25em;
-    --btn-pb: 0.5em;
-    --press: 0px; /* see tokens.css: 0 at rest, + on hover, - when pressed; the base (bottom edge) stays put */
+    --btn-pb: 0.45em;
+    --btn-step: 0 0 0 999px rgb(0 0 0 / 0);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5em;
     min-width: var(--tap-size);
-    min-height: calc(var(--btn-min-h) + var(--press));
-    margin-bottom: calc(-1 * var(--press));
-    padding: var(--btn-pt) var(--btn-px) calc(var(--btn-pb) + var(--press));
-    translate: 0 calc(-1 * var(--press));
+    min-height: var(--btn-min-h);
+    padding: var(--btn-pt) var(--btn-px) var(--btn-pb);
     border: 2px solid var(--btn-border);
     border-radius: var(--radius-md);
     background: var(--btn-bg);
-    box-shadow: inset 0 calc(-1 * (var(--btn-edge-size) + var(--press))) 0 var(--btn-edge);
+    box-shadow: inset var(--btn-step);
     color: var(--btn-fg);
     font: inherit;
     font-family: var(--font-display);
@@ -46,23 +47,22 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .btn:hover { color: var(--btn-fg); filter: brightness(1.06); }
+  .btn:hover:not(:disabled, [aria-disabled="true"]) { color: var(--btn-fg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0.08); }
+  .btn:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.16); }
 
-  /* Primary: the pink face, cream label, the pink's own darker edge. Use for the one main action of a form or card. */
+  /* Primary: the pink fill, cream label. Use for the one main action of a form or card. */
   .btn--primary {
     --btn-bg: var(--color-primary);
     --btn-fg: var(--color-primary-contrast);
-    --btn-border: var(--color-primary);
-    --btn-edge: var(--color-pink-edge);
   }
 
   /* Large / CTA: the Figma pink CTA (151:271), the same pink as .btn--primary (cream label 3.14:1, the owner's choice). */
   .btn--lg, .btn--cta {
     --btn-edge-size: 0.1667em;
     --btn-min-h: 3.5rem;
-    --btn-pt: 0.3em;
+    --btn-pt: 0.35em;
     --btn-px: 1.1em;
-    --btn-pb: 0.4em;
+    --btn-pb: 0.35em;
     border-radius: var(--radius-lg);
     font-size: var(--text-md);
     letter-spacing: var(--tracking-display);
@@ -70,18 +70,14 @@
   .btn--primary.btn--lg, .btn--cta {
     --btn-bg: var(--color-cta);
     --btn-fg: var(--color-primary-contrast);
-    --btn-border: var(--color-cta);
-    --btn-edge: var(--color-pink-edge);
   }
 
-  .btn--sm { --btn-pt: 0.25em; --btn-px: 1em; --btn-pb: 0.35em; font-size: var(--text-sm); }
+  .btn--sm { --btn-pt: 0.3em; --btn-px: 1em; --btn-pb: 0.3em; font-size: var(--text-sm); }
   .btn--block { display: flex; width: 100%; }
 
   .btn--danger {
     --btn-bg: var(--color-danger);
     --btn-fg: var(--color-primary-contrast);
-    --btn-border: var(--color-danger);
-    --btn-edge: var(--edge-shade);
   }
 
   /* Ghost: no fill, no edge; underline on hover. For header buttons, "Cancel" and other quiet actions. */
@@ -90,23 +86,59 @@
     --btn-border: transparent;
     --btn-edge: transparent;
     --btn-fg: var(--color-ink-blue);
-    --btn-edge-size: 0px; /* no edge, so nothing rises or sinks */
-    --press-rise: 0px;
-    --press-sink: 0px;
-    filter: none;
   }
-  .btn--ghost:hover { --btn-bg: var(--color-bg); text-decoration: underline; text-underline-offset: 0.2em; filter: none; }
+  .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); --btn-step: 0 0 0 999px rgb(0 0 0 / 0); text-decoration: underline; text-underline-offset: 0.2em; }
+  .btn--ghost:active:not(:disabled, [aria-disabled="true"]) { --btn-step: 0 0 0 999px rgb(0 0 0 / 0.06); }
 
-  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; filter: none; }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 
-  .btn__arrow, .btn .icon { flex: none; width: 1em; height: 1em; }
+  .btn .icon { flex: none; width: 1em; height: 1em; }
 
-  /* Motion only for people who allow it. The slab grows on hover and focus and squashes when pressed; --press feeds the
-     padding, minimum height, margin, translate and edge in .btn above, so the bottom edge never moves. */
+  /* THE RAISED SLAB (opt-in, used sparingly: the landing sign-up buttons and the onboarding hold-to-sign; the one raised button on the
+     site). The element is the BASE: a static darker shade of the face's own color that never moves, repaints or transitions, so the click
+     area is steady. Inside it, .slab-btn__face is the only thing that moves: on hover and focus it rises (the base shows more), pressed it drops
+     and a sliver of base is left. One animated length, --press (tokens.css), drives the face; nothing else is ever transitioned.
+     Color it with variables only: --slab-face, --slab-base (default: the face, darker), --slab-fg, --slab-focus. Size it with the font size:
+     everything is in em. Markup: <a class="slab-btn"><span class="slab-btn__face">label</span></a>. */
+  .slab-btn {
+    --slab-edge: 0.1667em;
+    --slab-radius: 0.58em;
+    --slab-face: var(--color-primary);
+    --slab-base: color-mix(in oklab, var(--slab-face) 87%, black);
+    --slab-fg: var(--color-primary-contrast);
+    --slab-focus: var(--color-navy);
+    display: inline-flex;
+    max-width: 100%;
+    padding: 0 0 var(--slab-edge);
+    border: 0;
+    appearance: none;
+    background: transparent; /* the base is the face's own hard shadow (below), so a sunk face never uncovers base above itself */
+    border-radius: var(--slab-radius);
+    color: var(--slab-fg);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .slab-btn__face {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36em;
+    padding: 0.5em 0.75em calc(0.56em - var(--slab-edge));
+    translate: 0 calc(-1 * round(nearest, var(--press), 1px));
+    border-radius: var(--slab-radius);
+    background: var(--slab-face);
+    /* the base: the face's shape in the darker shade, offset so its bottom edge stays where it is while the face moves (edge + press cancels the translate) */
+    box-shadow: 0 calc(var(--slab-edge) + round(nearest, var(--press), 1px)) 0 0 var(--slab-base);
+  }
+  .slab-btn:focus-visible { outline: 3px solid var(--slab-focus); outline-offset: calc(4px + var(--press-rise)); } /* clear of the face when it rises */
+
+  /* Motion only for people who allow it. */
   @media (prefers-reduced-motion: no-preference) {
-    .btn { transition: translate 120ms ease, margin-bottom 120ms ease, min-height 120ms ease, padding-bottom 120ms ease, box-shadow 120ms ease, filter 120ms ease; }
-    .btn:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) { --press: var(--press-rise); }
-    .btn:active:not(:disabled, [aria-disabled="true"]) { --press: calc(var(--press-sink) - var(--btn-edge-size)); }
+    .btn { transition: box-shadow 120ms ease, background-color 120ms ease; }
+    .slab-btn__face { transition: --press 120ms ease; }
+    .slab-btn:is(:hover, :focus-visible) .slab-btn__face { --press: round(nearest, var(--press-rise), 1px); }
+    .slab-btn:active .slab-btn__face { --press: round(nearest, calc(var(--press-sink) - var(--slab-edge)), 1px); }
   }
 }
 
@@ -370,21 +402,35 @@
   .progress__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
   .progress__label { font-weight: 700; }
   .progress__text { color: var(--color-text-muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+  /* The one bar. Every build of it is this rule with different variables (each has a default here, so a bar outside a .progress works too):
+     --progress-fill, --progress-track, --progress-edge (the rim color, the track by default), --progress-rim (rim width), --progress-height,
+     --progress-radius, --progress-shadow, --progress-slant (the skew of a boss bar). */
   .progress__bar {
     -webkit-appearance: none;
     appearance: none;
     display: block;
     width: 100%;
-    height: 1.5rem;
-    border: 3px solid var(--progress-track); /* its own track color, so there is no dark outline; the soft inset shadow gives it depth */
-    border-radius: var(--radius-full);
+    height: var(--progress-height, 1.5rem);
+    border: var(--progress-rim, 3px) solid var(--progress-edge, var(--progress-track)); /* its own track color, so there is no dark outline; the soft inset shadow gives it depth */
+    border-radius: var(--progress-radius, var(--radius-full));
     background: var(--progress-track);
-    box-shadow: inset 0 2px 3px rgb(16 40 90 / 0.18);
+    box-shadow: var(--progress-shadow, inset 0 2px 3px rgb(16 40 90 / 0.18));
     overflow: hidden;
+    transform: var(--progress-slant, none);
   }
   .progress__bar::-webkit-progress-bar { background: var(--progress-track); }
-  .progress__bar::-webkit-progress-value { background: var(--progress-fill); border-radius: var(--radius-full); }
-  .progress__bar::-moz-progress-bar { background: var(--progress-fill); border-radius: var(--radius-full); }
+  .progress__bar::-webkit-progress-value { background: var(--progress-fill); border-radius: var(--progress-radius, var(--radius-full)); }
+  .progress__bar::-moz-progress-bar { background: var(--progress-fill); border-radius: var(--progress-radius, var(--radius-full)); }
+
+  /* Admin tables (/admin/metrics): the admin orange on the admin ground, a thin ink rim, no inset shadow. */
+  .progress__bar--admin {
+    --progress-fill: var(--color-admin);
+    --progress-track: var(--color-admin-bg);
+    --progress-edge: var(--color-admin-ink);
+    --progress-rim: 2px;
+    --progress-height: var(--space-3);
+    --progress-shadow: none;
+  }
 
   .progress--sm .progress__bar { height: 0.875rem; border-width: 2px; }
 
@@ -397,16 +443,17 @@
 
   /* Boss health (152:545): a parallelogram skewed -15deg, pink fill = health left, deep pink = health lost, rimmed in the deep pink.
      The label sits above the bar (its own row), unskewed. */
-  .progress--boss { --progress-fill: var(--color-hp-fill); --progress-track: var(--color-hp-empty); }
-  .progress--boss .progress__bar {
-    height: 2.25rem;
-    border: 4px solid var(--color-hp-outline); /* the deep pink of the track, not white */
-    border-radius: 0;
-    box-shadow: none;
-    transform: skewX(-15deg);
+  .progress--boss {
+    --progress-fill: var(--color-hp-fill);
+    --progress-track: var(--color-hp-empty);
+    --boss-skew: -15deg; /* the landing page's boss bar leans -24deg: see .landing .fight__health */
+    --progress-height: 2.25rem;
+    --progress-rim: 4px;
+    --progress-edge: var(--color-hp-outline); /* the deep pink of the track, not white */
+    --progress-radius: 0;
+    --progress-shadow: none;
+    --progress-slant: skewX(var(--boss-skew));
   }
-  .progress--boss .progress__bar::-webkit-progress-value { border-radius: 0; }
-  .progress--boss .progress__bar::-moz-progress-bar { border-radius: 0; }
   .progress--boss .progress__label { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
   .progress--boss.progress--sm .progress__bar { height: 1.5rem; border-width: 3px; }
 
@@ -443,6 +490,16 @@
   .table .num { text-align: end; font-variant-numeric: tabular-nums; }
 
   /* Simple list: rows divided by a line, inside a .card or on its own. */
+  /* Key-value rows: a term on the left, its value on the right; one column on a phone. */
+  .dl { display: grid; grid-template-columns: minmax(0, var(--dl-key, 9rem)) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
+  .dl--key-10 { --dl-key: 10rem; } /* the admin pages' label column; the ship page keeps 9rem (a width ruling is pending) */
+  .dl dt { font-weight: 700; }
+  .dl dd { margin: 0; overflow-wrap: anywhere; }
+  .dl a { display: inline-flex; align-items: center; min-height: var(--tap-size); }
+  @media (max-width: 30rem) {
+    .dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .dl dd { margin-bottom: var(--space-3); }
+  }
   .list { margin: 0; padding: 0; list-style: none; }
   .list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-block: var(--space-3); border-bottom: 1px solid var(--color-border); }
   .list > li:last-child { border-bottom: 0; }
@@ -469,6 +526,11 @@
   /* A button inside a banner (the "Make it active" one after adding a project): sits after the sentence, wraps under it on a phone. */
   .flash__action { display: inline-block; margin: var(--space-1) 0 0 var(--space-2); }
   .alert__title { margin: 0 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+  /* The one error box (views/shared/_error_summary): a list of lines, each optionally a link to its field; it takes focus on a refused submit. */
+  .error-summary { margin-bottom: var(--space-6); }
+  .error-summary:focus { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+  .error-summary ul { margin: 0; padding-left: var(--space-6); }
+  .error-summary a { font-weight: 700; }
   .alert--success, .flash--notice, .flash--success { --alert-bg: var(--color-success-bg); --alert-ink: var(--color-success-ink); --alert-edge: var(--color-success); }
   .alert--danger, .flash--alert, .flash--error { --alert-bg: var(--color-danger-bg); --alert-ink: var(--color-danger-ink); --alert-edge: var(--color-danger); }
   .alert--warning, .flash--warning { --alert-bg: var(--color-warning-bg); --alert-ink: var(--color-warning-ink); --alert-edge: var(--color-warning-ink); }
@@ -504,6 +566,7 @@
     background: var(--color-highlight);
     color: var(--color-text);
   }
+  .callout--row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); } /* the same sign laid out as a row: art, words, button */
   .callout a:not(.btn) { color: var(--color-text); font-weight: 700; }
   .callout p { margin-bottom: var(--space-2); }
   .callout > :last-child { margin-bottom: 0; }
@@ -533,3 +596,13 @@
   .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tracking-display); line-height: var(--leading-tight); }
   .numeric { font-variant-numeric: tabular-nums; }
 }
+
+/* The shared arrow (ApplicationHelper#arrow_icon), at the landing call to action's size relative to its text. Outside the layers and written
+   .btn .btn__arrow so it holds over the plain .btn__arrow rule in onboarding_world.css. */
+.btn__arrow, .btn .btn__arrow { flex: none; display: block; width: 0.87em; height: 0.875em; overflow: visible; }
+
+/* The one disclosure row: the clickable line of a <details> (<summary class="disclosure__summary">). It holds what every such row shares: the
+   browser's own triangle off, a flex row at least a finger tall, a pointer. Each page adds its own look on top (colors, box, its own marker). Outside the
+   layers so it holds over layered rules such as .input. */
+.disclosure__summary { display: flex; align-items: center; min-height: var(--tap-size); cursor: pointer; list-style: none; }
+.disclosure__summary::-webkit-details-marker { display: none; }

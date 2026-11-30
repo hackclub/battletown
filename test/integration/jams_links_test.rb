@@ -34,53 +34,21 @@ class JamsLinksTest < ActionDispatch::IntegrationTest
     assert_equal [], scattered.map { |path| path.delete_prefix("#{Rails.root}/") }, "write the Jams address only in Jams::URL"
   end
 
-  test "the add-a-project page has the line under the name field" do
+  test "Follow a guide on the dashboard goes to Jams, the one guide address" do
+    @user.update_columns(guide_choice: nil)
     sign_in_as @user
-    get new_project_path
-    assert_select "form .field p.field__hint", text: /Need an idea or a guide\? Browse Hack Club Jams/
-    assert_jams_link "form"
-    assert_select "input[name='project[based_on_tutorial]'], textarea", 0 # still only a name and the Hackatime picker: nothing else was added to the form
+    post dashboard_guide_path, params: { choice: "guide" }
+    assert_redirected_to JAMS
+    assert_equal "guide", @user.reload.guide_choice
+    assert_equal JAMS, DashboardHelper::GUIDES_URL
   end
 
-  test "the line says a guide is fine but has to be made your own before shipping" do
-    sign_in_as @user
-    get new_project_path
-    assert_select "form .field p.field__hint", text: /Starting from one is fine; you make it your own before you ship/
-  end
-
-  test "the add-a-project modal frame has it too" do
-    sign_in_as @user
-    get new_project_path, headers: { "Turbo-Frame" => "new_project" }
-    assert_response :success
-    assert_jams_link "turbo-frame#new_project"
-  end
-
-  test "the dashboard has it when the player has no project, and not when they do" do
+  test "the dashboard and the projects page have no second guide link" do
     @user.projects.destroy_all
     sign_in_as @user
     get dashboard_path
-    assert_jams_link ".stage__details"
-    make_project(@user)
-    get dashboard_path
-    assert_select "a[href=?]", JAMS, 0
-  end
-
-  test "the projects page empty state has it, and a page with projects does not" do
-    @user.projects.destroy_all
-    sign_in_as @user
-    get projects_path
-    assert_jams_link ".projects-empty-card"
-    make_project(@user)
+    assert_select ".stage__details a[href=?]", JAMS, 0
     get projects_path
     assert_select "a[href=?]", JAMS, 0
-  end
-
-  test "the onboarding project step replaces the coming-soon placeholders with it" do
-    patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
-    patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    get onboarding_step_path("project")
-    assert_response :success
-    assert_no_match(/coming soon/i, response.body)
-    assert_jams_link ".onboarding__jams"
   end
 end

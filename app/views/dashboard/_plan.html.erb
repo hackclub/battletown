@@ -2,6 +2,7 @@
 <%# What they are working on this commit: their lines, then one empty line. When the empty line gets words a new empty line appears
     under it (todo-autosave, from the template below), up to the limit. A rejected ship's reviewer note comes first. It saves
     itself once JavaScript runs; without it the Save button is the way, and the page after a save shows the next empty line. -%>
+<% if plan.editable || plan.reviewer_note %>
 <section id="dash-plan" class="stage__plan plan" aria-labelledby="dash-plan-title" data-controller="todo-autosave"
          data-todo-autosave-limit-value="<%= plan.limit %>">
   <h2 id="dash-plan-title" class="plan__title">What are you working on today?</h2>
@@ -26,7 +27,6 @@
         <p class="plan__status" role="status" data-todo-autosave-target="status"></p>
       </div>
     <% end %>
-  <% else %>
-    <p class="plan__empty">Add a project and you can say what you are working on.</p>
   <% end %>
 </section>
+<% end %>

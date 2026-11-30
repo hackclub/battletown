@@ -1,19 +1,10 @@
 <%= render layout: "onboardings/frame", locals: { step: "celebrate" } do %>
   <div data-controller="onboarding-celebration" data-action="turbo:before-cache@document->onboarding-celebration#clearConfetti" class="celebration">
     <div class="confetti" aria-hidden="true" data-onboarding-celebration-target="confetti"></div>
-    <div class="celebration__layout">
-      <div class="celebration__main">
-        <p class="celebration__lead">Welcome to Battletown<%= ", #{current_user.display_name}" if current_user.display_name.present? %>. Here's your plan:</p>
-        <%= render "onboardings/summary", subject: current_user %>
-      </div>
-    </div>
-
+    <p class="onboarding__hint" id="profile-check">Every player has a profile page. Other players can see your name, projects and boss damage. They see <strong><%= current_user.fallback_name %></strong> unless you pick a display name in Settings, and never your email or your real name.</p>
     <%= form_with url: onboarding_step_path("celebrate"), method: :patch do |f| %>
-      <div class="onboarding__actions">
-        <%= f.button "Enter Battletown", class: "btn btn--primary btn--lg" %>
-        <button type="button" class="btn celebration__sound" aria-pressed="true" data-onboarding-celebration-target="sound" data-action="onboarding-celebration#toggleSound">
-          <span aria-hidden="true">♪</span><span>Sound <span data-state>on</span></span>
-        </button>
+      <div class="onboarding__actions onboarding__actions--center">
+        <%= f.button onboarding_label("Enter Battletown"), class: "btn btn--primary btn--lg" %>
       </div>
     <% end %>
   </div>

@@ -2,8 +2,8 @@ require "test_helper"
 require_relative "../support/ships_test_support"
 require_relative "../support/hackatime_helper"
 
-# The short "link your Hackatime project" page the dashboard sends people to: only the project's name and the Hackatime
-# project, saved together or not at all. The long edit page keeps every other field.
+# The short "link your Hackatime project" page the dashboard sends people to: only the Hackatime projects, picked from a list,
+# saved together or not at all. The project takes its name from the first one linked when it has none. More in project_modal_test.rb.
 class ProjectLinkTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
   include HackatimeHelper
@@ -30,92 +30,29 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     fake
   end
 
-  test "the page asks for two things only: the project name and the Hackatime projects dropdown" do
-    serve_projects([ "space-farm" ])
-    get link_project_path(@project)
-    assert_response :success
-    assert_select "h1", "Link your Hackatime projects"
-    assert_select "form[action='#{link_project_path(@project)}'] input[name='_method'][value='patch']", 1
-    fields = css_select("form input:not([type=hidden])").map { |i| i["name"] }
-    assert_equal [ "project[name]", "search", "hackatime_link[hackatime_projects][]" ], fields.map { |name| name || "search" }
-    assert_select "textarea, select", 0
-    assert_select "input#project_name[value='Space Farm'][required]"
-    assert_select "input[name='hackatime_link[hackatime_project]']", 0
-    assert_select "label[for='project_name']", "Project name (required)"
-  end
-
-  test "saving renames the project and links the Hackatime project, then goes back to the dashboard" do
-    patch link_project_path(@project), params: { project: { name: "Space Farm 2" }, hackatime_link: { hackatime_project: " space-farm " } }
-    assert_redirected_to dashboard_path
-    assert_equal "Space Farm 2", @project.reload.name
-    link = @project.hackatime_links.sole
-    assert_equal "space-farm", link.hackatime_project
-    assert_equal "manual", link.link_method
-    follow_redirect!
-    assert_select ".flash", /Linked space-farm/
-  end
-
-  test "a blank name keeps the current one, and a pending question about the same name is answered" do
-    suggestion = @project.link_suggestions.create!(hackatime_project: "space-farm")
-    patch link_project_path(@project), params: { project: { name: "" }, hackatime_link: { hackatime_project: "space-farm" } }
-    assert_redirected_to dashboard_path
-    assert_equal "Space Farm", @project.reload.name
-    assert_equal "accepted", suggestion.reload.state
-  end
-
-  test "nothing is saved when the link is bad: the page shows the problem and keeps the name" do
-    patch link_project_path(@project), params: { project: { name: "Renamed" }, hackatime_link: { hackatime_project: "" } }
-    assert_response :unprocessable_content
-    assert_select ".alert--danger", /Add at least one Hackatime project/
-    assert_select "input#project_name[value='Renamed']"
-    assert_equal "Space Farm", @project.reload.name, "the rename is not kept without the link"
-    assert_equal 0, @project.hackatime_links.count
-
-    patch link_project_path(@project), params: { project: { name: "Renamed" }, hackatime_link: { hackatime_project: "bad<name>" } } # an old form's typed field
-    assert_response :unprocessable_content
-    assert_select ".alert--danger", /can only use letters/
-    assert_not_includes response.body, "bad<name>"
-    assert_select "input[name='hackatime_link[hackatime_project]']", 0, "no page renders the typed field any more"
-    assert_equal 0, @project.hackatime_links.count
-  end
-
-  test "a bad project name stops the link too" do
-    patch link_project_path(@project), params: { project: { name: "x" * 61 }, hackatime_link: { hackatime_project: "space-farm" } }
-    assert_response :unprocessable_content
-    assert_equal 0, @project.hackatime_links.count
-    assert_equal "Space Farm", @project.reload.name
-  end
-
-  test "a Hackatime project already linked to another of your projects says which" do
-    other = make_project(@user, name: "Other Thing", hackatime: "taken-name")
-    patch link_project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { hackatime_project: "taken-name" } }
-    assert_response :unprocessable_content
-    assert_select ".alert--danger", /taken-name is already linked to #{other.name}/
-    assert_equal 0, @project.hackatime_links.count
-  end
-
-  test "it only ever acts on the signed-in person's own projects" do
-    someone = users(:new_user)
-    theirs = make_project(someone, name: "Their Project", hackatime: nil)
-    get link_project_path(theirs)
-    assert_response :not_found
-    patch link_project_path(theirs), params: { project: { name: "Stolen" }, hackatime_link: { hackatime_project: "x" } }
-    assert_response :not_found
-    assert_equal "Their Project", theirs.reload.name
-  end
-
-  test "signed-out people are sent home" do
+  test "signed-out visitors are sent home" do
     delete logout_path
     get link_project_path(@project)
     assert_redirected_to root_path
   end
 
-  test "the dashboard's button for a project with no link goes to this page" do
-    get dashboard_path
-    assert_select "a.stage__cta[href='#{link_project_path(@project)}']", "Link a Hackatime project"
+  test "the page is the picker only: no name field, no typed field, no editor setup" do
+    serve_projects([ "space-farm" ])
+    get link_project_path(@project)
+    assert_select "h1", "Link your Hackatime project"
+    assert_select "form[action=?]", link_project_path(@project)
+    assert_select "input[name='project[name]']", 0
+    assert_select "input#hackatime_project", 0
+    assert_select "[data-controller=onboarding-editor]", 0
+    assert_select "button", "Link it"
   end
 
-  # --- the searchable multi-select ---
+  test "the dashboard lists the Hackatime projects to pick right there for a project with no link" do
+    serve_projects([ "space-farm" ])
+    get dashboard_path
+    assert_select "form[action=?] input[type=checkbox][value='space-farm']", link_project_path(@project)
+    assert_select "form[action=?] button", link_project_path(@project), text: "Link it"
+  end
 
   test "with Hackatime connected the projects they have coded on are a searchable list of checkboxes, minus ones already linked" do
     make_project(@user, name: "Other", hackatime: "already-linked")
@@ -123,7 +60,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     get link_project_path(@project)
     assert_response :success
     assert_select "[data-controller='multi-select']", 1
-    assert_select "details.multi__box:not([open]) summary.multi__summary[aria-labelledby='hackatime-projects-label']", "Choose projects"
+    assert_select "details.multi__box[open] summary.multi__summary[aria-labelledby='hackatime-projects-label']", "Choose projects"
     assert_select "input[type=search][aria-controls='hackatime-options'][hidden]", 1, "the search box shows once JavaScript runs"
     names = css_select("input[name='hackatime_link[hackatime_projects][]']").map { |box| box["value"] }
     assert_equal [ "alpha", "space-farm", "Zebra Game" ], names, "sorted, without the linked one and the unlinkable one"
@@ -136,39 +73,30 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
 
   test "choosing several projects links them all, in one save" do
     serve_projects([ "space-farm", "space-farm-api", "other" ])
-    patch link_project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { hackatime_projects: [ "space-farm", "space-farm-api" ] } }
+    patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [ "space-farm", "space-farm-api" ] } }
     assert_redirected_to dashboard_path
     assert_equal [ "space-farm", "space-farm-api" ], @project.hackatime_links.order(:id).pluck(:hackatime_project)
+    assert_equal "Space Farm", @project.reload.name, "a name the person gave stays"
     follow_redirect!
     assert_select ".flash", /Linked space-farm and space-farm-api/
   end
 
-  test "choosing none says so, keeps the rest of the form and links nothing" do
+  test "choosing none says so and links nothing" do
     serve_projects([ "space-farm" ])
-    patch link_project_path(@project), params: { project: { name: "Renamed" }, hackatime_link: { hackatime_projects: [] } }
+    patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [] } }
     assert_response :unprocessable_content
     assert_select ".alert--danger", /Add at least one Hackatime project/
-    assert_select "input#project_name[value='Renamed']"
     assert_select "input[name='hackatime_link[hackatime_projects][]']", 1
-    assert_equal "Space Farm", @project.reload.name
-  end
-
-  test "a failed save keeps what was ticked" do
-    serve_projects([ "alpha", "beta" ])
-    patch link_project_path(@project), params: { project: { name: "x" * 61 }, hackatime_link: { hackatime_projects: [ "beta" ] } }
-    assert_response :unprocessable_content
-    assert_select "input#hackatime-option-1[checked]"
-    assert_select "input#hackatime-option-0[checked]", 0
-    assert_equal 0, @project.hackatime_links.count
   end
 
   test "if one of the chosen is already linked elsewhere nothing is saved" do
     make_project(@user, name: "Other", hackatime: "taken")
     serve_projects([ "alpha", "taken" ])
-    patch link_project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { hackatime_projects: [ "alpha", "taken" ] } }
+    patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [ "alpha", "taken" ] } }
     assert_response :unprocessable_content
     assert_select ".alert--danger", /taken is already linked to Other/
     assert_equal 0, @project.hackatime_links.count
+    assert_select "input#hackatime-option-0[checked]"
   end
 
   test "when Hackatime cannot be asked the dropdown is switched off, says why and offers Try again; the button waits" do
@@ -179,7 +107,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select "#hackatime-projects-hint a[href=?]", link_project_path(@project, retried: 1), text: "Try again"
     assert_select ".projects-actions button[type=submit]", 0
     assert_select "a.btn[href=?]", dashboard_path, text: "Close"
-    assert_select "input[name='hackatime_link[hackatime_project]']", 0
+    assert_select "input#hackatime_project, input[name='hackatime_link[hackatime_project]']", 0
   end
 
   test "with nothing coded yet the dropdown is switched off and says to start building first" do
@@ -188,7 +116,6 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select "summary[aria-disabled=true]", "Nothing to choose yet"
     assert_select "#hackatime-projects-hint", "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back."
     assert_select ".projects-actions button[type=submit]", 0
-    assert_select "input[name='hackatime_link[hackatime_project]']", 0
   end
 
   test "not connected: the dropdown is switched off with a link to Settings" do
@@ -198,14 +125,8 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select ".projects-actions button[type=submit]", 0, "no faded Link it with no reason"
   end
 
-  test "Try again keeps the name that was typed" do
-    get link_project_path(@project, project: { name: "Typed Name" })
-    assert_select "input#project_name[value='Typed Name']"
-    assert_equal "Space Farm", @project.reload.name, "only shown, never saved by a GET"
-  end
-
   test "an old form that still posts the typed field still links" do
-    patch link_project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { hackatime_project: "typed-old" } }
+    patch link_project_path(@project), params: { hackatime_link: { hackatime_project: "typed-old" } }
     assert_redirected_to dashboard_path
     assert_equal [ "typed-old" ], @project.hackatime_links.pluck(:hackatime_project)
   end

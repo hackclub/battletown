@@ -34,7 +34,7 @@
   </section>
 
   <% if @sticker && !@sticker_order %>
-    <section class="shop-sticker" aria-labelledby="sticker-heading">
+    <section class="callout callout--row shop-sticker" aria-labelledby="sticker-heading">
       <span class="shop-sticker__art" aria-hidden="true"><%= @sticker.emoji %></span>
       <div class="shop-sticker__body">
         <h2 id="sticker-heading">Claim your free sticker</h2>
@@ -52,11 +52,7 @@
       <% @prizes.each do |prize| %>
         <li class="card card--chunky shop-item">
           <div class="shop-item__art">
-            <% if prize.image.present? %>
-              <%= image_tag prize.image, alt: "", class: "shop-item__image" %>
-            <% else %>
-              <span class="shop-item__emoji" aria-hidden="true"><%= prize.emoji %></span>
-            <% end %>
+            <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
           </div>
           <h3 class="card__title shop-item__name"><%= prize.name %></h3>
           <p class="shop-item__description"><%= prize.description %></p>

@@ -63,6 +63,11 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   def table
     order = nil
     weeks = Boss.chronological.map(&:starts_on).select { |day| day > Date.current }
+    while weeks.size < 2 # the quest rows need a boss week each: make the missing weeks, so the test does not depend on today's date
+      from = weeks.last ? weeks.last + 7 : (Date.current + 1).next_occurring(:friday)
+      Boss.create!(name: "Week #{from}", art_key: "placeholder", starts_on: from, hp_seconds: 3600)
+      weeks << from
+    end
     {
       "POST /admin/users/:user_id/hours" => [ "hours_adjusted", -> { post admin_user_hours_adjustment_path(@teen), params: { direction: "add", date: "2026-11-10", minutes: "30", reason: "Hackatime missed a session", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],
       "POST /admin/users/:user_id/coins" => [ "coins_adjusted", -> { post admin_user_coin_adjustment_path(@teen), params: { direction: "add", coins: "25", reason: "Missing ship payout", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],

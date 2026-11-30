@@ -101,13 +101,8 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*Done/m
   end
 
-  test "the add-a-project modal and page never ask the question" do
+  test "the edit page never asks the question" do
     sign_in_as @user
-    get new_project_path
-    assert_response :success
-    assert_select "input[name='project[based_on_tutorial]']", 0
-    assert_select "textarea[name='ship[made_it_own]']", 0
-    assert_select ".tutorial-field", 0
     get edit_project_path(@project)
     assert_select ".tutorial-field", 0 # nor the edit page: the question belongs to shipping
   end

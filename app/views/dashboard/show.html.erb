@@ -1,5 +1,5 @@
-<%# The signed-in home page, drawn from the whiteboard sketch and nothing else: your prize, the boss's health bar, the boss in
-    the middle with the people who coded in the last day around it, the daily goal, the to-do list, one progress bar and the ship button. Every number and sentence comes from Dashboard::Presenter
+<%# The signed-in home page, drawn from the whiteboard sketch: the boss's health bar, your prize with the one progress element under it, the boss in
+    the middle with the people who coded in the last day around it, and the one next step. Every number and sentence comes from Dashboard::Presenter
     (@dashboard). Styles: dashboard.css. -%>
 <% content_for :hide_footer, true %>
 <div class="dashboard">
@@ -8,5 +8,3 @@
 </div>
 <%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
 <%= render "dashboard/simulator" if dev_simulator? %>
-<%# The add-a-project / link-Hackatime modal the stage's button opens (a frame request never renders it again, see projects/_modal). -%>
-<%= render "projects/modal" unless turbo_frame_request? %>

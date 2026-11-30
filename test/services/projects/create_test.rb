@@ -37,17 +37,24 @@ class Projects::CreateTest < ActiveSupport::TestCase
   test "a bad name or a bad link saves nothing: no project, no link" do
     other = make_project(@user, name: "Other", hackatime: "taken")
     assert_no_difference [ "Project.count", "HackatimeLink.count" ] do
-      assert_not create(attributes: { name: "" }, hackatime_names: [ "fresh" ]).ok?
+      assert_not create(attributes: { name: "x" * 61 }, hackatime_names: [ "fresh" ]).ok?
       result = create(hackatime_names: [ "fresh", "taken" ])
       assert_not result.ok?
-      assert_includes result.project.errors.full_messages.to_sentence, "taken is already linked to #{other.name}"
+      assert_includes result.project.errors.full_messages.to_sentence, "taken is already linked to #{other.display_name}"
       assert_not create(hackatime_names: [ "bad<name>" ]).ok?
     end
   end
 
-  test "no Hackatime project is fine: the name is the only must, and nothing is linked" do
-    result = create
+  test "no name and no Hackatime project is fine: the project is nameless and nothing is linked" do
+    result = create(attributes: {})
     assert result.ok?
+    assert_equal "Your project", result.project.display_name
+    assert_empty result.project.hackatime_links
+
+    named = create(attributes: { name: "Mine" }, hackatime_names: [ "from-hackatime" ])
+    assert_equal "Mine", named.project.reload.name, "a name the person gave stays"
+    nameless = create(attributes: {}, hackatime_names: [ "fresh-one" ])
+    assert_equal "fresh-one", nameless.project.reload.name, "a project with no name takes the Hackatime project's name"
     assert_empty result.project.hackatime_links
     assert_empty result.project.errors
   end

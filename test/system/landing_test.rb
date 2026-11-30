@@ -33,32 +33,53 @@ class LandingSystemTest < ApplicationSystemTestCase
     first(".hero a.cta").click
 
     assert_current_path "/onboarding/age"
-    assert_selector ".transition--welcome", text: /Welcome to/
-    find(".transition--welcome").click # skipping the splash
-    assert_no_selector ".transition"
-    click_button "I'm a teen aged 13–18!"
+    skip_welcome
+    find("label.choice", text: "I'm a teen").click
     assert_current_path "/onboarding/prize"
     assert_equal 0, User.where(hca_uid: "ident!system-test").count # nothing is saved before sign-up
 
     find("label.choice", match: :first).click
-    click_button "Continue"
-    assert_current_path "/onboarding/project" # straight on: the "others like you" moment plays over this step
-    assert_selector ".transition--proof"
-    assert_no_selector ".transition", wait: 6 # and fades away by itself
-    find("label.toggle", text: "Game").click
-    click_button "Continue"
+    assert_current_path "/onboarding/made"
+    find("label.choice", text: "A few times").click
+    assert_current_path "/onboarding/coding_when"
+    find("label.choice", text: "After school").click
     assert_current_path "/onboarding/schedule"
-    assert_selector ".transition--proof" # the "you'll be one of the first" moment plays over this step too
-    assert_no_selector ".transition", wait: 6
-    find("label.day", text: "Mon").click
-    # No address to take a zone from, and a CI browser's own zone (UTC) is not in the list, so the zone picker is open and empty: choose one.
-    select "Eastern Time (US & Canada)", from: "Your time zone"
-    click_button "Continue"
-
+    # The browser's own zone is sent with the step; nothing is asked. The slider's Continue sends the step.
+    find(".onboarding__actions button").click
+    assert_current_path "/onboarding/stops"
+    find("label.choice", text: "I get stuck").click
+    find(".onboarding__actions button").click
+    click_button "Continue" if page.has_current_path?("/onboarding/stops_answer", wait: 2)
     assert_current_path "/onboarding/signup"
-    click_button "Sign up with Hack Club"
+    button = find(".pledge__hold")
+    page.driver.browser.action.click_and_hold(button.native).pause(duration: 1.6).release.perform # holding signs
     assert_current_path "/onboarding/account"
     assert_equal 1, User.where(hca_uid: "ident!system-test").count
-    assert_equal "game", User.find_by!(hca_uid: "ident!system-test").project_kind
+  end
+
+  # The selected look is only ever the inputs' state: pick, go on, come back, pick again, and exactly one option is selected,
+  # and the answer that is saved is the second pick.
+  test "going back and picking again leaves one pick and saves the new one" do
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: "ident!back-test", extra: { raw_info: {} })
+    visit "/onboarding/age"
+    skip_welcome
+    find("label.choice", text: "I'm a teen").click
+    assert_current_path "/onboarding/prize"
+    find("label.choice", match: :first).click
+    assert_current_path "/onboarding/made"
+    find("label.choice", text: "A few times").click
+    assert_current_path "/onboarding/coding_when"
+    find("label.choice", text: "After school").click
+    assert_current_path "/onboarding/schedule"
+    page.go_back
+    assert_current_path "/onboarding/coding_when"
+    assert_selector "input[type=radio]:checked", count: 1, visible: :all
+    assert_equal "after_school", find("input[type=radio]:checked", visible: :all).value
+
+    find("label.choice", text: "In the morning").click
+    assert_current_path "/onboarding/schedule"
+    visit "/onboarding/coding_when"
+    assert_selector "input[type=radio]:checked", count: 1, visible: :all
+    assert_equal "morning", find("input[type=radio]:checked", visible: :all).value
   end
 end

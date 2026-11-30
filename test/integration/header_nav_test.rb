@@ -171,7 +171,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     project = make_project(me, "Space Farm")
     ship = ship_for(project)
     sign_in_as me
-    [ projects_path, new_project_path, edit_project_path(project), new_project_ship_path(project), ship_path(ship), edit_ship_path(ship) ].each do |path|
+    [ projects_path, link_projects_path, edit_project_path(project), new_project_ship_path(project), ship_path(ship), edit_ship_path(ship) ].each do |path|
       get path
       next unless response.successful?
 
@@ -249,7 +249,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     sign_in_as users(:new_user)
     get onboarding_path
     follow_redirect!
-    assert_select "nav[aria-label=Main], header details, header summary, .account-menu", 0
-    assert_select ".site-header__account form[action='#{logout_path}'] button", text: "Sign out", count: 1
+    assert_select "nav[aria-label=Main]", 0
+    assert_select ".site-header", 0 # the onboarding strip is the top: no site header, so no account menu either
   end
 end

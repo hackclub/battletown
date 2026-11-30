@@ -167,7 +167,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     code(@user, D[9], HOUR)
     ship = nil
     assert_no_difference -> { Ship.count } do
-      ship = submit_with_details({ name: "", repo_url: "https://gitlab.com/a/b" }, hackatime_names: [])
+      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a/b" }, hackatime_names: [])
     end
     assert_not ship.persisted?
     assert @project.errors[:name].any? && @project.errors[:repo_url].any?
@@ -177,7 +177,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
 
   test "bad details still show the ship form's own problems alongside" do
     code(@user, D[9], HOUR)
-    ship = Ships::Submit.call(project: @project, attributes: { description: "" }, submit: true, project_attributes: { name: "" })
+    ship = Ships::Submit.call(project: @project, attributes: { description: "" }, submit: true, project_attributes: { name: "x" * 61 })
     assert_not ship.persisted?
     assert ship.errors[:description].any?
     assert @project.errors[:name].any?

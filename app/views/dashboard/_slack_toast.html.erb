@@ -1,0 +1,12 @@
+<%# locals: (d:) -%>
+<%# Until their Hack Club account is linked to Slack: a small notice in the bottom-right corner (the site's alert, as a toast), with a way to put it away. -%>
+<% if d.user.slack_id.blank? %>
+  <aside class="alert stage__toast<%= " stage__toast--above-dev" if Rails.env.development? %>" role="region" aria-labelledby="stage-slack-title" data-controller="dismiss">
+    <button type="button" class="stage__toast-close" aria-label="Dismiss" data-action="dismiss#close">&times;</button>
+    <div class="stage__toast-words">
+      <h2 id="stage-slack-title" class="alert__title">Join Hack Club's Slack</h2>
+      <p class="stage__toast-text">Reminders and help when you're stuck.</p>
+    </div>
+    <%= link_to "Join Slack", DashboardHelper::SLACK_JOIN_URL, class: "btn btn--sm btn--primary" %>
+  </aside>
+<% end %>

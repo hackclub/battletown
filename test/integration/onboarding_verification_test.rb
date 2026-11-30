@@ -5,7 +5,7 @@ require "test_helper"
 # eligibility_gate_test, which this file does not change).
 class OnboardingVerificationTest < ActionDispatch::IntegrationTest
   STATUSES = %w[needs_submission pending verified ineligible].freeze
-  SIGNED_IN_STEPS = %w[prize project schedule account celebrate].freeze
+  SIGNED_IN_STEPS = %w[prize made schedule account found celebrate].freeze
 
   setup { OmniAuth.config.test_mode = true }
 
@@ -32,31 +32,31 @@ class OnboardingVerificationTest < ActionDispatch::IntegrationTest
       assert_select ".check .badge", text: /verif|eligible|in review/i, count: 0
       assert_select "a[href='https://auth.hackclub.com']", 0
       assert_no_match(/verif|identity/i, css_select("main").text, status)
-      assert_select "h2", "Hackatime"
-      assert_select "label[for=user_referral_source]", /How did you hear about us/
+      assert_select "button", "Continue to Hackatime"
     end
   end
 
-  test "the account step asks for Hackatime in plain words and points at no header menu that is not there yet" do
+  test "the account step points at no header menu that is not there yet" do
     user = users(:new_user)
     user.update!(onboarding_step: 5)
     sign_in_with(user.hca_uid)
 
     get onboarding_step_path("account")
     assert_select "nav .site-menu", 0
-    assert_select "#hackatime-check p", /how your hours count/
+    assert_select "form[action='/auth/hackatime'] button", "Continue to Hackatime"
   end
 
   test "every onboarding step a signed-in person sees is free of verification prompts" do
     STATUSES.each do |status|
       user = users(:new_user)
-      user.update!(onboarding_step: OnboardingsController::STEPS.index("celebrate"), verification_status: status, onboarded_at: nil)
+      user.update!(onboarding_step: User::ONBOARDING_STEPS, verification_status: status, onboarded_at: nil, prize_key: "tshirt")
       sign_in_with(user.hca_uid, "verification_status" => status)
       # (the account step needs Hackatime, so someone at the last step has it)
       HackatimeConnection.create!(user: user, hackatime_uid: "8181", access_token: "t" * 20, scopes: "profile read", connected_at: Time.current) if user.hackatime_connection.nil?
 
       SIGNED_IN_STEPS.each do |name|
         get onboarding_step_path(name)
+        follow_redirect! while response.redirect? && !response.location.end_with?(dashboard_path) # Hackatime works, so the account step passes on by itself
         assert_response :success, "#{status} #{name}"
         assert_no_match(/verif|identity/i, css_select("main").text, "#{status} #{name}")
       end
@@ -66,13 +66,15 @@ class OnboardingVerificationTest < ActionDispatch::IntegrationTest
   test "the sign-up step does not mention verification" do
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    patch onboarding_step_path("project"), params: { user: { project_kind: "game", project_idea: "A farming game" } }
+    walk_quiz_to("schedule")
     patch onboarding_step_path("schedule"), params: { user: { coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC" } }
+
+    walk_quiz_to("signup")
 
     get onboarding_step_path("signup")
     assert_response :success
-    assert_select ".checks p", "Signing in with Hack Club takes a few seconds and gets you a free sticker."
-    assert_select "button", "Sign up with Hack Club"
+    assert_select ".pledge__stickers", "Free stickers when you sign up!"
+    assert_select "button", /Hold to sign with Hack Club/
     assert_no_match(/verif|identity/i, css_select("main").text)
   end
 

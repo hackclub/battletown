@@ -16,9 +16,11 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not build(name: "Second").tap(&:save!).active?
   end
 
-  test "name is required and at most 60 characters" do
-    assert_not build(name: "").valid?
-    assert_not build(name: "   ").valid?
+  test "name is optional and at most 60 characters; a nameless project shows as Your project" do
+    assert build(name: "").valid?
+    assert_equal "", build(name: "   ").tap(&:valid?).name
+    assert_equal "Your project", build(name: "").display_name
+    assert_equal "Space Farm", build(name: "Space Farm").display_name
     assert_not build(name: "x" * 61).valid?
     assert build(name: "x" * 60).valid?
     assert_equal "Space Farm", build(name: "  Space   Farm ").tap(&:valid?).name
@@ -120,25 +122,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_operator Project.default_name(kind: "game", idea: "word " * 40).length, :<=, Project::DEFAULT_NAME_MAX
   end
 
-  test "onboarding sync creates one project, updates it, and keeps a name the user chose" do
-    @other.update!(project_kind: "game", project_idea: "A farming game")
-    assert Project.sync_first_from_onboarding(@other)
-    project = @other.projects.sole
-    assert_equal "A farming game", project.name
-    assert project.active?
-
-    @other.update!(project_kind: "app", project_idea: "A budgeting app")
-    assert Project.sync_first_from_onboarding(@other)
-    assert_equal "A budgeting app", project.reload.name
-    assert_equal "app", project.kind
-
-    project.update!(name: "Budget Buddy")
-    @other.update!(project_idea: "Something else")
-    Project.sync_first_from_onboarding(@other)
-    assert_equal "Budget Buddy", project.reload.name
-    assert_equal 1, @other.projects.count
-  end
-
   # --- database constraints: bypass the model with update_columns / raw SQL ---
 
   def assert_rejected(project, attrs)
@@ -150,8 +133,6 @@ class ProjectTest < ActiveSupport::TestCase
 
   test "the database rejects what the model would" do
     project = Project.create!(user: @user, name: "Raw")
-    assert_rejected project, name: ""
-    assert_rejected project, name: "   "
     assert_rejected project, name: "x" * 61
     assert_rejected project, kind: "spaceship"
     assert_rejected project, idea: "x" * 501

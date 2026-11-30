@@ -19,7 +19,7 @@ module Projects
 
       # The uniqueness error carries a custom message, so ask the table instead of the error's type.
       other = HackatimeLink.project_for(user, name)
-      return "#{name} is already linked to #{other.name}. Unlink it there first." if other
+      return "#{name} is already linked to #{other.display_name}. Unlink it there first." if other
 
       "Couldn't link that: #{link.errors.full_messages.to_sentence}."
     end

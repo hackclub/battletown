@@ -34,7 +34,9 @@ class ApplicationController < ActionController::Base
   # The analytics visit token survives the reset (and is stamped with the person), so the trail before sign-up is theirs.
   def sign_in(user)
     previous_token = analytics_token
+    quiz = session[Onboarding::Answers::SESSION_KEY] # the quiz answers outlive the sign-in (the editor answer prefills the Hackatime step)
     reset_session
+    session[Onboarding::Answers::SESSION_KEY] = quiz if quiz
     session[:user_id] = user.id
     @current_user = user
     analytics_link_visit(user, previous_token)

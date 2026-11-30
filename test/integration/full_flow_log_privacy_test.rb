@@ -60,13 +60,15 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
     log = capture_everything do
       sign_in_with(teen, claims)
       patch onboarding_step_path("prize"), params: { user: { prize_key: "keychain" } }
-      patch onboarding_step_path("project"), params: { user: { project_kind: "game", project_idea: IDEA } }
+      walk_quiz_to("schedule")
       patch onboarding_step_path("schedule"), params: { user: { coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC" } }
       connect_hackatime(teen)
-      patch onboarding_step_path("account"), params: { user: {} }
+      get onboarding_step_path("account")
+      patch onboarding_step_path("found"), params: { user: { heard_about: "A friend" } }
       patch onboarding_step_path("celebrate"), params: { user: {} }
       teen.reload.update_columns(created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1))
 
+      Projects::Create.call(user: teen, attributes: { name: "Probe project", kind: "game", idea: IDEA }, hackatime_names: []) # a project comes from linking Hackatime (or the admin tools); this one is made directly
       project = teen.projects.first
       post project_hackatime_links_path(project), params: { hackatime_link: { hackatime_project: HACKATIME_NAME } }
       (7..9).each { |day| code(teen, Date.new(2026, 11, day), HOUR, hackatime: HACKATIME_NAME) }

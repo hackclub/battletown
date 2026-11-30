@@ -1,7 +1,7 @@
 <li class="suggestion">
   <p class="suggestion__text">
     We noticed a Hackatime project called <strong class="chip-name"><%= suggestion.hackatime_project %></strong>.
-    Is it part of <strong><%= suggestion.project.name %></strong>?
+    Is it part of <strong><%= suggestion.project.display_name %></strong>?
   </p>
   <div class="suggestion__actions">
     <%= button_to "Yes, link it", accept_project_link_suggestion_path(suggestion.project, suggestion), method: :patch, class: "btn btn--primary btn--sm" %>

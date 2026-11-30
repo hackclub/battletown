@@ -1,47 +1,58 @@
 class OnboardingsController < ApplicationController
   # Age, prize, project and schedule are answered before anyone has an account. Signing in with Hack Club is the
   # step after them; account (identity check, how you found us) and celebrate need the signed-in user.
-  STEPS = %w[age prize project schedule signup account celebrate].freeze
+  # The list itself lives in Onboarding::Flow (one ordered list read by this controller, the progress bar and the tests).
+  STEPS = Onboarding::Flow::KEYS
+  # The screens with a page of their own; every other step renders the generic choice, multi or info page.
+  OWN_PAGE = %w[age prize schedule signup account found celebrate].freeze
+  # The page each saved phase (users.onboarding_step, 0-6) stands for, for people who come back with no session.
+  PHASE_PAGE = %w[age prize made schedule signup account celebrate].freeze
   # Steps a signed-in user has no need for: the age gate is for visitors, and they are already signed up.
   SKIPPED_WHEN_SIGNED_IN = %w[age signup].freeze
   # Saving these plays a short "N others picked this too" transition over the next step (see OnboardingProof).
-  PROOF_AFTER = %w[prize project].freeze
+  PROOF_AFTER = [].freeze # the "others like you" splashes are off until the new answer screens replace them
 
   PERMITTED = {
     "age" => [],
     "prize" => [ :prize_key ],
-    "project" => %i[project_kind project_idea],
     "schedule" => [ :coding_time, :time_zone, :pace_minutes, { coding_day_names: [], coding_times: User::DAYS } ],
-    "account" => %i[referral_source]
+    "found" => [ :heard_about ]
   }.freeze
 
   REQUIRED = {
     "prize" => %i[prize_key],
-    "project" => %i[project_kind],
-    "schedule" => %i[coding_time time_zone]
+    "schedule" => %i[coding_time time_zone],
+    "found" => %i[heard_about]
   }.freeze
 
-  helper_method :subject, :hackatime_required?
+  helper_method :subject, :answers, :hackatime_required?
 
+  # Back must ask the server every time, so someone who has finished can never land on an old onboarding page (below).
+  before_action -> { response.headers["Cache-Control"] = "no-store" }
   before_action :set_step, only: %i[step update]
   before_action :enforce_progress, only: %i[step update]
 
   # Sends the user to the furthest step they have unlocked.
   def show
-    redirect_to onboarding_step_path(current_user&.onboarded? ? STEPS.fetch(first_index) : STEPS.fetch(unlocked_index))
+    return redirect_to dashboard_path if current_user&.onboarded?
+
+    redirect_to onboarding_step_path(STEPS.fetch(unlocked_index))
   end
 
   def step
     @transition = transition_for_step
+    return pass_step if passed_without_a_screen?
+
     track_event(:onboarding_step_viewed, step: @step) unless current_user&.onboarded?
-    render @step
+    OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
 
   def update
     return complete if @step == "celebrate"
+    return update_generic unless OWN_PAGE.include?(@step)
     return redirect_to onboarding_step_path(@step) if @step == "signup"
     return answer_age if @step == "age"
-    return hackatime_required if @step == "account" && !hackatime_ready?
+    return redirect_to onboarding_step_path("account") if @step == "account"
 
     if save_step
       track_step_saved
@@ -68,13 +79,31 @@ class OnboardingsController < ApplicationController
   def hackatime_required? = Rails.configuration.x.hackatime.required
 
   def hackatime_required
-    redirect_to onboarding_step_path("account"), alert: "Connect Hackatime first. It's how your coding time counts."
+    redirect_to onboarding_step_path("account")
+  end
+
+  # The Hackatime step is done the moment Hackatime works (it usually does by the time they land here, through the sign-in chain),
+  # and "How did you find us?" is pointless when a referral link already told us. Neither shows a screen then.
+  def passed_without_a_screen?
+    return false unless signed_in? && !current_user.onboarded?
+
+    (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?))
+  end
+
+  def pass_step
+    advance
+    subject.save
+    redirect_to onboarding_step_path(STEPS.fetch(next_index))
   end
 
   # Whoever the answers belong to: the signed-in user, or the session-backed draft of a visitor who hasn't signed in.
   def subject
     @subject ||= current_user || OnboardingDraft.new(session)
   end
+
+  def answers = @answers ||= Onboarding::Answers.new(session, subject)
+
+  def signed_in_flow? = signed_in?
 
   def set_step
     @step = STEPS.find { |step| step == params[:step] } || (return head :not_found)
@@ -83,10 +112,12 @@ class OnboardingsController < ApplicationController
 
   # Order is enforced here, never by the client: a step is only reachable once the previous ones were saved.
   def enforce_progress
-    if @step == "celebrate" && current_user&.onboarded?
-      redirect_to dashboard_path
+    if current_user&.onboarded? && !editing_plan?
+      redirect_to dashboard_path # finished: onboarding is closed, Back included (Armand, 2026-11-30)
     elsif signed_in? && SKIPPED_WHEN_SIGNED_IN.include?(@step)
       redirect_to onboarding_step_path(STEPS.fetch(current_user.onboarded? ? first_index : unlocked_index))
+    elsif !Onboarding::Flow.visible?(Onboarding::Flow.find(@step), answers, signed_in: signed_in?)
+      redirect_to onboarding_step_path(Onboarding::Flow.from(@index, answers, signed_in: signed_in?)) # a screen these answers make pointless
     elsif @index > unlocked_index
       redirect_to onboarding_step_path(STEPS.fetch(unlocked_index))
     elsif @step == "celebrate" && signed_in? && !hackatime_ready?
@@ -94,19 +125,55 @@ class OnboardingsController < ApplicationController
     end
   end
 
-  def first_index = STEPS.index { |step| !(signed_in? && SKIPPED_WHEN_SIGNED_IN.include?(step)) }
+  # The one onboarding page someone who has finished may still open: the schedule, from "Change pace" or Settings (?edit=1),
+  # and the save it sends. Anything else, an old page reached with Back included, goes to the dashboard.
+  def editing_plan? = @step == "schedule" && (params[:edit].present? || !request.get?)
 
-  # The furthest step reachable: what was saved, moved past the steps a signed-in user never sees.
+  def first_index = Onboarding::Flow.index(Onboarding::Flow.from(0, answers, signed_in: signed_in?))
+
+  # The furthest step reachable: the step the person reached (kept in the session), or, with none (an account saved before the quiz, or a new
+  # session), the step the saved phase names (the old column: age, prize, project, schedule, signup, account, celebrate). Past the quiz the saved
+  # phase always counts. Moved on past the steps these answers or being signed in make pointless.
   def unlocked_index
-    index = subject.onboarding_step
-    index += 1 while signed_in? && SKIPPED_WHEN_SIGNED_IN.include?(STEPS[index])
-    index
+    saved = subject.onboarding_step.to_i
+    floor = Onboarding::Flow.index(PHASE_PAGE.fetch(saved, PHASE_PAGE.last))
+    floor = 0 if answers.pos && saved == 2 # inside the project phase the session knows better than the column
+    reached = answers.pos ? Onboarding::Flow.index(answers.pos).to_i : 0
+    reached = [ reached, Onboarding::Flow.index("prize") ].min if subject.prize_key.blank? # a prize that is gone sends them back to pick another
+    Onboarding::Flow.index(Onboarding::Flow.from([ floor, reached ].max, answers, signed_in: signed_in?))
   end
 
-  def next_index
-    index = @index + 1
-    index += 1 while signed_in? && SKIPPED_WHEN_SIGNED_IN.include?(STEPS[index])
-    index
+  def next_index = Onboarding::Flow.index(Onboarding::Flow.next_key(@step, answers, signed_in: signed_in?))
+
+  # Moves the person's place on to the step after this one: the saved phase (so the old column keeps its meaning) and the session's furthest step.
+  def advance
+    following = STEPS.fetch(next_index)
+    answers.pos = following if next_index > (answers.pos ? Onboarding::Flow.index(answers.pos).to_i : 0)
+    subject.onboarding_step = [ subject.onboarding_step.to_i, Onboarding::Flow.phase(following) ].max
+  end
+
+  # A step on the generic page: a pick (:choice), several picks (:multi) or a plain Continue (:info). Only values the screen offered are kept.
+  def update_generic
+    step = Onboarding::Flow.find(@step)
+    raw = params[:answer].is_a?(ActionController::Parameters) ? params[:answer] : ActionController::Parameters.new
+    allowed = Onboarding::Questions.for(@step, answers)&.options&.map { |option| option[:value] } || []
+    case step.kind
+    when :choice
+      value = raw[:value].to_s
+      return render("generic", status: :unprocessable_content) unless allowed.include?(value)
+
+      answers[@step] = value
+    when :multi
+      values = Array(raw[:values]).map(&:to_s) & allowed
+      values = %w[none] if values.include?("none")
+      return render("generic", status: :unprocessable_content) if values.empty?
+
+      answers[@step] = values
+    end
+    advance
+    subject.save
+    track_event(:onboarding_step_completed, step: @step) unless current_user&.onboarded?
+    redirect_to onboarding_step_path(STEPS.fetch(next_index))
   end
 
   def step_params
@@ -114,7 +181,7 @@ class OnboardingsController < ApplicationController
     raw = params[:user]
     attrs = (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(*PERMITTED.fetch(@step))
     attrs[:referral_source] = attrs[:referral_source].presence if attrs.key?(:referral_source)
-    attrs[:project_idea] = attrs[:project_idea].to_s.strip if attrs.key?(:project_idea)
+    attrs[:heard_about] = attrs[:heard_about].to_s.squish.presence if attrs.key?(:heard_about)
     attrs.delete(:referral_source) if subject.try(:referral_source_in_database).present?
     attrs
   end
@@ -125,7 +192,7 @@ class OnboardingsController < ApplicationController
   def answer_age
     raw = params[:user] # a scalar `user=...` is just a wrong answer, not an error
     if raw.is_a?(ActionController::Parameters) && raw[:age_group] == "teen" && subject.valid?
-      subject.onboarding_step = [ subject.onboarding_step, next_index ].max
+      advance
       subject.save
       track_event(:onboarding_step_completed, step: "age")
       redirect_to onboarding_step_path(STEPS.fetch(next_index))
@@ -138,7 +205,7 @@ class OnboardingsController < ApplicationController
 
   def save_step
     user = subject
-    user.assign_attributes(step_params)
+    user.assign_attributes(step_attributes)
     user.valid?
     REQUIRED.fetch(@step, []).each { |attribute| user.errors.add(attribute, :blank) if user[attribute].blank? }
     user.errors.add(:coding_days, :blank) if @step == "schedule" && user.coding_days.zero? # worded by OnboardingsHelper
@@ -146,16 +213,30 @@ class OnboardingsController < ApplicationController
     user.errors.add(:referral_source, :inclusion) if user.referral_source && !ReferralSource.find(user.referral_source)
     return false if user.errors.any?
 
-    user.onboarding_step = [ user.onboarding_step, next_index ].max
-    # The project step also creates or updates a signed-in user's first project (the old user columns stay populated);
-    # a visitor's project is created when they sign up.
-    saved = false
-    User.transaction do
-      saved = user.save && (@step != "project" || !signed_in? || Project.sync_first_from_onboarding(user))
-      raise ActiveRecord::Rollback unless saved
-    end
-    user.errors.add(:project_idea, :not_saved, message: "We couldn't save your project just now. Please try again.") if !saved && user.errors.empty?
-    saved
+    advance
+    user.save
+  end
+
+  # The schedule step sends the browser's own time zone (an IANA name such as America/New_York) and never asks. It is mapped to the zone
+  # name the app stores, checked against the known list, and never trusted raw: missing or unknown falls back to the zone already saved, else UTC.
+  def step_attributes
+    attributes = step_params
+    return attributes unless @step == "schedule" && attributes.key?(:time_zone)
+
+    attributes.merge(time_zone: stored_time_zone_name(attributes[:time_zone]))
+  end
+
+  IANA_LOOKING = %r{\A[A-Za-z_]+(/[A-Za-z0-9_+-]+)+\z}
+
+  def stored_time_zone_name(raw)
+    raw = raw.to_s.strip
+    zones = ActiveSupport::TimeZone.all
+    return raw if zones.any? { |zone| zone.name == raw } # a zone name from the settings-style picker
+    return "UTC" if %w[UTC Etc/UTC GMT Etc/GMT].include?(raw)
+    return zones.find { |zone| zone.tzinfo.name == raw }.name if zones.any? { |zone| zone.tzinfo.name == raw }
+    return raw unless raw.blank? || raw.match?(IANA_LOOKING) # not a zone name at all: let validation refuse it
+
+    subject.time_zone.presence || "UTC"
   end
 
   # Analytics for a saved step: the first run through is onboarding events (the answers reduced to enums, never the idea or the times); a

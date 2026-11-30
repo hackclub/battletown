@@ -52,6 +52,8 @@ class User < ApplicationRecord
   validate :coding_times_are_times
   validates :time_zone, inclusion: { in: ->(_) { ActiveSupport::TimeZone.all.map(&:name) } }, allow_nil: true
   validates :referral_source, format: { with: Referral::FORMAT }, allow_nil: true
+  HEARD_ABOUT_MAX = 500
+  validates :heard_about, length: { maximum: HEARD_ABOUT_MAX }, allow_nil: true
   validates :coding_days, numericality: { in: 0..127, only_integer: true }
   validates :pace_minutes, inclusion: { in: PACES }, allow_nil: true
   validates :onboarding_step, numericality: { in: 0..ONBOARDING_STEPS, only_integer: true }
@@ -74,12 +76,8 @@ class User < ApplicationRecord
       user = find_or_initialize_by(hca_uid: claims.fetch("sub"))
       user.referral_source = referral_source if user.new_record?
       user.apply_hca_claims(claims)
-      applied = !user.onboarded? && draft&.apply_to(user)
-      transaction do
-        user.save!
-        # The project step creates the first project for signed-in users; for a draft that happens here.
-        Project.sync_first_from_onboarding(user) if applied && user.project_kind
-      end
+      draft&.apply_to(user) unless user.onboarded?
+      user.save! # no first project here: projects start from the dashboard (Armand, 2026-11-30)
       user
     rescue ActiveRecord::RecordNotUnique
       retry if (attempts += 1) < 2

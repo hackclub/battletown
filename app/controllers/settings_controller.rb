@@ -53,7 +53,7 @@ class SettingsController < ApplicationController
   # [label, path] back to the form, or nil (a project that is gone or no longer theirs).
   def way_back_for(saved)
     typed = saved["name"].presence ? { project: { name: saved["name"] } } : {}
-    return [ "Back to adding your project", new_project_path(typed.merge(return_to: "dashboard")) ] if saved["to"] == "new"
+    return [ "Back to linking your project", link_projects_path ] if saved["project_id"].blank?
 
     project = current_user.projects.live.find_by(id: saved["project_id"])
     [ "Back to linking your project", link_project_path(project, typed) ] if project

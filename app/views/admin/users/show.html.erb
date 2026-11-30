@@ -25,7 +25,7 @@
     <div class="admin-grid grid grid--2">
       <section class="card admin-panel" aria-labelledby="user-profile">
         <h2 id="user-profile" class="card__title">Profile</h2>
-        <dl class="admin-dl">
+        <dl class="dl dl--key-10">
           <dt>Display name</dt><dd><%= user.display_name.presence || "None" %></dd>
           <dt>Email</dt><dd><%= user.email.presence || "None" %></dd>
           <dt>Slack id</dt><dd><%= user.slack_id.presence || "None" %></dd>
@@ -34,7 +34,8 @@
           <dt>YSWS eligible</dt><dd><%= admin_yes_no_badge(user.ysws_eligible?) %> <small>from Hack Club Auth, read-only</small></dd>
           <dt>Can spend coins</dt><dd><%= profile.spend_state.to_s.tr("_", " ").capitalize %></dd>
           <dt>Time zone</dt><dd><%= user.time_zone.presence || "Not set (UTC)" %></dd>
-          <dt>How they heard</dt><dd><%= user.referral_source.presence || "No source" %></dd>
+          <dt>Referral link</dt><dd><%= user.referral_source.presence || "None" %></dd>
+          <dt>How they found Battletown</dt><dd><%= user.heard_about.presence || "Not answered" %></dd>
           <dt>Profile address</dt><dd><code><%= player_path(user.public_slug) %></code> <small>always visible to signed-in players, shown as <%= user.public_name %></small></dd>
           <% slack_profile = SlackProfile.for(user) %>
           <dt>Slack profile</dt><dd><%= slack_profile ? "#{slack_profile.status.tr('_', ' ').capitalize}#{', picture kept' if slack_profile.picture?}#{" (last fetched #{admin_utc(slack_profile.fetched_at, '%-d %b %Y %H:%M')})" if slack_profile.fetched_at}" : "Not fetched" %> <small>name and picture copied from Slack for players who use them (missing scope: reinstall the Slack app with users:read)</small></dd>
@@ -58,7 +59,7 @@
         <h2 id="user-streak" class="card__title">Streak</h2>
         <% if profile.streak %>
           <% streak = profile.streak %>
-          <dl class="admin-dl">
+          <dl class="dl dl--key-10">
             <dt>Last settled day</dt><dd><%= streak.local_date.strftime("%-d %b %Y") %></dd>
             <dt>15-minute streak</dt><dd><%= streak.streak_15 %> <%= streak.streak_15 == 1 ? "day" : "days" %></dd>
             <dt>Daily-goal streak</dt><dd><%= streak.goal_streak %> <%= streak.goal_streak == 1 ? "day" : "days" %></dd>
@@ -104,7 +105,7 @@
             <tbody>
               <% profile.projects.each do |project| %>
                 <tr>
-                  <th scope="row"><%= project.name %></th>
+                  <th scope="row"><%= project.display_name %></th>
                   <td><%= project.kind.capitalize %></td>
                   <td><%= project.active? ? "Active, current project" : project.status.capitalize %></td>
                   <td>
@@ -117,7 +118,7 @@
                             <%= admin_ship_badge(ship) %>
                             <%= ship_hours(ship.coded_seconds) %> coded<%= ", #{ship_hours(ship.approved_seconds)} approved" if ship.approved_seconds %>
                             <% unless ship.status == "draft" %>
-                              <%= link_to "Open", admin_ship_path(ship), "aria-label": "Open the review page for #{project.name}, ship ##{ship.id}" %>
+                              <%= link_to "Open", admin_ship_path(ship), "aria-label": "Open the review page for #{project.display_name}, ship ##{ship.id}" %>
                             <% end %>
                           </li>
                         <% end %>

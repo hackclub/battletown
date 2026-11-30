@@ -8,7 +8,8 @@ class Project < ApplicationRecord
   REVIEW_STATUSES = %w[unreviewed ok flagged].freeze # staff only; see ProjectReview and projects/battletown/specs/contract.md "Project review"
   GUIDE_KEYS = %w[sd playground].freeze # nil for none; unused: guides are not built, the app links to Jams instead (Jams::URL)
   MAX_PER_USER = 10
-  NAME_RANGE = 1..60
+  NAME_RANGE = 0..60 # a project may have no name yet (see #display_name)
+  NO_NAME = "Your project".freeze # what a nameless project is called everywhere
   TODOS_MAX = 10 # things to work on this commit; the page offers one empty line at a time
   TODO_MAX = 120
   IDEA_MAX = 500
@@ -32,7 +33,7 @@ class Project < ApplicationRecord
   before_validation :normalize_fields
   before_validation :claim_active_slot, on: :create
 
-  validates :name, length: { in: NAME_RANGE, too_short: "can't be blank" }
+  validates :name, length: { maximum: NAME_RANGE.max }
   validates :kind, inclusion: { in: KINDS }
   validates :idea, length: { maximum: IDEA_MAX }
   validates :status, inclusion: { in: STATUSES }
@@ -105,23 +106,15 @@ class Project < ApplicationRecord
   end
   private_class_method :shorten
 
-  # The onboarding project step: creates the user's first project from users.project_kind / project_idea, or
-  # updates it when they come back to the step. A name the user never changed (still the derived one) follows
-  # the new answers; a name they chose is kept. Returns true when saved.
-  def self.sync_first_from_onboarding(user)
-    project = user.projects.oldest_first.first
-    if project
-      derived = project.name == default_name(kind: project.kind, idea: project.idea)
-      project.assign_attributes(kind: user.project_kind, idea: user.project_idea)
-      project.name = default_name(kind: project.kind, idea: project.idea) if derived
-    else
-      project = user.projects.build(kind: user.project_kind, idea: user.project_idea,
-                                    name: default_name(kind: user.project_kind, idea: user.project_idea))
-    end
-    created = project.new_record?
-    saved = project.save
-    Analytics.track(:project_created, user: user, source: "onboarding", project_kind: project.kind, nth: "1") if saved && created
-    saved
+  # The name to show anywhere a person or a staff member reads it: the project's own name, or "Your project" until it has one.
+  # Every view, message and flash goes through this, never `name` directly.
+  def display_name = name.presence || NO_NAME
+
+  # A project takes the name of the first Hackatime project linked to it when it has none yet. A name the person gave stays.
+  def adopt_name_from(hackatime_project)
+    return false if name.present?
+
+    update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
   end
 
   # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead.

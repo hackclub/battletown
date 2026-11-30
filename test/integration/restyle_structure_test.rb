@@ -31,7 +31,7 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
   end
 
   test "projects pages" do
-    [ projects_path, new_project_path, edit_project_path(@project) ].each do |path|
+    [ projects_path, link_projects_path, edit_project_path(@project) ].each do |path|
       get path
       assert_page_structure
     end
@@ -44,7 +44,7 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     @project.destroy
     get projects_path
     assert_page_structure
-    assert_select ".empty .empty__text", /A project is the thing you're building/
+    assert_select ".empty .empty__text", /appear here once you link a Hackatime project/
   end
 
   test "ships pages show status in words and the requirements checklist" do

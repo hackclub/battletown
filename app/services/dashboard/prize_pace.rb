@@ -37,7 +37,7 @@ module Dashboard
                  plan: plan_text(state, seconds_to_go), bonus_percent: bonus_bps)
     end
 
-    BADGES = { reached: "Enough for it", starting: "Just starting", on_track: "On track", behind: "Behind" }.freeze
+    BADGES = { reached: "Enough for it", starting: nil, on_track: "On track", behind: "Behind" }.freeze # no badge for someone just starting
 
     private
 

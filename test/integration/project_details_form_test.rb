@@ -154,23 +154,32 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select ".flash", "Saved Space Farm 2."
   end
 
-  test "the edit and ship forms label the name as required, the type, and show examples (not a bare https://) in the link fields" do
+  test "the edit and ship forms label the name (optional), the type, and show examples (not a bare https://) in the link fields" do
     three_hours
     [ edit_project_path(@project), new_project_ship_path(@project) ].each do |path|
       get path
-      assert_select "label[for=project_name]", "Project name (required)"
-      assert_select "input#project_name[aria-required=true]", 1
+      assert_select "label[for=project_name]", "Project name"
+      assert_select "input#project_name[aria-required]", 0
       assert_select "label[for=project_kind]", "Type of project"
       assert_select "input#project_demo_url[placeholder='https://your-project.example.com']", 1
       assert_select "input#project_repo_url[placeholder='https://github.com/you/your-repo']", 1
     end
   end
 
-  test "a blank name on the edit page says one thing to fix" do
+  test "a blank name on the edit page is saved: the project shows as Your project until it has a name" do
     patch project_path(@project), params: { project: details(name: "  ") }
+    assert_response :see_other
+    assert_equal "", @project.reload.name
+    follow_redirect!
+    assert_select ".flash", "Saved Your project."
+    assert_select ".project__name", "Your project"
+  end
+
+  test "a name too long on the edit page says one thing to fix" do
+    patch project_path(@project), params: { project: details(name: "x" * 61) }
     assert_response :unprocessable_content
     assert_select ".projects-errors .alert__title", "One thing to fix"
-    assert_select ".projects-errors li", "Name can't be blank"
+    assert_select ".projects-errors li", /Name is too long/
   end
 
   test "each project card labels its type" do
@@ -286,7 +295,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   test "bad project details save nothing, not even a draft, and every problem shows together" do
     three_hours
     assert_no_difference -> { Ship.count } do
-      post project_ships_path(@project), params: ship_post(project: details(name: "", demo_url: "http://nope.example"), ship: { description: "" })
+      post project_ships_path(@project), params: ship_post(project: details(name: "x" * 61, demo_url: "http://nope.example"), ship: { description: "" })
     end
     assert_response :unprocessable_content
     assert_select ".projects-errors li", text: /Name/
@@ -366,7 +375,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
 
   test "the saved-details-only post is rejected cleanly when the details are bad" do
     @project.hackatime_links.destroy_all
-    post project_ships_path(@project), params: { project: details(name: ""), ship_action: "details" }
+    post project_ships_path(@project), params: { project: details(name: "x" * 61), ship_action: "details" }
     assert_response :unprocessable_content
     assert_select ".projects-errors li", /Name/
     assert_equal "Space Farm", @project.reload.name

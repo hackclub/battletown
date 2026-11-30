@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   root "landing#show"
 
   get "dashboard", to: "dashboard#show"
+  post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   patch "dashboard/todos", to: "dashboard_todos#update", as: :dashboard_todos
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
@@ -15,7 +16,11 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  resources :projects, except: :show do
+  resources :projects, except: %i[show new create] do
+    collection do
+      get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
+      patch :link, action: :save_link
+    end
     member do
       patch :activate
       patch :archive
@@ -138,6 +143,7 @@ Rails.application.routes.draw do
   # permanent redirects to that fixed address, so old links and old emails still work; nothing from the request is copied.
   get "privacy", to: redirect(Legal::URL, status: 301), format: false
   get "terms", to: redirect(Legal::URL, status: 301), format: false
+  get "docs/coding-time", to: "pages#coding_time", as: :coding_time_docs
 
   get "auth/:provider/callback", to: "sessions#create", constraints: { provider: "hack_club" }
   # Hackatime account linking, additive to sign-in: the callback never signs anyone in (HackatimeConnectionsController).
@@ -154,9 +160,10 @@ Rails.application.routes.draw do
   # Development-only tools (404 everywhere else, enforced in the controller).
   namespace :dev do
     resource :hours, only: %i[show create], controller: "hours"
-    resource :boss, only: :show, controller: "bosses"
     resource :coins, only: :create, controller: "coins"
     resource :styleguide, only: :show, controller: "styleguide"
+    # The Tailwind + Basecoat theme preview (development only, its own layout; nothing else uses Basecoat yet).
+    resource :basecoat, only: :show, controller: "basecoat"
     # The dashboard's event simulator panel: simulated players "sim!..." that ship, and the numbers back (JSON, development only).
     resource :simulator, only: [], controller: "simulator" do
       get :status, action: :numbers

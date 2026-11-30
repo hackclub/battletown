@@ -134,7 +134,7 @@ class OrderPrivacyEndToEndTest < ActionDispatch::IntegrationTest
     outputs[:audit] = AdminAuditEvent.all.map { |event| event.attributes.to_json }.join("\n")
     outputs[:order_events] = OrderEvent.where.not(action: "note_added").map { |event| event.attributes.to_json }.join("\n")
 
-    assert_includes csv, "T-shirt", "the export has the order"
+    assert_includes csv, Prize.find("tshirt").name, "the export has the order"
     assert_includes csv, BUYER, "contact columns were asked for, so the buyer's display name is there on purpose"
     outputs[:csv] = csv.gsub(BUYER, "").gsub(/U0ORDERBUY/, "") # the only personal columns the staff opted into
 

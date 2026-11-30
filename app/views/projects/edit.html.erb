@@ -3,7 +3,7 @@
   <p class="projects-back"><%= link_to "Back to your projects", projects_path %></p>
   <header class="page-header">
     <p class="eyebrow">Edit project</p>
-    <h1>Edit <%= @project.name_was.presence || "project" %></h1>
+    <h1>Edit <%= project_saved_name(@project) %></h1>
   </header>
 
   <%= render "projects/suggestions", suggestions: @suggestions %>
@@ -40,7 +40,7 @@
       <% else %>
         <%= button_to "Unarchive", unarchive_project_path(@project), method: :patch, class: "btn" %>
       <% end %>
-      <%= button_to "Delete project", project_path(@project), method: :delete, class: "btn btn--danger projects-delete", form: { data: { turbo_confirm: "Delete #{@project.name_was}? This can't be undone." } } %>
+      <%= button_to "Delete project", project_path(@project), method: :delete, class: "btn btn--danger projects-delete", form: { data: { turbo_confirm: "Delete #{project_saved_name(@project)}? This can't be undone." } } %>
     </div>
   </section>
 </div>

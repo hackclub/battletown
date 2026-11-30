@@ -36,8 +36,8 @@ class OrderPageTest < ActionDispatch::IntegrationTest
     sign_in_as @buyer
     get order_path(order)
     assert_response :success
-    assert_select "title", /Order: Battletown T-shirt/
-    assert_select "h1", "Battletown T-shirt"
+    assert_select "title", /Order: #{Regexp.escape(Prize.find("tshirt").name)}/
+    assert_select "h1", Prize.find("tshirt").name
     assert_select ".shop-status.shop-status--requested", text: "Requested"
     assert_select ".shop-sums", text: /50 coins/
     assert_select ".shop-timeline li", 1

@@ -13,7 +13,14 @@ export default class extends Controller {
     this.sync()
   }
 
-  sync() {
+  sync(event) {
+    const box = event?.target
+    if (box?.type === "checkbox" && box.checked && this.inputTargets.includes(box)) {
+      // An answer that means "none of these" (value "none") can't be picked with the others.
+      this.inputTargets.forEach((other) => {
+        if (other !== box && (box.value === "none" || other.value === "none")) other.checked = false
+      })
+    }
     this.submitTarget.setAttribute("aria-disabled", String(!this.ready))
   }
 
@@ -22,6 +29,6 @@ export default class extends Controller {
   }
 
   get ready() {
-    return this.inputTargets.some((input) => input.checked)
+    return this.inputTargets.some((input) => (input.type === "checkbox" || input.type === "radio") ? input.checked : input.value.trim() !== "")
   }
 }

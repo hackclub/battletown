@@ -95,7 +95,7 @@ module Profiles
         counts = Ship.where(project_id: ids, status: Ship::WINDOW_STATUSES).group(:project_id).count
         latest = latest_status_by_project(ids)
         rows.map do |id, name, kind, repo, demo|
-          ProjectCard.new(name: name, kind: kind, ships_count: counts.fetch(id, 0), latest_status: latest[id],
+          ProjectCard.new(name: name.presence || Project::NO_NAME, kind: kind, ships_count: counts.fetch(id, 0), latest_status: latest[id],
                           repo_url: https(repo), demo_url: https(demo))
         end
       end
@@ -110,7 +110,7 @@ module Profiles
       @ships ||= Ship.where(user_id: user.id).newest_first.limit(SHIP_LIMIT).joins(:project)
                      .pluck(Arel.sql("ships.id"), Arel.sql("projects.name"), Arel.sql("ships.status"), Arel.sql(Bosses::Damage::SECONDS),
                             Arel.sql("COALESCE(ships.submitted_at, ships.created_at)"))
-                     .map { |id, project, status, seconds, at| ShipRow.new(id: id, project_name: project, status: status, seconds: seconds, on: Hours::Days.local_date(at, user)) }
+                     .map { |id, project, status, seconds, at| ShipRow.new(id: id, project_name: project.presence || Project::NO_NAME, status: status, seconds: seconds, on: Hours::Days.local_date(at, user)) }
     end
 
     private

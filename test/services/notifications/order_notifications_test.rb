@@ -139,7 +139,7 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     order = order_for
     Orders::Ship.call(order: order, by: @staff, as: :staff, tracking: { carrier: "ups", number: TRACKING }, note: "Packed in a blue box")
     text = text_for(rows("order_shipped").sole)
-    assert_includes text, "Battletown T-shirt"
+    assert_includes text, Prize.find("tshirt").name
     assert_includes text, "#{APP}/shop/orders/#{order.id}"
     [ TRACKING, "ups", "UPS", "blue box", "tracking" ].each { |leak| assert_not_includes text, leak }
     assert_no_match(/\{|\}/, text)
@@ -289,11 +289,11 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
       Orders::Ship.call(order: order, by: @staff, as: :staff, tracking: { carrier: "ups", number: TRACKING })
       row = rows(channel: "email").sole
       values = Notifications::Email::Content.build(row, @buyer)
-      assert_equal({ item: "Battletown T-shirt", link: "#{Notifications::Links.base}/shop/orders/#{order.id}" }, values)
+      assert_equal({ item: Prize.find("tshirt").name, link: "#{Notifications::Links.base}/shop/orders/#{order.id}" }, values)
       mail = with_env("APP_URL" => APP, "MAIL_FROM" => "Battletown <noreply@example.test>") do
         NotificationMailer.with(user: @buyer, values: values).order_shipped.message
       end
-      assert_equal "Your Battletown T-shirt order has shipped", mail.subject
+      assert_equal "Your #{Prize.find("tshirt").name} order has shipped", mail.subject
       [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
         assert_not_includes body, TRACKING
         assert_includes body, "/shop/orders/#{order.id}"

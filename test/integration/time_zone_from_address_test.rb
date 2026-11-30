@@ -101,90 +101,21 @@ class TimeZoneFromAddressTest < ActionDispatch::IntegrationTest
 
   # -- schedule step ---------------------------------------------------------------------------------
 
+  # Someone already in gets the full schedule form (there is no zone picker and no day picker any more: the browser sends its own zone).
   def at_schedule_step(user)
-    user.update!(onboarding_step: 3)
+    user.update!(onboarding_step: 6, onboarded_at: Time.current)
     sign_in_with(uid: user.hca_uid)
-    get onboarding_step_path("schedule")
+    get onboarding_step_path("schedule", edit: 1)
     assert_response :success
-  end
-
-  test "schedule step shows one line of context with the zone's display name and a details control" do
-    user = users(:new_user)
-    user.update!(time_zone: "Eastern Time (US & Canada)")
-    at_schedule_step(user)
-
-    assert_select "details.timezone:not([open])" do
-      assert_select "summary", /We'll use\s+Eastern Time \(US & Canada\)\s+for your reminders\.\s+Not right\?\s+Change time zone/
-      assert_select "select#user_time_zone[name='user[time_zone]']" do
-        assert_select "option[selected][value='Eastern Time (US & Canada)']"
-      end
-    end
-    assert_select "form select#user_time_zone", count: 1
-    assert_select "label[for=user_time_zone]", text: "Your time zone"
-  end
-
-  test "the collapsed select still submits with the form and saves the chosen zone" do
-    user = users(:new_user)
-    user.update!(time_zone: "Eastern Time (US & Canada)")
-    at_schedule_step(user)
-
-    # A closed <details> keeps its controls in the form: the select is inside the form element and not disabled.
-    assert_select "form[action='#{onboarding_step_path("schedule")}'] details select[name='user[time_zone]']:not([disabled])"
-
-    patch onboarding_step_path("schedule"), params: { user: { coding_day_names: %w[monday], coding_time: "18:00", time_zone: "Tokyo" } }
-    assert_redirected_to onboarding_step_path("account")
-    assert_equal "Tokyo", user.reload.time_zone
-  end
-
-  test "schedule step opens the details when no zone could be derived" do
-    at_schedule_step(users(:new_user))
-    assert_select "details.timezone[open]" do
-      assert_select "summary", /Which time zone are you in\?/
-      assert_select "select#user_time_zone option[selected]", count: 0
-    end
-  end
-
-  test "schedule step preselects the zone derived at first sign-in" do
-    sign_in_with(uid: "ident!tz-step", raw_info: { "address" => address(region: "CA") })
-    User.find_by!(hca_uid: "ident!tz-step").update!(onboarding_step: 3)
-    get onboarding_step_path("schedule")
-    assert_response :success
-    assert_select "summary strong", "Pacific Time (US & Canada)"
-    assert_select "option[selected][value='Pacific Time (US & Canada)']"
-  end
-
-  test "a rejected zone reopens the details" do
-    user = users(:new_user)
-    user.update!(time_zone: "Eastern Time (US & Canada)")
-    at_schedule_step(user)
-    patch onboarding_step_path("schedule"), params: { user: { coding_day_names: %w[monday], coding_time: "18:00", time_zone: "Mars/Olympus" } }
-    assert_response :unprocessable_content
-    assert_select "details.timezone[open]"
   end
 
   # -- "Every day" -------------------------------------------------------------------------------------
-
-  test "schedule step renders the Every day control, hidden until JavaScript enables it" do
-    at_schedule_step(users(:new_user))
-    assert_select ".days[data-controller='onboarding-days']" do
-      assert_select "input.day__input[type=checkbox]", count: 7
-      assert_select "button.day-all[type=button][hidden][aria-pressed=false]", text: "Every day"
-    end
-  end
-
-  test "Every day starts pressed when all seven days are saved" do
-    user = users(:new_user)
-    user.update!(coding_days: 127)
-    at_schedule_step(user)
-    assert_select "button.day-all[aria-pressed=true]"
-    assert_select "input.day__input[checked]", count: 7
-  end
 
   test "submitting all seven days saves coding_days as 127" do
     user = users(:new_user)
     at_schedule_step(user)
     patch onboarding_step_path("schedule"), params: { user: { coding_day_names: User::DAYS, coding_time: "18:00", time_zone: "UTC" } }
-    assert_redirected_to onboarding_step_path("account")
+    assert_redirected_to dashboard_path
     assert_equal 127, user.reload.coding_days
   end
 end

@@ -1,11 +1,22 @@
 <%# The project's details, one set of fields for the edit page and the ship page. Locals: f (the form builder, scope project), project,
     require_repo (the GitHub link is a must on this form: a ship needs it), retry_path (where the Hackatime dropdown's "Try again" goes: this same form), needed_to_ship (not a must on this form, but say a ship needs it: every form that is not optional-for-everyone passes it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
 <div class="field">
-  <%= f.label :name, "Project name (required)" %>
-  <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, "aria-required": "true", autocomplete: "off", "aria-describedby": "project-name-hint" %>
+  <%= f.label :name, "Project name" %>
+  <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", "aria-describedby": "project-name-hint" %>
   <p class="field__hint" id="project-name-hint">Up to <%= Project::NAME_RANGE.max %> characters. You can rename it any time.</p>
 </div>
 
+<div class="field">
+  <%= f.label :repo_url, local_assigns[:require_repo] ? "GitHub link (required to ship)" : (local_assigns[:needed_to_ship] ? "GitHub link (you need one to ship)" : "GitHub link (optional)") %>
+  <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://github.com/you/your-repo", autocomplete: "off", "aria-describedby": "project-repo-hint" %>
+  <p class="field__hint" id="project-repo-hint">The repository's main page. It must be public so a reviewer can open it. If a Hackatime project uses the same repo, we can link them for you.</p>
+</div>
+
+<% if local_assigns[:compact] %>
+<%# On the ship page only what a ship needs is in view; the rest of the project's details are one click away (the same fields, saved with the ship). -%>
+<details class="field">
+  <summary>More about the project (optional)</summary>
+  <div class="stack">
 <div class="field">
   <%= f.label :kind, "Type of project" %>
   <%= f.select :kind, project_kind_options, {}, class: "select" %>
@@ -18,9 +29,23 @@
 </div>
 
 <div class="field">
-  <%= f.label :repo_url, local_assigns[:require_repo] ? "GitHub link (required to ship)" : (local_assigns[:needed_to_ship] ? "GitHub link (you need one to ship)" : "GitHub link (optional)") %>
-  <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://github.com/you/your-repo", autocomplete: "off", "aria-describedby": "project-repo-hint" %>
-  <p class="field__hint" id="project-repo-hint">The repository's main page. It must be public so a reviewer can open it. If a Hackatime project uses the same repo, we can link them for you.</p>
+  <%= f.label :demo_url, "Demo link (optional)" %>
+  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
+  <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
+</div>
+
+  </div>
+</details>
+<% else %>
+<div class="field">
+  <%= f.label :kind, "Type of project" %>
+  <%= f.select :kind, project_kind_options, {}, class: "select" %>
+</div>
+
+<div class="field">
+  <%= f.label :idea, "What is this project? (optional)" %>
+  <%= f.text_area :idea, class: "textarea", rows: 3, maxlength: Project::IDEA_MAX, placeholder: "A sentence is plenty.", "aria-describedby": "project-idea-hint" %>
+  <p class="field__hint" id="project-idea-hint">Up to <%= Project::IDEA_MAX %> characters. This is about the project as a whole; what you built in each ship is written when you ship.</p>
 </div>
 
 <div class="field">
@@ -28,5 +53,7 @@
   <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
   <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
 </div>
+
+<% end %>
 
 <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: true, retry_path: local_assigns[:retry_path] %>

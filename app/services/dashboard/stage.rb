@@ -6,12 +6,15 @@ module Dashboard
   #   * After it, it is the project's coding time since its last ship toward the minimum to ship.
   #   * A project that can ship says so: the ship button is the whole message.
   #
+  # With no linked Hackatime project the first step is "Follow a guide or start coding"; once Hackatime has seen a project of
+  # theirs it is "Link your Hackatime project" (linking makes the project when there is none).
+  #
   # "Commit" is a pacing mark for now (a nudge to save your work about every half goal); it is not checked against GitHub.
   # The goal bar's ticks (`ticks`) sit at the quick mark, the commit mark and the goal, which is where the player ships.
   class Stage
     Tick = Data.define(:key, :percent, :label)
 
-    # `cta` is :ship, :continue, :view, :add_project, :link, or :wait (not ready: a disabled button).
+    # `cta` is :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
     View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks)
 
     def self.for(presenter) = new(presenter).view
@@ -51,6 +54,8 @@ module Dashboard
     def to_go(remaining) = Dashboard::Presenter.minutes_text([ (remaining / 60.0).ceil, 1 ].max)
 
     def headline
+      return no_project_headline if first_step?
+
       case phase
       when :ship then sentence("You have enough coding time to ship #{project.name}")
       when :commit then "You have about #{to_go(commit_seconds - seconds)} until your next commit. What are you going to do?"
@@ -59,25 +64,33 @@ module Dashboard
     end
 
     def prep_headline
-      return "Add a project, then ship it." unless project
+      return no_project_headline unless project
 
       case project.readiness
-      when :no_link then "Link Hackatime to count toward a ship."
+      when :no_link then no_project_headline
       when :no_hours then sentence("Code on #{project.name} to start toward your next ship")
       when :ship_open then "Your ship is in. Nice work."
       else "About #{to_go(ship_remaining)} until you can ship."
       end
     end
 
+    def no_project_headline = linkable? ? "Link your Hackatime project to count toward a ship." : "Follow a guide or start coding."
+
+    def linkable? = presenter.hackatime_project_to_link?
+
+    # No project, or one with no Hackatime project linked: nothing counts yet.
+    def nothing_linked? = project.nil? || project.readiness == :no_link
+
+    def first_step? = nothing_linked? && !project&.can_ship
+
     def ship_remaining = [ Ships::Config.current.min_seconds - project.window_seconds, 0 ].max
 
     def cta
-      return :add_project unless project
-      return :ship if project.can_ship
+      return :ship if project&.can_ship
+      return (linkable? ? :link : :guide) if nothing_linked?
 
       case project.readiness
       when :ship_open then project.ship&.status == "draft" ? :continue : :view
-      when :no_link then :link
       else :wait
       end
     end
@@ -87,8 +100,8 @@ module Dashboard
       when :ship then "Ship #{project.name}"
       when :continue then "Continue your draft"
       when :view then "View your ship"
-      when :add_project then "Add a project"
-      when :link then "Link a Hackatime project"
+      when :guide then "Follow a guide"
+      when :link then "Link your Hackatime project"
       else "Ship"
       end
     end
@@ -96,9 +109,9 @@ module Dashboard
     # Said under the button when it is not a live ship button, so a disabled button always explains itself. Short on purpose.
     def reason
       return unless project
+      return if first_step?
 
       case project.readiness
-      when :no_link then "Link Hackatime to start counting."
       when :no_hours then "No coding on this project yet."
       when :too_few then "#{Dashboard::Presenter.minutes_text((ship_remaining / 60.0).ceil)} of coding to go."
       end
