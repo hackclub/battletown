@@ -289,25 +289,13 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
 
   # --- projects ---
 
-  test "a project made from the projects page records its kind and which one it is for the person, never the name or idea" do
+  test "a project made by linking Hackatime records its kind and which one it is for the person, never the name or the Hackatime project" do
     sign_in_returning(users(:onboarded))
     AnalyticsEvent.delete_all
 
-    post projects_path, params: { project: { name: "Moonbase PROBE-NAME", kind: "tool", idea: IDEA } }, headers: browser_headers
-    assert_fired_once(:project_created, source: "projects_page", project_kind: "tool", nth: "1")
-
-    post projects_path, params: { project: { name: "Second", kind: "website" } }, headers: browser_headers
-    assert_equal %w[1 2], events(:project_created).map { |event| event.props["nth"] }
-    assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
-  end
-
-  test "a project made in the dashboard modal is tracked with its own source" do
-    sign_in_returning(users(:onboarded))
-    AnalyticsEvent.delete_all
-
-    post projects_path, params: { project: { name: "Moonbase PROBE-NAME" }, return_to: "dashboard", form_token: "abc123" }, headers: browser_headers
-    assert_fired_once(:project_created, source: "dashboard_modal", project_kind: "undecided", nth: "1")
-    assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
+    patch link_projects_path, params: { hackatime_link: { hackatime_projects: [ "probe-moonbase" ] } }, headers: browser_headers
+    assert_fired_once(:project_created, source: "hackatime_link", project_kind: "undecided", nth: "1")
+    assert_no_match(/probe-moonbase/, AnalyticsEvent.pluck(:props).to_json)
   end
 
   test "a project_linked event carries the method and no Hackatime project name, for every way a link is made" do

@@ -5,11 +5,6 @@
       <h1>Your projects</h1>
       <p class="lead">Keep a few going. One is active at a time, and that's where your coding time counts.</p>
     </div>
-    <% if current_user.projects.count < Project::MAX_PER_USER %>
-      <%= button_to "Add a project", projects_path, class: "btn btn--primary btn--lg" %>
-    <% else %>
-      <p class="alert projects-limit">You've reached <%= Project::MAX_PER_USER %> projects. Delete one to add another.</p>
-    <% end %>
   </header>
 
   <%= render "projects/suggestions", suggestions: @suggestions %>
@@ -21,11 +16,19 @@
     <div class="empty projects-empty-card">
       <%= image_tag "design/map-tree.svg", alt: "", class: "empty__art" %>
       <h2 class="empty__title">No projects yet</h2>
-      <p class="empty__text">A project is the thing you're building: a game, a site, a bot, anything. Add it here, link the Hackatime project you code it in, and your hours turn into something you can ship for coins.</p>
-      <div class="empty__actions">
-        <%= button_to "Add a project", projects_path, class: "btn btn--primary btn--lg" %>
-      </div>
+      <p class="empty__text">Your projects appear here once you link a Hackatime project. Code with Hackatime running, then link it from your dashboard, and your hours turn into something you can ship for coins.</p>
     </div>
+  <% end %>
+
+  <%# The Hackatime projects not linked yet, to pick from: this is how a second project comes in (a project exists once a Hackatime project is linked to it). -%>
+  <% if @options_ok && @options.any? && current_user.projects.count < Project::MAX_PER_USER %>
+    <section class="card stack" aria-labelledby="link-another-heading">
+      <h2 class="card__title" id="link-another-heading"><%= @live.any? ? "Link another Hackatime project" : "Link a Hackatime project" %></h2>
+      <%= form_with url: link_projects_path, method: :patch, class: "projects-form stack" do %>
+        <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, chosen: [], managed: false, retry_path: projects_path, hint: "Pick the Hackatime projects you code in. A project is made from them and takes its name from Hackatime." %>
+        <div class="projects-actions"><%= button_tag "Link it", type: "submit", class: "btn btn--primary" %></div>
+      <% end %>
+    </section>
   <% end %>
 
   <% if @live.any? %>
@@ -43,4 +46,3 @@
     </section>
   <% end %>
 </div>
-<%= render "projects/modal" unless turbo_frame_request? %>

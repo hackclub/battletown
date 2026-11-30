@@ -45,7 +45,11 @@ if Rails.env.development?
         linked = user.projects.flat_map(&:hackatime_project_names)
         names = user.projects.where(created_at: ..15.seconds.ago).map { |project| project.name.parameterize.presence || "my-first-game" }.compact_blank - linked
         # Someone who has made no project at all has still "coded": their first Hackatime project shows up 15 seconds after they connected.
-        names << "my-first-game" if user.projects.none? && user.hackatime_connection.created_at <= 15.seconds.ago
+        # (DEV_SIM_TWO_HACKATIME_PROJECTS=1 gives them a second one, so the dashboard's pick list shows instead of the automatic link.)
+        if user.projects.none? && user.hackatime_connection.created_at <= 15.seconds.ago
+          names << "my-first-game"
+          names << "pocket-pets" if ENV["DEV_SIM_TWO_HACKATIME_PROJECTS"].present?
+        end
         names -= linked
         Hackatime::ProjectNames::Result.new(ok: true, names: names.uniq.sort)
       end

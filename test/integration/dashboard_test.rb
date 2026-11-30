@@ -86,16 +86,16 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_no_match(/coming soon/i, response.body)
   end
 
-  test "the stage's parts are in reading order: prize, boss health, the boss, the goal, the plan, then the headline, bar and button" do
+  test "the stage's parts are in reading order: boss health, prize with the one progress element, the boss, then the one next step" do
     fill_in_everything(@user)
     dashboard
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
-    assert_equal %w[stage__top stage__prize-area stage__arena stage__goal stage__plan stage__next], parts
+    assert_equal %w[stage__top stage__prize-area stage__arena stage__next], parts.first(4)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
     assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}']", /Prize/
+    assert_select ".stage__prize-area #dash-goal", 1, "the goal and the time to the prize are one element under the prize"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
   end
-
   test "every native progress element has a label and a text value" do
     fill_in_everything(@user)
     dashboard
@@ -123,26 +123,27 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- the goal card ---
 
-  test "the goal bar never reads more than the goal, cheers a day past it, and carries its three ticks" do
+  test "the goal bar never reads more than the goal and cheers a day past it; it has no tick labels" do
     add_hours(@user, @today, 420 * 60)
     dashboard
     assert_select "progress#dash-today-progress[max='3600'][value='3600']"
     assert_select "#dash-today-text", /Goal smashed! 420 minutes today\./
     assert_select ".goal-card__meter--done"
-    ticks = css_select(".goal-tick[data-controller='goal-mark'][aria-hidden='true']")
-    assert_equal %w[25.0 50.0 100.0], ticks.map { |t| t["data-goal-mark-percent-value"] }, "the quick mark, the commit mark and the goal"
-    assert_equal [ "15 min", "30 min, commit", "60 min, ship" ], ticks.map { |t| t.text.strip }
+    assert_select ".goal-tick", 0, "the daily goal is said once: one title, one bar, one count"
+    assert_select "#dash-goal h2", "Daily goal"
   end
-
-  test "the daily goal and the plan are always on the page: no button hides them" do
+  test "the daily goal is always on the page; the plan box only once there is a project" do
     dashboard
     assert_select "#dash-goal:not([hidden])", 1
+    assert_select "#dash-plan", 0
+    assert_no_match(/What are you working on today|Start your project/, response.body)
+    make_project(@user)
+    get dashboard_path
     assert_select "#dash-plan:not([hidden])", 1
     assert_select "button.stage__toggle, [data-controller='dash-view'], [data-dash-view-target]", 0
     assert_select ".stage__goal #dash-today-progress", 1
   end
-
-  test "the health bar is a health bar: the bar, the boss's name and what is left on two plates under it" do
+  test "the health bar is a health bar: the bar, with the boss's name and what is left written on it" do
     make_boss(starts_on: @today.beginning_of_week(:friday), name: "Grimlord")
     dashboard
     assert_select ".stage__health progress#stage-boss-health", 1
@@ -153,7 +154,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- the stage's next step ---
 
-  test "before the commit mark the stage says the time until the next commit (for assistive tech) and has a Ship button that says why it is waiting" do
+  test "before the commit mark the stage says the time until the next commit (for assistive tech) and shows no Ship button and no time text" do
     make_project(@user)
     make_boss(starts_on: @today.beginning_of_week(:friday))
     add_hours(@user, @today, 600)
@@ -161,18 +162,17 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "h2#stage-title", "You have about 20 minutes until your next commit. What are you going to do?"
     assert_select "h2#stage-title.visually-hidden", 1, "the sentence is for screen readers: nobody else sees it"
     assert_select ".stage__next progress, .stage__progress, .stage__headline, .stage__hint", 0, "no headline and no progress bar under the boss"
-    assert_select "button.stage__cta[disabled][aria-describedby='stage-reason']", "Ship"
-    assert_select "#stage-reason", "No coding on this project yet."
+    assert_select ".stage__cta", 0, "no Ship button while hours are short"
+    assert_select "#stage-reason", 0
   end
-
-  test "a project with some time but not enough says how much is left, in a few words" do
+  test "a project with some time but not enough shows nothing about it in the next-step spot" do
     make_project(@user)
     code(@user, @today - 1, 1800)
     dashboard
-    assert_select "#stage-reason", "30 minutes of coding to go."
-    assert_select "button.stage__cta[disabled]", 1
+    assert_select "#stage-reason", 0
+    assert_select ".stage__cta", 0
+    assert_no_match(/minutes of coding to go\./, css_select(".stage__next").text)
   end
-
   test "the dev add-time buttons are not on the page outside development" do
     make_project(@user)
     dashboard
@@ -194,35 +194,35 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#stage-reason", 0
   end
 
-  test "the Slack card shows until their account is linked to Slack" do
+  test "the Slack notice shows as a toast until their account is linked to Slack" do
     @user.update!(slack_id: nil)
     dashboard
-    assert_select "aside.stage__slack a", "Join Slack"
+    assert_select "aside.stage__toast[data-controller=dismiss] a", "Join Slack"
+    assert_select "aside.stage__toast button[aria-label=Dismiss]", 1
     @user.update!(slack_id: "U123TEST")
     get dashboard_path
-    assert_select "aside.stage__slack", 0
+    assert_select "aside.stage__toast", 0
   end
-
-  test "the stage's button follows the project: guide, link Hackatime, view a ship" do
+  test "the next step follows the project: start coding, pick from Hackatime right there, view a ship" do
     dashboard
     assert_select "h2#stage-title", "Follow a guide or start coding."
-    assert_select ".stage a.stage__cta[href=?]", DashboardHelper::GUIDES_URL, text: "Follow a guide"
-    assert_select "form.stage__add-form button", "Add a project"
+    assert_select ".stage__start", /Start coding with Hackatime running/
+    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
 
     project = make_project(@user, name: "", hackatime: nil)
     get dashboard_path
-    assert_select ".stage a.stage__cta", text: "Follow a guide"
-    assert_select ".stage__project-name", "Your project"
+    assert_select ".stage__start"
+    assert_select ".stage__project-name", 0
 
     fake = start_fake_hackatime
-    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "space-farm", "total_seconds" => 60 } ] } ] }
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "space-farm", "total_seconds" => 60 }, { "name" => "second", "total_seconds" => 60 } ] } ] }
     connect_hackatime(@user)
     get dashboard_path
     assert_select "h2#stage-title", "Link your Hackatime project to count toward a ship."
-    assert_select ".stage a.stage__cta[href='#{link_project_path(project)}'][data-turbo-frame=new_project]", "Link your Hackatime project"
+    assert_select "form[action='#{link_project_path(project)}'] input[value='space-farm']"
     project.destroy
     get dashboard_path
-    assert_select ".stage a.stage__cta[href='#{link_projects_path}'][data-turbo-frame=new_project]", "Link your Hackatime project"
+    assert_select "form[action='#{link_projects_path}'] input[value='space-farm']"
     project = make_project(@user, hackatime: nil)
 
     project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
@@ -232,6 +232,32 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
   end
 
+  test "with exactly one Hackatime project and no project the dashboard links it by itself" do
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "only-one", "total_seconds" => 60 } ] } ] }
+    connect_hackatime(@user)
+    @user.projects.destroy_all
+    sign_in_as @user
+    assert_difference -> { @user.projects.count }, 1 do
+      get dashboard_path
+    end
+    assert_equal [ "only-one" ], Project.where(user_id: @user.id).last.hackatime_project_names
+    assert_select ".flash", /Linked only-one/
+    assert_no_difference -> { @user.projects.count } do
+      get dashboard_path
+    end
+  end
+
+  test "the guide card is for new coders only, until they choose" do
+    dashboard
+    assert_select ".stage__guide", 0
+    assert Dashboard::Presenter.new(user: @user, new_coder: true).guide_offer?
+    assert_not Dashboard::Presenter.new(user: @user, new_coder: false).guide_offer?
+    post dashboard_guide_path, params: { choice: "own" }
+    assert_redirected_to dashboard_path
+    assert_equal "own", @user.reload.guide_choice
+    assert_not Dashboard::Presenter.new(user: @user, new_coder: true).guide_offer?, "chosen once, it never comes back"
+  end
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
     project = make_project(@user, name: "A tool that automates something…")
     add_hours(@user, @today, 2000) # past the commit mark, with nothing coded on the linked Hackatime project yet
@@ -291,7 +317,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select ".stage--defeated .stage__art"
     assert_includes response.body, "Boss defeated."
-    assert_select "a.stage__cta, button.stage__cta"
   end
 
   # --- the prize check ---
@@ -304,10 +329,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__pace-plan a[href=?]", onboarding_step_path("schedule", edit: 1), text: "Change pace"
   end
 
-  test "an active streak bonus is named next to the time to go" do
+  test "an active streak bonus is not mentioned: plain time to the prize" do
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
     dashboard
-    assert_select ".stage__pace-line", /with your \d+(\.\d)?% bonus\./
+    assert_select ".stage__pace-line", /of coding to go|You have the coins|Ship your time/
+    assert_no_match(/bonus/, css_select(".stage").text)
   end
 
   test "nobody else's pace, coins or prize shows in the corner" do
@@ -535,16 +561,14 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Zed's secret task"
   end
 
-  test "without a project there are no boxes to save, and saving says to add a project" do
+  test "without a project there are no boxes to save, and saving says to start your project" do
     dashboard
-    assert_select "#dash-plan form", 0
-    assert_select ".plan__empty", /Start your project/
+    assert_select "#dash-plan", 0
     patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }
     assert_redirected_to dashboard_path
     follow_redirect!
     assert_select ".flash", /Start your project first/
   end
-
   test "signed-out and not-onboarded people cannot save the boxes" do
     patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }
     assert_redirected_to root_path

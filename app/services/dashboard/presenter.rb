@@ -43,9 +43,18 @@ module Dashboard
 
     attr_reader :user, :now
 
-    def initialize(user:, now: Time.current)
+    def initialize(user:, now: Time.current, new_coder: false)
       @user = user
       @now = now
+      @new_coder = new_coder
+    end
+
+    # The "Follow a guide / start on my own" card: only for people who said they are new to coding, and only until they choose.
+    def guide_offer? = @new_coder && user.guide_choice.blank?
+
+    # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet).
+    def hackatime_options
+      @hackatime_options ||= Hackatime::ProjectNames.for(user, timeout: 2)
     end
 
     # --- header ---
@@ -141,7 +150,7 @@ module Dashboard
     def hackatime_project_to_link?
       return @hackatime_project_to_link if defined?(@hackatime_project_to_link)
 
-      @hackatime_project_to_link = Hackatime::ProjectNames.for(user, timeout: 2).names.any?
+      @hackatime_project_to_link = hackatime_options.names.any?
     end
 
     # Whether another project can still be added (a person has up to Project::MAX_PER_USER).
@@ -221,7 +230,7 @@ module Dashboard
       Today.new(date: today_date, seconds: seconds, minutes: minutes, goal_minutes: goal_minutes, quick_minutes: quick_minutes,
                 quick_met: snap.quick_today_met, goal_met: snap.goal_today_met, progress_max: config.goal_seconds,
                 progress_value: [ seconds, config.goal_seconds ].min, progress_text: progress_text,
-                meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text} (your daily goal)",
+                meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
                 quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),
                 first_run: !HourEntry.exists?(user_id: user.id))

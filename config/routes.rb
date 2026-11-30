@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   root "landing#show"
 
   get "dashboard", to: "dashboard#show"
+  post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   patch "dashboard/todos", to: "dashboard_todos#update", as: :dashboard_todos
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
@@ -15,7 +16,7 @@ Rails.application.routes.draw do
   end
 
   # Signed-in, onboarded users only; every lookup is scoped to the current user (others' ids are a 404).
-  resources :projects, except: %i[show new] do
+  resources :projects, except: %i[show new create] do
     collection do
       get :link # linking with no project yet: the picker, and linking makes the project (named from the Hackatime project)
       patch :link, action: :save_link

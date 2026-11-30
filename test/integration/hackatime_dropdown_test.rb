@@ -91,13 +91,6 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       assert_dropdown_off(state)
     end
 
-    test "Add a project: #{state}, one click still creates the project" do
-      hackatime_is(state)
-      assert_difference -> { @user.projects.count }, 1 do
-        post projects_path
-      end
-    end
-
     test "link page: #{state} shows the dropdown switched off with a clear message, and the button waits" do
       hackatime_is(state)
       get link_project_path(@project)

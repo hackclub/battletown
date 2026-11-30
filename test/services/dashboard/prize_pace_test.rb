@@ -70,7 +70,7 @@ class Dashboard::PrizePaceTest < ActiveSupport::TestCase
   test "the first counted day has no verdict yet" do
     @user.update_columns(created_at: Time.utc(2026, 11, 20, 8), signed_up_on: @today)
     assert_equal :starting, pace.state
-    assert_equal "Just starting", pace.badge
+    assert_nil pace.badge, "no badge for someone just starting"
   end
 
   test "on track when the recent days add up to the pledge for those days, behind when they do not" do

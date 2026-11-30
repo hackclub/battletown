@@ -1,8 +1,6 @@
 class ProjectsController < ApplicationController
   include ProjectDetailsParams
 
-  RETURN_TOS = %w[dashboard projects].freeze
-
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
   before_action :set_project, only: %i[edit update destroy activate archive unarchive]
@@ -12,27 +10,9 @@ class ProjectsController < ApplicationController
     @live = current_user.projects.live.oldest_first.includes(:hackatime_links)
     @archived = current_user.projects.archived.oldest_first.includes(:hackatime_links)
     @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
+    load_picker
     @ships_by_project = ship_history(@live + @archived)
     @any_approved_ship = @ships_by_project.values.flatten.any?(&:status_approved?)
-  end
-
-  def create
-    @return_to = return_to_param
-    # "Add a project" is one button with no form: it makes a project with no name and no Hackatime link (the name comes from the first
-    # Hackatime project linked, or from the edit page). A double click is answered like the first when the page sent a token.
-    @form_token = params[:form_token].to_s.first(32).presence
-    return redirect_after_create("That project was already added.") if @form_token && session[:project_form_token] == @form_token
-
-    result = Projects::Create.call(user: current_user, attributes: project_fields, hackatime_names: [])
-    @project = result.project
-    if result.ok?
-      session[:project_form_token] = @form_token if @form_token
-      track_event(:project_created, source: @return_to == "dashboard" ? "dashboard_modal" : "projects_page", project_kind: @project.kind,
-                                    nth: Analytics::Buckets.nth(current_user.projects.count))
-      redirect_after_create(created_notice)
-    else
-      redirect_after_create(@project.errors.full_messages.to_sentence.presence || "Couldn't add that project.", flash_type: :alert)
-    end
   end
 
   def edit
@@ -69,6 +49,7 @@ class ProjectsController < ApplicationController
       if made.nil?
         Projects::LinkHackatime::Result.new(ok: false, error: "Pick a Hackatime project to link.", links: [])
       elsif made.ok?
+        track_event(:project_created, source: "hackatime_link", project_kind: made.project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
         Projects::LinkHackatime::Result.new(ok: true, error: nil, links: made.project.hackatime_links.to_a)
       else
         Projects::LinkHackatime::Result.new(ok: false, error: made.project.errors.full_messages.to_sentence, links: [])
@@ -127,31 +108,6 @@ class ProjectsController < ApplicationController
     load_picker(@project)
     @window = Ships::Window.call(@project)
     @open_ship = @project.ships.open_now.first
-  end
-
-  # Where a new project lands: the dashboard when it was added from there, otherwise the projects page. Anything else is ignored.
-  def return_to_param = params[:return_to].to_s.in?(RETURN_TOS) ? params[:return_to].to_s : nil
-
-  # What the page says after a project was added: one short banner. A project with no Hackatime project yet says to link one (the
-  # dashboard keeps its own "Link a Hackatime project" button). A new project is the active one only when none was (see
-  # Project#claim_active_slot); when another one already is, the banner says so and carries a "Make it active" button (the layout draws
-  # it from flash[:activate_project]).
-  def created_notice
-    notice = @project.name.present? ? "#{@project.name} added." : "Your project was added."
-    linked = @project.hackatime_links.any?
-    notice += " Link a Hackatime project so your coding time counts." unless linked
-    if @project.active?
-      notice += " It is your active project."
-      notice += " Add its GitHub link and a few words about it before you ship, or edit it any time." if linked && @return_to == "dashboard"
-    elsif (current = current_user.active_project)
-      notice += " #{current.display_name} is still your active project."
-      flash[:activate_project] = @project.id
-    end
-    notice
-  end
-
-  def redirect_after_create(message, flash_type: :notice)
-    redirect_to(@return_to == "dashboard" ? dashboard_path : projects_path, flash_type => message, status: :see_other)
   end
 
   def set_project

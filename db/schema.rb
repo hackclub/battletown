@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -740,6 +740,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_210000) do
     t.string "public_slug", limit: 12, null: false
     t.boolean "analytics_excluded", default: false, null: false
     t.uuid "analytics_id", default: -> { "gen_random_uuid()" }, null: false
+    t.string "guide_choice"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
@@ -747,6 +748,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_210000) do
     t.check_constraint "char_length(project_idea) <= 500", name: "users_project_idea_length_check"
     t.check_constraint "coding_days >= 0 AND coding_days <= 127", name: "users_coding_days_check"
     t.check_constraint "coding_time IS NULL OR coding_time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text", name: "users_coding_time_check"
+    t.check_constraint "guide_choice IS NULL OR (guide_choice::text = ANY (ARRAY['guide'::character varying, 'own'::character varying]::text[]))", name: "users_guide_choice_check"
     t.check_constraint "jsonb_typeof(coding_times) = 'object'::text", name: "users_coding_times_check"
     t.check_constraint "onboarding_step >= 0 AND onboarding_step <= 6", name: "users_onboarding_step_check"
     t.check_constraint "pace_minutes IS NULL OR (pace_minutes = ANY (ARRAY[15, 30, 45, 60, 90, 120, 180, 240]))", name: "users_pace_minutes_check"

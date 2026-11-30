@@ -30,8 +30,6 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     get link_projects_path
     assert_redirected_to root_path
-    post projects_path, params: project_params
-    assert_redirected_to root_path
     patch activate_project_path(@mine)
     assert_redirected_to root_path
     assert_equal 2, Project.count
@@ -40,8 +38,6 @@ class ProjectsTest < ActionDispatch::IntegrationTest
   test "users who have not finished onboarding are sent to onboarding" do
     sign_in_as users(:new_user)
     get projects_path
-    assert_redirected_to onboarding_path
-    post projects_path, params: project_params
     assert_redirected_to onboarding_path
     assert_equal 1, users(:new_user).projects.count
   end
@@ -116,54 +112,12 @@ class ProjectsTest < ActionDispatch::IntegrationTest
 
   # --- create / edit ---
 
-  test "creating a project: the first one is active, defaults to nothing else" do
-    sign_in_as users(:new_user).tap { |u| u.update!(onboarded_at: Time.current, onboarding_step: 4) }
-    Project.where(user_id: users(:new_user).id).destroy_all
-    post projects_path, params: project_params(repo_url: "HTTPS://www.github.com/Octo/Cat.git", demo_url: "https://example.com/play")
-    assert_redirected_to projects_path
-    project = Project.where(user_id: users(:new_user).id).sole
-    assert project.active?
-    assert_equal "https://github.com/octo/cat", project.repo_url
-    assert_equal "https://example.com/play", project.demo_url
-    assert_equal "active", project.status
-  end
-
-  test "a second project does not steal the active flag" do
-    sign_in_as @user
-    post projects_path, params: project_params
-    assert_redirected_to projects_path
-    assert_equal [ @mine.id ], @user.projects.where(active: true).pluck(:id)
-    assert_equal 2, @user.projects.count
-  end
-
   test "status, active, guide_key and user_id cannot be set from the form" do
     sign_in_as @user
-    post projects_path, params: project_params(status: "archived", active: "1", guide_key: "sd", user_id: users(:new_user).id)
-    created = @user.projects.find_by!(name: "New thing")
-    assert created.status_active?
-    assert_not created.active?
-    assert_nil created.guide_key
-    assert_equal @user.id, created.user_id
+    patch project_path(@mine), params: project_params(user_id: users(:new_user).id)
+    assert_equal @user.id, @mine.reload.user_id
     patch project_path(@mine), params: project_params(name: "Renamed", status: "archived", active: "0", guide_key: "sd")
     assert_equal [ "Renamed", "active", true, nil ], @mine.reload.values_at(:name, :status, :active, :guide_key)
-  end
-
-  test "a bad post makes nothing and says why in a banner" do
-    sign_in_as @user
-    assert_no_difference "Project.count" do
-      post projects_path, params: project_params(name: "x" * 61, kind: "spaceship", idea: "x" * 501, repo_url: "https://gitlab.com/a/b", demo_url: "http://nope.example")
-    end
-    assert_response :see_other
-    follow_redirect!
-    assert_select ".flash", /Name is too long/
-  end
-
-  test "a malformed project param still makes the nameless project" do
-    sign_in_as @user
-    assert_difference "Project.count", 1 do
-      post projects_path, params: { project: "abc" }
-    end
-    assert_response :see_other
   end
 
   test "editing and updating" do
@@ -179,23 +133,6 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "Moon Farm", @mine.reload.name
     assert_select "h1", "Edit Moon Farm"
-  end
-
-  test "the 10 project limit is enforced and the add button disappears" do
-    sign_in_as @user
-    (Project::MAX_PER_USER - 1).times { |i| Project.create!(user: @user, name: "P#{i}") }
-    get projects_path
-    assert_select "form[action='#{projects_path}'] button", 0
-    assert_no_difference "Project.count" do
-      post projects_path, params: project_params
-    end
-    assert_response :see_other
-    follow_redirect!
-    assert_select ".flash", /up to 10 projects/
-    @user.projects.where.not(id: @mine.id).first.discard!
-    assert_difference "Project.count", 1 do
-      post projects_path, params: project_params
-    end
   end
 
   # --- active, archive, delete ---

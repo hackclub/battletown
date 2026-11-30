@@ -94,7 +94,7 @@
 
       <h2 id="project-details" class="card__title">About the project</h2>
       <p class="muted">These are the project's details: change them here or on the project's edit page, it is the same thing.</p>
-      <%= render "projects/details_fields", f: f, project: project, require_repo: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
+      <%= render "projects/details_fields", f: f, project: project, require_repo: true, compact: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
 
       <h2 id="ship-form-heading" class="card__title">Tell the reviewer</h2>
       <%= fields_for :ship, ship do |s| %>

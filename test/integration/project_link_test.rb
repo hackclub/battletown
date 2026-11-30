@@ -47,10 +47,11 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select "button", "Link it"
   end
 
-  test "the dashboard's button for a project with no link and a Hackatime project to pick goes to this page" do
+  test "the dashboard lists the Hackatime projects to pick right there for a project with no link" do
     serve_projects([ "space-farm" ])
     get dashboard_path
-    assert_select "a.stage__cta[href='#{link_project_path(@project)}']", "Link your Hackatime project"
+    assert_select "form[action=?] input[type=checkbox][value='space-farm']", link_project_path(@project)
+    assert_select "form[action=?] button", link_project_path(@project), text: "Link it"
   end
 
   test "with Hackatime connected the projects they have coded on are a searchable list of checkboxes, minus ones already linked" do
