@@ -21,8 +21,10 @@ display_information:
 
 features:
   bot_user:
-    # The bot's name in Slack.
-    display_name: Battletown
+    # The bot's name in Slack. Not plain "Battletown": a bot's username is in the same namespace as channel names, so a bot called
+    # "battletown" stops anyone creating #battletown ("That name is already taken by a channel, username, or user group"). On an
+    # app that already exists, also change App Home -> "Default name" (the lowercase username) to battletown-bot.
+    display_name: Battletown Bot
     # Not shown as online all the time: it only posts when the Rails app sends a reminder.
     always_online: false
 
