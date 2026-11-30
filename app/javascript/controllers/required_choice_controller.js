@@ -29,6 +29,6 @@ export default class extends Controller {
   }
 
   get ready() {
-    return this.inputTargets.some((input) => input.checked)
+    return this.inputTargets.some((input) => (input.type === "checkbox" || input.type === "radio") ? input.checked : input.value.trim() !== "")
   }
 }

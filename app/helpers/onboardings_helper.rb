@@ -6,7 +6,7 @@ module OnboardingsHelper
     "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress" },
     "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
     "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own. You'll come straight back.", progress: "onboarding progress (almost done)" },
-    "found" => { label: "One question", title: "How did you find us?", encouragement: "Optional. It helps us reach more people like you.", progress: "onboarding progress (almost done)" },
+    "found" => { label: "One question", title: "How did you find Battletown?", encouragement: "A few words is plenty. It helps us reach more people like you.", progress: "onboarding progress (almost done)" },
     "celebrate" => { label: "Go!", title: "You're in!", encouragement: "The town is better with you in it.", progress: "onboarding progress (done, you made it!)" }
   }.freeze
 
@@ -54,13 +54,13 @@ module OnboardingsHelper
   # Names people see for the attributes that can fail (attribute names are column names such as prize_key).
   ERROR_LABELS = {
     prize_key: "Prize", project_kind: "Project type", project_idea: "Project idea", coding_time: "Time",
-    coding_times: "Times for some days", coding_days: "Days", time_zone: "Time zone", pace_minutes: "Daily pace", referral_source: "How you found us"
+    coding_times: "Times for some days", coding_days: "Days", time_zone: "Time zone", pace_minutes: "Daily pace", referral_source: "How you found us", heard_about: "How you found Battletown"
   }.freeze
 
   # The id of the control an error should jump to (the first radio or day pill for the grouped fields).
   ERROR_ANCHORS = {
     project_kind: "user_project_kind_game", project_idea: "user_project_idea", coding_time: "user_coding_time",
-    coding_times: "day-times-hint", coding_days: "user_day_monday", time_zone: "user_time_zone", pace_minutes: "user_pace_minutes", referral_source: "user_referral_source"
+    coding_times: "day-times-hint", coding_days: "user_day_monday", time_zone: "user_time_zone", pace_minutes: "user_pace_minutes", referral_source: "user_referral_source", heard_about: "user_heard_about"
   }.freeze
 
   # What to tell people for each kind of failure, as a short instruction (never "can't be blank"). Keyed by attribute and
@@ -73,7 +73,8 @@ module OnboardingsHelper
     coding_time: { blank: "Choose a time to code", invalid: "Use a time like 5:30 pm" },
     time_zone: { blank: "Choose your time zone", inclusion: "Choose your time zone from the list" },
     pace_minutes: { inclusion: "Pick a pace from the list" },
-    referral_source: { inclusion: "Pick one of the options in the list", invalid: "Pick one of the options in the list" }
+    referral_source: { inclusion: "Pick one of the options in the list", invalid: "Pick one of the options in the list" },
+    heard_about: { blank: "Tell us how you found Battletown", too_long: "Keep it under 500 characters" }
   }.freeze
 
   GENERIC_COPY = { label: "Question", progress: "onboarding progress" }.freeze

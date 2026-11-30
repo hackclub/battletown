@@ -1,12 +1,18 @@
-<%# The last question, on its own: how they found us. Skipped when a referral link already told us. %>
+<%# The last question, on its own: how they found Battletown, in their own words. Required (Armand, 2026-11-30). Skipped when a
+    referral link already told us. Continue stays unavailable until something is written (required-choice). %>
 <%= render layout: "onboardings/frame", locals: { step: "found" } do %>
-  <%= form_with model: current_user, scope: :user, url: onboarding_step_path("found"), method: :patch do |f| %>
+  <%= form_with model: current_user, scope: :user, url: onboarding_step_path("found"), method: :patch,
+        data: { controller: "required-choice", action: "input->required-choice#sync submit->required-choice#guard" } do |f| %>
     <%= render "onboardings/errors" %>
-    <div class="field <%= "field--invalid" if onboarding_errors(:referral_source).any? %>">
-      <%= f.label :referral_source, "How did you hear about Battletown?", class: "visually-hidden" %>
-      <%= f.select :referral_source, referral_source_options, { include_blank: "Pick one (optional)" }, class: "select", aria: onboarding_aria(:referral_source, id: "user_referral_source") %>
-      <%= onboarding_field_error(:referral_source, id: "user_referral_source") %>
+    <div class="field <%= "field--invalid" if onboarding_errors(:heard_about).any? %>">
+      <%= f.label :heard_about, "How did you find Battletown?", class: "visually-hidden" %>
+      <%= f.text_field :heard_about, class: "input", required: true, maxlength: User::HEARD_ABOUT_MAX, autocomplete: "off",
+            placeholder: "A friend, a video, Hack Club's Slack…", data: { required_choice_target: "input" },
+            aria: onboarding_aria(:heard_about, id: "user_heard_about") %>
+      <%= onboarding_field_error(:heard_about, id: "user_heard_about") %>
     </div>
-    <div class="onboarding__actions onboarding__actions--center"><%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg" %></div>
+    <div class="onboarding__actions onboarding__actions--center">
+      <%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg", data: { required_choice_target: "submit" } %>
+    </div>
   <% end %>
 <% end %>

@@ -34,7 +34,8 @@
           <dt>YSWS eligible</dt><dd><%= admin_yes_no_badge(user.ysws_eligible?) %> <small>from Hack Club Auth, read-only</small></dd>
           <dt>Can spend coins</dt><dd><%= profile.spend_state.to_s.tr("_", " ").capitalize %></dd>
           <dt>Time zone</dt><dd><%= user.time_zone.presence || "Not set (UTC)" %></dd>
-          <dt>How they heard</dt><dd><%= user.referral_source.presence || "No source" %></dd>
+          <dt>Referral link</dt><dd><%= user.referral_source.presence || "None" %></dd>
+          <dt>How they found Battletown</dt><dd><%= user.heard_about.presence || "Not answered" %></dd>
           <dt>Onboarding</dt><dd><%= user.onboarded? ? "Finished #{admin_utc(user.onboarded_at, '%-d %b %Y')}" : "Not finished (step #{user.onboarding_step} of #{User::ONBOARDING_STEPS})" %></dd>
           <dt>Signed up</dt><dd><%= admin_utc(user.created_at, "%-d %b %Y") %> (their date: <%= user.signed_up_on.iso8601 %>)</dd>
           <dt>Hackatime</dt>

@@ -46,6 +46,8 @@ class User < ApplicationRecord
   validate :coding_times_are_times
   validates :time_zone, inclusion: { in: ->(_) { ActiveSupport::TimeZone.all.map(&:name) } }, allow_nil: true
   validates :referral_source, format: { with: Referral::FORMAT }, allow_nil: true
+  HEARD_ABOUT_MAX = 500
+  validates :heard_about, length: { maximum: HEARD_ABOUT_MAX }, allow_nil: true
   validates :coding_days, numericality: { in: 0..127, only_integer: true }
   validates :pace_minutes, inclusion: { in: PACES }, allow_nil: true
   validates :onboarding_step, numericality: { in: 0..ONBOARDING_STEPS, only_integer: true }

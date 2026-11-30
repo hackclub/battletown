@@ -16,12 +16,13 @@ class OnboardingsController < ApplicationController
     "age" => [],
     "prize" => [ :prize_key ],
     "schedule" => [ :coding_time, :time_zone, :pace_minutes, { coding_day_names: [], coding_times: User::DAYS } ],
-    "found" => [ :referral_source ]
+    "found" => [ :heard_about ]
   }.freeze
 
   REQUIRED = {
     "prize" => %i[prize_key],
-    "schedule" => %i[coding_time time_zone]
+    "schedule" => %i[coding_time time_zone],
+    "found" => %i[heard_about]
   }.freeze
 
   helper_method :subject, :answers
@@ -76,7 +77,7 @@ class OnboardingsController < ApplicationController
   def passed_without_a_screen?
     return false unless signed_in? && !current_user.onboarded?
 
-    (@step == "account" && hackatime_ready?) || (@step == "found" && current_user.referral_source.present?)
+    (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?))
   end
 
   def pass_step
@@ -165,6 +166,7 @@ class OnboardingsController < ApplicationController
     raw = params[:user]
     attrs = (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(*PERMITTED.fetch(@step))
     attrs[:referral_source] = attrs[:referral_source].presence if attrs.key?(:referral_source)
+    attrs[:heard_about] = attrs[:heard_about].to_s.squish.presence if attrs.key?(:heard_about)
     attrs.delete(:referral_source) if subject.try(:referral_source_in_database).present?
     attrs
   end
