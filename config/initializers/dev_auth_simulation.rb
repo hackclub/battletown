@@ -31,7 +31,7 @@ Rails.application.config.after_initialize do
 end
 
 # With simulated sign-in the Hackatime token is fake, so Hackatime's project list is simulated too: a Battletown project shows up
-# there (as its name in lowercase-with-dashes) about 15 seconds after it is made, the way a real one appears once you have coded in it.
+# there (as its name in lowercase-with-dashes, or "my-first-game" when it has no name) about 15 seconds after it is made, the way a real one appears once you have coded in it.
 # That lets the link page's "write a line, it'll show up here" wait be walked for real.
 if Rails.env.development?
   Rails.application.config.to_prepare do
@@ -43,7 +43,10 @@ if Rails.env.development?
         return super unless token.start_with?("sim-")
 
         linked = user.projects.flat_map(&:hackatime_project_names)
-        names = user.projects.where(created_at: ..15.seconds.ago).map { |project| project.name.parameterize }.compact_blank - linked
+        names = user.projects.where(created_at: ..15.seconds.ago).map { |project| project.name.parameterize.presence || "my-first-game" }.compact_blank - linked
+        # Someone who has made no project at all has still "coded": their first Hackatime project shows up 15 seconds after they connected.
+        names << "my-first-game" if user.projects.none? && user.hackatime_connection.created_at <= 15.seconds.ago
+        names -= linked
         Hackatime::ProjectNames::Result.new(ok: true, names: names.uniq.sort)
       end
     end)

@@ -19,7 +19,7 @@
 <% if names.any? %>
   <div class="field multi" data-controller="multi-select">
     <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
-    <details class="multi__box" data-multi-select-target="box">
+    <details class="multi__box" data-multi-select-target="box"<%= " open" if local_assigns[:open_list] %>>
       <summary class="input multi__summary" aria-labelledby="hackatime-projects-label" data-multi-select-target="summary">Choose projects</summary>
       <div class="multi__panel">
         <label for="hackatime-filter" class="visually-hidden">Search your Hackatime projects</label>
@@ -41,7 +41,7 @@
   </div>
 <% end %>
 
-<% unless list_offered %>
+<% if !list_offered && (names.none? || !options_ok) %>
   <%# Linking is picking from Hackatime's list: there is no typed name. With nothing to pick, the page says why. -%>
   <p class="field__hint" id="hackatime-project-hint">
     <% if options_ok %>

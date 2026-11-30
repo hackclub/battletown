@@ -59,7 +59,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     get link_project_path(@project)
     assert_response :success
     assert_select "[data-controller='multi-select']", 1
-    assert_select "details.multi__box:not([open]) summary.multi__summary[aria-labelledby='hackatime-projects-label']", "Choose projects"
+    assert_select "details.multi__box[open] summary.multi__summary[aria-labelledby='hackatime-projects-label']", "Choose projects"
     assert_select "input[type=search][aria-controls='hackatime-options'][hidden]", 1, "the search box shows once JavaScript runs"
     names = css_select("input[name='hackatime_link[hackatime_projects][]']").map { |box| box["value"] }
     assert_equal [ "alpha", "space-farm", "Zebra Game" ], names, "sorted, without the linked one and the unlinkable one"
