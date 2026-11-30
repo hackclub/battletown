@@ -1,6 +1,5 @@
 <% content_for :title, "Adjust coins" %>
 <% adjustment = @adjustment %>
-<% max = AdminUsers::Config.current.max_adjust_coins %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <p class="admin-back"><%= link_to "Back to #{admin_person_name(@user.display_name, @user.id)}", admin_user_path(@user) %></p>
@@ -28,8 +27,8 @@
           </fieldset>
           <div class="field">
             <%= form.label :coins, "Coins" %>
-            <%= form.number_field :coins, value: adjustment.coins, class: "input", min: 1, max: max, step: 1, required: true, "aria-describedby": "coins-hint" %>
-            <span id="coins-hint" class="field__hint admin-form__hint">1 to <%= number_with_delimiter(max) %> at a time.</span>
+            <%= form.number_field :coins, value: adjustment.coins, class: "input", min: 1, max: AdminUsers::CoinAdjustment::MAX_COINS, step: 1, required: true, "aria-describedby": "coins-hint" %>
+            <span id="coins-hint" class="field__hint admin-form__hint">Any whole number of coins.</span>
           </div>
           <div class="field">
             <%= form.label :reason, "Reason (#{AdminUsers::Adjustment::REASON_RANGE.min} to #{AdminUsers::Adjustment::REASON_RANGE.max} characters)" %>

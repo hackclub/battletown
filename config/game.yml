@@ -19,9 +19,8 @@ shared:
     days_before_signup_counted: 0
 
   # Staff user management (app/services/admin_users/**), read through AdminUsers::Config. Limits on one manual adjustment.
+  # Coin adjustments have no limit of their own (only the balance can never go below zero, and the ledger column's integer size).
   admin_users:
-    # The most coins one adjustment can add or take off.
-    max_adjust_coins: 500
     # The most coded minutes one adjustment can add or take off (1440 = 24 hours; the ledger's own limit is one day).
     max_adjust_minutes: 1440
     # Viewing a person's page is written to the audit trail at most once per staff member and person in this many minutes.
