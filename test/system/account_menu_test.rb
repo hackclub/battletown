@@ -43,11 +43,11 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_in_delta box[1], box[2], 0.5, "square, so round"
   end
 
-  test "a click opens it, shows Profile, Settings and Sign out, and a second click closes it" do
+  test "a click opens it, shows Settings and Sign out, and a second click closes it" do
     button.click
     assert_selector ".account-menu__panel", visible: :visible
     assert_equal "true", button["aria-expanded"]
-    assert_selector ".account-menu__panel a", text: "Profile"
+    assert_no_selector ".account-menu__panel a", text: "Profile"
     assert_selector ".account-menu__panel a", text: "Settings"
     assert_selector ".account-menu__panel button", text: "Sign out"
     assert_selector ".account-menu__name", text: "Maya"
@@ -64,11 +64,11 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_equal "false", button["aria-expanded"]
   end
 
-  test "Enter and Space open it and land on Profile; Escape closes it and puts focus back on the button" do
+  test "Enter and Space open it and land on Settings; Escape closes it and puts focus back on the button" do
     button.send_keys(:enter)
     assert_selector ".account-menu__panel", visible: :visible
     assert_equal "true", button["aria-expanded"]
-    assert_focus "Profile", "a keyboard open moves into the menu"
+    assert_focus "Settings", "a keyboard open moves into the menu"
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
     assert_equal "false", button["aria-expanded"]
@@ -76,9 +76,9 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
     button.send_keys(:space)
     assert_selector ".account-menu__panel", visible: :visible
-    assert_focus "Profile"
+    assert_focus "Settings"
     press(:arrow_down)
-    assert_equal "Settings", focused_text
+    assert_equal "Sign out", focused_text
     # Escape from an item closes it too, and focus goes back to the button.
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
@@ -87,8 +87,8 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
   test "Enter on Sign out signs out, as Space does" do
     button.send_keys(:enter)
-    assert_focus "Profile"
-    press(:arrow_up) # from Profile, wraps to Sign out
+    assert_focus "Settings"
+    press(:arrow_up) # from Settings, wraps to Sign out
     assert_equal "Sign out", focused_text
     press(:enter)
     assert_no_selector ".account-menu"
@@ -97,22 +97,20 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
   test "a mouse click opens it without moving focus into it" do
     button.click
     assert_selector ".account-menu__panel", visible: :visible
-    assert_not_equal "Profile", focused_text
+    assert_not_equal "Settings", focused_text
   end
 
-  test "Tab walks Profile, Settings, Sign out, and tabbing out of the menu closes it; the arrow keys, Home and End move between items" do
+  test "Tab walks Settings then Sign out, and tabbing out of the menu closes it; the arrow keys, Home and End move between items" do
     button.send_keys(:enter)
-    assert_focus "Profile"
+    assert_focus "Settings"
     press(:tab)
-    assert_equal "Settings", focused_text
-    press(:arrow_down)
     assert_equal "Sign out", focused_text
     press(:arrow_down)
-    assert_equal "Profile", focused_text, "wraps round"
+    assert_equal "Settings", focused_text, "wraps round"
     press(:arrow_up)
     assert_equal "Sign out", focused_text
     press(:home)
-    assert_equal "Profile", focused_text
+    assert_equal "Settings", focused_text
     press(:end)
     assert_equal "Sign out", focused_text
     press(:tab)
@@ -127,10 +125,10 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_no_selector ".account-menu__panel", visible: :visible
   end
 
-  test "ArrowDown on the closed button opens it and lands on Profile; ArrowUp lands on Sign out" do
+  test "ArrowDown on the closed button opens it and lands on Settings; ArrowUp lands on Sign out" do
     button.send_keys(:arrow_down)
     assert_selector ".account-menu__panel", visible: :visible
-    assert_focus "Profile"
+    assert_focus "Settings"
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
     button.send_keys(:arrow_up)
@@ -151,14 +149,6 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     button.click
     assert_no_selector ".account-menu__panel", visible: :visible
     assert_equal 1.0, page.evaluate_script(opacity)
-  end
-
-  test "choosing Profile goes to your page and the menu is closed there" do
-    button.click
-    click_link "Profile"
-    assert_current_path player_path(@user.public_slug)
-    assert_no_selector ".account-menu__panel", visible: :visible
-    assert_equal "page", button["aria-current"]
   end
 
   test "Sign out ends the session and the header goes back to the signed-out one" do
