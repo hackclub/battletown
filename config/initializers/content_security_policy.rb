@@ -9,6 +9,9 @@ rescue URI::InvalidURIError
   nil
 end
 
+# Autoloading is not ready while initializers run, so load the one file that holds the Jams address.
+require Rails.root.join("app/services/jams").to_s
+
 Rails.application.configure do
   config.content_security_policy do |policy|
     policy.default_src :self
@@ -25,7 +28,7 @@ Rails.application.configure do
     policy.frame_ancestors :none
     # Chrome also checks redirects after a form POST against form-action: the "Connect" buttons POST to this app,
     # which redirects to Hack Club Auth or Hackatime, and "Yes, guide me" POSTs to /dashboard/guide, which redirects to Hack Club Jams, so all three origins must be listed.
-    policy.form_action :self, Rails.configuration.x.hca.issuer, Rails.configuration.x.hackatime.base_url, "https://jams.hackclub.com" # = Jams::URL (not autoloadable here; a test keeps them equal)
+    policy.form_action :self, Rails.configuration.x.hca.issuer, Rails.configuration.x.hackatime.base_url, Jams::URL
   end
 
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
