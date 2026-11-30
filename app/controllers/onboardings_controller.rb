@@ -31,14 +31,11 @@ class OnboardingsController < ApplicationController
 
   # Sends the user to the furthest step they have unlocked.
   def show
-    session[:pledge_moment] = true if signed_in? && !current_user.onboarded? # the way back from Hack Club sign-in lands here: show the signed pledge first
     redirect_to onboarding_step_path(current_user&.onboarded? ? STEPS.fetch(first_index) : STEPS.fetch(unlocked_index))
   end
 
   def step
     @transition = transition_for_step
-    return render "pledge_signed" if @step == "account" && signed_in? && !current_user.onboarded? && session.delete(:pledge_moment)
-
     OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
 

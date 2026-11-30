@@ -589,7 +589,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
    ====================================================================================================================================== */
 .pledge { display: grid; justify-items: center; gap: var(--space-8); text-align: center; width: 100%; max-width: 32rem; margin-inline: auto; }
 .pledge__body { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); width: 100%; }
-.pledge__text, .pledge__rules, .pledge__day, .pledge__hint, .pledge__fine { margin: 0; }
+.pledge__text, .pledge__rules, .pledge__hint, .pledge__fine { margin: 0; }
 .pledge__text { font-family: var(--font-body); font-weight: 800; font-size: clamp(1.375rem, 3.4vh, 2rem); line-height: 1.3; color: var(--color-ink-blue); text-wrap: balance; }
 .pledge__mark { color: var(--color-blue-edge); }
 .pledge__rules { font-size: var(--text-lg); color: var(--color-ink-blue); }
@@ -600,7 +600,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .pledge__name { display: inline-block; overflow: hidden; white-space: nowrap; animation: pledge-sign 900ms steps(var(--chars, 8), end) calc(var(--ob-settle) + 250ms) both; }
   @keyframes pledge-sign { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 }
-.pledge__day { font-size: var(--text-lg); font-weight: 700; color: var(--color-ink-blue); }
 .pledge__sign { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
 /* the hold-to-sign button is the shared .slab-btn (components.css) in the page's blue; the fill runs inside the face, clipped to its rounded shape, so it moves with the face */
 .pledge__hold {

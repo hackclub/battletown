@@ -459,18 +459,14 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{onboarding_step_path("celebrate")}'] button", "Enter Battletown"
   end
 
-  test "the first screen after sign-in is the signed pledge, once, before the tracker setup" do
+  test "coming back from sign-in goes straight to the Hackatime setup" do
     user = users(:new_user)
     user.update!(onboarding_step: 4, prize_key: "tshirt", project_kind: "game", coding_days: 127, coding_time: "18:30", pace_minutes: 120, time_zone: "UTC")
     sign_in_as user
     get onboarding_path
     follow_redirect!
-    assert_select ".pledge__text", /8BitDo Pro 2/
-    assert_select ".pledge__signature .pledge__name"
-    assert_select ".pledge__day", "Day 1 starts now."
-    assert_select "a", "Set up Hackatime"
-    get onboarding_step_path("account") # it shows once
     assert_select ".pledge__text", 0
+    assert_select "h1", "Connect Hackatime"
   end
 
   # -- before sign-in: age gate, session draft, sign-up, social proof ------------------------------------
