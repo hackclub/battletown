@@ -23,6 +23,16 @@
 
   <%= render "settings/slack_profile" %>
 
+  <%# The same pace slider as the onboarding schedule step (onboardings/_pace_slider and its pace-slider controller), saved with this form. -%>
+  <% pace_prize = (Prize.find(current_user.prize_key) if current_user.prize_key.present?) %>
+  <% paces = onboarding_offered_paces(pace_prize) %>
+  <% if paces.size > 1 %>
+    <fieldset class="settings__pace" id="settings-pace">
+      <legend class="settings__pace-title">How long can you code each day?</legend>
+      <%= render "onboardings/pace_slider", prize: pace_prize, paces: paces, current: (paces.include?(current_user.pace_minutes) ? current_user.pace_minutes : User::PACE_DEFAULT) %>
+    </fieldset>
+  <% end %>
+
   <div class="settings__actions">
     <%= submit_tag "Save profile settings", class: "btn btn--primary btn--lg" %>
   </div>

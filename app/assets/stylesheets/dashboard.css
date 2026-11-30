@@ -253,18 +253,27 @@
   --bob: calc(0.22rem + var(--ba) * 0.12rem);
   /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the lunge covers: never all of it, so the
      circle ends beside the boss and not on it. A shipper goes nearly all the way (0.7 to 0.945), someone on a steady pace about half of it (0.3 to 0.545). */
-  --gap: calc(var(--nd) * var(--ring) - var(--size) / 2);
+  --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
   --reach: calc(0.7 + var(--la) * 0.035);
   --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
   inset-inline-start: calc(var(--x) + var(--nx) * var(--ring));
   inset-block-start: calc(var(--y) + var(--ny) * var(--ring));
-  inline-size: var(--size);
-  block-size: var(--size);
-  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-  font-size: calc(var(--size) * 0.45);
+  --fsize: min(calc(var(--size) * var(--boost, 1)), var(--size-max)); /* the band's size, larger when few people fight (--boost on the crowd) but never past the biggest circle the ring has room for */
+  inline-size: var(--fsize);
+  block-size: var(--fsize);
+  margin: calc(var(--fsize) / -2) 0 0 calc(var(--fsize) / -2);
+  font-size: calc(var(--fsize) * 0.45);
   pointer-events: auto;
 }
+/* With few people the circles are larger, shrinking to the plain size as the crowd grows (a pure-CSS count by the nth fan present, so the
+   live redraw needs nothing): one person 2.2x, two 1.9x, three 1.6x, four 1.35x, five 1.15x, six or more 1x, never past the biggest circle (--size-max). Their places do not move. */
+.stage__crowd { --boost: 2.2; }
+.stage__crowd:has(.stage__fan:nth-child(2)) { --boost: 1.9; }
+.stage__crowd:has(.stage__fan:nth-child(3)) { --boost: 1.6; }
+.stage__crowd:has(.stage__fan:nth-child(4)) { --boost: 1.35; }
+.stage__crowd:has(.stage__fan:nth-child(5)) { --boost: 1.15; }
+.stage__crowd:has(.stage__fan:nth-child(6)) { --boost: 1; }
 .stage__fan--s1 { --size: 1.3rem; }
 .stage__fan--s2 { --size: 1.6rem; }
 .stage__fan--s3 { --size: 1.9rem; }
@@ -555,8 +564,8 @@
   .stage--in-progress .stage__fan--hit-ship::after {
     content: "";
     position: absolute;
-    inset-block-start: calc(50% + var(--ty) * (var(--size) / 2 + 0.5rem));
-    inset-inline-start: calc(50% + var(--tx) * (var(--size) / 2 + 0.5rem));
+    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + 0.5rem));
+    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + 0.5rem));
     inline-size: 1.4rem;
     block-size: 1.4rem;
     translate: -50% -50%;
@@ -642,6 +651,7 @@
 
 .stage__next { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch; gap: var(--space-4); text-align: start; }
 .stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); }
+.stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
 .stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
 .stage__link-title { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); }
 

@@ -172,7 +172,7 @@ class FighterRingTest < ActiveSupport::TestCase
     assert_not_nil keyframes
     assert_no_match(/--dir|--dy|--axis/, keyframes, "the old across-the-boss lunge is gone")
     assert_match(/var\(--gap\) \* var\(--reach\)/, keyframes, "the reach is a share of the free distance to the box")
-    assert_includes CSS, "--gap: calc(var(--nd) * var(--ring) - var(--size) / 2);"
+    assert_includes CSS, "--gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);"
   end
 
   test "the ring is the box the places and the lunge are measured from: the markup has it around the picture and the circles" do

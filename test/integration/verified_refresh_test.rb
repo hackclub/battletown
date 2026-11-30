@@ -20,7 +20,7 @@ class VerifiedRefreshTest < ActionDispatch::IntegrationTest
   end
 
   def assert_refresh_button(scope, return_to)
-    assert_select "#{scope} .verify-line[data-controller=verify-recheck]", text: /Locked until you verify your identity/
+    assert_select "#{scope} .verify-line[data-controller=verify-recheck]", text: /Coins locked until you verify your identity/
     assert_select "#{scope} .verify-line [data-verify-recheck-target=form][hidden] form[action='/auth/hack_club'][method=post]" do
       assert_select "input[type=hidden][name=return_to][value='#{return_to}']", 1
     end

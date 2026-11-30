@@ -4,7 +4,7 @@
       * nothing linked yet and Hackatime has seen nothing: one line saying to start coding;
       * a project that can ship: the Ship button (its page holds everything a ship needs);
       * a draft or a ship sent: its button;
-      * a project still short of hours: nothing (the progress element says how far they are).
+      * a project still short of hours: the progress bar, in the place a button would be.
     With a project, what they are working on today stands above it. -%>
 <% stage = d.stage %>
 <% project = d.project %>
@@ -33,5 +33,10 @@
     <%= link_to stage.cta_label, edit_ship_path(project.ship.id), class: "btn btn--primary btn--lg stage__cta" %>
   <% when :view %>
     <%= link_to stage.cta_label, ship_path(project.ship.id), class: "btn btn--primary btn--lg stage__cta" %>
+  <% end %>
+
+  <%# The progress bar stands where a button would: only when no button shows (a project short of hours, or nothing linked yet). -%>
+  <% unless stage.cta.in?(%i[link ship continue view]) %>
+    <%= render "dashboard/goal", d: d %>
   <% end %>
 </section>

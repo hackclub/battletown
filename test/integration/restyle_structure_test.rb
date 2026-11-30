@@ -26,7 +26,7 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     assert_select "[style]", 0
     assert_select "script:not([src]):not([nonce])", 0
     css_select("main input:not([type=hidden]):not([type=submit]):not([type=checkbox]), main select, main textarea").each do |field|
-      assert css_select("label[for='#{field['id']}']").any?, "no label for #{field['name']}"
+      assert css_select("label[for='#{field['id']}']").any? || field["aria-label"].present? || field.ancestors("label").any?, "no label for #{field['name']}"
     end
   end
 
@@ -66,7 +66,7 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     assert_page_structure
     assert_select ".hackatime__status.badge", text: "Not connected"
     assert_select ".hackatime__share li", minimum: 4
-    assert_select "fieldset legend", 1
+    assert_select "fieldset legend", 2, "the notifications group and the pace slider"
     assert_select ".notification-settings__item label[for]", minimum: 1
   end
 end

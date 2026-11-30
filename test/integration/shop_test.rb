@@ -146,7 +146,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#coin-total", text: "120 coins"
     assert_select "#coin-spendable", text: "0 coins"
     assert_select ".shop-balance__figures dd", 2, "spending is locked, so the two figures differ and both are shown"
-    assert_select "#shop-verify-note .verify-line", text: /Locked until you verify your identity/
+    assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
     assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][target=_blank][rel~=noopener]", 1
     assert_select "#shop-verify-note .badge", 0, "one line, no badge and no explanation"
     assert_select ".shop-item", Prize.paid.size
@@ -221,7 +221,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get shop_path
     assert_select ".shop-balance--locked"
-    assert_select "#shop-verify-note .verify-line", text: /Locked until you verify your identity/
+    assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
     assert_select ".shop-item a.btn", 0
     assert_select ".shop-sticker a.btn", text: "Claim your free sticker"
   end

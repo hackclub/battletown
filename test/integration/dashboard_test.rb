@@ -93,7 +93,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_equal %w[stage__top stage__prize-area stage__arena stage__next], parts.first(4)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
     assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}']"
-    assert_select ".stage__prize-area #dash-goal", 1, "the goal and the time to the prize are one element under the prize"
+    assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
   end
   test "every native progress element has a label and a text value" do
@@ -161,8 +161,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "h2#stage-title", "You have about 20 minutes until your next commit. What are you going to do?"
     assert_select "h2#stage-title.visually-hidden", 1, "the sentence is for screen readers: nobody else sees it"
-    assert_select ".stage__next progress, .stage__progress, .stage__headline, .stage__hint", 0, "no headline and no progress bar under the boss"
+    assert_select ".stage__progress, .stage__headline, .stage__hint", 0, "no headline under the boss"
     assert_select ".stage__cta", 0, "no Ship button while hours are short"
+    assert_select ".stage__next #dash-goal", 1, "the progress bar stands where the button would"
     assert_select "#stage-reason", 0
   end
   test "a project with some time but not enough shows nothing about it in the next-step spot" do
@@ -192,6 +193,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "h2#stage-title", "You have enough coding time to ship Space Farm."
     assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
     assert_select "#stage-reason", 0
+    assert_select "#dash-goal", 0, "the progress bar gives way to the Ship button"
   end
 
   test "the Slack notice shows as a toast until their account is linked to Slack" do
@@ -338,11 +340,19 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- the prize check ---
 
-  test "beside the prize: whether it is on pace, the time to go with the bonus, the plan and a way to change the pace" do
-    fill_in_everything(@user)
+  test "a project short of hours shows today's progress bar in the button's spot, with no Change pace link; a button hides it" do
+    make_project(@user)
+    add_hours(@user, @today, 600)
     dashboard
-    assert_select ".stage__prize-area #dash-today-text", /\d+ of \d+ min today/
-    assert_select ".stage__pace a[href=?]", onboarding_step_path("schedule", edit: 1), text: "Change pace"
+    assert_select ".stage__next #dash-today-text", /\d+ of \d+ min today/
+    assert_select ".stage__prize-area #dash-goal", 0
+    assert_select "a", text: "Change pace", count: 0
+
+    fill_in_everything(@user) # a ship is sent: its button shows
+    get dashboard_path
+    assert_select ".stage__cta", 1
+    assert_select "#dash-goal", 0
+    assert_select "a", text: "Change pace", count: 0
   end
 
   test "an active streak bonus is not mentioned: plain time to the prize" do
@@ -369,10 +379,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "a.stage__coins .stage__coins-text", /30 coins/
     assert_select "a.stage__coins .visually-hidden", /Open the armoury/
     assert_select "a.stage__coins .stage__coins-disc[aria-hidden='true']"
-    # prize box first, then the coins, then the pace check
+    # prize box first, then the coins
     html = response.body
     assert_operator html.index("stage__prize-box"), :<, html.index("stage__coins-text")
-    assert_operator html.index("stage__coins-text"), :<, html.index("dash-today-text")
   end
 
   test "the coin balance says it is the player's own: a visible 'You have' caption, read aloud as one sentence" do
@@ -452,6 +461,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "the goal bar's last tick and its label end inside the bar, at the same margin as the left" do
     assert_match(/\.goal-tick--ship\.is-marked\s*\{\s*margin-inline-start:\s*-0\.25rem/, dashboard_css)
+  end
+
+  test "the fighter circles are larger when few people fight, and shrink to the plain size by six" do
+    css = dashboard_css
+    assert_match(/\.stage__crowd\s*\{\s*--boost:\s*2\.2;/, css)
+    assert_match(/:nth-child\(6\)\)\s*\{\s*--boost:\s*1;/, css)
+    assert_match(/--fsize:\s*min\(calc\(var\(--size\) \* var\(--boost, 1\)\), var\(--size-max\)\)/, css)
   end
 
   test "the plates keep markup the stylesheet depends on: a name plate and a health plate, both aria-hidden" do

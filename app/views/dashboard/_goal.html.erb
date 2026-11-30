@@ -1,6 +1,6 @@
-<%# locals: (d:, pace:) -%>
+<%# locals: (d:) -%>
 <%# The one progress element, compact: today's minutes on one bar with one line under it ("0 of 30 min today"),
-    and a small Change pace link. Coding time and goals appear nowhere else on the dashboard. -%>
+    in the place a button would be (dashboard/_next shows it only when no button does). Coding time and goals appear nowhere else on the dashboard. -%>
 <% today = d.today %>
 <% today_part = today.goal_smashed ? "Goal smashed! #{today.minutes} min today" : "#{today.minutes} of #{today.goal_minutes} min today" %>
 <section id="dash-goal" class="stage__goal goal-card" aria-labelledby="dash-goal-title">
@@ -10,5 +10,4 @@
     <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text"><%= today.progress_text %></progress>
     <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
   </div>
-  <% if pace&.plan %><p class="stage__pace"><%= link_to "Change pace", onboarding_step_path("schedule", edit: 1) %></p><% end %>
 </section>
