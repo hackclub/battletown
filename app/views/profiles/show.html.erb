@@ -37,7 +37,6 @@
   <section class="profile__section stack" aria-labelledby="profile-projects-heading">
     <div class="profile__section-head">
       <h2 id="profile-projects-heading">Projects</h2>
-      <%= link_to "Manage projects", projects_path, class: "btn" if @profile.own? %>
     </div>
     <% if @profile.projects.empty? %>
       <p class="profile__empty"><%= @profile.own? ? "You have no projects yet." : "No projects to show yet." %></p>

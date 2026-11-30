@@ -201,7 +201,7 @@ class ProfilesTest < ActionDispatch::IntegrationTest
     sign_in_as @owner
     get profile_path
     follow_redirect!
-    assert_select "main a[href='#{projects_path}']", "Manage projects"
+    assert_select "main a[href='#{projects_path}']", 0
     assert_select "h2", "My ships"
     assert_select "main a[href='#{ship_path(ship)}']"
     assert_select ".profile__ships .ship-status", text: "Approved"

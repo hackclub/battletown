@@ -57,7 +57,9 @@ module OnboardingStoryHelper
       if Onboarding::DailyTime.reachable?(prize.hours, onboarding_pace_minutes)
         "At #{pace_text(onboarding_pace_minutes)} a day you get your #{prize.name} by #{Onboarding::Story.date_text(date)}"
       else
-        "At #{pace_text(onboarding_pace_minutes)} a day your #{prize.name} comes on #{Onboarding::Story.date_text(date)}"
+        faster = Onboarding::DailyTime.minutes_a_day(prize.hours)
+        ends = Onboarding::DailyTime.ends_on
+        "At #{pace_text(onboarding_pace_minutes)} a day your #{prize.name} won't be here by #{ends ? Onboarding::Story.date_text(ends) : 'the end of the program'}#{". #{Onboarding::DailyTime.text(faster).capitalize} would get it there" if faster}"
       end
     when "support" then "You won't be on your own"
     when "stops_answer" then "Here's how Battletown helps"

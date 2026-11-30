@@ -1,19 +1,16 @@
 <%# locals: (d:, pace:) -%>
-<%# The one progress element: today's minutes on one bar (a title, the bar, one count), and under it the time to the prize said once.
-    Coding time and goals appear nowhere else on the dashboard. -%>
+<%# The one progress element, compact: today's minutes on one bar with one line under it ("0 of 30 min today" over "Your 8BitDo Ultimate 2C by December 5"),
+    and a small Change pace link. Coding time and goals appear nowhere else on the dashboard. -%>
 <% today = d.today %>
+<% prize_part = (pace.late_text || (pace.date_text ? "Your #{d.prize.name} by #{pace.date_text}" : pace.to_go.delete_suffix("."))) if pace %>
+<% today_part = today.goal_smashed ? "Goal smashed! #{today.minutes} min today" : "#{today.minutes} of #{today.goal_minutes} min today" %>
 <section id="dash-goal" class="stage__goal goal-card" aria-labelledby="dash-goal-title">
-  <h2 id="dash-goal-title" class="goal-card__title">Daily goal</h2>
+  <h2 id="dash-goal-title" class="visually-hidden">Daily goal</h2>
   <div class="<%= class_names("progress progress--goal goal-card__meter", "goal-card__meter--done": today.goal_met) %>">
     <label for="dash-today-progress" class="visually-hidden">Minutes coded today</label>
     <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text"><%= today.progress_text %></progress>
-    <p id="dash-today-text" class="progress__text goal-card__text"><%= today.meter_text %></p>
+    <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
+    <% if prize_part %><p class="progress__text goal-card__text goal-card__prize"><%= prize_part %></p><% end %>
   </div>
-  <% if pace %>
-    <div class="stage__pace stage__pace--<%= pace.state.to_s.dasherize %>">
-      <% if pace.badge %><p class="stage__pace-badge"><%= pace.badge %></p><% end %>
-      <p class="stage__pace-line"><%= pace.to_go %></p>
-      <% if pace.plan %><p class="stage__pace-plan"><%= pace.plan %>. <%= link_to "Change pace", onboarding_step_path("schedule", edit: 1) %></p><% end %>
-    </div>
-  <% end %>
+  <% if pace&.plan %><p class="stage__pace"><%= link_to "Change pace", onboarding_step_path("schedule", edit: 1) %></p><% end %>
 </section>

@@ -191,14 +191,14 @@ class Bosses::FightersTest < ActiveSupport::TestCase
     by_slug = circles.index_by(&:slug)
     assert_equal 4, by_slug.size
     assert_equal "Ada", by_slug[chosen.public_slug].name
-    assert_equal "/players/#{chosen.public_slug}", by_slug[chosen.public_slug].path
+    assert_equal "https://hackclub.enterprise.slack.com/team/#{chosen.slack_id}", by_slug[chosen.public_slug].path, "a click opens their Slack profile"
     assert_equal Profiles::Presenter.tone_for(chosen.public_slug), by_slug[chosen.public_slug].tone
     assert_equal "A", by_slug[chosen.public_slug].initial
     assert_equal "Slacky", by_slug[slacky.public_slug].name
     assert_equal PublicProfile.handle_for(slack_off.public_slug), by_slug[slack_off.public_slug].name
     assert_equal PublicProfile.handle_for(plain.public_slug), by_slug[plain.public_slug].name
     circles.each do |circle|
-      assert_equal "/players/#{circle.slug}", circle.path
+      assert_match %r{\Ahttps://hackclub\.enterprise\.slack\.com/team/U\w+\z}, circle.path
       assert_equal circle.name, circle.title
       assert_not_equal circle.slug, circle.key, "the animation key is not the address"
       assert_nil circle.avatar_url, "no picture stored"
@@ -221,7 +221,7 @@ class Bosses::FightersTest < ActiveSupport::TestCase
     fighter("secret2", seconds: 1800)
 
     text = circles.map(&:to_h).to_json
-    [ user.id.to_s.then { |id| "\"#{id}\"" }, "private.example.org", "Real Name", "SLK", "ident!", user.hca_uid, user.slack_id, user.email ].each do |secret|
+    [ user.id.to_s.then { |id| "\"#{id}\"" }, "private.example.org", "Real Name", "ident!", user.hca_uid, user.email ].each do |secret|
       assert_not_includes text, secret
     end
     assert_equal 12, circles.first.key.size
@@ -245,14 +245,13 @@ class Bosses::FightersTest < ActiveSupport::TestCase
 
     assert_equal "Ada", circle.title
     assert_equal "coded about 2 h in the last day", circle.detail
-    assert_equal "shipped a project: hit the boss", circle.status
-    assert_equal "Click to see their profile", circle.hint
-    assert_equal "Ada: coded about 2 h in the last day, shipped a project: hit the boss. Click to see their profile.", circle.label
+    assert_nil circle.status, "no status tag on the card"
+    assert_nil circle.hint, "no hint on the card"
+    assert_equal "Ada: coded about 2 h in the last day.", circle.label
 
     mine = circle.for_viewer(circle.key)
     assert_predicate mine, :you
     assert_equal "You (Ada)", mine.title
-    assert_equal "Click to see your profile", mine.hint
     assert_not circle.for_viewer("someoneelse").you
   end
 
@@ -261,11 +260,14 @@ class Bosses::FightersTest < ActiveSupport::TestCase
     warm_user = fighter("warm", seconds: 1500, name: "Wes")
     steady, warm = circles
 
-    assert_equal "Stella: coded about 1.5 h in the last day, hits it with a steady pace. Click to see their profile.", steady.label
-    assert_equal "Wes: coded about 25 min in the last day, warming up. Click to see their profile.", warm.label
-    assert_equal "/players/#{warm_user.public_slug}", warm.path
+    assert_equal "Stella: coded about 1.5 h in the last day.", steady.label
+    assert_equal "Wes: coded about 25 min in the last day.", warm.label
+    assert_equal "https://hackclub.enterprise.slack.com/team/#{warm_user.slack_id}", warm.path
     assert_equal "You (Wes)", warm.for_viewer(warm.key).title
-    assert_equal "/players/#{steady_user.public_slug}", steady.path
+    assert_equal "https://hackclub.enterprise.slack.com/team/#{steady_user.slack_id}", steady.path
+    warm_user.update_columns(slack_id: nil)
+    Rails.cache.clear
+    assert_nil circles.find { |c| c.slug == warm_user.public_slug }.path, "no Slack account linked: not a link"
   end
 
   # --- the cache ---

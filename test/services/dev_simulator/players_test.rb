@@ -92,7 +92,7 @@ class DevSimulatorPlayersTest < ActiveSupport::TestCase
     assert_equal 10, snapshot.total, "their entries are recorded now, so they are fighters in the last 24 hours"
     assert_equal (1..5).to_a, DevSimulator.players.map { |player| Bosses::Fighters.size_for(HourEntry.where(user: player).sum(:seconds)) }.uniq.sort
     assert_equal %i[code idle], snapshot.circles.map(&:tier).uniq.sort
-    assert snapshot.circles.all? { |circle| circle.path && circle.name }
+    assert snapshot.circles.all? { |circle| circle.name.present? }
   end
 
   test "ledger rows are tagged and written through the credit service (manual source)" do

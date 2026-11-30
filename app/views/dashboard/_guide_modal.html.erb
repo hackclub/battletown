@@ -1,0 +1,17 @@
+<%# locals: (d:) -%>
+<%# The new coder's first question, a big pop-up over the dashboard: the same <dialog> and modal controller as the project modal
+    (projects/_modal). It opens by itself. Two equal choices, side by side (stacked on a phone); closing it any other way (Escape, a click
+    outside) counts as "No, I'll do it myself". The forms skip Turbo so "Yes, guide me" leaves for the guide as a normal page load. -%>
+<dialog class="modal modal--guide" aria-labelledby="guide-title" closedby="any"
+        data-controller="modal" data-modal-auto-open-value="true"
+        data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
+  <div class="modal__body guide">
+    <h2 id="guide-title" class="modal__title guide__title">Do you want to follow a guide for your project?</h2>
+    <div class="guide__choices">
+      <%= button_to "Yes, guide me", dashboard_guide_path, params: { choice: "guide" }, class: "btn btn--primary btn--lg", form_class: "guide__form",
+                    form: { data: { turbo: false, action: "submit->modal#chose" } } %>
+      <%= button_to "No, I'll do it myself", dashboard_guide_path, params: { choice: "own" }, class: "btn btn--primary btn--lg", form_class: "guide__form",
+                    form: { data: { turbo: false, modal_target: "dismiss", action: "submit->modal#chose" } } %>
+    </div>
+  </div>
+</dialog>

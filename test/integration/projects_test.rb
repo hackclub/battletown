@@ -42,15 +42,14 @@ class ProjectsTest < ActionDispatch::IntegrationTest
     assert_equal 1, users(:new_user).projects.count
   end
 
-  test "the header has a Projects link, the Profile page and the dashboard lead there too, and signed-out visitors see none" do
+  test "no screen links to the Projects page for now; the page itself stays reachable by its address" do
     sign_in_as @user
     get dashboard_path
-    assert_select "nav[aria-label=Main] a[href='#{projects_path}']", text: "Projects", count: 1
-    get player_path(@user.public_slug)
-    assert_select "main a[href='#{projects_path}']", minimum: 1
-    delete logout_path
-    get root_path
     assert_select "a[href='#{projects_path}']", 0
+    get player_path(@user.public_slug)
+    assert_select "main a[href='#{projects_path}']", 0
+    get projects_path
+    assert_response :success
   end
 
   test "/projects/:id has no page of its own and the catch-all does not swallow it" do

@@ -49,7 +49,7 @@ module Dashboard
       @new_coder = new_coder
     end
 
-    # The "Follow a guide / start on my own" card: only for people who said they are new to coding, and only until they choose.
+    # The "Want a guide?" pop-up: only for people who said they are new to coding, and only until they choose.
     def guide_offer? = @new_coder && user.guide_choice.blank?
 
     # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet).
@@ -222,14 +222,16 @@ module Dashboard
       snap = streaks
       seconds = snap.today_seconds
       quick_minutes = config.quick_seconds / 60
-      goal_minutes = config.goal_seconds / 60
+      # Today's goal is the pace they chose (the same number the prize date is worked out from); the game's own goal only when none is chosen.
+      goal_minutes = user.pace_minutes || config.goal_seconds / 60
+      goal_seconds = goal_minutes * 60
       minutes = seconds / 60
       # The bar and its numbers stop at the goal ("420 of 60" reads like a bug); a day past it gets its own words.
       progress_text = "#{[ minutes, goal_minutes ].min} of #{self.class.minutes_text(goal_minutes)}"
       goal_smashed = minutes > goal_minutes
       Today.new(date: today_date, seconds: seconds, minutes: minutes, goal_minutes: goal_minutes, quick_minutes: quick_minutes,
-                quick_met: snap.quick_today_met, goal_met: snap.goal_today_met, progress_max: config.goal_seconds,
-                progress_value: [ seconds, config.goal_seconds ].min, progress_text: progress_text,
+                quick_met: snap.quick_today_met, goal_met: seconds >= goal_seconds, progress_max: goal_seconds,
+                progress_value: [ seconds, goal_seconds ].min, progress_text: progress_text,
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
                 quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),

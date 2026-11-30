@@ -16,9 +16,14 @@ import { Controller } from "@hotwired/stimulus"
 const FRAME_ID = "new_project"
 
 export default class extends Controller {
+  static values = { autoOpen: Boolean }
+  static targets = [ "dismiss" ]
+
   connect() {
     this.frame = this.element.querySelector(`turbo-frame#${FRAME_ID}`)
-    this.placeholder = this.frame.innerHTML
+    this.placeholder = this.frame?.innerHTML
+    this.chosen = false
+    if (this.autoOpenValue && !this.element.open) this.element.showModal()
     this.pressedOnBackdrop = false
     this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = event.target === this.element })
   }
@@ -26,7 +31,7 @@ export default class extends Controller {
   // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
   open(event) {
     const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${FRAME_ID}"]`) : null
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (!this.frame || !link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (this.element.open) return
     document.querySelectorAll(".flash").forEach((flash) => flash.remove())
     this.element.showModal()
@@ -45,6 +50,7 @@ export default class extends Controller {
 
   // Something in the form differs from how it arrived: a typed or changed text field, a ticked or unticked project.
   dirty() {
+    if (!this.frame) return false
     return Array.from(this.frame.querySelectorAll("input, textarea")).some((field) => {
       if (field.type === "hidden" || field.type === "search") return false
       if (field.type === "checkbox" || field.type === "radio") return field.checked !== field.defaultChecked
@@ -68,12 +74,23 @@ export default class extends Controller {
     this.element.close()
   }
 
+  // The guide pop-up's two forms: a choice was made, so closing the dialog on the way out does not count as "do it myself".
+  chose() {
+    this.chosen = true
+  }
+
   closed() {
     this.empty()
+    // The guide pop-up closed without a choice (Escape, a click outside): that is "No, I'll do it myself".
+    if (this.hasDismissTarget && !this.chosen) {
+      this.chosen = true
+      this.dismissTarget.requestSubmit()
+    }
   }
 
   // turbo:before-cache: never let Turbo snapshot an open modal.
   reset() {
+    this.chosen = true
     if (this.element.open) this.element.close()
     this.empty()
   }
@@ -81,12 +98,13 @@ export default class extends Controller {
   // A saved project redirects to the dashboard (or the projects page), which has no such frame: Turbo reports the frame as missing.
   // That is the success signal, so go there for real. A fresh visit (not the frame's copy of the page), so it has the normal layout.
   visit(event) {
-    if (event.target !== this.frame) return
+    if (!this.frame || event.target !== this.frame) return
     event.preventDefault()
     event.detail.visit(event.detail.response.url)
   }
 
   empty() {
+    if (!this.frame) return
     this.frame.removeAttribute("src")
     this.frame.innerHTML = this.placeholder
   }

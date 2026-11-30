@@ -325,7 +325,7 @@ export default class extends Controller {
   }
 
   linkOf(fighter) {
-    return typeof fighter.path === "string" && fighter.path.startsWith("/players/") ? fighter.path : null
+    return typeof fighter.path === "string" && /^https:\/\/hackclub\.enterprise\.slack\.com\/team\/[A-Z0-9]{6,20}$/.test(fighter.path) ? fighter.path : null
   }
 
   // The address of a player's Slack picture (this app's own copy, never Slack), only when it has exactly the shape the server makes.
@@ -401,10 +401,9 @@ export default class extends Controller {
     const title = document.createElement("strong")
     title.className = "stage__tip-title"
     tip.appendChild(title)
-    ;["detail", "status", "hint"].forEach((name) => {
+    ;["detail"].forEach((name) => {
       const line = document.createElement("span")
       line.dataset.line = name
-      if (name === "hint") line.className = "stage__tip-hint"
       tip.appendChild(line)
     })
     li.appendChild(tip)
@@ -430,11 +429,14 @@ export default class extends Controller {
     if (href) {
       circle = document.createElement("a")
       circle.href = href
+      circle.target = "_blank"
+      circle.rel = "noopener"
       circle.className = `stage__fighter avatar avatar--tone-${Math.min(11, Math.max(0, Number(fighter.tone) || 0))}`
       circle.textContent = fighter.initial || ""
     } else {
       circle = document.createElement("span")
-      circle.className = "stage__fighter stage__fighter--anonymous"
+      circle.className = `stage__fighter stage__fighter--anonymous avatar avatar--tone-${Math.min(11, Math.max(0, Number(fighter.tone) || 0))}`
+      circle.textContent = fighter.initial || ""
       circle.tabIndex = 0
       circle.setAttribute("role", "img")
     }
@@ -450,10 +452,10 @@ export default class extends Controller {
 
     const circle = li.querySelector(".stage__fighter")
     circle.setAttribute("aria-label", String(fighter.label || ""))
-    if (li.dataset.linked === "1") this.setAvatar(circle, fighter)
+    this.setAvatar(circle, fighter)
     const tip = li.querySelector(".stage__tip")
     this.setText(tip.querySelector(".stage__tip-title"), String(fighter.title || ""))
-    ;["detail", "status", "hint"].forEach((name) => {
+    ;["detail"].forEach((name) => {
       const line = tip.querySelector(`[data-line="${name}"]`)
       this.setText(line, String(fighter[name] || ""))
       line.hidden = !fighter[name]

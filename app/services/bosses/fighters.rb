@@ -39,8 +39,8 @@ module Bosses
     #
     # `avatar` is the version tag of the player's Slack picture copy (SlackProfiles), only for a player who has one; the
     # circle then shows it (from this app's own /players/:slug/avatar, never Slack) instead of the generated initial.
-    Circle = Data.define(:key, :name, :slug, :tone, :size, :tier, :minutes, :you, :avatar) do
-      def initialize(avatar: nil, **fields) = super(avatar: avatar, **fields)
+    Circle = Data.define(:key, :name, :slug, :tone, :size, :tier, :minutes, :you, :avatar, :slack_id) do
+      def initialize(avatar: nil, slack_id: nil, **fields) = super(avatar: avatar, slack_id: slack_id, **fields)
 
       # This app's address of the picture, nil when there is none (the circle keeps the generated avatar).
       def avatar_url = (Rails.application.routes.url_helpers.player_avatar_path(slug, v: avatar) if avatar)
@@ -50,25 +50,21 @@ module Bosses
       # How this circle moves (FighterMotion steps), fixed by its key: the same person keeps the same rhythm, and nobody shares one.
       def motion = FighterMotion.for_key(key)
 
-      # The player's profile page.
-      def path = Rails.application.routes.url_helpers.player_path(slug)
+      # Their Slack profile (it opens in a new tab); nil without a linked Slack account, and then the circle is not a link.
+      SLACK_PROFILE_URL = "https://hackclub.enterprise.slack.com/team/".freeze
+      def path = (SLACK_PROFILE_URL + slack_id if slack_id.to_s.match?(/\A[A-Z0-9]{6,20}\z/))
 
       def title = you ? "You (#{name})" : name
 
       def detail = "coded about #{duration_text} in the last day"
 
-      def status
-        case tier
-        when :ship then "shipped a project: hit the boss"
-        when :code then "hits it with a steady pace"
-        else "warming up"
-        end
-      end
+      # The card says only the name and what they coded: no status tag and no hint.
+      def status = nil
 
-      def hint = (you ? "Click to see your profile" : "Click to see their profile")
+      def hint = nil
 
       # What a screen reader says for the circle, and what the card shows: the same words.
-      def label = "#{title}: #{detail}, #{status}.#{" #{hint}." if hint}"
+      def label = "#{title}: #{detail}."
 
       def for_viewer(viewer_key) = with(you: key == viewer_key)
 
@@ -131,7 +127,7 @@ module Bosses
       per_user = Hours::Totals.counted.where(local_date: (day - 1)..(day + 1)).where("hour_entries.recorded_at > ?", since)
                               .joins("LEFT JOIN slack_profiles ON slack_profiles.user_id = users.id")
                               .group("users.id").having("SUM(hour_entries.seconds) >= ?", Hours::Config.current.active_seconds)
-                              .select("users.id AS user_id, users.profile_name, users.public_slug, " \
+                              .select("users.id AS user_id, users.profile_name, users.public_slug, users.slack_id, " \
                                       "MAX(CASE WHEN slack_profiles.use_name THEN slack_profiles.display_name END) AS slack_name, " \
                                       "MAX(CASE WHEN slack_profiles.use_picture THEN LEFT(slack_profiles.picture_sha256, 10) END) AS avatar_v, " \
                                       "SUM(hour_entries.seconds) AS seconds, #{shipped_sql(boss, since)} AS shipped")
@@ -151,7 +147,7 @@ module Bosses
     def circle(row, boss)
       seconds = row["seconds"].to_i
       slug = row["public_slug"]
-      Circle.new(key: key_for(row["user_id"], boss), slug: slug, tone: Profiles::Presenter.tone_for(slug), avatar: row["avatar_v"].presence,
+      Circle.new(key: key_for(row["user_id"], boss), slug: slug, tone: Profiles::Presenter.tone_for(slug), avatar: row["avatar_v"].presence, slack_id: row["slack_id"].presence,
                  name: PublicProfile.name_for(profile_name: row["profile_name"], slack_name: row["slack_name"], slug: slug),
                  size: size_for(seconds), tier: tier_for(seconds, row["shipped"]), minutes: seconds / 60, you: false)
     end

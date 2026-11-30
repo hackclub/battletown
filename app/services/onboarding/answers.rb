@@ -1,11 +1,10 @@
 module Onboarding
-  # What a person has answered in the quiz so far. The three answers the account keeps (prize, project kind, daily pace) are read from the
-  # subject (the signed-in user, or the session-backed draft); every other answer lives in the session under `onb` (never in the database:
-  # no migration, see the list for the back end in the hand-off), together with `pos`, the furthest step reached. A multi answer is an array.
+  # What a person has answered in the quiz so far. The four answers the account keeps (prize, project kind, daily pace, and whether they have coded before) are read from the
+  # subject (the signed-in user, or the session-backed draft); every other answer lives in the session under `onb` (never in the database), together with `pos`, the furthest step reached. A multi answer is an array.
   # The session key is kept across sign-in (ApplicationController#sign_in) so the editor answer can prefill the Hackatime step.
   class Answers
     SESSION_KEY = :onb
-    SUBJECT = { "prize" => :prize_key, "project" => :project_kind, "schedule" => :pace_minutes }.freeze
+    SUBJECT = { "made" => :coding_experience, "prize" => :prize_key, "project" => :project_kind, "schedule" => :pace_minutes }.freeze
 
     def initialize(session, subject)
       @session = session
@@ -14,7 +13,8 @@ module Onboarding
 
     def [](key)
       key = key.to_s
-      return @subject.public_send(SUBJECT.fetch(key))&.to_s.presence if SUBJECT.key?(key)
+      # "made" lives on the account (or the draft), so it follows them to another device; a session that still holds it from before is read too.
+      return (@subject.public_send(SUBJECT.fetch(key))&.to_s.presence || (store[key] if key == "made")) if SUBJECT.key?(key)
 
       store[key]
     end
@@ -22,6 +22,8 @@ module Onboarding
     def multi(key) = Array(self[key])
 
     def []=(key, value)
+      return @subject.coding_experience = value if key.to_s == "made"
+
       @session[SESSION_KEY] = store.merge(key.to_s => value)
     end
 

@@ -147,7 +147,7 @@
           <%= f.button "Submit ship", name: "ship_action", value: "submit", class: "btn btn--primary btn--lg" %>
         <% end %>
         <%= f.button "Save draft", name: "ship_action", value: "draft", formnovalidate: true, class: "btn" %>
-        <%= link_to "Cancel", projects_path, class: "btn btn--ghost" %>
+        <%= link_to "Cancel", dashboard_path, class: "btn btn--ghost" %>
       </div>
     <% end %>
   </section>
@@ -165,7 +165,7 @@
 
       <div class="projects-actions">
         <%= f.button "Save details", class: "btn btn--primary btn--lg" %>
-        <%= link_to "Back to your projects", projects_path, class: "btn btn--ghost" %>
+        <%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %>
       </div>
     <% end %>
   </section>

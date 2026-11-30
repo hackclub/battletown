@@ -3,7 +3,7 @@ module ProfilesHelper
   # anywhere (no Slack or Hack Club picture), and a screen reader skips it (the name is right beside it). `size` is :md or :lg.
   # With `url` (this app's own copy of their Slack picture, SlackProfiles) the picture fills the circle instead of the initial.
   def profile_avatar(initial, tone, size: :md, url: nil)
-    content = url ? image_tag(url, alt: "", class: "avatar__img", loading: "lazy", decoding: "async", width: 128, height: 128, draggable: "false") : initial
+    content = url ? image_tag(url, alt: "", class: "avatar__img", loading: "lazy", decoding: "async", width: 128, height: 128, draggable: "false") : tag.span(initial, class: "avatar__initial")
     tag.span(content, class: "avatar avatar--tone-#{tone.to_i % Profiles::Presenter::TONES} avatar--#{size}", "aria-hidden": "true")
   end
 

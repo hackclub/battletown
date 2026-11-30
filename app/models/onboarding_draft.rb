@@ -8,7 +8,7 @@ class OnboardingDraft < SimpleDelegator
   SIGNUP_STEP = 4
   # Index of the prize step: where an account resumes when the prize in its draft is no longer on offer.
   PRIZE_STEP = 1
-  ANSWERS = %w[prize_key project_kind project_idea coding_days coding_time coding_times time_zone pace_minutes].freeze
+  ANSWERS = %w[coding_experience prize_key project_kind project_idea coding_days coding_time coding_times time_zone pace_minutes].freeze
   # Never a real Hack Club Auth id: only there so the unsaved user passes its own presence validation.
   PLACEHOLDER_UID = "draft".freeze
 

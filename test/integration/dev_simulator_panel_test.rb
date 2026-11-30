@@ -185,7 +185,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
     assert_select "progress#stage-boss-health[value='80']", 1
     assert_select ".stage__fan", 4
-    assert_select ".stage__fan a.stage__fighter[href^='/players/']", 4, "simulated players have public profiles: links"
+    assert_select ".stage__fan .stage__fighter", 4
     assert_select ".stage__fan--hit-ship", 4, "they all shipped"
     assert_match(/Boss at 80% health/, css_select("#stage-boss-summary").text)
   end
