@@ -298,6 +298,7 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
 .landing .faq details,
 .landing .hop { position: relative; border-radius: 0.7rem; background: var(--stone); box-shadow: inset 0 -0.42rem 0 var(--stone-shade); }
 .landing .faq details { padding: 0 1.15rem 0.42rem; }
+.landing .faq details a { color: inherit; text-decoration-color: currentColor; } /* text on the pink is white, links too (white-text-on-pink) */
 /* The question stones are not all alike: each is a little narrower or wider and sits a little to one side, like stones
    someone laid by hand. The amounts are small on phones, where there is no room to wander. */
 .landing .faq details { justify-self: start; width: var(--sw, 100%); margin-left: var(--sx, 0); }
