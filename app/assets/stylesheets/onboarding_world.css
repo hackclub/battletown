@@ -690,7 +690,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 
 /* ---- The quiz's generic screens: the info screens ---- */
 .onboarding__panel > form.info { display: grid; flex: none; gap: max(var(--ob-gap), var(--space-4)); justify-items: center; align-content: start; }
-.onboarding__actions--center { align-self: center; justify-self: center; margin-top: 0; }
+.onboarding__actions--center { align-self: center; justify-self: center; justify-content: center; margin-top: 0; }
 .onboarding__actions--center > .btn--primary { flex: none; }
 .info { display: grid; justify-items: center; gap: var(--space-6); text-align: center; width: 100%; margin-inline: auto; }
 .info__line { margin: 0; font-weight: 700; color: var(--color-ink-blue); text-wrap: balance; }
@@ -905,3 +905,9 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .pledge__text .nowrap { white-space: normal; }
   .pledge .hero__stickers { right: 8.5em; font-size: 0.8rem; }
 }
+
+/* The sign-in hop (sessions/hackatime_step): blank at first, "Signing you in…" only if it takes a moment. The button is the no-script way on. */
+.hop .onboarding__panel { animation: hop-in 0.3s ease-out 0.8s both; }
+@keyframes hop-in { from { opacity: 0; } to { opacity: 1; } }
+.hop .is-sending .hop__button { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .hop .onboarding__panel { animation: none; } }

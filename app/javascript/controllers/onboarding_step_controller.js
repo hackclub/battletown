@@ -36,7 +36,9 @@ export default class extends Controller {
     this.onVisit = (event) => { this.restoring = event.detail.action === "restore" }
     document.addEventListener("turbo:before-render", this.onBeforeRender)
     document.addEventListener("turbo:visit", this.onVisit)
-    this.onPageshow = (event) => { if (event.persisted) this.reveal() }
+    // Back from the browser's own cache: the page comes back exactly as left, a form still marked as sending included, so picks would do nothing.
+    this.onPageshow = (event) => { if (event.persisted) { this.reveal(); this.clearSending() } }
+    this.clearSending()
     window.addEventListener("pageshow", this.onPageshow)
     document.addEventListener("turbo:before-cache", this.onBeforeCache)
   }
@@ -62,8 +64,10 @@ export default class extends Controller {
   // state into the attributes first, so a snapshot (and Back) shows exactly the inputs' state.
   syncChecked() {
     this.element.querySelectorAll("input[type=radio], input[type=checkbox]").forEach((input) => input.toggleAttribute("checked", input.checked))
-    this.element.querySelectorAll("form[data-sending]").forEach((form) => delete form.dataset.sending)
+    this.clearSending()
   }
+
+  clearSending() { this.element.querySelectorAll("form[data-sending]").forEach((form) => delete form.dataset.sending) }
 
   // Turbo is about to swap in the next step: copy the one on screen and lay the copy over the new one, then fade it out while the new one fades in.
   cross(event) {

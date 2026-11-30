@@ -7,6 +7,6 @@
       <%= f.select :referral_source, referral_source_options, { include_blank: "Pick one (optional)" }, class: "select", aria: onboarding_aria(:referral_source, id: "user_referral_source") %>
       <%= onboarding_field_error(:referral_source, id: "user_referral_source") %>
     </div>
-    <div class="onboarding__actions"><%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg" %></div>
+    <div class="onboarding__actions onboarding__actions--center"><%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg" %></div>
   <% end %>
 <% end %>

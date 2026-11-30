@@ -1,7 +1,7 @@
 <%# Step 2 of 2 of signing up. The sign-in chain usually sends people through Hackatime with no screen, and this step passes by itself
     once Hackatime works (OnboardingsController#passed_without_a_screen?). It shows only when that hop failed or they said no. %>
 <%= render layout: "onboardings/frame", locals: { step: "account" } do %>
-  <div class="onboarding__actions">
+  <div class="onboarding__actions onboarding__actions--center">
     <%= button_to "/auth/hackatime", method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } do %>Continue to Hackatime<% end %>
   </div>
 <% end %>

@@ -2,11 +2,8 @@
   <div data-controller="onboarding-celebration" data-action="turbo:before-cache@document->onboarding-celebration#clearConfetti" class="celebration">
     <div class="confetti" aria-hidden="true" data-onboarding-celebration-target="confetti"></div>
     <%= form_with url: onboarding_step_path("celebrate"), method: :patch do |f| %>
-      <div class="onboarding__actions">
+      <div class="onboarding__actions onboarding__actions--center">
         <%= f.button onboarding_label("Enter Battletown"), class: "btn btn--primary btn--lg" %>
-        <button type="button" class="btn celebration__sound" aria-pressed="true" data-onboarding-celebration-target="sound" data-action="onboarding-celebration#toggleSound">
-          <span aria-hidden="true">♪</span><span>Sound <span data-state>on</span></span>
-        </button>
       </div>
     <% end %>
   </div>

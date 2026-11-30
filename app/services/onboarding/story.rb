@@ -133,12 +133,13 @@ module Onboarding
       cfg = Ships::Config.current
       min = (cfg.min_seconds / 3600.0)
       min = min == min.to_i ? min.to_i : min
-      first, second = cfg.reminder_seconds.map { |seconds| (seconds / 3600.0).then { |h| h == h.to_i ? h.to_i : h } }
       lines = {
         "time" => [ "Short on time?", "You can ship a project after just #{hours_phrase(min)} of coding." ],
-        "lost" => [ "Losing interest?", "A new boss shows up every Friday, and Slack reminds you to ship at #{first} and #{second} hours." ]
+        "stuck" => [ "Getting stuck?", "Ask in Hack Club's Slack and someone will help you get unstuck." ],
+        "lost" => [ "Losing interest?", "A new boss shows up every Friday, so there's always something new to fight." ],
+        "idea" => [ "Not sure what to build?", "Teens share what they're building on Hack Club's Slack every day. Borrow an idea." ]
       }
-      lines["stuck"] = [ "Getting stuck?", "Code on the same days as your crew and you earn a bonus." ] if team
+      # every pick gets an answer (Armand, 2026-11-30: he picked two and saw one); no reminder hours here, they read as a second, different goal
       picked.filter_map { |value| [ value, *lines[value] ] if lines[value] }
     end
   end

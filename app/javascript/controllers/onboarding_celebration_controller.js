@@ -44,6 +44,7 @@ export default class extends Controller {
   }
 
   renderSound() {
+    if (!this.hasSoundTarget) return // the toggle was removed from the page (Armand, 2026-11-30)
     this.soundTarget.setAttribute("aria-pressed", String(!this.muted))
     this.soundTarget.querySelector("[data-state]").textContent = this.muted ? "off" : "on"
   }

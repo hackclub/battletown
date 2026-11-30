@@ -7,6 +7,7 @@ export default class extends Controller {
     if (this.element.dataset.submitted) return
 
     this.element.dataset.submitted = "true"
+    this.element.classList.add("is-sending") // its button hides while the page moves on (shown again on Back, when this does not fire)
     this.element.requestSubmit()
   }
 }
