@@ -49,6 +49,22 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "input[name=idempotency_key][value='#{@draft}']", 1, "the page and the lookup share one draft key"
   end
 
+  test "the disabled order button names what is missing: load, add or choose an address" do
+    get shop_item_path("tshirt", draft: @draft)
+    assert_select "button[disabled][aria-describedby=order-reason]", text: /Place order/
+    assert_select "#order-reason", text: /Load your addresses first/
+
+    offer(@draft, [])
+    get shop_item_path("tshirt", draft: @draft)
+    assert_select "button[disabled][aria-describedby=order-reason]", text: /Place order/
+    assert_select "#order-reason", text: /Add an address in Hack Club Auth first/
+
+    offer
+    get shop_item_path("tshirt", draft: @draft)
+    assert_select "button[disabled][aria-describedby=order-reason]", text: /Place order/
+    assert_select "#order-reason[data-ship-to-picker-target=reason]", text: /Choose an address under .Ship to. first/
+  end
+
   test "the notice follows the configured retention period" do
     with_orders_config(address_retention_days: 14) do
       get shop_item_path("tshirt", draft: @draft)

@@ -296,6 +296,107 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "240 minutes"
   end
 
+  # --- the coin balance ---
+
+  test "the coin balance shows under the prize and links to the armoury" do
+    fill_in_everything(@user) # 30 coins, a prize chosen
+    dashboard
+    assert_select ".stage__prize-area a.stage__coins[href='#{shop_path}']", count: 1
+    assert_select "a.stage__coins .stage__coins-text", /30 coins/
+    assert_select "a.stage__coins .visually-hidden", /Open the armoury/
+    assert_select "a.stage__coins .stage__coins-disc[aria-hidden='true']"
+    # prize box first, then the coins, then the pace check
+    html = response.body
+    assert_operator html.index("stage__prize-label"), :<, html.index("stage__coins-text")
+    assert_operator html.index("stage__coins-text"), :<, html.index("stage__pace-badge")
+  end
+
+  test "the coin balance says it is the player's own: a visible 'You have' caption, read aloud as one sentence" do
+    fill_in_everything(@user)
+    dashboard
+    assert_select "a.stage__coins .stage__coins-label:not(.visually-hidden)", text: "You have"
+    assert_select "a.stage__coins .stage__coins-amount", text: "30 coins"
+    text = css_select("a.stage__coins .stage__coins-text").first.text.squish
+    assert_equal "You have 30 coins. Open the armoury.", text
+  end
+
+  test "the prize's name and price are in plain sight under the tile, so the balance has something to be compared with" do
+    fill_in_everything(@user) # prize: the T-shirt, 50 coins
+    dashboard
+    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: "Battletown T-shirt \u00B7 50 coins"
+    assert_select "a.stage__prize .visually-hidden", text: /Battletown T-shirt, .*Open the armoury\./, count: 1
+    html = response.body
+    assert_operator html.index("stage__prize-box"), :<, html.index("stage__prize-info")
+    assert_operator html.index("stage__prize-info"), :<, html.index("stage__coins-text")
+  end
+
+  test "the free prize says Free under the tile" do
+    fill_in_everything(@user)
+    @user.update_columns(prize_key: "signup_sticker")
+    dashboard
+    assert_select ".stage__prize .stage__prize-info", text: /\u00B7 Free\z/
+  end
+
+  test "the prize name under the tile is escaped" do
+    fill_in_everything(@user)
+    ShopItem.find_by!(key: "tshirt").update_columns(name: "<img src=x onerror=alert(1)> & Co")
+    Prize.reload!
+    dashboard
+    assert_select ".stage__prize-info", text: "<img src=x onerror=alert(1)> & Co \u00B7 50 coins"
+    assert_select ".stage__prize-info img", 0
+    assert_not_includes response.body, "<img src=x"
+  end
+
+  test "a brand-new player sees 0 coins, with no prize chosen too" do
+    @user.update_columns(prize_key: nil)
+    dashboard
+    assert_select "a.stage__coins .stage__coins-text", /\A\s*(You have )?0 coins/
+    assert_select ".stage__prize", 0
+  end
+
+  test "one coin is singular and thousands are delimited" do
+    give_coins(@user, 1)
+    dashboard
+    assert_select "a.stage__coins .stage__coins-text", /1 coin\b(?!s)/
+    give_coins(@user, 1239)
+    get dashboard_path
+    assert_select "a.stage__coins .stage__coins-text", /1,240 coins/
+  end
+
+  test "the coin balance shows with no boss too, and never someone else's" do
+    other = build_user(created_on: @today - 30)
+    give_coins(other, 4321)
+    give_coins(@user, 55)
+    dashboard
+    assert_select ".stage a.stage__coins", count: 1
+    assert_select "a.stage__coins .stage__coins-text", /55 coins/
+    assert_not_includes response.body, "4,321"
+  end
+
+  # --- the health bar's plates and the goal bar, on a phone (stylesheet) ---
+
+  def dashboard_css = Rails.root.join("app/assets/stylesheets/dashboard.css").read
+
+  test "the 'what is left' plate is never cut short: only the boss's name may be ellipsised" do
+    css = dashboard_css
+    assert_no_match(/\.stage__plate\s*\{[^}]*max-width/m, css, "no plate may be capped to a share of the width")
+    assert_match(/\.stage__plate:not\(\.stage__plate--name\)\s*\{\s*flex:\s*none;/, css, "the health plate keeps its full width")
+    assert_match(/\.stage__plate:not\(\.stage__plate--name\) \.stage__plate-text\s*\{[^}]*overflow:\s*visible/m, css)
+    assert_match(/\.stage__plate--name\s*\{\s*flex:\s*0 1 auto;/, css, "the boss's name gives way instead")
+    assert_match(/\.stage__plate-text\s*\{[^}]*text-overflow:\s*ellipsis/m, css, "a long boss name still ellipsises")
+  end
+
+  test "the goal bar's last tick and its label end inside the bar, at the same margin as the left" do
+    assert_match(/\.goal-tick--ship\.is-marked\s*\{\s*margin-inline-start:\s*-0\.25rem/, dashboard_css)
+  end
+
+  test "the plates keep markup the stylesheet depends on: a name plate and a health plate, both aria-hidden" do
+    fill_in_everything(@user)
+    dashboard
+    assert_select ".stage__plates[aria-hidden='true'] .stage__plate.stage__plate--name", 1
+    assert_select ".stage__plates .stage__plate:not(.stage__plate--name) .stage__plate-text", 1
+  end
+
   # --- the to-do boxes ---
 
   test "a person with a project sees one empty line, with its own label and a save button" do
