@@ -3,8 +3,6 @@ require "test_helper"
 # "I've verified, refresh": verification is only read at sign-in, so the locked notes carry a button into the normal Hack Club
 # sign-in that comes back to the same page. The page rides along as a `return_to` param, so it is checked (SignInReturn).
 class VerifiedRefreshTest < ActionDispatch::IntegrationTest
-  SENTENCE = "Finished verifying with Hack Club? Sign in again to update.".freeze
-
   setup do
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
@@ -22,10 +20,9 @@ class VerifiedRefreshTest < ActionDispatch::IntegrationTest
   end
 
   def assert_refresh_button(scope, return_to)
-    assert_select "#{scope} .verify-refresh .verify-refresh__text", text: SENTENCE
-    assert_select "#{scope} .verify-refresh form[action='/auth/hack_club'][method=post]" do
+    assert_select "#{scope} .verify-line[data-controller=verify-recheck]", text: /Locked until you verify your identity/
+    assert_select "#{scope} .verify-line [data-verify-recheck-target=form][hidden] form[action='/auth/hack_club'][method=post]" do
       assert_select "input[type=hidden][name=return_to][value='#{return_to}']", 1
-      assert_select "button", text: "I've verified, refresh"
     end
   end
 
@@ -38,12 +35,11 @@ class VerifiedRefreshTest < ActionDispatch::IntegrationTest
 
     @user.update_columns(verification_status: "pending")
     get shop_path
-    assert_select "#shop-verify-note", /being reviewed/
-    assert_refresh_button "#shop-verify-note", "/shop"
+    assert_select "#shop-verify-note", /Locked while Hack Club checks your identity/
 
     @user.update_columns(verification_status: "verified")
     get shop_path
-    assert_select ".verify-refresh", 0
+    assert_select ".verify-line", 0
   end
 
   test "the armoury's re-check button for an old verification also comes back to the armoury" do
@@ -52,7 +48,7 @@ class VerifiedRefreshTest < ActionDispatch::IntegrationTest
     Flipper.enable(:eligibility_gate)
     get shop_path
     assert_select "#shop-verify-note form[action='/auth/hack_club'] input[name=return_to][value='/shop']", 1
-    assert_select ".verify-refresh", 0
+    assert_select ".verify-line", 0
   end
 
   test "a signed-out sign-in button carries no return_to" do
