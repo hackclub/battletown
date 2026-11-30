@@ -5,7 +5,7 @@
       <legend class="visually-hidden">What kind of project?</legend>
       <%= onboarding_field_error(:project_kind, id: "kind") %>
       <%= render "onboardings/choice_group", name: "user[project_kind]", options: offered_project_kinds.map { |kind, info|
-            { value: kind, label: info[:name], id: "user_project_kind_#{kind}", checked: subject.project_kind == kind, apart: kind == "undecided" } } %>
+            { value: kind, label: (kind == "undecided" ? "I don't have an idea yet" : info[:name]), id: "user_project_kind_#{kind}", checked: subject.project_kind == kind, apart: kind == "undecided" } } %>
     <% end %>
   <% end %>
 <% end %>

@@ -38,7 +38,7 @@ module Onboarding
       when "when"
         frames = Story.frame_options(answers.prize&.hours)
         Q.new("When do you want it?", nil, :rows, frames.map { |value, label, detail| { value: value, label: label, detail: detail } })
-      when "made" then Q.new("Have you made something before?", nil, :rows, pick([ "never", "Never" ], [ "little", "A little" ], [ "few", "A few projects" ], [ "lots", "Lots" ]))
+      when "made" then Q.new("Have you coded a project before?", nil, :rows, pick([ "never", "No, this will be my first" ], [ "little", "Once or twice" ], [ "few", "A few times" ], [ "lots", "Lots of times" ]))
       when "detail"
         title, options = KIND_FOLLOW_UP[answers.kind] || KIND_FOLLOW_UP["tool"]
         Q.new(title, nil, :rows, pick(*options))
@@ -50,9 +50,9 @@ module Onboarding
       when "idea" then Q.new("Do you have an idea yet?", nil, :rows, pick([ "yes", "Yes" ], [ "kind", "Kind of" ], [ "no", "Not yet" ]))
       when "editor"
         Q.new("What do you code in?", nil, :rows, OnboardingsHelper::HACKATIME_EDITORS.map { |e| { value: e[:key], label: e[:name] } } + [ { value: "other", label: "Something else", apart: true } ])
-      when "coding_when" then Q.new("When do you usually code?", nil, :rows, pick([ "before_school", "Before school" ], [ "after_school", "After school" ], [ "late", "Late at night" ], [ "weekends", "Weekends" ]))
+      when "coding_when" then Q.new("When do you usually code?", nil, :rows, pick([ "morning", "In the morning" ], [ "after_school", "After school" ], [ "evening", "In the evening" ], [ "late", "Late at night" ]))
       when "stops"
-        Q.new("What usually stops you finishing?", "Pick all that apply.", :rows, pick([ "time", "I ran out of time" ], [ "stuck", "I got stuck" ], [ "lost", "I lost motivation" ], [ "idea", "I had no idea what to build" ], [ "none", "Nothing, I finish things" ]))
+        Q.new("What usually stops you from finishing?", "Pick all that apply.", :rows, pick([ "time", "I run out of time" ], [ "stuck", "I get stuck" ], [ "lost", "I lose interest" ], [ "idea", "I don't know what to build" ], [ "none", "Nothing, I usually finish" ]))
       end
     end
   end

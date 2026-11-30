@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 const HOLD = { fill: 1300, rewind: 350, tap: 260, demo: 0.25, taps: 2 }
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const HINTS = {
-  rest: "Press and hold to sign.", holding: "Keep holding.", early: "Hold a little longer.",
+  rest: "", holding: "Keep holding.", early: "Hold a little longer.",
   tapped: "Hold it down until it fills.", auto: "Signing for you.", signing: "Signing in with Hack Club."
 }
 

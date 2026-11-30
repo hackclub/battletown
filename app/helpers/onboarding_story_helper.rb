@@ -9,7 +9,9 @@ module OnboardingStoryHelper
     wish if Onboarding::Story.dated_paces(answers.prize&.hours).any? { |value, _| value == wish }
   end
 
-  COMING_WHEN = { "before_school" => "Before school", "after_school" => "After school", "late" => "Late at night", "weekends" => "Weekends" }.freeze
+  COMING_WHEN = { "morning" => "in the morning", "after_school" => "after school", "evening" => "in the evening", "late" => "late at night" }.freeze
+  # The reminder time each answer to "When do you usually code?" sets (the pace step sends it as coding_time).
+  CODING_WHEN_TIME = { "morning" => "07:00", "after_school" => "16:00", "evening" => "19:00", "late" => "21:00" }.freeze
 
   # The next seven days from today for the summary's week strip: [{ date:, short:, long:, coding:, today:, boss_end: }]. A coding day is one of the saved coding days
   # (every day until they pick), or Saturday and Sunday only when they said they usually code on weekends. boss_end marks the day this week's boss ends, when it ends inside
@@ -57,7 +59,7 @@ module OnboardingStoryHelper
       else
         "At #{pace_text(onboarding_pace_minutes)} a day your #{prize.name} comes on #{Onboarding::Story.date_text(date)}"
       end
-    when "stops_answer" then "Here is what helps"
+    when "stops_answer" then "Here's how Battletown helps"
     when "how" then "How it works"
     when "small" then "First projects are small"
     when "summary" then "Today, and then"

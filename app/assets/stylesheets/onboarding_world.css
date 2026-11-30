@@ -614,6 +614,11 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .pledge__label { position: relative; }
 .pledge__hint { font-size: var(--text-sm); color: var(--color-ink-blue); min-height: 1.25em; }
 .pledge__fine { font-size: var(--text-sm); color: var(--color-text-muted); }
+.pledge__cta { margin-top: 3rem; width: 100%; max-width: 26rem; }
+.pledge__stickers { margin: var(--space-2) 0 0; font-weight: 700; font-size: var(--text-lg); color: var(--color-ink-blue); }
+/* The terms line sits at the foot of the page, not under the button. */
+.pledge { padding-bottom: 4rem; }
+.pledge__terms { position: fixed; inset-inline: 0; bottom: var(--space-4); text-align: center; padding-inline: var(--space-4); }
 .pledge__fine a { color: var(--color-blue-edge); }
 .onboarding__panel:has(.pledge) .onboarding__header { text-align: center; margin-bottom: var(--space-6); }
 .celebration .pledge { margin-block: auto; }
@@ -858,7 +863,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .slider__mark { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-cool-tint-edge); }
 .slider__label { white-space: nowrap; font-weight: 700; font-size: var(--text-sm); color: var(--color-ink-blue); }
 @media (prefers-reduced-motion: no-preference) {
-  .slider__fill { transition: width 0.12s ease-out; }
   .slider__readout--swap > * { animation: slider-swap 0.18s ease-out both; }
 }
 @keyframes slider-swap { from { opacity: 0; } to { opacity: 1; } }

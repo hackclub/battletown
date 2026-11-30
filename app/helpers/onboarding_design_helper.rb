@@ -6,8 +6,8 @@ module OnboardingDesignHelper
   # The second line of a prize card: the time a day needed to earn it by the end of the program when that date is set and reachable
   # ("about 30 minutes a day"), else the total hours.
   def onboarding_prize_meta(prize)
-    daily = Onboarding::DailyTime.text(Onboarding::DailyTime.minutes_a_day(prize.hours)) if prize.hours
-    daily || onboarding_hours_text(prize)
+    # The total hours, not a time a day: the pace slider is the first place a daily time appears (Armand, 2026-11-30).
+    prize.hours_text ? "#{prize.hours_text} of coding" : prize.price_text
   end
 
   # "about 4 hours" (nil-safe: a free item has no hours, so its price is shown instead).

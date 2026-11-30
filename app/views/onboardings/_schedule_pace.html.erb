@@ -8,7 +8,7 @@
 <%= form_with model: subject, scope: :user, url: onboarding_step_path("schedule"), method: :patch, data: { controller: "browser-time-zone" } do |f| %>
   <%= render "onboardings/errors" %>
   <% days.each do |day| %><%= hidden_field_tag "user[coding_day_names][]", day, id: nil %><% end %>
-  <%= hidden_field_tag "user[coding_time]", subject.coding_time || OnboardingsHelper::DEFAULT_CODING_TIME, id: nil %>
+  <%= hidden_field_tag "user[coding_time]", OnboardingStoryHelper::CODING_WHEN_TIME[answers["coding_when"]] || subject.coding_time || OnboardingsHelper::DEFAULT_CODING_TIME, id: nil %>
   <%= tag.fieldset class: "onboarding__fieldset", aria: onboarding_aria(:pace_minutes, id: "pace").slice(:describedby) do %>
     <legend class="visually-hidden">Daily pace</legend>
     <%= onboarding_field_error(:pace_minutes, id: "pace") %>
