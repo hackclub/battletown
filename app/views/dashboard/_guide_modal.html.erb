@@ -6,8 +6,7 @@
         data-controller="modal" data-modal-auto-open-value="true"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
   <div class="modal__body guide">
-    <h2 id="guide-title" class="modal__title guide__title"><%= d.guide_heading %></h2>
-    <p class="guide__line"><%= d.guide_line %></p>
+    <h2 id="guide-title" class="modal__title guide__title">Do you want to follow a guide for your project?</h2>
     <div class="guide__choices">
       <%= button_to "Yes, guide me", dashboard_guide_path, params: { choice: "guide" }, class: "btn btn--primary btn--lg", form_class: "guide__form",
                     form: { data: { turbo: false, action: "submit->modal#chose" } } %>

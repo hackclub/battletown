@@ -63,10 +63,10 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
 
     named, other = json["fighters"]
     assert_equal %w[avatar_url detail hint initial key label motion name path size status title tone tier you].sort, named.keys.sort
-    assert_equal [ "Ada", "Ada", "A", "ship", 4, "/players/#{ada.public_slug}", false ], named.values_at("name", "title", "initial", "tier", "size", "path", "you")
-    assert_equal "Ada: coded about 2 h in the last day, shipped a project: hit the boss. Click to see their profile.", named["label"]
+    assert_equal [ "Ada", "Ada", "A", "ship", 4, "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", false ], named.values_at("name", "title", "initial", "tier", "size", "path", "you")
+    assert_equal "Ada: coded about 2 h in the last day.", named["label"]
     handle = PublicProfile.handle_for(closed.public_slug)
-    assert_equal [ handle, handle.first, "/players/#{closed.public_slug}", "idle", "Click to see their profile" ], other.values_at("name", "initial", "path", "tier", "hint")
+    assert_equal [ handle, handle.first, "https://hackclub.enterprise.slack.com/team/#{closed.slack_id}", "idle", nil ], other.values_at("name", "initial", "path", "tier", "hint")
     assert_kind_of Integer, other["tone"]
   end
 
@@ -93,7 +93,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get boss_fighters_path
 
-    [ "private.example.org", "Real Name", "SLK", "ident!", ada.hca_uid, ada.slack_id, other.slack_id, ada.email, "\"#{ada.id}\"", "\"#{other.id}\"" ].each do |secret|
+    [ "private.example.org", "Real Name", "ident!", ada.hca_uid, ada.email, "\"#{ada.id}\"", "\"#{other.id}\"" ].each do |secret|
       assert_not_includes response.body, secret
     end
     # Exact minutes as whole numbers only: a random key or address can contain "31" or "121" inside its letters and digits.

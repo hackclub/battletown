@@ -179,7 +179,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     get dashboard_path
     labels = css_select("nav.site-header__nav a").map { |link| link.text.strip }
     assert_equal %w[Dashboard Armoury], labels
-    assert_equal %w[Profile Settings], css_select(".account-menu [role=menuitem]").map { |item| item.text.strip }.first(2)
+    assert_equal %w[Settings Sign\ out], css_select(".account-menu [role=menuitem]").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 

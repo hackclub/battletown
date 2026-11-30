@@ -128,11 +128,11 @@ class PlayerAvatarsTest < ActionDispatch::IntegrationTest
     circles = json["fighters"]
     assert_equal 4, circles.size
     circles.each do |circle|
-      assert circle["name"].present? && circle["path"].start_with?("/players/") && circle["initial"].present?, circle.inspect
+      assert circle["name"].present? && circle["path"].start_with?("https://hackclub.enterprise.slack.com/team/") && circle["initial"].present?, circle.inspect
     end
     by_name = circles.index_by { |circle| circle["name"] }
     assert_equal "/players/#{with_picture.public_slug}/avatar?v=#{@sha.first(10)}", by_name["Pic"]["avatar_url"]
-    assert_equal "/players/#{plain.public_slug}", by_name["Plain"]["path"]
+    assert_equal "https://hackclub.enterprise.slack.com/team/#{plain.slack_id}", by_name["Plain"]["path"]
     assert_nil by_name["Plain"]["avatar_url"]
     assert_nil by_name["Off"]["avatar_url"]
     assert_equal "/players/#{unnamed.public_slug}/avatar?v=#{@sha.first(10)}", by_name["Slacky"]["avatar_url"], "no chosen name: the Slack name and picture"

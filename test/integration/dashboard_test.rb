@@ -197,8 +197,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the Slack notice shows as a toast until their account is linked to Slack" do
     @user.update!(slack_id: nil)
     dashboard
-    assert_select "aside.stage__toast[data-controller=dismiss] a", "Join Slack"
-    assert_select "aside.stage__toast button[aria-label=Dismiss]", 1
+    assert_select "aside.stage__toast a[href='https://slack.hackclub.com'][target=_blank]", "Join Slack"
+    assert_select "aside.stage__toast button", 0, "no close button: it stays until Slack is linked"
     @user.update!(slack_id: "U123TEST")
     get dashboard_path
     assert_select "aside.stage__toast", 0
@@ -248,22 +248,23 @@ class DashboardTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the guide pop-up is for new coders only, until they choose, and reads their answers" do
+  test "the guide pop-up is for new coders only (by their saved quiz answer), until they choose" do
     dashboard
     assert_select "dialog.modal--guide", 0, "someone who has not said they are new to coding never sees it"
-    @user.update_columns(coding_experience: "never", pace_minutes: 30)
-    get dashboard_path
-    assert_select "dialog.modal--guide h2", "This is your first project. Want a guide?"
-    assert_select "dialog.modal--guide .guide__line", /30 minutes a day/
-    assert_select "dialog.modal--guide button", count: 2
-    assert_select "dialog.modal--guide button", text: "Yes, guide me"
-    assert_select "dialog.modal--guide button", text: "No, I'll do it myself"
-    @user.update_columns(coding_experience: "little")
-    get dashboard_path
-    assert_select "dialog.modal--guide h2", "You've only built a little so far. Want a guide?"
-    @user.update_columns(coding_experience: "lots")
-    get dashboard_path
-    assert_select "dialog.modal--guide", 0
+    %w[never little].each do |answer|
+      @user.update_columns(coding_experience: answer)
+      get dashboard_path
+      assert_select "dialog.modal--guide h2", "Do you want to follow a guide for your project?"
+      assert_select "dialog.modal--guide p", 0, "no body text"
+      assert_select "dialog.modal--guide button", count: 2
+      assert_select "dialog.modal--guide button", text: "Yes, guide me"
+      assert_select "dialog.modal--guide button", text: "No, I'll do it myself"
+    end
+    %w[few lots].each do |answer|
+      @user.update_columns(coding_experience: answer)
+      get dashboard_path
+      assert_select "dialog.modal--guide", 0
+    end
     @user.update_columns(coding_experience: "never")
     post dashboard_guide_path, params: { choice: "own" }
     assert_redirected_to dashboard_path
@@ -292,8 +293,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     3.times { |i| add_hours(build_user(created_on: @today - 30), @today, 1200 + i) }
     dashboard
     assert_select ".stage__crowd .stage__fan", 4, "one circle per person who coded in the last day, you included"
-    assert_select ".stage__fan a.stage__fighter[href^='/players/']", 4, "everybody is a link to their profile, named by a handle"
-    assert_select ".stage__fan .stage__fighter--anonymous", 0
+    assert_select ".stage__fan .stage__fighter", 4
+    assert_select ".stage__fan a.stage__fighter[href^='https://hackclub.enterprise.slack.com/team/'][target=_blank]", 0, "nobody here has a Slack account, so nobody is a link"
+    assert_select ".stage__tip-hint", 0
+    assert_no_match(/warming up|Click to see/, response.body)
     assert_select ".stage__fan--you", 1
     assert_equal 1, response.body.scan(/4 people coded in the last day/).size, "the headcount is said once, in words"
     assert_select ".stage__art[alt]", 1
@@ -642,7 +645,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
 
     body = response.body
-    [ "Zed", "zed.person", "U0ZEDSLACK", "Secret Plans", "zed-hackatime", "777" ].each { |secret| assert_not body.include?(secret), "the page leaked #{secret.inspect}" }
+    [ "Zed", "zed.person", "Secret Plans", "zed-hackatime", "777" ].each { |secret| assert_not body.include?(secret), "the page leaked #{secret.inspect}" }
     assert_includes body, "2 people coded in the last day" # only a headcount: this user and the other one
   end
 

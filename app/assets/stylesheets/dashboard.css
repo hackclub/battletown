@@ -572,19 +572,6 @@
   /* A circle arriving pops in, one leaving shrinks away (after the rules above, so they win over a lunge). */
   .stage .stage__fan--entering { animation: stage-pop 0.5s ease-out both; }
   .stage .stage__fan--leaving { animation: stage-leave 0.4s ease-in both; pointer-events: none; }
-  /* Dashes of damage falling toward the boss's bar, only while the boss is still in the fight. */
-  .stage--in-progress .stage__ring::after {
-    content: "";
-    position: absolute;
-    inset: 0 22%;
-    z-index: 0;
-    background: repeating-linear-gradient(100deg, transparent 0 1.4rem, color-mix(in srgb, var(--color-bg) 70%, transparent) 1.4rem 1.6rem);
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 25%, transparent 80%);
-    mask: linear-gradient(to bottom, transparent, #000 25%, transparent 80%);
-    opacity: 0.5;
-    animation: stage-hits 1.8s linear infinite;
-    pointer-events: none;
-  }
 }
 @keyframes stage-pop { from { transform: scale(0.2); opacity: 0; } 70% { transform: scale(1.15); } to { transform: scale(1); opacity: 1; } }
 @keyframes stage-leave { to { transform: scale(0.1); opacity: 0; } }
@@ -659,17 +646,16 @@
 .stage__link-title { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); }
 
 /* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
-.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }
-.guide { display: grid; gap: var(--space-4); padding: var(--space-6); }
+.modal.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }
+.modal__body.guide { display: grid; gap: var(--space-5, var(--space-4)); padding: var(--space-6); }
 .guide__title { font-family: var(--font-display); }
-.guide__line { margin: 0; color: var(--color-text-muted); font-size: var(--text-lg); }
 .guide__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .guide__form { display: grid; margin: 0; }
-.guide__form .btn { justify-content: center; min-block-size: 6rem; font-size: var(--text-xl); text-align: center; }
+.guide__form .btn { justify-content: center; min-block-size: 6rem; font-size: var(--text-xl); text-align: center; white-space: nowrap; }
 @media (max-width: 40rem) {
-  .guide { padding: var(--space-4); }
+  .modal__body.guide { padding: var(--space-4); }
   .guide__choices { grid-template-columns: minmax(0, 1fr); }
-  .guide__form .btn { min-block-size: 4.5rem; }
+  .guide__form .btn { min-block-size: 4.5rem; white-space: normal; }
 }
 .stage__start { margin: 0; font-weight: 700; }
 .stage__link { color: var(--color-text); padding: var(--space-4); gap: var(--space-3); }
@@ -678,14 +664,12 @@
 .stage__link .btn { justify-self: start; }
 
 /* The Slack notice: the site's alert as a toast, bottom-right, clear of the dev-only time buttons. */
-.stage__toast { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 20; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(24rem, calc(100vw - var(--space-8))); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4) var(--space-8); box-shadow: var(--shadow-md); }
+.stage__toast { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 20; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(24rem, calc(100vw - var(--space-8))); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
 .stage__toast--above-dev { inset-block-end: 5.5rem; }
-.stage__toast .btn { flex: none; }
+.stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
 .stage__toast .alert__title { margin: 0; font-size: var(--text-base); }
 .stage__toast-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
-.stage__toast-close { position: absolute; inset-block-start: var(--space-1); inset-inline-end: var(--space-1); inline-size: 2rem; block-size: 2rem; border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; font-size: var(--text-xl); line-height: 1; cursor: pointer; }
-.stage__toast-close:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
 
 /* Desktop: the boss stands in the middle column right under the health bar, the prize at its left, and the one next step (the Hackatime pick,
    the working-on box, the ship button) is a row under the boss at a readable width, centered. The right column is left empty so the boss stays centered. */

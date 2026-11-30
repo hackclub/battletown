@@ -27,13 +27,13 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=Main] > *", 2, "nothing in the nav but the two links"
   end
 
-  test "Profile, Settings and Sign out are gone from the bar and live in the account menu, in that order" do
+  test "Settings and Sign out are gone from the bar and live in the account menu (no Profile item for now), in that order" do
     sign_in_as users(:onboarded)
     get dashboard_path
     assert_select "nav[aria-label=Main] a[href='#{profile_path}'], nav[aria-label=Main] a[href='#{settings_path}'], nav[aria-label=Main] form", 0
     assert_select "header > .container > .site-header__account details.account-menu", 1
-    assert_equal [ "Profile", "Settings", "Sign out" ], menu_items
-    assert_select ".account-menu a[role=menuitem][href='#{profile_path}']", text: "Profile", count: 1
+    assert_equal [ "Settings", "Sign out" ], menu_items
+    assert_select ".account-menu a[role=menuitem][href='#{profile_path}']", 0
     assert_select ".account-menu a[role=menuitem][href='#{settings_path}']", text: "Settings", count: 1
     assert_select ".account-menu form[action='#{logout_path}'][method=post] button[role=menuitem]", text: "Sign out", count: 1
     assert_select ".account-menu form input[name=_method][value=delete]", 1
@@ -135,13 +135,12 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select ".account-menu", 0
   end
 
-  test "the Profile item goes to your own page" do
+  test "the account menu has no Profile item, and /profile still goes to your own page by its address" do
     me = users(:onboarded)
     sign_in_as me
     get dashboard_path
-    href = css_select(".account-menu a[role=menuitem]").first["href"]
-    assert_equal profile_path, href
-    get href
+    assert_select ".account-menu a[href='#{profile_path}']", 0
+    get profile_path
     assert_redirected_to player_path(me.public_slug)
   end
 
@@ -156,7 +155,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
       assert_select ".account-menu [aria-current]", 0, "the account menu is not current on #{path}"
       assert_select "[aria-current=page]", 1, path
     end
-    { settings_path => "Settings", player_path(me.public_slug) => "Profile" }.each do |path, item|
+    { settings_path => "Settings" }.each do |path, item|
       get path
       assert_response :success, path
       assert_select "nav[aria-label=Main] a[aria-current]", 0, path
@@ -186,7 +185,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
     get player_path(me.public_slug)
     assert_response :success
-    assert_select ".account-menu a[aria-current=page]", count: 1, text: "Profile"
+    assert_select ".account-menu a", text: "Profile", count: 0
 
     get hackatime_path
     assert_redirected_to settings_path(anchor: "hackatime")

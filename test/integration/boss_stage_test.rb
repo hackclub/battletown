@@ -52,30 +52,32 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_select "li.stage__fan--s1.stage__fan--hit-ship, li.stage__fan--s1.stage__fan--hit-code", 0
   end
 
-  test "every player is a link to their profile, named by their chosen name or a generated handle" do
+  test "every player with a Slack account is a link to their Slack profile in a new tab, named by their chosen name or a generated handle" do
     ada = live("ada", seconds: 3600, name: "Ada")
     plain = live("plainone", seconds: 1800)
     stage
 
-    assert_select ".stage__crowd a.stage__fighter", 2
-    assert_select ".stage__crowd span.stage__fighter", 0, "nobody is an anonymous circle"
-    assert_select ".stage__crowd a.stage__fighter.avatar[href=?]", player_path(ada.public_slug), text: "A"
-    assert_select ".stage__crowd a.avatar--tone-#{Profiles::Presenter.tone_for(ada.public_slug)}[href=?]", player_path(ada.public_slug), 1 # (two players can share a tone: the address picks one out)
+    assert_select ".stage__crowd .stage__fighter", 2
+    assert_select ".stage__crowd a.stage__fighter.avatar[href=?][target=_blank][rel=noopener]", "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", text: "A"
+    assert_select ".stage__crowd a.avatar--tone-#{Profiles::Presenter.tone_for(ada.public_slug)}[href=?]", "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", 1
     handle = PublicProfile.handle_for(plain.public_slug)
-    assert_select ".stage__crowd a.stage__fighter[href=?]", player_path(plain.public_slug), text: handle.first
+    assert_select ".stage__crowd a.stage__fighter[href=?]", "https://hackclub.enterprise.slack.com/team/#{plain.slack_id}", text: handle.first
     assert_select ".stage__tip-title", text: handle
-    assert_select ".stage__crowd a[href*='#{ada.id}']", 0, "the address never carries the numeric id"
+    assert_select ".stage__crowd a[href*='/players/']", 0, "no profile pages are linked"
+    plain.update_columns(slack_id: nil)
+    Rails.cache.clear
+    stage
+    assert_select ".stage__crowd span.stage__fighter--anonymous", 1, "no Slack account: not a link"
   end
 
-  test "the aria-label is the words of the hover and focus card, and the card is hidden from assistive tech so nothing is said twice" do
+  test "the aria-label is the words of the hover and focus card (a name and what they coded), and the card is hidden from assistive tech so nothing is said twice" do
     ada = live("ada", seconds: 7200, name: "Ada")
     ship_damage(ada, 3600, on: Time.current)
     other = live("closed", seconds: 3600)
     stage
 
-    expected = "Ada: coded about 2 h in the last day, shipped a project: hit the boss. Click to see their profile."
-    assert_select "a.stage__fighter[aria-label=?]", expected
-    assert_select "a.stage__fighter[aria-label=?]", "#{PublicProfile.handle_for(other.public_slug)}: coded about 1 h in the last day, hits it with a steady pace. Click to see their profile."
+    assert_select "a.stage__fighter[aria-label=?]", "Ada: coded about 2 h in the last day."
+    assert_select "a.stage__fighter[aria-label=?]", "#{PublicProfile.handle_for(other.public_slug)}: coded about 1 h in the last day."
     css_select(".stage__fan").each do |fan|
       circle = fan.at_css(".stage__fighter")
       tip = fan.at_css(".stage__tip")
@@ -84,8 +86,8 @@ class BossStageTest < ActionDispatch::IntegrationTest
       assert_equal circle["aria-label"].delete(":,."), tip.text.squish.delete(":,.")
     end
     assert_select ".stage__tip .stage__tip-title", "Ada"
-    assert_select ".stage__tip .stage__tip-hint:not([hidden])", 2
-    assert_select ".stage__tip .stage__tip-hint[hidden]", 0
+    assert_select ".stage__tip .stage__tip-hint", 0
+    assert_no_match(/warming up|Click to see/, response.body)
   end
 
   test "your own circle gets the ring and the label, and says it is you" do
@@ -96,8 +98,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
 
     assert_select "li.stage__fan--you", 1
     assert_select "li.stage__fan--you .stage__you", "you"
-    assert_select "li.stage__fan--you a[aria-label^=?]", "You (Me): coded about 30 min"
-    assert_select "li.stage__fan--you .stage__tip .stage__tip-hint", "Click to see your profile"
+    assert_select "li.stage__fan--you [aria-label^=?]", "You (Me): coded about 30 min"
     assert_select "li:not(.stage__fan--you) .stage__you", 0
   end
 
@@ -143,7 +144,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     closed = live("closed", seconds: 3600)
     stage
 
-    [ "Real Name", "private.example.org", closed.slack_id, closed.hca_uid ].each { |secret| assert_not_includes response.body, secret }
+    [ "Real Name", "private.example.org", closed.hca_uid ].each { |secret| assert_not_includes response.body, secret }
     assert_includes response.body, PublicProfile.handle_for(closed.public_slug)
   end
 

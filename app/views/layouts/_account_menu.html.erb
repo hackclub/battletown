@@ -13,7 +13,6 @@
     <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= player.name %></strong></p>
     <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
       <%# Profile is current on your own page (/profile, or your own /players/<address>), never on someone else's. %>
-      <%= nav_link "Profile", profile_path, section: [ profile_path, player_path(player.slug) ], css: "account-menu__item", role: "menuitem" %>
       <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem" %>
       <%= button_to "Sign out", logout_path, method: :delete, class: "account-menu__item", role: "menuitem", form_class: "account-menu__form" %>
     </div>

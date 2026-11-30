@@ -52,17 +52,6 @@ module Dashboard
     # The "Want a guide?" pop-up: only for people who said they are new to coding, and only until they choose.
     def guide_offer? = @new_coder && user.guide_choice.blank?
 
-    # Its heading and line, drawn from the quiz: whether this is their first project, and the prize and daily pace they picked.
-    def guide_heading
-      user.coding_experience == "never" ? "This is your first project. Want a guide?" : "You've only built a little so far. Want a guide?"
-    end
-
-    def guide_line
-      aim = [ ("a #{user.prize.name}" if user.prize), ("#{pace_phrase} a day" if user.pace_minutes) ].compact
-      lead = aim.empty? ? "" : "You're going for #{aim.to_sentence(two_words_connector: ' at ')}. "
-      "#{lead}A step-by-step guide gets you to a finished project with less guessing."
-    end
-
     # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet).
     def hackatime_options
       @hackatime_options ||= Hackatime::ProjectNames.for(user, timeout: 2)
@@ -197,15 +186,6 @@ module Dashboard
     def self.percent_text(bps) = "#{format('%g', bps / 100.0)}%"
 
     private
-
-    def pace_phrase
-      minutes = user.pace_minutes
-      return "#{minutes} minutes" if minutes < 60
-
-      hours = (minutes / 60.0).round(1)
-      hours = hours.to_i if (hours % 1).zero?
-      "#{hours} #{hours == 1 ? 'hour' : 'hours'}"
-    end
 
     def config = Game::Config.current
 

@@ -356,12 +356,12 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal [ :in_progress, "Boss 1", 100, 2, 1 ], [ payload[:state].to_sym, payload[:boss_name], payload[:health_percent], payload[:total], payload[:shippers] ]
     assert_equal %i[key name title initial tone size tier path avatar_url you label detail status hint motion].sort, payload[:fighters].first.keys.sort
     named, other = payload[:fighters]
-    assert_equal [ "Ada", "Ada", "A", "ship", "/players/#{ada.public_slug}", 4 ], named.values_at(:name, :title, :initial, :tier, :path, :size)
+    assert_equal [ "Ada", "Ada", "A", "ship", "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", 4 ], named.values_at(:name, :title, :initial, :tier, :path, :size)
     handle = PublicProfile.handle_for(closed.public_slug)
-    assert_equal [ handle, handle.first, "/players/#{closed.public_slug}" ], other.values_at(:name, :initial, :path), "everybody has a name and a link"
+    assert_equal [ handle, handle.first, "https://hackclub.enterprise.slack.com/team/#{closed.slack_id}" ], other.values_at(:name, :initial, :path), "everybody has a name and a link"
     text = payload.to_json
-    [ "private.example.org", "Real Name", "ident!", "SLK", "\"#{ada.id}\"", ada.email, ada.slack_id, ada.hca_uid ].each { |secret| assert_not_includes text, secret }
-    assert_not_includes text, "\"#{ada.public_slug}\"", "the address is only inside the link, never a field of its own"
+    [ "private.example.org", "Real Name", "ident!", "\"#{ada.id}\"", ada.email, ada.hca_uid ].each { |secret| assert_not_includes text, secret }
+    assert_not_includes text, "\"#{ada.public_slug}\"", "the profile address is not in the payload at all"
   end
 
   test "people who coded are counted, but coding does not hurt the boss" do

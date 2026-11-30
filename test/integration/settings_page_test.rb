@@ -69,7 +69,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     assert_select "#profile input[name=profile_name][placeholder='#{PublicProfile.handle_for(@user.public_slug)}']", 1
     assert_select "#profile_name_hint, #profile-name-hint", /We never show your real name or email/
     assert_select "#profile input[type=checkbox][name=use_slack][checked]", 1, "Use my Slack name and picture is on by default"
-    assert_select "#profile a[href='#{profile_path}']", "View my profile"
+    assert_select "#profile a[href='#{profile_path}']", 0, "profile pages are hidden for now"
     assert_not_includes response.body, "Veteran", "the real name from Hack Club Auth is never offered"
   end
 

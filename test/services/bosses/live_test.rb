@@ -54,11 +54,11 @@ class Bosses::LiveTest < ActiveSupport::TestCase
 
     text = payload.to_json
     PRIVATE.each { |word| assert_no_match(/"#{word}"/, text) }
-    [ named.email, named.hca_uid, named.slack_id, named.display_name ].each { |value| assert_not_includes text, value }
+    [ named.email, named.hca_uid, named.display_name ].each { |value| assert_not_includes text, value }
     assert_not_includes text, "private.example.org"
     handle = PublicProfile.handle_for(plain.public_slug)
     assert_equal [ handle, "Sky" ].sort, payload["fighters"].map { |fighter| fighter["name"] }.sort, "everybody is named: a chosen name or a generated handle"
-    assert_equal [ "/players/#{plain.public_slug}", "/players/#{named.public_slug}" ].sort, payload["fighters"].map { |fighter| fighter["path"] }.sort
+    assert_equal [ "https://hackclub.enterprise.slack.com/team/#{plain.slack_id}", "https://hackclub.enterprise.slack.com/team/#{named.slack_id}" ].sort, payload["fighters"].map { |fighter| fighter["path"] }.sort
   end
 
   test "a push is the same people and health the poll serves, apart from the viewer" do
