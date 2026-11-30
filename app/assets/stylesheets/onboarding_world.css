@@ -588,7 +588,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
    answers, the filled-in parts are blue text with no boxes; the signature line keeps its room so nothing shifts when a name goes on.
    ====================================================================================================================================== */
 .pledge { display: grid; justify-items: center; gap: var(--space-8); text-align: center; width: 100%; max-width: 32rem; margin-inline: auto; }
-.pledge__body { display: grid; justify-items: center; gap: var(--space-3); width: 100%; }
+.pledge__body { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); width: 100%; }
 .pledge__text, .pledge__rules, .pledge__day, .pledge__hint, .pledge__fine { margin: 0; }
 .pledge__text { font-family: var(--font-body); font-weight: 800; font-size: clamp(1.375rem, 3.4vh, 2rem); line-height: 1.3; color: var(--color-ink-blue); text-wrap: balance; }
 .pledge__mark { color: var(--color-blue-edge); }
@@ -614,6 +614,9 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .pledge__label { position: relative; }
 .pledge__hint { font-size: var(--text-sm); color: var(--color-ink-blue); min-height: 1.25em; }
 .pledge__fine { font-size: var(--text-sm); color: var(--color-text-muted); }
+.pledge__line { display: block; }
+/* Each clause on its own line: the sentence may be wider than the column, so a clause never breaks where there is room (phones still wrap). */
+.pledge__text { width: max-content; max-width: calc(100vw - 2 * var(--space-4)); justify-self: start; position: relative; left: 50%; translate: -50% 0; } /* centered even when wider than the column */
 .pledge__cta { margin-top: 3rem; width: 100%; max-width: 26rem; }
 .pledge__stickers { margin: var(--space-2) 0 0; font-weight: 700; font-size: var(--text-lg); color: var(--color-ink-blue); }
 /* The terms line sits at the foot of the page, not under the button. */
@@ -898,3 +901,8 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 /* one gap under the heading block on every step, with or without a second line, at every width */
 .onboarding__panel > .onboarding__header { margin-bottom: var(--space-4); }
+/* Phones: a marked phrase may wrap (keeping it whole pushed "30 minutes a day after school" off the screen), and the sticker fan sits further in. */
+@media (max-width: 40rem) {
+  .pledge__text .nowrap { white-space: normal; }
+  .pledge .hero__stickers { right: 8.5em; font-size: 0.8rem; }
+}

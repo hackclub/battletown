@@ -24,6 +24,7 @@ module Onboarding
       step("age", :choice, 0, question: true),
       step("prize", :prize, 1, question: true),
       step("made", :choice, 2, question: true),
+      step("support", :info, 2, show: ->(a) { %w[never little].include?(a["made"]) }), # reassurance for new coders (Armand, 2026-11-30)
       step("project", :choice, 2, question: true),
       step("detail", :choice, 2, question: true, show: specific),
       step("coding_when", :choice, 2, question: true),

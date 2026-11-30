@@ -13,7 +13,10 @@
 <% content_for :hide_footer, true %>
 <% content_for :flash_in_page, true %>
 <%# The component library (Basecoat, themed in app/assets/tailwind/battletown_theme.css) supplies the option rows and picture cards; it loads only here. %>
-<% content_for :head, stylesheet_link_tag("tailwind") %>
+<%# Tracked, so arriving here by a Turbo visit from a page without it is a full load: the sheet must sit BEFORE the site's own sheets. Its
+    Basecoat rules land in a top-level `components` layer (the Tailwind build flattens the vendored files' nested layers), so when Turbo
+    appended it after components.css, Basecoat's .btn beat the site's and Continue lost its fill (seen 2026-11-30 coming from the dashboard). %>
+<% content_for :head, stylesheet_link_tag("tailwind", "data-turbo-track": "reload") %>
 
 <section class="container onboarding-page" data-controller="onboarding-step<%= " onboarding-transition" if @transition %>"
          <% if @transition %>data-action="keydown@window->onboarding-transition#skip turbo:before-cache@document->onboarding-transition#skip"<% end %>>

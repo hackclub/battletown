@@ -59,6 +59,7 @@ module OnboardingStoryHelper
       else
         "At #{pace_text(onboarding_pace_minutes)} a day your #{prize.name} comes on #{Onboarding::Story.date_text(date)}"
       end
+    when "support" then "You won't be on your own"
     when "stops_answer" then "Here's how Battletown helps"
     when "how" then "How it works"
     when "small" then "First projects are small"

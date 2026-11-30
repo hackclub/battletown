@@ -274,8 +274,13 @@ module OnboardingsHelper
     end
     return "I'll show up and code." if clauses.empty?
 
-    body = clauses.size > 2 ? safe_join(clauses[0..-2], ", ") + safe_join([ ", and ", clauses.last ]) : safe_join(clauses, " and ")
-    safe_join([ "I'll ", body, "." ])
+    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30): "I'll make a game," / "code 2 hours a day in the morning," / "and get my … by December 1."
+    lines = clauses.each_with_index.map do |clause, i|
+      lead = i.zero? ? "I'll " : (i == clauses.size - 1 ? "and " : "")
+      tail = i == clauses.size - 1 ? "." : ","
+      tag.span(safe_join([ lead, clause, tail ]), class: "pledge__line")
+    end
+    safe_join(lines, " ")
   end
 
   # "a puzzle game" / "a website" for the plan; nil when they have no idea yet.
