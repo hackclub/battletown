@@ -40,7 +40,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select "textarea, select", 0
     assert_select "input#project_name[value='Space Farm'][required]"
     assert_select "input#hackatime_project[required][aria-describedby='hackatime-project-hint']"
-    assert_select "label[for='project_name']", "Project name"
+    assert_select "label[for='project_name']", "Project name (required)"
     assert_select "label[for='hackatime_project']", "Hackatime project"
   end
 

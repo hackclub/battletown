@@ -13,31 +13,22 @@
     <%= render "projects/form", project: @project %>
   </section>
 
-  <section class="card stack" aria-labelledby="hackatime-heading">
-    <h2 id="hackatime-heading" class="card__title">Hackatime projects</h2>
-    <p class="muted">Time you log on a linked Hackatime project belongs to this project. Type the name exactly as it shows on Hackatime.</p>
-
-    <% if @links.any? %>
-      <ul class="links list">
-        <% @links.each do |link| %>
-          <li class="links__item">
-            <span class="links__name chip-name"><%= link.hackatime_project %></span>
-            <span class="links__how"><%= { "manual" => "linked by you", "auto_repo" => "linked by matching repo", "confirmed" => "you confirmed" }.fetch(link.link_method) %></span>
-            <%= button_to "Unlink", project_hackatime_link_path(@project, link), method: :delete, class: "btn btn--sm", "aria-label": "Unlink #{link.hackatime_project}" %>
-          </li>
-        <% end %>
-      </ul>
+  <section class="card stack" aria-labelledby="shipping-heading">
+    <h2 id="shipping-heading" class="card__title">Shipping</h2>
+    <% if @open_ship %>
+      <p>This project has a <%= @open_ship.status_draft? ? "draft ship" : "ship waiting for review" %>.</p>
+      <p><%= link_to (@open_ship.status_draft? ? "Continue draft" : "View the ship"), (@open_ship.status_draft? ? edit_ship_path(@open_ship) : ship_path(@open_ship)), class: "btn" %></p>
     <% else %>
-      <p class="alert alert--warning projects-empty">Nothing linked yet. Coding still counts, it just can't be shipped until a Hackatime project is linked.</p>
+      <% if @project.hackatime_links.none? %>
+        <p>Coding still counts, it just can't be shipped until a Hackatime project is linked. Tick one above and save.</p>
+      <% elsif @window.empty? %>
+        <p>No coded time to ship yet. Keep coding and it shows up here.</p>
+      <% else %>
+        <p>You've coded <%= ship_hours(@window.seconds) %> on this project that is not in a ship yet.</p>
+      <% end %>
+      <p><%= link_to "Go to the ship page", new_project_ship_path(@project), class: "btn" %></p>
     <% end %>
-
-    <%= form_with scope: :hackatime_link, url: project_hackatime_links_path(@project), class: "link-form stack" do |f| %>
-      <div class="field">
-        <%= f.label :hackatime_project, "Hackatime project name" %>
-        <%= f.text_field :hackatime_project, class: "input", maxlength: HackatimeLink::NAME_MAX, required: true, autocomplete: "off" %>
-      </div>
-      <div><%= f.button "Link it", class: "btn btn--primary" %></div>
-    <% end %>
+    <p class="muted">What you built this time<%= " and your screenshots" if feature?(:ship_screenshots) %> <%= feature?(:ship_screenshots) ? "are" : "is" %> written on the ship page, because a ship needs coded time first. The ship page shows these same details, so you can fix them there too.</p>
   </section>
 
   <section class="card stack" aria-labelledby="manage-heading">

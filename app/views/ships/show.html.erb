@@ -8,7 +8,7 @@
 
   <% case @ship.status %>
   <% when "submitted" %>
-    <p class="alert projects-lead">Waiting for review. A staff member will look at it soon. You can keep coding: time you log from now goes into your next ship.</p>
+    <p class="alert projects-lead">Waiting for review. A staff member will look at it soon. You can keep coding: time you log from now goes into your next ship. To change what you sent, withdraw it below and send it again.</p>
   <% when "approved" %>
     <section class="card ship-result stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card__title">Approved</h2>
@@ -39,7 +39,7 @@
   <% end %>
 
   <section class="card ship-facts stack" aria-labelledby="ship-facts-heading">
-    <h2 id="ship-facts-heading" class="card__title">What you sent</h2>
+    <h2 id="ship-facts-heading" class="card__title"><%= @ship.status_draft? ? "What you have so far" : "What you sent" %></h2>
     <dl class="ship-dl">
       <dt>Hours coded</dt><dd><%= ship_hours(@ship.coded_seconds) %> (<%= ship_dates_text(@ship.window_start_date, @ship.window_end_date) %>)</dd>
       <% if @ship.submitted_at %><dt>Submitted</dt><dd><%= ship_submitted_on(@ship, year: true) %></dd><% end %>

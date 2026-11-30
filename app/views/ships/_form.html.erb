@@ -1,6 +1,7 @@
 <%# Locals: ship, project, readiness, window, previous_ship (nil for a first ship), min_seconds, carry (optional: the rejected ship whose screenshots are offered again) %>
 <% config = Game::Config.current %>
 <% form_shown = readiness == :ready || (readiness == :too_few && ship.persisted?) %>
+<% linked = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
 <section class="card ship-window stack" aria-labelledby="ship-window-heading">
   <h2 id="ship-window-heading" class="card__title">
     <% if readiness == :ready || readiness == :too_few %>
@@ -12,14 +13,14 @@
 
   <% case readiness %>
   <% when :no_link %>
-    <p>To ship <strong><%= project.name %></strong> we need to know which Hackatime project it is. Link one and the time you've logged on it shows up here.</p>
-    <p><%= link_to "Link a Hackatime project", edit_project_path(project), class: "btn btn--primary" %></p>
+    <p>To ship <strong><%= project_saved_name(project) %></strong> we need to know which Hackatime project it is. Link one and the time you've logged on it shows up here.</p>
+    <p><%= link_to "Link a Hackatime project", "#project-details", class: "btn btn--primary" %></p>
   <% when :no_hours %>
-    <p>No coded time on <strong><%= project.name %></strong> <%= previous_ship ? "since your last ship" : "yet" %>. Keep coding, then come back and ship it.</p>
+    <p>No coded time on <strong><%= project_saved_name(project) %></strong> <%= previous_ship ? "since your last ship" : "yet" %>. Keep coding with Hackatime running<%= " on #{linked.to_sentence}" if linked.any? %>, then come back and ship it.</p>
   <% when :too_few %>
     <p>That's <%= ship_dates_text(window.start_date, window.end_date) %>. You can ship once you have at least <%= ship_hours(min_seconds) %>, so a little more to go.</p>
   <% else %>
-    <p><%= ship_dates_text(window.start_date, window.end_date) %>, from the Hackatime projects linked to <strong><%= project.name %></strong>.</p>
+    <p>Time coded <%= ship_dates_text(window.start_date, window.end_date) %>, from the Hackatime projects linked to <strong><%= project_saved_name(project) %></strong>.</p>
   <% end %>
 
   <% unless readiness == :no_link %>
@@ -43,13 +44,22 @@
         <span>At least <%= ship_hours(min_seconds) %> coded since your last ship</span>
         <%= readiness == :ready ? tag.span("Done", class: "badge badge--success") : tag.span("To do", class: "badge badge--warning") %>
       </li>
+      <%# What is already SAVED counts as done (the project's GitHub link, the draft's description); what is only typed in the form is not. -%>
       <li>
-        <span>A few words on what you built</span>
-        <%= tag.span(form_shown ? "In the form below" : "To do", class: "badge badge--muted") %>
+        <span>A few words on what you built this time</span>
+        <% if ship.persisted? && ship.description_in_database.present? %>
+          <%= tag.span("Done", class: "badge badge--success") %>
+        <% else %>
+          <%= tag.span(form_shown ? "In the form below" : "When you can ship", class: "badge badge--muted") %>
+        <% end %>
       </li>
       <li>
         <span>A public GitHub link so the reviewer can open it</span>
-        <%= tag.span(form_shown ? "In the form below" : "To do", class: "badge badge--muted") %>
+        <% if project.repo_url_in_database.present? %>
+          <%= tag.span("Done", class: "badge badge--success") %>
+        <% else %>
+          <%= tag.span("To do", class: "badge badge--warning") %>
+        <% end %>
       </li>
     </ul>
   </div>
@@ -67,32 +77,33 @@
   </details>
 </section>
 
+<% details_note = capture do %>
+  <% if local_assigns[:details_saved] %>
+    <p class="alert alert--success" role="status">Your project details were saved.</p>
+  <% end %>
+<% end %>
+<%# One form for the project's details and the ship. While a ship cannot be written yet (nothing linked, no hours) it saves only the details. -%>
 <% if form_shown %>
   <% if readiness == :too_few %>
     <p class="alert ship-hint">Your draft is saved. You can submit it once you have at least <%= ship_hours(min_seconds) %>.</p>
   <% end %>
-  <section class="card" aria-labelledby="ship-form-heading">
-    <h2 id="ship-form-heading" class="card__title">Tell the reviewer</h2>
-    <%= form_with model: ship, scope: :ship, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "projects-form ship-form stack" do |f| %>
-      <%= render "projects/errors", record: ship, messages: ship_error_messages(ship), title: "This ship was not sent yet" %>
+  <%= details_note %>
+  <section class="card" aria-labelledby="project-details">
+    <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "projects-form ship-form stack" do |f| %>
+      <%= render "projects/errors", record: ship, messages: project_error_messages(project) + ship_error_messages(ship), title: "This ship was not sent yet" %>
 
-      <div class="field">
-        <%= f.label :description, "What did you build? (required)" %>
-        <%= f.text_area :description, class: "textarea", rows: 5, maxlength: Ship::DESCRIPTION_MAX, required: true, placeholder: "A few sentences: what it does and what you did since your last ship.", "aria-describedby": "ship-description-hint" %>
-        <p class="field__hint" id="ship-description-hint">Up to <%= Ship::DESCRIPTION_MAX %> characters. The reviewer reads this.</p>
-      </div>
+      <h2 id="project-details" class="card__title">About the project</h2>
+      <p class="muted">These are the project's details: change them here or on the project's edit page, it is the same thing.</p>
+      <%= render "projects/details_fields", f: f, project: project, require_repo: true %>
 
-      <div class="field">
-        <%= f.label :repo_url, "GitHub link (required)" %>
-        <%= f.url_field :repo_url, class: "input", maxlength: Ship::URL_MAX, required: true, placeholder: "https://github.com/you/your-repo", autocomplete: "off", "aria-describedby": "ship-repo-hint" %>
-        <p class="field__hint" id="ship-repo-hint">The repository's main page. It must be public so the reviewer can open it.</p>
-      </div>
-
-      <div class="field">
-        <%= f.label :demo_url, "Demo link (optional)" %>
-        <%= f.url_field :demo_url, class: "input", maxlength: Ship::URL_MAX, placeholder: "https://", autocomplete: "off", "aria-describedby": "ship-demo-hint" %>
-        <p class="field__hint" id="ship-demo-hint">Where the reviewer can try it. Must start with https://</p>
-      </div>
+      <h2 id="ship-form-heading" class="card__title">Tell the reviewer</h2>
+      <%= fields_for :ship, ship do |s| %>
+        <div class="field">
+          <%= s.label :description, "What did you build this time? (required)" %>
+          <%= s.text_area :description, class: "textarea", rows: 5, maxlength: Ship::DESCRIPTION_MAX, required: true, placeholder: "A few sentences: what it does and what you did since your last ship.", "aria-describedby": "ship-description-hint" %>
+          <p class="field__hint" id="ship-description-hint">Up to <%= Ship::DESCRIPTION_MAX %> characters. The reviewer reads this. It is about this ship; what the project is goes above.</p>
+        </div>
+      <% end %>
 
       <%= render "ships/image_fields", ship: ship, carry: local_assigns[:carry] if feature?(:ship_screenshots) %>
 
@@ -120,5 +131,21 @@
     <% end %>
   </section>
 <% else %>
-  <p><%= link_to "Back to your projects", projects_path, class: "btn" %></p>
+  <%= details_note %>
+  <section class="card" aria-labelledby="project-details">
+    <%= form_with model: project, scope: :project, url: project_ships_path(project), method: :post, class: "projects-form details-form stack" do |f| %>
+      <%= render "projects/errors", record: project %>
+      <%= hidden_field_tag :ship_action, "details", id: nil %>
+      <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] %>
+
+      <h2 id="project-details" class="card__title">About the project</h2>
+      <p class="muted">You can fill these in now. The ship form shows up here as soon as there is coded time on a linked Hackatime project.</p>
+      <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true %>
+
+      <div class="projects-actions">
+        <%= f.button "Save details", class: "btn btn--primary btn--lg" %>
+        <%= link_to "Back to your projects", projects_path, class: "btn btn--ghost" %>
+      </div>
+    <% end %>
+  </section>
 <% end %>

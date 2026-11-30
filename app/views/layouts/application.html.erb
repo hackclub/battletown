@@ -73,7 +73,8 @@
     <%# Onboarding shows its flash messages inside the step (and focuses them): see onboardings/_frame. %>
     <% unless content_for?(:flash_in_page) %>
       <% flash.each do |type, message| %>
-        <div class="flash flash--<%= type %>" role="status"><%= message %></div>
+        <% next if type.to_s == "activate_project" %>
+        <div class="flash flash--<%= type %>" role="status"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %></div>
       <% end %>
     <% end %>
 

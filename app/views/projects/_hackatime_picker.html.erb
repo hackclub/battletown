@@ -1,0 +1,66 @@
+<%# The Hackatime part of every project form: a searchable list of the Hackatime projects someone has coded on, with this project's
+    linked ones first and ticked. Without JavaScript the list is simply open and every box works.
+    Locals: options (names Hackatime offered), options_ok (false: Hackatime could not be asked), linked (names already linked to this project,
+    default none), options_reason (why options_ok is false: :not_connected or :unavailable; read from @options_reason when not given), chosen (names to show ticked, default the linked ones), managed (true: the form carries the whole list, so unticking
+    unlinks), typed_required (the typed fallback is required), typed_value, hint (what the list says while nothing is ticked). -%>
+<% linked = local_assigns[:linked] || [] %>
+<% ticked = local_assigns[:chosen] || linked %>
+<% managed = local_assigns[:managed] %>
+<% names = (linked + options).uniq %>
+<% list_offered = options_ok && options.any? %>
+<% cutoff = Ships::Config.current.project_time_from %>
+<% hint = local_assigns[:hint] || "Pick every Hackatime project that belongs to this one." %>
+<%= hidden_field_tag "hackatime_link[managed]", "1", id: nil if managed %>
+
+<% if managed %>
+  <% names.each do |name| %><%= hidden_field_tag "hackatime_link[shown][]", name, id: nil %><% end %>
+<% end %>
+
+<% if names.any? %>
+  <div class="field multi" data-controller="multi-select">
+    <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
+    <details class="multi__box" data-multi-select-target="box">
+      <summary class="input multi__summary" aria-labelledby="hackatime-projects-label" data-multi-select-target="summary">Choose projects</summary>
+      <div class="multi__panel">
+        <label for="hackatime-filter" class="visually-hidden">Search your Hackatime projects</label>
+        <input type="search" class="input multi__filter" id="hackatime-filter" placeholder="Search your Hackatime projects" autocomplete="off" hidden
+               aria-controls="hackatime-options" data-multi-select-target="filter" data-action="input->multi-select#filter keydown.enter->multi-select#ignoreEnter">
+        <fieldset class="multi__options" id="hackatime-options" aria-describedby="hackatime-projects-hint">
+          <legend class="visually-hidden">Hackatime projects</legend>
+          <% names.each_with_index do |name, index| %>
+            <label class="multi__option" for="hackatime-option-<%= index %>" data-multi-select-target="option" data-name="<%= name.downcase %>">
+              <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "multi__check", data: { action: "change->multi-select#count", label: name } %>
+              <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
+            </label>
+          <% end %>
+        </fieldset>
+        <p class="multi__none" hidden data-multi-select-target="empty">No project matches your search.</p>
+      </div>
+    </details>
+    <p class="field__hint" id="hackatime-projects-hint" aria-live="polite" data-multi-select-target="status" data-multi-select-empty-hint="<%= hint %>"><%= hint %></p>
+  </div>
+<% end %>
+
+<% unless list_offered %>
+  <div class="field">
+    <%= label_tag "hackatime_project", names.any? ? "Add another Hackatime project" : "Hackatime project" %>
+    <%= text_field_tag "hackatime_link[hackatime_project]", local_assigns[:typed_value], id: "hackatime_project", class: "input", maxlength: HackatimeLink::NAME_MAX, required: local_assigns[:typed_required] ? true : nil, autocomplete: "off", aria: { describedby: "hackatime-project-hint" } %>
+    <p class="field__hint" id="hackatime-project-hint">
+      <% if options_ok %>
+        We didn't find a Hackatime project to pick yet. Code with Hackatime running, then come back, or type its name exactly as it shows on Hackatime.
+      <% elsif local_assigns.fetch(:options_reason) { @options_reason } == :not_connected %>
+        Hackatime isn't connected, so we can't list your projects. <%= link_to "Connect Hackatime in Settings", settings_path(anchor: "hackatime"), data: { turbo_frame: "_top" } %>, or type the name exactly as it shows on Hackatime.
+      <% else %>
+        We couldn't load your Hackatime projects just now. Type the name exactly as it shows on Hackatime.
+      <% end %>
+    </p>
+  </div>
+<% end %>
+
+<% if cutoff || managed || names.any? %>
+  <p class="field__hint" id="hackatime-rules-hint">
+    <% if names.any? %>Search the list to find a project. One you already linked to another of your projects isn't listed. <% end %>
+    <% if cutoff %>Only time you code from <%= cutoff.strftime("%b %-d") %> on counts toward a ship; earlier time is ignored. <% end %>
+    <% if managed %>Unticking a project stops counting its future time here; time already in a ship stays with that ship.<% end %>
+  </p>
+<% end %>

@@ -46,6 +46,13 @@
 .project__ships-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .project__ships-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .project__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: auto; padding-top: var(--space-3); }
+/* On a phone the card's buttons sit in two even columns, so the last one never drops to a row of its own. */
+@media (max-width: 30rem) {
+  .project__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project__actions > .btn, .project__actions > form, .project__actions > form > .btn { inline-size: 100%; }
+  /* Three buttons (Ship, Edit, Archive on an active project): Ship takes the first row, Edit and Archive share the second. */
+  .project__actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+}
 .project__actions form, .projects-actions form, .suggestion__actions form, .links__item form { margin: 0; }
 .projects-actions, .suggestion__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
@@ -109,3 +116,43 @@
 .multi__check { flex: none; inline-size: 1.4rem; block-size: 1.4rem; accent-color: var(--color-ink-blue); }
 .multi__name { min-width: 0; overflow-wrap: anywhere; }
 .multi__none { margin: var(--space-3) 0 0; color: var(--color-text-muted); }
+
+/* The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> on the cream surface, a card that
+   is almost full width on a phone and 34rem on a desktop, with its own scroll when the Hackatime list is long. */
+.modal {
+  inline-size: min(34rem, calc(100vw - var(--space-4) * 2));
+  max-block-size: calc(100dvh - var(--space-4) * 2);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+}
+.modal::backdrop { background: rgb(16 40 90 / 0.55); }
+.modal__body { display: block; padding: var(--space-6); }
+.modal__body[busy] { opacity: 0.7; }
+.modal__loading { margin: 0; color: var(--color-text-muted); font-weight: 700; }
+.modal__header { display: grid; gap: var(--space-2); margin: 0; }
+.modal__title, .modal__header h1 { margin: 0; font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+.modal__header .lead { margin: 0; }
+/* The open Hackatime list inside the dialog keeps to its own scroll (about a third of the window), so the title and the Add button never scroll
+   far away; the button row also sticks to the bottom edge of the dialog while the rest scrolls. */
+.modal .multi__options { max-block-size: min(14rem, 32dvh); }
+.modal .projects-actions { position: sticky; inset-block-end: 0; z-index: 1; padding-block: var(--space-3); background: var(--color-surface); }
+@media (max-width: 30rem) {
+  .modal { inline-size: calc(100vw - var(--space-2) * 2); max-block-size: calc(100dvh - var(--space-2) * 2); }
+  .modal__body { padding: var(--space-4); }
+  .modal .projects-actions > .btn, .modal .projects-actions > form { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] { animation: modal-in 0.15s ease-out; }
+  @keyframes modal-in { from { opacity: 0; transform: translateY(0.5rem); } }
+}
+.project__details { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.project__details a { display: inline-flex; align-items: center; min-height: var(--tap-size); font-weight: 700; }
+
+/* An example in an empty field (the GitHub and demo links) is slanted so it never reads as a value someone already typed. */
+.projects-form :where(input, textarea)::placeholder { font-style: italic; }

@@ -7,7 +7,7 @@
     <% if project.active? %><span class="badge badge--active">Active project</span><% end %>
     <% if project.status_archived? %><span class="badge badge--muted">Archived</span><% end %>
   </div>
-  <p class="project__kind"><span aria-hidden="true"><%= info[:emoji] %></span> <%= info[:name] %></p>
+  <p class="project__kind">Type: <span aria-hidden="true"><%= info[:emoji] %></span> <%= info[:name] %></p>
   <% if project.idea.present? %><p class="project__idea"><%= project.idea %></p><% end %>
 
   <% if project.repo_url.present? || project.demo_url.present? %>
@@ -26,6 +26,10 @@
       <%= link_to "Link one", edit_project_path(project), class: "project__link-one" if project.status_active? %>
     <% end %>
   </div>
+
+  <% if project.status_active? && project.repo_url.blank? %>
+    <p class="project__details">A ship needs a GitHub link. <%= link_to "Add details", edit_project_path(project) %></p>
+  <% end %>
 
   <div class="project__ships">
     <% if ships.empty? %>

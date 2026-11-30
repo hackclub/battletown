@@ -19,10 +19,12 @@ class Hackatime::ProjectNamesTest < ActiveSupport::TestCase
   test "no connection, or one that needs reconnecting, is not ok and asks Hackatime nothing" do
     fake = serve({ "projects" => [] })
     assert_not Hackatime::ProjectNames.for(@user).ok?
+    assert_equal :not_connected, Hackatime::ProjectNames.for(@user).reason
 
     connect_hackatime(@user, needs_reconnect: true)
     result = Hackatime::ProjectNames.for(@user.reload)
     assert_not result.ok?
+    assert_equal :not_connected, result.reason
     assert_equal [], result.names
     assert_empty fake.requests
   end
@@ -35,6 +37,27 @@ class Hackatime::ProjectNamesTest < ActiveSupport::TestCase
     result = Hackatime::ProjectNames.for(@user.reload)
     assert result.ok?
     assert_equal %w[Alpha alpha zeta], result.names
+  end
+
+  test "a project: keeps that project's own names in the list and still hides the names of the others" do
+    mine = make_project(@user, name: "Mine", hackatime: "mine")
+    make_project(@user, name: "Theirs", hackatime: "theirs")
+    connect_hackatime(@user)
+    serve({ "projects" => [ { "name" => "mine" }, { "name" => "theirs" }, { "name" => "free" } ] })
+    assert_equal %w[free], Hackatime::ProjectNames.for(@user.reload).names
+    assert_equal %w[free mine], Hackatime::ProjectNames.for(@user.reload, project: mine).names
+  end
+
+  test "a short timeout gives up on a slow Hackatime instead of making the page wait" do
+    connect_hackatime(@user)
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| sleep(1.5); [ 200, { "projects" => [ { "name" => "late" } ] } ] }
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    result = Hackatime::ProjectNames.for(@user.reload, timeout: 0.4)
+    assert_not result.ok?
+    assert_equal :unavailable, result.reason
+    # Net::HTTP would try a timed-out GET a second time (twice the wait); the page's deadline is one timeout.
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 0.75
   end
 
   test "it asks for the last year with archived projects, as the signed-in person only" do

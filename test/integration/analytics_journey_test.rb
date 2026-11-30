@@ -285,6 +285,15 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
   end
 
+  test "a project made in the dashboard modal is tracked with its own source" do
+    sign_in_returning(users(:onboarded))
+    AnalyticsEvent.delete_all
+
+    post projects_path, params: { project: { name: "Moonbase PROBE-NAME" }, return_to: "dashboard", form_token: "abc123" }, headers: browser_headers
+    assert_fired_once(:project_created, source: "dashboard_modal", project_kind: "undecided", nth: "1")
+    assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
+  end
+
   test "a project_linked event carries the method and no Hackatime project name, for every way a link is made" do
     user = users(:onboarded)
     project = user.projects.create!(name: "Space", kind: "game")

@@ -73,7 +73,7 @@ shared:
     hackatime_needs_reconnect:
       code: { key: true }
     project_created:
-      source: { enum: [ onboarding, projects_page ] }
+      source: { enum: [ onboarding, projects_page, dashboard_modal ] }
       project_kind: { enum: *project_kind }
       nth: { enum: *nth }
     project_linked:

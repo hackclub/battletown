@@ -34,7 +34,8 @@ module Hackatime
 
     def initialize(connection, base_url: Rails.configuration.x.hackatime.base_url, client_id: Hackatime::Client.default_client_id,
                    client_secret: Hackatime::Client.default_client_secret, max_response_bytes: MAX_RESPONSE_BYTES,
-                   read_timeout: READ_TIMEOUT, open_timeout: OPEN_TIMEOUT)
+                   read_timeout: READ_TIMEOUT, open_timeout: OPEN_TIMEOUT, max_retries: nil)
+      @max_retries = max_retries
       @connection = connection
       @base_url = base_url
       @client_id = client_id
@@ -135,6 +136,7 @@ module Hackatime
       http.use_ssl = uri.scheme == "https"
       http.open_timeout = @open_timeout
       http.read_timeout = @read_timeout
+      http.max_retries = @max_retries if @max_retries # Net::HTTP tries a timed-out GET once more by default, which doubles the wait
       req = verb == :post ? Net::HTTP::Post.new(uri) : Net::HTTP::Get.new(uri)
       req["Accept"] = "application/json"
       req["Authorization"] = "Bearer #{token}" if token
