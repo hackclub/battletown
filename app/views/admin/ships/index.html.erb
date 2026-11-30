@@ -10,8 +10,13 @@
     <nav class="admin-filters" aria-label="Filter by status">
       <% filters = [ [ nil, "All", @counts.values.sum ] ] + Admin::ShipsController::FILTERS.map { |status| [ status, (status == "submitted" ? "Waiting" : status.humanize), @counts.fetch(status, 0) ] } %>
       <% filters.each do |status, label, count| %>
-        <%= link_to "#{label} (#{count})", admin_ships_path(status: status), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @status == status), "aria-current": (@status == status ? "page" : nil) %>
+        <%= link_to "#{label} (#{count})", admin_ships_path(status: status, tutorial: (@tutorial ? "1" : nil)), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @status == status), "aria-current": (@status == status ? "page" : nil) %>
       <% end %>
+    </nav>
+    <%# The tutorial guard: only ships whose teen said they started from a tutorial, jam, guide or template. Combines with the status above. -%>
+    <nav class="admin-filters" aria-label="Filter by tutorial">
+      <%= link_to "All ships", admin_ships_path(status: @status), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": !@tutorial), "aria-current": (@tutorial ? nil : "page") %>
+      <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: @status, tutorial: "1"), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @tutorial), "aria-current": (@tutorial ? "page" : nil) %>
     </nav>
 
     <% if @ships.empty? %>
@@ -24,6 +29,7 @@
             <tr>
               <th scope="col">Teen</th>
               <th scope="col">Project</th>
+              <th scope="col">Tutorial</th>
               <th scope="col" class="num admin-table__num">Coded</th>
               <th scope="col">Window</th>
               <th scope="col">Submitted</th>
@@ -36,6 +42,7 @@
               <tr>
                 <th scope="row"><%= ship.user.display_name.presence || "No name" %></th>
                 <td><%= ship.project.name %></td>
+                <td><%= ship.tutorial_based? ? tag.span("Based on a tutorial", class: "badge badge--warning") : tag.span(ship.tutorial_based == false ? "No" : "Not asked", class: "muted") %></td>
                 <td class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
                 <td><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
                 <td><%= ship.submitted_at.utc.strftime("%b %-d %H:%M UTC") %></td>

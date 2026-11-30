@@ -33,7 +33,11 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
   def three_hours = (7..9).each { |day| code(@user, D[day], HOUR) }
 
-  def ship_params(**extra) = { ship: ship_attrs(**extra), ship_action: "submit" }
+  # The ship form as a browser sends it: the ship's own words, and the project's details (links, and the tutorial answer: "no, my own idea" unless told).
+  def ship_params(description: "Built the cow physics.", made_it_own: nil, repo_url: REPO, demo_url: nil, based_on_tutorial: "false", tutorial_url: nil, action: "submit")
+    { ship: { description: description, made_it_own: made_it_own }.compact,
+      project: { repo_url: repo_url, demo_url: demo_url, based_on_tutorial: based_on_tutorial, tutorial_url: tutorial_url }.compact, ship_action: action }
+  end
 
   # --- access ---
 

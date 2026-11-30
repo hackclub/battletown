@@ -2,7 +2,8 @@ module ShipsHelper
   STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Needs changes",
                     "withdrawn" => "Withdrawn" }.freeze
 
-  FIELD_LABELS = { description: "Description", repo_url: "GitHub link", demo_url: "Demo link", base: "" }.freeze
+  FIELD_LABELS = { description: "Description", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "",
+                   base: "" }.freeze
 
   # "GitHub link should look like ..." sentences with the labels people see on the form.
   def ship_error_messages(ship)

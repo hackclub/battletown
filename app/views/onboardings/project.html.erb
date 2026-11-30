@@ -35,10 +35,7 @@
             data: { onboarding_idea_target: "field", action: "input->onboarding-idea#count" } %>
       <%= onboarding_field_error(:project_idea, id: "user_project_idea") %>
       <p class="field__hint onboarding__counter <%= "onboarding__counter--over" if idea_length > max %>" id="project-idea-count" data-onboarding-idea-target="counter"><span data-onboarding-idea-target="count"><%= idea_length %></span> of <%= max %> characters<span data-onboarding-idea-target="excess"><%= ", too long by #{idea_length - max}" if idea_length > max %></span></p>
-      <p class="field__hint">
-        <span class="badge badge--muted placeholder-link">Guides (coming soon)</span>
-        <span class="badge badge--muted placeholder-link">Jumpstart playground (coming soon)</span>
-      </p>
+      <p class="field__hint onboarding__jams">Need a guide? <%= jams_link "Browse Hack Club Jams" %> <span class="visually-hidden">(opens in a new tab)</span></p>
     </div>
     <div class="onboarding__actions"><%= f.button "Continue", class: "btn btn--primary btn--lg", data: { required_choice_target: "submit" }, aria: { describedby: "onboarding-lead" } %></div>
   <% end %>

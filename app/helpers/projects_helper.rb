@@ -1,5 +1,5 @@
 module ProjectsHelper
-  FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "GitHub link", demo_url: "Demo link", base: "" }.freeze
+  FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", base: "" }.freeze
 
   def project_kind_info(kind) = OnboardingsHelper::PROJECT_KINDS.fetch(kind, OnboardingsHelper::PROJECT_KINDS.fetch("undecided"))
 
@@ -11,6 +11,12 @@ module ProjectsHelper
     return unless url.to_s.start_with?("https://")
 
     link_to label, url.to_s, rel: "noopener noreferrer", target: "_blank"
+  end
+
+  # A plain external link to Hack Club Jams (guides and tutorials), the one place the app points people who need an idea or a guide. Opens in a new tab.
+  # The address is Jams::URL; there are no guide pages of our own.
+  def jams_link(text = Jams::NAME, **options)
+    link_to text, Jams::URL, **options, target: "_blank", rel: "noopener noreferrer"
   end
 
   # "Name is too long ..." style sentences with the labels people see on the form.

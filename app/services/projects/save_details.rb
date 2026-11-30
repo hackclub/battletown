@@ -1,6 +1,6 @@
 module Projects
   # The one save path for a project's details, shared by the project edit page and the ship page: the fields a person can change
-  # (name, kind, idea, GitHub link, demo link) and which Hackatime projects belong to it, all or nothing.
+  # (name, kind, idea, GitHub link, demo link, and the tutorial answer the ship page asks: based_on_tutorial, tutorial_url) and which Hackatime projects belong to it, all or nothing.
   #
   #   result = Projects::SaveDetails.call(project: project, user: user, attributes: { name: "Space Farm" },
   #                                       hackatime_names: %w[space-farm], add_names: %w[typed-name])
@@ -15,7 +15,7 @@ module Projects
   # removed. `add_names` only ever adds (the typed field).
   # Nothing is written when anything is invalid. Safe to call inside a transaction: it uses a savepoint.
   class SaveDetails
-    ALLOWED = %i[name kind idea repo_url demo_url].freeze
+    ALLOWED = %i[name kind idea repo_url demo_url based_on_tutorial tutorial_url].freeze
     Result = Data.define(:ok, :project, :added, :removed) do
       def ok? = ok
     end

@@ -231,7 +231,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "button[name=ship_action][value=submit]"
 
       assert_difference "Ship.count", 1 do
-        post project_ships_path(project), params: { ship: ship_attrs, ship_action: "submit" }
+        post project_ships_path(project), params: { project: { repo_url: REPO, based_on_tutorial: "false" }, ship: { description: "Built it" }, ship_action: "submit" }
       end
     end
   end

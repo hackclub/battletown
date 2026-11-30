@@ -145,7 +145,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
   # --- the project's details ride along (Projects::SaveDetails inside the same transaction) ---
 
   def submit_with_details(project_attributes, submit: true, ship: nil, **extra)
-    Ships::Submit.call(project: @project, ship: ship, attributes: { description: "Built it" }, submit: submit, project_attributes: project_attributes, **extra)
+    Ships::Submit.call(project: @project, ship: ship, attributes: { description: "Built it", tutorial_based: false }, submit: submit, project_attributes: project_attributes, **extra)
   end
 
   test "the project's details are saved with the ship and the ship's links are stamped from the project" do

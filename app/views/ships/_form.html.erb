@@ -61,6 +61,17 @@
           <%= tag.span("To do", class: "badge badge--warning") %>
         <% end %>
       </li>
+      <%# The tutorial guard: only when the project is based on a tutorial. Saved words count as done (like the description), typed ones do not. -%>
+      <% if project.based_on_tutorial == true || (ship.persisted? && ship.tutorial_based?) %>
+        <li>
+          <span>Say how you made it your own (<%= Ships::Config.current.tutorial_own_min_chars %>+ characters)</span>
+          <% if ship.persisted? && ship.tutorial_based? && Tutorial.own_length(ship.made_it_own_in_database) >= Ships::Config.current.tutorial_own_min_chars %>
+            <%= tag.span("Done", class: "badge badge--success") %>
+          <% else %>
+            <%= tag.span(form_shown ? "In the form below" : "When you can ship", class: "badge badge--muted") %>
+          <% end %>
+        </li>
+      <% end %>
     </ul>
   </div>
 
@@ -79,7 +90,12 @@
 
 <% details_note = capture do %>
   <% if local_assigns[:details_saved] %>
-    <p class="alert alert--success" role="status">Your project details were saved.</p>
+    <%# When the ship itself was refused the red box below says why; do not let a green "saved" line sound like it all worked. -%>
+    <% if ship.errors.any? %>
+      <p class="alert" role="status">Your project details were saved, but the ship was not sent yet.</p>
+    <% else %>
+      <p class="alert alert--success" role="status">Your project details were saved.</p>
+    <% end %>
   <% end %>
 <% end %>
 <%# One form for the project's details and the ship. While a ship cannot be written yet (nothing linked, no hours) it saves only the details. -%>
@@ -104,6 +120,8 @@
           <p class="field__hint" id="ship-description-hint">Up to <%= Ship::DESCRIPTION_MAX %> characters. The reviewer reads this. It is about this ship; what the project is goes above.</p>
         </div>
       <% end %>
+
+      <%= render "ships/tutorial_fields", f: f, project: project, ship: ship %>
 
       <%= render "ships/image_fields", ship: ship, carry: local_assigns[:carry] if feature?(:ship_screenshots) %>
 

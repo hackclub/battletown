@@ -79,6 +79,13 @@ shared:
     # Hours coded on a project since its last ship at which Slack nudges it (app/services/notifications/ship_reminders.rb):
     # the first is the ship reminder, the second the MVP nudge. One DM per project per threshold per ship window.
     reminder_hours: [ 5, 10 ]
+    # The tutorial guard (projects/battletown/DECISIONS.md, "Nobody ships a tutorial as it is"). The ship form asks whether the project is based on
+    # a tutorial, guide, jam or template; a "yes" needs a written explanation of what was changed or added, at least this many characters after
+    # extra spaces and line breaks are collapsed (the most is Ship::MADE_IT_OWN_MAX, 1000, which the database enforces too).
+    tutorial_own_min_chars: 120
+    # The one-click rejection for a tutorial followed as written (shown to a reviewer on a ship that says "yes"). It is the player's own message,
+    # so it says what to do next. Must be one of the rejection_reasons below (the anchor keeps the two the same text) and at most 300 characters.
+    tutorial_rejection_reason: &tutorial_rejection_reason "This is the tutorial as it is written. Add your own features, design or data, then ship again"
     # Quick reasons offered to a reviewer when rejecting; free text (up to 300 characters in all) can be added.
     rejection_reasons:
       - The GitHub link does not open, or the repository is private
@@ -86,6 +93,7 @@ shared:
       - The description does not say what you built yet
       - The hours do not match what is in the project yet
       - Please add more to the project and ship again
+      - *tutorial_rejection_reason
 
   # Weekly quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default).
   # One admin-set quest per boss week, chosen from a fixed menu of goals the code checks by itself; the flat reward is

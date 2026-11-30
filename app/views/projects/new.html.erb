@@ -21,6 +21,7 @@
           <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, "aria-required": "true", autofocus: true, autocomplete: "off",
                              "aria-invalid": (@project.errors.include?(:name) ? "true" : nil), "aria-describedby": (@project.errors.include?(:name) ? "project-errors project-name-hint" : "project-name-hint") %>
           <p class="field__hint" id="project-name-hint">Up to <%= Project::NAME_RANGE.max %> characters. You can rename it any time.</p>
+          <p class="field__hint projects-jams">Need an idea or a guide? <%= jams_link "Browse Hack Club Jams" %> <span class="visually-hidden">(opens in a new tab)</span></p>
         </div>
 
         <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, chosen: @chosen, managed: false, retry_path: new_project_path(return_to: @return_to), back: { back: "new" }, later: true, hint: "Choose the Hackatime projects you code this in so your time counts. You can do this later." %>

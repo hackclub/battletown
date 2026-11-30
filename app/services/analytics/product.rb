@@ -55,7 +55,16 @@ module Analytics
         Analytics.track(:ship_submitted, user: ship.user, once: "ship_submitted:#{ship.id}", hours_bucket: Buckets.hours(ship.coded_seconds),
                                          nth: nth(ship), after_rejection: after_rejection?(ship))
         boss_hit(ship)
+        tutorial_declared(ship)
       end
+    end
+
+    # The answer to "is this based on a tutorial, guide, jam or template?" on a ship sent for review: yes or no, nothing else (a ship from
+    # before the question, with no answer, adds nothing).
+    def tutorial_declared(ship)
+      return if ship.tutorial_based.nil?
+
+      Analytics.track(:tutorial_declared, user: ship.user, once: "tutorial_declared:#{ship.id}", answer: ship.tutorial_based? ? "yes" : "no")
     end
 
     def ship_approved(ship)
