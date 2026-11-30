@@ -19,7 +19,7 @@
     <dl class="shop-sums">
       <div><dt>Price</dt><dd id="confirm-price"><%= coins_text(@prize.coins) %></dd></div>
       <div><dt>You have</dt><dd><%= coins_text(@spendable) %></dd></div>
-      <div class="shop-sums__after"><dt>Left after this</dt><dd id="confirm-after"><%= coins_text(@balance_after) %></dd></div>
+      <div class="shop-sums__after<%= " shop-sums__after--low" if @balance_after.zero? %>"><dt>Left after this</dt><dd id="confirm-after"><%= coins_text(@balance_after) %></dd></div>
     </dl>
   </div>
 
@@ -33,8 +33,18 @@
         <%= hidden_field_tag :prize_key, @prize.key, id: nil %>
         <%= hidden_field_tag :idempotency_key, @idempotency_key, id: nil %>
         <%= hidden_field_tag :expected_coins, @prize.coins, id: nil %>
+        <%# Disabled until an address is chosen: the reason is said just above the button (the script hides this once one is chosen). -%>
+        <p id="order-reason" class="shop-note shop-confirm__reason" data-ship-to-picker-target="reason">
+          <% if @address_offer.nil? %>
+            Load your addresses first, then choose where to send it.
+          <% elsif @address_offer.addresses.empty? %>
+            Add an address in Hack Club Auth first, then load your addresses again.
+          <% else %>
+            Choose an address under &ldquo;Ship to&rdquo; first.
+          <% end %>
+        </p>
         <%= button_tag "Place order for #{coins_text(@prize.coins)}", type: "submit", class: "btn btn--primary btn--lg",
-                       disabled: true,
+                       disabled: true, aria: { describedby: "order-reason" },
                        data: { ship_to_picker_target: "submit", turbo_submits_with: "Placing order..." } %>
         <%= link_to "Not now", shop_path, class: "btn" %>
       <% end %>

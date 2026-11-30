@@ -539,7 +539,8 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select ".alert--danger li", /below zero \(it is 10 now\)/
     post confirm_admin_user_coin_adjustment_path(@teen), params: coins_form(coins: "501")
-    assert_select ".alert--danger li", /from 1 to 500/
+    assert_response :success, "no per-adjustment limit: 501 coins is fine"
+    assert_select "dd", /Add 501 coins/
 
     form = coins_form(direction: "subtract", coins: "4")
     post confirm_admin_user_coin_adjustment_path(@teen), params: form

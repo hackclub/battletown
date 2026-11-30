@@ -11,14 +11,17 @@
     <%= image_tag "design/map-house.svg", alt: "", class: "shop-balance__art", width: 150, height: 72 %>
     <h2 id="balance-heading" class="shop-balance__title">Your coins</h2>
     <dl class="shop-balance__figures">
+      <%# One figure when the two are the same (the usual case); both only when part of the coins cannot be spent yet. -%>
       <div class="shop-balance__main">
         <dt>You can spend now</dt>
         <dd id="coin-spendable"><%= coins_text(@spendable) %></dd>
       </div>
-      <div>
-        <dt>Total</dt>
-        <dd id="coin-total"><%= coins_text(@total) %></dd>
-      </div>
+      <% if @spendable != @total %>
+        <div>
+          <dt>Total</dt>
+          <dd id="coin-total"><%= coins_text(@total) %></dd>
+        </div>
+      <% end %>
     </dl>
     <% if @locked %>
       <%= render "shop/verify_note", state: @spend_state %>

@@ -77,6 +77,16 @@ class UserTest < ActiveSupport::TestCase
     assert user.verification_verified?
   end
 
+  test "from_hca_claims! does not lock someone out over a stored time zone that is not on the list" do
+    user = users(:onboarded)
+    user.update_columns(time_zone: "America/New_York") # an IANA name, not an ActiveSupport zone name
+    signed_in = User.from_hca_claims!({ "sub" => user.hca_uid, "verification_status" => "verified" })
+    assert_nil signed_in.reload.time_zone, "treated as unset (no address to derive one from)"
+
+    user.update_columns(time_zone: "Tokyo")
+    assert_equal "Tokyo", User.from_hca_claims!({ "sub" => user.hca_uid, "verification_status" => "verified" }).reload.time_zone, "a listed zone is never touched"
+  end
+
   test "from_hca_claims! survives losing the race to create the same user" do
     attempts = 0
     # Simulate a concurrent first login: another request inserts the row between our lookup and INSERT.

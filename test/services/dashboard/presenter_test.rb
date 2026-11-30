@@ -320,6 +320,42 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert present(User.find(@user.id)).coins.has_orders
   end
 
+  test "the coin balance is Coins::Balance after a ship approval and after a purchase, read with one SUM" do
+    @user.update_columns(verification_status: "verified")
+    assert_equal 0, present.coin_total
+    assert_equal "0 coins", present.coin_total_text
+
+    source = StubHoursSource.new({ Date.new(2026, 11, 1) => 3600 })
+    ship = Struct.new(:id) { def self.name = "Ship" }.new(11)
+    Coins::ApproveShip.call(user: @user, ship_reference: ship, approved_seconds: 3600, window_dates: [ Date.new(2026, 11, 1) ], source: source, now: NOW)
+    assert_operator Coins::Balance.total(@user), :>, 0
+    give_coins(@user, 2000) # enough for a purchase
+    earned = Coins::Balance.total(@user)
+    assert_equal earned, present(User.find(@user.id)).coin_total
+
+    order = Shop::Purchase.call(user: @user, prize_key: "sticker_pack", idempotency_key: "coin-plate")
+    left = Coins::Balance.total(@user)
+    assert_equal earned - order.coins, left
+    d = present(User.find(@user.id))
+    assert_equal left, d.coin_total
+    assert_equal "#{ActiveSupport::NumberHelper.number_to_delimited(left)} #{left == 1 ? 'coin' : 'coins'}", d.coin_total_text
+
+    sums = 0
+    counter = ->(*, payload) { sums += 1 if payload[:sql].match?(/SUM\(.*amount/i) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { 3.times { d.coin_total; d.coins; d.coin_total_text } }
+    assert_equal 0, sums, "already read: asking again runs no more SQL"
+    fresh = present(User.find(@user.id))
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { fresh.coin_total_text; fresh.coins.total; fresh.coin_total }
+    assert_equal 1, sums, "one SUM however many parts of the page ask"
+  end
+
+  test "singular and delimited coin text" do
+    give_coins(@user, 1)
+    assert_equal "1 coin", present.coin_total_text
+    give_coins(@user, 1239)
+    assert_equal "1,240 coins", present(User.find(@user.id)).coin_total_text
+  end
+
   # --- the active project and ships ---
 
   test "no active project" do
@@ -473,6 +509,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     prize = present.prize
     assert prize.free
     assert_nil prize.progress_text
+    assert_equal "This one is free: claim it in the armoury.", prize.message
   end
 
   # --- the boss, through the existing presenter ---

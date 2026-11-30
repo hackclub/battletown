@@ -96,6 +96,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#coin-total", text: "120 coins"
     assert_select "#coin-spendable", text: "0 coins"
+    assert_select ".shop-balance__figures dd", 2, "spending is locked, so the two figures differ and both are shown"
     assert_select "#shop-verify-note", /unlock when you verify your identity with Hack Club/
     assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][rel~=noopener]", text: "Verify with Hack Club"
     assert_select ".shop-item", Prize.paid.size
@@ -111,6 +112,17 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_redirected_to shop_path
     assert_equal 0, Order.count
     assert_equal 120, Coins::Balance.total(@user)
+  end
+
+  test "when the spendable coins and the total are the same, one figure is shown; when they differ, both" do
+    verified!(@user)
+    give_coins(@user, 40)
+    sign_in_as @user
+    get shop_path
+    assert_select ".shop-balance__figures dd", 1
+    assert_select "#coin-spendable", text: "40 coins"
+    assert_select "#coin-total", 0
+    assert_select ".shop-balance__figures dt", text: "Total", count: 0
   end
 
   test "a pending verification says it is being reviewed instead of linking" do
@@ -202,11 +214,31 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "h1", /8BitDo Pro 2/
     assert_select "#confirm-price", text: "50 coins"
     assert_select "#confirm-after", text: "30 coins"
+    assert_select ".shop-sums__after--low", 0, "a healthy balance is not shown as a warning"
     assert_select ".address-step", /Where should we send it/
     assert_select ".shop-note", /cancel the order from your orders page/
     assert_select "form[action='#{orders_path}'] input[name=idempotency_key][type=hidden]", 1
     assert_select "form[action='#{orders_path}'] input[name=prize_key][value=tshirt]", 1
     assert_select "form[action='#{orders_path}'] button[type=submit]", text: /Place order for 50 coins/
+  end
+
+  test "spending every coin is the one time the balance after is emphasised" do
+    verified!(@user)
+    give_coins(@user, 50)
+    sign_in_as @user
+    get shop_item_path("tshirt")
+    assert_select "#confirm-after", text: "0 coins"
+    assert_select ".shop-sums__after--low #confirm-after", 1
+  end
+
+  test "the place-order button says, in words next to it, why it is off, and points at that text" do
+    verified!(@user)
+    give_coins(@user, 80)
+    sign_in_as @user
+    get shop_item_path("tshirt")
+    assert_select "form#order-form p#order-reason", text: /Load your addresses first/
+    assert_select "form#order-form button[type=submit][disabled][aria-describedby='order-reason']", text: /Place order for 50 coins/
+    assert_select "#order-reason:not([hidden])", 1
   end
 
   test "each confirmation page makes its own server-side key" do
