@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // data-field: "name" for the project's name, "base" for the Hackatime part. Anything it does not know about stays until the next submit,
 // which is the server's word anyway.
 const NAME_FIELD = "project[name]"
-const PICKER_FIELDS = /^hackatime_link\[(hackatime_projects\]\[|hackatime_project\])/
+const PICKER_FIELDS = /^hackatime_link\[hackatime_projects\]\[/
 
 export default class extends Controller {
   fixed(event) {
@@ -23,8 +23,7 @@ export default class extends Controller {
 
   pickerHasChoice() {
     const ticked = this.element.querySelector("input[name='hackatime_link[hackatime_projects][]']:checked")
-    const typed = this.element.querySelector("input[name='hackatime_link[hackatime_project]']")
-    return Boolean(ticked) || Boolean(typed && typed.value.trim() !== "")
+    return Boolean(ticked)
   }
 
   drop(field) {

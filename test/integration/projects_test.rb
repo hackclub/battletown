@@ -276,7 +276,7 @@ class ProjectsTest < ActionDispatch::IntegrationTest
       post project_hackatime_links_path(@mine), params: { hackatime_link: { hackatime_project: bad } }
       assert_redirected_to edit_project_path(@mine)
       follow_redirect!
-      assert_select ".flash--alert", /Type the name|Couldn't link/
+      assert_select ".flash--alert", /Pick a Hackatime project from the list|Couldn't link/
     end
     post project_hackatime_links_path(@mine), params: { hackatime_link: { hackatime_project: "taken" } }
     follow_redirect!

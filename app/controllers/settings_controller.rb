@@ -11,6 +11,7 @@ class SettingsController < ApplicationController
   before_action :no_store
 
   def show
+    remember_way_back
     load_page
   end
 
@@ -31,6 +32,32 @@ class SettingsController < ApplicationController
   end
 
   private
+
+  # How long "Back to your project" stays on offer after someone left a project form to connect Hackatime (the connect trip leaves the site and comes back).
+  WAY_BACK_FOR = 1.hour
+
+  # Someone who came from the add-a-project or link-Hackatime form (the "Connect Hackatime in Settings" button there carries back=new or
+  # back=link, and the name they typed) gets a way back to it, also after the Hackatime connect trip, which returns here without those
+  # parameters (so it is kept in the session for an hour). Once Hackatime is connected the button is shown one last time and then forgotten.
+  def remember_way_back
+    if params[:back].in?(%w[new link])
+      session[:hackatime_way_back] = { "to" => params[:back], "project_id" => params[:project_id].to_s.first(20), "name" => params.dig(:project, :name).to_s.first(Project::NAME_RANGE.max), "at" => Time.current.to_i }
+    end
+    saved = session[:hackatime_way_back]
+    return unless saved.is_a?(Hash) && saved["at"].to_i > WAY_BACK_FOR.ago.to_i
+
+    @way_back = way_back_for(saved)
+    session.delete(:hackatime_way_back) if @way_back.nil? || current_user.hackatime_connection&.needs_reconnect? == false
+  end
+
+  # [label, path] back to the form, or nil (a project that is gone or no longer theirs).
+  def way_back_for(saved)
+    typed = saved["name"].presence ? { project: { name: saved["name"] } } : {}
+    return [ "Back to adding your project", new_project_path(typed.merge(return_to: "dashboard")) ] if saved["to"] == "new"
+
+    project = current_user.projects.live.find_by(id: saved["project_id"])
+    [ "Back to linking your project", link_project_path(project, typed) ] if project
+  end
 
   # "Use my Slack name and picture" (SlackProfiles::Choice). Never fails the save: a problem here only means the Slack copy is not updated.
   def save_slack_choice(user)

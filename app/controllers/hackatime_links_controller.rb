@@ -1,4 +1,4 @@
-# Link or unlink a Hackatime project by typing its exact name. Only ever acts on the current user's own projects.
+# Link or unlink a Hackatime project (the long-standing POST an old form or script sends; no page renders its field any more). Only ever acts on the current user's own projects.
 class HackatimeLinksController < ApplicationController
   before_action :require_login, :require_onboarded
   before_action :set_project
@@ -7,7 +7,7 @@ class HackatimeLinksController < ApplicationController
     name = hackatime_project_param
     link = @project.hackatime_links.build(user: current_user, hackatime_project: name, link_method: "manual")
     if link.save
-      # A pending question about the same name is answered by typing it yourself.
+      # A pending question about the same name is answered by linking that name yourself.
       @project.link_suggestions.pending.where(hackatime_project: link.hackatime_project).update_all(state: "accepted", updated_at: Time.current)
       redirect_to edit_project_path(@project), notice: "Linked #{link.hackatime_project}.", status: :see_other
     else

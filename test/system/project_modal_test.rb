@@ -38,6 +38,43 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     assert_selector "dialog.modal turbo-frame#new_project .modal__loading", visible: :all, text: "Loading", wait: 1
   end
 
+  test "without a Hackatime connection the Hackatime control is a dropdown that stays shut and says how to connect" do
+    click_link "Add a project"
+    assert_selector "dialog.modal[open] summary[aria-disabled=true]", text: "Connect Hackatime to choose projects"
+    assert_no_selector "dialog.modal input[name='hackatime_link[hackatime_project]']"
+    find("dialog.modal summary[aria-disabled=true]").click
+    assert_no_selector "dialog.modal details[open]"
+    find("dialog.modal summary[aria-disabled=true]").send_keys(:enter)
+    assert_no_selector "dialog.modal details[open]"
+    assert_selector "dialog.modal #hackatime-projects-hint a", text: "Connect Hackatime in Settings"
+  end
+
+  test "pressing the switched-off Hackatime box answers: the reason lights up and its button takes focus" do
+    click_link "Add a project"
+    find("dialog.modal summary[aria-disabled=true]").click
+    assert_selector "dialog.modal #hackatime-projects-hint.multi__reason--nudge"
+    assert_selector "dialog.modal #hackatime-projects-hint a:focus"
+    assert_no_selector "dialog.modal details[open]"
+  end
+
+  test "the Connect Hackatime button carries the typed name to Settings, which offers the way back to the form with it" do
+    click_link "Add a project"
+    fill_in "Project name (required)", with: "Robot Pals"
+    click_link "Connect Hackatime in Settings"
+    assert_current_path(/\A\/settings/)
+    click_link "Back to adding your project"
+    assert_field "Project name (required)", with: "Robot Pals"
+  end
+
+  test "on a phone the Add project and Cancel buttons are part of the form, not stuck over it" do
+    page.driver.browser.manage.window.resize_to(390, 800)
+    click_link "Add a project"
+    assert_selector "dialog.modal[open] .projects-actions" # waits for the form to load into the dialog
+    assert_equal "static", page.evaluate_script("getComputedStyle(document.querySelector('dialog.modal .projects-actions')).position")
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1400)
+  end
+
   test "a click on the backdrop closes it" do
     click_link "Add a project"
     assert_selector "dialog.modal[open]"

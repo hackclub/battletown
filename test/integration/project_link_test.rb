@@ -30,18 +30,18 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     fake
   end
 
-  test "the page asks for two things only: the project name and the Hackatime project" do
+  test "the page asks for two things only: the project name and the Hackatime projects dropdown" do
+    serve_projects([ "space-farm" ])
     get link_project_path(@project)
     assert_response :success
     assert_select "h1", "Link your Hackatime projects"
     assert_select "form[action='#{link_project_path(@project)}'] input[name='_method'][value='patch']", 1
     fields = css_select("form input:not([type=hidden])").map { |i| i["name"] }
-    assert_equal [ "project[name]", "hackatime_link[hackatime_project]" ], fields
+    assert_equal [ "project[name]", "search", "hackatime_link[hackatime_projects][]" ], fields.map { |name| name || "search" }
     assert_select "textarea, select", 0
     assert_select "input#project_name[value='Space Farm'][required]"
-    assert_select "input#hackatime_project[required][aria-describedby='hackatime-project-hint']"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0
     assert_select "label[for='project_name']", "Project name (required)"
-    assert_select "label[for='hackatime_project']", "Hackatime project"
   end
 
   test "saving renames the project and links the Hackatime project, then goes back to the dashboard" do
@@ -63,7 +63,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_equal "accepted", suggestion.reload.state
   end
 
-  test "nothing is saved when the link is bad: the page shows the problem and keeps what was typed" do
+  test "nothing is saved when the link is bad: the page shows the problem and keeps the name" do
     patch link_project_path(@project), params: { project: { name: "Renamed" }, hackatime_link: { hackatime_project: "" } }
     assert_response :unprocessable_content
     assert_select ".alert--danger", /Add at least one Hackatime project/
@@ -71,11 +71,11 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_equal "Space Farm", @project.reload.name, "the rename is not kept without the link"
     assert_equal 0, @project.hackatime_links.count
 
-    patch link_project_path(@project), params: { project: { name: "Renamed" }, hackatime_link: { hackatime_project: "bad<name>" } }
+    patch link_project_path(@project), params: { project: { name: "Renamed" }, hackatime_link: { hackatime_project: "bad<name>" } } # an old form's typed field
     assert_response :unprocessable_content
     assert_select ".alert--danger", /can only use letters/
-    assert_includes response.body, "bad&lt;name&gt;", "what was typed is kept, escaped"
     assert_not_includes response.body, "bad<name>"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0, "no page renders the typed field any more"
     assert_equal 0, @project.hackatime_links.count
   end
 
@@ -128,7 +128,7 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     names = css_select("input[name='hackatime_link[hackatime_projects][]']").map { |box| box["value"] }
     assert_equal [ "alpha", "space-farm", "Zebra Game" ], names, "sorted, without the linked one and the unlinkable one"
     assert_select "label.multi__option[data-name='zebra game'] input"
-    assert_select "input#hackatime_project", 0, "no typed field while the list is there"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0, "no typed field, ever"
     request = fake.requests_for("GET", "/api/v1/authenticated/projects").sole
     assert_equal "true", request.query["include_archived"]
     assert request.query["start_date"].present? && request.query["end_date"].present?
@@ -171,19 +171,42 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_equal 0, @project.hackatime_links.count
   end
 
-  test "when Hackatime cannot be asked the page falls back to a typed field and says why" do
+  test "when Hackatime cannot be asked the dropdown is switched off, says why and offers Try again; the button waits" do
     serve_projects([], status: 500)
     get link_project_path(@project)
     assert_response :success
-    assert_select "[data-controller='multi-select']", 0
-    assert_select "input#hackatime_project[name='hackatime_link[hackatime_project]']", 1
-    assert_select "#hackatime-project-hint", /couldn't load your Hackatime projects/
+    assert_select "[data-controller='multi-select'][data-multi-select-disabled-value=true] summary[aria-disabled=true]", "Couldn't load your Hackatime projects"
+    assert_select "#hackatime-projects-hint a[href=?]", link_project_path(@project, retried: 1), text: "Try again"
+    assert_select ".projects-actions button[type=submit]", 0
+    assert_select "a.btn[href=?]", dashboard_path, text: "Close"
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0
   end
 
-  test "with nothing coded yet the page offers the typed field and says to code first" do
+  test "with nothing coded yet the dropdown is switched off and says to start building first" do
     serve_projects([])
     get link_project_path(@project)
-    assert_select "input#hackatime_project", 1
-    assert_select "#hackatime-project-hint", /didn't find a Hackatime project to pick yet/
+    assert_select "summary[aria-disabled=true]", "Nothing to choose yet"
+    assert_select "#hackatime-projects-hint", "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back."
+    assert_select ".projects-actions button[type=submit]", 0
+    assert_select "input[name='hackatime_link[hackatime_project]']", 0
+  end
+
+  test "not connected: the dropdown is switched off with a link to Settings" do
+    get link_project_path(@project)
+    assert_select "summary[aria-disabled=true]", "Connect Hackatime to choose projects"
+    assert_select "#hackatime-projects-hint a[href=?][data-turbo-frame=_top]", settings_path(back: "link", project_id: @project.id, anchor: "hackatime"), text: "Connect Hackatime in Settings"
+    assert_select ".projects-actions button[type=submit]", 0, "no faded Link it with no reason"
+  end
+
+  test "Try again keeps the name that was typed" do
+    get link_project_path(@project, project: { name: "Typed Name" })
+    assert_select "input#project_name[value='Typed Name']"
+    assert_equal "Space Farm", @project.reload.name, "only shown, never saved by a GET"
+  end
+
+  test "an old form that still posts the typed field still links" do
+    patch link_project_path(@project), params: { project: { name: "Space Farm" }, hackatime_link: { hackatime_project: "typed-old" } }
+    assert_redirected_to dashboard_path
+    assert_equal [ "typed-old" ], @project.hackatime_links.pluck(:hackatime_project)
   end
 end

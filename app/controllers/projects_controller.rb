@@ -18,7 +18,7 @@ class ProjectsController < ApplicationController
   # The "Add a project" form: a name and the Hackatime projects. It is the content of the modal (a Turbo Frame request opened from the
   # dashboard and the projects page) and, with no JavaScript, a normal page.
   def new
-    @project = current_user.projects.build(kind: "undecided")
+    @project = current_user.projects.build(kind: "undecided", name: project_fields[:name].to_s.first(Project::NAME_RANGE.max).presence) # the name typed before "Try again"
     @return_to = return_to_param
     @form_token = SecureRandom.hex(8)
     load_picker
@@ -65,12 +65,13 @@ class ProjectsController < ApplicationController
   # The short way to link Hackatime, from the dashboard: only the name and the Hackatime projects, chosen from a searchable
   # list of the ones they have coded on. It also opens in the same modal as a new project.
   def link
+    @project.name = project_fields[:name].to_s.first(Project::NAME_RANGE.max) if project_fields[:name].present? # the name typed before "Try again"
     load_picker
   end
 
   def save_link
     chosen = params.dig(:hackatime_link, :hackatime_projects)
-    names = chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project)) # the typed field, when the list was not available
+    names = chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project)) # the old typed field, still accepted from an old form
     result = Projects::LinkHackatime.call(project: @project, user: current_user, project_name: params.dig(:project, :name), hackatime_names: names)
     if result.ok?
       redirect_to dashboard_path, notice: "Linked #{result.links.map(&:hackatime_project).to_sentence}.", status: :see_other
