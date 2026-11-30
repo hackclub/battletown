@@ -29,10 +29,14 @@ class OnboardingsController < ApplicationController
 
   before_action :set_step, only: %i[step update]
   before_action :enforce_progress, only: %i[step update]
+  # Back must ask the server every time, so someone who has finished can never land on an old onboarding page (below).
+  before_action -> { response.headers["Cache-Control"] = "no-store" }
 
   # Sends the user to the furthest step they have unlocked.
   def show
-    redirect_to onboarding_step_path(current_user&.onboarded? ? STEPS.fetch(first_index) : STEPS.fetch(unlocked_index))
+    return redirect_to dashboard_path if current_user&.onboarded?
+
+    redirect_to onboarding_step_path(STEPS.fetch(unlocked_index))
   end
 
   def step
@@ -102,8 +106,8 @@ class OnboardingsController < ApplicationController
 
   # Order is enforced here, never by the client: a step is only reachable once the previous ones were saved.
   def enforce_progress
-    if (@step == "celebrate" || !OWN_PAGE.include?(@step)) && current_user&.onboarded?
-      redirect_to dashboard_path
+    if current_user&.onboarded? && !editing_plan?
+      redirect_to dashboard_path # finished: onboarding is closed, Back included (Armand, 2026-11-30)
     elsif signed_in? && SKIPPED_WHEN_SIGNED_IN.include?(@step)
       redirect_to onboarding_step_path(STEPS.fetch(current_user.onboarded? ? first_index : unlocked_index))
     elsif !Onboarding::Flow.visible?(Onboarding::Flow.find(@step), answers, signed_in: signed_in?)
@@ -114,6 +118,10 @@ class OnboardingsController < ApplicationController
       hackatime_required # a connection that lapsed after the account step was saved counts as missing
     end
   end
+
+  # The one onboarding page someone who has finished may still open: the schedule, from "Change pace" or Settings (?edit=1),
+  # and the save it sends. Anything else, an old page reached with Back included, goes to the dashboard.
+  def editing_plan? = @step == "schedule" && (params[:edit].present? || !request.get?)
 
   def first_index = Onboarding::Flow.index(Onboarding::Flow.from(0, answers, signed_in: signed_in?))
 

@@ -17,6 +17,8 @@
     Basecoat rules land in a top-level `components` layer (the Tailwind build flattens the vendored files' nested layers), so when Turbo
     appended it after components.css, Basecoat's .btn beat the site's and Continue lost its fill (seen 2026-11-30 coming from the dashboard). %>
 <% content_for :head, stylesheet_link_tag("tailwind", "data-turbo-track": "reload") %>
+<%# Turbo keeps no copy of an onboarding page, so Back re-asks the server, which sends anyone who has finished to the dashboard. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 
 <section class="container onboarding-page" data-controller="onboarding-step<%= " onboarding-transition" if @transition %>"
          <% if @transition %>data-action="keydown@window->onboarding-transition#skip turbo:before-cache@document->onboarding-transition#skip"<% end %>>

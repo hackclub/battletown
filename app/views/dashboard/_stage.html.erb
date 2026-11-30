@@ -34,7 +34,7 @@
         <div class="stage__pace stage__pace--<%= pace.state.to_s.dasherize %>">
           <p class="stage__pace-badge"><%= pace.badge %></p>
           <p class="stage__pace-line"><%= [ pace.to_go.delete_suffix("."), (pace.bonus unless pace.state == :reached) ].compact.join(" ") %>.</p>
-          <% if pace.plan %><p class="stage__pace-plan"><%= pace.plan %>. <%= link_to "Change pace", onboarding_step_path("schedule") %></p><% end %>
+          <% if pace.plan %><p class="stage__pace-plan"><%= pace.plan %>. <%= link_to "Change pace", onboarding_step_path("schedule", edit: 1) %></p><% end %>
         </div>
       <% end %>
     </div>
