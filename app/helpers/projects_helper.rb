@@ -34,4 +34,19 @@ module ProjectsHelper
 
   # The hours a ship is about: what staff approved once it is approved, otherwise what was coded.
   def project_ship_hours(ship) = ship_hours(ship.status_approved? ? ship.approved_seconds : ship.coded_seconds)
+
+  # The name a project is saved under. A form that came back with an error holds the typed (unsaved) name in the project; headings and
+  # titles must keep showing the saved one, or the page looks as if the rename went through.
+  def project_saved_name(project) = project.name_was.presence || project.name
+
+  # The add-a-project and link-Hackatime forms are the content of one modal and also plain pages. In the modal (a Turbo Frame request)
+  # the content sits in the frame the dialog loads into; as a page there is no frame, so nothing is captured into it.
+  def project_modal_frame(&block)
+    turbo_frame_request? ? turbo_frame_tag("new_project", class: "modal__body", &block) : capture(&block)
+  end
+
+  # The heading of a form that is a modal in one place and a page in another: the page's h1, or the dialog's own title.
+  def project_modal_heading(text)
+    turbo_frame_request? ? tag.h2(text, id: "modal-title", class: "modal__title") : tag.h1(text, id: "modal-title")
+  end
 end

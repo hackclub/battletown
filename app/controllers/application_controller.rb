@@ -10,6 +10,10 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  # A Turbo Frame request (the add-a-project modal) never shows the page's flash message, so it must not use it up: the full visit that
+  # follows a successful save is what shows it.
+  before_action { flash.keep if turbo_frame_request? }
+
   helper_method :current_user, :signed_in?
 
   private

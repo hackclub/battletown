@@ -27,6 +27,10 @@
     <% end %>
   </div>
 
+  <% if project.status_active? && project.repo_url.blank? %>
+    <p class="project__details">A ship needs a GitHub link. <%= link_to "Add details", edit_project_path(project) %></p>
+  <% end %>
+
   <div class="project__ships">
     <% if ships.empty? %>
       <p class="project__ships-none">No ships yet.</p>

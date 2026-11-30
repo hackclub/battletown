@@ -28,7 +28,7 @@ module Dashboard
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
     ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :min_text, :readiness,
-                               :reason, :can_ship, :ship, :todos)
+                               :reason, :can_ship, :ship, :todos, :details_needed)
 
     HackatimePanel = Data.define(:state, :title, :message)
 
@@ -317,7 +317,8 @@ module Dashboard
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds), min_text: hours_text(min_seconds),
                        readiness: readiness, reason: readiness_reason(readiness, window.seconds, min_seconds),
-                       can_ship: readiness == :ready, ship: latest && ship_summary(latest), todos: active.todos)
+                       can_ship: readiness == :ready, ship: latest && ship_summary(latest), todos: active.todos,
+                       details_needed: active.repo_url.blank?)
     end
 
     def project_readiness(links, window, min_seconds, latest)

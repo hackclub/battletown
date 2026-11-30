@@ -1,4 +1,8 @@
 class ProjectsController < ApplicationController
+  include ProjectDetailsParams
+
+  RETURN_TOS = %w[dashboard projects].freeze
+
   before_action :require_login, :require_onboarded
   # Every project lookup goes through current_user.projects: someone else's id is a plain 404.
   before_action :set_project, only: %i[edit update destroy activate archive unarchive link save_link]
@@ -11,41 +15,61 @@ class ProjectsController < ApplicationController
     @any_approved_ship = @ships_by_project.values.flatten.any?(&:status_approved?)
   end
 
+  # The "Add a project" form: a name and the Hackatime projects. It is the content of the modal (a Turbo Frame request opened from the
+  # dashboard and the projects page) and, with no JavaScript, a normal page.
   def new
     @project = current_user.projects.build(kind: "undecided")
+    @return_to = return_to_param
+    @form_token = SecureRandom.hex(8)
+    load_picker
   end
 
   def create
-    @project = current_user.projects.build(project_params)
-    # The lock keeps two quick submits from slipping past the project limit.
-    saved = current_user.with_lock { @project.save }
-    if saved
-      track_event(:project_created, source: "projects_page", project_kind: @project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
-      redirect_to projects_path, notice: "#{@project.name} added.#{' It is your active project.' if @project.active?}"
+    @return_to = return_to_param
+    @form_token = params[:form_token].to_s.first(32).presence || SecureRandom.hex(8)
+    # A second post of the same form (a double click, a retry) is answered like the first and creates nothing more.
+    return redirect_after_create("That project was already added.") if session[:project_form_token].present? && session[:project_form_token] == @form_token
+
+    later = params[:link_later].present?
+    names = later ? [] : (Array(hackatime_fields[:hackatime_projects]) + typed_hackatime_names)
+    result = Projects::Create.call(user: current_user, attributes: project_fields, hackatime_names: names,
+                                   require_link: !later && hackatime_fields[:offered].to_s == "1")
+    @project = result.project
+    if result.ok?
+      session[:project_form_token] = @form_token
+      track_event(:project_created, source: @return_to == "dashboard" ? "dashboard_modal" : "projects_page", project_kind: @project.kind,
+                                    nth: Analytics::Buckets.nth(current_user.projects.count))
+      notice = "#{@project.name} added."
+      notice += " It is your active project." if @project.active?
+      notice += " Add your GitHub link and what it is when you ship, or edit it any time." if @return_to == "dashboard"
+      redirect_after_create(notice)
     else
+      @chosen = names
+      load_picker
       render :new, status: :unprocessable_content
     end
   end
 
   def edit
-    @suggestions = @project.link_suggestions.pending.order(:id)
-    @links = @project.hackatime_links.order(:id)
+    load_edit
   end
 
+  # The details and the Hackatime projects, saved together (Projects::SaveDetails). Ticking a project links it, unticking unlinks it.
   def update
-    if @project.update(project_params)
-      redirect_to projects_path, notice: "Saved."
+    result = Projects::SaveDetails.call(project: @project, user: current_user, attributes: project_fields, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names, shown_names: shown_hackatime_names)
+    if result.ok?
+      redirect_to projects_path, notice: "Saved.", status: :see_other
     else
-      @suggestions = @project.link_suggestions.pending.order(:id)
-      @links = @project.hackatime_links.order(:id)
+      @chosen = chosen_hackatime_names if ticked_hackatime_names
+      load_edit
       render :edit, status: :unprocessable_content
     end
   end
 
   # The short way to link Hackatime, from the dashboard: only the name and the Hackatime projects, chosen from a searchable
-  # list of the ones they have coded on. The long edit page keeps every other field.
+  # list of the ones they have coded on. It also opens in the same modal as a new project.
   def link
-    load_hackatime_options
+    load_picker
   end
 
   def save_link
@@ -57,7 +81,7 @@ class ProjectsController < ApplicationController
     else
       @error = result.error
       @chosen = names.map { |name| name.to_s.strip }
-      load_hackatime_options
+      load_picker
       render :link, status: :unprocessable_content
     end
   end
@@ -100,21 +124,21 @@ class ProjectsController < ApplicationController
     ships.group_by(&:project_id)
   end
 
-  # The list the link page offers: ok false means Hackatime could not be asked (the page then shows a typed field).
-  def load_hackatime_options
-    options = Hackatime::ProjectNames.for(current_user)
-    @options_ok = options.ok?
-    @options = options.names
+  def load_edit
+    @suggestions = @project.link_suggestions.pending.order(:id)
+    load_picker(@project)
+    @window = Ships::Window.call(@project)
+    @open_ship = @project.ships.open_now.first
+  end
+
+  # Where a new project lands: the dashboard when it was added from there, otherwise the projects page. Anything else is ignored.
+  def return_to_param = params[:return_to].to_s.in?(RETURN_TOS) ? params[:return_to].to_s : nil
+
+  def redirect_after_create(notice)
+    redirect_to(@return_to == "dashboard" ? dashboard_path : projects_path, notice: notice, status: :see_other)
   end
 
   def set_project
     @project = current_user.projects.find(params[:id])
-  end
-
-  # status, active and guide_key are never taken from the form: they change only through the member actions above.
-  def project_params
-    raw = params[:project]
-    attrs = raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new
-    attrs.permit(:name, :kind, :idea, :repo_url, :demo_url)
   end
 end

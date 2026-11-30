@@ -2,6 +2,8 @@
 # and project lookup goes through current_user, so someone else's id is a plain 404. Coding is never blocked here:
 # when a project cannot be shipped yet the page says why and what to do next.
 class ShipsController < ApplicationController
+  include ProjectDetailsParams
+
   before_action :require_login, :require_onboarded
   before_action :set_project, only: %i[new create]
   before_action :set_ship, only: %i[show edit update withdraw]
@@ -24,16 +26,24 @@ class ShipsController < ApplicationController
     @ship = @project.ships.build(user: current_user, repo_url: @project.repo_url, demo_url: @project.demo_url)
     prefill_from_rejected
     load_window
+    load_picker(@project)
     track_event(:ship_form_viewed)
   end
 
+  # The ship form's two kinds of post: "Save draft" and "Submit ship" write the ship (Ships::Submit); "Save details" (the form shown while
+  # there is nothing to ship yet) writes only the project's details and Hackatime projects.
   def create
+    return save_details_only if params[:ship_action].to_s == "details"
+
     submit_and_respond(nil)
   end
 
   def edit
     @project = @ship.project
+    @project.repo_url = @ship.repo_url if @project.repo_url.blank? # an older draft's links are not lost
+    @project.demo_url = @ship.demo_url if @project.demo_url.blank?
     load_window
+    load_picker(@project)
   end
 
   def update
@@ -61,9 +71,21 @@ class ShipsController < ApplicationController
 
   def open_ship_path(ship) = ship.status_draft? ? edit_ship_path(ship) : ship_path(ship)
 
+  # Only the description is the ship's own; the GitHub and demo links are the project's (see project_attributes).
   def ship_params
     raw = params[:ship]
-    (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:description, :repo_url, :demo_url)
+    (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:description)
+  end
+
+  # The project fields the form sent. A form from before the two were merged (an open tab, a script) sent the links as ship[repo_url]
+  # and ship[demo_url] with no project fields: they are taken as the project's.
+  def project_attributes
+    return project_fields if params[:project].is_a?(ActionController::Parameters)
+
+    raw = params[:ship]
+    return {} unless raw.is_a?(ActionController::Parameters)
+
+    raw.permit(:repo_url, :demo_url).to_h.symbolize_keys
   end
 
   # The form has two buttons: "Save draft" sends ship_action=draft, "Submit ship" anything else.
@@ -76,21 +98,41 @@ class ShipsController < ApplicationController
     return render_image_errors(ship, plan) if plan&.errors?
 
     after_save = plan&.changes? ? ->(saved_ship) { plan.commit!(saved_ship) } : nil
-    saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_params, submit: submitting, after_save: after_save)
-    if saved.persisted? && saved.errors.empty?
+    saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_params, submit: submitting, after_save: after_save,
+                               project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
+                               shown_names: shown_hackatime_names)
+    if saved.persisted? && saved.errors.empty? && @project.errors.empty?
       notice = submitting ? "Ship submitted. A staff member will review it." : "Draft saved."
       redirect_to ship_path(saved), notice: notice, status: :see_other
     else
       @ship = saved
-      load_window
-      render(ship ? :edit : :new, status: :unprocessable_content)
+      @details_saved = @project.errors.empty? # the details went in even though the ship did not
+      render_form(ship)
     end
   rescue Ships::Submit::AlreadyOpen => error
     redirect_to open_ship_path(error.ship), notice: "This project already has a ship in progress.", status: :see_other
   rescue Ships::Submit::Refused
     @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @details_saved = true
+    render_form(ship)
+  end
+
+  def render_form(ship)
     load_window
+    @chosen = chosen_hackatime_names if ticked_hackatime_names
+    load_picker(@project)
     render(ship ? :edit : :new, status: :unprocessable_content)
+  end
+
+  def save_details_only
+    result = Projects::SaveDetails.call(project: @project, user: current_user, attributes: project_attributes,
+                                        hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
+                                        shown_names: shown_hackatime_names)
+    return redirect_to(new_project_ship_path(@project, from: params[:from].presence), notice: "Details saved.", status: :see_other) if result.ok?
+
+    @carry_ship = carry_source
+    @ship = @project.ships.build(user: current_user)
+    render_form(nil)
   end
 
   # Screenshots (flag `ship_screenshots`; with it off the upload fields are never read, so nothing is stored).
@@ -112,8 +154,7 @@ class ShipsController < ApplicationController
     @ship = ship || @project.ships.build(user: current_user)
     @ship.assign_attributes(ship_params)
     plan.errors.each { |message| @ship.errors.add(:base, message) }
-    load_window
-    render(ship ? :edit : :new, status: :unprocessable_content)
+    render_form(ship)
   end
 
   # What the form says: how much can be shipped and, if nothing can yet, why.
@@ -131,11 +172,14 @@ class ShipsController < ApplicationController
     @window.seconds < @min_seconds ? :too_few : :ready
   end
 
-  # "Fix and ship again": the description and links of the ship that was turned down (only the user's own).
+  # "Fix and ship again": the description of the ship that was turned down (only the user's own). The links are the project's, which
+  # may have been fixed since, so they are not taken from the old ship unless the project has none.
   def prefill_from_rejected
     rejected = @project.ships.find_by(id: params[:from], status: "rejected")
     return unless rejected
 
-    @ship.assign_attributes(description: rejected.description, repo_url: rejected.repo_url, demo_url: rejected.demo_url)
+    @ship.assign_attributes(description: rejected.description)
+    @project.repo_url = rejected.repo_url if @project.repo_url.blank?
+    @project.demo_url = rejected.demo_url if @project.demo_url.blank?
   end
 end

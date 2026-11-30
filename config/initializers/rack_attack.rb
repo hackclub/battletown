@@ -151,6 +151,12 @@ class Rack::Attack
     req.ip if ship_upload?(req)
   end
 
+  # Adding projects (POST /projects, the "Add a project" modal): the 10 project limit stops the total, but a create-and-delete loop never
+  # reaches it, so each person gets a modest number of new projects an hour (the person is read from the session; no session, no throttle).
+  throttle("projects-create/user", limit: 30, period: 1.hour) do |req|
+    req.session["user_id"].to_s.presence if req.post? && path_of(req).match?(%r{\A/{0,3}projects(?:\.\w+)?/?\z})
+  end
+
   # Staff project reviews (POST /admin/projects/:id/ok|flag|clear|note): a person clicking a button, so a modest limit per
   # address keeps a stuck script or a stolen session from writing history in bulk. Reading the queue is not limited here.
   throttle("admin_project_reviews/ip", limit: 30, period: 1.minute) do |req|
