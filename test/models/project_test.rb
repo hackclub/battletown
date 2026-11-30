@@ -120,25 +120,6 @@ class ProjectTest < ActiveSupport::TestCase
     assert_operator Project.default_name(kind: "game", idea: "word " * 40).length, :<=, Project::DEFAULT_NAME_MAX
   end
 
-  test "onboarding sync creates one project, updates it, and keeps a name the user chose" do
-    @other.update!(project_kind: "game", project_idea: "A farming game")
-    assert Project.sync_first_from_onboarding(@other)
-    project = @other.projects.sole
-    assert_equal "A farming game", project.name
-    assert project.active?
-
-    @other.update!(project_kind: "app", project_idea: "A budgeting app")
-    assert Project.sync_first_from_onboarding(@other)
-    assert_equal "A budgeting app", project.reload.name
-    assert_equal "app", project.kind
-
-    project.update!(name: "Budget Buddy")
-    @other.update!(project_idea: "Something else")
-    Project.sync_first_from_onboarding(@other)
-    assert_equal "Budget Buddy", project.reload.name
-    assert_equal 1, @other.projects.count
-  end
-
   # --- database constraints: bypass the model with update_columns / raw SQL ---
 
   def assert_rejected(project, attrs)

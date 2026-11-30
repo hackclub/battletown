@@ -450,7 +450,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     @user.update_columns(prize_key: "tshirt")
     give_coins(@user, 20)
     prize = present.prize
-    assert_equal "Battletown T-shirt", prize.name
+    assert_equal Prize.find("tshirt").name, prize.name
     assert_equal 50, prize.price_coins
     assert_equal "5 hours", prize.hours_text
     assert_equal 20, prize.progress_value

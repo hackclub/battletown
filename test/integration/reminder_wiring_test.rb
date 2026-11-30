@@ -31,10 +31,11 @@ class ReminderWiringTest < ActionDispatch::IntegrationTest
 
   def walk_to_celebrate(user)
     step("prize", prize_key: "tshirt")
-    step("project", project_kind: "game", project_idea: "A farming game")
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC")
     connect_hackatime(user) # required to finish the account step
-    step("account")
+    get onboarding_step_path("account") # Hackatime works, so the step passes by itself
+    assert_equal onboarding_step_path("found"), path_from(response)
+    patch onboarding_step_path("found"), params: { user: { heard_about: "A friend" } }
     assert_equal onboarding_step_path("celebrate"), path_from(response)
     user.reload
   end

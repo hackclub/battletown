@@ -110,11 +110,11 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "search finds an item by part of its name or an order by its number, never a person" do
     as_staff
-    get admin_orders_path(q: "t-shi")
+    get admin_orders_path(q: Prize.find("tshirt").name[-5..].downcase)
     assert_select "tbody tr", 1
     assert_select "#order-#{@waiting.id}"
     get admin_orders_path(q: "STICKER")
-    assert_select "tbody tr", 2
+    assert_select "tbody tr", Order.all.count { |order| order.display_name.match?(/sticker/i) } # the placeholder catalog names decide how many
     get admin_orders_path(q: @waiting.id.to_s)
     assert_select "#order-#{@waiting.id}"
     get admin_orders_path(q: "##{@done.id}")
@@ -427,12 +427,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
 
   test "contact columns only with the checkbox, and that export is audited with the filter and row count" do
     as_staff
-    body = export(include_contact: "1", status: "requested", kind: "purchase", q: "shirt")
+    body = export(include_contact: "1", status: "requested", kind: "purchase", q: Prize.find("tshirt").name.split.first.downcase)
     table = CSV.parse(body, headers: true)
     assert_equal %w[display_name slack_id ship_country], table.headers.last(3)
     assert_equal [ [ "Pat Buyer", "U0ORDERBUY", "US" ] ], table.map { |row| row.values_at("display_name", "slack_id", "ship_country") }
     audit = AdminAuditEvent.where(action: "order_exported").last
-    assert_equal({ "filter_status" => "requested", "filter_kind" => "purchase", "filter_query" => "shirt", "include_contact" => true, "row_count" => 1, "truncated" => false },
+    assert_equal({ "filter_status" => "requested", "filter_kind" => "purchase", "filter_query" => Prize.find("tshirt").name.split.first.downcase, "include_contact" => true, "row_count" => 1, "truncated" => false },
                  audit.metadata)
     assert_not_includes audit.metadata.to_s, "Pat"
     assert_not_includes audit.metadata.to_s, "U0ORDERBUY"

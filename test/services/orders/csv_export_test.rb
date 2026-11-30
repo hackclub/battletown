@@ -20,7 +20,7 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
     table = parse(export)
     assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days], table.headers
     row = table.first
-    assert_equal [ "shipped", "Battletown T-shirt", "50", "purchase", "ups", "0" ], row.values_at("status", "item_name", "coins", "kind", "tracking_carrier", "age_days")
+    assert_equal [ "shipped", Prize.find("tshirt").name, "50", "purchase", "ups", "0" ], row.values_at("status", "item_name", "coins", "kind", "tracking_carrier", "age_days")
     text = export.each_line.to_a.join
     assert_no_match(/Pat Buyer|U0EXPORT01|@|1Z999AA10123456784/, text)
   end

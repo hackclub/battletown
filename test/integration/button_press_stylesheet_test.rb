@@ -47,12 +47,13 @@ class ButtonPressStylesheetTest < ActiveSupport::TestCase
 
   test "the one raised button keeps its base fixed: the face translates from --press and nothing else moves" do
     link = rule(COMPONENTS, ".slab-btn")
-    assert_match(/background:\s*var\(--slab-base\)/, link)
+    assert_match(/background:\s*transparent/, link) # the base is the face's own hard shadow, so the element itself paints nothing
     assert_no_match(/translate|transform|transition|box-shadow|margin-bottom/, link)
     face = rule(COMPONENTS, ".slab-btn__face")
     assert_match(/translate:\s*0 calc\(-1 \* round\(nearest, var\(--press\), 1px\)\)/, face)
     assert_match(/background:\s*var\(--slab-face\)/, face)
-    assert_no_match(/box-shadow|background-image|gradient/, face)
+    assert_match(/box-shadow:[^;]*var\(--slab-base\)/, face) # the base colour is the face's hard shadow (zero blur)
+    assert_no_match(/background-image|gradient/, face)
     states = rules(COMPONENTS).select { |sel, _| sel.match?(/\A\.slab-btn:(is\(:hover, :focus-visible\)|active) \.slab-btn__face\z/) }
     assert_equal 2, states.size
     states.each { |sel, body| assert_equal [ "--press" ], body.split(";").map { |d| d.split(":").first.strip }.reject(&:empty?), sel }

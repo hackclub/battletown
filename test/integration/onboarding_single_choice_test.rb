@@ -19,7 +19,7 @@ class OnboardingSingleChoiceTest < ActionDispatch::IntegrationTest
   end
 
   test "the steps that ask a single-choice question render the shared partial" do
-    %w[age prize project _schedule_pace _editor_steps].each do |name|
+    %w[age prize _schedule_pace].each do |name|
       file = Dir[Rails.root.join("app/views/onboardings/#{name}.html.erb")].first || Dir[Rails.root.join("app/views/onboardings/#{name}*.erb")].first
       assert_match(/render "onboardings\/choice_group"/, File.read(file), "#{name} must render onboardings/choice_group")
     end
@@ -29,10 +29,9 @@ class OnboardingSingleChoiceTest < ActionDispatch::IntegrationTest
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     { "prize" => "user[prize_key]" }.each { |step, field| get onboarding_step_path(step); check(field) }
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    walk_quiz_to("project")
-    get onboarding_step_path("project")
-    check("user[project_kind]")
-    patch onboarding_step_path("project"), params: { user: { project_kind: "game" } }
+    walk_quiz_to("made") # the generic questions render the same partial, with the answer[value] radios
+    get onboarding_step_path("made")
+    check("answer[value]")
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_select "input[type=range]", 1 # the slider step is the one accepted exception: it has a Continue button and no radios

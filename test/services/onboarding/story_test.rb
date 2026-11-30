@@ -87,16 +87,17 @@ class Onboarding::StoryTest < ActiveSupport::TestCase
     assert_nil S.hours_before(0, 60)
   end
 
-  test "an obstacle line names only a feature that exists: the crew bonus only while crews are on" do
-    assert_equal [ "time", "lost" ].size, S.obstacle_lines(%w[time stuck lost idea none], team: false).size
+  test "every obstacle pick gets a line, whatever the crew setting" do
+    assert_equal 4, S.obstacle_lines(%w[time stuck lost idea none], team: false).size
     assert_equal 3, S.obstacle_lines(%w[time stuck lost], team: true).size
-    assert_empty S.obstacle_lines(%w[idea none], team: true)
-    assert_empty S.obstacle_lines(%w[stuck], team: false)
+    assert_equal 1, S.obstacle_lines(%w[idea none], team: true).size
+    assert_equal 1, S.obstacle_lines(%w[stuck], team: false).size
     time_line = S.obstacle_lines(%w[time], team: false).first.last
     assert_includes time_line, "#{Ships::Config.current.min_seconds / 3600} hour"
     lost = S.obstacle_lines(%w[lost], team: false).first.last
-    assert_includes lost, "Friday to Thursday"
-    assert_includes lost, "5 and 10 hours"
+    assert_equal "A new boss shows up every Friday, so there's always something new to fight.", lost
+    assert_equal "Getting stuck?", S.obstacle_lines(%w[stuck], team: false).first.first
+    assert_equal "Not sure what to build?", S.obstacle_lines(%w[idea], team: false).first.first
   end
 
   test "the obstacle entries carry the key of what stops them, in the order picked" do

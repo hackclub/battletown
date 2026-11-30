@@ -74,6 +74,6 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     get onboarding_path
     follow_redirect!
     assert_select "nav[aria-label=Main]", 0
-    assert_select ".site-header__account form[action='#{logout_path}']", 1
+    assert_select ".site-header", 0 # the onboarding strip is the top: no site header, so no account menu either
   end
 end

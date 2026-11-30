@@ -3,9 +3,9 @@ require "test_helper"
 class Onboarding::FlowTest < ActiveSupport::TestCase
   Flow = Onboarding::Flow
 
-  def answers_for(kind:, stops: [], pace: nil, prize: "tshirt")
-    session = { onb: { "stops" => stops } }
-    user = User.new(hca_uid: "flow", project_kind: kind, prize_key: prize, pace_minutes: pace)
+  def answers_for(made: "some", stops: [], pace: nil, prize: "tshirt")
+    session = { onb: { "made" => made, "stops" => stops } }
+    user = User.new(hca_uid: "flow", prize_key: prize, pace_minutes: pace)
     Onboarding::Answers.new(session, user)
   end
 
@@ -17,74 +17,56 @@ class Onboarding::FlowTest < ActiveSupport::TestCase
   end
 
   test "every generic question step has words and options, and no two options share a value" do
-    answers = answers_for(kind: "game")
+    answers = answers_for
     Flow::STEPS.select { |step| %i[choice multi].include?(step.kind) && !OnboardingsController::OWN_PAGE.include?(step.key) }.each do |step|
       question = Onboarding::Questions.for(step.key, answers)
       assert question, step.key
       assert question.title.present?, step.key
       values = question.options.map { |option| option[:value] }
-      assert_operator values.size, :>=, (%w[when crew].include?(step.key) ? 2 : 3), step.key
+      assert_operator values.size, :>=, 2, step.key
       assert_equal values.uniq, values, step.key
     end
   end
 
-  test "Not sure yet skips every question about the project, and goes straight to the idea" do
-    undecided = Flow.visible(answers_for(kind: "undecided")).map(&:key)
-    assert_equal %w[project idea], undecided.each_cons(2).find { |a, _| a == "project" }
-    %w[detail audience started size crew reflect].each { |key| assert_not_includes undecided, key }
-  end
-
-  def counts(kind, stops: %w[time])
-    list = Flow.visible(answers_for(kind: kind, stops: stops))
+  def counts(made: "some", stops: %w[time])
+    list = Flow.visible(answers_for(made: made, stops: stops))
     [ list.count(&:question), list.count { |step| step.kind == :info } ]
   end
 
-  test "question and info screens per branch, with the crew question off and on" do
-    without_feature(:team) do
-      %w[game website app tool].each { |kind| assert_equal [ 13, 7 ], counts(kind), kind }
-      assert_equal [ 10, 5 ], counts("undecided", stops: %w[none]), "undecided with nothing stopping them: no obstacle answer screen"
-      assert_equal [ 10, 6 ], counts("undecided")
-    end
-    with_feature(:team) do
-      %w[game website app tool].each { |kind| assert_equal [ 14, 7 ], counts(kind), kind }
-      assert_equal [ 10, 6 ], counts("undecided")
-    end
+  test "question and info screens per branch" do
+    assert_equal [ 6, 1 ], counts, "made some: no support screen, one obstacle answer"
+    assert_equal [ 5, 1 ], counts(made: "never"), "never made: the support screen shows, no stops screens"
   end
 
-  test "the screens tell one story in this order, and the idea question is only for Not sure yet" do
-    decided = Flow.visible(answers_for(kind: "game", stops: %w[time], prize: "mechanical_keyboard")).map(&:key)
-    assert_equal %w[age prize use cost how when made project detail audience started size reflect editor coding_when small schedule pace_date stops stops_answer summary signup account celebrate], decided
-    undecided = Flow.visible(answers_for(kind: "undecided", stops: %w[time], prize: "mechanical_keyboard")).map(&:key)
-    assert_equal %w[age prize use cost how when made project idea editor coding_when small schedule pace_date stops stops_answer summary signup account celebrate], undecided
-  end
-
-  test "When do you want it? is asked only when its dated frames lead to at least two different paces" do
-    shown = ->(prize) { Flow.visible(answers_for(kind: "game", prize: prize)).map(&:key).include?("when") }
-    %w[custom_sticker keychain tshirt orpheus_plushie].each { |prize| assert_not shown.(prize), "#{prize}: every frame ends at the smallest pace" }
-    assert shown.("mechanical_keyboard"), "30 hours: 3 hours a day in 2 weeks, 1 hour a day in a month"
-    assert_not shown.("headphones"), "50 hours: only one dated frame is reachable"
-    skipped = Flow.visible(answers_for(kind: "game")).map(&:key)
-    assert_equal "how", skipped[skipped.index("cost") + 1]
-    assert_equal "made", skipped[skipped.index("how") + 1]
+  test "the screens tell one story in this order" do
+    some = Flow.visible(answers_for(made: "some", stops: %w[time], prize: "mechanical_keyboard")).map(&:key)
+    assert_equal %w[age prize made coding_when schedule stops stops_answer signup account found celebrate], some
+    never = Flow.visible(answers_for(made: "never", prize: "mechanical_keyboard")).map(&:key)
+    assert_equal %w[age prize made support coding_when schedule signup account found celebrate], never
+    little = Flow.visible(answers_for(made: "little", stops: %w[none])).map(&:key)
+    assert_equal %w[age prize made support coding_when schedule stops signup account found celebrate], little
   end
 
   test "next and previous skip hidden screens in both directions" do
-    answers = answers_for(kind: "undecided")
-    assert_equal "idea", Flow.next_key("project", answers)
-    assert_equal "project", Flow.previous_key("idea", answers)
-    assert_equal "prize", Flow.next_key("age", answers_for(kind: "game"), signed_in: false)
+    never = answers_for(made: "never")
+    assert_equal "support", Flow.next_key("made", never)
+    assert_equal "signup", Flow.next_key("schedule", never)
+    assert_equal "schedule", Flow.previous_key("signup", never)
+    some = answers_for(made: "some")
+    assert_equal "coding_when", Flow.next_key("made", some)
+    assert_equal "prize", Flow.next_key("age", some, signed_in: false)
   end
 
   test "a signed-in person never sees the age or the pledge" do
-    keys = Flow.visible(answers_for(kind: "game"), signed_in: true).map(&:key)
+    keys = Flow.visible(answers_for, signed_in: true).map(&:key)
     assert_not_includes keys, "age"
     assert_not_includes keys, "signup"
   end
 
   test "progress counts only the screens this person will see" do
-    answers = answers_for(kind: "undecided")
-    position, total = Flow.progress("idea", answers)
+    answers = answers_for(made: "never")
+    position, total = Flow.progress("support", answers)
     assert_equal Flow.visible(answers).size, total
-    assert_equal Flow.visible(answers).map(&:key).index("idea") + 1, position
+    assert_equal Flow.visible(answers).map(&:key).index("support") + 1, position
   end
 end

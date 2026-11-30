@@ -104,22 +104,6 @@ class Project < ApplicationRecord
   end
   private_class_method :shorten
 
-  # The onboarding project step: creates the user's first project from users.project_kind / project_idea, or
-  # updates it when they come back to the step. A name the user never changed (still the derived one) follows
-  # the new answers; a name they chose is kept. Returns true when saved.
-  def self.sync_first_from_onboarding(user)
-    project = user.projects.oldest_first.first
-    if project
-      derived = project.name == default_name(kind: project.kind, idea: project.idea)
-      project.assign_attributes(kind: user.project_kind, idea: user.project_idea)
-      project.name = default_name(kind: project.kind, idea: project.idea) if derived
-    else
-      project = user.projects.build(kind: user.project_kind, idea: user.project_idea,
-                                    name: default_name(kind: user.project_kind, idea: user.project_idea))
-    end
-    project.save
-  end
-
   # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead.
   def deletable? = ships.where(status: Ship::WINDOW_STATUSES).none?
 

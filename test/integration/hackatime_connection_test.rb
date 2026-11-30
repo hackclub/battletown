@@ -139,7 +139,7 @@ class HackatimeConnectionIntegrationTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to hackatime_path
-    assert_match(/already connected to another Battletown account/, flash[:alert])
+    assert_match(/already used by another Battletown account/, flash[:alert])
     assert_no_match(/#{other.display_name}|#{other.email}|#{other.hca_uid}/, flash[:alert])
     assert_nil user.reload.hackatime_connection
     assert_equal "other-token", other.reload.hackatime_connection.access_token
@@ -318,7 +318,7 @@ class HackatimeConnectionIntegrationTest < ActionDispatch::IntegrationTest
     assert_no_difference "HackatimeConnection.count" do
       get "/auth/hackatime/callback"
     end
-    assert_match(/couldn't connect to Hackatime/, flash[:alert])
+    assert_match(/couldn't reach Hackatime/, flash[:alert])
   end
 
   test "hackatime failures never reach the sign-in failure handling, and Hack Club Auth failures are unchanged" do

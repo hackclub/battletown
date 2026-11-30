@@ -1,8 +1,7 @@
 require "test_helper"
 require_relative "../support/hackatime_helper"
 
-# Every error on the onboarding steps is a short instruction (what to do), the day is named when one time is wrong,
-# and the idea counter says "N of 500 characters" and the limit in words.
+# Every error on the onboarding steps is a short instruction (what to do), and the day is named when one time is wrong.
 class OnboardingMessagesTest < ActionDispatch::IntegrationTest
   include HackatimeHelper
   setup { OmniAuth.config.test_mode = true }
@@ -33,8 +32,7 @@ class OnboardingMessagesTest < ActionDispatch::IntegrationTest
   def anonymous_through(last)
     [
       [ "age", { age_group: "teen" } ],
-      [ "prize", { prize_key: "tshirt" } ],
-      [ "project", { project_kind: "game", project_idea: "A farming game" } ]
+      [ "prize", { prize_key: "tshirt" } ]
     ].each do |name, params|
       break if name == last
 
@@ -62,48 +60,6 @@ class OnboardingMessagesTest < ActionDispatch::IntegrationTest
     step("age", age_group: "teen")
     step("prize", prize_key: "nope")
     assert_equal [ "Pick a prize from the list" ], errors_text
-  end
-
-  test "a missing project kind says to pick a kind" do
-    anonymous_through("project")
-    step("project", project_idea: "x")
-    assert_equal [ "Pick a kind of project" ], errors_text
-    assert_select ".error-summary a[href='#user_project_kind_game']", "Pick a kind of project"
-    assert_select "#kind-error", "Pick a kind of project"
-    refute_old_wording
-  end
-
-  test "a kind that is no longer offered says to pick another" do
-    anonymous_through("project")
-    step("project", project_kind: "hardware")
-    assert_equal [ "Pick another kind of project. That one isn't offered any more." ], errors_text
-  end
-
-  test "an idea over the limit says how to fix it, with the limit from the model" do
-    anonymous_through("project")
-    step("project", project_kind: "game", project_idea: "a" * 501)
-    assert_response :unprocessable_content
-    assert_equal [ "Shorten your idea to 500 characters or fewer" ], errors_text
-    refute_old_wording
-  end
-
-  test "an idea too big for the cookie keeps its own friendly sentence" do
-    anonymous_through("project")
-    step("project", project_kind: "game", project_idea: "😀" * 500)
-    assert_equal [ "That idea has too many emoji or special characters to save before you sign up. Please shorten it a little." ], errors_text
-  end
-
-  test "a project that could not be saved asks to try again" do
-    user = users(:new_user)
-    user.update!(onboarding_step: 2)
-    sign_in_as user
-    calls = stub_method(Project, :sync_first_from_onboarding, ->(_user) { false }) do
-      step("project", project_kind: "game", project_idea: "A farming game")
-    end
-    assert_equal 1, calls.size
-    assert_response :unprocessable_content
-    assert_equal [ "We couldn't save your project just now. Please try again." ], errors_text
-    assert_equal 2, user.reload.onboarding_step
   end
 
   test "the schedule step tells you what to pick, one line per problem" do
@@ -140,14 +96,17 @@ class OnboardingMessagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Check the times for Monday and Tuesday: use something like 5:30 pm" ], errors_text
   end
 
-  test "an unknown way of hearing about us says to pick from the list" do
+  test "a blank answer to how they found us says to write something" do
     user = users(:new_user)
-    user.update!(onboarding_step: 5)
+    user.update!(onboarding_step: 5, prize_key: "tshirt")
     sign_in_as user
-    step("account", referral_source: "bing_ads")
+    connect_hackatime(user)
+    get onboarding_step_path("account")
+    assert_redirected_to onboarding_step_path("found")
+    patch onboarding_step_path("found"), params: { user: { heard_about: "" } }
     assert_response :unprocessable_content
-    assert_equal [ "Pick one of the options in the list" ], errors_text
-    assert_select "#user_referral_source-error", "Pick one of the options in the list"
-    assert_select ".error-summary a[href='#user_referral_source']"
+    assert_equal [ "Tell us how you found Battletown" ], errors_text
+    assert_select "#user_heard_about-error", "Tell us how you found Battletown"
+    assert_select ".error-summary a[href='#user_heard_about']"
   end
 end

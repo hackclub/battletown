@@ -10,26 +10,30 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     CSS[/^\s*#{Regexp.escape(selector)}\s*\{([^}]*)\}/m, 1] || flunk("no rule for #{selector}")
   end
 
-  def faq_answer(question)
-    get "/"
-    details = css_select(".faq details").find { |node| node.at_css("summary").text.strip == question }
-    assert details, "no FAQ question #{question.inspect}"
-    details
+  def rules_items
+    get coding_time_docs_path
+    assert_response :success
+    css_select(".prose ul > li").map { |li| li.text.squish }
   end
 
-  test "coding time FAQ is a list of one-rule sentences of 20 words or fewer" do
-    answer = faq_answer("What counts as coding time?")
-    items = answer.css("ul.faq__rules > li").map { |li| li.text.squish }
-    assert_equal 7, items.size
-    assert_empty answer.css("p"), "the rules are a list, not a paragraph"
+  test "the landing FAQ gives a short coding time answer and links to the rules page" do
+    get "/"
+    details = css_select(".faq details").find { |node| node.at_css("summary").text.strip == "What counts as coding time?" }
+    assert details
+    assert details.at_css("a[href='#{coding_time_docs_path}']")
+  end
+
+  test "coding time rules page is a list of one-rule sentences of 20 words or fewer" do
+    items = rules_items
+    assert_equal 6, items.size
     items.each do |text|
-      sentences = text.split(/(?<=[.!?])\s+/)
-      sentences.each { |sentence| assert_operator sentence.split.size, :<=, 20, sentence }
+      text.split(/(?<=[.!?])\s+/).each { |sentence| assert_operator sentence.split.size, :<=, 20, sentence }
     end
   end
 
-  test "coding time FAQ keeps every rule and defines Hackatime once, in plain words" do
-    text = faq_answer("What counts as coding time?").css("li").map { |li| li.text.squish }.join(" ")
+  test "coding time rules page keeps every rule and defines Hackatime once, in plain words" do
+    rules_items
+    text = css_select(".prose").first.text.squish
     assert_equal 1, text.scan("Hackatime is a free tool that tracks the time you spend coding.").size
     assert_match(/Only time tracked with Hackatime while you build your project counts/, text)
     assert_match(/Never add extra hours/, text)

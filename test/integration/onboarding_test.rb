@@ -22,7 +22,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
   end
 
   def step(name, params = {})
-    walk_quiz_to(name) unless %w[age prize].include?(name)
+    walk_quiz_to(name) unless %w[age prize found].include?(name)
     connect_hackatime_for_session_user if name == "account"
     patch onboarding_step_path(name), params: { user: params }
   end
@@ -33,10 +33,17 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     connect_hackatime(user, uid: (9000 + user.id).to_s) if user && !user.onboarded? && user.hackatime_connection.nil?
   end
 
+  # Hackatime works, so the account step passes with no screen and the next one is "How did you find us?".
+  def reach_found(user)
+    user.update!(prize_key: "tshirt") if user.prize_key.blank? # a missing prize sends them back to pick one
+    connect_hackatime(user, uid: (9000 + user.id).to_s) if user.hackatime_connection.nil?
+    get onboarding_step_path("account")
+    assert_redirected_to onboarding_step_path("found")
+  end
+
   def finish_through(user, last)
     steps = {
       "prize" => { prize_key: "tshirt" },
-      "project" => { project_kind: "game", project_idea: "A farming game" },
       "schedule" => { coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC" },
       "account" => {}
     }
@@ -68,27 +75,27 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "progress.onboarding-top__bar[value='1']" # a signed-in person skips the age screen
 
     step("prize", prize_key: "tshirt")
-    assert_redirected_to onboarding_step_path("use")
+    assert_redirected_to onboarding_step_path("made")
     follow_redirect!
     assert_select ".transition--proof", 0 # no others-like-you splash
     assert_select "#onboarding-prize-dock", (Prize.find("tshirt").image.present? ? 1 : 0) # the docked picture, only for a prize that has one
 
-    step("project", project_kind: "game", project_idea: "A farming game")
-    assert_redirected_to onboarding_step_path("detail")
-
     step("schedule", coding_day_names: %w[monday wednesday], coding_time: "18:30", time_zone: "UTC")
-    assert_redirected_to onboarding_step_path("pace_date")
+    assert_redirected_to onboarding_step_path("account") # a first-timer has no obstacle questions, and signed in there is no sign-up screen
 
-    step("account", referral_source: "terra")
+    step("account") # Hackatime connects on the way; the account step only sends them back to itself
+    assert_redirected_to onboarding_step_path("account")
+    reach_found(user)
+    step("found", heard_about: "A friend")
     assert_redirected_to onboarding_step_path("celebrate")
 
     user.reload
     assert_equal "tshirt", user.prize_key
-    assert_equal "game", user.project_kind
     assert_equal 5, user.coding_days
-    assert_equal "terra", user.referral_source
+    assert_equal "A friend", user.heard_about
     assert_equal 6, user.onboarding_step
     assert_not user.onboarded?
+    assert_empty user.projects # onboarding never makes a project
 
     get onboarding_step_path("celebrate")
     assert_response :success
@@ -109,13 +116,6 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_nil user.prize_key
 
     finish_through(user, "prize")
-    step("project", project_kind: "spaceship")
-    assert_response :unprocessable_content
-    step("project", project_kind: "game", project_idea: "x" * 501)
-    assert_response :unprocessable_content
-    assert_equal 2, user.reload.onboarding_step
-
-    finish_through(user, "project")
     step("schedule", coding_day_names: %w[monday], coding_time: "25:99", time_zone: "UTC")
     assert_response :unprocessable_content
     step("schedule", coding_day_names: %w[monday], coding_time: "18:00", time_zone: "not a zone")
@@ -139,85 +139,56 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_nil user.reload.referral_source
   end
 
-  test "an existing referral source is never overwritten" do
+  test "the found step is skipped when the person already has a referral source, and the source is never overwritten" do
     user = users(:new_user)
-    user.update!(referral_source: "haven", onboarding_step: 5)
+    user.update!(referral_source: "haven", onboarding_step: 5, prize_key: "tshirt")
     sign_in_as user
-
-    get onboarding_step_path("account")
-    assert_select "p", /You came from Haven/
-    assert_select "select#user_referral_source", 0
-    step("account", referral_source: "terra")
+    reach_found(user)
+    get onboarding_step_path("found")
+    assert_redirected_to onboarding_step_path("celebrate") # nothing to ask: a referral link already told us
+    step("found", heard_about: "A friend")
     assert_equal "haven", user.reload.referral_source
   end
 
-  test "unknown referral sources are rejected" do
+  test "the found step is also skipped when they already said how they found us" do
     user = users(:new_user)
-    user.update!(onboarding_step: 5)
+    user.update!(heard_about: "A video", onboarding_step: 5, prize_key: "tshirt")
     sign_in_as user
-
-    step("account", referral_source: "evilcorp")
-    assert_response :unprocessable_content
-    assert_nil user.reload.referral_source
-  end
-
-  test "the account step offers a normal how-did-you-hear list, optional and in order" do
-    user = users(:new_user)
-    user.update!(onboarding_step: 5)
-    sign_in_as user
-
-    get onboarding_step_path("account")
-    assert_response :success
-    assert_select "select#user_referral_source option[value='']", "Skip"
-    labels = css_select("select#user_referral_source option").map(&:text)
-    assert_equal [ "Skip", "Hack Club Slack or community", "A friend or family member", "A teacher or club leader",
-                   "Google or another search engine", "YouTube", "TikTok", "Instagram", "Reddit", "Discord",
-                   "X / Twitter", "GitHub", "Haven", "Stardance", "Terra", "Something else" ], labels
-    assert_select "select#user_referral_source optgroup[label='Hack Club programs'] option", 3
-    assert_select "select#user_referral_source > option:last-child", "Something else"
-  end
-
-  test "every generic referral source key can be saved" do
-    ReferralSource.keys.each do |key|
-      user = User.create!(hca_uid: "ident!ref-#{key}", onboarding_step: 5)
-      sign_in_as user
-      step("account", referral_source: key)
-      assert_redirected_to onboarding_step_path("celebrate"), key
-      assert_equal key, user.reload.referral_source
-    end
-  end
-
-  test "skipping the referral question is fine" do
-    user = users(:new_user)
-    user.update!(onboarding_step: 5)
-    sign_in_as user
-
-    step("account", referral_source: "")
+    reach_found(user)
+    get onboarding_step_path("found")
     assert_redirected_to onboarding_step_path("celebrate")
-    assert_nil user.reload.referral_source
   end
 
-  test "an unknown referral source gets the friendly error" do
+  test "the found step asks, in their own words, how they found Battletown, and Continue needs an answer" do
     user = users(:new_user)
     user.update!(onboarding_step: 5)
     sign_in_as user
+    reach_found(user)
 
-    step("account", referral_source: "bing_ads")
-    assert_response :unprocessable_content
-    assert_select "[role=alert]", /Pick one of the options in the list/
-    assert_nil user.reload.referral_source
-  end
-
-  test "a generic referral source is summarised instead of the select" do
-    user = users(:new_user)
-    user.update!(referral_source: "search", onboarding_step: 5)
-    sign_in_as user
-
-    get onboarding_step_path("account")
+    get onboarding_step_path("found")
+    assert_response :success
+    assert_select "h1", "How did you find Battletown?"
+    assert_select "input#user_heard_about[type=text][required][maxlength='#{User::HEARD_ABOUT_MAX}']"
     assert_select "select#user_referral_source", 0
-    assert_select "p", /You told us: Google or another search engine/
-  end
 
+    step("found", heard_about: "   ")
+    assert_response :unprocessable_content
+    assert_select ".error-summary", /Tell us how you found Battletown/
+    assert_nil user.reload.heard_about
+
+    step("found", heard_about: "x" * (User::HEARD_ABOUT_MAX + 1))
+    assert_response :unprocessable_content
+    assert_nil user.reload.heard_about
+  end
+  test "the answer is saved with its spaces squeezed, and moves on to the last step" do
+    user = users(:new_user)
+    user.update!(onboarding_step: 5)
+    sign_in_as user
+    reach_found(user)
+    step("found", heard_about: "  A friend   showed me\nHack Club ")
+    assert_redirected_to onboarding_step_path("celebrate")
+    assert_equal "A friend showed me Hack Club", user.reload.heard_about
+  end
   test "completion is idempotent" do
     user = users(:new_user)
     user.update!(onboarding_step: 6)
@@ -234,11 +205,13 @@ class OnboardingTest < ActionDispatch::IntegrationTest
   test "the zone chosen while onboarding sets the sign-up date, and re-saving the schedule later never moves it" do
     user = users(:new_user) # created at midnight UTC on 1 January: still 31 December in International Date Line West
     sign_in_as user
-    finish_through(user, "project")
+    finish_through(user, "prize")
     step("schedule", coding_day_names: %w[monday], coding_time: "18:30", time_zone: "International Date Line West")
     assert_equal Date.new(2025, 12, 31), Hours::Days.first_counted_date(user.reload)
 
     step("account")
+    reach_found(user)
+    step("found", heard_about: "A friend")
     step("celebrate")
     assert user.reload.onboarded?
     step("schedule", coding_day_names: %w[monday], coding_time: "18:30", time_zone: "UTC")
@@ -286,7 +259,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_nil user.reload.prize_key
   end
 
-  test "the celebration offers a sound toggle that starts on" do
+  test "the celebration has confetti and no sound toggle" do
     sign_in_as users(:new_user)
     users(:new_user).update!(onboarding_step: 6)
     connect_hackatime(users(:new_user))
@@ -295,7 +268,8 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-controller=onboarding-celebration]" do
       assert_select "[data-onboarding-celebration-target=confetti]"
-      assert_select "button[type=button][aria-pressed=true][data-onboarding-celebration-target=sound][data-action='onboarding-celebration#toggleSound']", text: /Sound\s+on/
+      assert_select "[data-onboarding-celebration-target=sound]", 0
+      assert_select "button[aria-pressed]", 0
     end
   end
 
@@ -320,14 +294,14 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     user.update!(onboarding_step: 6)
     sign_in_as user
 
-    %w[prize project schedule account celebrate].each do |name|
+    %w[prize schedule found].each do |name|
       walk_quiz_to(name)
       get onboarding_step_path(name)
       assert_response :success
       assert_select ".onboarding-top #onboarding-progress-label", OnboardingsHelper::STEP_COPY.fetch(name)[:progress]
       assert_select ".onboarding-top progress.onboarding-top__bar[max][value][aria-labelledby='onboarding-progress-label']"
       assert_select "h1", 1
-      step(name, { "prize" => { prize_key: "tshirt" }, "project" => { project_kind: "game" }, "schedule" => { coding_day_names: %w[monday], coding_time: "18:30", time_zone: "UTC", pace_minutes: 60 } }.fetch(name, {})) if name != "celebrate"
+      step(name, { "prize" => { prize_key: "tshirt" }, "schedule" => { coding_day_names: %w[monday], coding_time: "18:30", time_zone: "UTC", pace_minutes: 60 } }.fetch(name, {})) if name != "found"
     end
   end
 
@@ -344,26 +318,27 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
   test "the form fields have visible labels" do
     user = users(:new_user)
-    user.update!(onboarding_step: 5)
+    user.update!(onboarding_step: 3)
     sign_in_as user
 
-    get onboarding_step_path("project")
-    assert_select "legend", "What kind of project?"
-    assert_select "textarea", 0 # no idea box on the question: every single-choice step is just its options
-    assert_select ".choice-grid--rows .choice input.choice__input[type=radio][name='user[project_kind]']", User::OFFERED_PROJECT_KINDS.size
-    assert_select ".placeholder-link", 0 # no "coming soon" badges
+    get onboarding_step_path("made")
+    assert_select "fieldset legend", "Have you coded a project before?"
+    assert_select ".choice-grid--rows .choice input.choice__input[type=radio][name='answer[value]']", 4
+    assert_select "textarea", 0
 
     get onboarding_step_path("schedule")
     assert_select "legend", "Daily pace"
     assert_select ".choice-grid--rows input[type=radio][name='user[pace_minutes]']", 4
 
-    get onboarding_step_path("account")
-    assert_select "label[for=user_referral_source]", /How did you hear about us/
+    user.update!(onboarding_step: 5)
+    reach_found(user)
+    get onboarding_step_path("found")
+    assert_select "label[for=user_heard_about]", /How did you find Battletown/
   end
 
   test "an invalid step shows a summary that links to the field, and marks the field invalid" do
     user = users(:new_user)
-    user.update!(onboarding_step: 6, onboarded_at: Time.current) # editing: the full form, which still has the zone picker
+    user.update!(onboarding_step: 6, onboarded_at: Time.current) # editing; the zone is sent by the browser, with no picker
     sign_in_as user
 
     step("schedule", coding_day_names: %w[monday], coding_time: "18:00", time_zone: "not a zone")
@@ -371,8 +346,6 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select ".error-summary[role=alert][tabindex='-1'][data-onboarding-step-target=errors]" do
       assert_select "a[href='#user_time_zone']", /Choose your time zone from the list/
     end
-    assert_select "select#user_time_zone[aria-invalid=true][aria-describedby=user_time_zone-error]"
-    assert_select "#user_time_zone-error.field__error", /Choose your time zone from the list/
 
     step("schedule", coding_time: "18:00", time_zone: "UTC")
     assert_select ".error-summary", /Pick at least one day/ # the first-run form always sends days; the server still refuses none
@@ -388,29 +361,22 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "p#onboarding-lead"
 
     finish_through(user, "prize")
-    walk_quiz_to("project")
-    get onboarding_step_path("project")
-    assert_select "form .choice-grid--rows input[type=radio][name='user[project_kind]']"
+    get onboarding_step_path("made")
+    assert_select "form .choice-grid--rows input[type=radio][name='answer[value]']"
     assert_select "form button.btn", 0
 
-    finish_through(user, "project")
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_select "form input[type=range]", 1 # the pace is the one accepted exception: a four-stop slider with its own Continue
     assert_select "form .slider__stop", 4
   end
 
-  test "a missing prize or project type is reported against the first option" do
+  test "a missing prize is reported against the first option" do
     user = users(:new_user)
     sign_in_as user
     step("prize")
     assert_select ".error-summary a[href='#user_prize_key_#{Prize.paid.first.key}']", "Pick a prize to continue"
     assert_select "#user_prize_key_#{Prize.paid.first.key}"
-
-    finish_through(user, "prize")
-    step("project")
-    assert_select ".error-summary a[href='#user_project_kind_game']", "Pick a kind of project"
-    assert_select "#user_project_kind_game"
   end
 
   test "radios stay directly beside their card after a failed submit" do
@@ -420,19 +386,24 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "label.choice input.choice__input", Prize.paid.size
   end
 
-  test "the account step asks for Hackatime, and once onboarded links to the Hackatime page" do
+  test "the account step asks for Hackatime, and passes by itself once it works" do
     user = users(:new_user)
     user.update!(onboarding_step: 5)
     sign_in_as user
 
     get onboarding_step_path("account")
-    assert_select "#hackatime-check .badge", "Required"
-    assert_select "a[href='#{hackatime_path}']", 0
+    assert_response :success
+    assert_select "form[action='/auth/hackatime'] button", /Continue to Hackatime/
+    assert_select "select#user_referral_source", 0 # no referral field here: it has its own step
+
+    patch onboarding_step_path("account"), params: { user: { referral_source: "terra" } }
+    assert_redirected_to onboarding_step_path("account")
+    assert_nil user.reload.referral_source
 
     connect_hackatime(user)
-    user.update!(onboarded_at: Time.current)
     get onboarding_step_path("account")
-    assert_select "#hackatime-check .badge", "Connected"
+    assert_redirected_to onboarding_step_path("found")
+    assert_equal 5, user.reload.onboarding_step
   end
 
   test "the schedule step explains when Slack is not linked" do
@@ -449,13 +420,13 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
   test "the last step keeps the controls and no longer holds the pledge" do
     user = users(:new_user)
-    user.update!(onboarding_step: 6, prize_key: "tshirt", project_kind: "game", coding_days: 127, coding_time: "18:30", time_zone: "UTC")
+    user.update!(onboarding_step: 6, prize_key: "tshirt", coding_days: 127, coding_time: "18:30", time_zone: "UTC")
     sign_in_as user
     get onboarding_step_path("celebrate")
 
     assert_select ".pledge__text", 0
     assert_select "#onboarding-prize-dock", 0
-    assert_select "button.celebration__sound[aria-pressed=true]", /Sound\s+on/
+    assert_select "button.celebration__sound", 0
     assert_select "form[action='#{onboarding_step_path("celebrate")}'] button", "Enter Battletown"
   end
 
@@ -466,7 +437,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get onboarding_path
     follow_redirect!
     assert_select ".pledge__text", 0
-    assert_select "h1", "Connect Hackatime"
+    assert_select "h1", "Step 2 of 2: Hackatime"
   end
 
   # -- before sign-in: age gate, session draft, sign-up, social proof ------------------------------------
@@ -475,7 +446,6 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     steps = [
       [ "age", { age_group: "teen" } ],
       [ "prize", { prize_key: "tshirt" } ],
-      [ "project", { project_kind: "game", project_idea: "A farming game" } ],
       [ "schedule", { coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC" } ]
     ]
     steps.each { |name, params| step(name, params); break if name == last }
@@ -561,7 +531,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
   end
 
   test "the Slack-not-linked note is only for signed-in users, never for visitors who have no account yet" do
-    anonymous_through("project")
+    anonymous_through("prize")
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_response :success
@@ -583,7 +553,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_nothing_raised { sign_in_as User.new(hca_uid: "ident!late") }
     user = User.find_by!(hca_uid: "ident!late")
     assert_nil user.prize_key
-    assert_equal [ "game", "18:30", PRIZE_STEP_FOR_TEST ], [ user.project_kind, user.coding_time, user.onboarding_step ] # the rest is kept
+    assert_equal [ "18:30", PRIZE_STEP_FOR_TEST ], [ user.coding_time, user.onboarding_step ] # the rest is kept
     follow_redirect!
     assert_redirected_to onboarding_step_path("prize") # and they pick another prize, whatever the quiz had reached
   ensure
@@ -595,12 +565,12 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get onboarding_step_path("schedule")
     assert_redirected_to onboarding_step_path("age")
     anonymous_through("schedule")
-    %w[account celebrate].each do |name|
+    %w[account found celebrate].each do |name|
       get onboarding_step_path(name)
-      assert_redirected_to onboarding_step_path("pace_date")
+      assert_redirected_to onboarding_step_path("signup")
     end
     patch onboarding_step_path("celebrate")
-    assert_redirected_to onboarding_step_path("pace_date")
+    assert_redirected_to onboarding_step_path("signup")
   end
 
   test "bad answers are rejected before sign-in too" do
@@ -608,12 +578,8 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     step("prize", prize_key: "nope")
     assert_response :unprocessable_content
     step("prize", prize_key: "tshirt")
-    step("project", project_kind: "spaceship")
-    assert_response :unprocessable_content
-    step("project", project_kind: "game", project_idea: "x" * 501)
-    assert_response :unprocessable_content
     get onboarding_step_path("schedule")
-    assert_redirected_to onboarding_step_path("project")
+    assert_redirected_to onboarding_step_path("made")
   end
 
   test "answers live in the session until sign-in: no user is created, the sign-up step summarises them" do
@@ -627,7 +593,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button", /Hold to sign with Hack Club/
   end
 
-  test "signing in at the end carries the answers onto the new account, creates the first project and goes to the account step" do
+  test "signing in at the end carries the answers onto the new account, makes no project and goes to the account step" do
     get "/haven"
     anonymous_through("schedule")
     walk_quiz_to("signup")
@@ -637,18 +603,19 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
     user = User.find_by!(hca_uid: "ident!fresh")
     assert_equal "tshirt", user.prize_key
-    assert_equal "game", user.project_kind
-    assert_equal "A farming game", user.project_idea
     assert_equal 17, user.coding_days
     assert_equal "18:30", user.coding_time
     assert_equal "UTC", user.time_zone
     assert_equal "haven", user.referral_source
     assert_equal 5, user.onboarding_step
     assert_not user.onboarded?
-    assert_equal [ "game" ], user.projects.map(&:kind)
+    assert_empty user.projects
 
-    step("account", referral_source: "")
-    assert_redirected_to onboarding_step_path("celebrate")
+    step("account") # connects Hackatime, then passes by itself
+    get onboarding_step_path("account")
+    assert_redirected_to onboarding_step_path("found")
+    get onboarding_step_path("found")
+    assert_redirected_to onboarding_step_path("celebrate") # the referral link already told us
     step("celebrate")
     assert_redirected_to dashboard_path
     assert user.reload.onboarded?
@@ -657,9 +624,8 @@ class OnboardingTest < ActionDispatch::IntegrationTest
   test "someone with an account who signs in mid-onboarding goes to the dashboard and the draft changes nothing" do
     step("age", age_group: "teen")
     step("prize", prize_key: "sticker_pack") # the fixture's own account has tshirt and game
-    step("project", project_kind: "website", project_idea: "A different idea")
     onboarded = users(:onboarded)
-    before = onboarded.attributes.slice("prize_key", "project_kind", "project_idea", "coding_days", "coding_time", "onboarding_step", "onboarded_at")
+    before = onboarded.attributes.slice("prize_key", "coding_days", "coding_time", "onboarding_step", "onboarded_at")
     assert_no_difference "Project.count" do
       OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: onboarded.hca_uid, extra: { raw_info: {} })
       post "/auth/hack_club"
@@ -682,7 +648,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     sign_in_as User.new(hca_uid: "ident!partway")
     assert_equal "tshirt", User.find_by!(hca_uid: "ident!partway").prize_key
     follow_redirect!
-    assert_redirected_to onboarding_step_path("use")
+    assert_redirected_to onboarding_step_path("made")
   end
 
   test "a signed-in user never sees the age or sign-up steps" do
@@ -697,18 +663,15 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "the prize and project steps lead straight to the next step with no others-like-you splash" do
+  test "the prize step leads straight to the next step with no others-like-you splash" do
     anonymous_through("age")
     step("prize", prize_key: "tshirt")
-    assert_redirected_to onboarding_step_path("use")
+    assert_redirected_to onboarding_step_path("made")
     follow_redirect!
     assert_response :success
     assert_select ".transition--proof", 0
     assert_select "progress.onboarding-top__bar[value='3']"
-    assert_select "h1", /What would you do with your/
-    step("project", project_kind: "app")
-    follow_redirect!
-    assert_select ".transition--proof", 0
+    assert_select "h1", "Have you coded a project before?"
   end
 
 
@@ -724,41 +687,8 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     step("prize", prize_key: "tshirt")
     get onboarding_step_path("prize") # not the step after the one just saved: the flag is dropped, not shown here
     assert_select ".transition", 0
-    get onboarding_step_path("project")
+    get onboarding_step_path("made")
     assert_select ".transition", 0
-  end
-
-  test "a project idea made only of whitespace is saved as empty, and unknown formats are a 404" do
-    anonymous_through("prize")
-    step("project", project_kind: "game", project_idea: "  \n\t ")
-    assert_redirected_to onboarding_step_path("detail")
-    get onboarding_step_path("project")
-    assert_select "textarea", 0
-    get "/onboarding/age.json"
-    assert_response :not_found
-  end
-
-  test "the biggest ideas a visitor can keep fit in the session cookie all the way through sign-up" do
-    [ "x" * 500, "😀" * 300 ].each_with_index do |idea, i|
-      reset!
-      get "/haven" # the session also carries the referral slug
-      step("age", age_group: "teen")
-      step("prize", prize_key: "tshirt")
-      step("project", project_kind: "game", project_idea: idea)
-      assert_redirected_to onboarding_step_path("detail"), "idea #{i}"
-      step("schedule", coding_day_names: User::DAYS, coding_time: "18:30", time_zone: "UTC")
-      assert_redirected_to onboarding_step_path("pace_date")
-      sign_in_as User.new(hca_uid: "ident!big#{i}")
-      assert_equal idea, User.find_by!(hca_uid: "ident!big#{i}").project_idea
-    end
-  end
-
-  test "an idea too big for the cookie is a friendly error, not a 500" do
-    step("age", age_group: "teen")
-    step("prize", prize_key: "tshirt")
-    step("project", project_kind: "game", project_idea: "😀" * 500)
-    assert_response :unprocessable_content
-    assert_select ".error-summary", /too many emoji/
   end
 
   test "the splash and its skip live inside one controller, so the skip actually works; the step is not hidden by its own animation" do
@@ -767,20 +697,9 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "section[data-action*='turbo:before-cache@document->onboarding-transition#skip']"
     # the entrance animation is on the content, a sibling of the overlay: if it wrapped the overlay, the splash would be invisible
     assert_select ".transition .transition-enter", 0
-    assert_select ".onboarding-page__content.transition-enter"
+    assert_select ".onboarding.transition-enter"
   end
 
-
-  test "hardware is no longer offered, and a new pick of it is refused" do
-    anonymous_through("prize")
-    walk_quiz_to("project")
-    get onboarding_step_path("project")
-    assert_select "input[name='user[project_kind]']", User::OFFERED_PROJECT_KINDS.size
-    assert_select "input[name='user[project_kind]'][value=hardware]", 0
-    step("project", project_kind: "hardware")
-    assert_response :unprocessable_content
-    assert_select ".error-summary", /Pick another kind of project/
-  end
 
   test "a signed-out visitor sent here by a sign-in-to-continue redirect gets a Sign in; the landing page itself has none" do
     get dashboard_path
@@ -807,7 +726,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select ".onboarding__panel--blue", count: 0
     assert_select ".choice-grid--cards .choice", Prize.paid.size
     assert_select ".choice-grid--cards .choice .choice__art ~ .choice__name", Prize.paid.size
-    assert_select ".choice__meta", /\Aabout /, Prize.paid.size
+    assert_select ".choice__meta", /\A\d+ hours? of coding\z/, Prize.paid.size
     assert_select "p.onboarding__hint", 0 # the page keeps only its heading, one sub-line and the options
   end
 

@@ -15,25 +15,6 @@ class LogPrivacyTest < ActionDispatch::IntegrationTest
     assert_equal ActiveSupport::ParameterFilter::FILTERED, filtered["state"]
   end
 
-  test "onboarding submission does not write the idea text to the log" do
-    OmniAuth.config.test_mode = true
-    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: users(:new_user).hca_uid, extra: { raw_info: {} })
-    post "/auth/hack_club"
-    follow_redirect!
-    io = StringIO.new
-    old = ActionController::Base.logger
-    ActionController::Base.logger = ActiveSupport::Logger.new(io)
-    begin
-      patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-      patch onboarding_step_path("project"), params: { user: { project_kind: "game", project_idea: "UNIQUE-IDEA-TEXT-123" } }
-    ensure
-      ActionController::Base.logger = old
-      OmniAuth.config.test_mode = false
-    end
-    assert_includes io.string, "Parameters:"
-    assert_not_includes io.string, "UNIQUE-IDEA-TEXT-123"
-  end
-
   # The token in these three paths is the whole credential (an invite to a crew, a survey answer, an unsubscribe), and Rails
   # filters only the query string: the request line in the log must not carry it (config/initializers/filter_path_tokens.rb).
   test "bearer tokens in the URL path never reach the request log" do
