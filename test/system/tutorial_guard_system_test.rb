@@ -37,7 +37,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
 
   test "yes shows and requires the explanation, no hides it again, and the rule is always visible" do
     visit new_project_ship_path(@project)
-    assert_text "A tutorial followed step by step as it is does not count."
+    assert_text "A tutorial followed exactly as written can't be shipped."
     assert_no_selector "#ship_made_it_own", visible: :visible # nothing answered yet: the detail is tucked away
     assert_no_selector "#project_tutorial_url", visible: :visible
 
@@ -65,5 +65,31 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     assert_checked_field "Yes, I started from one"
     assert_selector "#ship_made_it_own", visible: :visible
     assert_equal "x" * 130, find("#ship_made_it_own").value
+  end
+
+  test "the server's 'you have N characters' line goes as soon as the player types, so it never contradicts the live count" do
+    visit new_project_ship_path(@project)
+    fill_in "project_repo_url", with: REPO
+    fill_in "ship_description", with: "Cows with physics"
+    choose "Yes, I started from one"
+    fill_in "ship_made_it_own", with: "I changed the colors."
+    click_button "Submit ship"
+    assert_selector "#tutorial-own-error", text: /you have 21/
+    assert_selector "#ship_made_it_own[aria-invalid=true]"
+
+    fill_in "ship_made_it_own", with: "y" * 150
+    assert_no_selector "#tutorial-own-error"
+    assert_no_selector "#ship_made_it_own[aria-invalid=true]"
+    assert_text "150 so far, enough."
+  end
+
+  test "picking an answer drops the 'tell us whether' line" do
+    visit new_project_ship_path(@project)
+    fill_in "project_repo_url", with: REPO
+    fill_in "ship_description", with: "Cows with physics"
+    click_button "Submit ship"
+    assert_selector "#tutorial-answer-error"
+    choose "No, it is my own idea"
+    assert_no_selector "#tutorial-answer-error"
   end
 end

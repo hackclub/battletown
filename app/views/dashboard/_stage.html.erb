@@ -124,11 +124,11 @@
     <% if stage.reason %><p id="stage-reason" class="stage__reason"><%= stage.reason %></p><% end %>
     <%# No project yet: the way to an idea or a guide is Hack Club Jams (an external link; the app has no guide pages of its own). -%>
     <% unless project %>
-      <p class="stage__details">Need an idea or a guide? <%= jams_link "Browse Hack Club Jams" %> <span class="visually-hidden">(opens in a new tab)</span></p>
+      <p class="stage__details">Need an idea or a guide? <%= jams_link "Browse Hack Club Jams" %><span class="visually-hidden"> (opens in a new tab)</span>. Starting from one is fine; you make it your own before you ship.</p>
     <% end %>
     <%# A project made in the modal has only a name (and one nudge at a time: while no Hackatime project is linked the "Link" button is the next step): a ship also needs its GitHub link, which is filled in on the edit page or the ship page. -%>
     <% if project&.details_needed && ![ :view, :link ].include?(stage.cta) %>
-      <p class="stage__details">Add the GitHub link and a few words about <%= project.name %> before you ship. <%= link_to "Add details", edit_project_path(project.id) %></p>
+      <p class="stage__details">Add the GitHub link and a few words about <%= project.name %> before you ship, and say whether it started from a tutorial or guide. <%= link_to "Add details", edit_project_path(project.id) %></p>
     <% end %>
     <%# Development only: add coded time to the active project (counts toward a ship) without Hackatime. -%>
     <% if Rails.env.development? %>

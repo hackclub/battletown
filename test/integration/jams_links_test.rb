@@ -42,6 +42,12 @@ class JamsLinksTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[based_on_tutorial]'], textarea", 0 # still only a name and the Hackatime picker: nothing else was added to the form
   end
 
+  test "the line says a guide is fine but has to be made your own before shipping" do
+    sign_in_as @user
+    get new_project_path
+    assert_select "form .field p.field__hint", text: /Starting from one is fine; you make it your own before you ship/
+  end
+
   test "the add-a-project modal frame has it too" do
     sign_in_as @user
     get new_project_path, headers: { "Turbo-Frame" => "new_project" }

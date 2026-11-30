@@ -81,15 +81,24 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
-    assert_select ".ship-checklist li", text: /Say how you made it your own \(120\+ characters\).*In the form below/m
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*\(120\+ characters\).*In the form below/m
   end
 
-  test "a project that said no comes back with no ticked, and no tutorial line in the checklist" do
+  test "a project that said no comes back with no ticked" do
     @project.update!(based_on_tutorial: false)
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='project[based_on_tutorial]'][value=false][checked]"
     assert_select ".ship-checklist li", text: /Made your own/, count: 0
+  end
+
+  test "the checklist names the tutorial question before any answer is chosen, and marks it done once an answer is saved" do
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide, and if so how you made it your own \(120\+ characters\).*In the form below/m
+    post project_ships_path(@project), params: form(answer: "false", action: "draft")
+    get edit_ship_path(Ship.last)
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*Done/m
   end
 
   test "the add-a-project modal and page never ask the question" do
@@ -111,7 +120,11 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: form(description: "Cows with physics")
     end
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", text: "Tell us whether this is based on a tutorial, guide, jam or template."
+    # One message, beside the question (not also in a box at the top), and it is the thing that takes the focus.
+    assert_select "#tutorial-answer-error.field__error[role=alert]", text: "Tell us whether this is based on a tutorial, guide, jam or template."
+    assert_select ".projects-errors", 0
+    assert_select "[data-controller=focus-errors] #tutorial-answer-error", 1
+    assert_select ".alert[role=status]", text: /Your project details were saved\. The ship has not been sent yet/
     assert_select "textarea[name='ship[description]']", text: /Cows with physics/
   end
 
@@ -134,12 +147,14 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: form(answer: "true", made_it_own: "I changed the colors", tutorial_url: LINK)
     end
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", text: /Tell us what you changed or added to make it your own \(at least 120 characters, you have 20\)/
+    assert_select ".projects-errors", 0 # the line is beside the box, once
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]']", text: /I changed the colors/
     assert_select "textarea[name='ship[made_it_own]'][aria-invalid=true]"
     assert_select "#tutorial-own-error.field__error", text: /at least 120 characters, you have 20/ # next to the box, not only in the list at the top
-    assert_select ".alert", text: /Your project details were saved, but the ship was not sent yet/
+    assert_select ".alert[role=status]", text: /Your project details were saved\. The ship has not been sent yet/
+    assert_select "[data-controller=focus-errors] #tutorial-own-error", 1
+    assert_select "[data-tutorial-toggle-target=error]", 1 # the script drops it as soon as the player types, so it never contradicts the live count
     assert_select ".alert--success", text: /details were saved/, count: 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
   end
@@ -148,7 +163,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post project_ships_path(@project), params: form(answer: "true", made_it_own: "changed it #{' ' * 200}\n\n\n\n#{"\n" * 100}a bit")
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", text: /you have 16/
+    assert_select "#tutorial-own-error", text: /you have 16/
   end
 
   test "answering yes with a good explanation ships it and stores the answer on the project and the ship" do
@@ -187,7 +202,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]']", text: /started/
-    assert_select ".ship-checklist li", text: /Say how you made it your own.*In the form below/m
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*In the form below/m
 
     patch ship_path(draft), params: form(answer: "true", made_it_own: EXPLANATION)
     assert_equal [ "submitted", EXPLANATION ], draft.reload.values_at(:status, :made_it_own)
@@ -211,7 +226,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post project_ships_path(@project), params: { ship: { description: "Old tab", repo_url: REPO }, ship_action: "submit" }
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", text: /Tell us whether this is based on a tutorial/
+    assert_select "#tutorial-answer-error", text: /Tell us whether this is based on a tutorial/
     assert_select "textarea[name='ship[description]']", text: /Old tab/
   end
 
@@ -315,6 +330,70 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get admin_ship_path(ship)
     assert_select ".admin-tutorial .badge", text: "Based on a tutorial"
     assert_select ".admin-tutorial form", 0
+  end
+
+  test "the one-click rejection's confirmation shows the exact message the teen will read" do
+    ship = tutorial_ship
+    sign_in_admin
+    get admin_ship_path(ship)
+    confirm = css_select(".admin-tutorial form").first["data-turbo-confirm"]
+    assert_includes confirm, Ships::Config.current.tutorial_rejection_reason
+    assert_match(/hours stay theirs/, confirm)
+  end
+
+  test "a ship that is already decided no longer asks the reviewer 'is this more than the tutorial?'" do
+    ship = tutorial_ship
+    Ships::Reject.call(ship: ship, reviewer: @admin, reason: Ships::Config.current.tutorial_rejection_reason)
+    sign_in_admin
+    get admin_ship_path(ship)
+    assert_select ".admin-tutorial .badge", text: "Based on a tutorial"
+    assert_select ".admin-tutorial .admin-text", text: /my own sheep/ # what the teen declared stays visible
+    assert_select ".admin-tutorial .admin-warning", 0
+    assert_select ".admin-tutorial form", 0
+  end
+
+  test "the hint on a waiting ship mentions the demo only when there is one" do
+    ship = tutorial_ship
+    sign_in_admin
+    get admin_ship_path(ship)
+    assert_select ".admin-tutorial .admin-warning", text: /Open the repository and compare it with the tutorial link/
+    ship.update_columns(demo_url: "https://demo.example.com")
+    get admin_ship_path(ship)
+    assert_select ".admin-tutorial .admin-warning", text: /Open the repository and the demo and compare/
+  end
+
+  test "the status chips count what they show when the tutorial filter is on" do
+    own = submit_ship(@project)
+    other_project = make_project(@user, name: "Guide Game", hackatime: "guide")
+    code(@user, D[9], HOUR, hackatime: "guide")
+    tutorial_ship(project: other_project)
+    sign_in_admin
+
+    get admin_ships_path
+    assert_select "nav[aria-label='Filter by status'] a", text: "All (2)"
+    assert_select "nav[aria-label='Filter by status'] a", text: "Waiting (2)"
+
+    get admin_ships_path(tutorial: "1")
+    assert_select "nav[aria-label='Filter by status'] a", text: "All (1)"
+    assert_select "nav[aria-label='Filter by status'] a", text: "Waiting (1)"
+    assert_select "nav[aria-label='Filter by status'] a", text: "Rejected (0)"
+    assert_select "tbody tr", 1
+
+    # The tutorial chips keep the status, and the status chips keep the tutorial filter.
+    get admin_ships_path(tutorial: "1", status: "submitted")
+    assert_select "nav[aria-label='Filter by tutorial'] a[href=?]", admin_ships_path(status: "submitted"), text: "Any ship"
+    assert_select "nav[aria-label='Filter by status'] a[href=?]", admin_ships_path(status: "approved", tutorial: "1")
+    assert_equal "submitted", own.reload.status
+  end
+
+  test "each cell of the queue names itself, so a phone can show the table as cards" do
+    submit_ship(@project)
+    sign_in_admin
+    get admin_ships_path
+    assert_select "table.admin-table--cards"
+    assert_select "tbody tr td[data-label]", minimum: 6
+    assert_select "tbody tr td[data-label=Status]"
+    assert_select "tbody tr td.admin-card__action a", text: "Review"
   end
 
   test "a reviewer cannot one-click reject their own ship" do

@@ -25,10 +25,12 @@
           <dt>Tutorial link</dt><dd><%= ship.tutorial_url.present? ? project_external_link(ship.tutorial_url.delete_prefix("https://"), ship.tutorial_url) : "Not given" %></dd>
           <dt>Made it their own</dt><dd class="admin-text"><%= ship.made_it_own %></dd>
         </dl>
-        <p class="alert admin-warning" role="note"><strong>Is this more than the tutorial?</strong> Open the repository and the demo and compare. Reject it if it is the tutorial followed as written. A project that adds its own features, design or data is fine to approve.</p>
+        <% if ship.status_submitted? %>
+          <p class="alert admin-warning" role="note"><strong>Is this more than the tutorial?</strong> Open the repository<%= " and the demo" if ship.demo_url.present? %> and compare<%= " it with the tutorial link" if ship.tutorial_url.present? %>. Reject it if it is the tutorial followed as written. A project that adds its own features, design or data is fine to approve.</p>
+        <% end %>
         <% if ship.status_submitted? && ship.user_id != current_user.id %>
           <%= form_with url: reject_admin_ship_path(ship), method: :patch, class: "admin-form",
-                        data: { turbo_confirm: "Reject this ship as the tutorial followed as written? The teen sees the message and can ship the same hours again." } do |form| %>
+                        data: { turbo_confirm: "Reject this ship? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
             <%= form.hidden_field :reason_preset, value: config.tutorial_rejection_reason, id: nil %>
             <%= form.submit "Reject: this is the tutorial as written", class: "btn btn--danger" %>
           <% end %>

@@ -2,12 +2,16 @@ module ShipsHelper
   STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Needs changes",
                     "withdrawn" => "Withdrawn" }.freeze
 
+  # The ship form's own error lines: the tutorial question's are shown next to the question.
+  TUTORIAL_FIELDS = %i[tutorial_based made_it_own].freeze
+
   FIELD_LABELS = { description: "Description", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "",
                    base: "" }.freeze
 
   # "GitHub link should look like ..." sentences with the labels people see on the form.
-  def ship_error_messages(ship)
-    ship.errors.map do |error|
+  # `except`: attributes whose line is shown beside their field instead (the tutorial question), so one problem is not said twice.
+  def ship_error_messages(ship, except: [])
+    ship.errors.reject { |error| except.include?(error.attribute) }.map do |error|
       label = FIELD_LABELS.fetch(error.attribute, error.attribute.to_s.humanize)
       label.empty? ? error.message : "#{label} #{error.message}"
     end

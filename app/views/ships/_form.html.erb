@@ -1,6 +1,8 @@
 <%# Locals: ship, project, readiness, window, previous_ship (nil for a first ship), min_seconds, carry (optional: the rejected ship whose screenshots are offered again) %>
 <% config = Game::Config.current %>
 <% form_shown = readiness == :ready || (readiness == :too_few && ship.persisted?) %>
+<%# One problem, one message: the tutorial question's errors are shown beside the question (which takes the focus), everything else in the box at the top. -%>
+<% summary = project_error_messages(project) + ship_error_messages(ship, except: ShipsHelper::TUTORIAL_FIELDS) %>
 <% linked = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
 <section class="card ship-window stack" aria-labelledby="ship-window-heading">
   <h2 id="ship-window-heading" class="card__title">
@@ -61,17 +63,17 @@
           <%= tag.span("To do", class: "badge badge--warning") %>
         <% end %>
       </li>
-      <%# The tutorial guard: only when the project is based on a tutorial. Saved words count as done (like the description), typed ones do not. -%>
-      <% if project.based_on_tutorial == true || (ship.persisted? && ship.tutorial_based?) %>
-        <li>
-          <span>Say how you made it your own (<%= Ships::Config.current.tutorial_own_min_chars %>+ characters)</span>
-          <% if ship.persisted? && ship.tutorial_based? && Tutorial.own_length(ship.made_it_own_in_database) >= Ships::Config.current.tutorial_own_min_chars %>
-            <%= tag.span("Done", class: "badge badge--success") %>
-          <% else %>
-            <%= tag.span(form_shown ? "In the form below" : "When you can ship", class: "badge badge--muted") %>
-          <% end %>
-        </li>
-      <% end %>
+      <%# The tutorial guard: always listed, so nobody meets the question for the first time at the bottom of the form. Saved words count as done (like the
+          description), typed ones do not: "No" saved, or "yes" with enough words saved. -%>
+      <li>
+        <span>Say whether it started from a tutorial or guide, and if so how you made it your own (<%= Ships::Config.current.tutorial_own_min_chars %>+ characters)</span>
+        <% answered = ship.persisted? && (ship.tutorial_based_in_database == false || (ship.tutorial_based_in_database == true && Tutorial.own_length(ship.made_it_own_in_database) >= Ships::Config.current.tutorial_own_min_chars)) %>
+        <% if answered %>
+          <%= tag.span("Done", class: "badge badge--success") %>
+        <% else %>
+          <%= tag.span(form_shown ? "In the form below" : "When you can ship", class: "badge badge--muted") %>
+        <% end %>
+      </li>
     </ul>
   </div>
 
@@ -90,9 +92,10 @@
 
 <% details_note = capture do %>
   <% if local_assigns[:details_saved] %>
-    <%# When the ship itself was refused the red box below says why; do not let a green "saved" line sound like it all worked. -%>
+    <%# When the ship itself was refused, the green "saved" line must not sound like it all worked. The box at the top says so in its title when there
+        is one; when the only problem is beside the tutorial question there is no box, so this line says it (once). -%>
     <% if ship.errors.any? %>
-      <p class="alert" role="status">Your project details were saved, but the ship was not sent yet.</p>
+      <% if summary.empty? %><p class="alert" role="status">Your project details were saved. The ship has not been sent yet: see what is marked below, then send it again.</p><% end %>
     <% else %>
       <p class="alert alert--success" role="status">Your project details were saved.</p>
     <% end %>
@@ -106,7 +109,7 @@
   <%= details_note %>
   <section class="card" aria-labelledby="project-details">
     <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "projects-form ship-form stack" do |f| %>
-      <%= render "projects/errors", record: ship, messages: project_error_messages(project) + ship_error_messages(ship), title: "This ship was not sent yet" %>
+      <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
 
       <h2 id="project-details" class="card__title">About the project</h2>
       <p class="muted">These are the project's details: change them here or on the project's edit page, it is the same thing.</p>
@@ -121,7 +124,7 @@
         </div>
       <% end %>
 
-      <%= render "ships/tutorial_fields", f: f, project: project, ship: ship %>
+      <%= render "ships/tutorial_fields", f: f, project: project, ship: ship, focus_error: summary.empty? %>
 
       <%= render "ships/image_fields", ship: ship, carry: local_assigns[:carry] if feature?(:ship_screenshots) %>
 

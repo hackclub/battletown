@@ -15,7 +15,7 @@
     </nav>
     <%# The tutorial guard: only ships whose teen said they started from a tutorial, jam, guide or template. Combines with the status above. -%>
     <nav class="admin-filters" aria-label="Filter by tutorial">
-      <%= link_to "All ships", admin_ships_path(status: @status), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": !@tutorial), "aria-current": (@tutorial ? nil : "page") %>
+      <%= link_to "Any ship", admin_ships_path(status: @status), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": !@tutorial), "aria-current": (@tutorial ? nil : "page") %>
       <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: @status, tutorial: "1"), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @tutorial), "aria-current": (@tutorial ? "page" : nil) %>
     </nav>
 
@@ -23,7 +23,7 @@
       <p class="alert">No ships here yet.</p>
     <% else %>
       <%= table_region("Ships") do %>
-        <table class="table table--zebra admin-table">
+        <table class="table table--zebra admin-table admin-table--cards">
           <caption>Ships</caption>
           <thead>
             <tr>
@@ -40,14 +40,14 @@
           <tbody>
             <% @ships.each do |ship| %>
               <tr>
-                <th scope="row"><%= ship.user.display_name.presence || "No name" %></th>
-                <td><%= ship.project.name %></td>
-                <td><%= ship.tutorial_based? ? tag.span("Based on a tutorial", class: "badge badge--warning") : tag.span(ship.tutorial_based == false ? "No" : "Not asked", class: "muted") %></td>
-                <td class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
-                <td><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
-                <td><%= ship.submitted_at.utc.strftime("%b %-d %H:%M UTC") %></td>
-                <td><%= admin_ship_badge(ship) %></td>
-                <td><%= link_to(ship.status_submitted? ? "Review" : "View", admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": ship.status_submitted?), "aria-label": "#{ship.status_submitted? ? 'Review' : 'View'} #{ship.project.name}") %></td>
+                <th scope="row" class="admin-card__title"><%= ship.user.display_name.presence || "No name" %></th>
+                <td data-label="Project"><%= ship.project.name %></td>
+                <td data-label="Tutorial"><%= ship.tutorial_based? ? tag.span("Based on a tutorial", class: "badge badge--warning") : tag.span(ship.tutorial_based == false ? "No" : "Not asked", class: "muted") %></td>
+                <td data-label="Coded" class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
+                <td data-label="Window"><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
+                <td data-label="Submitted"><%= ship.submitted_at.utc.strftime("%b %-d %H:%M UTC") %></td>
+                <td data-label="Status"><%= admin_ship_badge(ship) %></td>
+                <td class="admin-card__action"><%= link_to(ship.status_submitted? ? "Review" : "View", admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": ship.status_submitted?), "aria-label": "#{ship.status_submitted? ? 'Review' : 'View'} #{ship.project.name}") %></td>
               </tr>
             <% end %>
           </tbody>

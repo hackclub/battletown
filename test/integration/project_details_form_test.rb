@@ -300,7 +300,9 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     post project_ships_path(@project), params: ship_post(ship: { description: "" })
     assert_response :unprocessable_content
     assert_select ".projects-errors li", text: /Description needs a few words/
-    assert_select ".alert[role=status]", /Your project details were saved, but the ship was not sent yet/ # not a green all-is-well line: the ship itself failed
+    assert_select ".projects-errors .alert__title", /This ship was not sent yet\. Your project details were saved/ # not a green all-is-well line: the ship itself failed
+    assert_select ".alert--success", 0
+    assert_select ".alert[role=status]", text: /Your project details were saved/, count: 0 # said once, in the box's title
     assert_select "input[name='project[name]'][value='Space Farm 2']"
     assert_equal [ "Space Farm 2", REPO ], @project.reload.values_at(:name, :repo_url)
     assert_equal 0, Ship.count

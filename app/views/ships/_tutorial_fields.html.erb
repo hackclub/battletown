@@ -1,20 +1,24 @@
 <%# The tutorial guard's question on the ship form (never on the add-a-project form). The rule is always shown (it is the player-facing rule, before they ship). Locals: f (the project form builder), project (holds the player's answer), ship (holds
-    the explanation). Without JavaScript both the explanation and the link are always on the page and the server asks for them when the answer is yes; the
+    the explanation), focus_error (true when no error box above the form has the focus: the first error here gets it, so the page lands on the field). Without JavaScript both the explanation and the link are always on the page and the server asks for them when the answer is yes; the
     tutorial-toggle controller only hides them while the answer is not yes, and makes the explanation required while it is (without JavaScript the server asks, so a player who switches from yes to no is never blocked by an empty box). -%>
 <% minimum = Ships::Config.current.tutorial_own_min_chars %>
 <% answer_error = ship.errors.messages_for(:tutorial_based).first %>
 <% own_error = ship.errors.messages_for(:made_it_own).first %>
+<%# The wrapper of an error line: the tutorial-toggle controller removes it when the player fixes what it is about. The first one may take the focus. -%>
+<% error_box = ->(first) { { data: { tutorial_toggle_target: "error", **(local_assigns[:focus_error] && first ? { controller: "focus-errors" } : {}) }, tabindex: (local_assigns[:focus_error] && first ? "-1" : nil) } } %>
 <fieldset class="field tutorial-field" data-controller="tutorial-toggle" data-tutorial-toggle-min-value="<%= minimum %>" aria-describedby="<%= answer_error ? 'tutorial-answer-error ' : '' %>tutorial-question-hint">
   <legend>Is this based on a tutorial, guide, jam or template? (required to submit)</legend>
-  <p class="alert tutorial-rule" role="note" id="tutorial-question-hint">Starting from a tutorial or a Jam is fine, and saying so is never held against you. Before you ship, make it yours: your own idea, features, design or data. <strong>A tutorial followed exactly as written can't be shipped.</strong></p>
+  <p class="alert tutorial-rule" role="note" id="tutorial-question-hint">Starting from a tutorial or a Jam is fine, and saying so is never held against you. Before you ship, make it yours: your own idea, features, design or data. <strong>A tutorial followed exactly as written can't be shipped.</strong> Not changed it yet? Keep coding, then come back to ship.</p>
   <%# The same sentence is in the box at the top of the form; it is repeated here so the player sees it next to the question they have to answer. -%>
-  <% if answer_error %><p class="field__error" id="tutorial-answer-error"><%= answer_error %></p><% end %>
+  <% if answer_error %>
+    <%= tag.div(**error_box.call(true)) do %><p class="field__error" id="tutorial-answer-error" role="alert"><%= answer_error %></p><% end %>
+  <% end %>
   <%= f.label :based_on_tutorial, value: false, class: "option" do %>
-    <%= f.radio_button :based_on_tutorial, false, data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#sync" } %>
+    <%= f.radio_button :based_on_tutorial, false, data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
     <span>No, it is my own idea</span>
   <% end %>
   <%= f.label :based_on_tutorial, value: true, class: "option" do %>
-    <%= f.radio_button :based_on_tutorial, true, data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#sync" } %>
+    <%= f.radio_button :based_on_tutorial, true, data: { tutorial_toggle_target: "choice", action: "change->tutorial-toggle#choose" } %>
     <span>Yes, I started from one</span>
   <% end %>
 
@@ -22,11 +26,13 @@
     <%= fields_for :ship, ship do |s| %>
       <div class="field">
         <%= s.label :made_it_own, "What did you change or add to make it your own?" %>
-        <% if own_error %><p class="field__error" id="tutorial-own-error"><%= own_error %></p><% end %>
+        <% if own_error %>
+          <%= tag.div(**error_box.call(!answer_error)) do %><p class="field__error" id="tutorial-own-error" role="alert"><%= own_error %></p><% end %>
+        <% end %>
         <%= s.text_area :made_it_own, class: "textarea", rows: 5, maxlength: Ship::MADE_IT_OWN_MAX, placeholder: "The features you added, what you designed yourself, the data or idea that is yours.",
-                        data: { tutorial_toggle_target: "text", action: "input->tutorial-toggle#count" }, "aria-invalid": (own_error ? "true" : nil),
+                        data: { tutorial_toggle_target: "text", action: "input->tutorial-toggle#typed" }, "aria-invalid": (own_error ? "true" : nil),
                         "aria-describedby": (own_error ? "tutorial-own-error tutorial-own-hint" : "tutorial-own-hint") %>
-        <p class="field__hint" id="tutorial-own-hint">At least <%= minimum %> and up to <%= Ship::MADE_IT_OWN_MAX %> characters. The reviewer reads this, and it is needed to submit.
+        <p class="field__hint" id="tutorial-own-hint">At least <%= minimum %> and up to <%= Ship::MADE_IT_OWN_MAX %> characters. A reviewer reads this and can send the ship back if it is still the tutorial as written: new features, your own art, data or idea count; new colours or names alone don't.
           <span data-tutorial-toggle-target="counter" aria-live="off"><%= Tutorial.own_length(ship.made_it_own) %> so far.</span></p>
       </div>
     <% end %>
