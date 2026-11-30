@@ -59,12 +59,8 @@
             <% if current_user.onboarded? %>
               <%= render "layouts/account_menu", player: account_menu_player %>
             <% else %>
-              <% if current_user.onboarded? %>
-              <%= render "layouts/account_menu", player: account_menu_player %>
-            <% else %>
               <%# Still onboarding: no profile or settings to open yet, so just the one button. %>
               <%= button_to "Sign out", logout_path, method: :delete, class: "btn btn--ghost" %>
-            <% end %>
             <% end %>
           <% else %>
             <%# A signed-out visitor only needs a Sign in after being sent here by a "sign in to continue" alert, so the

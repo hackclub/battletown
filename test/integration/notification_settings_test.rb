@@ -108,6 +108,15 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get settings_path
     assert_select ".notification-settings__note", /isn't linked to a Slack account/
+    # ...and says where to fix it: a link to the Hack Club account, then sign in again so the Slack id arrives.
+    assert_select ".notification-settings__note a[href=?]", Rails.configuration.x.hca.issuer, text: "your Hack Club account"
+    assert_select ".notification-settings__note", /sign out and back in/
+  end
+
+  test "with a Slack id there is no unlinked notice" do
+    sign_in_as(@user)
+    get settings_path
+    assert_select ".notification-settings__note", 0
   end
 
   test "the page never shows the Slack id" do

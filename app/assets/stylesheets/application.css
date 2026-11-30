@@ -51,6 +51,7 @@
     text-decoration-line: underline;
     text-decoration-thickness: 0.12em;
     text-underline-offset: 0.2em;
+    text-decoration-skip-ink: none; /* a thick underline broken around a descender leaves a stray tick before the y or g */
   }
   a:hover { color: var(--color-link-hover); text-decoration-thickness: 0.2em; }
 

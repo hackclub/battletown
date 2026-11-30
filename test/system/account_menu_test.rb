@@ -24,6 +24,13 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
   def focused_text = page.evaluate_script("document.activeElement.textContent.trim()")
 
+  # Focus moves in a task after the key press (the details element's toggle event), so look for a moment rather than once.
+  def assert_focus(text, message = nil)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+    sleep 0.05 until focused_text == text || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    assert_equal text, focused_text, message
+  end
+
   def press(key) = page.driver.browser.action.send_keys(key).perform
 
   test "the button is a round picture at the top right, named for what it is, and starts closed" do
@@ -57,30 +64,46 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_equal "false", button["aria-expanded"]
   end
 
-  test "Enter and Space open it, Escape closes it and puts focus back on the button" do
+  test "Enter and Space open it and land on Profile; Escape closes it and puts focus back on the button" do
     button.send_keys(:enter)
     assert_selector ".account-menu__panel", visible: :visible
     assert_equal "true", button["aria-expanded"]
+    assert_focus "Profile", "a keyboard open moves into the menu"
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
     assert_equal "false", button["aria-expanded"]
-    assert_equal "true", page.evaluate_script("document.activeElement === document.querySelector('.account-menu__button')").to_s
+    assert page.evaluate_script("document.activeElement === document.querySelector('.account-menu__button')")
 
     button.send_keys(:space)
     assert_selector ".account-menu__panel", visible: :visible
+    assert_focus "Profile"
+    press(:arrow_down)
+    assert_equal "Settings", focused_text
     # Escape from an item closes it too, and focus goes back to the button.
-    press(:tab)
-    assert_equal "Profile", focused_text
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
     assert page.evaluate_script("document.activeElement === document.querySelector('.account-menu__button')")
   end
 
-  test "Tab walks Profile, Settings, Sign out, and tabbing out of the menu closes it; the arrow keys move between items" do
+  test "Enter on Sign out signs out, as Space does" do
     button.send_keys(:enter)
+    assert_focus "Profile"
+    press(:arrow_up) # from Profile, wraps to Sign out
+    assert_equal "Sign out", focused_text
+    press(:enter)
+    assert_no_selector ".account-menu"
+  end
+
+  test "a mouse click opens it without moving focus into it" do
+    button.click
+    assert_selector ".account-menu__panel", visible: :visible
+    assert_not_equal "Profile", focused_text
+  end
+
+  test "Tab walks Profile, Settings, Sign out, and tabbing out of the menu closes it; the arrow keys, Home and End move between items" do
+    button.send_keys(:enter)
+    assert_focus "Profile"
     press(:tab)
-    assert_equal "Profile", focused_text
-    press(:arrow_down)
     assert_equal "Settings", focused_text
     press(:arrow_down)
     assert_equal "Sign out", focused_text
@@ -88,14 +111,46 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_equal "Profile", focused_text, "wraps round"
     press(:arrow_up)
     assert_equal "Sign out", focused_text
+    press(:home)
+    assert_equal "Profile", focused_text
+    press(:end)
+    assert_equal "Sign out", focused_text
     press(:tab)
+    assert_no_selector ".account-menu__panel", visible: :visible
+    assert_equal "false", button["aria-expanded"]
+  end
+
+  test "Shift+Tab off the button closes the menu too" do
+    button.click
+    assert_selector ".account-menu__panel", visible: :visible
+    button.send_keys([ :shift, :tab ])
     assert_no_selector ".account-menu__panel", visible: :visible
   end
 
-  test "ArrowDown on the closed button opens it and lands on Profile" do
+  test "ArrowDown on the closed button opens it and lands on Profile; ArrowUp lands on Sign out" do
     button.send_keys(:arrow_down)
     assert_selector ".account-menu__panel", visible: :visible
-    assert_equal "Profile", focused_text
+    assert_focus "Profile"
+    press(:escape)
+    assert_no_selector ".account-menu__panel", visible: :visible
+    button.send_keys(:arrow_up)
+    assert_selector ".account-menu__panel", visible: :visible
+    assert_focus "Sign out"
+  end
+
+  test "the button carries a down-arrow badge that says it is a menu, and the page behind is dimmed while it is open" do
+    badge = "(() => { const s = getComputedStyle(document.querySelector('.account-menu__button'), '::after'); return [s.content, s.width, s.backgroundColor]; })()"
+    content, width, = page.evaluate_script(badge)
+    assert_equal '""', content
+    assert_operator width.to_f, :>=, 16
+    opacity = "parseFloat(getComputedStyle(document.querySelector('main')).opacity)"
+    assert_equal 1.0, page.evaluate_script(opacity)
+    button.click
+    assert_selector ".account-menu__panel", visible: :visible
+    assert_operator page.evaluate_script(opacity), :<, 0.6, "the page is dimmed behind the open menu"
+    button.click
+    assert_no_selector ".account-menu__panel", visible: :visible
+    assert_equal 1.0, page.evaluate_script(opacity)
   end
 
   test "choosing Profile goes to your page and the menu is closed there" do

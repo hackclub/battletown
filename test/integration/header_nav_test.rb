@@ -47,6 +47,8 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select "details.account-menu[open]", 0, "closed until opened"
     assert_select "details.account-menu summary[aria-expanded]", 0, "aria-expanded is kept by the controller, so it is never stale without JavaScript"
     assert_select "details.account-menu[data-controller=account-menu]", 1
+    assert_select "summary.account-menu__button[title='Account menu']", 1, "a hover tip for the mouse; the badge on the picture is drawn in account_menu.css"
+    assert_select "details.account-menu[data-action~='pointerdown->account-menu#pointerdown']", 1
     assert_select "details.account-menu summary > span.avatar[aria-hidden=true]", 1, "the picture is decorative: the button's name is its label"
     assert_select ".account-menu [role=menu][aria-label='Your account']", 1
     assert_select ".account-menu__panel"

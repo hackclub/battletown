@@ -1,12 +1,12 @@
 <%# locals: (player:) -%>
 <%# The account menu at the top right of the signed-in header: a round picture button (the player's own Slack picture, else their
     initial on their colour) that opens Profile, Settings and Sign out. A native <details>, so it opens and closes without JavaScript;
-    the account-menu Stimulus controller adds Escape, a click outside, the arrow keys and aria-expanded. `player` is
+    the account-menu Stimulus controller adds Escape, a click outside, the arrow keys and aria-expanded. A small down arrow badge on the picture (account_menu.css) says it is a menu button whatever the picture is. `player` is
     ProfilesHelper#account_menu_player. The button is the current page on Settings and on your own profile. -%>
 <% current = nav_current?([ profile_path, player_path(player.slug), settings_path ]) %>
 <details class="account-menu" data-controller="account-menu"
-         data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
-  <summary class="account-menu__button<%= " is-current" if current %>" aria-label="Your account menu" aria-haspopup="menu" <%= tag.attributes("aria-current": ("page" if current)) %> data-account-menu-target="button">
+         data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout pointerdown->account-menu#pointerdown click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
+  <summary class="account-menu__button<%= " is-current" if current %>" aria-label="Your account menu" title="Account menu" aria-haspopup="menu" <%= tag.attributes("aria-current": ("page" if current)) %> data-account-menu-target="button">
     <%= profile_avatar(player.initial, player.tone, url: player.avatar_url) %>
   </summary>
   <div class="account-menu__panel">

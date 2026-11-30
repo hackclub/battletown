@@ -3,7 +3,7 @@
 <p class="lead notification-settings__lead">Your coding days and reminder time are on <%= link_to "your schedule", onboarding_step_path("schedule") %>.</p>
 
 <% if current_user.slack_id.blank? %>
-  <p class="alert alert--warning notification-settings__note" role="note">We can't message you on Slack yet because your Hack Club account isn't linked to a Slack account. Your choices are saved for when it is.</p>
+  <p class="alert alert--warning notification-settings__note" role="note">We can't message you on Slack yet because your Hack Club account isn't linked to a Slack account. Link it on <%= link_to "your Hack Club account", Rails.configuration.x.hca.issuer, rel: "noopener noreferrer" %>, then sign out and back in to Battletown. Your choices are saved for when it is.</p>
 <% end %>
 
 <%= form_with url: settings_notifications_path, method: :patch, class: "card notification-settings__form", data: { turbo: false } do %>
