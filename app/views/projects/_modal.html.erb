@@ -2,7 +2,7 @@
     (its href is the real page, so it works without JavaScript too) loads that page's frame in here, and modal_controller.js opens the
     dialog. Rendered once per page, never inside a frame response. -%>
 <dialog class="modal" aria-labelledby="modal-title" closedby="any"
-        data-controller="modal" data-action="click@document->modal#open click->modal#backdrop close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit">
+        data-controller="modal" data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit">
   <turbo-frame id="new_project" class="modal__body">
     <p class="modal__loading" role="status">Loading...</p>
   </turbo-frame>

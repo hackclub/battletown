@@ -39,10 +39,7 @@ class ProjectsController < ApplicationController
       session[:project_form_token] = @form_token
       track_event(:project_created, source: @return_to == "dashboard" ? "dashboard_modal" : "projects_page", project_kind: @project.kind,
                                     nth: Analytics::Buckets.nth(current_user.projects.count))
-      notice = "#{@project.name} added."
-      notice += " It is your active project." if @project.active?
-      notice += " Add your GitHub link and what it is when you ship, or edit it any time." if @return_to == "dashboard"
-      redirect_after_create(notice)
+      redirect_after_create(created_notice)
     else
       @chosen = names
       load_picker
@@ -133,6 +130,21 @@ class ProjectsController < ApplicationController
 
   # Where a new project lands: the dashboard when it was added from there, otherwise the projects page. Anything else is ignored.
   def return_to_param = params[:return_to].to_s.in?(RETURN_TOS) ? params[:return_to].to_s : nil
+
+  # What the page says after a project was added. A new project is the active one only when none was (see Project#claim_active_slot), so
+  # when another one already is, say so and where to switch: the dashboard keeps showing the active project, not the one just added.
+  def created_notice
+    notice = "#{@project.name} added."
+    if @project.active?
+      notice += " It is your active project."
+      notice += " Add its GitHub link and a few words about it before you ship, or edit it any time." if @return_to == "dashboard"
+    else
+      current = current_user.active_project
+      where = @return_to == "dashboard" ? "Open Your projects and press" : "Press"
+      notice += " #{current.name} is still your active project. #{where} Make active on #{@project.name} to count your coding on it instead." if current
+    end
+    notice
+  end
 
   def redirect_after_create(notice)
     redirect_to(@return_to == "dashboard" ? dashboard_path : projects_path, notice: notice, status: :see_other)

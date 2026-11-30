@@ -46,6 +46,11 @@
 .project__ships-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .project__ships-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .project__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: auto; padding-top: var(--space-3); }
+/* On a phone the card's buttons sit in two even columns, so the last one never drops to a row of its own. */
+@media (max-width: 30rem) {
+  .project__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project__actions > .btn, .project__actions > form, .project__actions > form > .btn { inline-size: 100%; }
+}
 .project__actions form, .projects-actions form, .suggestion__actions form, .links__item form { margin: 0; }
 .projects-actions, .suggestion__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 

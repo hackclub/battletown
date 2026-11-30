@@ -57,9 +57,10 @@
   </div>
 <% end %>
 
-<% if cutoff || managed %>
+<% if cutoff || managed || names.any? %>
   <p class="field__hint" id="hackatime-rules-hint">
-    <% if cutoff %>Only time you code from <%= cutoff.strftime("%b %-d") %> counts. <% end %>
+    <% if names.any? %>Search the list to find a project. One you already linked to another of your projects isn't listed. <% end %>
+    <% if cutoff %>Only time you code from <%= cutoff.strftime("%b %-d") %> on counts toward a ship; earlier time is ignored. <% end %>
     <% if managed %>Unticking a project stops counting its future time here; time already in a ship stays with that ship.<% end %>
   </p>
 <% end %>

@@ -59,4 +59,40 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     assert_text "Space Farm added"
     assert_equal [ "Space Farm" ], @user.projects.reload.pluck(:name)
   end
+
+  test "Escape on a form with something typed asks first, and keeping it leaves the form as it was" do
+    click_link "Add a project"
+    fill_in "Project name", with: "Robot Garden"
+    # A native confirm() inside a key event blocks the driver's own key press, so the answer is given by a stand-in that also records the question.
+    page.execute_script("window.confirmAnswer = false; window.confirmAsked = []; window.confirm = (message) => { window.confirmAsked.push(message); return window.confirmAnswer }")
+    page.send_keys(:escape)
+    assert_equal [ "Close this and lose what you typed?" ], page.evaluate_script("window.confirmAsked")
+    assert_selector "dialog.modal[open]"
+    assert_field "Project name", with: "Robot Garden"
+    page.execute_script("window.confirmAnswer = true")
+    page.send_keys(:escape)
+    assert_no_selector "dialog.modal[open]"
+  end
+
+  test "the stale error goes as soon as the name is typed" do
+    click_link "Add a project"
+    fill_in "Project name", with: "   "
+    click_button "Add project"
+    assert_selector "dialog.modal[open] [role=alert]", text: "Name can't be blank"
+    assert_selector "input[name='project[name]'][aria-invalid=true]"
+    fill_in "Project name", with: "Space Farm"
+    assert_no_selector "dialog.modal [role=alert]"
+    assert_no_selector "input[name='project[name]'][aria-invalid]"
+  end
+
+  test "opening the modal again clears the old added banner, and the dashboard names the active project" do
+    click_link "Add a project"
+    fill_in "Project name", with: "Space Slug"
+    click_button "Add project"
+    assert_text "Space Slug added"
+    assert_selector ".stage__project-name", text: "Space Slug"
+    within(".stage__project") { click_link "Add a project" }
+    assert_selector "dialog.modal[open] h2#modal-title", text: "Add a project"
+    assert_no_selector ".flash", visible: :all
+  end
 end

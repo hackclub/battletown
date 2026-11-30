@@ -1,5 +1,5 @@
 <%# The project's details, one set of fields for the edit page and the ship page. Locals: f (the form builder, scope project), project,
-    require_repo (the GitHub link is a must on this form: a ship needs it), needed_to_ship (not a must on this form, but say a ship needs it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
+    require_repo (the GitHub link is a must on this form: a ship needs it), needed_to_ship (not a must on this form, but say a ship needs it: every form that is not optional-for-everyone passes it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
 <div class="field">
   <%= f.label :name, "Project name" %>
   <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, required: true, autocomplete: "off", "aria-describedby": "project-name-hint" %>
@@ -12,9 +12,9 @@
 </div>
 
 <div class="field">
-  <%= f.label :idea, "What is it? (optional)" %>
+  <%= f.label :idea, "What is this project? (optional)" %>
   <%= f.text_area :idea, class: "textarea", rows: 3, maxlength: Project::IDEA_MAX, placeholder: "A sentence is plenty.", "aria-describedby": "project-idea-hint" %>
-  <p class="field__hint" id="project-idea-hint">Up to <%= Project::IDEA_MAX %> characters.</p>
+  <p class="field__hint" id="project-idea-hint">Up to <%= Project::IDEA_MAX %> characters. This is about the project as a whole; what you built in each ship is written when you ship.</p>
 </div>
 
 <div class="field">

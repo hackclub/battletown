@@ -1,6 +1,8 @@
 /* Ships: the form (hours window, checklist) and one ship. Reuses the projects classes (projects.css) and the
    shared components (components.css). Staff review pieces live in admin.css. Tokens only. */
 .ship-window .progress { margin-block: var(--space-1); }
+/* The empty bar is cream on a white card: give it a rim so "0 hours of 1 hour needed" can be seen. */
+.ship-window .progress__bar { border-color: var(--color-border); }
 .ship-checklist { display: grid; gap: var(--space-2); }
 .ship-checklist__title { margin: 0; font-size: var(--text-base); letter-spacing: 0; }
 .ship-checklist .list > li { gap: var(--space-2) var(--space-3); padding-block: var(--space-2); }

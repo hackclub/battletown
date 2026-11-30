@@ -62,6 +62,66 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "input[type=hidden][name='hackatime_link[managed]'][value='1']", 1
   end
 
+  test "the GitHub link says a ship needs it on the edit page too, and the project field is not confused with the ship's description" do
+    get edit_project_path(@project)
+    assert_select "label[for=project_repo_url]", "GitHub link (you need one to ship)"
+    assert_select "label[for=project_idea]", "What is this project? (optional)"
+    assert_select "#project-idea-hint", /what you built in each ship is written when you ship/
+    assert_select ".muted", /What you built this time (and your screenshots )?(is|are) written on the ship page/
+  end
+
+  test "the ship checklist counts a saved GitHub link and a saved draft description as done, and a missing one as to do" do
+    sign_in_checklist = lambda do
+      get new_project_ship_path(@project)
+      css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
+    end
+    todo = sign_in_checklist.call
+    assert_equal "To do", todo["A public GitHub link so the reviewer can open it"]
+    assert_equal "When you can ship", todo["A few words on what you built this time"]
+
+    @project.update!(repo_url: REPO)
+    saved = sign_in_checklist.call
+    assert_equal "Done", saved["A public GitHub link so the reviewer can open it"]
+    assert_equal "When you can ship", saved["A few words on what you built this time"], "nothing to write a ship about yet"
+  end
+
+  test "a draft with a saved description shows that line as done; a typed-but-unsaved link is still to do after a refused save" do
+    three_hours
+    draft = submit_ship(@project, submit: false, repo_url: nil, description: "Built the cow physics.")
+    assert draft.persisted?
+    get edit_ship_path(draft)
+    items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
+    assert_equal "Done", items["A few words on what you built this time"]
+    assert_equal "To do", items["A public GitHub link so the reviewer can open it"]
+
+    patch ship_path(draft), params: ship_post(project: { repo_url: "not a link" }, action: "draft")
+    assert_response :unprocessable_content
+    items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
+    assert_equal "To do", items["A public GitHub link so the reviewer can open it"], "what is only typed in the form is not saved"
+  end
+
+  test "a ship page with no coded time says how to start, naming the linked Hackatime project" do
+    get new_project_ship_path(@project)
+    assert_select ".ship-window", text: /Keep coding with Hackatime running on space-farm, then come back and ship it/
+  end
+
+  test "the hours line says what the dates are" do
+    three_hours
+    get new_project_ship_path(@project)
+    assert_select ".ship-window p", text: /\ATime coded Nov 7 to Nov 9, from the Hackatime projects linked to/
+  end
+
+  test "a draft's page says what you have so far, and a submitted ship says how to change it" do
+    three_hours
+    draft = submit_ship(@project, submit: false)
+    get ship_path(draft)
+    assert_select "#ship-facts-heading", "What you have so far"
+    sent = Ships::Submit.call(project: @project, ship: draft, attributes: ship_attrs, submit: true)
+    get ship_path(sent)
+    assert_select "#ship-facts-heading", "What you sent"
+    assert_select ".alert", /To change what you sent, withdraw it below and send it again/
+  end
+
   test "the edit page is not multipart and never takes a screenshot; the ship page's form posts to the ship address" do
     three_hours
     get edit_project_path(@project)

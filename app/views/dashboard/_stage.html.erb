@@ -78,6 +78,17 @@
     <%# What to do next, said once in words for assistive tech (the ship button below is the whole message for everyone else). -%>
     <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
+    <%# Which project all of this is about, and the way to the others: the ship button, "No coding on this project yet." and "Add details" are all about it. -%>
+    <% if project %>
+      <p class="stage__project">
+        Working on <strong class="stage__project-name"><%= project.name %></strong>
+        <span class="stage__project-links">
+          <%= link_to "Your projects", projects_path %>
+          <% if d.can_add_project? %><%= link_to "Add a project", new_project_path(return_to: "dashboard"), data: { turbo_frame: "new_project" } %><% end %>
+        </span>
+      </p>
+    <% end %>
+
     <div class="stage__actions">
       <% case stage.cta %>
       <% when :ship %>
@@ -97,7 +108,7 @@
     <% if stage.reason %><p id="stage-reason" class="stage__reason"><%= stage.reason %></p><% end %>
     <%# A project made in the modal has only a name (and one nudge at a time: while no Hackatime project is linked the "Link" button is the next step): a ship also needs its GitHub link, which is filled in on the edit page or the ship page. -%>
     <% if project&.details_needed && ![ :view, :link ].include?(stage.cta) %>
-      <p class="stage__details">Add your GitHub link and a few words about it before you ship. <%= link_to "Add details", edit_project_path(project.id) %></p>
+      <p class="stage__details">Add the GitHub link and a few words about <%= project.name %> before you ship. <%= link_to "Add details", edit_project_path(project.id) %></p>
     <% end %>
     <%# Development only: add coded time to the active project (counts toward a ship) without Hackatime. -%>
     <% if Rails.env.development? %>

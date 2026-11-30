@@ -28,7 +28,7 @@
       <% end %>
       <p><%= link_to "Go to the ship page", new_project_ship_path(@project), class: "btn" %></p>
     <% end %>
-    <p class="muted">Screenshots and what you built this time are added on the ship page, because a ship needs coded time first. Your ship page shows these same details, so you can fix them there too.</p>
+    <p class="muted">What you built this time<%= " and your screenshots" if feature?(:ship_screenshots) %> <%= feature?(:ship_screenshots) ? "are" : "is" %> written on the ship page, because a ship needs coded time first. The ship page shows these same details, so you can fix them there too.</p>
   </section>
 
   <section class="card stack" aria-labelledby="manage-heading">

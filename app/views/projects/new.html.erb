@@ -11,7 +11,7 @@
         <p class="lead">Name it and pick the Hackatime project you code it in. You can add the rest later.</p>
       </header>
 
-      <%= form_with model: @project, scope: :project, url: projects_path, class: "projects-form stack" do |f| %>
+      <%= form_with model: @project, scope: :project, url: projects_path, class: "projects-form stack", data: { controller: "stale-errors", action: "input->stale-errors#fixed change->stale-errors#fixed" } do |f| %>
         <%= render "projects/errors", record: @project %>
         <%= hidden_field_tag :form_token, @form_token, id: nil %>
         <%= hidden_field_tag :return_to, @return_to, id: nil if @return_to %>

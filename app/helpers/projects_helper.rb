@@ -14,10 +14,14 @@ module ProjectsHelper
   end
 
   # "Name is too long ..." style sentences with the labels people see on the form.
-  def project_error_messages(record)
+  def project_error_messages(record) = project_error_entries(record).map(&:first)
+
+  # The same sentences with the field each is about: [["Name can't be blank", :name], ...]. The error box marks each line with its field, so
+  # the add-a-project form can drop a line as soon as that field is fixed (stale_errors_controller.js).
+  def project_error_entries(record)
     record.errors.map do |error|
       label = FIELD_LABELS.fetch(error.attribute, error.attribute.to_s.humanize)
-      label.empty? ? error.message : "#{label} #{error.message}"
+      [ label.empty? ? error.message : "#{label} #{error.message}", error.attribute ]
     end
   end
 

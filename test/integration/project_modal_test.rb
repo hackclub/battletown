@@ -127,7 +127,13 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     serve_projects([ "alpha" ])
     Ships::Config.instance_variable_set(:@current, Ships::Config.current.with(project_time_from: Date.new(2026, 11, 23)))
     get new_project_path, headers: FRAME
-    assert_select "#hackatime-rules-hint", /Only time you code from Nov 23 counts/
+    assert_select "#hackatime-rules-hint", /Only time you code from Nov 23 on counts toward a ship; earlier time is ignored/
+  end
+
+  test "the list explains the search and why a project may be missing" do
+    serve_projects([ "alpha" ])
+    get new_project_path, headers: FRAME
+    assert_select "#hackatime-rules-hint", /Search the list to find a project\. One you already linked to another of your projects isn't listed/
   end
 
   # --- creating ---
@@ -149,8 +155,35 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     create(return_to: "dashboard", hackatime_link: { hackatime_project: "space-farm" })
     assert_redirected_to dashboard_path
     follow_redirect!
-    assert_select ".flash", /Space Farm added\. It is your active project\. Add your GitHub link/
+    assert_select ".flash", /Space Farm added\. It is your active project\. Add its GitHub link and a few words about it before you ship/
     assert_select ".stage__details a[href=?]", edit_project_path(mine.sole), text: "Add details"
+  end
+
+  test "a second project added from the dashboard says the first is still active, and the dashboard names the active one" do
+    make_project(@user, name: "Pocket Pets", hackatime: "pocket")
+    create(name: "Snake Battle", return_to: "dashboard", hackatime_link: { hackatime_project: "snake" })
+    assert_redirected_to dashboard_path
+    assert_not Project.find_by!(name: "Snake Battle").active?
+    follow_redirect!
+    assert_select ".flash", /Snake Battle added\. Pocket Pets is still your active project\. Open Your projects and press Make active on Snake Battle/
+    assert_select ".stage__project .stage__project-name", "Pocket Pets"
+    assert_select ".stage__project a[href=?]", projects_path, text: "Your projects"
+    assert_select ".stage__project a[data-turbo-frame=new_project][href=?]", new_project_path(return_to: "dashboard"), text: "Add a project"
+    assert_select ".stage__details", /about Pocket Pets before you ship/
+  end
+
+  test "added from the projects page, the note points at the button below" do
+    make_project(@user, name: "Pocket Pets", hackatime: "pocket")
+    create(name: "Snake Battle")
+    follow_redirect!
+    assert_select ".flash", /Pocket Pets is still your active project\. Press Make active on Snake Battle/
+  end
+
+  test "the dashboard's Add a project link is gone at the project limit" do
+    Project::MAX_PER_USER.times { |index| make_project(@user, name: "P#{index}", hackatime: "h#{index}") }
+    get dashboard_path
+    assert_select ".stage__project a[href=?]", projects_path
+    assert_select ".stage__project a[data-turbo-frame=new_project]", 0
   end
 
   test "with no Hackatime project linked the dashboard shows one next step (Link), not the details nudge as well" do
@@ -165,6 +198,8 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select ".projects-errors li", "Name can't be blank"
     assert_select "input[name='project[name]'][aria-invalid=true][aria-describedby~=project-errors]", 1
+    assert_select ".projects-errors li[data-field=name]", 1, "each line knows its field, so the page can drop it once that field is fixed"
+    assert_select "form[data-controller=stale-errors][data-action*='input->stale-errors#fixed']", 1
   end
 
   test "the page's back link goes where Cancel goes" do
