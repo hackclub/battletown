@@ -27,10 +27,10 @@ class OnboardingsController < ApplicationController
 
   helper_method :subject, :answers
 
-  before_action :set_step, only: %i[step update]
-  before_action :enforce_progress, only: %i[step update]
   # Back must ask the server every time, so someone who has finished can never land on an old onboarding page (below).
   before_action -> { response.headers["Cache-Control"] = "no-store" }
+  before_action :set_step, only: %i[step update]
+  before_action :enforce_progress, only: %i[step update]
 
   # Sends the user to the furthest step they have unlocked.
   def show

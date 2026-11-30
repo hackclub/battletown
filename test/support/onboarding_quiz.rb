@@ -4,7 +4,10 @@
 module OnboardingQuiz
   def current_quiz_step
     get onboarding_path
-    URI(response.location).path.split("/").last if response.redirect?
+    return unless response.redirect?
+
+    path = URI(response.location).path
+    path.start_with?("/onboarding/") ? path.split("/").last : nil # someone who has finished is sent to the dashboard: nothing left to walk
   end
 
   def walk_quiz_to(target = nil)

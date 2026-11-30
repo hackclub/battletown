@@ -124,9 +124,7 @@ class OnboardingHackatimeTest < ActionDispatch::IntegrationTest
     user = users(:onboarded)
     sign_in_as user
     get onboarding_step_path("account")
-    assert_response :success
-    patch onboarding_step_path("account")
-    assert_redirected_to onboarding_step_path("account")
+    assert_redirected_to dashboard_path # finished onboarding is closed
 
     mock_hackatime(uid: "777")
     get "/auth/hackatime/callback"

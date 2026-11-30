@@ -276,7 +276,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select ".stage__prize-area .stage__pace .stage__pace-badge", /On track|Behind|Just starting|Enough for it/
     assert_select ".stage__pace-line", /of coding to go|You have the coins|Ship your time/
-    assert_select ".stage__pace-plan a[href='#{onboarding_step_path("schedule")}']", "Change pace"
+    assert_select ".stage__pace-plan a[href=?]", onboarding_step_path("schedule", edit: 1), text: "Change pace"
   end
 
   test "an active streak bonus is named next to the time to go" do

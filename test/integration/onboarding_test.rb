@@ -219,19 +219,21 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2025, 12, 31), Hours::Days.first_counted_date(user)
   end
 
-  test "onboarded users skip the celebration but can edit earlier steps" do
+  test "finished onboarding is closed: every page, Back included, goes to the dashboard, and nothing is saved" do
     user = users(:onboarded)
     sign_in_as user
+    before = user.prize_key
 
     get onboarding_path
-    assert_redirected_to onboarding_step_path("prize")
-    get onboarding_step_path("celebrate")
     assert_redirected_to dashboard_path
-
-    step("prize", prize_key: "sticker_pack")
+    %w[age prize made schedule signup account found celebrate].each do |name|
+      get onboarding_step_path(name)
+      assert_redirected_to dashboard_path, "#{name} should be closed"
+      assert_equal "no-store", response.headers["Cache-Control"]
+    end
+    patch onboarding_step_path("prize"), params: { user: { prize_key: "sticker_pack" } }
     assert_redirected_to dashboard_path
-    assert_equal "sticker_pack", user.reload.prize_key
-    assert_equal 6, user.onboarding_step
+    assert_equal before, user.reload.prize_key
   end
 
   test "no prize is preselected for a new user" do
@@ -743,12 +745,12 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
   test "an onboarded user editing a step sees it as editing, with the way back being the dashboard, and notifications link here" do
     sign_in_as users(:onboarded)
-    get onboarding_step_path("schedule")
+    get onboarding_step_path("schedule", edit: 1)
     assert_select "#onboarding-progress-label", "editing your plan"
     assert_select ".onboarding-top__back", 0
 
     get settings_notifications_path
-    assert_select "a[href='#{onboarding_step_path("schedule")}']", "your schedule"
+    assert_select "a[href=?]", onboarding_step_path("schedule", edit: 1), text: "your schedule"
   end
 
   test "the draft's steps line up with the controller's" do

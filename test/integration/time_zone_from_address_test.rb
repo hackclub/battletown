@@ -105,7 +105,7 @@ class TimeZoneFromAddressTest < ActionDispatch::IntegrationTest
   def at_schedule_step(user)
     user.update!(onboarding_step: 6, onboarded_at: Time.current)
     sign_in_with(uid: user.hca_uid)
-    get onboarding_step_path("schedule")
+    get onboarding_step_path("schedule", edit: 1)
     assert_response :success
   end
 

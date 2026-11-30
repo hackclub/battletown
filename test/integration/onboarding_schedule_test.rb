@@ -68,7 +68,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   test "someone editing their plan sees the same slider, with the saved pace chosen" do
     users(:onboarded).update!(pace_minutes: 60)
     sign_in_as users(:onboarded)
-    get onboarding_step_path("schedule")
+    get onboarding_step_path("schedule", edit: 1)
     assert_select "h1", "How long can you code each day?"
     assert_select "input[type=range]", 1
     assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']", 1
@@ -132,7 +132,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     user = users(:onboarded)
     user.update!(pace_minutes: 60)
     sign_in_as(user)
-    get onboarding_step_path("schedule")
+    get onboarding_step_path("schedule", edit: 1)
     assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']"
 
     step("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC", pace_minutes: "120")
