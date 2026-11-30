@@ -296,6 +296,48 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "240 minutes"
   end
 
+  # --- the coin balance ---
+
+  test "the coin balance shows under the prize and links to the armoury" do
+    fill_in_everything(@user) # 30 coins, a prize chosen
+    dashboard
+    assert_select ".stage__prize-area a.stage__coins[href='#{shop_path}']", count: 1
+    assert_select "a.stage__coins .stage__coins-text", /30 coins/
+    assert_select "a.stage__coins .visually-hidden", /You have/
+    assert_select "a.stage__coins .visually-hidden", /Open the armoury/
+    assert_select "a.stage__coins .stage__coins-disc[aria-hidden='true']"
+    # prize box first, then the coins, then the pace check
+    html = response.body
+    assert_operator html.index("stage__prize-label"), :<, html.index("stage__coins-text")
+    assert_operator html.index("stage__coins-text"), :<, html.index("stage__pace-badge")
+  end
+
+  test "a brand-new player sees 0 coins, with no prize chosen too" do
+    @user.update_columns(prize_key: nil)
+    dashboard
+    assert_select "a.stage__coins .stage__coins-text", /\A\s*(You have )?0 coins/
+    assert_select ".stage__prize", 0
+  end
+
+  test "one coin is singular and thousands are delimited" do
+    give_coins(@user, 1)
+    dashboard
+    assert_select "a.stage__coins .stage__coins-text", /1 coin\b(?!s)/
+    give_coins(@user, 1239)
+    get dashboard_path
+    assert_select "a.stage__coins .stage__coins-text", /1,240 coins/
+  end
+
+  test "the coin balance shows with no boss too, and never someone else's" do
+    other = build_user(created_on: @today - 30)
+    give_coins(other, 4321)
+    give_coins(@user, 55)
+    dashboard
+    assert_select ".stage a.stage__coins", count: 1
+    assert_select "a.stage__coins .stage__coins-text", /55 coins/
+    assert_not_includes response.body, "4,321"
+  end
+
   # --- the to-do boxes ---
 
   test "a person with a project sees one empty line, with its own label and a save button" do

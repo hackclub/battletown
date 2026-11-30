@@ -111,9 +111,15 @@ module Dashboard
 
     # --- coins ---
 
+    # The balance as the dashboard's coin plate shows it ("0 coins", "1 coin", "1,240 coins"): one SUM over the user's own ledger,
+    # read once per page whoever asks (the plate, the prize panel, the pace check). Always the total, spendable or not.
+    def coin_total = @coin_total ||= ::Coins::Balance.total(user)
+
+    def coin_total_text = coins_text(coin_total)
+
     def coins
       @coins ||= begin
-        total = ::Coins::Balance.total(user)
+        total = coin_total
         spendable = Shop::Spendable.unlocked?(user) ? total : 0
         CoinsPanel.new(total: total, spendable: spendable, total_text: coins_text(total), spendable_text: coins_text(spendable),
                   show_spendable: spendable != total, locked: Shop::Spendable.locked?(user), verification_status: user.verification_status,
