@@ -16,11 +16,10 @@ Not copied on purpose: the 2.2 MB glow layer (`151:310`), the raw PNG exports, t
 | `wave-top.svg` | authored for the foundation (no Figma node) | Mask for `.band--wave`, the wavy top edge of a band (modelled on the wave at the top of `152:469`) | 1440x120, 0.3 KB |
 | `map-band.svg` | `152:526` | The `#1472d5` map band shape with a wavy top | 1607x2344, 0.3 KB |
 | `map-river.svg` | `152:529` | The 101px river stroke (needs `mix-blend-mode: soft-light` when used as a layer) | 911x1842, 0.4 KB |
-| `map-tree.svg` | `156:562` (Group 12 `156:558`) | Map decoration and empty-state art | 73x119, 1.3 KB |
-| `map-house.svg` | `156:617` (Group 14 `156:616`) | Map decoration | 150x72, 0.8 KB |
 | `boss-shadow.svg` | `152:542` | Soft ellipse under the boss (`soft-light`) | 470x202, 0.3 KB |
 | `dashboard-hill.svg` | none (drawn for the dashboard, 2026-12-01) | The hill-shaped top edge of the dashboard's island, as a mask: the page paints its teal through it (`dashboard.css`, `.stage__arena::before`) | 1600x500, 0.2 KB |
 | `dashboard-lip.svg` | none (drawn for the dashboard, 2026-12-01) | The wavy bottom edge of the prize card on the dashboard, as a mask (`dashboard.css`, `.stage__prize`): the card shows above the wave, the ground under it | 400x60, 0.2 KB |
+| `dashboard-arrow.png` | the arrow Armand sent in chat (2026-12-01) | The arrow the circles on the boss stage shoot at the boss (`dashboard.css`, `.stage__fan::after`, drawn pixelated and turned along the shot) | 300x300 |
 | `battlecoin.svg` | Armand's coin art (2026-12-01), svgo-optimized, renders identically | The dashboard coin balance | 818x905, 54 KB |
 | `icon-arrow.svg` | `151:274` | CTA arrow, cream stroke; prefer an inline SVG with `currentColor` (see `.btn .icon`) | 42x42, 0.3 KB |
 | `boss-weekly.webp` | `152:541` (cropped: x 2106, y 310, 1810x1746 of the 4096x2635 source) | Weekly boss art on the landing map and the dashboard boss card | 1000x965, 97 KB |

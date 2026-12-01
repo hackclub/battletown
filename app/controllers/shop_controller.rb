@@ -7,11 +7,6 @@ class ShopController < ApplicationController
   def index
     @prizes = Prize.paid # in the order staff set at /admin/shop
     @total = Coins::Balance.total(current_user)
-    @spendable = Shop::Spendable.balance(current_user)
-    @spend_state = current_user.spend_state
-    @locked = @spend_state != :ready
-    @sticker = Prize.free_signup
-    @sticker_order = current_user.orders.find_by(kind: "signup_sticker")
     track_event(:shop_viewed)
   end
 

@@ -16,14 +16,14 @@ import { Controller } from "@hotwired/stimulus"
 const FRAME_ID = "new_project"
 
 export default class extends Controller {
-  static values = { autoOpen: Boolean }
+  static values = { autoOpen: Boolean, remember: String }
   static targets = [ "dismiss" ]
 
   connect() {
     this.frame = this.element.querySelector(`turbo-frame#${FRAME_ID}`)
     this.placeholder = this.frame?.innerHTML
     this.chosen = false
-    if (this.autoOpenValue && !this.element.open) this.element.showModal()
+    if (this.autoOpenValue && !this.element.open && !this.putAway()) this.element.showModal()
     this.pressedOnBackdrop = false
     this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = event.target === this.element })
   }
@@ -79,7 +79,14 @@ export default class extends Controller {
     this.chosen = true
   }
 
+  // An offer that is only a nudge (the free sticker) is put away for the rest of this browser session once it is closed (data-modal-remember-value).
+  putAway() {
+    if (!this.rememberValue) return false
+    try { return window.sessionStorage.getItem(`modal-put-away:${this.rememberValue}`) === "1" } catch { return false }
+  }
+
   closed() {
+    if (this.rememberValue && !this.leaving) { try { window.sessionStorage.setItem(`modal-put-away:${this.rememberValue}`, "1") } catch { /* private mode: it just comes back */ } }
     this.empty()
     // The guide pop-up closed without a choice (Escape, a click outside): that is "No, I'll do it myself".
     if (this.hasDismissTarget && !this.chosen) {
@@ -91,6 +98,7 @@ export default class extends Controller {
   // turbo:before-cache: never let Turbo snapshot an open modal.
   reset() {
     this.chosen = true
+    this.leaving = true
     if (this.element.open) this.element.close()
     this.empty()
   }

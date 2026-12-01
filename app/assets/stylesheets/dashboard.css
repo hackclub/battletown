@@ -141,9 +141,9 @@
 
 /* The fighters: everybody who coded in the last 24 hours (at most twelve), each a generated avatar (their initial on a color taken from their opaque
    profile address, or their Slack picture), everybody a link to their profile. The size classes (s1 to s5) say how much they coded against the daily
-   goal; the tier classes how they hit the boss: hit-ship (they shipped: a big lunge and a spark), hit-code (they met the daily goal: a quick jab).
-   Without motion there is no tier on screen. Nothing here is measured in pixels of the picture: whatever the boss looks like, the lunge ends short of
-   the box. */
+   goal; the tier classes how they shoot at the boss: hit-ship (they shipped: a big arrow, slowly, and a spark where it lands), hit-code (they met the
+   daily goal: a small arrow, quickly and often). Without motion there is no tier on screen. Nothing here is measured in pixels of the picture:
+   whatever the boss looks like, an arrow flies toward it and ends short of the box's edge. */
 .stage__crowd { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .stage__fan {
   --size: 2rem;
@@ -153,13 +153,13 @@
   --tx: 1; --ty: 0; --qx: 0; --qy: 1;
   /* Each person's own rhythm, so nobody moves in sync: the CSP has no style="" attributes, so the server (and the live controller) put one
      class per step on the circle (stage__fan--da3, see Bosses::FighterMotion) and the sums are here. Start offset: da, db. Length of a
-     cycle, 2.4 s to 4.2 s: dc, de. Height of the idle bob: ba. How far the lunge reaches, and how far it drifts off the straight line: la, lb. */
+     cycle, 2.4 s to 4.2 s: dc, de. Height of the idle bob: ba. How far the arrow flies: la. (lb is not used by the arrows.) */
   --da: 0; --db: 0; --dc: 0; --de: 0; --ba: 1; --la: 4; --lb: 3;
   --delay: calc(-1s * (var(--da) * 0.52 + var(--db) * 0.045)); /* negative: starts part-way through its cycle */
   --dur: calc(2.4s + var(--dc) * 0.3s + var(--de) * 0.03s);
   --bob: calc(0.22rem + var(--ba) * 0.12rem);
-  /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the lunge covers: never all of it, so the
-     circle ends beside the boss and not on it. A shipper goes nearly all the way (0.7 to 0.945), someone on a steady pace about half of it (0.3 to 0.545). */
+  /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the arrow covers: never all of it, so
+     it stops at the boss's edge and not past the picture (0.7 to 0.945). */
   --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
   --reach: calc(0.7 + var(--la) * 0.035);
   --drift: calc((var(--lb) - 3) * 0.2rem);
@@ -196,7 +196,7 @@
 
 /* The places. Odd ones are the left cluster, even ones the right, each two staggered columns of three (the inner column is nearer the boss), filled
    in this order: inner middle, outer low, inner low, outer high, inner high, outer lowest. They all sit at the boss's feet (--y 78%). --nd is how far
-   a lunge reaches (in rings from the box), --tx and --ty the way it fights, --qx and --qy the way its small drift goes. Place 0 is you. */
+   an arrow flies (in rings from the box), --tx and --ty the way it shoots, --qx and --qy a sideways direction (kept for the tests). Place 0 is you. */
 .stage__fan--p0  { --x: 50%; --y: 98%; --nx: 0; --ny: 0; --nd: 2.2; --tx: 0; --ty: -1; --qx: 1; --qy: 0; --boost: 1; --size: 4.2rem; --size-max: 4.4rem; z-index: 4; }
 .stage__fan--p1  { --x: 12%; --y: 78%; --nx: -0.8; --ny: 0; --nd: 1.5; --tx: 1; --ty: -0.25; --qx: 0; --qy: 1; }
 .stage__fan--p2  { --x: 88%; --y: 78%; --nx: 0.8; --ny: 0.05; --nd: 1.5; --tx: -1; --ty: -0.25; --qx: 0; --qy: 1; }
@@ -239,8 +239,7 @@
 /* Anonymous: a plain colour, no letter. */
 .stage__fan .stage__fighter--anonymous { background: var(--color-sky); }
 .stage__fan .stage__fighter:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-/* How they hit the boss: the reach of the swing (the avatars carry no ring). */
-.stage__fan--hit-code { --reach: calc(0.3 + var(--la) * 0.035); }
+/* How they shoot at the boss: see the arrows in the motion block (the avatars carry no ring). */
 /* You stand in front of the boss's feet, bigger than the others (slot 0): no ring and no label, the place says it. */
 
 /* The card on hover or keyboard focus (CSS only; the circle's aria-label says the same words, so the card is hidden from assistive tech). It opens toward the middle of the
@@ -428,45 +427,61 @@
     animation: stage-bob var(--dur) ease-in-out infinite;
     animation-delay: var(--delay);
   }
-  /* Only while the boss is still fighting. A shipper lunges at it, hard and slowly, with a spark where they land; someone who met the
-     daily goal jabs lightly and often. */
-  .stage--in-progress .stage__fan--hit-ship { animation: stage-lunge calc(var(--dur) * 1.25) ease-in-out infinite; animation-delay: var(--delay); }
-  .stage--in-progress .stage__fan--hit-code { animation: stage-jab calc(var(--dur) * 0.45) ease-in-out infinite; animation-delay: var(--delay); }
-  .stage--in-progress .stage__fan--hit-ship::after {
+  /* Only while the boss is still fighting. Everybody shoots arrows at it (the circle's ::after is the arrow, drawn in design/dashboard-arrow.png and turned
+     to fly along this place's way). A shipper's is bigger and slow, with a spark where it lands (::before); someone who met the daily goal shoots a small
+     one, quickly and often. */
+  .stage--in-progress .stage__fan--hit-ship, .stage--in-progress .stage__fan--hit-code { --asize: calc(var(--fsize) * 0.9); --shot: calc(var(--dur) * 1.25); }
+  .stage--in-progress .stage__fan--hit-ship { --asize: calc(var(--fsize) * 1.1); }
+  .stage--in-progress .stage__fan--hit-code { --asize: calc(var(--fsize) * 0.8); --shot: calc(var(--dur) * 0.6); }
+  .stage--in-progress .stage__fan--hit-ship::after, .stage--in-progress .stage__fan--hit-code::after {
     content: "";
     position: absolute;
-    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + 0.5rem));
-    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + 0.5rem));
+    inset-block-start: calc(50% + var(--ty) * var(--fsize) / 2);
+    inset-inline-start: calc(50% + var(--tx) * var(--fsize) / 2);
+    inline-size: var(--asize);
+    block-size: var(--asize);
+    background: url("design/dashboard-arrow.png") center / contain no-repeat;
+    image-rendering: pixelated;
+    rotate: calc(atan2(var(--ty), var(--tx)) - 155deg); /* the picture has its feathers up and to the right and its head down and to the left (155 degrees clockwise from flat right) */
+    translate: -50% -50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: stage-arrow var(--shot) ease-in infinite;
+    animation-delay: var(--delay);
+  }
+  .stage--in-progress .stage__fan--hit-ship::before {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + var(--gap) * var(--reach)));
+    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + var(--gap) * var(--reach)));
     inline-size: 1.4rem;
     block-size: 1.4rem;
     translate: -50% -50%;
     background: radial-gradient(circle, var(--color-bg) 0 20%, var(--color-highlight) 21% 45%, transparent 46%);
     clip-path: polygon(50% 0, 62% 30%, 100% 38%, 70% 58%, 80% 100%, 50% 74%, 20% 100%, 30% 58%, 0 38%, 38% 30%);
     pointer-events: none;
-    animation: stage-spark calc(var(--dur) * 1.25) ease-out infinite;
+    opacity: 0;
+    animation: stage-spark var(--shot) ease-out infinite;
     animation-delay: var(--delay);
   }
   /* Held still under a pointer or keyboard focus, so the link and its card never run away from a tap or a click (WCAG 2.2.2). */
   .stage .stage__fan:hover, .stage .stage__fan:has(.stage__fighter:focus-visible),
+  .stage .stage__fan:hover::before, .stage .stage__fan:has(.stage__fighter:focus-visible)::before,
   .stage .stage__fan:hover::after, .stage .stage__fan:has(.stage__fighter:focus-visible)::after { animation-play-state: paused; }
-  /* A circle arriving pops in, one leaving shrinks away (after the rules above, so they win over a lunge). */
+  /* A circle arriving pops in, one leaving shrinks away (after the rules above, so they win over the bob). */
   .stage .stage__fan--entering { animation: stage-pop 0.5s ease-out both; }
   .stage .stage__fan--leaving { animation: stage-leave 0.4s ease-in both; pointer-events: none; }
 }
 @keyframes stage-pop { from { transform: scale(0.2); opacity: 0; } 70% { transform: scale(1.15); } to { transform: scale(1); opacity: 1; } }
 @keyframes stage-leave { to { transform: scale(0.1); opacity: 0; } }
-/* Toward the boss and back, and never past its edge. --tx, --ty is this place's direction (the box's edge is across the one that is 1),
-   --gap how far the circle's own edge is from the box at rest, --reach (under 1, so the circle stops short of the edge: a shipper nearly
-   touches it, a steady pace jabs lightly) how much of that gap this person covers, --drift a small slide along the edge. */
-@keyframes stage-lunge {
-  0%, 55%, 100% { transform: translate(0, 0); }
-  68% { transform: translate(calc(var(--tx) * var(--gap) * -0.12), calc(var(--ty) * var(--gap) * -0.12)); }
-  80% { transform: translate(calc(var(--tx) * var(--gap) * var(--reach) + var(--qx) * var(--drift)), calc(var(--ty) * var(--gap) * var(--reach) + var(--qy) * var(--drift))); }
-  88% { transform: translate(calc(var(--tx) * var(--gap) * var(--reach) * 0.55 + var(--qx) * var(--drift) * 0.6), calc(var(--ty) * var(--gap) * var(--reach) * 0.55 + var(--qy) * var(--drift) * 0.6)); }
-}
-@keyframes stage-jab {
-  0%, 60%, 100% { transform: translate(0, 0); }
-  75% { transform: translate(calc(var(--tx) * var(--gap) * var(--reach) + var(--qx) * var(--drift) * 0.3), calc(var(--ty) * var(--gap) * var(--reach) + var(--qy) * var(--drift) * 0.3)); }
+/* An arrow leaves the circle's edge toward the boss and ends short of the box's edge. --tx, --ty is this place's direction, --gap how far the circle's own
+   edge is from the box at rest, --reach (under 1) how much of that gap the arrow covers. It pulls back a hair, flies, and is gone where it lands. */
+@keyframes stage-arrow {
+  0%, 52% { opacity: 0; scale: 0.6; translate: -50% -50%; }
+  56% { opacity: 1; scale: 0.8; translate: calc(-50% - var(--tx) * var(--fsize) * 0.12) calc(-50% - var(--ty) * var(--fsize) * 0.12); }
+  80% { opacity: 1; scale: 1; translate: calc(-50% + var(--tx) * var(--gap) * var(--reach)) calc(-50% + var(--ty) * var(--gap) * var(--reach)); }
+  86% { opacity: 0; scale: 1; translate: calc(-50% + var(--tx) * var(--gap) * var(--reach)) calc(-50% + var(--ty) * var(--gap) * var(--reach)); }
+  100% { opacity: 0; scale: 0.6; translate: -50% -50%; }
 }
 @keyframes stage-spark {
   0%, 77% { opacity: 0; transform: scale(0.3); }
@@ -486,6 +501,19 @@
   100% { filter: none; transform: translateX(0); }
 }
 
+
+/* The free sticker's pop-up (dashboard/_sticker_modal): the same dialog, narrower, with the gift in a pale circle over the words and two buttons. */
+.modal.modal--sticker { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); border: 0; }
+.modal__body.sticker-offer { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
+.sticker-offer__art { display: flex; align-items: center; justify-content: center; margin-block-end: var(--space-2); }
+.sticker-offer__img { display: block; flex: none; max-inline-size: none; }
+.sticker-offer__img--mac { inline-size: 5rem; block-size: auto; rotate: -7deg; z-index: 1; }
+.sticker-offer__img--red { inline-size: 8.5rem; block-size: auto; rotate: 4deg; margin-inline-start: calc(var(--space-4) * -1); }
+.sticker-offer__img--black { inline-size: 6rem; block-size: auto; rotate: -3deg; margin-inline-start: calc(var(--space-4) * -1); z-index: 1; }
+.sticker-offer__title { margin: 0; font-family: var(--font-display); }
+.sticker-offer__text { margin: 0; font-weight: 700; }
+.sticker-offer__actions { display: grid; gap: var(--space-2); inline-size: 100%; margin-block-start: var(--space-2); }
+.sticker-offer__actions .btn { justify-content: center; }
 
 /* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
 .modal.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }
@@ -508,6 +536,7 @@
 /* The Slack notice: the site's alert as a toast, bottom-right, clear of the dev-only time buttons. */
 .stage__toast { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 20; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(24rem, calc(100vw - var(--space-8))); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
 .stage__toast--above-dev { inset-block-end: 5.5rem; }
+.stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
 .stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
 .stage__toast .alert__title { margin: 0; font-size: var(--text-base); }

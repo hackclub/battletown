@@ -1,45 +1,24 @@
 /* Shop, confirmation and order history. Built from the shared design system (.page-header, .card--chunky, .badge,
    .alert, .empty, .btn); this file only holds what those classes cannot do. Tokens only. */
 .shop.container--narrow { --narrow-width: 40rem; } /* the shop's narrow pages stay 40rem; the others are 48rem (a width ruling is pending) */
-.shop-sticker { color: var(--color-ink-blue); } /* the sign's text keeps the ink blue it had; the callout default is the page text color (a color ruling is pending) */
 .shop-back { margin: 0; }
 /* A quiet button at the start of a line lines its label up with the text under it. */
 .shop-back .btn, .shop .page-header .btn--ghost { margin-inline-start: max(-1.25em, calc(var(--space-4) * -1)); } /* never further out than the page's own padding: no sideways scroll on a phone */
 .shop-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .alert.shop-note { color: var(--alert-ink); font-size: var(--text-base); }
 
-/* Balance banner: the map-blue band with the spendable coins big. Locked is written out and dashed, never colour alone. */
-.shop-balance {
-  position: relative;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  border-bottom: var(--border-chunky) solid var(--color-card-blue);
-  border-radius: var(--radius-xl);
-  background: var(--color-map);
-}
-.shop-balance--locked { border: 3px solid transparent; border-bottom: var(--border-chunky) solid var(--color-card-blue); }
-.shop-balance > * { position: relative; margin: 0; }
-.shop-balance__art { display: none; position: absolute; right: var(--space-8); bottom: var(--space-4); width: 9rem; height: auto; }
-.shop-balance__title { font-size: var(--text-lg); }
-.shop-balance__figures { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); margin: 0; }
-.shop-balance__figures dt { font-size: var(--text-sm); font-weight: 700; }
-.shop-balance__figures dd { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
-.shop-balance__main dd { font-size: var(--text-2xl); letter-spacing: var(--tracking-display); }
-.shop-balance .shop-note { color: var(--color-bg); font-size: var(--text-base); }
 .shop-lock { display: grid; gap: var(--space-2); max-width: 34rem; }
 .shop-lock p { margin: 0; }
 .shop-lock__icon { flex: none; }
-.shop-dev { align-self: start; justify-self: start; }
-.shop-dev form { margin: 0; }
-@media (min-width: 64rem) { .shop-balance__art { display: block; } .shop-lock, .shop-balance .shop-note { max-width: 34rem; } }
+@media (min-width: 64rem) { .shop-lock { max-width: 34rem; } }
 
-/* Free sticker: a yellow sign (Figma sign yellow, ink blue on it is 5.8:1). */
-.shop-sticker__art { display: grid; place-items: center; flex: none; width: 5rem; height: 5rem; border-radius: var(--radius-full); background: var(--color-bg); font-size: var(--text-2xl); line-height: 1; }
-.shop-sticker__body { flex: 1 1 16rem; min-width: 0; }
-.shop-sticker__body h2 { margin: 0 0 var(--space-1); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-.shop-sticker__body p { margin: 0; font-weight: 700; }
-.shop-sticker form { margin: 0; }
+/* The Armoury's top row, the dashboard's own: the coin tag at the left (same place, same size: .stage__coins), the settings gear at the right. The page keeps
+   only its name under it. */
+.shop-hud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
+.shop-hud__gear { position: relative; z-index: 6; align-self: start; }
+.shop-hud__title { margin: 0; text-align: center; font-size: var(--text-3xl); }
+.shop-hud + .shop { margin-block-start: var(--space-6); }
+@media (min-width: 48rem) { .shop-hud { margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } }
 
 /* Prize cards: the chunky blue card is still the face of the item pop-up, the confirmation and the admin preview (.shop-item*). The Armoury grid itself is the shelf below. */
 .shop-item { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }

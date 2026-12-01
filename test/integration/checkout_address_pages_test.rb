@@ -204,10 +204,12 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   # --- the free sticker ---
 
-  test "the shop's sticker card leads to a page with the address step, and claiming needs an offered address" do
+  test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
+    get dashboard_path
+    assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim your free sticker"
+    assert_select "dialog.modal--sticker", /choose where to send it/
     get shop_path
-    assert_select ".shop-sticker a[href='/shop/sticker']", text: "Claim your free sticker"
-    assert_select ".shop-sticker", /choose where to send it/
+    assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path
     assert_select "#address-heading", "Where should we send it?"
     assert_select "form[action='/auth/hack_club_address'] input[name=purpose][value=sticker]"

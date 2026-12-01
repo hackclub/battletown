@@ -181,21 +181,21 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   test "the claim flow uses the free signup item as staff edited it" do
     ShopItem.find_by!(key: "signup_sticker").update!(name: "Welcome pin", description: "A pin, on us.", emoji: "📌")
     sign_in_as @user
-    get shop_path
-    assert_select ".shop-sticker", /A pin, on us/
+    get dashboard_path
+    assert_select "dialog.modal--sticker", /A pin, on us/
     claim_sticker_as @user
     order = Order.find_by!(user: @user, kind: "signup_sticker")
     assert_equal [ "signup_sticker", "Welcome pin", 0 ], [ order.prize_key, order.prize_name, order.coins ]
   end
 
-  test "with the free sticker archived the shop hides the claim box and a claim is refused" do
+  test "with the free sticker archived the dashboard hides the claim pop-up and a claim is refused" do
     archive("signup_sticker")
     assert_nil Prize.free_signup
     assert_includes Prize.keys, "signup_sticker"
     sign_in_as @user
-    get shop_path
+    get dashboard_path
     assert_response :success
-    assert_select ".shop-sticker", 0
+    assert_select "dialog.modal--sticker", 0
 
     post shop_sticker_path
     assert_redirected_to shop_path

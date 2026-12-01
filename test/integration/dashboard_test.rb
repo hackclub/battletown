@@ -275,6 +275,37 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--guide", 0, "chosen once, it never comes back"
   end
 
+  test "the free sticker is offered in a pop-up until it is claimed: a link to the sticker page and a Not now button" do
+    dashboard
+    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
+    assert_select "dialog.modal--sticker h2", "Claim your free sticker"
+    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim your free sticker", count: 1
+    assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
+
+    claim_sticker_as @user
+    get dashboard_path
+    assert_response :success
+    assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+  end
+
+  test "the sticker pop-up is not shown over a new coder's guide question, and comes once they have chosen" do
+    @user.update_columns(coding_experience: "never")
+    dashboard
+    assert_select "dialog.modal--guide", 1
+    assert_select "dialog.modal--sticker", 0
+    post dashboard_guide_path, params: { choice: "own" }
+    get dashboard_path
+    assert_select "dialog.modal--guide", 0
+    assert_select "dialog.modal--sticker", 1
+  end
+
+  test "with the free sticker archived the dashboard offers nothing" do
+    ShopItem.find_by!(key: "signup_sticker").update!(active: false)
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+  end
+
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
     project = make_project(@user, name: "A tool that automates something…")
     add_hours(@user, @today, 2000) # past the commit mark, with nothing coded on the linked Hackatime project yet
@@ -419,7 +450,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "a.stage__prize[href='#{shop_path}']", 1
     assert_select "a.stage__prize[data-action]", 0
-    assert_select "dialog", 0
+    assert_select "dialog.modal--item", 0, "no prize pop-up (the free sticker's own offer pop-up is a different dialog)"
     assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("signup_sticker").name)}, free\. Open the armoury\./
   end
 

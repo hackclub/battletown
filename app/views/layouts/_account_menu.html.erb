@@ -1,10 +1,11 @@
-<%# locals: (player:, gear: false, admin: false) -%>
+<%# locals: (player:, gear: false, admin: false, dashboard: false) -%>
 <%# The account menu at the top right of the signed-in header: a round picture button (the player's own Slack picture, else their
     initial on their colour) that opens Profile, Settings and Sign out. A native <details>, so it opens and closes without JavaScript;
     the account-menu Stimulus controller adds Escape, a click outside, the arrow keys and aria-expanded. A small down arrow badge on the picture (account_menu.css) says it is a menu button whatever the picture is. `player` is
     ProfilesHelper#account_menu_player. The button is the current page on Settings and on your own profile.
     `gear: true` is the dashboard's version (it has no header): the same menu, opened by a settings gear in the page's top corner instead of the
-    picture, and `admin: true` adds the Admin link to it (the header has its own Admin link, so it leaves it out). -%>
+    picture, and `admin: true` adds the Admin link to it (the header has its own Admin link, so it leaves it out). `dashboard: true` adds a way back to the
+    dashboard (the Armoury has no header either). "Your orders" is in the menu once the player has an order, and not before. -%>
 <% current = nav_current?([ profile_path, player_path(player.slug), settings_path ]) %>
 <details class="<%= class_names("account-menu", "account-menu--gear": gear) %>" data-controller="account-menu"
          data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout pointerdown->account-menu#pointerdown click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
@@ -20,6 +21,8 @@
     <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= player.name %></strong></p>
     <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
       <%# Profile is current on your own page (/profile, or your own /players/<address>), never on someone else's. %>
+      <%= nav_link "Dashboard", dashboard_path, css: "account-menu__item", role: "menuitem" if dashboard %>
+      <%= nav_link "Your orders", orders_path, section: "/orders", css: "account-menu__item", role: "menuitem" if current_user && current_user.orders.exists? %>
       <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem" %>
       <%= nav_link "Admin", admin_root_path, section: "/admin", css: "account-menu__item", role: "menuitem" if admin && current_user.admin? %>
       <%= button_to "Sign out", logout_path, method: :delete, class: "account-menu__item", role: "menuitem", form_class: "account-menu__form" %>

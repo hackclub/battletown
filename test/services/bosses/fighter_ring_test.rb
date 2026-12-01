@@ -1,8 +1,8 @@
 require "test_helper"
 
-# Where the circles on the boss stage rest and how far they lunge (dashboard.css, `.stage__fan--pN`). The stage is laid out from Armand's sketch:
+# Where the circles on the boss stage rest and how far their arrows fly (dashboard.css, `.stage__fan--pN`). The stage is laid out from Armand's sketch:
 # you (place 0) stand in front of the boss's feet, bigger; everybody else is in two clusters at the boss's feet, the odd places on the left and the
-# even ones on the right, overlapping a little but never hiding each other, never over the middle of the picture. The lunge stops before the
+# even ones on the right, overlapping a little but never hiding each other, never over the middle of the picture. An arrow stops before the
 # middle. A place is a point on the picture box (`.stage__ring`: --x, --y in percent of its width and height) pushed away by --nx and --ny rings,
 # so the numbers can be checked without a browser, with the box taken at the smallest sizes the stylesheet gives it.
 class FighterRingTest < ActiveSupport::TestCase
@@ -119,57 +119,56 @@ class FighterRingTest < ActiveSupport::TestCase
     end
   end
 
-  test "every place fights toward the boss, with a drift that goes across its way" do
+  test "every place shoots toward the boss, with a drift that goes across its way" do
     slots.each do |number, slot|
       assert_operator Math.hypot(slot[:tx], slot[:ty]), :<=, 1.2
-      assert_operator (slot[:tx] * slot[:qx]) + (slot[:ty] * slot[:qy]), :<=, 0.3, "place #{number}: the drift does not go along the lunge"
+      assert_operator (slot[:tx] * slot[:qx]) + (slot[:ty] * slot[:qy]), :<=, 0.3, "place #{number}: the drift does not go along the shot"
       next if number.zero?
 
       inward = number.odd? ? 1 : -1
-      assert_operator slot[:tx] * inward, :>=, 0.95, "place #{number}: the lunge points toward the middle"
+      assert_operator slot[:tx] * inward, :>=, 0.95, "place #{number}: the shot points toward the middle"
     end
-    assert_operator slots[0][:ty], :<=, -0.95, "you lunge up into the boss"
+    assert_operator slots[0][:ty], :<=, -0.95, "you shoot up into the boss"
   end
 
-  test "the lunge stops short of the middle in every place and every size band: a shipper nearly gets there, a steady pace jabs lighter" do
+  test "an arrow stops short of the middle in every place and every size band, and the old lunge is gone" do
     top = Bosses::FighterMotion::STEPS[:la] - 1
     ship = CSS.match(/^\s*--reach: calc\(([\d.]+) \+ var\(--la\) \* ([\d.]+)\);/).captures.map(&:to_f)
-    code = CSS.match(/^\.stage__fan--hit-code \{ --reach: calc\(([\d.]+) \+ var\(--la\) \* ([\d.]+)\); \}/).captures.map(&:to_f)
-    ship_range = [ ship[0], ship[0] + (ship[1] * top) ]
-    code_range = [ code[0], code[0] + (code[1] * top) ]
+    longest = ship[0] + (ship[1] * top)
 
-    assert_operator ship_range.last, :<, 1, "even the longest lunge ends before the end of its distance"
-    assert_operator ship_range.first, :>=, 0.5
-    assert_operator code_range.last, :<, ship_range.first + 0.01, "a steady pace never goes further than the shortest shipper"
-    assert_operator code_range.first, :>, 0
+    assert_operator longest, :<, 1, "even the longest arrow ends before the end of its distance"
+    assert_operator ship[0], :>=, 0.5
+    assert_no_match(/--reach/, CSS[/^\.stage__fan--hit-code[^\n]*\n/].to_s, "both tiers shoot as far; only the arrow differs")
 
     each_box do |box, layout, one, width, height|
       sizes(layout).each do |size|
         others.each do |number, slot|
           rest = centre(slot, width, height, one[:ring])
           gap = (slot[:nd] * one[:ring]) - (size / 2)
-          assert_operator gap, :>, 0, "#{box}: place #{number} has free distance to lunge"
-          far = [ rest[0] + (slot[:tx] * gap * ship_range.last), rest[1] + (slot[:ty] * gap * ship_range.last) ]
+          assert_operator gap, :>, 0, "#{box}: place #{number} has free distance to shoot across"
+          far = [ rest[0] + (slot[:tx] * gap * longest), rest[1] + (slot[:ty] * gap * longest) ]
           if number.odd?
-            assert_operator far[0] + (size / 2), :<=, 0.5 * width, "#{box}: place #{number}'s heaviest hit goes past the middle"
+            assert_operator far[0] + (size / 2), :<=, 0.5 * width, "#{box}: place #{number}'s arrow lands past the middle"
           else
-            assert_operator far[0] - (size / 2), :>=, 0.5 * width, "#{box}: place #{number}'s heaviest hit goes past the middle"
+            assert_operator far[0] - (size / 2), :>=, 0.5 * width, "#{box}: place #{number}'s arrow lands past the middle"
           end
         end
         gap = (slots[0][:nd] * one[:ring]) - (size / 2)
-        far_y = centre(slots[0], width, height, one[:ring]).last + (slots[0][:ty] * gap * ship_range.last)
-        assert_operator far_y, :>=, 0.5 * height, "#{box}: your heaviest hit stays down at the feet"
+        far_y = centre(slots[0], width, height, one[:ring]).last + (slots[0][:ty] * gap * longest)
+        assert_operator far_y, :>=, 0.5 * height, "#{box}: your arrow lands down at the feet"
       end
     end
 
-    keyframes = CSS[/@keyframes stage-lunge \{.*?\n\}\n@keyframes stage-jab \{.*?\n\}\n/m]
+    keyframes = CSS[/@keyframes stage-arrow \{.*?\n\}\n/m]
     assert_not_nil keyframes
-    assert_no_match(/--dir|--dy|--axis/, keyframes, "the old across-the-boss lunge is gone")
+    assert_no_match(/stage-lunge|stage-jab/, CSS, "nobody bumps the boss any more")
     assert_match(/var\(--gap\) \* var\(--reach\)/, keyframes, "the reach is a share of the free distance")
     assert_includes CSS, "--gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);"
+    assert_includes CSS, 'url("design/dashboard-arrow.png")'
+    assert_includes CSS, "rotate: calc(atan2(var(--ty), var(--tx)) - 155deg)"
   end
 
-  test "the ring is the box the places and the lunge are measured from: the markup has it around the picture and the circles" do
+  test "the ring is the box the places and the shots are measured from: the markup has it around the picture and the circles" do
     view = Rails.root.join("app/views/dashboard/_stage.html.erb").read
     assert_match(/<div class="stage__ring.*?<ul class="stage__crowd".*?<%= image_tag art_path.*?stage__art.*?<\/div>/m, view)
   end

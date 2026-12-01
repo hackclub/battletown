@@ -235,7 +235,6 @@
           <div class="progress__head"><span class="progress__label" id="sg-hp-map">Boss health</span><span class="progress__text">150 of 300 hours left</span></div>
           <progress class="progress__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 hours left</progress>
         </div>
-        <div class="cluster"><%= image_tag "design/map-tree.svg", alt: "", width: 36, height: 59 %><%= image_tag "design/map-house.svg", alt: "", width: 75, height: 36 %></div>
       </div>
     </div>
     <div class="band band--ink sg-map"><p>Ink band (the footer colour): cream text at 14.1:1. <a href="#bands">A link</a>.</p></div>
@@ -322,7 +321,6 @@
   <section class="sg-section" id="empty" aria-labelledby="h-empty">
     <h2 id="h-empty">Empty state and section headings</h2>
     <div class="empty">
-      <%= image_tag "design/map-tree.svg", alt: "", class: "empty__art" %>
       <h3 class="empty__title">No projects yet</h3>
       <p class="empty__text">A project is what you code on and ship. Add your first one to start.</p>
       <div class="empty__actions"><a class="btn btn--primary" href="#empty">Add a project</a><a class="btn btn--ghost" href="#empty">How it works</a></div>
@@ -374,7 +372,7 @@
     <h2 id="h-assets">Design assets</h2>
     <p class="sg-note">From <code>app/assets/images/design/</code> (see its README for origin and use). Use <code>image_tag "design/&lt;file&gt;"</code>; decorative art gets <code>alt=""</code>.</p>
     <ul class="sg-gallery">
-      <% %w[logo.svg signpost-1-yellow.svg signpost-2-blue.svg signpost-3-pink.svg signpost-pole.svg swoosh-sky.svg swoosh-fade.svg map-tree.svg map-house.svg map-band.svg map-river.svg boss-shadow.svg boss-weekly.webp hero-painting.webp hero-character.webp icon-arrow.svg].each do |file| %>
+      <% %w[logo.svg signpost-1-yellow.svg signpost-2-blue.svg signpost-3-pink.svg signpost-pole.svg swoosh-sky.svg swoosh-fade.svg map-band.svg map-river.svg boss-shadow.svg boss-weekly.webp hero-painting.webp hero-character.webp icon-arrow.svg].each do |file| %>
         <li><%= image_tag "design/#{file}", alt: "" %><span><%= file %></span></li>
       <% end %>
     </ul>
