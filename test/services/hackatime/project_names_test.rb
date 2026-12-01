@@ -93,17 +93,31 @@ class Hackatime::ProjectNamesTest < ActiveSupport::TestCase
     assert_not_includes logged, "probe-secret-project"
   end
 
-  test "the window starts at the project time cutoff when that is later than a year ago, in the person's own zone" do
+  test "the window starts at the project time cutoff when that is later than a year ago and older than a week, in the person's own zone" do
     @user.update_columns(time_zone: "America/New_York")
     connect_hackatime(@user)
     fake = serve({ "projects" => [] })
-    cutoff = Ships::Config.current.with(project_time_from: Date.current - 3)
+    cutoff = Ships::Config.current.with(project_time_from: Date.current - 20)
     original = Ships::Config.instance_variable_get(:@current)
     Ships::Config.instance_variable_set(:@current, cutoff)
     Hackatime::ProjectNames.for(@user.reload)
     start = Time.iso8601(fake.requests_for("GET", "/api/v1/authenticated/projects").sole.query["start_date"])
-    assert_equal (Date.current - 3).iso8601, start.in_time_zone("America/New_York").to_date.iso8601
+    assert_equal (Date.current - 20).iso8601, start.in_time_zone("America/New_York").to_date.iso8601
     assert_equal 0, start.in_time_zone("America/New_York").hour
+  ensure
+    Ships::Config.instance_variable_set(:@current, original)
+  end
+
+  test "a project coded on in the last 7 days is offered even when the cutoff is more recent than that, so the list is not empty" do
+    @user.update_columns(time_zone: "UTC")
+    connect_hackatime(@user)
+    fake = serve({ "projects" => [ { "name" => "before-cutoff" } ] })
+    original = Ships::Config.instance_variable_get(:@current)
+    Ships::Config.instance_variable_set(:@current, Ships::Config.current.with(project_time_from: Date.current - 2))
+    result = Hackatime::ProjectNames.for(@user.reload)
+    assert_equal %w[before-cutoff], result.names
+    start = Time.iso8601(fake.requests_for("GET", "/api/v1/authenticated/projects").sole.query["start_date"])
+    assert_equal (Date.current - 7).iso8601, start.utc.to_date.iso8601
   ensure
     Ships::Config.instance_variable_set(:@current, original)
   end

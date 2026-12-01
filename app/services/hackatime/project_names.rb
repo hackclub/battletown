@@ -17,6 +17,7 @@ module Hackatime
     end
 
     LOOKBACK_DAYS = 365
+    RECENT_DAYS = 7
     MAX_NAMES = 500
 
     def self.for(user, project: nil, timeout: nil, client_factory: nil)
@@ -47,13 +48,16 @@ module Hackatime
 
     def failed(reason) = Result.new(ok: false, names: [], reason: reason)
 
-    # The last year, but never before the project time cutoff (ships.project_time_from): time before it does not count on a
-    # project, so a project coded on only before it is not offered.
+    # The last year, but never before the project time cutoff (ships.project_time_from), and always at least the last RECENT_DAYS: a project
+    # coded on this week is offered even when that time is from before the cutoff or before they signed up, so the list is not empty for someone who
+    # already codes. Offering a name credits nothing: what counts toward a ship, a bar or coins starts at Ships::Window.first_date (the later of
+    # their first counted day and the cutoff), whatever this list showed.
     def window_start
       zone = ActiveSupport::TimeZone[@user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]
-      year_ago = zone.now.beginning_of_day - LOOKBACK_DAYS.days
+      today = zone.now.beginning_of_day
       cutoff = Ships::Config.current.project_time_from
-      cutoff ? [ year_ago, zone.local(cutoff.year, cutoff.month, cutoff.day) ].max : year_ago
+      floor = [ today - LOOKBACK_DAYS.days, (zone.local(cutoff.year, cutoff.month, cutoff.day) if cutoff) ].compact.max
+      [ floor, today - RECENT_DAYS.days ].min
     end
 
     def usable(projects)
