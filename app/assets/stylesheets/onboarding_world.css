@@ -902,3 +902,9 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 @keyframes hop-in { from { opacity: 0; } to { opacity: 1; } }
 .hop .is-sending .hop__button { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .hop .onboarding__panel { animation: none; } }
+
+/* Pills on the cool ground (days, "How did you find Battletown?"): the same hard edge as every other raised card here, a clearly darker
+   shade under the face, not the pale cream edge they carry on cream pages (Armand, 2026-12-01: "shadows are supposed to be darker"). */
+.onboarding-page .toggle__label { box-shadow: 0 4px 0 var(--color-cool-tint-edge); }
+.onboarding-page .toggle__input:checked + .toggle__label { box-shadow: 0 4px 0 var(--color-pink-edge); }
+.onboarding-page .toggle-group { row-gap: calc(var(--space-2) + 4px); padding-bottom: 4px; } /* room for the 4px hard edge under each pill */
