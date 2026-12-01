@@ -193,6 +193,19 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".prize img[src*='keychron-k2']", 1 # the one photo that matches a catalogue prize (the keyboard)
   end
 
+  test "versions of one product collapse into one landing prize, other values stay" do
+    base = Prize.paid.first
+    [ [ "mouse_black", "Logitech G PRO X SUPERLIGHT 2 (black)" ], [ "mouse_white", "Logitech G PRO X SUPERLIGHT 2 (white)" ],
+      [ "steam_25", "Steam gift card ($25)" ], [ "steam_50", "Steam gift card ($50)" ], [ "steam_100", "Steam gift card ($100)" ] ].each_with_index do |(key, name), i|
+      ShopItem.create!(key: key, name: name, description: "", coins: 100, tier: "shop", kind: "regular", position: 900 + i)
+    end
+    get "/"
+    assert_select ".prize h3", text: "Logitech G PRO X SUPERLIGHT 2", count: 1
+    assert_select ".prize h3", text: /\(black\)|\(white\)/, count: 0
+    assert_select ".prize h3", text: /Steam gift card/, count: 3
+    assert_select ".prize", Prize.paid.size - 1
+  end
+
   test "the stylesheet and controller carry the motion and focus rules" do
     css = Rails.root.join("app/assets/stylesheets/landing.css").read
     assert_match(/:focus-visible/, css)

@@ -18,6 +18,22 @@ module LandingHelper
     prize.cutout_image.presence || prize.image.presence || PRIZE_ART[prize.key]
   end
 
+  # A trailing "(black)" / "(white)": parentheses holding only letters. "($25)" or "(8 GB)" hold a digit, so they are different
+  # prizes, not versions of one.
+  VERSION_SUFFIX = /\s*\([[:alpha:]\s-]+\)\s*\z/
+
+  # The landing shows each product once. Shop items have no variant link, so prizes whose names differ only by a trailing
+  # letters-only parenthesis are versions of one product: they collapse into one entry, named without the suffix and
+  # taking the version that has a real photo (else the first). Only the landing does this; the shop, picker and armoury keep all.
+  def landing_prizes(prizes)
+    prizes.group_by { |prize| prize.name.sub(VERSION_SUFFIX, "") }.map do |name, versions|
+      next versions.first if versions.size == 1
+
+      pick = versions.find { |prize| prize.cutout_image.present? || prize.image.present? } || versions.first
+      pick.with(name: name)
+    end
+  end
+
   # A count of fighters is only shown once it is over 50 (Armand, 2026-11-26), so this is 51. On the landing page the count
   # lives in the call to action (LandingController::FIGHTERS_LINE_MIN); onboarding's "have already joined" line uses this.
   FIGHTER_COUNT_THRESHOLD = 51
