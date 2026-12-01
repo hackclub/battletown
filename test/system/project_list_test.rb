@@ -54,7 +54,10 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__link .multi__name", text: "proj-30", match: :first
     # The filter is at the top while the list is still folded, and it reaches the folded rows too.
     assert page.evaluate_script("document.querySelector('#hackatime-inline-filter').compareDocumentPosition(document.querySelector('.multi__option')) & Node.DOCUMENT_POSITION_FOLLOWING")
+    slot_top = "document.querySelector('.stage__next').getBoundingClientRect().top + window.scrollY"
+    top_folded = page.evaluate_script(slot_top)
     find(".multi__more-toggle", text: "Show 25 more").click
+    assert_in_delta top_folded, page.evaluate_script(slot_top), 1, "opening the list must not move the ground: the sky and ground keep their height"
     assert_selector ".stage__link label.multi__option", count: 30, visible: :visible
     # Open: "Show fewer" is below the last project, and the "Show 25 more" row is gone.
     assert_no_selector "summary.multi__more-toggle", visible: :visible
