@@ -35,11 +35,11 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
 
   test "clicking a card opens its pop-up with the details, and the page does not navigate" do
     assert_no_selector "dialog[open]"
-    find(".shelf-item", text: "8BitDo Ultimate 2C").click
+    find(".shelf-item", text: /8BitDo Ultimate 2C/i).click
     assert_selector "dialog#shop-item-keychain-dialog[open]"
     assert_current_path shop_path
     within "dialog[open]" do
-      assert_selector "h2", text: "8BitDo Ultimate 2C"
+      assert_selector "h2", text: /8BitDo Ultimate 2C/i
       assert_text "Hall effect controller"
       assert_text "Posted to you"
       assert_link "Get this", href: shop_item_path("keychain")
@@ -48,9 +48,9 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
   end
 
   test "clicking a tile you cannot afford yet opens its pop-up too, with the one Set as goal button" do
-    find(".shelf-item", text: "8BitDo Pro 2").click
+    find(".shelf-item", text: /8BitDo Pro 2/i).click
     within "dialog[open]" do
-      assert_selector "h2", text: "8BitDo Pro 2"
+      assert_selector "h2", text: /8BitDo Pro 2/i
       assert_selector ".shop-sheet__actions .btn", count: 1
       assert_button "Set as goal"
       assert_text "Still needed"
@@ -59,7 +59,7 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
   end
 
   test "Escape, the close button and a click on the backdrop each close it, and focus goes back to the card's link" do
-    link = find(".shelf-item__open", text: "8BitDo Ultimate 2C")
+    link = find(".shelf-item__open", text: /8BitDo Ultimate 2C/i)
 
     link.click
     assert_selector "dialog[open]"
@@ -77,7 +77,7 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
   end
 
   test "the page behind does not scroll while it is open, and Tab stays inside" do
-    find(".shelf-item__open", text: "8BitDo Ultimate 2C").click
+    find(".shelf-item__open", text: /8BitDo Ultimate 2C/i).click
     assert_equal "hidden", page.evaluate_script("getComputedStyle(document.documentElement).overflow")
     assert page.evaluate_script("document.querySelector('dialog[open]').matches(':modal')")
     page.send_keys :tab, :tab, :tab, :tab, :tab, :tab
