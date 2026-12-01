@@ -48,21 +48,25 @@
     <div class="section-head">
       <h2 id="things-heading">Things to get</h2>
     </div>
-    <ul class="shop-grid grid" role="list">
+    <%# The shelf: each item is its photo (backdrop removed) standing on a maroon shelf band in front of a tilted blue panel, with a white label tag
+        (coin, name, price) over the bottom-left. The whole tile is one link to the item page; with JavaScript it opens the item's pop-up instead
+        (the details, the goal and the order button live there). -%>
+    <ul class="shelf" role="list">
       <% @prizes.each do |prize| %>
-        <li class="card card--chunky shop-item">
-          <div class="shop-item__art">
-            <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
-          </div>
-          <%# The title is a real link to the item page and stretches over the whole card; with JavaScript it opens the item's pop-up instead. -%>
-          <h3 class="card__title shop-item__name"><%= link_to prize.name, shop_item_path(prize.key), class: "shop-item__open", data: { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize.key}-dialog" } %></h3>
-          <p class="shop-item__description"><%= prize.description %></p>
-          <p class="shop-item__meta"><%= render "shop/item_meta", prize: prize %></p>
-          <%= render "shop/item_action", prize: prize, total: @total %>
+        <li class="shelf-item">
+          <%= link_to shop_item_path(prize.key), class: "shelf-item__open", data: { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize.key}-dialog" } do %>
+            <span class="shelf-item__stage">
+              <span class="shelf-item__panel" aria-hidden="true"></span>
+              <%= render "shared/prize_art", image: prize.cutout_image.presence || prize.image, emoji: prize.emoji, image_class: "shelf-item__image", emoji_class: "shelf-item__emoji", image_options: { loading: "lazy" } %>
+            </span>
+            <span class="shelf-item__shelf">
+              <%= render "shop/item_tag", prize: prize %>
+            </span>
+          <% end %>
         </li>
       <% end %>
     </ul>
-    <%# Each item's pop-up, opened by its card's title link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
+    <%# Each item's pop-up, opened by its tile's link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
     <% @prizes.each do |prize| %>
       <%= render "shop/item_dialog", prize: prize, total: @total, goal_key: current_user.prize_key %>
     <% end %>

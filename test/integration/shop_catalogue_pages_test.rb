@@ -43,13 +43,13 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     verified!(@user)
     sign_in_as @user
     get shop_path
-    assert_select ".shop-item h3", text: "8BitDo Ultimate 2C"
+    assert_select ".item-tag__name", text: "8BitDo Ultimate 2C"
 
     archive("keychain")
     get shop_path
     assert_response :success
-    assert_select ".shop-item h3", text: "8BitDo Ultimate 2C", count: 0
-    assert_select ".shop-item", Prize.paid.size
+    assert_select ".item-tag__name", text: "8BitDo Ultimate 2C", count: 0
+    assert_select ".shelf-item", Prize.paid.size
 
     get shop_item_path("keychain")
     assert_redirected_to shop_path
@@ -236,9 +236,9 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     verified!(@user)
     sign_in_as @user
     get shop_path
-    assert_equal [ path ], css_select("li.shop-item .shop-item__image").map { |img| img["src"] }
-    assert_equal [ path ], css_select("dialog .shop-item__image").map { |img| img["src"] } # its pop-up shows the same picture, fetched only when the pop-up opens
-    assert_select "dialog .shop-item__image[loading=lazy]"
+    assert_equal [ cutout_path ], css_select("li.shelf-item .shelf-item__image").map { |img| img["src"] } # the tile stands the photo without its backdrop on the shelf
+    assert_equal [ cutout_path ], css_select("dialog .item-sheet__image").map { |img| img["src"] } # its pop-up stands the same cutout on its stage, fetched only when the pop-up opens
+    assert_select "dialog .item-sheet__image[loading=lazy]"
     assert_select "img[src^='http']", 0
   end
 

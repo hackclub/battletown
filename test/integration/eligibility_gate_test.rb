@@ -21,6 +21,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     @user = users(:onboarded)
+    @user.update_columns(prize_key: "keychain") # the goal: its pop-up is where "Get this" lives once the coins are there
     @user.update_columns(created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1))
   end
 
@@ -74,7 +75,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "#shop-verify-note .badge", text: /Locked for now/
       assert_select "#shop-verify-note a", count: 0
       assert_select "#shop-verify-note form", count: 0
-      assert_select ".shop-item a", text: "Get this", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Get this", minimum: 1
       assert_select ".shop-balance .badge--success", count: 0
       assert_no_match(/Locked until you verify/, response.body)
     end
@@ -87,7 +88,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       get shop_path
       assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
       assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
-      assert_select ".shop-item a", text: "Get this", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Get this", minimum: 1
       assert_select "#shop-verify-note", text: /qualify/, count: 0
     end
   end
@@ -100,7 +101,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "#shop-verify-note", 0
       assert_select "#coin-spendable", text: "120 coins"
       assert_select ".shop-balance .badge--success", text: "Verified"
-      assert_select ".shop-item a", text: "Get this"
+      assert_select "dialog a.btn--primary", text: "Get this", minimum: 1
     end
   end
 
@@ -113,7 +114,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "#coin-spendable", text: "0 coins"
       assert_select "#shop-verify-note", text: /#{Regexp.escape(RECHECK)}/
       assert_select "#shop-verify-note form[action='/auth/hack_club'][method=post] button", text: "Sign in again"
-      assert_select ".shop-item a", text: "Get this", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Get this", minimum: 1
     end
   end
 
@@ -124,7 +125,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       get shop_path
       assert_select "#shop-verify-note", 0
       assert_select "#coin-spendable", text: "120 coins"
-      assert_select ".shop-item a", text: "Get this"
+      assert_select "dialog a.btn--primary", text: "Get this", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
       assert_difference "Order.count", 1 do

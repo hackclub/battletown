@@ -1,0 +1,94 @@
+# A snapshot of the live Armoury (battletown.hackclub.com/shop, taken 2026-12-01): names, descriptions, coins and delivery of the real prizes, in the order the live shop
+# shows them, with their pictures in live_shop_pictures/. Local databases load it with `bin/rails dev:live_shop_items` (ShopItems::LiveSnapshot), so the local Armoury
+# looks like the live one. Development only: the live items are rows staff edit at /admin/shop, so refresh this file when they change.
+items:
+  - key: credits_3d_printing
+    name: "3D printing credits"
+    description: "$10 towards 3D printing. Stackable: buy as many as you need."
+    coins: 40
+    requires_shipping: false
+    image: credits_3d_printing.webp
+  - key: framework_grant
+    name: "Framework grant"
+    description: "$10 towards a Framework laptop. Stackable: buy as many as you need."
+    coins: 40
+    requires_shipping: false
+    image: framework_grant.webp
+  - key: free_domain
+    name: "Free domain"
+    description: "A domain name for your project, up to $11."
+    coins: 44
+    requires_shipping: false
+    image: free_domain.webp
+  - key: steam_gift_card_25
+    name: "Steam gift card ($25)"
+    description: "A $25 Steam gift card, delivered digitally."
+    coins: 100
+    requires_shipping: false
+    image: steam_gift_card_25.webp
+  - key: steam_gift_card_50
+    name: "Steam gift card ($50)"
+    description: "A $50 Steam gift card, delivered digitally."
+    coins: 200
+    requires_shipping: false
+    image: steam_gift_card_50.webp
+  - key: ugee_drawing_tablet
+    name: "Ugee drawing tablet"
+    description: "A pen drawing tablet from Ugee."
+    coins: 232
+    requires_shipping: true
+    image: ugee_drawing_tablet.webp
+  - key: pinetime
+    name: "PineTime smartwatch"
+    description: "An open-source smartwatch from Pine64."
+    coins: 238
+    requires_shipping: true
+    image: pinetime.webp
+  - key: 8bitdo_ultimate_2
+    name: "8BitDo Ultimate 2 controller"
+    description: "A wireless game controller from 8BitDo."
+    coins: 298
+    requires_shipping: true
+    image: 8bitdo_ultimate_2.webp
+  - key: steam_gift_card_100
+    name: "Steam gift card ($100)"
+    description: "A $100 Steam gift card, delivered digitally."
+    coins: 400
+    requires_shipping: false
+    image: steam_gift_card_100.webp
+  - key: pinecil
+    name: "Pinecil soldering iron"
+    description: "A smart mini portable soldering iron from Pine64."
+    coins: 238
+    requires_shipping: true
+    image: pinecil.webp
+  - key: aula_f75
+    name: "AULA F75 mechanical keyboard"
+    description: "A 75% wireless mechanical keyboard from AULA."
+    coins: 400
+    requires_shipping: true
+    image: aula_f75.webp
+  - key: logitech_mx_master_4
+    name: "Logitech MX Master 4 mouse"
+    description: "A wireless productivity mouse from Logitech."
+    coins: 538
+    requires_shipping: true
+    image: logitech_mx_master_4.webp
+  - key: logitech_g_pro_x_superlight_2_black
+    name: "Logitech G PRO X SUPERLIGHT 2 (black)"
+    description: "An ultralight wireless gaming mouse from Logitech, in black."
+    coins: 738
+    requires_shipping: true
+    image: logitech_g_pro_x_superlight_2_black.webp
+  - key: logitech_g_pro_x_superlight_2_white
+    name: "Logitech G PRO X SUPERLIGHT 2 (white)"
+    description: "An ultralight wireless gaming mouse from Logitech, in white."
+    coins: 738
+    requires_shipping: true
+    image: logitech_g_pro_x_superlight_2_white.webp
+  - key: bambu_a1_mini
+    name: "Bambu Lab A1 mini 3D printer"
+    description: "A compact 3D printer from Bambu Lab."
+    coins: 1102
+    requires_shipping: true
+    image: bambu_a1_mini.webp

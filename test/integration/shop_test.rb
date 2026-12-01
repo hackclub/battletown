@@ -63,20 +63,24 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   # --- the item pop-up ---
 
-  test "each Armoury card links to its item page and carries a pop-up with the details" do
+  test "each Armoury tile links to its item page and carries a pop-up with the details" do
     give_coins(@user, 40)
+    @user.update!(prize_key: "keychain")
     sign_in_as @user
     get shop_path
     assert_response :success
-    assert_select "li.shop-item", Prize.paid.size
+    assert_select "ul.shelf li.shelf-item", Prize.paid.size
     assert_select "dialog.modal--item", Prize.paid.size
-    assert_select "li.shop-item a.shop-item__open[data-shop-item-dialog-param='shop-item-keychain-dialog']"
+    assert_select "li.shelf-item a.shelf-item__open[data-shop-item-dialog-param='shop-item-keychain-dialog'][href='#{shop_item_path('keychain')}']", text: /8BitDo Ultimate 2C/
     assert_select "dialog#shop-item-keychain-dialog"
-    assert_select "li.shop-item h3 a.shop-item__open[href='#{shop_item_path('keychain')}']", text: "8BitDo Ultimate 2C"
+    assert_select "li.shelf-item .item-tag__name", text: "8BitDo Ultimate 2C"
+    assert_select "li.shelf-item .item-tag__price", text: /\A\s*30\s*coins\s*\z/
+    assert_select "li.shelf-item img.item-tag__coin[src*='battlecoin']", Prize.paid.size
+    assert_select "li.shelf-item .btn, li.shelf-item .shop-item__description", 0, "the tile is the picture and the tag; the details and the buttons are in the pop-up"
     assert_select "dialog.modal--item[aria-labelledby='shop-item-keychain-title']", 1 do
       assert_select "h2#shop-item-keychain-title", text: "8BitDo Ultimate 2C"
       assert_select ".shop-sheet__description", text: /Hall effect controller/
-      assert_select ".shop-item__price", text: "30 coins"
+      assert_select ".item-tag__price", text: /\A\s*30\s*coins\s*\z/
       assert_select ".shop-sheet__facts dd", text: /About \d/
       assert_select ".shop-sheet__facts dd", text: "Posted to you"
       assert_select ".shop-sheet__facts dd", text: "40 coins"
@@ -85,15 +89,43 @@ class ShopTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the pop-up of an item you cannot afford yet says how many coins are missing instead of Get this" do
+  test "the pop-up of an item you cannot afford yet has one button, Set as goal, and says how many coins are missing in its details" do
+    @user.update!(prize_key: "keychain")
     give_coins(@user, 10)
     sign_in_as @user
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title']" do
-      assert_select "button[disabled]", text: "Need 40 coins more"
+      assert_select ".shop-sheet__actions .btn", 1
+      assert_select ".shop-sheet__actions form[action='#{onboarding_step_path('prize')}'] button.btn--primary", text: "Set as goal"
       assert_select ".shop-sheet__facts dt", text: "Still needed"
+      assert_select ".shop-sheet__facts dd", text: "40 coins"
       assert_select "a.btn--primary", 0
+      assert_select "button[disabled]", 0
+      assert_no_match(/Need \d+ coins? more|Work toward this/, css_select(".shop-sheet__actions").text)
     end
+  end
+
+  test "an affordable item that is not your goal still has the one Set as goal button" do
+    give_coins(@user, 40)
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog[aria-labelledby='shop-item-keychain-title'] .shop-sheet__actions .btn", 1
+    assert_select "dialog[aria-labelledby='shop-item-keychain-title'] button.btn--primary", text: "Set as goal"
+  end
+
+  test "your goal shows as one quiet Your goal button until you can afford it, then it is Get this" do
+    @user.update!(prize_key: "tshirt")
+    give_coins(@user, 10)
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__actions .btn", 1
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] button[disabled]", text: "Your goal"
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] form", 0
+
+    give_coins(@user, 40)
+    get shop_path
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__actions .btn", 1
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] a.btn--primary[href='#{shop_item_path('tshirt')}']", text: "Get this"
   end
 
   test "the pop-up never says locked for an unverified player, who can still open and pick" do
@@ -107,12 +139,12 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--item", text: /lock/i, count: 0
   end
 
-  test "the pop-up's Work toward this reuses the pace editor's prize switch, and your current goal shows as your goal instead" do
+  test "the pop-up's Set as goal reuses the pace editor's prize switch, and your current goal shows as your goal instead" do
     @user.update!(prize_key: "keychain")
     sign_in_as @user
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-keychain-title']" do
-      assert_select ".badge", text: "Your goal"
+      assert_select "button[disabled]", text: "Your goal"
       assert_select "form[action='#{onboarding_step_path('prize')}']", 0
     end
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] form[action='#{onboarding_step_path('prize')}'][method='post']" do
@@ -219,9 +251,9 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
     assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][target=_blank][rel~=noopener]", 1
     assert_select "#shop-verify-note .badge", 0, "one line, no badge and no explanation"
-    assert_select ".shop-item", Prize.paid.size
-    assert_select ".shop-item a.btn--primary", text: "Get this", count: Prize.paid.count { |prize| prize.coins <= 120 }
-    assert_select ".shop-item button", text: /Locked until you verify/, count: 0
+    assert_select ".shelf-item", Prize.paid.size
+    assert_select ".shelf-item button", 0
+    assert_select "button", text: /Locked until you verify/, count: 0
 
     # The item page opens like any player's, with the verify note and a disabled order button; the order itself is refused.
     get shop_item_path("tshirt")
@@ -261,33 +293,31 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   # --- the grid ---
 
-  test "a verified user sees the grid priced in coins, with Get this only for what they can afford" do
+  test "a verified user sees the shelf priced in coins, and the item's actions only in its pop-up" do
     verified!(@user)
     give_coins(@user, 40)
     sign_in_as @user
     get shop_path
     assert_select "#coin-spendable", text: "40 coins"
-    assert_select ".shop-item__name", text: "8BitDo Pro 2"
-    assert_select ".shop-item__price", text: "50 coins"
-    assert_select ".shop-item__price", text: "10 coins"
-    assert_select ".shop-tier", 0, "the plain shop tier is not worth a label on every card"
-    assert_select ".shop-item a[href='#{shop_item_path('keychain')}']", text: "Get this"
-    assert_select ".shop-item a.btn[href='#{shop_item_path('tshirt')}']", count: 0 # only the title link (the pop-up's way in) leads to an item you cannot afford yet
-    assert_select ".shop-item button[disabled]", text: "Need 10 coins more"
+    assert_select ".item-tag__name", text: "8BitDo Pro 2"
+    assert_select ".item-tag__price", text: /\A\s*50\s*coins\s*\z/
+    assert_select ".item-tag__price", text: /\A\s*10\s*coins\s*\z/
+    assert_select ".shop-tier", 0, "the plain shop tier is not worth a label on every tile"
+    assert_select ".shelf-item a", Prize.paid.size, "each tile is exactly one link"
+    assert_select ".shelf-item a[href='#{shop_item_path('tshirt')}']", 1
+    assert_select ".shelf-item button, .shelf-item form", 0
   end
 
-  test "each card shows its art, price pill and exactly one of the three button states" do
+  test "each tile shows its photo or emoji, the coin, the name and the price" do
     verified!(@user)
     give_coins(@user, 45)
     sign_in_as @user
     get shop_path
-    assert_select ".shop-item.card--chunky", Prize.paid.size
-    assert_select ".shop-item .shop-item__art", Prize.paid.size
-    assert_select ".shop-item .shop-item__price", Prize.paid.size
-    affordable = Prize.paid.count { |prize| prize.coins <= 45 }
-    assert_select ".shop-item a.btn--primary", text: "Get this", count: affordable
-    assert_select ".shop-item button[disabled]", Prize.paid.size - affordable
-    assert_select ".shop-item button[disabled]", text: /\ANeed \d+ coins? more\z/, count: Prize.paid.size - affordable
+    assert_select ".shelf-item", Prize.paid.size
+    assert_select ".shelf-item .shelf-item__stage .shelf-item__panel", Prize.paid.size
+    assert_select ".shelf-item .item-tag__coin", Prize.paid.size
+    assert_select ".shelf-item .item-tag__name", Prize.paid.size
+    assert_select ".shelf-item .item-tag__price", Prize.paid.size
     assert_select ".shop-balance .badge", text: "Verified"
     assert_select "#shop-verify-note", 0
   end
@@ -298,13 +328,13 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal "keychain", @user.reload.prize_key
   end
 
-  test "the locked state says so in words and every card button is disabled" do
+  test "the locked state says so in words, and the tiles still open" do
     give_coins(@user, 120)
     sign_in_as @user
     get shop_path
     assert_select ".shop-balance--locked"
     assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
-    assert_select ".shop-item a.btn", Prize.paid.count { |prize| prize.coins <= 120 }
+    assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
     assert_select ".shop-sticker a.btn", text: "Claim your free sticker"
   end
 
@@ -325,7 +355,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(@user, 49)
     sign_in_as @user
     get shop_path
-    assert_select ".shop-item button[disabled]", text: "Need 1 coin more"
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__facts dd", text: "1 coin"
   end
 
   test "the page has no inline styles or scripts" do
