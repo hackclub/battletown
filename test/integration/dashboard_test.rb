@@ -90,7 +90,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     fill_in_everything(@user)
     dashboard
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
-    assert_equal %w[stage__ground stage__gear stage__top stage__prize-area stage__arena stage__next], parts.first(6)
+    assert_equal %w[stage__gear stage__top stage__prize-area stage__arena stage__next], parts.first(5)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
     assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"

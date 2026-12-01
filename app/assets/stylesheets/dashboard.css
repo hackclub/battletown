@@ -1,8 +1,8 @@
 /* The signed-in home page (app/views/dashboard/**), laid out from Armand's sketch (2026-12-01) and the idle game he likes: no site chrome. The coin
    tag and the prize standing like a propped-up card at the left, the boss's health banner at the top center (a slanted trapezoid), the boss on a
-   hill with you in front of its feet and everybody else in two clusters beside it, a settings gear at the top right (the account menu), and a
+   floating island with you in front of its feet and everybody else in two clusters beside it, a settings gear at the top right (the account menu), and a
    band along the bottom with the day's progress and the one next step. Phones stack it: coin, prize and gear in a row, the banner, the boss, the
-   band. Everything meaningful is also said in words (the headline, the bar's text, hidden labels, each fighter's label); the hill and the banner's
+   band. Everything meaningful is also said in words (the headline, the bar's text, hidden labels, each fighter's label); the island and the banner's
    plates are decoration (aria-hidden), the fighter circles are real (links and focusable, with a card). `.on-map` swaps text, link and focus colors
    to cream. Tokens only. Motion is off for reduced motion. */
 .dashboard {
@@ -13,31 +13,33 @@
 
 .stage {
   --edge: var(--space-4); /* how far the content stands in from the screen's edge */
+  --stage-gap: var(--space-4);
   --bar-h: clamp(2.75rem, 2rem + 2.2vw, 4rem); /* the boss's health banner */
-  --hill: color-mix(in srgb, var(--color-blue-edge) 52%, var(--color-ink-blue)); /* the ground: a darker shade of the map blue */
-  --hill-back: color-mix(in srgb, var(--color-blue-edge) 82%, var(--color-ink-blue));
-  --band: color-mix(in srgb, var(--color-ink-blue) 84%, var(--color-blue-edge)); /* the bottom band */
+  /* The landing page's colors (its sky, teal ground and stone), drawn here in CSS: no pictures. */
+  --world-sky-top: #9dc4fd;
+  --world-sky-bottom: #cfe3ee;
+  --world-teal-top: #67e9d7;
+  --world-teal: #11bcb3;
+  --world-stone: #9591ad;
+  --world-stone-deep: #6d6593;
+  --world-floor: #483e87;
+  --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
   position: relative;
   isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "hud gear" "top top" "arena arena" "next next";
-  gap: var(--space-4);
+  gap: var(--stage-gap);
   min-height: 100svh;
   padding: var(--space-4) var(--edge) 0;
   align-content: start;
   overflow: hidden;
-  background-color: var(--color-map);
+  background: linear-gradient(var(--world-sky-top), var(--world-sky-bottom));
   color: var(--color-bg);
 }
 .stage > * { min-width: 0; margin: 0; }
-@media (min-width: 48rem) { .stage { --edge: var(--space-8); padding-top: var(--space-6); gap: var(--space-6); } }
+@media (min-width: 48rem) { .stage { --edge: var(--space-8); --stage-gap: var(--space-6); padding-top: var(--space-6); gap: var(--space-6); } }
 
-/* The platform the boss and the players stand on: the top face of a slab, a trapezoid that is narrower at the back, in a darker shade of the map's blue
-   (the bottom band below it is the slab's front face, as in the Armoury pop-up's stage and card). It starts a little way down the stage. */
-.stage__ground { --slope: 10%; position: absolute; inset: 40% 0 0; z-index: -1; pointer-events: none; }
-.stage__ground::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--hill-back), var(--hill) 70%); clip-path: polygon(var(--slope) 0, calc(100% - var(--slope)) 0, 100% 100%, 0 100%); }
-@media (min-width: 48rem) { .stage__ground { --slope: 8%; } }
 
 /* The health banner: a slanted trapezoid (wider at the foot), the boss's name and what is left written on it. */
 .stage__top { grid-area: top; display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 42rem); }
@@ -73,10 +75,10 @@
 .stage__gear { grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; }
 
 /* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
-.stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; gap: var(--space-4); align-self: start; justify-self: start; position: relative; z-index: 3; }
+.stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; gap: var(--space-4); align-self: start; justify-self: start; position: relative; }
 /* The coin balance: the painted battlecoin (taller than wide, so it keeps its ratio) on a pale slanted tag. The coin carries no meaning, the number does. */
 /* The coin balance is the Armoury's own tag (shop/_item_tag, styled in shop.css) with a number in place of an item: here only its size and where it hangs. */
-.stage__coins { display: inline-block; --coin: 3.25rem; text-decoration: none; }
+.stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; text-decoration: none; }
 .stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */
 .stage__coins .item-tag__price { font-size: var(--text-2xl); }
 .stage__coins:hover .item-tag__coin, .stage__coins:focus-visible .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
@@ -84,7 +86,8 @@
 
 /* The prize, tilted like a card propped against the hill; the whole picture is the button that opens its pop-up. It bobs a little (motion only)
    and straightens up and lifts when you reach for it. */
-.stage__prize { display: block; color: var(--color-bg); text-decoration: none; translate: 0 var(--lift, 0); }
+/* The card stands in the ground: in front of the hill, its bottom cut by a wavy line so the ground shows under it (the mask, from 64rem). */
+.stage__prize { position: relative; z-index: 2; display: block; color: var(--color-bg); text-decoration: none; translate: 0 var(--lift, 0); }
 .stage__prize-box { display: grid; place-items: center; inline-size: 6rem; }
 .stage__prize-image { display: block; inline-size: 100%; block-size: auto; max-block-size: 13rem; object-fit: contain; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
@@ -93,11 +96,13 @@
 @media (min-width: 48rem) { .stage__prize-box { inline-size: 9rem; } .stage__prize-image { max-block-size: 18rem; } }
 
 
-/* The arena: the boss in the middle standing on the hill, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
+/* The arena: the boss in the middle standing on the island, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
    everything is measured from: a circle's place is a point on it (--x, --y: percent of its width and height) pushed away by --nx and --ny times
    --ring, and the lunge stops short of its edge. You stand in front of the feet, bigger; everybody else is in two clusters, one at each side,
    overlapping a little (two staggered columns of three). --ring is one step; the sizes are bands (s1 to s5, how much they coded). */
+.stage__arena > * { pointer-events: auto; }
 .stage__arena {
+  pointer-events: none; /* the arena's box lies over the prize at the left: only what is in it takes the pointer */
   --size-max: 3.1rem;
   --ring: 2.7rem;
   position: relative;
@@ -108,11 +113,15 @@
   padding: var(--space-2) 0 calc(var(--space-6) + 1.5rem); /* the room under the boss for you, standing in front of its feet */
 }
 @media (min-width: 48rem) { .stage__arena { --size-max: 4.4rem; --ring: 3.7rem; padding-bottom: calc(var(--space-8) + 2.5rem); } }
+/* The ground is one slab that runs edge to edge: this is its top face (a teal hill-shaped surface the boss and the players stand on), the bottom band below is its
+   front face. Same edges, no gap between them; the sky is only above it. */
+.stage__arena::before { content: ""; position: absolute; z-index: -1; inset: var(--face-top, 30%) calc(var(--edge) * -1) 0; background: linear-gradient(var(--world-teal-top), var(--world-teal) 90%);
+  -webkit-mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; }
 /* The boss's picture box. Staff upload their own pictures, so the shape is not known: the box is never wider than 14rem (26rem from 48rem up) nor
    shorter than the minimum, whatever the picture (never stretched, never scaled up past its own size). The picture stands on the bottom edge. */
 .stage__ring { position: relative; display: grid; justify-items: center; align-items: end; inline-size: min(100%, 14rem); min-block-size: 14rem; }
 @media (min-width: 48rem) { .stage__ring { inline-size: min(100%, clamp(26rem, 30vw, 44rem)); min-block-size: 20rem; } }
-/* The boss's shadow on the hill, under its feet. */
+/* The boss's shadow on the island, under its feet. */
 .stage__ring::before {
   content: "";
   position: absolute;
@@ -410,7 +419,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .stage__bar--hit { animation: stage-bar-hit 600ms ease-out; }
-  /* The hill's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
+  /* The stage's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
   .stage__prize { transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .stage--in-progress .stage__art { transform-origin: 50% 100%; animation: stage-boss-breathe 3.6s ease-in-out infinite; }
   /* A circle changing size, or taking another place, glides there; one arriving pops in, one leaving shrinks away. */
@@ -505,19 +514,21 @@
 .stage__toast-text { margin: 0; font-size: var(--text-sm); font-weight: 400; }
 
 
-/* ---- The band along the bottom: the day's progress and the one next step (dashboard/_next). Full width, a darker shade of the map's blue, with the
-   hill's front lip along its top. ---- */
+/* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
+   to it, down to the bottom of the page (the Armoury pop-up's stage and card work the same way). ---- */
 .stage__next {
+  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a);
+  position: relative;
   grid-area: next;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   justify-items: stretch;
   gap: var(--space-4);
-  margin-inline: calc(var(--edge) * -1);
-  padding: var(--space-6) max(var(--edge), calc(50vw - 19rem)) var(--space-8);
-  background: var(--band);
-  box-shadow: 0 -0.35rem 0 var(--hill);
+  margin: calc(var(--stage-gap) * -1) calc(var(--edge) * -1) 0; /* touches the top face: no gap between them; runs to the window's sides */
+  padding: var(--space-6) max(var(--space-6), calc(50% - 17rem)) var(--space-8);
+  background: linear-gradient(var(--world-stone-deep), var(--band-end));
+  box-shadow: 0 100svh 0 var(--band-end); /* carries on down when the page is short */
   text-align: start;
 }
 .stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); }
@@ -538,12 +549,15 @@
    top right, and the boss has the middle. The stage is exactly the window, so the boss takes whatever height is left and the band is always on
    screen (a window shorter than 46rem scrolls instead, below). */
 @media (min-width: 64rem) {
+  .stage { --face-top: 46%; }
+  /* The prize card is embedded in the ground: its bottom edge is a wavy line (a mask), and the teal ground shows under it. */
+  .stage__prize { -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat; mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat; }
   .stage {
     grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) minmax(0, 16rem);
-    grid-template-areas: "hud top gear" "hud arena ." "next next next";
+    grid-template-areas: "hud top gear" "arena arena arena" "next next next";
   }
-  .stage__prize-area { flex-direction: column; align-items: flex-start; gap: var(--space-6); grid-row: 1 / 3; }
-  .stage__prize-box { inline-size: clamp(13rem, 21vw, 22rem); }
+  .stage__prize-area { flex-direction: column; align-items: flex-start; gap: var(--space-6); grid-row: 1 / 3; grid-column: 1; } /* over the arena's first column */
+  .stage__prize-box { inline-size: clamp(10rem, 17vw, 22rem); }
   .stage__prize-image { max-block-size: 34rem; }
   .stage__coins { --coin: 4.5rem; }
   .stage__coins .item-tag { min-inline-size: 17rem; }

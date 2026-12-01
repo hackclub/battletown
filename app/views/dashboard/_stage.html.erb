@@ -7,9 +7,6 @@
 <% project = d.project %>
 <section class="stage on-map stage--<%= boss.state.to_s.dasherize %>" aria-labelledby="stage-title"
          <% if boss.boss? %>data-controller="boss-fighters<%= " boss-live" if Bosses::Live.enabled? %>" data-boss-fighters-url-value="<%= boss_fighters_path %>" data-action="turbo:before-cache@document->boss-fighters#stop<%= " turbo:before-cache@document->boss-live#disconnect" if Bosses::Live.enabled? %>" data-boss-id="<%= boss.boss_id %>" data-damage-text="<%= boss.contributed_text %>" data-boss-live-own-key-value="<%= boss.own_key %>"<% end %>>
-  <%# The hill the boss stands on (decoration; stage__ground in dashboard.css). -%>
-  <div class="stage__ground" aria-hidden="true"></div>
-
   <%# The coin tag, and under it the prize standing like a card propped up: clicking it opens the prize's pop-up, whose one button is "Swap prize"
       (the Armoury). With no boss it stands under the message. -%>
   <% prize_link = capture do %>

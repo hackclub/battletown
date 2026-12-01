@@ -11,6 +11,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     visit dashboard_path # signed out: sent home with a "sign in to continue" notice and a Sign in button in the header
     click_button "Sign in"
     assert_current_path dashboard_path
+    visit shop_path # the dashboard has no header: its menu is the gear (header_nav_test), the header lives on the other pages
   end
 
   teardown do
@@ -161,7 +162,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
   test "the menu stays on screen at a phone's width, and the picture stays at the right of the one header row" do
     page.driver.browser.manage.window.resize_to(390, 800)
-    visit dashboard_path
+    visit shop_path
     button.click
     assert_selector ".account-menu__panel", visible: :visible
     rect = page.evaluate_script("(() => { const p = document.querySelector('.account-menu__panel').getBoundingClientRect(); return [p.left, p.right, innerWidth, document.documentElement.scrollWidth]; })()")
