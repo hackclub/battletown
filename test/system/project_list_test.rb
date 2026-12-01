@@ -49,8 +49,17 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     assert_no_selector "dialog.modal--sticker[open]"
   end
 
+  # How many project rows are on offer: not filtered out and not in a fold that is shut. (Counted in the page, not with Capybara's visibility: the list
+  # scrolls inside the band, and a row scrolled out of view is still a row.)
+  def assert_rows(count)
+    page.document.synchronize do
+      shown = page.evaluate_script("[...document.querySelectorAll('.stage__link label.multi__option')].filter((row) => !row.hidden && !row.closest('details:not([open])')).length")
+      raise Capybara::ExpectationNotMet, "expected #{count} project rows, found #{shown}" unless shown == count
+    end
+  end
+
   test "five rows, Show 25 more opens the rest, the filter narrows it, and a ticked row still submits" do
-    assert_selector ".stage__link label.multi__option", count: 5, visible: :visible
+    assert_rows 5
     assert_selector ".stage__link .multi__name", text: "proj-30", match: :first
     # The filter is at the top while the list is still folded, and it reaches the folded rows too.
     assert page.evaluate_script("document.querySelector('#hackatime-inline-filter').compareDocumentPosition(document.querySelector('.multi__option')) & Node.DOCUMENT_POSITION_FOLLOWING")
@@ -58,22 +67,23 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     top_folded = page.evaluate_script(slot_top)
     find(".multi__more-toggle", text: "Show 25 more").click
     assert_in_delta top_folded, page.evaluate_script(slot_top), 1, "opening the list must not move the ground: the sky and ground keep their height"
-    assert_selector ".stage__link label.multi__option", count: 30, visible: :visible
+    assert page.evaluate_script("document.documentElement.scrollHeight <= window.innerHeight"), "the dashboard fills the window and the page does not scroll, even with the list open"
+    assert_rows 30
     # Open: "Show fewer" is below the last project, and the "Show 25 more" row is gone.
     assert_no_selector "summary.multi__more-toggle", visible: :visible
     assert page.evaluate_script("document.querySelector('.multi__less').compareDocumentPosition(document.querySelector('.multi__more-list')) & Node.DOCUMENT_POSITION_PRECEDING")
     fill_in "Filter your Hackatime projects", with: "proj-07"
-    assert_selector "label.multi__option", count: 1, visible: :visible
+    assert_rows 1
     check "proj-07"
     fill_in "Filter your Hackatime projects", with: "nothing-like-this"
     assert_text "No project matches."
     fill_in "Filter your Hackatime projects", with: ""
-    assert_selector "label.multi__option", count: 30, visible: :visible
+    assert_rows 30
     assert_checked_field "proj-07"
     click_button "Show fewer"
-    assert_selector ".stage__link label.multi__option", count: 5, visible: :visible
+    assert_rows 5
     find(".multi__more-toggle", text: "Show 25 more").click
     fill_in "Filter your Hackatime projects", with: "proj-30" # a row from the first five
-    assert_selector "label.multi__option", count: 1, visible: :visible
+    assert_rows 1
   end
 end
