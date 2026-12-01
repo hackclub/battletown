@@ -1,7 +1,7 @@
 <%# locals: (d:) -%>
 <%# The one next step, in the right column. Exactly one of these shows:
       * nothing linked yet and Hackatime has seen a project: the list of their Hackatime projects, right here (ticking one and pressing Link it links it);
-      * nothing linked yet and Hackatime has seen nothing: one line saying to start coding;
+      * nothing linked yet and Hackatime has seen nothing: one button, to connect Hackatime or to set it up in the editor (the page rechecks by itself);
       * a project that can ship: the Ship button (its page holds everything a ship needs);
       * a draft or a ship sent: its button;
       * a project still short of hours: the progress bar, in the place a button would be.
@@ -22,11 +22,22 @@
     <%= form_with url: (project ? link_project_path(project.id) : link_projects_path), method: :patch, class: "card stage__link stack" do %>
       <p class="stage__link-title">Which one is yours?</p>
       <%= render "projects/hackatime_picker", options: options.names, options_ok: options.ok?, options_reason: options.reason, chosen: [], managed: false, open_list: true,
-                                              retry_path: dashboard_path, hide_rules: true, hint: "Your time on it counts toward your ship." %>
+                                              retry_path: dashboard_path, hide_rules: true, hint: "Time you coded before you joined doesn't count." %>
       <%= button_tag "Link it", type: "submit", class: "btn btn--primary btn--lg" %>
     <% end %>
   <% when :guide %>
-    <p class="stage__start" <%= "hidden" if d.guide_offer? %>>Start coding with Hackatime running. Once it sees your project, you can link it here.</p>
+    <%# One next action, from what Hackatime can tell us: not connected -> connect it; connected but nothing seen -> set it up in the editor and code.
+        While waiting, the page asks again by itself (hackatime-watch) and swaps to the "Which one is yours?" picker once a project shows. -%>
+    <div class="stage__start stack" <%= "hidden" if d.guide_offer? %> data-controller="hackatime-watch">
+      <% if d.hackatime_first_step == :connect %>
+        <p class="stage__start-why">Hackatime counts the time you spend coding. Connect it so your time counts toward a ship.</p>
+        <%= button_to "Connect Hackatime", "/auth/hackatime", method: :post, class: "btn btn--primary btn--lg stage__cta", form: { data: { turbo: false } } %>
+      <% else %>
+        <p class="stage__start-why">Hackatime hasn't seen any coding from you yet. Set it up in your editor, then code for a few minutes.</p>
+        <%= link_to "Set up Hackatime in your editor", OnboardingsHelper::HACKATIME_SETUP_URL, class: "btn btn--primary btn--lg stage__cta", target: "_blank", rel: "noopener" %>
+        <p class="stage__start-wait" data-hackatime-watch-target="status">We'll check by itself. <%= link_to "Check now", dashboard_path, class: "stage__start-check", data: { action: "hackatime-watch#check" } %></p>
+      <% end %>
+    </div>
   <% when :ship %>
     <%= link_to stage.cta_label, new_project_ship_path(project.id), class: "btn btn--primary btn--lg stage__cta" %>
   <% when :continue %>

@@ -153,6 +153,10 @@ module Dashboard
       @hackatime_project_to_link = hackatime_options.names.any?
     end
 
+    # What the player does first when Hackatime has seen no project of theirs: :connect (Hackatime is not connected, or needs reconnecting)
+    # or :code (connected, or Hackatime did not answer: set it up in the editor and code a little).
+    def hackatime_first_step = hackatime_options.reason == :not_connected ? :connect : :code
+
     # Whether another project can still be added (a person has up to Project::MAX_PER_USER).
     def can_add_project? = user.projects.count < Project::MAX_PER_USER
 

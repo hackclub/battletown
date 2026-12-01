@@ -30,7 +30,7 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
 
   test "with no Hackatime project to pick, the first step is a line about coding: no dialog, no Add a project button" do
     assert_selector "h2#stage-title", text: "Follow a guide or start coding.", visible: :all
-    assert_selector ".stage__start", text: "Start coding with Hackatime running"
+    assert_selector ".stage__start", text: "Connect Hackatime"
     assert_no_button "Add a project"
     assert_no_selector "dialog.modal[open]"
   end
