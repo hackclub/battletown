@@ -3,7 +3,7 @@
     under it (todo-autosave, from the template below), up to the limit. A rejected ship's reviewer note comes first. It saves
     itself once JavaScript runs; without it the Save button is the way, and the page after a save shows the next empty line. -%>
 <% if plan.editable || plan.reviewer_note %>
-<section id="dash-plan" class="stage__plan plan" aria-labelledby="dash-plan-title" data-controller="todo-autosave"
+<section id="dash-plan" class="stage__plan plan card" aria-labelledby="dash-plan-title" data-controller="todo-autosave"
          data-todo-autosave-limit-value="<%= plan.limit %>">
   <h2 id="dash-plan-title" class="plan__title">What are you working on today?</h2>
 
