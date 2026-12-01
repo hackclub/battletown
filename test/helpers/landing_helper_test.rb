@@ -24,6 +24,18 @@ class LandingHelperTest < ActionView::TestCase
     assert(hero_art_srcset.keys.all? { |path| Rails.root.join("app/assets/images", path).exist? })
   end
 
+  test "the landing shows one entry per product, with the photo version and no color suffix" do
+    base = Prize.paid.first
+    black = base.with(key: "mouse_black", name: "Logitech G PRO X SUPERLIGHT 2 (black)", image: "black.webp")
+    white = base.with(key: "mouse_white", name: "Logitech G PRO X SUPERLIGHT 2 (white)", image: nil, cutout_image: nil)
+    steam = [ 25, 50, 100 ].map { |n| base.with(key: "steam_#{n}", name: "Steam gift card ($#{n})") }
+
+    names = landing_prizes([ white, black, *steam ]).map(&:name)
+    assert_equal [ "Logitech G PRO X SUPERLIGHT 2", "Steam gift card ($25)", "Steam gift card ($50)", "Steam gift card ($100)" ], names
+    assert_equal "black.webp", landing_prizes([ white, black ]).first.image
+    assert_equal "Logitech G PRO X SUPERLIGHT 2", landing_prizes([ white ]).first.name.sub(LandingHelper::VERSION_SUFFIX, "")
+  end
+
   test "a prize's podium art is its own image, then a matching photo, else nothing" do
     prize = Prize.find("mechanical_keyboard")
     assert_equal "landing/prizes/keychron-k2.webp", prize_art(prize)

@@ -132,7 +132,7 @@
           one, Armand's photo where LandingHelper::PRIZE_ART has a matching one, and the prize's emoji until the lineup's
           real art lands. TODO: add real social proof (shout-outs) once the program has launched. No made-up numbers. -%>
       <ul class="shelf">
-        <% @prizes.each do |prize| %>
+        <% landing_prizes(@prizes).each do |prize| %>
           <% art = prize_art(prize) %>
           <li class="prize">
             <%= render "shared/prize_art", image: art, emoji: prize.emoji, image_class: nil, emoji_class: "prize__emoji", image_options: { loading: "lazy", decoding: "async" } %>
