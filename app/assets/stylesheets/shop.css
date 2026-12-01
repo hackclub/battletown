@@ -189,7 +189,8 @@
 .shop-sheet__close { position: absolute; inset: var(--space-1) var(--space-1) auto auto; z-index: 3; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
 /* The tag straddles the seam: its lower half sits on the card, which makes room for it. */
 .item-sheet > .item-tag { flex: none; margin-top: -2.75rem; }
-.shop-sheet { flex: none; display: flex; flex-direction: column; gap: var(--space-3); margin-top: -2.75rem; padding-top: 3.75rem; }
+/* The stage is the top face of a box and this card is its front face: square at the top, flush with the stage's bottom edge and as wide as it; only the foot is curved. */
+.shop-sheet { flex: none; display: flex; flex-direction: column; gap: var(--space-3); margin-top: -2.75rem; padding-top: 3.75rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .shop-sheet__description, .shop-sheet__meta { margin: 0; }
 .shop-sheet__meta { justify-content: flex-start; }
 .shop-sheet__actions { display: grid; }
