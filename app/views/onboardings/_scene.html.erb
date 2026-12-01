@@ -1,20 +1,5 @@
-<%# locals: (progress:) -%>
-<%# The world behind every step: a pale sky with slow clouds, a strip of ground, and a few props from the landing page and the 404 page
-    (the clouds, the trees and signpost, the coin, the hero). It is decoration only (hidden from assistive tech, never takes a click) and is kept by
-    Turbo between steps like the strip, so the coin can roll along the ground to the new step's place (progress is 0 on the first step, 1 on the last)
-    instead of being redrawn. The onboarding-scene controller moves it; all the motion is CSS and is off under reduced motion. %>
-<div class="ob-scene" id="onboarding-scene" aria-hidden="true" data-turbo-permanent data-controller="onboarding-scene" data-progress="<%= progress.round(3) %>"
-     data-action="turbo:before-render@document->onboarding-scene#prepare turbo:render@document->onboarding-scene#update">
-  <% cloud_srcset = { "landing/world/sky/cloud@a.webp" => "374w", "landing/world/sky/cloud@b.webp" => "486w", "landing/world/sky/cloud@c.webp" => "748w" } %>
-  <% [ "a", "b", "c" ].each do |id| %>
-    <span class="ob-scene__drift ob-scene__drift--<%= id %>"><%= image_tag "landing/world/sky/cloud@c.webp", alt: "", class: "ob-scene__cloud", width: 748, height: 194, decoding: "async", srcset: cloud_srcset, sizes: "(min-width: 48rem) 300px, 160px" %></span>
-  <% end %>
-  <div class="ob-scene__ground">
-    <span class="ob-scene__hills"></span>
-    <img class="ob-scene__prop ob-scene__prop--tree-a" src="/error-tree.svg" alt="" width="73" height="119" decoding="async">
-    <img class="ob-scene__prop ob-scene__prop--tree-b" src="/error-tree.svg" alt="" width="73" height="119" decoding="async">
-    <img class="ob-scene__prop ob-scene__prop--sign" src="/error-signpost.svg" alt="" width="1476" height="1445" decoding="async">
-    <span class="ob-scene__walker"><span class="ob-scene__bob"><%= image_tag "design/battlecoin.svg", alt: "", class: "ob-scene__coin", width: 818, height: 905 %></span></span>
-    <%= image_tag "design/hero-character.webp", alt: "", class: "ob-scene__hero", width: 900, height: 757, decoding: "async" %>
-  </div>
+<%# The sky and the waves behind every step: a pale gradient and a wavy strip of ground at the foot of the window (see onboarding_world_scene.css). Decoration
+    only: hidden from assistive tech, never takes a click. Kept by Turbo between steps like the strip, so it is not redrawn. %>
+<div class="ob-scene" id="onboarding-scene" aria-hidden="true" data-turbo-permanent>
+  <div class="ob-scene__ground"><span class="ob-scene__hills"></span></div>
 </div>
