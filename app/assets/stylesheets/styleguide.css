@@ -127,6 +127,12 @@
 .sg-swatch[data-token="--color-card-blue"]{--sg:var(--color-card-blue)}
 .sg-swatch[data-token="--color-card-blue-edge"]{--sg:var(--color-card-blue-edge)}
 .sg-swatch[data-token="--color-card-blue-light"]{--sg:var(--color-card-blue-light)}
+.sg-swatch[data-token="--color-shelf-panel"]{--sg:var(--color-shelf-panel)}
+.sg-swatch[data-token="--color-shelf-panel-light"]{--sg:var(--color-shelf-panel-light)}
+.sg-swatch[data-token="--color-plate-edge"]{--sg:var(--color-plate-edge)}
+.sg-swatch[data-token="--color-maroon"]{--sg:var(--color-maroon)}
+.sg-swatch[data-token="--color-maroon-light"]{--sg:var(--color-maroon-light)}
+.sg-swatch[data-token="--color-maroon-ink"]{--sg:var(--color-maroon-ink)}
 .sg-swatch[data-token="--color-card-title"]{--sg:var(--color-card-title)}
 .sg-swatch[data-token="--color-success-bg"]{--sg:var(--color-success-bg)}
 .sg-swatch[data-token="--color-success-ink"]{--sg:var(--color-success-ink)}

@@ -91,6 +91,12 @@
   --color-card-blue: var(--color-royal);
   --color-card-blue-edge: var(--color-navy);
   --color-card-blue-light: #295cb2;
+  --color-shelf-panel: #3470cf; /* the Armoury shelf's flat panel behind each prize photo (matched by eye to Armand's mockup, 2026-12-01) */
+  --color-shelf-panel-light: #4683e0; /* the facet of the panel's paper-cut shape: a lighter shade of itself */
+  --color-plate-edge: #f6e8ec; /* the pale pink border of the coin-and-price plate (Armand's mockup) */
+  --color-maroon: #86232a; /* the Armoury shelf band (mockup) */
+  --color-maroon-light: #b5666d; /* the band's thin top edge, a lighter shade of itself */
+  --color-maroon-ink: #3f0e13; /* text on the white label tags: 15:1 on cream */
   --color-card-title: #aae5ff; /* 7.2:1 on --color-card-blue */
 
   /* Status tints for alerts, flashes and badges (derived; ink on tint passes AA, see projects/battletown/specs/contract.md) */
@@ -119,6 +125,7 @@
      Poetsen One (--font-display) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (--font-body) for
      paragraphs, labels, inputs and tables. Do not apply --tracking-display below about 24px. */
   --font-body: "M PLUS Rounded 1c", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* Figma: Rounded Mplus 1c Medium (1:263) */
+  --font-condensed: "Oswald", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; /* the Armoury's label tags (condensed bold, as in Armand's mockup) */
   --font-display: "Poetsen One", "Arial Rounded MT Bold", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* Figma: Poetsen One (134:1153, 71:1002) */
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --text-xs: 0.75rem;

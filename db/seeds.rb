@@ -13,4 +13,8 @@ Bosses::Seed.call
 
 # The default shop catalogue from config/prizes.yml (idempotent: adds missing items, never overwrites an edited one).
 ShopItems::Seed.call
-ShopItems::Seed.attach_placeholder_pictures if Rails.env.development? # local copies show prize pictures too
+if Rails.env.development?
+  # A local copy shows the live prizes and their pictures (db/dev/live_shop_items.yml); once a database has them, `bin/rails dev:live_shop_items` refreshes them.
+  ShopItems::LiveSnapshot.call unless ShopItem.exists?(key: ShopItems::LiveSnapshot.rows.first[:key])
+  ShopItems::Seed.attach_placeholder_pictures
+end

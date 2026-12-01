@@ -23,4 +23,11 @@ namespace :dev do
   rescue DevSimulator::Refused => error
     abort "dev:slack_players_apply: #{error.message}"
   end
+
+  desc "Development only. Make the local Armoury the live one: load the snapshot in db/dev/live_shop_items.yml (the real prizes and their pictures) and archive the placeholder prizes"
+  task live_shop_items: :environment do
+    abort "dev:live_shop_items is for development only." unless Rails.env.development?
+
+    puts "dev:live_shop_items set=#{ShopItems::LiveSnapshot.call}"
+  end
 end
