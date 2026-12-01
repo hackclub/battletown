@@ -135,3 +135,84 @@ a:focus-visible {
   .cta:hover { transform: translateY(-0.04em); }
   .cta:active { transform: translateY(0.03em); }
 }
+
+/*
+ * The 404 only (body.lost): you walked off the edge of town. The sky page, then a strip of ground
+ * (the wave on its top edge is design/wave-top.svg, the ground the dashboard hill's darker blue) with the landing signpost, the hero from the landing painting
+ * peeking in from the corner, and the map's trees. The art files are same-origin copies of
+ * app/assets/images/landing/signpost.svg and design/{hero-character.webp,map-tree.svg,wave-top.svg}.
+ * The way back is a flat pink pill (raised slab buttons are for the landing sign-up and the onboarding sign-in only).
+ */
+body.lost {
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+  overflow-x: clip;
+}
+.lost > header { width: 9rem; margin-top: 1.5rem; }
+.lost > main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 34rem;
+  padding: 1.5rem 1.5rem 2.5rem;
+  text-align: center;
+}
+.lost h1 { max-width: 14ch; margin-bottom: 0.75rem; }
+.lost > main p:not(.code) { max-width: 28rem; text-wrap: balance; }
+.cta--flat {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px; /* --radius-full */
+  background: #ff4797; /* --color-cta */
+  color: #ffffff; /* --color-surface: text on pink is white */
+  box-shadow: none;
+}
+.cta--flat .cta__face { min-height: 3rem; padding: 0.4em 0.9em 0.4em 1em; border-radius: 999px; background: transparent; box-shadow: none; }
+.cta--flat:hover { background: #d2276e; color: #ffffff; filter: none; } /* --color-pink-edge */
+
+/* The ground strip. --h is its height; everything standing on it is sized from --h, so the scene scales as one piece. */
+.vista {
+  --h: clamp(17rem, 44vh, 28rem);
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: var(--h);
+  overflow: hidden;
+  pointer-events: none;
+}
+.vista__ground { position: absolute; inset: 22% 0 0; background: #0e3f91; } /* --color-royal */
+.vista__ground::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - 1px);
+  height: clamp(1.5rem, 5vw, 4rem);
+  background: #0e3f91; /* --color-royal */
+  -webkit-mask: url("/error-wave.svg") center bottom / 100% 100% no-repeat;
+  mask: url("/error-wave.svg") center bottom / 100% 100% no-repeat;
+}
+.vista img { position: absolute; display: block; width: auto; max-width: none; }
+.vista__signpost { bottom: 6%; left: 50%; height: 84%; transform: translateX(-50%); }
+.vista__hero { bottom: -9%; left: max(calc(50% + 10.5rem), calc(100% - var(--h) * 0.7)); height: 74%; /* beside the signpost, or hugging the right edge (cropped by it) on wide screens */ }
+.vista__tree--tall { bottom: 14%; left: calc(50% - 21rem); height: 46%; }
+.vista__tree--short { bottom: 9%; left: calc(50% - 16.5rem); height: 34%; }
+/* Only on very wide screens, to keep the ground from looking empty: more trees spread across it. */
+.vista img.vista__tree--far-a, .vista img.vista__tree--far-b, .vista img.vista__tree--far-c { display: none; }
+@media (min-width: 90rem) {
+  .vista img.vista__tree--far-a, .vista img.vista__tree--far-b, .vista img.vista__tree--far-c { display: block; }
+  .vista__tree--far-a { bottom: 12%; left: calc(50% - 44rem); height: 40%; }
+  .vista__tree--far-b { bottom: 6%; left: calc(50% + 17rem); height: 30%; }
+  .vista__tree--far-c { bottom: 16%; left: calc(50% + 29rem); height: 36%; }
+}
+
+@media (max-width: 40rem) {
+  .vista { --h: clamp(16rem, 36vh, 20rem); }
+  .vista__signpost { left: calc(var(--h) * 0.34); height: 60%; }
+  .vista__hero { left: max(calc(var(--h) * 0.68), calc(100% - var(--h) * 0.55)); height: 64%; }
+  .vista img.vista__tree { display: none; }
+}
