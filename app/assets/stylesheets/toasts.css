@@ -119,6 +119,11 @@ body:has(.stage) .notyf { padding-block-start: 6rem; }
 
 .notyf__toast--disappear { animation: notyf-fadeoutdown 0.25s forwards; transform: translateY(0); }
 
+/* Below tablet width the header's links and account picture (or Sign in) reach in under the toast, so it stands below the header row. */
+@media (max-width: 47.99rem) {
+  .notyf { padding-block-start: 5rem; }
+}
+
 /* A phone: the toast takes the width, with the page's gutter either side. */
 @media (max-width: 30rem) {
   .notyf { padding-inline: var(--space-3); }

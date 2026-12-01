@@ -45,11 +45,11 @@ export default class extends Controller {
     const type = TYPES.some((t) => t.type === element.dataset.toastType) ? element.dataset.toastType : "info"
     const action = element.querySelector("form")
     const instance = toaster()
-    const notification = instance.open({
-      type,
-      message: element.innerHTML,
-      duration: action ? ACTION_DURATION : undefined
-    })
+    // Pass `duration` only for a toast with a button: an explicit `duration: undefined` overrides the type's own (5 s notice, 9 s alert)
+    // in Notyf's option merge and the toast would never go away.
+    const options = { type, message: element.innerHTML }
+    if (action) options.duration = ACTION_DURATION
+    const notification = instance.open(options)
     // Notyf does not hand back the card it built, so find it in its view's list.
     const card = instance.view.notifications.find((entry) => entry.notification === notification)?.node
 
