@@ -11,13 +11,15 @@ module Hackatime
   # `project:` keeps the names linked to THAT project in the list (a form that edits the project shows them ticked); names linked to any
   # other of their projects stay out. `timeout:` (seconds) shortens the open and read timeouts, for pages a person is waiting on.
   class ProjectNames
-    Result = Data.define(:ok, :names, :reason, :seconds) do
-      def initialize(ok:, names:, reason: nil, seconds: {}) = super
+    Result = Data.define(:ok, :names, :reason, :seconds, :last_heartbeat) do
+      def initialize(ok:, names:, reason: nil, seconds: {}, last_heartbeat: {}) = super
       def ok? = ok
 
-      # The names with the most coding time first (the likely project on top). Ties, and names Hackatime gave no time for, keep the alphabetical
-      # order of `names`; with no times at all (Hackatime sent names only) this is `names` unchanged.
-      def ranked_names = names.each_with_index.sort_by { |name, index| [ -seconds.fetch(name, 0), index ] }.map(&:first)
+      # The names coded on most recently first (the likely project on top), by Hackatime's most_recent_heartbeat. Ties go to the most coding time,
+      # then the alphabetical order of `names`; names with no heartbeat time go last. With no times at all (Hackatime sent names only) this is `names` unchanged.
+      def recent_names
+        names.each_with_index.sort_by { |name, index| [ last_heartbeat.key?(name) ? 0 : 1, -last_heartbeat.fetch(name, 0), -seconds.fetch(name, 0), index ] }.map(&:first)
+      end
     end
 
     LOOKBACK_DAYS = 365
@@ -43,7 +45,7 @@ module Hackatime
                                                        end_date: Time.current.iso8601(3), include_archived: "true")
       projects = Array(body["projects"])
       names = usable(projects)
-      Result.new(ok: true, names: names, seconds: seconds_for(projects, names))
+      Result.new(ok: true, names: names, seconds: seconds_for(projects, names), last_heartbeat: last_heartbeat_for(projects, names))
     rescue Client::AuthError
       failed(:not_connected)
     rescue Client::Error
@@ -60,6 +62,27 @@ module Hackatime
         name = project["name"].to_s.strip
         seconds[name] = [ seconds[name].to_i, project["total_seconds"].to_i ].max if kept.include?(name)
       end
+    end
+
+    # Hackatime's most_recent_heartbeat for each kept name as epoch seconds (the newest when a name repeats); a project it gave no readable time for has none.
+    def last_heartbeat_for(projects, names)
+      kept = names.to_set
+      projects.each_with_object({}) do |project, latest|
+        next unless project.is_a?(Hash)
+        name = project["name"].to_s.strip
+        next unless kept.include?(name)
+        at = heartbeat_time(project["most_recent_heartbeat"])
+        latest[name] = [ latest[name], at ].compact.max if at
+      end
+    end
+
+    def heartbeat_time(value)
+      case value
+      when Numeric then value.to_f
+      when String then Time.iso8601(value).to_f
+      end
+    rescue ArgumentError
+      nil
     end
 
     def failed(reason) = Result.new(ok: false, names: [], reason: reason)

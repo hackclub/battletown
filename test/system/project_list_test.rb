@@ -11,12 +11,19 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     @user.projects.destroy_all
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     fake = start_fake_hackatime
-    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..30).map { |n| { "name" => format("proj-%02d", n), "total_seconds" => n * 100 } } } ] }
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..30).map { |n| { "name" => format("proj-%02d", n), "total_seconds" => 100, "most_recent_heartbeat" => (Time.utc(2026, 11, 1) + n.hours).iso8601 } } } ] }
     connect_hackatime(@user)
     sign_in
   end
 
   teardown do
+    # "Not now" is remembered for the browser session: leave the sticker offer as other tests expect it.
+    begin
+      visit root_path
+      page.execute_script("window.sessionStorage.clear()")
+    rescue Selenium::WebDriver::Error::WebDriverError
+      nil
+    end
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
     stop_fake_hackatime
@@ -37,6 +44,9 @@ class ProjectListSystemTest < ApplicationSystemTestCase
       form.submit()
     JS
     assert_current_path dashboard_path
+    # The free sticker offer opens by itself (unless an earlier test in this browser put it away) and would cover the list.
+    click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
+    assert_no_selector "dialog.modal--sticker[open]"
   end
 
   test "five rows, Show 25 more opens the rest, the filter narrows it, and a ticked row still submits" do
