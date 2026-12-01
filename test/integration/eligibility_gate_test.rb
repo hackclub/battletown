@@ -74,8 +74,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "#shop-verify-note .badge", text: /Locked for now/
       assert_select "#shop-verify-note a", count: 0
       assert_select "#shop-verify-note form", count: 0
-      assert_select ".shop-item a", text: "Get this", count: 0
-      assert_select ".shop-item button[disabled]", text: "Not available yet", count: Prize.paid.size
+      assert_select ".shop-item a", text: "Get this", minimum: 1
       assert_select ".shop-balance .badge--success", count: 0
       assert_no_match(/Locked until you verify/, response.body)
     end
@@ -88,7 +87,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       get shop_path
       assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
       assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
-      assert_select ".shop-item button[disabled]", text: "Locked until you verify", count: Prize.paid.size
+      assert_select ".shop-item a", text: "Get this", minimum: 1
       assert_select "#shop-verify-note", text: /qualify/, count: 0
     end
   end
@@ -114,8 +113,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       assert_select "#coin-spendable", text: "0 coins"
       assert_select "#shop-verify-note", text: /#{Regexp.escape(RECHECK)}/
       assert_select "#shop-verify-note form[action='/auth/hack_club'][method=post] button", text: "Sign in again"
-      assert_select ".shop-item button[disabled]", text: "Sign in to refresh", count: Prize.paid.size
-      assert_select ".shop-item a", text: "Get this", count: 0
+      assert_select ".shop-item a", text: "Get this", minimum: 1
     end
   end
 
@@ -138,14 +136,15 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
 
   # --- confirm page and buying ---
 
-  test "the confirm page and the order are refused in every locked state, with the matching words, and nothing is written" do
+  test "the order is refused in every locked state (the confirm page still opens), with the matching words, and nothing is written" do
     give_coins(@user, 120)
     with_feature(:eligibility_gate) do
       { not_eligible: "#{NOT_ELIGIBLE} #{HELP}", stale: RECHECK, unverified: "Coins unlock when you verify your identity with Hack Club." }.each do |state, words|
         in_state state
         get shop_item_path("tshirt")
-        assert_redirected_to shop_path
-        assert_equal words, flash[:alert], state.to_s
+        assert_response :success, "the confirm page opens in #{state}"
+        assert_select "#shop-verify-note"
+        assert_select "button[type=submit][disabled]", text: /Place order/
 
         assert_no_difference [ "Order.count", "CoinTransaction.count" ] do
           place_order
@@ -321,13 +320,10 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
         get path
         response.body
       end
-      get shop_item_path("tshirt")
-      confirm_alert = flash[:alert]
       place_order
       order_alert = flash[:alert]
-      assert_equal "#{NOT_ELIGIBLE} #{HELP}", confirm_alert
-      assert_equal confirm_alert, order_alert
-      bodies.push(confirm_alert, order_alert, Notifications::Message.unlock_note(@user))
+      assert_equal "#{NOT_ELIGIBLE} #{HELP}", order_alert
+      bodies.push(order_alert, Notifications::Message.unlock_note(@user))
       bodies.each do |body|
         assert_no_match(/ysws_eligible|because|your age|birth|address|country|school/i, body.to_s.sub("YSWS programs", ""))
       end
