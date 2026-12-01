@@ -271,7 +271,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__link input[type=search][hidden][data-project-filter-target=filter]", 1, "the filter shows once JavaScript runs"
   end
 
-  test "six Hackatime projects show all six, seven show five and Show 2 more, and a short rest has no filter" do
+  test "six Hackatime projects show all six, seven show five and Show 2 more, and the filter is there for any list over five" do
     make_project(@user, name: "", hackatime: nil)
     fake = start_fake_hackatime
     count = 6
@@ -280,12 +280,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select ".stage__link label.multi__option", 6
     assert_select ".stage__link details", 0, "one row more would be a Show 1 more row: just show it"
+    assert_select ".stage__link input[type=search]", 1, "six is over five: the filter is there too"
     count = 7
     get dashboard_path
     assert_select ".stage__link fieldset > label.multi__option", 5
     assert_select ".stage__link details.multi__more > summary", text: /Show 2 more/
     assert_select ".stage__link .multi__more-list--scroll", 0
-    assert_select ".stage__link input[type=search]", 0
+    assert_select ".stage__link input[type=search][hidden][data-project-filter-target=filter]", 1, "more than five: the filter is at the top"
   end
 
   test "a ticked project in the folded part keeps the list open" do

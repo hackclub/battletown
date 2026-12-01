@@ -132,8 +132,10 @@
 .multi__more-toggle:focus-visible { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
 .multi__more-toggle::after { content: ""; margin-inline-start: var(--space-2); inline-size: 0.5rem; block-size: 0.5rem; border: solid currentcolor; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(45deg); }
 .multi__more[open] > .multi__more-toggle::after { transform: translateY(0.1rem) rotate(-135deg); }
-.multi__more-hide, .multi__more[open] .multi__more-show { display: none; }
-.multi__more[open] .multi__more-hide { display: inline; }
+.multi__more[open] > summary.multi__more-toggle { display: none; } /* open: "Show fewer" is at the bottom of the list instead */
+.multi__less { inline-size: 100%; border: 0; background: none; font: inherit; font-weight: 700; text-align: start; }
+.multi__less[hidden] { display: none; }
+.multi__less::after { transform: translateY(0.1rem) rotate(-135deg); }
 .multi__more-list { display: grid; gap: var(--space-2); }
 .multi__more-list--scroll { max-block-size: 16rem; overflow-y: auto; overscroll-behavior: contain; }
 .multi__filter--inline { inline-size: 100%; min-block-size: var(--tap-size); margin-block: var(--space-1) var(--space-3); }

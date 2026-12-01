@@ -51,16 +51,26 @@ class ProjectListSystemTest < ApplicationSystemTestCase
 
   test "five rows, Show 25 more opens the rest, the filter narrows it, and a ticked row still submits" do
     assert_selector ".stage__link label.multi__option", count: 5, visible: :visible
-    assert_selector ".stage__link label.multi__option:first-of-type .multi__name", text: "proj-30"
+    assert_selector ".stage__link .multi__name", text: "proj-30", match: :first
+    # The filter is at the top while the list is still folded, and it reaches the folded rows too.
+    assert page.evaluate_script("document.querySelector('#hackatime-inline-filter').compareDocumentPosition(document.querySelector('.multi__option')) & Node.DOCUMENT_POSITION_FOLLOWING")
     find(".multi__more-toggle", text: "Show 25 more").click
     assert_selector ".stage__link label.multi__option", count: 30, visible: :visible
+    # Open: "Show fewer" is below the last project, and the "Show 25 more" row is gone.
+    assert_no_selector "summary.multi__more-toggle", visible: :visible
+    assert page.evaluate_script("document.querySelector('.multi__less').compareDocumentPosition(document.querySelector('.multi__more-list')) & Node.DOCUMENT_POSITION_PRECEDING")
     fill_in "Filter your Hackatime projects", with: "proj-07"
-    assert_selector ".multi__more label.multi__option", count: 1, visible: :visible
+    assert_selector "label.multi__option", count: 1, visible: :visible
     check "proj-07"
     fill_in "Filter your Hackatime projects", with: "nothing-like-this"
     assert_text "No project matches."
     fill_in "Filter your Hackatime projects", with: ""
-    assert_selector ".multi__more label.multi__option", count: 25, visible: :visible
+    assert_selector "label.multi__option", count: 30, visible: :visible
     assert_checked_field "proj-07"
+    click_button "Show fewer"
+    assert_selector ".stage__link label.multi__option", count: 5, visible: :visible
+    find(".multi__more-toggle", text: "Show 25 more").click
+    fill_in "Filter your Hackatime projects", with: "proj-30" # a row from the first five
+    assert_selector "label.multi__option", count: 1, visible: :visible
   end
 end
