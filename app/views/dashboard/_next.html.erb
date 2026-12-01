@@ -8,7 +8,7 @@
     With a project, what they are working on today stands above it. -%>
 <% stage = d.stage %>
 <% project = d.project %>
-<section class="stage__next" aria-labelledby="stage-title">
+<section class="stage__next" aria-labelledby="stage-title" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
@@ -27,13 +27,12 @@
     <% end %>
   <% when :guide %>
     <%# One next action, from what Hackatime can tell us: not connected -> connect it; connected but nothing seen -> set it up in the editor and code.
-        While waiting, the page asks again by itself (hackatime-watch) and swaps to the "Pick your project" step once a project shows. -%>
+        While waiting, the page asks again by itself (hackatime-watch) and swaps just this section, in place, to the "Pick your project" step once a project shows. -%>
     <div class="stage__start" <%= "hidden" if d.guide_offer? %> data-controller="hackatime-watch">
       <% if d.hackatime_first_step == :connect %>
         <%= render "dashboard/next_step", label: "Connect Hackatime", url: "/auth/hackatime", post: true, note: "It counts the time you spend coding." %>
       <% else %>
-        <%= render "dashboard/next_step", label: "Set up Hackatime in your editor", url: OnboardingsHelper::HACKATIME_SETUP_URL, blank: true,
-                   note: "Then code for a few minutes. We check on our own.", note_attrs: { data: { hackatime_watch_target: "status" } } %>
+        <%= render "dashboard/next_step", label: "Set up Hackatime in your editor", url: OnboardingsHelper::HACKATIME_SETUP_URL, blank: true %>
       <% end %>
     </div>
   <% when :ship, :continue, :view %>
