@@ -162,7 +162,7 @@ body.lost {
   text-align: center;
 }
 .lost h1 { max-width: 14ch; margin-bottom: 0.75rem; }
-.lost > main p:not(.code) { max-width: 24rem; text-wrap: balance; }
+.lost > main p:not(.code) { max-width: 28rem; text-wrap: balance; }
 .cta--flat {
   margin: 0.75rem 0 0;
   padding: 0;
@@ -197,10 +197,18 @@ body.lost {
   mask: url("/error-wave.svg") center bottom / 100% 100% no-repeat;
 }
 .vista img { position: absolute; display: block; width: auto; max-width: none; }
-.vista__signpost { bottom: 6%; left: 50%; height: 84%; translate: -50% 0; }
+.vista__signpost { bottom: 6%; left: 50%; height: 84%; transform: translateX(-50%); }
 .vista__hero { bottom: -9%; left: max(calc(50% + 10.5rem), calc(100% - var(--h) * 0.7)); height: 74%; /* beside the signpost, or hugging the right edge (cropped by it) on wide screens */ }
 .vista__tree--tall { bottom: 14%; left: calc(50% - 21rem); height: 46%; }
 .vista__tree--short { bottom: 9%; left: calc(50% - 16.5rem); height: 34%; }
+/* Only on very wide screens, to keep the ground from looking empty: more trees spread across it. */
+.vista img.vista__tree--far-a, .vista img.vista__tree--far-b, .vista img.vista__tree--far-c { display: none; }
+@media (min-width: 90rem) {
+  .vista img.vista__tree--far-a, .vista img.vista__tree--far-b, .vista img.vista__tree--far-c { display: block; }
+  .vista__tree--far-a { bottom: 12%; left: calc(50% - 44rem); height: 40%; }
+  .vista__tree--far-b { bottom: 6%; left: calc(50% + 17rem); height: 30%; }
+  .vista__tree--far-c { bottom: 16%; left: calc(50% + 29rem); height: 36%; }
+}
 
 @media (max-width: 40rem) {
   .vista { --h: clamp(16rem, 36vh, 20rem); }
