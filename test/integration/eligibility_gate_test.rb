@@ -86,7 +86,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :unverified
       get shop_path
-      assert_select "#shop-verify-note .verify-line", /Locked until you verify your identity/
+      assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
       assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
       assert_select ".shop-item button[disabled]", text: "Locked until you verify", count: Prize.paid.size
       assert_select "#shop-verify-note", text: /qualify/, count: 0
@@ -211,7 +211,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
 
       in_state :unverified
       get path
-      assert_select ".verify-line", text: /Locked until you verify your identity/
+      assert_select ".verify-line", text: /Coins locked until you verify your identity/
 
       in_state :ready
       get path

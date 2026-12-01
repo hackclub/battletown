@@ -411,7 +411,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
     travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, now: Time.current) }
     get projects_path
-    assert_select ".verify-line", text: /Locked until you verify your identity/
+    assert_select ".verify-line", text: /Coins locked until you verify your identity/
     assert_select ".verify-line form[action='/auth/hack_club'] input[name=return_to][value='#{projects_path}']", 1
 
     @user.update_columns(verification_status: "verified")
@@ -474,7 +474,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
 
     get ship_path(ship)
-    assert_select ".verify-line", text: /Locked until you verify your identity/
+    assert_select ".verify-line", text: /Coins locked until you verify your identity/
     assert_select ".verify-line a[href='https://auth.hackclub.com']"
     assert_select ".verify-line form[action='/auth/hack_club'][method=post] input[name=return_to][value='#{ship_path(ship)}']", 1
 

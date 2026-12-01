@@ -743,14 +743,14 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "#onboarding-progress-label", "onboarding progress (the fun part: picking a prize)"
   end
 
-  test "an onboarded user editing a step sees it as editing, with the way back being the dashboard, and notifications link here" do
+  test "an onboarded user editing a step sees it as editing, with the way back being the dashboard, and settings holds the pace slider" do
     sign_in_as users(:onboarded)
     get onboarding_step_path("schedule", edit: 1)
     assert_select "#onboarding-progress-label", "editing your plan"
     assert_select ".onboarding-top__back", 0
 
     get settings_path
-    assert_select "a[href=?]", onboarding_step_path("schedule", edit: 1), text: "your schedule"
+    assert_select "a[href=?]", onboarding_step_path("schedule", edit: 1), text: "your schedule", count: 0
   end
 
   test "the draft's steps line up with the controller's" do

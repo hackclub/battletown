@@ -161,7 +161,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
         sign_in_as @user
         get merch_path
         assert_select "#merch-week-1 .merch-count strong", "5 of 5 days"
-        assert_select "#merch-week-1 #merch-verify-note .verify-line", /Locked until you verify your identity/
+        assert_select "#merch-week-1 #merch-verify-note .verify-line", /Coins locked until you verify your identity/
         assert_select "#merch-week-1 #merch-verify-note a[href='https://auth.hackclub.com']", 1
         assert_select "#merch-week-1 .merch-status form", 1
         assert_select "#merch-week-1 #merch-verify-note form[action='/auth/hack_club'][method=post] input[name=return_to][value='/merch']", 1

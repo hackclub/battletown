@@ -1,8 +1,8 @@
 <%# locals: (return_to: request.path) -%>
-<%# The one line for someone who is signed in but not verified yet: "Locked until you verify your identity" with a small (i). The line is the way
+<%# The one line for someone who is signed in but not verified yet: "Coins locked until you verify your identity" with a small (i). The line is the way
     to Hack Club's verify page (a new tab). Verification is only read at sign-in, so when they come back to this tab verify_recheck_controller.js runs
     the normal sign-in once (it goes straight through when Hack Club is already signed in) and returns here: no button to press. -%>
 <div class="verify-line" data-controller="verify-recheck">
-  <%= link_to ShopHelper::VERIFY_URL, target: "_blank", rel: "noopener noreferrer", class: "verify-line__link", data: { action: "verify-recheck#opened" } do %>Locked until you verify your identity <span class="verify-line__info" aria-hidden="true">i</span><span class="visually-hidden">(opens Hack Club verification in a new tab)</span><% end %>
+  <%= link_to ShopHelper::VERIFY_URL, target: "_blank", rel: "noopener noreferrer", class: "verify-line__link", data: { action: "verify-recheck#opened" } do %>Coins locked until you verify your identity <span class="verify-line__info" aria-hidden="true">i</span><span class="visually-hidden">(opens Hack Club verification in a new tab)</span><% end %>
   <span hidden data-verify-recheck-target="form"><%= render "shared/signup_button", label: "Check again", css: "btn btn--sm", return_to: return_to %></span>
 </div>

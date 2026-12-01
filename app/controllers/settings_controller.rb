@@ -15,11 +15,13 @@ class SettingsController < ApplicationController
     load_page
   end
 
-  # The display name and "Use my Slack name and picture". Every player has a profile; this only chooses what it shows. A blank name
+  # The display name, "Use my Slack name and picture" and the daily pace (the same slider as the onboarding schedule step). Every player has a profile; this only chooses what it shows. A blank name
   # goes back to the default (the Slack name, else the generated handle).
   def update_profile
     user = current_user
     user.profile_name = params[:profile_name].to_s if params.key?(:profile_name)
+    pace = params.dig(:user, :pace_minutes).to_s
+    user.pace_minutes = pace.to_i if pace.match?(/\A\d+\z/) && Onboarding::DailyTime::PACES.include?(pace.to_i)
     if user.save
       save_slack_choice(user)
       refresh_stage

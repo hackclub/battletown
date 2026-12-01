@@ -32,8 +32,10 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
       assert_select "section##{id}[aria-labelledby='#{id}-heading']"
       assert_select "h2##{id}-heading", text: heading
     end
-    # The jump link says what the section holds, so it is not mistaken for the account menu's Profile (your profile page).
-    assert_select "nav[aria-label='On this page'] a[href='#profile']", "Name and picture"
+    assert_select "nav[aria-label='On this page']", 0
+    assert_select ".settings__jump", 0
+    assert_select ".page-header .lead", 0
+    assert_select "#notifications .notification-settings__lead", 0
     assert_select "[style]", 0
     assert_equal "no-store", response.headers["Cache-Control"]
   end
@@ -54,6 +56,19 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".flash--notice", /Saved/
     assert_select "input[name='preferences[ship_approved]'][checked]", 0
+  end
+
+  test "the profile section holds the pace slider, and saving it changes pace_minutes" do
+    sign_in_as @user
+    get settings_path
+    assert_select "#profile .slider[data-controller=pace-slider]", 1
+    assert_select "#profile input[type=hidden][name='user[pace_minutes]']", 1
+    assert_select "#profile button, #profile input[type=submit]", text: /Continue/, count: 0
+    patch settings_profile_path, params: { user: { pace_minutes: 120 } }
+    assert_redirected_to settings_path(anchor: "profile")
+    assert_equal 120, @user.reload.pace_minutes
+    patch settings_profile_path, params: { user: { pace_minutes: 7 } }
+    assert_equal 120, @user.reload.pace_minutes, "a pace that is not one of the stops is ignored"
   end
 
   test "the profile section has a display name and the Slack choice, and no visibility switch" do
