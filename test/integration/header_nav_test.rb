@@ -34,7 +34,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select "header.site-header", 0
     assert_select "nav[aria-label=Main]", 0
     assert_select ".site-header__account", 0
-    assert_select "h1", text: "Armoury", count: 1
+    assert_select "h1", text: "Change goal", count: 1
     assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
     assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
     assert_equal [ "Dashboard", "Settings", "Sign out" ], menu_items

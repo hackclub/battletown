@@ -62,7 +62,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".page-header", 0
     assert_select "a.btn[href='#{orders_path}']", 0
     assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
-    assert_select ".shop-hud h1", text: "Armoury", count: 1
+    assert_select ".shop-hud h1", text: "Change goal", count: 1
     assert_select ".shop-hud details.account-menu--gear", 1
     assert_select ".account-menu a[href='#{orders_path}']", 0, "no order yet, so no Your orders in the menu"
   end
@@ -237,7 +237,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     get "/shop"
     assert_response :success
     assert_select "title", text: "Armoury - Battletown", count: 1
-    assert_select "h1", text: "Armoury", count: 1
+    assert_select "h1", text: "Change goal", count: 1
     assert_select ".page-header .eyebrow", 0, "no eyebrow or lead sentence on the Armoury any more"
     assert_select ".shop-balance, .shop-sticker", 0
   end

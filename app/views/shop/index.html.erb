@@ -7,7 +7,7 @@
   <%= link_to dashboard_path, class: "stage__coins shop-hud__coins" do %>
     <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">. Back to the dashboard.</span>
   <% end %>
-  <h1 class="shop-hud__title">Armoury</h1>
+  <h1 class="shop-hud__title">Change goal</h1>
   <div class="shop-hud__gear"><%= render "layouts/account_menu", player: account_menu_player, gear: true, admin: true, dashboard: true %></div>
 </div>
 <section class="container shop stack" data-controller="shop-item">
