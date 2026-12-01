@@ -24,6 +24,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --world-stone-deep: #6d6593;
   --world-floor: #483e87;
   --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
+  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a); /* where the next-step band ends; the notice row under it carries on in this color */
   --face-top: 30%; /* where the hill's top edge starts, as a share of the arena's height (46% from 64rem) */
   --prize-w: 7rem; /* the prize's fixed box: every picture is scaled to fit it, so the scene never depends on the picture */
   --prize-h: 6rem;
@@ -365,69 +366,19 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* Under 64rem the goal card is as wide as the to-do panel, so the two line up in one column. */
 
 
-/* The one thing to work on this commit, on a frosted panel: a round tick to finish it and a line to write on. */
-.plan {
-  justify-self: center;
-  display: grid;
-  gap: var(--space-4);
-  width: min(100%, 40rem);
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--color-ink-blue) 45%, transparent);
-  box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--color-ink-blue) 45%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.stage .plan__title { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+/* What they are working on this commit: the site's card (the markup carries .card, like "Pick your project" below it), the site's checkbox and input on each line. */
+.plan { display: grid; gap: var(--space-4); width: min(100%, 40rem); justify-self: center; }
+.stage .plan__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-weight: 400; color: var(--color-text); }
 .plan__review { margin: 0; padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--color-highlight); }
 .plan__form { display: grid; gap: var(--space-3); }
 .plan__lines { display: grid; gap: var(--space-3); }
-.plan__item { display: flex; gap: var(--space-4); align-items: center; }
-.plan__check {
-  flex: none;
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-bg) 28%, transparent);
-  cursor: pointer;
-}
-.plan__check:checked { background: var(--color-success); }
-.plan__check:checked::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0.7rem;
-  inset-block-start: 0.28rem;
-  inline-size: 0.5rem;
-  block-size: 1rem;
-  border: solid var(--color-bg);
-  border-width: 0 3px 3px 0;
-  transform: rotate(40deg);
-}
-.plan__check:focus-visible, .plan__input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.plan__input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--tap-size);
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-bottom: 3px dashed color-mix(in srgb, var(--color-bg) 65%, transparent);
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-bg);
-  font: inherit;
-  font-size: var(--text-lg);
-  box-shadow: none;
-}
-.plan__input::placeholder { color: color-mix(in srgb, var(--color-bg) 75%, transparent); opacity: 1; }
-.plan__input:not(:placeholder-shown) { border-bottom-style: solid; }
-.plan__check:checked + .plan__input { text-decoration: line-through; opacity: 0.8; }
+.plan__item { display: flex; gap: var(--space-3); align-items: center; }
+.plan__check { cursor: pointer; }
+.plan__input { flex: 1; min-width: 0; }
+.plan__check:checked + .plan__input { text-decoration: line-through; color: var(--color-text-muted); }
 .plan__bottom .btn[hidden] { display: none; }
 .plan__bottom { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; }
+.plan__bottom:not(:has(.btn:not([hidden]))):has(.plan__status:empty) { display: none; } /* nothing to show until a save says something: no empty gap under the lines */
 .plan__status { margin: 0; font-size: var(--text-sm); }
 .plan__empty { margin: 0; }
 
@@ -580,9 +531,9 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
 .stage__link .btn { justify-self: start; }
 
-/* The Slack notice: the site's alert as a toast, bottom-right, clear of the dev-only time buttons. */
-.stage__toast { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 20; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(24rem, calc(100vw - var(--space-8))); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
-.stage__toast--above-dev { inset-block-end: 5.5rem; }
+/* The Slack notice: the site's alert in its own row under the band (the band's color runs down behind it), as wide as the band's content, so it never covers anything. */
+.stage__notice { grid-column: 1 / -1; display: grid; justify-items: center; margin: calc(var(--stage-gap) * -1) calc(var(--edge) * -1) 0; padding: var(--space-4) var(--space-6); background: var(--band-end); } /* the band's end color, edge to edge, like the band above it */
+.stage__toast { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(100%, 34rem); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
 .stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
 .stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
@@ -593,7 +544,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
    to it, down to the bottom of the page (the Armoury pop-up's stage and card work the same way). ---- */
 .stage__next {
-  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a);
   position: relative;
   grid-area: next;
   display: grid;
@@ -608,7 +558,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   text-align: start;
   min-height: 0; overflow-y: auto; overscroll-behavior: contain; /* a long list scrolls in here; the stage above keeps its height */
 }
-.stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); }
+.stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); } /* as roomy as "Pick your project" below it */
 .stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
 .stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
 .stage__next .plan__form, .stage__next .plan__lines { grid-template-columns: minmax(0, 1fr); min-width: 0; }
