@@ -315,4 +315,4 @@
 .found__other { display: none; margin-top: var(--space-4); }
 .found:has(#user_heard_about_other:checked) .found__other { display: block; }
 .found + .onboarding__actions { margin-top: var(--space-6); }
-.onboarding__hint--account { margin-bottom: var(--space-4); text-align: center; }
+.onboarding__panel .onboarding__hint.onboarding__hint--account { margin: 0 0 var(--space-6); text-align: center; }
