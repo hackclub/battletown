@@ -347,9 +347,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__next #dash-today-text", /\d+ of \d+ min today/
     assert_select ".stage__prize-area #dash-goal", 0
     assert_select "a", text: "Change pace", count: 0
+  end
 
+  test "a button in the next-step spot hides today's progress bar" do
     fill_in_everything(@user) # a ship is sent: its button shows
-    get dashboard_path
+    dashboard
     assert_select ".stage__cta", 1
     assert_select "#dash-goal", 0
     assert_select "a", text: "Change pace", count: 0
