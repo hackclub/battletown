@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 // The dashboard's first step while Hackatime has seen nothing yet: asks the page again every 45 seconds (only while the tab is showing),
-// so the "Which one is yours?" list appears by itself once a project shows up. "Check now" does it at once. It stops when the step
+// so the "Pick your project" list appears by itself once a project shows up. It stops when the step
 // goes away (the page it reloads no longer has this controller).
 export default class extends Controller {
   static targets = [ "status" ]
