@@ -1,6 +1,6 @@
 <% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
 <%# One question for everyone, first run or changing the plan later: how long a coding day is. Every day is a coding day (Armand, 2026-11-30:
     "assume every day"), so there is no day picker, no per-day times and no time zone box (the browser's own zone is sent). %>
-<%= render layout: "onboardings/frame", locals: { step: "schedule", title: "How long can you code each day?", encouragement: ("Even 3 hours a day won't finish before the program ends." if prize && Onboarding::DailyTime.none_in_time?(prize.hours)) || "" } do %>
+<%= render layout: "onboardings/frame", locals: { step: "schedule", title: "How long can you code each day?", encouragement: "" } do %>
   <%= render "onboardings/schedule_pace" %>
 <% end %>

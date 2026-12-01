@@ -310,6 +310,42 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     prize = Prize.find(OnboardingDraft.new(session).prize_key)
     assert_select ".slider__stop[data-minutes='60'][data-finish=?]", "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, 60))}"
   end
+
+  def visit_pace_step_for(prize_key)
+    step("age", age_group: "teen")
+    step("prize", prize_key: prize_key)
+    walk_quiz_to("schedule")
+    get onboarding_step_path("schedule")
+    assert_response :success
+  end
+
+  test "a prize no pace can reach offers other prizes that finish, each with its price and date, and never says too slow" do
+    ShopItem.create!(key: "huge_thing", name: "Huge thing", description: "Very big.", emoji: "x", coins: 2000, tier: "shop", kind: "regular", position: 90)
+    visit_pace_step_for("huge_thing")
+    assert_select "input[type=range]", 0
+    assert_select "input[name='user[pace_minutes]']", 0
+    rows = css_select("form[action='#{onboarding_step_path('prize')}'] input[name='user[prize_key]']")
+    assert_includes 1..3, rows.size
+    rows.each do |input|
+      other = Prize.find(input["value"])
+      assert_operator other.coins, :<, 2000
+      assert Onboarding::DailyTime.offered_paces(other.hours).any?, "#{other.key} must finish at some pace"
+    end
+    assert_select ".option-row .option-row__note", /coins\. At .* a day, by /
+    assert_no_match(/too slow|won't finish|Even 3 hours/i, response.body)
+    patch onboarding_step_path("prize"), params: { user: { prize_key: rows.first["value"] }, stay: "schedule" }
+    assert_redirected_to onboarding_step_path("schedule")
+    assert_equal rows.first["value"], OnboardingDraft.new(session).prize_key
+    get onboarding_step_path("schedule")
+    assert_select "input[type=range], input[name='user[pace_minutes]']"
+  end
+
+  test "a reachable prize offers only the paces that finish" do
+    visit_pace_step_for("mechanical_keyboard")
+    assert_select ".slider__stop", 3
+    assert_select "form[action='#{onboarding_step_path('prize')}']", 0
+    assert_no_match(/too slow|won't finish/i, response.body)
+  end
 end
 
 class OnboardingsHelperScheduleTest < ActionView::TestCase

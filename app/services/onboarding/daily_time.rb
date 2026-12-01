@@ -45,17 +45,28 @@ module Onboarding
       PACES.find { |pace| raw <= pace }
     end
 
-    # The paces the pace step offers for a prize: only those that finish by the end of the program. When none does, the biggest alone.
+    # The paces the pace step offers for a prize: only those that finish by the end of the program. The usual choices first; when none of them
+    # finishes, the bigger valid paces (User::PACES, such as 4 hours). Empty when no pace at all finishes: the step then offers other prizes
+    # (alternative_prizes) instead of a pace that cannot work.
     def offered_paces(hours, today: Time.zone.today, ends_on: self.ends_on)
       return PACES unless hours.to_f.positive?
 
-      fits = PACES.select { |minutes| reachable?(hours, minutes, today: today, ends_on: ends_on) }
-      fits.presence || [ PACES.max ]
+      fits = ->(list) { list.select { |minutes| reachable?(hours, minutes, today: today, ends_on: ends_on) } }
+      fits.(PACES).presence || fits.(User::PACES.select { |minutes| minutes > PACES.max })
     end
 
-    # True when even the biggest pace misses the end of the program.
+    # True when no pace at all finishes the prize by the end of the program.
     def none_in_time?(hours, today: Time.zone.today, ends_on: self.ends_on)
-      hours.to_f.positive? && !reachable?(hours, PACES.max, today: today, ends_on: ends_on)
+      hours.to_f.positive? && offered_paces(hours, today: today, ends_on: ends_on).empty?
+    end
+
+    # When no pace finishes `prize`, a few cheaper prizes that do at one of the usual paces (PACES): the closest in price first, up to `limit`.
+    # Each is [prize, the smallest usual pace that finishes it].
+    def alternative_prizes(prize, limit: 3, today: Time.zone.today, ends_on: self.ends_on)
+      Prize.paid.select { |other| other.coins < prize.coins && other.hours.to_f.positive? }.sort_by { |other| -other.coins }.filter_map do |other|
+        pace = PACES.find { |minutes| reachable?(other.hours, minutes, today: today, ends_on: ends_on) }
+        [ other, pace ] if pace
+      end.first(limit)
     end
 
     # "about 30 minutes a day", "about 1.5 hours a day", "about 2 hours a day".

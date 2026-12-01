@@ -127,7 +127,10 @@ class OnboardingsController < ApplicationController
 
   # The one onboarding page someone who has finished may still open: the schedule, from "Change pace" or Settings (?edit=1),
   # and the save it sends. Anything else, an old page reached with Back included, goes to the dashboard.
-  def editing_plan? = @step == "schedule" && (params[:edit].present? || !request.get?)
+  def editing_plan? = (@step == "schedule" && (params[:edit].present? || !request.get?)) || switching_prize_from_schedule?
+
+  # The pace step offers other prizes when none can finish in time; picking one saves the prize and comes back to the pace step.
+  def switching_prize_from_schedule? = @step == "prize" && request.patch? && params[:stay] == "schedule"
 
   def first_index = Onboarding::Flow.index(Onboarding::Flow.from(0, answers, signed_in: signed_in?))
 
@@ -254,6 +257,7 @@ class OnboardingsController < ApplicationController
   end
 
   def after_save_path
+    return onboarding_step_path("schedule", edit: (1 if current_user&.onboarded?)) if switching_prize_from_schedule?
     return dashboard_path if current_user&.onboarded?
 
     # The transition plays once, on the page that loads next (it is read and cleared there, so reloading or going back
