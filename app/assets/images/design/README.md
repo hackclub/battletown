@@ -19,6 +19,7 @@ Not copied on purpose: the 2.2 MB glow layer (`151:310`), the raw PNG exports, t
 | `map-tree.svg` | `156:562` (Group 12 `156:558`) | Map decoration and empty-state art | 73x119, 1.3 KB |
 | `map-house.svg` | `156:617` (Group 14 `156:616`) | Map decoration | 150x72, 0.8 KB |
 | `boss-shadow.svg` | `152:542` | Soft ellipse under the boss (`soft-light`) | 470x202, 0.3 KB |
+| `battlecoin.svg` | Armand's coin art (2026-12-01), svgo-optimized, renders identically | The dashboard coin balance | 818x905, 54 KB |
 | `icon-arrow.svg` | `151:274` | CTA arrow, cream stroke; prefer an inline SVG with `currentColor` (see `.btn .icon`) | 42x42, 0.3 KB |
 | `boss-weekly.webp` | `152:541` (cropped: x 2106, y 310, 1810x1746 of the 4096x2635 source) | Weekly boss art on the landing map and the dashboard boss card | 1000x965, 97 KB |
 | `hero-painting.webp` | `151:266` background | Painted town behind the hero (alpha, painting is the top 279px) | 1024x659, 45 KB; ask the designer for a 2x export (it is upscaled at 1440) |
