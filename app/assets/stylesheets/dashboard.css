@@ -527,7 +527,11 @@
   .guide__choices { grid-template-columns: minmax(0, 1fr); }
   .guide__form .btn { min-block-size: 4.5rem; white-space: normal; }
 }
-.stage__start { margin: 0; font-weight: 700; }
+.stage__start { margin: 0; gap: var(--space-3); }
+.stage__start .btn { inline-size: 100%; justify-content: center; } /* the Connect button sits in a form, so it needs the stretch the link button gets from stage__cta */
+.stage__start-why { margin: 0; font-weight: 700; }
+.stage__start-wait { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted, inherit); }
+.stage__start-check { text-decoration: underline; text-underline-offset: 0.2em; }
 .stage__link { color: var(--color-text); padding: var(--space-4); gap: var(--space-3); }
 .stage__link .multi__options { max-height: 7rem; }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }

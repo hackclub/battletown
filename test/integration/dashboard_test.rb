@@ -205,10 +205,22 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "aside.stage__toast", 0
   end
+  test "connected to Hackatime but nothing seen yet: the one action is setting it up in the editor, and the page rechecks by itself" do
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__start[data-controller='hackatime-watch']"
+    assert_select ".stage__start a.btn--primary[href='https://hackatime.hackclub.com/setup'][target=_blank]", "Set up Hackatime in your editor"
+    assert_select ".stage__start a[href='#{dashboard_path}']", "Check now"
+    assert_select ".stage__start form[action='/auth/hackatime']", 0
+  end
+
   test "the next step follows the project: start coding, pick from Hackatime right there, view a ship" do
     dashboard
     assert_select "h2#stage-title", "Follow a guide or start coding."
-    assert_select ".stage__start", /Start coding with Hackatime running/
+    assert_select ".stage__start form[action='/auth/hackatime'] button.btn--primary", "Connect Hackatime"
+    assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
     assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
 
     project = make_project(@user, name: "", hackatime: nil)
