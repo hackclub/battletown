@@ -24,6 +24,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --world-stone-deep: #6d6593;
   --world-floor: #483e87;
   --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
+  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a); /* where the next-step band ends; the notice row under it carries on in this color */
   --face-top: 30%; /* where the hill's top edge starts, as a share of the arena's height (46% from 64rem) */
   --prize-w: 7rem; /* the prize's fixed box: every picture is scaled to fit it, so the scene never depends on the picture */
   --prize-h: 6rem;
@@ -109,22 +110,26 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   block-size: var(--prize-h);
   color: var(--color-bg);
   text-decoration: none;
-  translate: 0 var(--lift, 0);
-  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1rem no-repeat;
-  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1rem no-repeat;
+  translate: 0 var(--prize-lift);
+  /* The wavy lip sits on the ground line, so it must not rise with the picture: the mask is shifted down by the same --prize-lift (a negative length) that the box
+     is shifted up by, and the two cancel. --prize-lift is a registered length so it can animate and the picture and the mask move in step. */
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift)) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift)) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
 }
+@property --prize-lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 /* The box's one cell is a fixed-size track (minmax(0, 1fr) both ways), so a percentage max size on the picture has something definite to resolve against:
    with the default auto row a tall picture made its own row and overflowed the box, and the lip cut away everything below the box. */
 .stage__prize-box { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; overflow: hidden; }
 .stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; object-position: center bottom; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
-.stage__prize:hover, .stage__prize:focus-visible { --lift: -0.3rem; } /* the lift goes through --lift: no hover rule moves a whole button itself */
+.stage__prize:hover, .stage__prize:focus-visible { --prize-lift: -0.3rem; } /* the lift goes through --prize-lift: no hover rule moves a whole button itself */
 .stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-md); }
 /* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
 .stage__prize-flow { display: grid; justify-items: center; }
 .stage__prize-flow .stage__prize { position: relative; inset: auto; -webkit-mask: none; mask: none; }
-@media (min-width: 48rem) { .stage { --prize-w: 11rem; --prize-h: 9rem; --prize-hill: 0.16; } }
-@media (min-width: 64rem) { .stage { --prize-w: 14rem; --prize-h: 11rem; --prize-hill: 0.175; } }
+@media (min-width: 48rem) { .stage { --prize-w: 12rem; --prize-h: 10rem; --prize-hill: 0.28; } }
+/* From 64rem the prize is as wide as the coin tag above it (about a fifth of the page) and tall: its top is just under the tag and its foot low on the hill's left slope. */
+@media (min-width: 64rem) { .stage { --prize-w: clamp(14rem, 20vw, 22rem); --prize-h: calc(var(--prize-w) * 1.3); --prize-hill: 0.62; } }
 
 
 /* The arena: the boss in the middle standing on the island, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
@@ -361,69 +366,19 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* Under 64rem the goal card is as wide as the to-do panel, so the two line up in one column. */
 
 
-/* The one thing to work on this commit, on a frosted panel: a round tick to finish it and a line to write on. */
-.plan {
-  justify-self: center;
-  display: grid;
-  gap: var(--space-4);
-  width: min(100%, 40rem);
-  padding: var(--space-6);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--color-ink-blue) 45%, transparent);
-  box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--color-ink-blue) 45%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-.stage .plan__title { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+/* What they are working on this commit: the site's card (the markup carries .card, like "Pick your project" below it), the site's checkbox and input on each line. */
+.plan { display: grid; gap: var(--space-4); width: min(100%, 40rem); justify-self: center; }
+.stage .plan__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-weight: 400; color: var(--color-text); }
 .plan__review { margin: 0; padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--color-highlight); }
 .plan__form { display: grid; gap: var(--space-3); }
 .plan__lines { display: grid; gap: var(--space-3); }
-.plan__item { display: flex; gap: var(--space-4); align-items: center; }
-.plan__check {
-  flex: none;
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  margin: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-bg) 28%, transparent);
-  cursor: pointer;
-}
-.plan__check:checked { background: var(--color-success); }
-.plan__check:checked::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0.7rem;
-  inset-block-start: 0.28rem;
-  inline-size: 0.5rem;
-  block-size: 1rem;
-  border: solid var(--color-bg);
-  border-width: 0 3px 3px 0;
-  transform: rotate(40deg);
-}
-.plan__check:focus-visible, .plan__input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.plan__input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--tap-size);
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-bottom: 3px dashed color-mix(in srgb, var(--color-bg) 65%, transparent);
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-bg);
-  font: inherit;
-  font-size: var(--text-lg);
-  box-shadow: none;
-}
-.plan__input::placeholder { color: color-mix(in srgb, var(--color-bg) 75%, transparent); opacity: 1; }
-.plan__input:not(:placeholder-shown) { border-bottom-style: solid; }
-.plan__check:checked + .plan__input { text-decoration: line-through; opacity: 0.8; }
+.plan__item { display: flex; gap: var(--space-3); align-items: center; }
+.plan__check { cursor: pointer; }
+.plan__input { flex: 1; min-width: 0; }
+.plan__check:checked + .plan__input { text-decoration: line-through; color: var(--color-text-muted); }
 .plan__bottom .btn[hidden] { display: none; }
 .plan__bottom { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; }
+.plan__bottom:not(:has(.btn:not([hidden]))):has(.plan__status:empty) { display: none; } /* nothing to show until a save says something: no empty gap under the lines */
 .plan__status { margin: 0; font-size: var(--text-sm); }
 .plan__empty { margin: 0; }
 
@@ -459,7 +414,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .stage__bar--hit { animation: stage-bar-hit 600ms ease-out; }
   /* The stage's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
-  .stage__prize { transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .stage__prize { transition: --prize-lift 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .stage--in-progress .stage__art { transform-origin: 50% 100%; animation: stage-boss-breathe 3.6s ease-in-out infinite; }
   /* A circle changing size, or taking another place, glides there; one arriving pops in, one leaving shrinks away. */
   .stage__fan {
@@ -576,9 +531,9 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
 .stage__link .btn { justify-self: start; }
 
-/* The Slack notice: the site's alert as a toast, bottom-right, clear of the dev-only time buttons. */
-.stage__toast { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 20; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(24rem, calc(100vw - var(--space-8))); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
-.stage__toast--above-dev { inset-block-end: 5.5rem; }
+/* The Slack notice: the site's alert in its own row under the band (the band's color runs down behind it), as wide as the band's content, so it never covers anything. */
+.stage__notice { grid-column: 1 / -1; display: grid; justify-items: center; margin: calc(var(--stage-gap) * -1) calc(var(--edge) * -1) 0; padding: var(--space-4) var(--space-6); background: var(--band-end); } /* the band's end color, edge to edge, like the band above it */
+.stage__toast { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; inline-size: min(100%, 34rem); margin: 0; padding-block: var(--space-3); padding-inline: var(--space-4); box-shadow: var(--shadow-md); }
 .stage__toast { --alert-edge: color-mix(in srgb, var(--alert-bg) 80%, var(--color-ink-blue)); } /* cream, so its edge is a darker cream, not the alert's blue */
 .stage__toast .btn { flex: none; color: var(--btn-fg); text-decoration: none; } /* white on pink, as on every other pink button (the alert would otherwise tint its links navy) */
 .stage__toast-words { flex: 1 1 10rem; min-width: 0; }
@@ -589,7 +544,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* ---- The ground's front face: the day's progress and the one next step (dashboard/_next), the stone under the teal top, as wide as it (edge to edge) and joined
    to it, down to the bottom of the page (the Armoury pop-up's stage and card work the same way). ---- */
 .stage__next {
-  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a);
   position: relative;
   grid-area: next;
   display: grid;
@@ -604,7 +558,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   text-align: start;
   min-height: 0; overflow-y: auto; overscroll-behavior: contain; /* a long list scrolls in here; the stage above keeps its height */
 }
-.stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); }
+.stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); } /* as roomy as "Pick your project" below it */
 .stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
 .stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
 .stage__next .plan__form, .stage__next .plan__lines { grid-template-columns: minmax(0, 1fr); min-width: 0; }

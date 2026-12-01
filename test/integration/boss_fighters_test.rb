@@ -97,7 +97,9 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
       assert_not_includes response.body, secret
     end
     # Exact minutes as whole numbers only: a random key or address can contain "31" or "121" inside its letters and digits.
-    %w[7260 121 1860 31].each { |number| assert_no_match(/(?<![\w])#{number}(?![\w])/, response.body, "the number #{number} shows up") }
+    # A fighter's own display name may be a random nickname such as "Brave Wren 31", so leave the names (and labels that quote them) out of the scan.
+    scanned = json["fighters"].flat_map { |fighter| [ fighter["name"], fighter["title"] ] }.compact.uniq.reduce(response.body) { |text, name| text.gsub(name, "") }
+    %w[7260 121 1860 31].each { |number| assert_no_match(/(?<![\w])#{number}(?![\w])/, scanned, "the number #{number} shows up") }
     assert_not_includes json["fighters"].flat_map(&:values).map(&:to_s), @user.id.to_s
   end
 
@@ -109,7 +111,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     get boss_fighters_path
 
     mine = json["fighters"].find { |circle| circle["you"] }
-    assert_equal "You (Me)", mine["title"]
+    assert_equal "You", mine["title"]
     assert_equal 1, json["fighters"].count { |circle| circle["you"] }
   end
 
@@ -160,7 +162,8 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     sign_in_as other
     get boss_fighters_path
     assert_not_equal mine, response.headers["ETag"]
-    assert_equal [ "Zed" ], json["fighters"].select { |circle| circle["you"] }.pluck("title").map { |title| title[/\((.+)\)/, 1] }
+    assert_equal [ "You" ], json["fighters"].select { |circle| circle["you"] }.pluck("title")
+    assert_equal [ "Me" ], json["fighters"].reject { |circle| circle["you"] }.pluck("title")
   end
 
   test "a bounded number of queries however many people coded" do

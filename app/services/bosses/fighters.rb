@@ -54,9 +54,9 @@ module Bosses
       SLACK_PROFILE_URL = "https://hackclub.enterprise.slack.com/team/".freeze
       def path = (SLACK_PROFILE_URL + slack_id if slack_id.to_s.match?(/\A[A-Z0-9]{6,20}\z/))
 
-      def title = you ? "You (#{name})" : name
+      def title = you ? "You" : name
 
-      def detail = minutes.zero? ? "has not coded in the last day yet" : "coded about #{duration_text} in the last day"
+      def detail = minutes.zero? ? "#{you ? "haven't" : "has not"} coded in the last day yet" : "coded about #{duration_text} in the last day"
 
       # The card says only the name and what they coded: no status tag and no hint.
       def status = nil
