@@ -3,7 +3,17 @@
     and a signature line that keeps its room, so nothing shifts when a name goes on it. %>
 <div class="pledge__body">
   <p class="pledge__text"><%= onboarding_pledge_sentence(subject) %></p>
-  <p class="pledge__rules">I'll follow the <%= link_to "rules", coding_time_docs_path %>.</p>
+  <%# The rules open in the site's pop-up so nobody leaves onboarding to read them (shop-item#open only opens a dialog by id); without JavaScript the
+      link goes to the rules page in a new tab, so the pledge page stays where it is. -%>
+  <p class="pledge__rules" data-controller="shop-item">I'll follow the <%= link_to "rules", coding_time_docs_path, target: "_blank", rel: "noopener", data: { action: "shop-item#open", shop_item_dialog_param: "pledge-rules-dialog" } %>.</p>
+  <dialog class="modal modal--guide" id="pledge-rules-dialog" aria-labelledby="pledge-rules-title" closedby="any"
+          data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
+    <div class="modal__body">
+      <h2 id="pledge-rules-title" class="modal__title">What counts as coding time</h2>
+      <%= render "pages/coding_time_rules" %>
+      <button type="button" class="btn btn--primary" data-action="modal#close">Got it</button>
+    </div>
+  </dialog>
   <%# The signature line only once there is a name to sign it with (after sign-in); before that an empty line only puzzles people. %>
   <% if name.present? %>
     <div class="pledge__signature"><span class="pledge__name" data-controller="pledge-name"><%= name %></span></div>

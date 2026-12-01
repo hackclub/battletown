@@ -40,6 +40,7 @@ Rails.application.routes.draw do
 
   # The shop (signed in and onboarded). Orders are always looked up through current_user (others' ids are a 404).
   get "shop", to: "shop#index"
+  patch "shop/goal", to: "shop#goal", as: :shop_goal, format: false
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker

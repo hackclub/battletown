@@ -4,6 +4,17 @@
 class ShopController < ApplicationController
   before_action :require_login, :require_onboarded
 
+  # "Set as goal" in an item's pop-up: the same save as the onboarding prize step (the User validations decide what is pickable), but a
+  # player who has finished stays on the Armoury instead of going back into onboarding.
+  def goal
+    prize = Prize.find(params[:prize_key].to_s)
+    if prize && current_user.update(prize_key: prize.key)
+      redirect_to shop_path, notice: "#{prize.name} is your goal now."
+    else
+      redirect_to shop_path, alert: "That item can't be your goal."
+    end
+  end
+
   def index
     @prizes = Prize.paid # in the order staff set at /admin/shop
     @total = Coins::Balance.total(current_user)
