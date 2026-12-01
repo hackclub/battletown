@@ -134,10 +134,13 @@
 /* The item pop-up: the site's .modal dialog, with the blue shop card as its face (the dialog itself is see-through). */
 .modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
 .shop-sheet { position: relative; display: flex; flex-direction: column; gap: var(--space-3); max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; padding: var(--space-4); }
-.shop-sheet__close { position: absolute; inset-block-start: var(--space-4); inset-inline-end: var(--space-4); z-index: 1; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
+.shop-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.shop-sheet__close { flex: none; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
 .shop-sheet__art { min-height: 12rem; }
 .shop-sheet .shop-item__image { max-height: 14rem; }
 .shop-sheet__name, .shop-sheet__description { margin: 0; }
+.shop-sheet__name { align-self: center; }
+.modal--item::backdrop { background: rgb(6 16 46 / 0.78); } /* darker than the other pop-ups: the sheet is the same blue as the cards behind it */
 .shop-sheet__meta { justify-content: flex-start; }
 .shop-sheet .shop-sums > div { border-bottom-color: var(--color-card-blue-light); }
 .shop-sheet .shop-sums dd { color: var(--color-bg); }

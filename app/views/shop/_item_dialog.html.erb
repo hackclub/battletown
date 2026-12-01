@@ -6,13 +6,15 @@
 <dialog class="modal modal--item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
         data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
   <div class="card card--chunky shop-sheet">
-    <button type="button" class="btn btn--ghost shop-sheet__close" aria-label="Close" data-action="modal#close">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-    <div class="shop-item__art shop-sheet__art">
-      <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
+    <div class="shop-sheet__head">
+      <h2 class="card__title shop-sheet__name" id="<%= title_id %>"><%= prize.name %></h2>
+      <button type="button" class="btn btn--ghost shop-sheet__close" aria-label="Close" data-action="modal#close">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
-    <h2 class="card__title shop-sheet__name" id="<%= title_id %>"><%= prize.name %></h2>
+    <div class="shop-item__art shop-sheet__art">
+      <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji", image_options: { loading: "lazy" } %>
+    </div>
     <p class="shop-item__meta shop-sheet__meta">
       <%= render "shop/item_meta", prize: prize %>
       <% if goal_key == prize.key %><span class="badge badge--info">Your goal</span><% end %>

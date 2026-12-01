@@ -765,7 +765,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.index ["slack_id"], name: "index_users_on_slack_id"
     t.check_constraint "char_length(project_idea) <= 500", name: "users_project_idea_length_check"
     t.check_constraint "coding_days >= 0 AND coding_days <= 127", name: "users_coding_days_check"
-    t.check_constraint "coding_experience IS NULL OR (coding_experience::text = ANY (ARRAY['never'::character varying, 'little'::character varying, 'few'::character varying, 'lots'::character varying]::text[]))", name: "users_coding_experience_check"
+    t.check_constraint "coding_experience IS NULL OR (coding_experience::text = ANY (ARRAY['never'::character varying::text, 'little'::character varying::text, 'few'::character varying::text, 'lots'::character varying::text]))", name: "users_coding_experience_check"
     t.check_constraint "coding_time IS NULL OR coding_time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text", name: "users_coding_time_check"
     t.check_constraint "guide_choice IS NULL OR (guide_choice::text = ANY (ARRAY['guide'::character varying::text, 'own'::character varying::text]))", name: "users_guide_choice_check"
     t.check_constraint "jsonb_typeof(coding_times) = 'object'::text", name: "users_coding_times_check"

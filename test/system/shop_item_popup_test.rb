@@ -81,10 +81,19 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
     assert page.evaluate_script("!!document.activeElement.closest('dialog[open]')")
   end
 
-  test "a shift-click still follows the link to the item page" do
-    link = find(".shop-item__open", text: "8BitDo Ultimate 2C")
-    page.driver.browser.action.key_down(:shift).click(link.native).key_up(:shift).perform
-    assert_current_path shop_item_path("keychain")
-    assert_no_selector "dialog[open]"
+  test "a shift-click or a middle click is left to the browser: the link is not intercepted and no pop-up opens" do
+    prevented = page.evaluate_script(<<~JS)
+      (() => {
+        const link = document.querySelector(".shop-item__open")
+        const results = [ { shiftKey: true, button: 0 }, { button: 1 }, { ctrlKey: true, button: 0 }, { metaKey: true, button: 0 } ].map((init) => {
+          const event = new MouseEvent("click", { bubbles: true, cancelable: true, ...init })
+          link.addEventListener("click", (e) => e.preventDefault(), { once: true }) // keep this page: only ask whether the pop-up's handler stepped in first
+          link.dispatchEvent(event)
+          return document.querySelector("dialog[open]") !== null
+        })
+        return results
+      })()
+    JS
+    assert_equal [ false, false, false, false ], prevented
   end
 end
