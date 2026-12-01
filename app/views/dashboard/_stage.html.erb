@@ -51,10 +51,10 @@
   </div>
 
   <div class="stage__prize-area">
-    <%# The coin balance: always there, prize or no prize, and the way into the armoury to spend it. The Armoury's own coin tag (shop/_item_tag), with the balance in place of an item. -%>
-    <%= link_to shop_path, class: "stage__coins" do %>
-      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">. Open the armoury.</span>
-    <% end %>
+    <%# The coin balance: always there, prize or no prize; plain information, not a link (the prize is the way into the armoury). The Armoury's own coin tag (shop/_item_tag), with the balance in place of an item. -%>
+    <div class="stage__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
+    </div>
   </div>
 
   <% if boss.state != :none %>

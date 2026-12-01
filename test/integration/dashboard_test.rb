@@ -92,7 +92,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
     assert_equal %w[stage__gear stage__top stage__prize-area stage__arena stage__next], parts.first(5)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
-    assert_select ".stage > .stage__prize-area a.stage__coins[href='#{shop_path}']"
+    assert_select ".stage > .stage__prize-area div.stage__coins"
     assert_select ".stage__arena > a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
@@ -477,10 +477,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the coin balance shows under the prize and links to the armoury" do
     fill_in_everything(@user) # 30 coins, a prize chosen
     dashboard
-    assert_select ".stage__prize-area a.stage__coins[href='#{shop_path}']", count: 1
-    assert_select "a.stage__coins", /30 coins/
-    assert_select "a.stage__coins .visually-hidden", /Open the armoury/
-    assert_select "a.stage__coins .item-tag .item-tag__coin[alt='']"
+    assert_select ".stage__prize-area div.stage__coins", count: 1
+    assert_select ".stage__coins a", 0 # information, not a control
+    assert_select ".stage__coins", /30 coins/
+    assert_select ".stage__coins .visually-hidden", /You have/
+    assert_select ".stage__coins .item-tag .item-tag__coin[alt='']"
     # the coin tag first, the prize propped up under it
     html = response.body
     assert_operator html.index("item-tag"), :<, html.index("stage__prize-box")
@@ -489,9 +490,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the coin balance is a coin and a number on the tag, and says it is the player's own when read aloud, as one sentence" do
     fill_in_everything(@user)
     dashboard
-    assert_select "a.stage__coins .item-tag__price", text: /\A30\b/
-    text = css_select("a.stage__coins").first.text.squish.sub(" .", ".") # the tag's own markup puts a space before the full stop; read aloud it is the same
-    assert_equal "You have 30 coins. Open the armoury.", text
+    assert_select ".stage__coins .item-tag__price", text: /\A30\b/
+    text = css_select(".stage__coins").first.text.squish.sub(" .", ".") # the tag's own markup puts a space before the full stop; read aloud it is the same
+    assert_equal "You have 30 coins.", text
   end
 
   test "the prize is a picture that opens its pop-up, and says its name and progress in words for assistive tech" do
@@ -536,17 +537,17 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "a brand-new player sees 0 coins, with no prize chosen too" do
     @user.update_columns(prize_key: nil)
     dashboard
-    assert_select "a.stage__coins", /\A\s*(You have )?0 coins/
+    assert_select ".stage__coins", /\A\s*(You have )?0 coins/
     assert_select ".stage__prize", 0
   end
 
   test "one coin is singular and thousands are delimited" do
     give_coins(@user, 1)
     dashboard
-    assert_select "a.stage__coins", /1 coin\b(?!s)/
+    assert_select ".stage__coins", /1 coin\b(?!s)/
     give_coins(@user, 1239)
     get dashboard_path
-    assert_select "a.stage__coins", /1,240 coins/
+    assert_select ".stage__coins", /1,240 coins/
   end
 
   test "the coin balance shows with no boss too, and never someone else's" do
@@ -554,8 +555,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     give_coins(other, 4321)
     give_coins(@user, 55)
     dashboard
-    assert_select ".stage a.stage__coins", count: 1
-    assert_select "a.stage__coins", /55 coins/
+    assert_select ".stage .stage__coins", count: 1
+    assert_select ".stage__coins", /55 coins/
     assert_not_includes response.body, "4,321"
   end
 

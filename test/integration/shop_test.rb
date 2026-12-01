@@ -61,20 +61,20 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".site-header", 0
     assert_select ".page-header", 0
     assert_select "a.btn[href='#{orders_path}']", 0
-    assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
+    assert_select ".shop-hud div.stage__coins", 1
     assert_select ".shop-hud a.shop-hud__back[href='#{dashboard_path}'][aria-label='Back to dashboard'] svg", 1
     assert_select ".shop-hud h1", text: "Change goal", count: 1
     assert_select ".shop-hud details.account-menu--gear", 1
     assert_select ".account-menu a[href='#{orders_path}']", 0, "no order yet, so no Your orders in the menu"
   end
 
-  test "the coin tag on the Armoury is the whole balance, with the coin and a way back to the dashboard" do
+  test "the coin tag on the Armoury is the whole balance, with the coin, and plain information" do
     give_coins(@user, 120)
     sign_in_as @user
     get shop_path
-    assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}'] .item-tag__price", text: /\A\s*120\s*coins\s*\z/
-    assert_select ".shop-hud a.stage__coins .item-tag__coin", 1
-    assert_select ".shop-hud a.stage__coins .visually-hidden", text: /Back to the dashboard/
+    assert_select ".shop-hud div.stage__coins .item-tag__price", text: /\A\s*120\s*coins\s*\z/
+    assert_select ".shop-hud div.stage__coins .item-tag__coin", 1
+    assert_select ".shop-hud div.stage__coins .visually-hidden", text: /You have/
   end
 
   # --- the item pop-up ---
