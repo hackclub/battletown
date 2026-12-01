@@ -97,5 +97,16 @@
 
 /* While the menu is open the page behind it is dimmed, so it is clear the menu has the focus and the page is waiting. The header
    stays as it is (the picture and the other links keep working); a click anywhere outside the menu closes it. */
-body:has(.account-menu[open]) main,
-body:has(.account-menu[open]) .site-footer { opacity: 0.4; }
+body:has(.account-menu[open]:not(.account-menu--gear)) main,
+body:has(.account-menu[open]:not(.account-menu--gear)) .site-footer { opacity: 0.4; }
+
+/* The dashboard's version (it has no header): the same menu opened by a settings gear in the page's corner, as in the idle game it is drawn from. The
+   gear is a cream cog on a round tint of the stage's own blue; no badge (the cog says it is a menu), and the page behind is not dimmed (the menu
+   lives inside the page there, and dimming it would dim the menu too). */
+.account-menu__button--gear { background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); transition: background-color 0.15s ease; }
+.account-menu__button--gear::before, .account-menu__button--gear::after { content: none; }
+.account-menu__button--gear:hover, .account-menu--gear[open] > .account-menu__button--gear { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
+.account-menu__gear { display: block; filter: drop-shadow(0 0.1rem 0 color-mix(in srgb, var(--color-ink-blue) 60%, transparent)); transition: rotate 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.account-menu__button--gear:hover .account-menu__gear, .account-menu--gear[open] .account-menu__gear { rotate: 60deg; }
+@media (prefers-reduced-motion: reduce) { .account-menu__gear { transition: none; } }
+.account-menu--gear .account-menu__panel { --color-text-muted: var(--color-muted-on-light); --color-focus: var(--color-focus-on-light); color: var(--color-text); } /* on the map the page's text and focus colors are cream: the white panel needs its own */

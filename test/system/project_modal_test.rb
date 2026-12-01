@@ -32,6 +32,13 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     assert_selector "h2#stage-title", text: "Follow a guide or start coding.", visible: :all
     assert_selector ".stage__start", text: "Connect Hackatime"
     assert_no_button "Add a project"
-    assert_no_selector "dialog.modal[open]"
+    assert_no_selector "dialog.modal:not(.modal--sticker)[open]", visible: :all, wait: 1 # the free sticker's offer is the one pop-up the page opens
+  end
+
+  test "the free sticker is offered in a pop-up that opens by itself, and Not now puts it away" do
+    assert_selector "dialog.modal--sticker[open]", text: "Claim your free sticker"
+    assert_selector "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim your free sticker"
+    click_button "Not now"
+    assert_no_selector "dialog.modal--sticker[open]"
   end
 end

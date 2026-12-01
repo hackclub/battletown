@@ -1,7 +1,11 @@
-<%# locals: (prize:, total:, goal_key:) -%>
+<%# locals: (prize:, total:, goal_key:, swap: false) -%>
 <%# The one button in an item's pop-up. If you can afford it: "Purchase", into the order page (a locked player still opens it; only placing the order is refused
-    there, with the verify note). If not: "Set as goal" (ShopController#goal: it saves the prize and stays on the Armoury), or a quiet "Your goal" when it already is your goal. -%>
-<% if total >= prize.coins %>
+    there, with the verify note). If not: "Set as goal" (ShopController#goal: it saves the prize and stays on the Armoury), or a quiet "Your goal" when it already is your goal.
+    `swap: true` (the dashboard) is the one button "Swap prize" instead, whatever the state. -%>
+<% if swap %>
+  <%# The dashboard's pop-up (it shows your goal): its one button goes to the Armoury to pick a different prize. -%>
+  <%= link_to "Swap prize", shop_path, class: "btn btn--primary btn--block" %>
+<% elsif total >= prize.coins %>
   <%= link_to "Purchase", shop_item_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Purchase: #{prize.name}" %>
 <% elsif goal_key == prize.key %>
   <button type="button" class="btn btn--block" disabled>Your goal</button>

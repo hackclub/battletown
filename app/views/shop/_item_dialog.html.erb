@@ -1,9 +1,10 @@
-<%# locals: (prize:, total:, goal_key:) -%>
+<%# locals: (prize:, total:, goal_key:, swap: false) -%>
 <%# One item's pop-up on the Armoury: the site's own native <dialog> (modal_controller.js: backdrop click, Escape, nothing left open in Turbo's cache).
     The Armoury tile's link opens it by this id (shop_item_controller.js); that link is the item page, so without JavaScript it simply goes there.
     From the top: a blue stage in perspective with the photo (backdrop removed, as on the tile) standing on it, the white tag across the seam, then the
     site's normal card with the description, the details and the one button. Browsing is open to everyone: nothing here says "locked", and only
-    placing the order (on the item page) needs verification. -%>
+    placing the order (on the item page) needs verification. The dashboard opens the same pop-up for your goal prize with `swap: true`
+    (its one button is "Swap prize", to the Armoury). -%>
 <% title_id = "shop-item-#{prize.key}-title" %>
 <dialog class="modal modal--item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
         data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
@@ -27,7 +28,7 @@
         <% if total < prize.coins %><div><dt>Still needed</dt><dd><%= coins_text(prize.coins - total) %></dd></div><% end %>
       </dl>
       <div class="shop-sheet__actions">
-        <%= render "shop/item_action", prize: prize, total: total, goal_key: goal_key %>
+        <%= render "shop/item_action", prize: prize, total: total, goal_key: goal_key, swap: swap %>
       </div>
     </div>
   </div>

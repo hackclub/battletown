@@ -549,7 +549,6 @@
     text-align: center;
   }
   .empty > * { margin: 0; }
-  .empty__art { width: 6rem; height: auto; }
   .empty__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
   .empty__text { max-width: 32rem; color: var(--color-text-muted); }
   .empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }

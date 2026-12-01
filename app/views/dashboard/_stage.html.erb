@@ -1,36 +1,36 @@
-<%# locals: (d:) -%>
-<%# The boss's health along the top, the prize with the one progress element under it, the boss with the fighters around it, and the one
-    next step. See show.html.erb. -%>
+<%# locals: (d:, prize_record: nil) -%>
+<%# Laid out from Armand's sketch (2026-12-01): the coin tag and the prize propped up under it at the left, the boss's health banner at the top
+    center, the boss standing on a hill with you in front of its feet and everybody else in two clusters beside it, the settings gear at the top right,
+    and a band along the bottom with the day's progress (the one next step). See show.html.erb. -%>
 <% boss = d.boss %>
 <% prize = d.prize %>
 <% project = d.project %>
 <section class="stage on-map stage--<%= boss.state.to_s.dasherize %>" aria-labelledby="stage-title"
          <% if boss.boss? %>data-controller="boss-fighters<%= " boss-live" if Bosses::Live.enabled? %>" data-boss-fighters-url-value="<%= boss_fighters_path %>" data-action="turbo:before-cache@document->boss-fighters#stop<%= " turbo:before-cache@document->boss-live#disconnect" if Bosses::Live.enabled? %>" data-boss-id="<%= boss.boss_id %>" data-damage-text="<%= boss.contributed_text %>" data-boss-live-own-key-value="<%= boss.own_key %>"<% end %>>
-  <%# The prize at the left of the boss, with the one progress element under it (today's coding and the time to the prize, said once);
-      with no boss it stands under the message. -%>
+  <%# The coin tag, and under it the prize standing like a card propped up: clicking it opens the prize's pop-up, whose one button is "Swap prize"
+      (the Armoury). With no boss it stands under the message. -%>
   <% prize_link = capture do %>
     <div class="stage__prize-area">
-      <% if prize %>
-        <%= link_to shop_path, class: "stage__prize" do %>
-          <span class="stage__prize-box" aria-hidden="true">
-            <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "stage__prize-image", emoji_class: "stage__prize-emoji" %>
-          </span>
-          <%# What the prize is and what it costs, in plain words under the tile (the same facts are said once, hidden, just below). -%>
-          <span class="stage__prize-info" aria-hidden="true"><%= prize.name %></span>
-          <span class="visually-hidden"><%= prize.name %>, <%= prize.free ? "free" : prize.progress_text %>. Open the armoury.</span>
-        <% end %>
-      <% end %>
       <%# The coin balance: always there, prize or no prize, and the way into the armoury to spend it. -%>
+      <%# The Armoury's own coin tag (shop/_item_tag), with the balance in place of an item. -%>
       <%= link_to shop_path, class: "stage__coins" do %>
-        <%= image_tag "design/battlecoin.svg", alt: "", class: "stage__coins-disc", aria: { hidden: true } %>
-        <span class="stage__coins-text">
-          <%# It is the player's own balance, not the prize's price: say so. Read aloud as "You have 1,240 coins. Open the armoury." -%>
-          <span class="stage__coins-label">You have</span>
-          <span class="stage__coins-amount"><%= d.coin_total_text %></span><span class="visually-hidden">. Open the armoury.</span>
-        </span>
+        <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">. Open the armoury.</span>
+      <% end %>
+      <% if prize %>
+        <%# The pop-up needs a paid prize; a free one (the signup sticker) has no pop-up, so its picture goes to the Armoury as it always did. -%>
+        <% popup = prize_record && !prize.free %>
+        <%= link_to shop_path, class: "stage__prize", data: (popup ? { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize_record.key}-dialog" } : {}) do %>
+          <span class="stage__prize-box" aria-hidden="true">
+            <%= render "shared/prize_art", image: (prize_record&.cutout_image.presence || prize.image), emoji: prize.emoji, image_class: "stage__prize-image", emoji_class: "stage__prize-emoji" %>
+          </span>
+          <span class="visually-hidden"><%= prize.name %>, <%= prize.free ? "free" : prize.progress_text %>. <%= popup ? "Open its details." : "Open the armoury." %></span>
+        <% end %>
       <% end %>
     </div>
   <% end %>
+
+  <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
+  <div class="stage__gear"><%= render "layouts/account_menu", player: account_menu_player, gear: true, admin: true %></div>
 
   <div class="stage__top">
     <% if boss.state == :none %>
@@ -67,7 +67,9 @@
           sit in a ring around it, outside it, never over the picture. -%>
       <div class="stage__ring<%= " stage__ring--cutout" if art_path.start_with?("design/") %>" data-boss-fighters-target="ring">
         <ul class="stage__crowd" aria-label="People fighting the boss" tabindex="-1" data-boss-fighters-target="crowd">
-          <% boss.fighters.each_with_index do |circle, index| %><%= render "dashboard/fighter", circle: circle, slot: index + 1 %><% end %>
+          <%# You stand in front of the boss's feet (place 0); everybody else takes places 1 to 12 in order, odd on the left and even on the right. -%>
+          <% place = 0 %>
+          <% boss.fighters.each do |circle| %><% place += 1 unless circle.you %><%= render "dashboard/fighter", circle: circle, slot: (circle.you ? 0 : place) %><% end %>
         </ul>
         <%# The built-in cut-out has empty space above the boss; the page trims it so the boss stands close under the health bar. -%>
         <%= image_tag art_path, alt: boss.art_alt, class: "stage__art", width: art_width, height: art_height, data: { boss_fighters_target: "art" } %>

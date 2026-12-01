@@ -54,11 +54,26 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   # --- access ---
 
-  test "Your orders on the Armoury is a button with a face, not a borderless ghost link that reads as stray text" do
+  test "the Armoury has no site header and no Your orders button: its top row is the dashboard's coin tag, its name and the gear menu" do
     sign_in_as @user
     get shop_path
-    assert_select ".page-header a.btn[href='#{orders_path}']", text: "Your orders", count: 1
-    assert_select ".page-header a.btn--ghost[href='#{orders_path}']", 0
+    assert_response :success
+    assert_select ".site-header", 0
+    assert_select ".page-header", 0
+    assert_select "a.btn[href='#{orders_path}']", 0
+    assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
+    assert_select ".shop-hud h1", text: "Change goal", count: 1
+    assert_select ".shop-hud details.account-menu--gear", 1
+    assert_select ".account-menu a[href='#{orders_path}']", 0, "no order yet, so no Your orders in the menu"
+  end
+
+  test "the coin tag on the Armoury is the whole balance, with the coin and a way back to the dashboard" do
+    give_coins(@user, 120)
+    sign_in_as @user
+    get shop_path
+    assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}'] .item-tag__price", text: /\A\s*120\s*coins\s*\z/
+    assert_select ".shop-hud a.stage__coins .item-tag__coin", 1
+    assert_select ".shop-hud a.stage__coins .visually-hidden", text: /Back to the dashboard/
   end
 
   # --- the item pop-up ---
@@ -213,7 +228,7 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "the header has an Armoury link for onboarded users only" do
     sign_in_as @user
-    get dashboard_path
+    get settings_path # the Armoury and the dashboard have no header of their own
     assert_select "nav[aria-label=Main] a[href='/shop']", text: "Armoury"
   end
 
@@ -222,8 +237,9 @@ class ShopTest < ActionDispatch::IntegrationTest
     get "/shop"
     assert_response :success
     assert_select "title", text: "Armoury - Battletown", count: 1
-    assert_select "h1", text: "Armoury", count: 1
-    assert_select ".page-header .eyebrow", text: "Spend your coins"
+    assert_select "h1", text: "Change goal", count: 1
+    assert_select ".page-header .eyebrow", 0, "no eyebrow or lead sentence on the Armoury any more"
+    assert_select ".shop-balance, .shop-sticker", 0
   end
 
   test "the armoury wording shows up on the pages around it" do
@@ -247,7 +263,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     @user.update_columns(prize_key: "tshirt")
     sign_in_as @user
     get dashboard_path
-    assert_select ".stage__prize .visually-hidden", text: /Open the armoury\./
+    assert_select ".stage__prize .visually-hidden", text: /Open its details\./
     @user.update_columns(prize_key: "signup_sticker")
     get dashboard_path
     assert_select ".stage__prize .visually-hidden", text: /free\. Open the armoury\./
@@ -266,12 +282,8 @@ class ShopTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get shop_path
     assert_response :success
-    assert_select "#coin-total", text: "120 coins"
-    assert_select "#coin-spendable", text: "0 coins"
-    assert_select ".shop-balance__figures dd", 2, "spending is locked, so the two figures differ and both are shown"
-    assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
-    assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][target=_blank][rel~=noopener]", 1
-    assert_select "#shop-verify-note .badge", 0, "one line, no badge and no explanation"
+    assert_select ".shop-hud .item-tag__price", text: /\A\s*120\s*coins\s*\z/
+    assert_select ".shop-balance, #coin-total, #coin-spendable, #shop-verify-note", 0, "the Armoury itself shows no balance panel and no note"
     assert_select ".shelf-item", Prize.paid.size
     assert_select ".shelf-item button", 0
     assert_select "button", text: /Locked until you verify/, count: 0
@@ -279,7 +291,9 @@ class ShopTest < ActionDispatch::IntegrationTest
     # The item page opens like any player's, with the verify note and a disabled order button; the order itself is refused.
     get shop_item_path("tshirt")
     assert_response :success
-    assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
+    assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
+    assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][target=_blank][rel~=noopener]", 1
+    assert_select "#shop-verify-note .badge", 0, "one line, no badge and no explanation"
     assert_select "button[type=submit][disabled]", text: /Place order/
     assert_no_difference "Order.count" do
       post orders_path, params: { prize_key: "tshirt", idempotency_key: SecureRandom.hex(8), expected_coins: Prize.find("tshirt").coins }
@@ -293,21 +307,21 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal 120, Coins::Balance.total(@user)
   end
 
-  test "when the spendable coins and the total are the same, one figure is shown; when they differ, both" do
+  test "a verified player's confirm page says what they have and what is left, with no verify note" do
     verified!(@user)
-    give_coins(@user, 40)
+    give_coins(@user, 120)
     sign_in_as @user
-    get shop_path
-    assert_select ".shop-balance__figures dd", 1
-    assert_select "#coin-spendable", text: "40 coins"
-    assert_select "#coin-total", 0
-    assert_select ".shop-balance__figures dt", text: "Total", count: 0
+    get shop_item_path("tshirt")
+    assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
+    assert_select "#confirm-after", text: "70 coins"
+    assert_select "#shop-verify-note", 0
   end
 
   test "a pending verification says it is being reviewed instead of linking" do
+    give_coins(@user, 120)
     @user.update_columns(verification_status: "pending")
     sign_in_as @user
-    get shop_path
+    get shop_item_path("tshirt")
     assert_select "#shop-verify-note", /Locked while Hack Club checks your identity/
     assert_select "#shop-verify-note a", count: 0
   end
@@ -319,7 +333,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(@user, 40)
     sign_in_as @user
     get shop_path
-    assert_select "#coin-spendable", text: "40 coins"
+    assert_select ".shop-hud .item-tag__price", text: /\A\s*40\s*coins\s*\z/
     assert_select ".item-tag__name", text: "8BitDo Pro 2"
     assert_select ".item-tag__price", text: /\A\s*50\s*coins\s*\z/
     assert_select ".item-tag__price", text: /\A\s*10\s*coins\s*\z/
@@ -339,7 +353,6 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shelf-item .item-tag__coin", Prize.paid.size
     assert_select ".shelf-item .item-tag__name", Prize.paid.size
     assert_select ".shelf-item .item-tag__price", Prize.paid.size
-    assert_select ".shop-balance .badge", text: "Verified"
     assert_select "#shop-verify-note", 0
   end
 
@@ -349,14 +362,14 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal "keychain", @user.reload.prize_key
   end
 
-  test "the locked state says so in words, and the tiles still open" do
+  test "the locked state leaves the tiles and the free sticker open (the words are on the confirm page)" do
     give_coins(@user, 120)
     sign_in_as @user
     get shop_path
-    assert_select ".shop-balance--locked"
-    assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
+    assert_select ".shop-balance, #shop-verify-note", 0
     assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
-    assert_select ".shop-sticker a.btn", text: "Claim your free sticker"
+    get dashboard_path # the free sticker is a pop-up there, open to someone who is not verified yet
+    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim your free sticker"
   end
 
   test "the shop pages never show a dollar amount" do
@@ -560,16 +573,16 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "the free sticker can be claimed once, unverified, and the card goes away" do
     sign_in_as @user
-    get shop_path
-    assert_select ".shop-sticker h2", text: "Claim your free sticker"
+    get dashboard_path
+    assert_select "dialog.modal--sticker h2", text: "Claim your free sticker"
     claim_sticker_as @user
     assert_redirected_to orders_path
     follow_redirect!
     assert_select ".shop-order__name", /sticker/i
     assert_select ".shop-order__meta", /Free/
     assert_select ".shop-order button", count: 0, text: "Cancel order"
-    get shop_path
-    assert_select ".shop-sticker", 0
+    get dashboard_path
+    assert_select "dialog.modal--sticker", 0
     post shop_sticker_path
     assert_redirected_to shop_path
     assert_match(/already claimed/, flash[:alert])

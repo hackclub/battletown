@@ -21,15 +21,83 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   test "onboarded people get exactly Dashboard and Armoury in the bar (no Projects tab for now), in that order, inside a labelled Main landmark" do
     sign_in_as users(:onboarded)
-    get dashboard_path
+    get settings_path
     assert_select "nav[aria-label=Main]", 1
     assert_equal [ [ "Dashboard", dashboard_path ], [ "Armoury", shop_path ] ], nav_links
     assert_select "nav[aria-label=Main] > *", 2, "nothing in the nav but the two links"
   end
 
-  test "Settings and Sign out are gone from the bar and live in the account menu (no Profile item for now), in that order" do
+  test "the Armoury has no site header: the coin tag goes back to the dashboard and the gear menu has a Dashboard item" do
+    sign_in_as users(:onboarded)
+    get shop_path
+    assert_response :success
+    assert_select "header.site-header", 0
+    assert_select "nav[aria-label=Main]", 0
+    assert_select ".site-header__account", 0
+    assert_select "h1", text: "Change goal", count: 1
+    assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
+    assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
+    assert_equal [ "Dashboard", "Settings", "Sign out" ], menu_items
+    assert_select ".account-menu a[href='#{dashboard_path}']", text: "Dashboard", count: 1
+  end
+
+  test "an admin's gear menu in the Armoury has Admin between Settings and Sign out" do
+    me = users(:onboarded)
+    original = ENV["ADMIN_HCA_UIDS"]
+    ENV["ADMIN_HCA_UIDS"] = me.hca_uid
+    sign_in_as me
+    get shop_path
+    assert_equal [ "Dashboard", "Settings", "Admin", "Sign out" ], menu_items
+  ensure
+    original.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = original
+  end
+
+  test "Your orders is in the account menu only once the player has an order (the gear menu and the header menu alike)" do
+    me = users(:onboarded)
+    sign_in_as me
+    [ shop_path, dashboard_path, settings_path ].each do |path|
+      get path
+      assert_not_includes menu_items, "Your orders", "no order yet on #{path}"
+    end
+
+    Order.create!(user: me, prize_key: "signup_sticker", prize_name: "Sticker", coins: 0, kind: "signup_sticker", idempotency_key: "nav-1")
+    get shop_path
+    assert_equal [ "Dashboard", "Your orders", "Settings", "Sign out" ], menu_items
+    assert_select ".account-menu a[href='#{orders_path}']", text: "Your orders", count: 1
+    get dashboard_path
+    assert_equal [ "Your orders", "Settings", "Sign out" ], menu_items
+    get settings_path
+    assert_includes menu_items, "Your orders"
+  end
+
+  test "the dashboard has no top bar: the stage is the page, and the account menu is a settings gear in its corner" do
     sign_in_as users(:onboarded)
     get dashboard_path
+    assert_response :success
+    assert_select "header.site-header", 0
+    assert_select "nav[aria-label=Main]", 0
+    assert_select ".stage > .stage__gear details.account-menu.account-menu--gear > summary.account-menu__button--gear[aria-label='Settings and account menu'][aria-haspopup=menu]", 1
+    assert_select ".account-menu__gear[aria-hidden=true]", 1
+    assert_equal [ "Settings", "Sign out" ], menu_items
+    assert_select ".account-menu form[action='#{logout_path}']", 1
+    assert_select ".account-menu a[href='#{admin_root_path}']", 0, "Admin is for admins"
+  end
+
+  test "an admin's gear menu has Admin between Settings and Sign out" do
+    me = users(:onboarded)
+    original = ENV["ADMIN_HCA_UIDS"]
+    ENV["ADMIN_HCA_UIDS"] = me.hca_uid
+    sign_in_as me
+    get dashboard_path
+    assert_equal [ "Settings", "Admin", "Sign out" ], menu_items
+    assert_select ".account-menu a[href='#{admin_root_path}']", 1
+  ensure
+    original.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = original
+  end
+
+  test "Settings and Sign out are gone from the bar and live in the account menu (no Profile item for now), in that order" do
+    sign_in_as users(:onboarded)
+    get settings_path
     assert_select "nav[aria-label=Main] a[href='#{profile_path}'], nav[aria-label=Main] a[href='#{settings_path}'], nav[aria-label=Main] form", 0
     assert_select "header > .container > .site-header__account details.account-menu", 1
     assert_equal [ "Settings", "Sign out" ], menu_items
@@ -42,7 +110,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   test "the account button says what it is and exposes its popup; open state is the details element's own" do
     sign_in_as users(:onboarded)
-    get dashboard_path
+    get settings_path
     assert_select "details.account-menu > summary.account-menu__button[aria-label='Your account menu'][aria-haspopup=menu]", 1
     assert_select "details.account-menu[open]", 0, "closed until opened"
     assert_select "details.account-menu summary[aria-expanded]", 0, "aria-expanded is kept by the controller, so it is never stale without JavaScript"
@@ -56,7 +124,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   test "there is no Projects dropdown, no Ships link, no old Shop label and no Hackatime or notification link in the bar" do
     sign_in_as users(:onboarded)
-    get dashboard_path
+    get settings_path
     assert_select "header details", 1, "the account menu is the only menu"
     assert_select "header a[href='#{hackatime_path}'], header a[href='#{settings_notifications_path}']", 0
     assert_select "header nav a", text: /\A\s*(Shop|Ships|Profile|Settings|Hackatime|Notifications)\s*\z/, count: 0
@@ -66,7 +134,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     me = users(:onboarded)
     me.update!(profile_name: "Maya")
     sign_in_as me
-    get dashboard_path
+    get settings_path
     tone = Profiles::Presenter.tone_for(me.public_slug)
     assert_select ".account-menu__button .avatar.avatar--tone-#{tone}", text: "M"
     assert_select ".account-menu__button img", 0
@@ -76,7 +144,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     me = users(:onboarded)
     slack_picture!(me)
     sign_in_as me
-    get dashboard_path
+    get settings_path
     version = SlackProfile.picture_version(me.id)
     assert_select ".account-menu__button img.avatar__img[alt='']", 1
     assert_select ".account-menu__button img.avatar__img[src=?]", player_avatar_path(me.public_slug, v: version)
@@ -92,7 +160,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     slack_picture!(me)
     SlackProfile.where(user_id: me.id).update_all(use_picture: false, use_name: true)
     sign_in_as me
-    get dashboard_path
+    get settings_path
     assert_select ".account-menu__button img", 0
     assert_select ".account-menu__button .avatar", text: me.public_name.first.upcase
     assert_select ".account-menu__name", text: me.public_name
@@ -102,7 +170,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     me = users(:onboarded)
     me.update!(profile_name: "O'Brien-Smith")
     sign_in_as me
-    get dashboard_path
+    get settings_path
     assert_select ".account-menu__name", text: "O'Brien-Smith"
     assert_includes response.body, "O&#39;Brien-Smith"
 
@@ -118,14 +186,14 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     sign_in_as me
     statements = []
     callback = ->(*, payload) { statements << payload[:sql] if payload[:sql].match?(/slack_profiles/i) }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get dashboard_path }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get settings_path }
     assert_predicate statements, :any?
     assert statements.none? { |sql| sql.match?(/"slack_profiles"\."picture"|slack_profiles\.\*|"slack_profiles"\.\*/) }, statements.inspect
   end
 
   test "Sign out in the menu ends the session" do
     sign_in_as users(:onboarded)
-    get dashboard_path
+    get settings_path
     assert_response :success
     delete logout_path
     assert_response :redirect
@@ -138,7 +206,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
   test "the account menu has no Profile item, and /profile still goes to your own page by its address" do
     me = users(:onboarded)
     sign_in_as me
-    get dashboard_path
+    get settings_path
     assert_select ".account-menu a[href='#{profile_path}']", 0
     get profile_path
     assert_redirected_to player_path(me.public_slug)
@@ -147,7 +215,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
   test "the current page is marked with aria-current, and only one place at a time" do
     me = users(:onboarded)
     sign_in_as me
-    { dashboard_path => "Dashboard", shop_path => "Armoury" }.each do |path, label|
+    { orders_path => "Armoury" }.each do |path, label|
       get path
       assert_response :success, path
       assert_select "nav[aria-label=Main] a[aria-current=page]", count: 1, text: label
@@ -167,7 +235,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   test "there is no Projects tab, on any page" do
     sign_in_as users(:onboarded)
-    [ dashboard_path, shop_path ].each do |path|
+    [ settings_path, orders_path ].each do |path|
       get path
       assert_select "nav[aria-label=Main] a[href=?]", projects_path, 0
     end
@@ -206,7 +274,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   test "Sign out stays outside the Main landmark and the skip link is still first" do
     sign_in_as users(:onboarded)
-    get dashboard_path
+    get settings_path
     assert_select "nav[aria-label=Main] form", 0
     assert_select ".site-header__account form[action='#{logout_path}']", 1
     assert_select "body > a.skip-link[href='#main']"
@@ -215,7 +283,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
 
   test "the brand link is named Battletown once: a decorative logo plus visually hidden text" do
     sign_in_as users(:onboarded)
-    get dashboard_path
+    get settings_path
     assert_select "header a.site-header__brand[href='#{root_path}']" do
       assert_select "img.site-header__logo[alt='']", 1
       assert_select "span.visually-hidden", "Battletown"

@@ -9,7 +9,6 @@
 
   <% if @orders.empty? %>
     <div class="empty">
-      <%= image_tag "design/map-tree.svg", alt: "", class: "empty__art", width: 73, height: 119 %>
       <h2 class="empty__title">No orders yet</h2>
       <p class="empty__text">When you get something from the armoury, it shows up here.</p>
       <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary" %></div>
