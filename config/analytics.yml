@@ -28,7 +28,7 @@ shared:
   # channel attribution; add campaign names here before a campaign starts.
   utm_sources: [ google, bing, duckduckgo, reddit, twitter, x, instagram, tiktok, youtube, discord, slack, github, hackclub, email, newsletter, haven, stardance, terra, poster, qr ]
   utm_mediums: [ cpc, social, email, referral, organic, newsletter, banner, video, qr, flyer, post, dm ]
-  utm_campaigns: [ launch, prelaunch, boss_week, reminder ]
+  utm_campaigns: [ launch, prelaunch, boss_week, reminder, armand_channel, amber_channel, ysws_channel, announcements ]
 
   # Referring host -> kind. The host is looked up and discarded: neither it nor the URL is ever stored, only the kind.
   # A host matches itself and its subdomains; the first kind that matches wins, so the Hack Club Slack comes before slack.com.
