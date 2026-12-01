@@ -35,7 +35,7 @@
       <% else %>
         <p class="stage__start-why">Hackatime hasn't seen any coding from you yet. Set it up in your editor, then code for a few minutes.</p>
         <%= link_to "Set up Hackatime in your editor", OnboardingsHelper::HACKATIME_SETUP_URL, class: "btn btn--primary btn--lg stage__cta", target: "_blank", rel: "noopener" %>
-        <p class="stage__start-wait" data-hackatime-watch-target="status">We'll check by itself. <%= link_to "Check now", dashboard_path, class: "stage__start-check", data: { action: "hackatime-watch#check" } %></p>
+        <p class="stage__start-wait" data-hackatime-watch-target="status">We'll keep checking. <%= link_to "Check now", dashboard_path, class: "stage__start-check", data: { action: "hackatime-watch#check" } %></p>
       <% end %>
     </div>
   <% when :ship %>
