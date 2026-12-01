@@ -42,7 +42,7 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
       assert_selector "h2", text: /8BitDo Ultimate 2C/i
       assert_text "Hall effect controller"
       assert_text "Posted to you"
-      assert_link "Get this", href: shop_item_path("keychain")
+      assert_link "Purchase", href: shop_item_path("keychain")
       assert_no_text(/locked/i)
     end
   end
