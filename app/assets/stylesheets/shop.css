@@ -175,7 +175,7 @@
    tag across the seam, and the site's normal card below. The photo breaks out above the stage's top edge in a soft purple glow. */
 .modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
 .modal--item::backdrop { background: rgb(6 16 46 / 0.78); }
-.item-sheet { position: relative; display: flex; flex-direction: column; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.item-sheet { position: relative; display: grid; grid-template-columns: 100%; align-content: start; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .item-sheet__stage { position: relative; flex: none; aspect-ratio: 10 / 6.8; }
 .item-sheet__panel { position: absolute; inset: auto 0 0; block-size: 58%; background: linear-gradient(to bottom, var(--color-blue-edge), #7fb0ff); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
 .item-sheet__glow { position: absolute; inset: 0 8% 18%; border-radius: 50%; background: radial-gradient(closest-side, rgb(165 135 255 / 0.7), rgb(165 135 255 / 0.25) 60%, transparent); filter: blur(0.5rem); }
@@ -183,10 +183,11 @@
 .item-sheet__image { inline-size: 74%; block-size: 78%; object-fit: contain; object-position: center bottom; }
 .item-sheet__emoji { display: block; inline-size: fit-content; font-size: 28cqw; line-height: 1; text-align: center; }
 .shop-sheet__close { position: absolute; inset: var(--space-1) var(--space-1) auto auto; z-index: 3; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
-/* The tag straddles the seam: its lower half sits on the card, which makes room for it. */
-.item-sheet > .item-tag { flex: none; margin-top: -2.75rem; }
+/* The tag straddles the seam: it shares the card's grid row and is pulled up by a third of its own height (it sits mostly on the card, clear of the photo), so it takes no room of its own and the card meets the stage with no gap. */
+.item-sheet > .item-tag { grid-row: 2; grid-column: 1; align-self: start; margin-top: 0; translate: 0 -35%; }
 /* The stage is the top face of a box and this card is its front face: square at the top, flush with the stage's bottom edge and as wide as it; only the foot is curved. */
-.shop-sheet { flex: none; display: flex; flex-direction: column; gap: var(--space-3); margin-top: -2.75rem; padding-top: 3.75rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+.item-sheet > .shop-sheet { grid-row: 2; grid-column: 1; }
+.shop-sheet { display: flex; flex-direction: column; gap: var(--space-3); padding-top: 6rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .shop-sheet__description, .shop-sheet__meta { margin: 0; }
 .shop-sheet__meta { justify-content: flex-start; }
 .shop-sheet__actions { display: grid; }
