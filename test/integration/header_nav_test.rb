@@ -27,7 +27,7 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=Main] > *", 2, "nothing in the nav but the two links"
   end
 
-  test "the Armoury has no site header: the coin tag goes back to the dashboard and the gear menu has a Dashboard item" do
+  test "the Armoury has no site header: the coin tag is plain information and the gear menu has a Dashboard item" do
     sign_in_as users(:onboarded)
     get shop_path
     assert_response :success
@@ -35,7 +35,8 @@ class HeaderNavTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label=Main]", 0
     assert_select ".site-header__account", 0
     assert_select "h1", text: "Change goal", count: 1
-    assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
+    assert_select ".shop-hud div.stage__coins", 1
+    assert_select ".shop-hud .stage__coins a", 0
     assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
     assert_equal [ "Dashboard", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{dashboard_path}']", text: "Dashboard", count: 1

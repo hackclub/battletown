@@ -89,11 +89,9 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; align-self: start; justify-self: start; position: relative; z-index: 3; }
 /* The coin balance: the painted battlecoin (taller than wide, so it keeps its ratio) on a pale slanted tag. The coin carries no meaning, the number does. */
 /* The coin balance is the Armoury's own tag (shop/_item_tag, styled in shop.css) with a number in place of an item: here only its size and where it hangs. */
-.stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; text-decoration: none; }
+.stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; } /* information, not a control: no link, no hover, press or focus state */
 .stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */
 .stage__coins .item-tag__price { font-size: var(--text-2xl); }
-.stage__coins:hover .item-tag__coin, .stage__coins:focus-visible .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
-.stage__coins:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-md); }
 
 /* The prize stands in the ground at the left, in a box of one fixed size (--prize-w by --prize-h) whatever the picture: a tall mouse, a wide tablet and a
    card all scale to fit it (object-fit: contain, centered, standing on the bottom). The box is placed from the hill's own top edge, not from its own size, so
@@ -103,27 +101,30 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   position: absolute;
   z-index: 2;
   inset-inline-start: 0;
-  /* the hill's surface at the left is about a quarter of the way down its shape; the box's foot is tucked --prize-tuck below that line */
-  inset-block-start: calc(var(--face-top) + (100% - var(--face-top)) * 0.24 + var(--prize-tuck, 1.75rem) - var(--prize-h));
+  /* --prize-hill: how far down the hill's own shape its surface is under the middle of the box (measured per width band: the hill is stretched with the page); the
+     box's foot is then --prize-tuck below that line, so the 1rem wavy lip (a wave 0.2 to 0.8rem deep) hides about half a rem of the picture's foot */
+  inset-block-start: calc(var(--face-top) + (100% - var(--face-top)) * var(--prize-hill, 0.21) + var(--prize-tuck, 1.5rem) - var(--prize-h));
   display: block;
   inline-size: var(--prize-w);
   block-size: var(--prize-h);
   color: var(--color-bg);
   text-decoration: none;
   translate: 0 var(--lift, 0);
-  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat;
-  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1rem no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1rem no-repeat;
 }
-.stage__prize-box { display: grid; place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; }
-.stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; object-fit: contain; object-position: center bottom; }
+/* The box's one cell is a fixed-size track (minmax(0, 1fr) both ways), so a percentage max size on the picture has something definite to resolve against:
+   with the default auto row a tall picture made its own row and overflowed the box, and the lip cut away everything below the box. */
+.stage__prize-box { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; overflow: hidden; }
+.stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; object-position: center bottom; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
 .stage__prize:hover, .stage__prize:focus-visible { --lift: -0.3rem; } /* the lift goes through --lift: no hover rule moves a whole button itself */
 .stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-md); }
 /* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
 .stage__prize-flow { display: grid; justify-items: center; }
 .stage__prize-flow .stage__prize { position: relative; inset: auto; -webkit-mask: none; mask: none; }
-@media (min-width: 48rem) { .stage { --prize-w: 11rem; --prize-h: 9rem; } }
-@media (min-width: 64rem) { .stage { --prize-w: 14rem; --prize-h: 11rem; } }
+@media (min-width: 48rem) { .stage { --prize-w: 11rem; --prize-h: 9rem; --prize-hill: 0.16; } }
+@media (min-width: 64rem) { .stage { --prize-w: 14rem; --prize-h: 11rem; --prize-hill: 0.175; } }
 
 
 /* The arena: the boss in the middle standing on the island, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
