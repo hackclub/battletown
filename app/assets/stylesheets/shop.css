@@ -16,9 +16,9 @@
    only its name under it. */
 .shop-hud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
 .shop-hud__gear { position: relative; z-index: 6; align-self: start; }
-.shop-hud__title { margin: 0; text-align: center; font-size: var(--text-3xl); }
+.shop-hud__title { margin: 0; text-align: center; font-size: var(--text-xl); white-space: nowrap; }
 .shop-hud + .shop { margin-block-start: var(--space-6); }
-@media (min-width: 48rem) { .shop-hud { margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } }
+@media (min-width: 48rem) { .shop-hud { margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } .shop-hud__title { font-size: var(--text-3xl); } }
 
 /* Prize cards: the chunky blue card is still the face of the item pop-up, the confirmation and the admin preview (.shop-item*). The Armoury grid itself is the shelf below. */
 .shop-item { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }
