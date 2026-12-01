@@ -7,7 +7,9 @@
     unlinks), retry_path (where "Try again" goes: the same form), hint (what the list says while nothing is ticked),
     back (where Settings sends someone back to after connecting Hackatime: {to: "new"} or {to: "link", project_id: 1}; none: no way back),
     later (true: the project can be saved without Hackatime, so the reason says it can be linked later),
-    hide_rules (true: leave out the notes about what counts, as on the dashboard, where the ship page says them). -%>
+    hide_rules (true: leave out the notes about what counts, as on the dashboard, where the ship page says them),
+    inline (true: no dropdown, label or hint: the projects are an open list of tappable rows right in the card, as on the dashboard; the
+    reasons for a list that cannot be offered stay, as plain text). -%>
 <% linked = local_assigns[:linked] || [] %>
 <% ticked = local_assigns[:chosen] || linked %>
 <% managed = local_assigns[:managed] %>
@@ -36,7 +38,29 @@
   <% end %>
 <% end %>
 
-<% if state == :ready %>
+<% if local_assigns[:inline] %>
+  <% if state == :ready %>
+    <div class="multi multi--inline">
+      <fieldset class="multi__options" id="hackatime-options">
+        <legend class="visually-hidden">Choose the Hackatime project to link</legend>
+        <% names.each_with_index do |name, index| %>
+          <label class="multi__option" for="hackatime-option-<%= index %>">
+            <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "multi__check" %>
+            <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
+          </label>
+        <% end %>
+      </fieldset>
+      <% unless options_ok %>
+        <p class="field__hint multi__reason" id="hackatime-projects-reason"><%= reason_text %> Only the projects already linked are shown.</p>
+      <% end %>
+    </div>
+  <% else %>
+    <% hint_text = state == :empty ? "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back." : reason_text %>
+    <div class="multi multi--inline multi--disabled" data-hackatime-picker-state="<%= state %>">
+      <p class="field__hint" id="hackatime-projects-hint"><%= hint_text %></p>
+    </div>
+  <% end %>
+<% elsif state == :ready %>
   <div class="field multi" data-controller="multi-select">
     <span class="multi__label" id="hackatime-projects-label">Hackatime projects</span>
     <details class="multi__box" data-multi-select-target="box"<%= " open" if local_assigns[:open_list] %>>

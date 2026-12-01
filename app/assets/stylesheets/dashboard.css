@@ -662,7 +662,7 @@
 .stage__start-wait { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted, inherit); }
 .stage__start-check { text-decoration: underline; text-underline-offset: 0.2em; }
 .stage__link { color: var(--color-text); padding: var(--space-4); gap: var(--space-3); }
-.stage__link .multi__options { max-height: 7rem; }
+.stage__link .multi__options { max-height: 16rem; }
 .stage__link .field__hint, .stage__link .multi__rules { margin: 0; }
 .stage__link .btn { justify-self: start; }
 

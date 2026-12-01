@@ -238,6 +238,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "h2#stage-title", "Link your Hackatime project to count toward a ship."
     assert_select "form[action='#{link_project_path(project)}'] input[value='space-farm']"
+    assert_select ".stage__link .next-step__title", "Pick your project"
+    assert_select ".stage__link .multi--inline label.multi__option input[type=checkbox][name='hackatime_link[hackatime_projects][]']", 2
+    assert_select ".stage__link details, .stage__link summary, .stage__link .multi__label, .stage__link .field__hint", 0, "an open list, with no dropdown, label or hint"
+    assert_no_match(/Choose projects|Hackatime projects|before you joined/, css_select(".stage__link").text)
     project.destroy
     get dashboard_path
     assert_select "form[action='#{link_projects_path}'] input[value='space-farm']"
