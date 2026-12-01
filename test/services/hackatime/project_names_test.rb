@@ -39,6 +39,21 @@ class Hackatime::ProjectNamesTest < ActiveSupport::TestCase
     assert_equal %w[Alpha alpha zeta], result.names
   end
 
+  test "recent_names puts the newest heartbeat first, then most time, and is the alphabetical list when Hackatime sent no times" do
+    connect_hackatime(@user)
+    serve({ "projects" => [ { "name" => "alpha", "total_seconds" => 60, "most_recent_heartbeat" => "2026-11-01T10:00:00Z" },
+                            { "name" => "beta", "total_seconds" => 9000, "most_recent_heartbeat" => "2026-10-01T10:00:00Z" },
+                            { "name" => "gamma", "total_seconds" => 5 },
+                            { "name" => "delta", "total_seconds" => 600, "most_recent_heartbeat" => "2026-11-01T10:00:00Z" },
+                            { "name" => "eps", "total_seconds" => 1, "most_recent_heartbeat" => "not a time" } ] })
+    result = Hackatime::ProjectNames.for(@user.reload)
+    assert_equal %w[alpha beta delta eps gamma], result.names
+    assert_equal %w[delta alpha beta gamma eps], result.recent_names
+    assert_equal 9000, result.seconds["beta"]
+    serve({ "projects" => [ { "name" => "b" }, { "name" => "a" } ] })
+    assert_equal %w[a b], Hackatime::ProjectNames.for(@user.reload).recent_names
+  end
+
   test "a project: keeps that project's own names in the list and still hides the names of the others" do
     mine = make_project(@user, name: "Mine", hackatime: "mine")
     make_project(@user, name: "Theirs", hackatime: "theirs")
