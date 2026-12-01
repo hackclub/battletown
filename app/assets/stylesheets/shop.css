@@ -161,6 +161,9 @@
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Where a row starts and ends: the band ends slanted there and runs on through the gap elsewhere. */
   .shelf-item { --cut-l: 0px; --cut-r: 0px; --band-l: calc(var(--shelf-gap) / -2); --band-r: calc(var(--shelf-gap) / -2); }
+}
+/* The two-column row ends only while there are two columns: at three, these would cut the band between the 2nd and 3rd tiles. */
+@media (min-width: 40rem) and (max-width: 71.99rem) {
   .shelf-item:nth-child(2n + 1) { --cut-l: 1rem; --band-l: 0px; }
   .shelf-item:nth-child(2n), .shelf-item:last-child { --cut-r: 1rem; --band-r: 0px; }
 }
