@@ -173,6 +173,16 @@ class LandingTest < ActionDispatch::IntegrationTest
     LandingHelper::PRIZE_ART.each_value { |path| assert Rails.root.join("app/assets/images", path).exist?, path }
   end
 
+  test "every prize sits on a stone, however many prizes there are" do
+    # The stylesheet has nine stones that repeat (9n+k), so the tenth prize and every one after it also has one.
+    css = Rails.root.join("app/assets/stylesheets/landing.css").read
+    (1..9).each { |k| assert_match(/\.landing \.prize:nth-child\(9n\+#{k}\) \{[^}]*--stone:/, css, "no stone for every 9n+#{k}th prize") }
+    assert_no_match(/\.landing \.prize:nth-child\(\d+\) \{/, css, "a stone tied to one position would leave later prizes bare")
+    12.times { |i| ShopItem.create!(key: "extra_#{i}", name: "Extra #{i}", description: "d", coins: 10, tier: "shop", kind: "regular", position: 100 + i) }
+    get "/"
+    assert_operator css_select(".shelf > li.prize").size, :>=, 12
+  end
+
   test "lists every catalogue prize priced in hours" do
     get "/"
     assert_select ".prize", Prize.paid.size

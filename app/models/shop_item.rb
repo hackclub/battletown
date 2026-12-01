@@ -55,6 +55,14 @@ class ShopItem < ApplicationRecord
     Rails.application.routes.url_helpers.shop_item_image_path(key, v: image_sha256.first(12))
   end
 
+  # The same picture with its backdrop removed and margins trimmed (ShopItems::Cutout), made on request by the same controller.
+  # The landing page uses it so every prize sits on its stone alike.
+  def cutout_image_path
+    return unless image?
+
+    Rails.application.routes.url_helpers.shop_item_image_path(key, v: image_sha256.first(12), cutout: 1)
+  end
+
   # The bytes of the picture, loaded on their own (the one place that needs them).
   def self.image_content_for(key) = where(key: key.to_s).pick(:image_content)
 

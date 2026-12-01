@@ -43,6 +43,24 @@ class ShopItemImagesTest < ActionDispatch::IntegrationTest
     assert_predicate response.headers["ETag"], :present?
   end
 
+  test "?cutout=1 serves the picture with an alpha channel and its own ETag" do
+    canvas = (Vips::Image.black(64, 32, bands: 3) + 255).cast(:uchar).copy(interpretation: :srgb).draw_rect([ 20, 20, 20 ], 20, 8, 24, 16, fill: true)
+    @item.attach_image(ShipImages::Processor.call(upload_file(canvas.pngsave_buffer), config: ShopItems::Config.current))
+    @item.save!
+    get @item.image_path
+    plain_etag = response.headers["ETag"]
+    get @item.cutout_image_path
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+    assert_equal 4, Vips::Image.webpload_buffer(response.body).bands
+    assert_not_equal plain_etag, response.headers["ETag"]
+  end
+
+  test "the landing page uses the cutout for a prize that has a picture" do
+    get "/"
+    assert_select ".prize img[src*='#{@item.key}'][src*='cutout=1']" if Prize.paid.any? { |prize| prize.key == @item.key }
+  end
+
   test "a repeat request with the ETag gets a 304 and no body" do
     get @item.image_path
     etag = response.headers["ETag"]

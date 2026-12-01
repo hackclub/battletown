@@ -12,9 +12,10 @@ module LandingHelper
   # `image:` in the catalogue (or add it here) and its podium shows the photo instead of its emoji.
   PRIZE_ART = { "mechanical_keyboard" => "landing/prizes/keychron-k2.webp" }.freeze
 
-  # The picture for a prize's podium: its own catalogue image, else a matching photo above, else nil (the emoji is shown).
+  # The picture for a prize's podium: its own catalogue image with the backdrop removed, else that image as it is, else a matching
+  # photo above, else nil (the emoji is shown).
   def prize_art(prize)
-    prize.image.presence || PRIZE_ART[prize.key]
+    prize.cutout_image.presence || prize.image.presence || PRIZE_ART[prize.key]
   end
 
   # A count of fighters is only shown once it is over 50 (Armand, 2026-11-26), so this is 51. On the landing page the count
