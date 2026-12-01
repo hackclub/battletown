@@ -65,6 +65,8 @@ module AdminAudit
     ship_screenshot_removed
     boss_created
     boss_updated
+    short_link_created
+    short_link_updated
     quest_created
     quest_updated
     crew_dissolved

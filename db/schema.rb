@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -656,6 +656,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
+  end
+
+  create_table "short_links", force: :cascade do |t|
+    t.string "slug", limit: 32, null: false
+    t.string "utm_source", limit: 32, null: false
+    t.string "utm_medium", limit: 32, null: false
+    t.string "utm_campaign", limit: 40, null: false
+    t.string "utm_content", limit: 60
+    t.string "utm_term", limit: 60
+    t.string "destination_path", limit: 120, default: "/", null: false
+    t.boolean "active", default: true, null: false
+    t.integer "clicks_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_short_links_on_slug", unique: true
+    t.check_constraint "slug::text ~ '^[a-z0-9][a-z0-9-]{0,31}$'::text", name: "short_links_slug_check"
   end
 
   create_table "slack_profiles", force: :cascade do |t|

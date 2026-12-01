@@ -259,6 +259,8 @@ Rails.application.routes.draw do
       patch "restore", to: "shop_items#restore", as: :restore_shop_item
       patch "move", to: "shop_items#move", as: :move_shop_item
     end
+    # Short links (/<slug> redirects with utm_* tags): list, add, edit. Never deleted: switch one off instead (it then 404s).
+    resources :short_links, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ }
     # The weekly merch track queue (flag `merch_track`).
     constraints Features::Constraint.new(:merch_track) do
       get "merch", to: "merch_claims#index", as: :merch_claims
@@ -276,6 +278,12 @@ Rails.application.routes.draw do
   post "api/privacy/delete", to: "api/privacy#delete", format: false
   post "api/privacy/export", to: "api/privacy#export", format: false
   match "api/privacy/*path", to: "api/privacy#fallback", via: :all, format: false
+
+  # Staff-made short links (/admin/short_links): /<slug> redirects to a page with utm_* tags. Only an existing, active link matches, so
+  # every other path falls through to the referral route below and then the normal 404. Short link slugs can never equal a route's first
+  # segment or a referral slug (ShortLink validates that), so this never shadows anything above.
+  get ":slug", to: "short_links#show", as: :short_link, format: false,
+               constraints: ->(request) { request.path_parameters[:slug].to_s.match?(ShortLink::SLUG_FORMAT) && ShortLink.active_scope.exists?(slug: request.path_parameters[:slug]) }
 
   # Must stay last: /<slug> records a known referral source (e.g. /haven), anything else is a 404.
   get ":ref", to: "referrals#show", as: :referral, constraints: { ref: /[a-z0-9_-]{1,32}/ }
