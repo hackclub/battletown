@@ -167,10 +167,12 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   end
 
   test "the fix for each reason is a button on its own line, not a link inside the sentence" do
-    hackatime_is(:unavailable)
+    fake = hackatime_is(:unavailable)
     get link_projects_path
     assert_select "#hackatime-projects-hint .multi__action > a.btn", text: "Try again"
-    stop_fake_hackatime
+    # Hackatime now turns the token away: the picture is "not connected". (This used to stop the fake, which sent the request to the real
+    # Hackatime host and passed or failed with whatever that answered: on GitHub's runners it no longer answers with a rejection.)
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 403, {} ] }
     get link_project_path(@project)
     assert_select "#hackatime-projects-hint .multi__action > a.btn[data-action='click->multi-select#carryName']", text: "Connect Hackatime in Settings"
   end
