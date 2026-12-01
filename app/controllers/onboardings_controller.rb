@@ -16,7 +16,7 @@ class OnboardingsController < ApplicationController
     "age" => [],
     "prize" => [ :prize_key ],
     "schedule" => [ :coding_time, :time_zone, :pace_minutes, { coding_day_names: [], coding_times: User::DAYS } ],
-    "found" => [ :heard_about ]
+    "found" => %i[heard_about heard_about_other]
   }.freeze
 
   REQUIRED = {
@@ -184,7 +184,13 @@ class OnboardingsController < ApplicationController
     raw = params[:user]
     attrs = (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(*PERMITTED.fetch(@step))
     attrs[:referral_source] = attrs[:referral_source].presence if attrs.key?(:referral_source)
-    attrs[:heard_about] = attrs[:heard_about].to_s.squish.presence if attrs.key?(:heard_about)
+    if attrs.key?(:heard_about) || attrs.key?(:heard_about_other)
+      # A chip's label is the answer; "Other" (or no chip at all, without scripts) takes the typed words instead.
+      picked = attrs[:heard_about].to_s.squish
+      typed = attrs.delete(:heard_about_other).to_s.squish
+      picked = typed if picked.empty? || picked.casecmp?(OnboardingsHelper::HEARD_ABOUT_OTHER)
+      attrs[:heard_about] = picked.presence
+    end
     attrs.delete(:referral_source) if subject.try(:referral_source_in_database).present?
     attrs
   end

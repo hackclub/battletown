@@ -168,7 +168,8 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get onboarding_step_path("found")
     assert_response :success
     assert_select "h1", "How did you find Battletown?"
-    assert_select "input#user_heard_about[type=text][required][maxlength='#{User::HEARD_ABOUT_MAX}']"
+    assert_select "fieldset input[type=radio][name='user[heard_about]']", OnboardingsHelper::HEARD_ABOUT_CHIPS.size
+    assert_select "input#user_heard_about_other_text[type=text][maxlength='#{User::HEARD_ABOUT_MAX}']"
     assert_select "select#user_referral_source", 0
 
     step("found", heard_about: "   ")
@@ -335,7 +336,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     user.update!(onboarding_step: 5)
     reach_found(user)
     get onboarding_step_path("found")
-    assert_select "label[for=user_heard_about]", /How did you find Battletown/
+    assert_select "fieldset legend", /How did you find Battletown/
   end
 
   test "an invalid step shows a summary that links to the field, and marks the field invalid" do

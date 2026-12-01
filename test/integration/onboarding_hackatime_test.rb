@@ -38,6 +38,7 @@ class OnboardingHackatimeTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Step 2 of 2: Hackatime"
     assert_select "form[action='/auth/hackatime'][method=post][data-turbo=false] button", "Continue to Hackatime"
     assert_select "select#user_referral_source", 0 # how they found us has its own step
+    assert_select "p.onboarding__hint", /New to Hackatime\? .*walks you through setting it up/
     assert_select "form form", 0
   end
   test "without a connection the server will not finish the step either, whatever is posted" do
