@@ -17,6 +17,9 @@ module Notifications
     # case strings: exception messages and response bodies are never copied into a Result.
     class WebApiAdapter < Adapter
       ENDPOINT = "https://slack.com/api/chat.postMessage".freeze
+      # conversations.invite (https://api.slack.com/methods/conversations.invite) adds a person to the community channel.
+      # Bot scopes: channels:manage for a public channel, groups:write for a private one. Same token, timeouts and error handling.
+      INVITE_ENDPOINT = "https://slack.com/api/conversations.invite".freeze
       OPEN_TIMEOUT = 5
       READ_TIMEOUT = 5
       WRITE_TIMEOUT = 5
@@ -50,21 +53,34 @@ module Notifications
         return Result.failure("missing_token", retryable: false, systemic: true) unless token
         return Result.failure("missing_recipient", retryable: false) if slack_id.blank?
 
-        response = post(token, slack_id, text)
+        response = post(@uri, token, channel: slack_id, text: text, unfurl_links: false, unfurl_media: false)
         interpret(response)
+      rescue *NETWORK_ERRORS
+        Result.failure("network_error", retryable: true)
+      end
+
+      # Adds one person to a channel. Slack's `already_in_channel` counts as success: the person is where we want them.
+      def invite_to_channel(slack_id:, channel:)
+        token = @token.presence || ENV["SLACK_BOT_TOKEN"].presence
+        return Result.failure("missing_token", retryable: false, systemic: true) unless token
+        return Result.failure("missing_recipient", retryable: false) if slack_id.blank?
+        return Result.failure("missing_channel", retryable: false) if channel.blank?
+
+        result = interpret(post(URI.parse(INVITE_ENDPOINT), token, channel: channel, users: slack_id))
+        result.error_code == "already_in_channel" ? Result.success : result
       rescue *NETWORK_ERRORS
         Result.failure("network_error", retryable: true)
       end
 
       private
 
-      def post(token, slack_id, text)
-        request = Net::HTTP::Post.new(@uri.request_uri)
+      def post(uri, token, payload)
+        request = Net::HTTP::Post.new(uri.request_uri)
         request["Authorization"] = "Bearer #{token}"
         request["Content-Type"] = "application/json; charset=utf-8"
-        request.body = JSON.generate(channel: slack_id, text: text, unfurl_links: false, unfurl_media: false)
+        request.body = JSON.generate(payload)
 
-        Net::HTTP.start(@uri.host, @uri.port, use_ssl: true, open_timeout: OPEN_TIMEOUT,
+        Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: OPEN_TIMEOUT,
                         read_timeout: READ_TIMEOUT, write_timeout: WRITE_TIMEOUT) do |http|
           http.request(request)
         end
