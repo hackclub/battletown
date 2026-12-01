@@ -150,11 +150,17 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#shop-verify-note a[href='https://auth.hackclub.com'][target=_blank][rel~=noopener]", 1
     assert_select "#shop-verify-note .badge", 0, "one line, no badge and no explanation"
     assert_select ".shop-item", Prize.paid.size
-    assert_select ".shop-item a", text: "Get this", count: 0
-    assert_select ".shop-item button[disabled]", Prize.paid.size
-    assert_select ".shop-item button[disabled]", text: /Locked until you verify/, count: Prize.paid.size
+    assert_select ".shop-item a.btn--primary", text: "Get this", count: Prize.paid.count { |prize| prize.coins <= 120 }
+    assert_select ".shop-item button", text: /Locked until you verify/, count: 0
 
+    # The item page opens like any player's, with the verify note and a disabled order button; the order itself is refused.
     get shop_item_path("tshirt")
+    assert_response :success
+    assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
+    assert_select "button[type=submit][disabled]", text: /Place order/
+    assert_no_difference "Order.count" do
+      post orders_path, params: { prize_key: "tshirt", idempotency_key: SecureRandom.hex(8), expected_coins: Prize.find("tshirt").coins }
+    end
     assert_redirected_to shop_path
     assert_match(/verify your identity with Hack Club/, flash[:alert])
 
@@ -216,13 +222,19 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#shop-verify-note", 0
   end
 
+  test "an unverified player can change their prize from the plan editor" do
+    sign_in_as @user
+    patch onboarding_step_path("prize"), params: { user: { prize_key: "keychain" }, stay: "schedule" }
+    assert_equal "keychain", @user.reload.prize_key
+  end
+
   test "the locked state says so in words and every card button is disabled" do
     give_coins(@user, 120)
     sign_in_as @user
     get shop_path
     assert_select ".shop-balance--locked"
     assert_select "#shop-verify-note .verify-line", text: /Coins locked until you verify your identity/
-    assert_select ".shop-item a.btn", 0
+    assert_select ".shop-item a.btn", Prize.paid.count { |prize| prize.coins <= 120 }
     assert_select ".shop-sticker a.btn", text: "Claim your free sticker"
   end
 

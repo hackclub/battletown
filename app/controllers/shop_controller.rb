@@ -1,5 +1,6 @@
-# The shop grid and the confirmation page for one item. Spending is locked until `User#can_spend_coins?` (identity
-# verified with Hack Club, plus eligibility while the `eligibility_gate` flag is on; Shop::Spendable); the free signup sticker is separate (StickerClaimsController). Nothing here blocks coding.
+# The shop grid and the confirmation page for one item. Anyone signed in can browse and open an item; only placing the order
+# (Orders::Place -> Shop::Purchase) is locked until `User#can_spend_coins?` (identity verified with Hack Club, plus eligibility
+# while the `eligibility_gate` flag is on; Shop::Spendable). The free signup sticker is separate (StickerClaimsController). Nothing here blocks coding.
 class ShopController < ApplicationController
   before_action :require_login, :require_onboarded
 
@@ -27,8 +28,9 @@ class ShopController < ApplicationController
 
     @prize = prize
     track_event(:shop_item_viewed, item_key: prize.key)
-    @spendable = Shop::Spendable.balance(current_user)
-    Shop::Spendable.check!(current_user)
+    @spend_state = current_user.spend_state
+    @locked = @spend_state != :ready
+    @spendable = Coins::Balance.total(current_user) # the whole balance: the lock only bites when the order is placed
     return redirect_to(shop_path, alert: Shop::InsufficientCoins.new.message) if @spendable < @prize.coins
 
     @balance_after = @spendable - @prize.coins
@@ -37,8 +39,6 @@ class ShopController < ApplicationController
     return redirect_to(order_path(existing)) if existing
 
     load_address_step(prize) if prize.requires_shipping?
-  rescue Shop::NotVerified, Shop::NotEligible, Shop::NeedsRecheck => error
-    redirect_to shop_path, alert: error.message
   end
 
   private
