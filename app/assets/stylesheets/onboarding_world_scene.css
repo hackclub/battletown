@@ -1,0 +1,115 @@
+/*
+ * The world behind the onboarding steps (Amber, 2026-12-01: "onboarding feels too corporate and has lost personality"). No new art: the clouds are the landing
+ * page's (landing/world/sky/cloud@*.webp), the trees and the signpost are the 404 page's (public/error-tree.svg, error-signpost.svg), the coin is the
+ * dashboard's (design/battlecoin.svg) and the hero is the landing's (design/hero-character.webp). Markup: onboardings/_scene.html.erb.
+ *
+ * It sits under the steps and never takes a click. Readability first: the sky is a pale wash that only gets lighter toward the ground, so navy text on it
+ * stays above 9:1 (navy #10285a on #d4e6fc 11:1, on #eaf3ff 13:1); the clouds are small, high and faint at the edges of the sky; the ground is one low band
+ * the page reserves room for (padding under the step), so no control ever sits on it; the props stand on the ground at the sides.
+ * Motion is transforms and opacity only, and only under no-preference. Static otherwise (the coin still sits at the step's place).
+ * Loaded after onboarding_world.css (alphabetical), which sets the flat ground color behind it.
+ */
+.onboarding-page { --ob-ground: clamp(3.25rem, 10vh, 6.5rem); }
+@media (max-width: 39.99rem) { .onboarding-page { --ob-ground: clamp(3rem, 8vh, 4rem); } }
+
+/* the room the ground takes: the step is centered in what is left above it */
+.onboarding-page { padding-bottom: calc(var(--ob-pad, 0.5rem) + var(--ob-ground)); }
+.onboarding-page__content { position: relative; z-index: 1; }
+
+.ob-scene {
+  --ob-progress: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-cool-ground) 0%, color-mix(in srgb, var(--color-cool-ground) 55%, #fff) 82%);
+}
+.ob-scene * { pointer-events: none; -webkit-user-select: none; user-select: none; }
+.ob-scene img { display: block; max-width: none; }
+
+/* ---- Clouds: three copies of one landing cloud, high in the sky at different sizes, each drifting slowly across and back ---- */
+.ob-scene__drift { position: absolute; left: 0; }
+.ob-scene__cloud { width: 100%; height: auto; opacity: 0.85; }
+.ob-scene__drift--a { top: 13%; width: clamp(7rem, 20vw, 17rem); left: 5%; }
+.ob-scene__drift--b { top: 17%; width: clamp(6rem, 15vw, 13rem); left: 80%; }
+.ob-scene__drift--c { top: 5%; width: clamp(5rem, 12vw, 10rem); left: 42%; display: none; }
+@media (min-width: 40rem) { .ob-scene__drift--c { display: block; } }
+@media (max-width: 39.99rem) { .ob-scene__drift--a { top: 11%; left: -6%; } .ob-scene__drift--b { top: 8%; left: 74%; } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ob-drift { from { translate: -2.5rem 0; } to { translate: 2.5rem 0; } }
+  @keyframes ob-drift-bob { from { translate: 0 -0.2rem; } to { translate: 0 0.35rem; } }
+  .ob-scene__drift { animation: ob-drift 26s ease-in-out infinite alternate; }
+  .ob-scene__drift--b { animation-duration: 34s; animation-direction: alternate-reverse; }
+  .ob-scene__drift--c { animation-duration: 42s; }
+  .ob-scene__cloud { animation: ob-drift-bob 7s ease-in-out infinite alternate; }
+}
+
+/* ---- Ground: a wavy band (the site's wave mask) in the logo blue, a paler hill behind it, props standing on it ---- */
+.ob-scene__ground { position: absolute; inset: auto 0 0 0; height: var(--ob-ground); }
+.ob-scene__ground::before, .ob-scene__hills {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  -webkit-mask: url("design/wave-top.svg") center bottom / 100% 100% no-repeat;
+  mask: url("design/wave-top.svg") center bottom / 100% 100% no-repeat;
+}
+.ob-scene__hills { height: 135%; background: color-mix(in srgb, var(--color-blue) 38%, var(--color-cool-ground)); scale: -1 1; }
+.ob-scene__ground::before { height: 100%; background: var(--color-blue); z-index: 1; }
+
+.ob-scene__prop { position: absolute; z-index: 1; height: auto; bottom: calc(var(--ob-ground) * 0.46); }
+.ob-scene__prop--tree-a { left: 3%; width: calc(var(--ob-ground) * 0.6); }
+.ob-scene__prop--tree-b { left: calc(3% + var(--ob-ground) * 0.5); width: calc(var(--ob-ground) * 0.42); bottom: calc(var(--ob-ground) * 0.5); }
+.ob-scene__prop--sign { right: 4%; width: calc(var(--ob-ground) * 1.05); bottom: calc(var(--ob-ground) * 0.38); }
+.ob-scene .ob-scene__hero { position: absolute; z-index: 1; display: none; right: 15%; bottom: calc(var(--ob-ground) * -0.35); width: clamp(8rem, 12vw, 11.5rem); height: auto; transform-origin: 50% 100%; }
+@media (min-width: 70rem) { .ob-scene .ob-scene__hero { display: block; } }
+@media (max-width: 39.99rem) { .ob-scene__prop--tree-b { display: none; } }
+
+/* ---- The coin: it walks the ground from the first step (left, by the trees) to the last (right, at the signpost); its place is the step's own number ---- */
+.ob-scene__walker {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--ob-ground) * 0.55);
+  left: 0;
+  width: clamp(1.75rem, calc(var(--ob-ground) * 0.5), 2.75rem);
+  translate: calc((100vw - 2 * clamp(2.5rem, 12vw, 9rem) - 100%) * var(--ob-progress) + clamp(2.5rem, 12vw, 9rem)) 0;
+}
+.ob-scene__bob { display: block; }
+.ob-scene__coin { width: 100%; height: auto; transform: rotateY(calc(round(var(--ob-progress) * 10, 1) * 360deg)); filter: drop-shadow(0 0.15rem 0 rgb(16 40 90 / 0.28)); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ob-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -0.5rem; } }
+  @keyframes ob-hero-sway { from { rotate: -1.5deg; translate: 0 0.1rem; } to { rotate: 1.5deg; translate: 0 -0.25rem; } }
+  .ob-scene__walker { transition: translate 900ms cubic-bezier(0.3, 0.9, 0.35, 1); }
+  .ob-scene__coin { transition: transform 900ms cubic-bezier(0.3, 0.9, 0.35, 1); }
+  .ob-scene__bob { animation: ob-bob 1.8s ease-in-out infinite; }
+  .ob-scene__hero { animation: ob-hero-sway 5s ease-in-out infinite alternate; }
+}
+
+/* ---- The pledge's terms line is fixed to the foot of the page: keep it above the ground ---- */
+.onboarding-page .pledge__terms { bottom: calc(var(--ob-ground) + var(--space-4)); }
+.onboarding-page .pledge { padding-bottom: 2.5rem; }
+
+/* ---- Step entrance: the heading drops in, then the choices rise one after another; a pick pops. The leaving step's cross-fade and the welcome
+   splash (the choices wait until it is nearly gone) are unchanged. Under reduced motion none of it runs. ---- */
+.onboarding-page { --ob-base: 0s; }
+.onboarding-page:has(.transition-enter) { --ob-base: calc(var(--len, 4.5s) - 0.3s); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ob-drop { from { opacity: 0; translate: 0 -0.6rem; } }
+  @keyframes ob-rise { from { opacity: 0; translate: 0 0.9rem; } }
+  @keyframes ob-pop { 0% { scale: 1; } 45% { scale: 1.04 1.1; } 100% { scale: 1; } }
+  .onboarding__header { animation: ob-drop 380ms cubic-bezier(0.2, 0.9, 0.3, 1) var(--ob-base) backwards; }
+  .onboarding-page :is(.option-row, .option-card) { animation: ob-rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--ob-base) + 70ms + var(--i, 0) * 55ms); }
+  .onboarding-page :is(.option-row, .option-card):nth-child(1) { --i: 0; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(2) { --i: 1; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(3) { --i: 2; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(4) { --i: 3; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(5) { --i: 4; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(n + 6) { --i: 5; }
+  /* The pick pops: a blue copy of the row's face, behind its words, swells a little and settles. It lives on a pseudo-element so the row's own entrance never replays. */
+  .onboarding-page :is(.option-row, .option-card) { isolation: isolate; }
+  .onboarding-page :is(.option-row, .option-card):has(> input:checked)::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--color-blue); animation: ob-pop 280ms ease-out 1;
+  }
+  .onboarding__panel.is-settled :is(.onboarding__header, .option-row, .option-card) { animation: none; }
+  .ob-ghost :is(.onboarding__header, .option-row, .option-card) { animation: none !important; }
+}

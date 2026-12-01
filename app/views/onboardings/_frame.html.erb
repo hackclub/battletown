@@ -24,6 +24,9 @@
          <% if @transition %>data-action="keydown@window->onboarding-transition#skip turbo:before-cache@document->onboarding-transition#skip"<% end %>>
   <%= render "onboardings/transition", kind: @transition if @transition %>
 
+  <%# The painted world behind the steps (clouds, ground, the coin on its way to the signpost). Kept by Turbo, so the coin rolls from step to step. %>
+  <%= render "onboardings/scene", progress: (total > 1 ? index.fdiv(total - 1).clamp(0, 1) : 0) %>
+
   <%# The picked prize, docked at the top left on every step after the pick. Kept by Turbo like the strip; when the pick changes, the prize-dock controller swaps the picture and flies it in from the card. The name is the picture's alt text and tooltip. %>
   <% if index.positive? && index < total - 1 && (prize = onboarding_saved_prize) && prize.image.present? %>
     <%# On the steps that show the prize picture themselves the dock stays in place and fades out (and back in on the next step), so it is never removed and re-made. %>
