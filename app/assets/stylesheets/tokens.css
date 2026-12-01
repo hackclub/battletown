@@ -8,6 +8,7 @@
  * (development only). Only custom properties live here.
  */
 :root {
+  color-scheme: only light; /* no dark theme was designed: OS dark mode and forced darkening must not recolor text, buttons, form controls or painted backdrops */
   /* The palette: one value per family. Every other color token below points at one of these (or is a status/staff color).
      Pink #ff4797 with cream text is 3.14:1 (the owner's choice; do not darken it). Edges are a darker shade of the face. */
   --color-pink: #ff4797; /* Figma pink: buttons, health, badges, signs. Cream text on it 3.14:1 */
