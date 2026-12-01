@@ -116,6 +116,13 @@
 .multi__action:empty { display: none; }
 /* Pressing the switched-off box lights the reason up. */
 .multi__reason--nudge { outline: 3px solid var(--color-ink-blue); outline-offset: 0.3rem; border-radius: var(--radius-sm); }
+/* The inline list (the dashboard's Pick your project card): no dropdown, each project a full-width tappable row on a surface step; a ticked row
+   steps up again and goes bold, so the state shows without an outline. */
+.multi--inline .multi__options { display: grid; gap: var(--space-2); margin: 0; }
+.multi--inline .multi__option { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-raised); color: var(--color-text); } /* the card's 28px corner less its 16px padding */
+.multi--inline .multi__option:hover { background: var(--color-cool-ground); }
+.multi--inline .multi__option:has(.multi__check:checked) { background: var(--color-cool-hover); font-weight: 700; }
+.multi--inline .multi__option:has(.multi__check:focus-visible) { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
 .multi__rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 
 /* The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> on the cream surface, a card that
