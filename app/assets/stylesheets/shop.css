@@ -199,7 +199,7 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 }
 
 /* Whimsy, only for people who have not asked for less motion: tiles lift and wiggle when you point at them or tab to them; in the pop-up the photo
-   springs up, the tag drops in and the coin spins once, then the photo floats and the sparkles twinkle. */
+   springs up, the tag drops in and the coin spins once, then the photo floats. */
 @media (prefers-reduced-motion: no-preference) {
   /* The hover and focus rules only set --lift, --tilt and --grow; the transform that uses them is written once, here. */
   .shelf-item__image, .shelf-item__emoji { transform: translateY(var(--lift, 0)) rotate(var(--tilt, 0deg)) scale(var(--grow, 1)); }
