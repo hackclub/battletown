@@ -251,7 +251,7 @@ class Bosses::FightersTest < ActiveSupport::TestCase
 
     mine = circle.for_viewer(circle.key)
     assert_predicate mine, :you
-    assert_equal "You (Ada)", mine.title
+    assert_equal "You", mine.title
     assert_not circle.for_viewer("someoneelse").you
   end
 
@@ -263,7 +263,7 @@ class Bosses::FightersTest < ActiveSupport::TestCase
     assert_equal "Stella: coded about 1.5 h in the last day.", steady.label
     assert_equal "Wes: coded about 25 min in the last day.", warm.label
     assert_equal "https://hackclub.enterprise.slack.com/team/#{warm_user.slack_id}", warm.path
-    assert_equal "You (Wes)", warm.for_viewer(warm.key).title
+    assert_equal "You", warm.for_viewer(warm.key).title
     assert_equal "https://hackclub.enterprise.slack.com/team/#{steady_user.slack_id}", steady.path
     warm_user.update_columns(slack_id: nil)
     Rails.cache.clear

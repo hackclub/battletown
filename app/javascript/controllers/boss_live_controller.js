@@ -87,10 +87,11 @@ export default class extends Controller {
     }
   }
 
-  // The viewer's own circle: the same words as Bosses::Fighters::Circle (title "You (name)", the label, the profile hint).
+  // The viewer's own circle: the same words as Bosses::Fighters::Circle (title "You", second-person detail, the label, the profile hint).
   asYou(fighter) {
-    const title = fighter.title === "A player" ? "You" : `You (${fighter.title})`
+    const title = "You"
+    const detail = fighter.detail.replace(/^has not coded/, "haven't coded")
     const hint = fighter.path ? "Click to see your profile" : null
-    return { ...fighter, you: true, title, hint, label: `${title}: ${fighter.detail}, ${fighter.status}.${hint ? ` ${hint}.` : ""}` }
+    return { ...fighter, you: true, title, detail, hint, label: `${title}: ${detail}, ${fighter.status}.${hint ? ` ${hint}.` : ""}` }
   }
 }

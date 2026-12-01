@@ -99,7 +99,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_select "li.stage__fan--you", 1
     assert_select ".stage__you", 0, "no visible 'you' label"
     assert_no_match(/stage__fan--you \.stage__fighter\s*\{/, Rails.root.join("app/assets/stylesheets/dashboard.css").read, "no ring on your circle")
-    assert_select "li.stage__fan--you [aria-label^=?]", "You (Me): coded about 30 min"
+    assert_select "li.stage__fan--you [aria-label^=?]", "You: coded about 30 min"
   end
 
   test "you are always on the stage in front of the boss's feet, even when you have not coded in the last day" do
@@ -107,7 +107,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     stage
 
     assert_select "li.stage__fan--you.stage__fan--p0", 1
-    assert_select "li.stage__fan--you [aria-label=?]", "You (#{PublicProfile.name_for(profile_name: @user.profile_name, slack_name: nil, slug: @user.public_slug)}): has not coded in the last day yet."
+    assert_select "li.stage__fan--you [aria-label=?]", "You: haven't coded in the last day yet."
     assert_select ".stage__fan:not(.stage__fan--you)", 1
   end
 
