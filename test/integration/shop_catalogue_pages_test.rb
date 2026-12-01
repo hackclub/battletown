@@ -236,7 +236,9 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     verified!(@user)
     sign_in_as @user
     get shop_path
-    assert_equal [ path ], css_select(".shop-item__image").map { |img| img["src"] }
+    assert_equal [ path ], css_select("li.shop-item .shop-item__image").map { |img| img["src"] }
+    assert_equal [ path ], css_select("dialog .shop-item__image").map { |img| img["src"] } # its pop-up shows the same picture, fetched only when the pop-up opens
+    assert_select "dialog .shop-item__image[loading=lazy]"
     assert_select "img[src^='http']", 0
   end
 

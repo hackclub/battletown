@@ -43,7 +43,7 @@
 
 /* Prize grid: chunky blue cards, one column on a phone. */
 .shop-grid { --grid-min: 15rem; --grid-gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
-.shop-item { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }
+.shop-item { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }
 .shop-item form { margin: 0; }
 .shop-item__art { display: grid; place-items: center; min-height: 9rem; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface); }
 .shop-item__emoji { font-size: var(--text-sign-title); line-height: 1; }
@@ -52,9 +52,9 @@
 .shop-item__description { flex: 1; margin: 0; }
 .shop-item__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; }
 .shop-item__price { padding: 0 var(--space-4); border-radius: var(--radius-full); background: var(--color-bg); color: var(--color-ink-blue); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.6; font-variant-numeric: tabular-nums; }
-.shop-item .btn--primary { --btn-border: var(--color-primary); }
+.shop-item .btn--primary, .shop-sheet .btn--primary { --btn-border: var(--color-primary); }
 /* A button you cannot press yet stays fully readable: dashed cream outline instead of a washed-out fill. */
-.shop-item .btn:disabled { --btn-bg: rgb(255 254 245 / 0.16); --btn-fg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; opacity: 1; }
+.shop-item .btn:disabled, .shop-sheet .btn:disabled { --btn-bg: rgb(255 254 245 / 0.16); --btn-fg: var(--color-bg); --btn-border: transparent; --btn-edge: transparent; opacity: 1; }
 
 /* Confirmation */
 .shop-confirm { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -122,3 +122,38 @@
 .verify-line__link { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; text-decoration: none; }
 .verify-line__link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .verify-line__info { display: inline-grid; place-items: center; inline-size: 1.125rem; block-size: 1.125rem; border-radius: 50%; background: var(--color-ink-blue); color: var(--color-bg); font-size: var(--text-xs); font-style: italic; font-weight: 700; line-height: 1; }
+
+/* The card opens its pop-up: the title link stretches over the whole card; "Get this" sits above it and goes straight to the order page,
+   and a disabled button lets the click through to the card. */
+.shop-item__open { color: inherit; text-decoration: none; }
+.shop-item__open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.shop-item .btn:disabled { pointer-events: none; }
+.shop-item .btn--primary { position: relative; z-index: 1; }
+.shop-item:has(.shop-item__open:hover) { cursor: pointer; }
+
+/* The item pop-up: the site's .modal dialog, with the blue shop card as its face (the dialog itself is see-through). */
+.modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+.shop-sheet { position: relative; display: flex; flex-direction: column; gap: var(--space-3); max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; padding: var(--space-4); }
+.shop-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.shop-sheet__close { flex: none; --btn-fg: var(--color-ink-blue); --btn-bg: var(--color-bg); padding: 0; border-radius: var(--radius-full); }
+.shop-sheet__art { min-height: 12rem; }
+.shop-sheet .shop-item__image { max-height: 14rem; }
+.shop-sheet__name, .shop-sheet__description { margin: 0; }
+.shop-sheet__name { align-self: center; }
+.modal--item::backdrop { background: rgb(6 16 46 / 0.78); } /* darker than the other pop-ups: the sheet is the same blue as the cards behind it */
+.shop-sheet__meta { justify-content: flex-start; }
+.shop-sheet .shop-sums > div { border-bottom-color: var(--color-card-blue-light); }
+.shop-sheet .shop-sums dd { color: var(--color-bg); }
+.shop-sheet .shop-sums > div:last-child { border-bottom-width: 0; }
+.shop-sheet__actions { display: grid; gap: var(--space-2); }
+.shop-sheet__goal { margin: 0; }
+html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
+@media (max-width: 30rem) {
+  /* A bottom sheet on a phone: full width, at the bottom edge. */
+  .modal--item { inline-size: calc(100vw - var(--space-2) * 2); margin-block: auto var(--space-2); }
+  .shop-sheet { max-block-size: calc(100dvh - var(--space-6)); border-radius: var(--radius-lg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal--item[open] { animation: sheet-in 0.2s ease-out; }
+  @keyframes sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
+}

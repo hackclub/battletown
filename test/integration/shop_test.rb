@@ -61,6 +61,76 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".page-header a.btn--ghost[href='#{orders_path}']", 0
   end
 
+  # --- the item pop-up ---
+
+  test "each Armoury card links to its item page and carries a pop-up with the details" do
+    give_coins(@user, 40)
+    sign_in_as @user
+    get shop_path
+    assert_response :success
+    assert_select "li.shop-item", Prize.paid.size
+    assert_select "dialog.modal--item", Prize.paid.size
+    assert_select "li.shop-item a.shop-item__open[data-shop-item-dialog-param='shop-item-keychain-dialog']"
+    assert_select "dialog#shop-item-keychain-dialog"
+    assert_select "li.shop-item h3 a.shop-item__open[href='#{shop_item_path('keychain')}']", text: "8BitDo Ultimate 2C"
+    assert_select "dialog.modal--item[aria-labelledby='shop-item-keychain-title']", 1 do
+      assert_select "h2#shop-item-keychain-title", text: "8BitDo Ultimate 2C"
+      assert_select ".shop-sheet__description", text: /Hall effect controller/
+      assert_select ".shop-item__price", text: "30 coins"
+      assert_select ".shop-sheet__facts dd", text: /About \d/
+      assert_select ".shop-sheet__facts dd", text: "Posted to you"
+      assert_select ".shop-sheet__facts dd", text: "40 coins"
+      assert_select "a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Get this"
+      assert_select "button[data-action='modal#close'][aria-label='Close']"
+    end
+  end
+
+  test "the pop-up of an item you cannot afford yet says how many coins are missing instead of Get this" do
+    give_coins(@user, 10)
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title']" do
+      assert_select "button[disabled]", text: "Need 40 coins more"
+      assert_select ".shop-sheet__facts dt", text: "Still needed"
+      assert_select "a.btn--primary", 0
+    end
+  end
+
+  test "the pop-up never says locked for an unverified player, who can still open and pick" do
+    give_coins(@user, 500)
+    assert_not_equal :ready, @user.spend_state
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog.modal--item" do
+      assert_select "a.btn--primary", text: "Get this"
+    end
+    assert_select "dialog.modal--item", text: /lock/i, count: 0
+  end
+
+  test "the pop-up's Work toward this reuses the pace editor's prize switch, and your current goal shows as your goal instead" do
+    @user.update!(prize_key: "keychain")
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog[aria-labelledby='shop-item-keychain-title']" do
+      assert_select ".badge", text: "Your goal"
+      assert_select "form[action='#{onboarding_step_path('prize')}']", 0
+    end
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] form[action='#{onboarding_step_path('prize')}'][method='post']" do
+      assert_select "input[name='_method'][value='patch']"
+      assert_select "input[name='stay'][value='schedule']"
+      assert_select "input[name='user[prize_key]'][value='tshirt']"
+    end
+  end
+
+  test "an onboarded player who works toward another prize from the pop-up keeps that prize and lands on the pace editor" do
+    @user.update!(prize_key: "keychain")
+    sign_in_as @user
+    patch onboarding_step_path("prize"), params: { stay: "schedule", user: { prize_key: "tshirt" } }
+    assert_redirected_to onboarding_step_path("schedule", edit: 1)
+    assert_equal "tshirt", @user.reload.prize_key
+    assert @user.onboarded?
+  end
+
   test "signed-out visitors are sent home from every shop route" do
     get shop_path
     assert_redirected_to root_path
@@ -202,7 +272,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shop-item__price", text: "10 coins"
     assert_select ".shop-tier", 0, "the plain shop tier is not worth a label on every card"
     assert_select ".shop-item a[href='#{shop_item_path('keychain')}']", text: "Get this"
-    assert_select ".shop-item a[href='#{shop_item_path('tshirt')}']", count: 0
+    assert_select ".shop-item a.btn[href='#{shop_item_path('tshirt')}']", count: 0 # only the title link (the pop-up's way in) leads to an item you cannot afford yet
     assert_select ".shop-item button[disabled]", text: "Need 10 coins more"
   end
 
