@@ -11,9 +11,13 @@ module Hackatime
   # `project:` keeps the names linked to THAT project in the list (a form that edits the project shows them ticked); names linked to any
   # other of their projects stay out. `timeout:` (seconds) shortens the open and read timeouts, for pages a person is waiting on.
   class ProjectNames
-    Result = Data.define(:ok, :names, :reason) do
-      def initialize(ok:, names:, reason: nil) = super
+    Result = Data.define(:ok, :names, :reason, :seconds) do
+      def initialize(ok:, names:, reason: nil, seconds: {}) = super
       def ok? = ok
+
+      # The names with the most coding time first (the likely project on top). Ties, and names Hackatime gave no time for, keep the alphabetical
+      # order of `names`; with no times at all (Hackatime sent names only) this is `names` unchanged.
+      def ranked_names = names.each_with_index.sort_by { |name, index| [ -seconds.fetch(name, 0), index ] }.map(&:first)
     end
 
     LOOKBACK_DAYS = 365
@@ -37,7 +41,9 @@ module Hackatime
 
       body = @client_factory.call(connection).get_json("/api/v1/authenticated/projects", start_date: window_start.iso8601(3),
                                                        end_date: Time.current.iso8601(3), include_archived: "true")
-      Result.new(ok: true, names: usable(Array(body["projects"])))
+      projects = Array(body["projects"])
+      names = usable(projects)
+      Result.new(ok: true, names: names, seconds: seconds_for(projects, names))
     rescue Client::AuthError
       failed(:not_connected)
     rescue Client::Error
@@ -45,6 +51,16 @@ module Hackatime
     end
 
     private
+
+    # Hackatime's total_seconds for each kept name (the biggest when a name repeats); a project it gave no number for has none.
+    def seconds_for(projects, names)
+      kept = names.to_set
+      projects.each_with_object({}) do |project, seconds|
+        next unless project.is_a?(Hash) && project["total_seconds"].is_a?(Numeric)
+        name = project["name"].to_s.strip
+        seconds[name] = [ seconds[name].to_i, project["total_seconds"].to_i ].max if kept.include?(name)
+      end
+    end
 
     def failed(reason) = Result.new(ok: false, names: [], reason: reason)
 

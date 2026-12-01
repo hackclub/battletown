@@ -39,6 +39,17 @@ class Hackatime::ProjectNamesTest < ActiveSupport::TestCase
     assert_equal %w[Alpha alpha zeta], result.names
   end
 
+  test "ranked_names puts the most coding time first, and is the alphabetical list when Hackatime sent no times" do
+    connect_hackatime(@user)
+    serve({ "projects" => [ { "name" => "alpha", "total_seconds" => 60 }, { "name" => "beta", "total_seconds" => 9000 }, { "name" => "gamma" },
+                            { "name" => "delta", "total_seconds" => 60 } ] })
+    result = Hackatime::ProjectNames.for(@user.reload)
+    assert_equal %w[alpha beta delta gamma], result.names
+    assert_equal %w[beta alpha delta gamma], result.ranked_names
+    serve({ "projects" => [ { "name" => "b" }, { "name" => "a" } ] })
+    assert_equal %w[a b], Hackatime::ProjectNames.for(@user.reload).ranked_names
+  end
+
   test "a project: keeps that project's own names in the list and still hides the names of the others" do
     mine = make_project(@user, name: "Mine", hackatime: "mine")
     make_project(@user, name: "Theirs", hackatime: "theirs")

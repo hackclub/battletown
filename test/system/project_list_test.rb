@@ -1,0 +1,56 @@
+require "application_system_test_case"
+require_relative "../support/hackatime_helper"
+
+# The dashboard's long Hackatime project list in a real browser: fold, filter, and a ticked row that stays in the form.
+class ProjectListSystemTest < ApplicationSystemTestCase
+  include HackatimeHelper
+
+  setup do
+    OmniAuth.config.test_mode = true
+    @user = users(:onboarded)
+    @user.projects.destroy_all
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..30).map { |n| { "name" => format("proj-%02d", n), "total_seconds" => n * 100 } } } ] }
+    connect_hackatime(@user)
+    sign_in
+  end
+
+  teardown do
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:hack_club] = nil
+    stop_fake_hackatime
+  end
+
+  def sign_in
+    visit root_path
+    page.execute_script(<<~JS)
+      const form = document.createElement("form")
+      form.method = "post"
+      form.action = "/auth/hack_club"
+      const token = document.createElement("input")
+      token.type = "hidden"
+      token.name = "authenticity_token"
+      token.value = document.querySelector("meta[name=csrf-token]")?.content || ""
+      form.append(token)
+      document.body.append(form)
+      form.submit()
+    JS
+    assert_current_path dashboard_path
+  end
+
+  test "five rows, Show 25 more opens the rest, the filter narrows it, and a ticked row still submits" do
+    assert_selector ".stage__link label.multi__option", count: 5, visible: :visible
+    assert_selector ".stage__link label.multi__option:first-of-type .multi__name", text: "proj-30"
+    find(".multi__more-toggle", text: "Show 25 more").click
+    assert_selector ".stage__link label.multi__option", count: 30, visible: :visible
+    fill_in "Filter your Hackatime projects", with: "proj-07"
+    assert_selector ".multi__more label.multi__option", count: 1, visible: :visible
+    check "proj-07"
+    fill_in "Filter your Hackatime projects", with: "nothing-like-this"
+    assert_text "No project matches."
+    fill_in "Filter your Hackatime projects", with: ""
+    assert_selector ".multi__more label.multi__option", count: 25, visible: :visible
+    assert_checked_field "proj-07"
+  end
+end

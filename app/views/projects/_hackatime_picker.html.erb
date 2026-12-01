@@ -40,14 +40,33 @@
 
 <% if local_assigns[:inline] %>
   <% if state == :ready %>
-    <div class="multi multi--inline">
+    <%# The first 5 rows are always there; the rest sit in a <details> ("Show N more", no JavaScript needed) and a rest of one row is just shown.
+        Every row stays in the form, so a ticked one submits even when collapsed or filtered out. A long rest (over 7) scrolls inside itself and
+        gets a filter field, which the controller reveals. -%>
+    <% shown = 5 %>
+    <% rest = names.size > shown + 1 ? names.drop(shown) : [] %>
+    <div class="multi multi--inline" data-controller="project-filter">
       <fieldset class="multi__options" id="hackatime-options">
         <legend class="visually-hidden">Choose the Hackatime project to link</legend>
-        <% names.each_with_index do |name, index| %>
-          <label class="multi__option" for="hackatime-option-<%= index %>">
-            <%= check_box_tag "hackatime_link[hackatime_projects][]", name, ticked.include?(name), id: "hackatime-option-#{index}", class: "multi__check" %>
-            <span class="multi__name<%= " links__name" if linked.include?(name) %>"><%= name %></span>
-          </label>
+        <% (rest.any? ? names.first(shown) : names).each_with_index do |name, index| %>
+          <%= render "projects/hackatime_inline_row", name: name, index: index, ticked: ticked, linked: linked %>
+        <% end %>
+        <% if rest.any? %>
+          <% long = rest.size > 7 %>
+          <details class="multi__more"<%= " open" if rest.any? { |name| ticked.include?(name) } %>>
+            <summary class="multi__more-toggle"><span class="multi__more-show">Show <%= rest.size %> more</span><span class="multi__more-hide">Show fewer</span></summary>
+            <% if long %>
+              <label for="hackatime-inline-filter" class="visually-hidden">Filter your Hackatime projects</label>
+              <input type="search" class="input multi__filter multi__filter--inline" id="hackatime-inline-filter" placeholder="Filter your projects" autocomplete="off" hidden
+                     data-project-filter-target="filter" data-action="input->project-filter#filter keydown.enter->project-filter#ignoreEnter">
+            <% end %>
+            <div class="multi__more-list<%= " multi__more-list--scroll" if long %>">
+              <% rest.each_with_index do |name, index| %>
+                <%= render "projects/hackatime_inline_row", name: name, index: index + shown, ticked: ticked, linked: linked %>
+              <% end %>
+              <p class="multi__none" hidden data-project-filter-target="empty">No project matches.</p>
+            </div>
+          </details>
         <% end %>
       </fieldset>
       <% unless options_ok %>

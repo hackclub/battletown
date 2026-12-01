@@ -254,6 +254,53 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
   end
 
+  test "a long Hackatime list shows the 5 with the most time, then Show N more, and a very long one gets a scrolling filtered rest" do
+    make_project(@user, name: "", hackatime: nil)
+    fake = start_fake_hackatime
+    projects = (1..30).map { |n| { "name" => format("proj-%02d", n), "total_seconds" => n * 100 } }
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => projects.shuffle } ] }
+    connect_hackatime(@user)
+    dashboard
+    boxes = css_select(".stage__link .multi--inline input[type=checkbox][name='hackatime_link[hackatime_projects][]']")
+    assert_equal 30, boxes.size, "every project is a box in the form, shown or not"
+    assert_equal %w[proj-30 proj-29 proj-28 proj-27 proj-26 proj-25], boxes.first(6).map { |box| box["value"] }, "most time first"
+    assert_select ".stage__link fieldset > label.multi__option", 5
+    assert_select ".stage__link details.multi__more:not([open]) > summary", text: /Show 25 more/
+    assert_select ".stage__link details.multi__more label.multi__option", 25
+    assert_select ".stage__link .multi__more-list--scroll", 1
+    assert_select ".stage__link input[type=search][hidden][data-project-filter-target=filter]", 1, "the filter shows once JavaScript runs"
+  end
+
+  test "six Hackatime projects show all six, seven show five and Show 2 more, and a short rest has no filter" do
+    make_project(@user, name: "", hackatime: nil)
+    fake = start_fake_hackatime
+    count = 6
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..count).map { |n| { "name" => "p#{n}" } } } ] }
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__link label.multi__option", 6
+    assert_select ".stage__link details", 0, "one row more would be a Show 1 more row: just show it"
+    count = 7
+    get dashboard_path
+    assert_select ".stage__link fieldset > label.multi__option", 5
+    assert_select ".stage__link details.multi__more > summary", text: /Show 2 more/
+    assert_select ".stage__link .multi__more-list--scroll", 0
+    assert_select ".stage__link input[type=search]", 0
+  end
+
+  test "a ticked project in the folded part keeps the list open" do
+    project = make_project(@user, name: "", hackatime: nil)
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..9).map { |n| { "name" => "p#{n}", "total_seconds" => 1000 - n } } } ] }
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__link details.multi__more:not([open])"
+    names = css_select(".stage__link input[name='hackatime_link[hackatime_projects][]']").map { |box| box["value"] }
+    patch link_project_path(project), params: { hackatime_link: { hackatime_projects: [ names.last ] } }
+    assert_response :redirect
+    assert_equal [ names.last ], project.reload.hackatime_links.pluck(:hackatime_project)
+  end
+
   test "with exactly one Hackatime project and no project the dashboard links it by itself" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "only-one", "total_seconds" => 60 } ] } ] }

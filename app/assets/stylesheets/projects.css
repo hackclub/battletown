@@ -123,6 +123,21 @@
 .multi--inline .multi__option:hover { background: var(--color-cool-ground); }
 .multi--inline .multi__option:has(.multi__check:checked) { background: var(--color-cool-hover); font-weight: 700; }
 .multi--inline .multi__option:has(.multi__check:focus-visible) { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
+/* "Show N more" under the first rows of a long inline list: a quiet row, not a dropdown; a long rest scrolls inside itself. */
+.multi--inline .multi__options { max-height: none; overflow: visible; }
+.multi__more { display: grid; gap: var(--space-2); }
+.multi__more-toggle { display: flex; align-items: center; min-height: var(--tap-size); padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); color: var(--color-text-muted); font-weight: 700; cursor: pointer; list-style: none; }
+.multi__more-toggle::-webkit-details-marker { display: none; }
+.multi__more-toggle:hover { background: var(--color-surface-raised); color: var(--color-text); }
+.multi__more-toggle:focus-visible { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
+.multi__more-toggle::after { content: ""; margin-inline-start: var(--space-2); inline-size: 0.5rem; block-size: 0.5rem; border: solid currentcolor; border-width: 0 2px 2px 0; transform: translateY(-0.1rem) rotate(45deg); }
+.multi__more[open] > .multi__more-toggle::after { transform: translateY(0.1rem) rotate(-135deg); }
+.multi__more-hide, .multi__more[open] .multi__more-show { display: none; }
+.multi__more[open] .multi__more-hide { display: inline; }
+.multi__more-list { display: grid; gap: var(--space-2); }
+.multi__more-list--scroll { max-block-size: 16rem; overflow-y: auto; overscroll-behavior: contain; }
+.multi__filter--inline { inline-size: 100%; min-block-size: var(--tap-size); margin-block: var(--space-1) var(--space-3); }
+.multi__more-list--scroll { padding-block: 3px; } /* room for the keyboard focus ring of the first and last row inside the scroll box */
 .multi__rules { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 
 /* The "Add a project" / "Link a Hackatime project" modal (app/views/projects/_modal.html.erb): a native <dialog> on the cream surface, a card that

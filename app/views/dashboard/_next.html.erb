@@ -21,7 +21,7 @@
     <% options = d.hackatime_options %>
     <%= form_with url: (project ? link_project_path(project.id) : link_projects_path), method: :patch, class: "card next-step next-step--open stage__link stack" do %>
       <p class="next-step__title">Pick your project</p>
-      <%= render "projects/hackatime_picker", options: options.names, options_ok: options.ok?, options_reason: options.reason, chosen: [], managed: false, inline: true,
+      <%= render "projects/hackatime_picker", options: options.ranked_names, options_ok: options.ok?, options_reason: options.reason, chosen: [], managed: false, inline: true,
                                               retry_path: dashboard_path, hide_rules: true %>
       <%= button_tag "Link it", type: "submit", class: "btn btn--primary" %>
     <% end %>
