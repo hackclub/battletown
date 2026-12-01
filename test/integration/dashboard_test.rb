@@ -214,7 +214,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select ".stage__start[data-controller='hackatime-watch']"
     assert_select ".stage__start .next-step a.btn--primary.next-step__row[href='https://hackatime.hackclub.com/setup'][target=_blank] .next-step__label", "Set up Hackatime in your editor"
-    assert_select ".stage__start .next-step__note[data-hackatime-watch-target='status']"
+    assert_select ".stage__start .next-step__note", 0
+    assert_no_match(/check on our own/, response.body)
+    assert_select ".stage__next[data-step='guide-code']"
     assert_select ".stage__start a[href='#{dashboard_path}']", 0, "no Check now link: the page rechecks by itself"
     assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime has seen something"
     assert_select ".stage__start form[action='/auth/hackatime']", 0
