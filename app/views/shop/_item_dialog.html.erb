@@ -7,7 +7,7 @@
     (its one button is "Swap prize", to the Armoury). -%>
 <% title_id = "shop-item-#{prize.key}-title" %>
 <dialog class="modal modal--item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
-        data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+        data-controller="modal" data-modal-see-through-value="true" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
   <div class="item-sheet">
     <div class="item-sheet__stage">
       <span class="item-sheet__panel" aria-hidden="true"></span>

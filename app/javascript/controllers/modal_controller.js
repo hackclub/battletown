@@ -14,9 +14,10 @@ import { Controller } from "@hotwired/stimulus"
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
 const FRAME_ID = "new_project"
+const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .item-tag, .shop-sheet, .shop-sheet__close"
 
 export default class extends Controller {
-  static values = { autoOpen: Boolean, remember: String }
+  static values = { autoOpen: Boolean, remember: String, seeThrough: Boolean }
   static targets = [ "dismiss" ]
 
   connect() {
@@ -25,7 +26,7 @@ export default class extends Controller {
     this.chosen = false
     if (this.autoOpenValue && !this.element.open && !this.putAway()) this.element.showModal()
     this.pressedOnBackdrop = false
-    this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = event.target === this.element })
+    this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = this.onBackdrop(event.target) })
   }
 
   // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
@@ -39,8 +40,16 @@ export default class extends Controller {
 
   // A click that lands on the <dialog> itself is a click on its backdrop (the form fills the rest of the dialog).
   backdrop(event) {
-    if (event.target === this.element && this.pressedOnBackdrop && this.confirmDiscard()) this.element.close()
+    if (this.onBackdrop(event.target) && this.pressedOnBackdrop && this.confirmDiscard()) this.element.close()
     this.pressedOnBackdrop = false
+  }
+
+  // The item pop-up is see-through (data-modal-see-through-value): its wrappers fill the dialog, so a click on empty space beside or above the
+  // visible parts lands on them, not on the dialog. Only the parts listed in SOLID (photo, stage panel, tag, card, close button) count as the pop-up.
+  onBackdrop(target) {
+    if (target === this.element) return true
+    if (!this.seeThroughValue || !(target instanceof Element)) return false
+    return !target.closest(SOLID)
   }
 
   // The dialog's own "cancel" (Escape, or the browser's light dismiss): stays open when the person says they want to keep what they typed.
