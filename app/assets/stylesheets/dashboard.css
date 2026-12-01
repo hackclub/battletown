@@ -5,11 +5,11 @@
    band. Everything meaningful is also said in words (the headline, the bar's text, hidden labels, each fighter's label); the island and the banner's
    plates are decoration (aria-hidden), the fighter circles are real (links and focusable, with a card). `.on-map` swaps text, link and focus colors
    to cream. Tokens only. Motion is off for reduced motion. */
-.dashboard {
-  /* The stage is the page: its own padding stands in for the page's, which is taken back. */
-  margin-block: calc(var(--space-8) * -1);
-}
-@media (min-width: 48rem) { .dashboard { margin-block: calc(var(--space-12) * -1); } }
+/* The dashboard fills the window and does not scroll: the body is exactly the window (dvh follows a phone's moving address bar), a flash bar above takes
+   its own height off the page, the page's padding is gone (the stage is the page), and the stage fills the rest. */
+body:has(.dashboard) { height: 100dvh; min-height: 0; }
+body:has(.dashboard) .page { min-height: 0; padding: 0; }
+.dashboard { height: 100%; }
 
 .stage {
   --edge: var(--space-4); /* how far the content stands in from the screen's edge */
@@ -32,8 +32,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "hud gear" "top top" "arena arena" "next next";
+  /* The stage is exactly the window: the band is a share of the window, the sky and ground take the rest, whatever the band holds, and a long project list scrolls
+     inside the band. A window shorter than the stage's minimum scrolls the page instead of clipping. */
+  --arena-min: 12rem; /* the boss shrinks to fit the row, so it can be small */
+  --slot-h: clamp(15rem, 34dvh, 26rem); /* the band: a share of the window, never of what is in it */
+  grid-template-rows: auto auto minmax(var(--arena-min), 1fr) var(--slot-h);
   gap: var(--stage-gap);
-  min-height: 100svh;
+  height: 100%;
+  min-height: 30rem;
   padding: var(--space-4) var(--edge) 0;
   align-content: start;
   overflow: hidden;
@@ -595,6 +601,7 @@
   background: linear-gradient(var(--world-stone-deep), var(--band-end));
   box-shadow: 0 100svh 0 var(--band-end); /* carries on down when the page is short */
   text-align: start;
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; /* a long list scrolls in here; the stage above keeps its height */
 }
 .stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); }
 .stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
@@ -611,8 +618,7 @@
 .goal-card__text { margin-top: var(--space-2); text-align: center; }
 
 /* From 64rem the coin tag and the prize stand in the left column (the prize big, under the tag), the banner is at the top center, the gear at the
-   top right, and the boss has the middle. The stage is exactly the window, so the boss takes whatever height is left and the band is always on
-   screen (a window shorter than 46rem scrolls instead, below). */
+   top right, and the boss has the middle. */
 @media (min-width: 64rem) {
   .stage { --face-top: 46%; }
   .stage {
@@ -623,19 +629,14 @@
   .stage__coins .item-tag { min-inline-size: 17rem; }
   .stage__coins .item-tag__price { font-size: var(--text-3xl); }
 }
-@media (min-width: 64rem) and (min-height: 46rem) {
-  /* The sky and ground keep one height whatever the next-step slot below holds (a longer project list makes the page scroll, it never squeezes the boss). */
-  .stage { height: auto; grid-template-rows: auto max(26rem, calc(100svh - 28rem)) auto; }
-  .stage__arena { min-height: 0; height: 100%; }
-  .stage__ring { block-size: 100%; }
-  .stage__art { max-height: 100%; min-height: 0; width: auto; }
+@media (min-width: 64rem) {
+  .stage { grid-template-rows: auto minmax(var(--arena-min), 1fr) var(--slot-h); } /* the banner and tag share the first row from here */
   .stage__dev { position: absolute; right: var(--space-4); bottom: var(--space-4); margin: 0; z-index: 4; }
 }
-/* A short window cannot hold the boss and the band on one screen: the boss gets a fixed height and the page scrolls instead of clipping. */
-@media (min-width: 64rem) and (max-height: 45.99rem) {
-  .stage { height: auto; grid-template-rows: auto auto auto; }
-  .stage__art { max-height: 22rem; }
-}
+/* The boss fills the arena row whatever its height (never the other way round: the row does not follow the picture). */
+.stage__arena { min-height: 0; height: 100%; }
+.stage__ring { block-size: 100%; min-block-size: 0; }
+.stage__art { max-height: 100%; min-height: 0; width: auto; }
 
 
 /* ==== The next-step slot (dashboard/_next, _next_step) ====
