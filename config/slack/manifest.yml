@@ -4,7 +4,8 @@
 #
 # The Rails app sends direct messages (Notifications::Slack::WebApiAdapter calls chat.postMessage with a Slack user id as
 # the channel) and reads ONE member's display name and picture for players who use their Slack name and picture
-# (SlackProfiles::Client calls users.info, in a background job, at most once a day per person). Slack does not call this app
+# (SlackProfiles::Client calls users.info, in a background job, at most once a day per person), and invites each player into the
+# #battletown community channel (SlackCommunityInviteJob calls conversations.invite). Slack does not call this app
 # back, so there is nothing to host and nothing to subscribe to.
 #
 # Adding a scope, event subscription, slash command or interactivity later needs the project owner's approval. If you
@@ -32,8 +33,12 @@ oauth_config:
   scopes:
     # Bot scopes only; there are no user scopes, so the app can never act as a person.
     bot:
+      # Add a player to the #battletown community channel when they sign in (conversations.invite, public channel).
+      - channels:manage
       # Post messages as the bot, including into a person's DM with it. It cannot read messages or channels.
       - chat:write
+      # The same invite when the community channel is private. Only the channels the bot has been added to.
+      - groups:write
       # Read a member's profile (users.info): display name and picture address, for players who use their Slack name and picture. Deliberately NOT
       # users:read.email: the app never asks Slack for an email address (Hack Club Auth is where email comes from).
       - users:read

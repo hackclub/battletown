@@ -18,6 +18,7 @@ class SessionsController < ApplicationController
     new_user = user.previously_new_record?
     Notifications::Scheduler.refresh(user) if user.saved_change_to_slack_id?
     sign_in(user)
+    SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in
     SlackProfiles.refresh_later(user) # a background fetch when one is due; never waits, never fails the sign-in
     track_sign_in(new_user, had_draft: draft.started?)
     redirect_after_sign_in(user)
