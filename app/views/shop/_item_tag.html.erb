@@ -1,10 +1,11 @@
-<%# locals: (prize:, name_tag: :span, name_id: nil) -%>
+<%# locals: (prize: nil, name_tag: :span, name_id: nil, amount: prize&.coins, tag_class: nil) -%>
 <%# The white label tag: the coin on the left, the item's name (lowercase, condensed, maroon) and its price as a big number. The same tag hangs
-    across the shelf on each Armoury tile and across the seam of the item pop-up, where the name is the pop-up's heading (name_tag: :h2, name_id: its id). -%>
-<span class="item-tag">
+    across the shelf on each Armoury tile and across the seam of the item pop-up, where the name is the pop-up's heading (name_tag: :h2, name_id: its id).
+    With no prize it is just the coin and a number (amount:): the dashboard's coin balance. -%>
+<span class="<%= class_names("item-tag", tag_class) %>">
   <%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 818, height: 905 %>
   <span class="item-tag__text">
-    <%= content_tag name_tag, prize.name, class: "item-tag__name", id: name_id %>
-    <span class="item-tag__price"><%= number_with_delimiter(prize.coins) %><span class="visually-hidden"> <%= "coin".pluralize(prize.coins) %></span></span>
+    <%= content_tag name_tag, prize.name, class: "item-tag__name", id: name_id if prize %>
+    <span class="item-tag__price"><%= number_with_delimiter(amount) %><span class="visually-hidden"> <%= "coin".pluralize(amount) %></span></span>
   </span>
 </span>

@@ -107,13 +107,18 @@ class AdminTest < ActionDispatch::IntegrationTest
 
   test "the Admin nav link shows only for admins" do
     sign_in_as users(:onboarded)
-    get "/dashboard"
+    get "/shop"
     assert_select "a[href='/admin']", 0
     assert_select ".admin-only", 0
+    get "/dashboard"
+    assert_select "a[href='/admin']", 0
 
     make_admin(users(:onboarded))
-    get "/dashboard"
+    get "/shop"
     assert_select ".site-header .admin-only a[href='/admin']", text: "Admin", count: 1
+    get "/dashboard" # no top bar there: Admin is in the gear menu
+    assert_select ".site-header", 0
+    assert_select ".stage__gear .account-menu a[href='/admin']", text: "Admin", count: 1
   end
 
   test "the Admin nav link is absent for signed-out visitors" do

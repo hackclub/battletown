@@ -192,7 +192,7 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "the header has an Armoury link for onboarded users only" do
     sign_in_as @user
-    get dashboard_path
+    get shop_path
     assert_select "nav[aria-label=Main] a[href='/shop']", text: "Armoury"
   end
 
@@ -226,7 +226,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     @user.update_columns(prize_key: "tshirt")
     sign_in_as @user
     get dashboard_path
-    assert_select ".stage__prize .visually-hidden", text: /Open the armoury\./
+    assert_select ".stage__prize .visually-hidden", text: /Open its details\./
     @user.update_columns(prize_key: "signup_sticker")
     get dashboard_path
     assert_select ".stage__prize .visually-hidden", text: /free\. Open the armoury\./

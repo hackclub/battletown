@@ -77,7 +77,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "h1.visually-hidden", count: 1, text: "Dashboard"
     assert_equal [ "stage" ], css_select("main .dashboard > section").map { |node| node["class"].to_s.split.first }
-    assert_equal [ "h1", "section" ], css_select("main .dashboard > *").map(&:name)
+    assert_equal [ "h1", "section", "dialog" ], css_select("main .dashboard > *").map(&:name), "the prize's pop-up is the only thing beside the stage"
     assert_select "footer", 0
     %w[dash-today dash-project dash-coins dash-hackatime dash-prize dash-team dash-streak dash-returning dash-firstrun boss-card].each do |old|
       assert_select ".#{old}", 0, "the old #{old} section is gone"
@@ -86,13 +86,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_no_match(/coming soon/i, response.body)
   end
 
-  test "the stage's parts are in reading order: boss health, prize with the one progress element, the boss, then the one next step" do
+  test "the stage's parts are in reading order: the gear, boss health, the coin tag and prize, the boss, then the one next step" do
     fill_in_everything(@user)
     dashboard
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
-    assert_equal %w[stage__top stage__prize-area stage__arena stage__next], parts.first(4)
+    assert_equal %w[stage__ground stage__gear stage__top stage__prize-area stage__arena stage__next], parts.first(6)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
-    assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}']"
+    assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
   end
@@ -378,64 +378,75 @@ class DashboardTest < ActionDispatch::IntegrationTest
     fill_in_everything(@user) # 30 coins, a prize chosen
     dashboard
     assert_select ".stage__prize-area a.stage__coins[href='#{shop_path}']", count: 1
-    assert_select "a.stage__coins .stage__coins-text", /30 coins/
+    assert_select "a.stage__coins", /30 coins/
     assert_select "a.stage__coins .visually-hidden", /Open the armoury/
-    assert_select "a.stage__coins .stage__coins-disc[aria-hidden='true']"
-    # prize box first, then the coins
+    assert_select "a.stage__coins .item-tag .item-tag__coin[alt='']"
+    # the coin tag first, the prize propped up under it
     html = response.body
-    assert_operator html.index("stage__prize-box"), :<, html.index("stage__coins-text")
+    assert_operator html.index("item-tag"), :<, html.index("stage__prize-box")
   end
 
-  test "the coin balance says it is the player's own: a visible 'You have' caption, read aloud as one sentence" do
+  test "the coin balance is a coin and a number on the tag, and says it is the player's own when read aloud, as one sentence" do
     fill_in_everything(@user)
     dashboard
-    assert_select "a.stage__coins .stage__coins-label:not(.visually-hidden)", text: "You have"
-    assert_select "a.stage__coins .stage__coins-amount", text: "30 coins"
-    text = css_select("a.stage__coins .stage__coins-text").first.text.squish
+    assert_select "a.stage__coins .item-tag__price", text: /\A30\b/
+    text = css_select("a.stage__coins").first.text.squish.sub(" .", ".") # the tag's own markup puts a space before the full stop; read aloud it is the same
     assert_equal "You have 30 coins. Open the armoury.", text
   end
 
-  test "the prize's name and price are in plain sight under the tile, so the balance has something to be compared with" do
+  test "the prize is a picture that opens its pop-up, and says its name and progress in words for assistive tech" do
     fill_in_everything(@user) # prize: the T-shirt, 50 coins
     dashboard
-    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: Prize.find("tshirt").name
-    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("tshirt").name)}, .*Open the armoury\./, count: 1
-    html = response.body
-    assert_operator html.index("stage__prize-box"), :<, html.index("stage__prize-info")
-    assert_operator html.index("stage__prize-info"), :<, html.index("stage__coins-text")
+    name = Prize.find("tshirt").name
+    assert_select "a.stage__prize[data-action='shop-item#open'][data-shop-item-dialog-param='shop-item-tshirt-dialog']", 1
+    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(name)}, .*Open its details\./, count: 1
+    assert_select ".stage__prize-info", 0, "the name and price are in the pop-up, not under the picture"
   end
 
-  test "the free prize says Free under the tile" do
+  test "the prize's pop-up is the Armoury's own, with one button: Swap prize, which goes to the Armoury" do
+    fill_in_everything(@user)
+    dashboard
+    assert_select ".dashboard[data-controller='shop-item'] > dialog#shop-item-tshirt-dialog.modal--item", 1
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions > *", 1
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_path}']", text: "Swap prize"
+    assert_select "dialog#shop-item-tshirt-dialog button[type=submit]", 0, "no Set as goal on your own goal"
+    assert_select "dialog#shop-item-tshirt-dialog .item-tag__name", text: Prize.find("tshirt").name
+  end
+
+  test "the free prize has no pop-up: its picture goes to the Armoury" do
     fill_in_everything(@user)
     @user.update_columns(prize_key: "signup_sticker")
     dashboard
-    assert_select ".stage__prize .stage__prize-info", text: Prize.find("signup_sticker").name
+    assert_select "a.stage__prize[href='#{shop_path}']", 1
+    assert_select "a.stage__prize[data-action]", 0
+    assert_select "dialog", 0
+    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("signup_sticker").name)}, free\. Open the armoury\./
   end
 
-  test "the prize name under the tile is escaped" do
+  test "the prize name is escaped" do
     fill_in_everything(@user)
     ShopItem.find_by!(key: "tshirt").update_columns(name: "<img src=x onerror=alert(1)> & Co")
     Prize.reload!
     dashboard
-    assert_select ".stage__prize-info", text: "<img src=x onerror=alert(1)> & Co"
-    assert_select ".stage__prize-info img", 0
+    assert_select "a.stage__prize .visually-hidden", text: /<img src=x onerror=alert\(1\)> & Co/
+    assert_select "a.stage__prize img[src='x']", 0
     assert_not_includes response.body, "<img src=x"
   end
 
   test "a brand-new player sees 0 coins, with no prize chosen too" do
     @user.update_columns(prize_key: nil)
     dashboard
-    assert_select "a.stage__coins .stage__coins-text", /\A\s*(You have )?0 coins/
+    assert_select "a.stage__coins", /\A\s*(You have )?0 coins/
     assert_select ".stage__prize", 0
   end
 
   test "one coin is singular and thousands are delimited" do
     give_coins(@user, 1)
     dashboard
-    assert_select "a.stage__coins .stage__coins-text", /1 coin\b(?!s)/
+    assert_select "a.stage__coins", /1 coin\b(?!s)/
     give_coins(@user, 1239)
     get dashboard_path
-    assert_select "a.stage__coins .stage__coins-text", /1,240 coins/
+    assert_select "a.stage__coins", /1,240 coins/
   end
 
   test "the coin balance shows with no boss too, and never someone else's" do
@@ -444,7 +455,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     give_coins(@user, 55)
     dashboard
     assert_select ".stage a.stage__coins", count: 1
-    assert_select "a.stage__coins .stage__coins-text", /55 coins/
+    assert_select "a.stage__coins", /55 coins/
     assert_not_includes response.body, "4,321"
   end
 

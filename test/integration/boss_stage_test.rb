@@ -90,16 +90,16 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_no_match(/warming up|Click to see/, response.body)
   end
 
-  test "your own circle gets the ring and the label, and says it is you" do
+  test "your own circle says it is you only in its label for assistive tech: no visible 'you' and no ring" do
     @user.update!(profile_name: "Me")
     code_ago(@user, 1800, now: Time.current)
     live("other", seconds: 1800, name: "Zed")
     stage
 
     assert_select "li.stage__fan--you", 1
-    assert_select "li.stage__fan--you .stage__you", "you"
+    assert_select ".stage__you", 0, "no visible 'you' label"
+    assert_no_match(/stage__fan--you \.stage__fighter\s*\{/, Rails.root.join("app/assets/stylesheets/dashboard.css").read, "no ring on your circle")
     assert_select "li.stage__fan--you [aria-label^=?]", "You (Me): coded about 30 min"
-    assert_select "li:not(.stage__fan--you) .stage__you", 0
   end
 
   test "nobody coded in the last day: no circles and no visible text, only the hidden sentence for assistive tech" do

@@ -305,7 +305,8 @@ export default class extends Controller {
       } else if (li) {
         this.fill(li, fighter)
       } else {
-        const slot = this.freeSlot(used)
+        // You stand in front of the boss's feet (place 0, as in dashboard/_stage.html.erb); everybody else takes the first free place.
+        const slot = fighter.you ? 0 : this.freeSlot(used)
         used.add(slot)
         const fresh = this.build(fighter, slot)
         this.enter(fresh)
@@ -460,16 +461,5 @@ export default class extends Controller {
       this.setText(line, String(fighter[name] || ""))
       line.hidden = !fighter[name]
     })
-
-    const marker = li.querySelector(".stage__you")
-    if (fighter.you && !marker) {
-      const you = document.createElement("span")
-      you.className = "stage__you"
-      you.setAttribute("aria-hidden", "true")
-      you.textContent = "you"
-      li.insertBefore(you, tip)
-    } else if (!fighter.you && marker) {
-      marker.remove()
-    }
   }
 }
