@@ -10,14 +10,15 @@
 #
 # The one price is `coins`; `hours` is derived from it (coins / Game::Config coins_per_hour) for the landing page and
 # onboarding, which talk in hours. `image` is a same-origin path to the uploaded picture (or an asset name from the YAML
-# fallback), nil when there is none.
+# fallback), nil when there is none. `cutout_image` is the same picture without its backdrop (the landing page uses it), nil when
+# there is no uploaded picture.
 #
 # The catalogue is read once per request (ShopItems::Catalogue) so a page adds one query however many times it asks, and
 # it is dropped whenever an item changes. While the table is missing (boot, assets:precompile, before the migration) or
 # empty (a fresh database nobody seeded), it falls back to config/prizes.yml, the default seed.
-Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :free_signup, :active, :position, :requires_shipping) do
-  def initialize(active: true, position: 0, requires_shipping: true, **attributes) =
-    super(active: active, position: position, requires_shipping: requires_shipping, **attributes)
+Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :free_signup, :active, :position, :requires_shipping, :cutout_image) do
+  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, **attributes) =
+    super(active: active, position: position, requires_shipping: requires_shipping, cutout_image: cutout_image, **attributes)
 
   def self.all = ShopItems::Catalogue.items
 

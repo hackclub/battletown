@@ -224,9 +224,10 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     processed = ShipImages::Processor.call(upload_file(png_bytes(80, 40)), config: ShopItems::Config.current)
     ShopItem.find_by!(key: "poster").tap { |item| item.attach_image(processed) }.save!
     path = ShopItem.without_content.find_by!(key: "poster").image_path
+    cutout_path = ShopItem.without_content.find_by!(key: "poster").cutout_image_path
 
     get "/"
-    assert_equal [ path ], css_select(".prize img").map { |img| img["src"] }.grep(%r{/shop/items/})
+    assert_equal [ cutout_path ], css_select(".prize img").map { |img| img["src"] }.grep(%r{/shop/items/})
     sign_in_as users(:new_user)
     get onboarding_step_path("prize")
     assert_equal [ path ], css_select(".choice__image").map { |img| img["src"] }
