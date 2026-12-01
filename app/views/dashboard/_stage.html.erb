@@ -22,7 +22,7 @@
       <% end %>
       <%# The coin balance: always there, prize or no prize, and the way into the armoury to spend it. -%>
       <%= link_to shop_path, class: "stage__coins" do %>
-        <span class="stage__coins-disc" aria-hidden="true"></span>
+        <%= image_tag "design/battlecoin.svg", alt: "", class: "stage__coins-disc", aria: { hidden: true } %>
         <span class="stage__coins-text">
           <%# It is the player's own balance, not the prize's price: say so. Read aloud as "You have 1,240 coins. Open the armoury." -%>
           <span class="stage__coins-label">You have</span>
