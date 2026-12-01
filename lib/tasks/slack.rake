@@ -54,4 +54,16 @@ namespace :slack do
     puts "slack:profile_status token=#{SlackProfiles.token? ? 'set' : 'missing'} with_slack_id=#{User.where.not(slack_id: [ nil, '' ]).count} " \
          "due=#{SlackProfiles.due_scope.count} #{SlackProfile.group(:status).count.sort.map { |status, count| "#{status}=#{count}" }.join(' ')}"
   end
+
+  desc "Queue an invite to the #battletown community channel for every player with a Slack id (one-time backfill; needs SLACK_BOT_TOKEN)"
+  task invite_all_to_community: :environment do
+    abort "slack:invite_all_to_community: SLACK_BOT_TOKEN is not set, nothing was queued." if ENV["SLACK_BOT_TOKEN"].blank?
+
+    count = 0
+    User.where.not(slack_id: [ nil, "" ]).find_each do |user|
+      SlackCommunityInviteJob.perform_later(user.id)
+      count += 1
+    end
+    puts "slack:invite_all_to_community queued #{count} invites"
+  end
 end
