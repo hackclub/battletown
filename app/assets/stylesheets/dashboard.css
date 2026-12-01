@@ -609,3 +609,17 @@
   .stage__art { max-height: 22rem; }
 }
 
+
+/* ==== The next-step slot (dashboard/_next, _next_step) ====
+   One slim pink row in the progress bar's place: a short label and an arrow, with at most one helper line under it. The same
+   shape for every step (connect, set up, pick a project, ship), so the dashboard always reads as one "next thing".
+   Own block: the dashboard rework edits the rest of this file. */
+.next-step { display: grid; gap: var(--space-2); margin: 0; }
+.next-step__form { display: grid; margin: 0; }
+.stage__next .next-step__row { --btn-min-h: 2.75rem; --btn-px: 1em; --btn-pt: 0.3em; --btn-pb: 0.3em; --btn-edge-size: 0; inline-size: 100%; min-inline-size: 0; justify-content: space-between; gap: var(--space-3); border-radius: var(--radius-full); font-size: var(--text-base); text-align: start; }
+.next-step__label { min-inline-size: 0; overflow-wrap: anywhere; }
+.next-step__arrow { flex: none; inline-size: 1.25em; block-size: 1.25em; }
+.next-step__note { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-shadow: 0 0.08em 0.25em color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.next-step__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
+.next-step--open { gap: var(--space-3); }
+.next-step--open .btn { justify-self: start; }

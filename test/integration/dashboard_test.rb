@@ -124,6 +124,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   # --- the goal card ---
 
   test "the goal bar never reads more than the goal and cheers a day past it; it has no tick labels" do
+    make_project(@user)
     add_hours(@user, @today, 420 * 60)
     dashboard
     assert_select "progress#dash-today-progress[max='3600'][value='3600']"
@@ -132,9 +133,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".goal-tick", 0, "the daily goal is said once: one title, one bar, one count"
     assert_select "#dash-goal h2.visually-hidden", "Daily goal"
   end
-  test "the daily goal is always on the page; the plan box only once there is a project" do
+  test "the daily goal bar stands in the next-step slot once a project is linked; the plan box only then too" do
     dashboard
-    assert_select "#dash-goal:not([hidden])", 1
+    assert_select "#dash-goal", 0, "nothing linked yet: the slot holds the next step, not the bar"
     assert_select "#dash-plan", 0
     assert_no_match(/What are you working on today|Start your project/, response.body)
     make_project(@user)
@@ -211,15 +212,18 @@ class DashboardTest < ActionDispatch::IntegrationTest
     connect_hackatime(@user)
     dashboard
     assert_select ".stage__start[data-controller='hackatime-watch']"
-    assert_select ".stage__start a.btn--primary[href='https://hackatime.hackclub.com/setup'][target=_blank]", "Set up Hackatime in your editor"
-    assert_select ".stage__start a[href='#{dashboard_path}']", "Check now"
+    assert_select ".stage__start .next-step a.btn--primary.next-step__row[href='https://hackatime.hackclub.com/setup'][target=_blank] .next-step__label", "Set up Hackatime in your editor"
+    assert_select ".stage__start .next-step__note[data-hackatime-watch-target='status']"
+    assert_select ".stage__start a[href='#{dashboard_path}']", 0, "no Check now link: the page rechecks by itself"
+    assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime has seen something"
     assert_select ".stage__start form[action='/auth/hackatime']", 0
   end
 
   test "the next step follows the project: start coding, pick from Hackatime right there, view a ship" do
     dashboard
     assert_select "h2#stage-title", "Follow a guide or start coding."
-    assert_select ".stage__start form[action='/auth/hackatime'] button.btn--primary", "Connect Hackatime"
+    assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
     assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
     assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
 
