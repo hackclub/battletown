@@ -75,12 +75,16 @@
     </header>
     <% end %>
 
-    <%# Onboarding shows its flash messages inside the step (and focuses them): see onboardings/_frame. %>
-    <% unless content_for?(:flash_in_page) %>
-      <% flash.each do |type, message| %>
-        <% next if type.to_s == "activate_project" %>
-        <div class="flash flash--<%= type %>" role="status"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %></div>
-      <% end %>
+    <%# Each flash becomes a toast (controllers/toasts_controller, Notyf). Without JavaScript they stay here as cards at the top
+        (toasts.css), so the message is never lost. Alerts are announced assertively, notices politely. Onboarding shows its flash
+        messages inside the step (and focuses them): see onboardings/_frame. %>
+    <% unless content_for?(:flash_in_page) || flash.none? { |type, _| type.to_s != "activate_project" } %>
+      <div class="toasts" data-controller="toasts">
+        <% flash.each do |type, message| %>
+          <% next if type.to_s == "activate_project" %>
+          <div class="flash flash--<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>" data-toasts-target="message" data-toast-type="<%= type %>"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %></div>
+        <% end %>
+      </div>
     <% end %>
 
     <main id="main" class="page" tabindex="-1">

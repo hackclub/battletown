@@ -1,0 +1,4 @@
+notyf 3.10.0 (MIT, see notyf-LICENSE.md), copied unmodified from the npm package (notyf.es.js -> vendor/javascript/notyf.js).
+Its JS injects no <style> tag; its stylesheet rules live in app/assets/stylesheets/toasts.css, restyled for Battle Town.
+Source: https://github.com/caroso1222/notyf
+To upgrade: npm pack notyf, replace notyf.js, and compare the .notyf__* rules in the new notyf.min.css with toasts.css.
