@@ -1,0 +1,8 @@
+<%# locals: (prize:, total:) -%>
+<%# The one action for an item, on the Armoury card and in its pop-up: "Get this" into the order page, or how many coins are still missing.
+    Locked players still open the item; only placing the order is refused (the note is on the item page). -%>
+<% if total < prize.coins %>
+  <button type="button" class="btn btn--block" disabled aria-label="Need <%= coins_text(prize.coins - total) %> more: <%= prize.name %>">Need <%= coins_text(prize.coins - total) %> more</button>
+<% else %>
+  <%= link_to "Get this", shop_item_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Get this: #{prize.name}" %>
+<% end %>

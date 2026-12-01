@@ -1,0 +1,4 @@
+<%# locals: (prize:) -%>
+<%# The price pill and the tier pill, as on the Armoury card and in its pop-up. The ordinary "shop" tier needs no label; only the special tiers (daily, weekly) get a pill. -%>
+<span class="shop-item__price"><%= coins_text(prize.coins) %></span>
+<% unless prize.tier == "shop" %><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span><% end %>

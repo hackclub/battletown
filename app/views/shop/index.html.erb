@@ -44,7 +44,7 @@
     </section>
   <% end %>
 
-  <section aria-labelledby="things-heading">
+  <section aria-labelledby="things-heading" data-controller="shop-item">
     <div class="section-head">
       <h2 id="things-heading">Things to get</h2>
     </div>
@@ -54,21 +54,17 @@
           <div class="shop-item__art">
             <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
           </div>
-          <h3 class="card__title shop-item__name"><%= prize.name %></h3>
+          <%# The title is a real link to the item page and stretches over the whole card; with JavaScript it opens the item's pop-up instead. -%>
+          <h3 class="card__title shop-item__name"><%= link_to prize.name, shop_item_path(prize.key), class: "shop-item__open", data: { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize.key}-dialog" } %></h3>
           <p class="shop-item__description"><%= prize.description %></p>
-          <p class="shop-item__meta">
-            <span class="shop-item__price"><%= coins_text(prize.coins) %></span>
-            <%# The ordinary "shop" tier needs no label; only the special tiers (daily, weekly) get a pill. %>
-            <% unless prize.tier == "shop" %><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span><% end %>
-          </p>
-          <%# Locked players still open the item; only placing the order is refused (the note is on the item page). %>
-          <% if @total < prize.coins %>
-            <button type="button" class="btn btn--block" disabled aria-label="Need <%= coins_text(prize.coins - @total) %> more: <%= prize.name %>">Need <%= coins_text(prize.coins - @total) %> more</button>
-          <% else %>
-            <%= link_to "Get this", shop_item_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Get this: #{prize.name}" %>
-          <% end %>
+          <p class="shop-item__meta"><%= render "shop/item_meta", prize: prize %></p>
+          <%= render "shop/item_action", prize: prize, total: @total %>
         </li>
       <% end %>
     </ul>
+    <%# Each item's pop-up, opened by its card's title link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
+    <% @prizes.each do |prize| %>
+      <%= render "shop/item_dialog", prize: prize, total: @total, goal_key: current_user.prize_key %>
+    <% end %>
   </section>
 </section>

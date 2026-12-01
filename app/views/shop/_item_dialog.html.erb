@@ -1,0 +1,39 @@
+<%# locals: (prize:, total:, goal_key:) -%>
+<%# One item's pop-up on the Armoury: the site's own native <dialog> (modal_controller.js: backdrop click, Escape, nothing left open in Turbo's cache)
+    on the blue shop card. The Armoury card's title link opens it by this id (shop_item_controller.js); that link is the item page, so without JavaScript it simply goes there.
+    Browsing is open to everyone: nothing here says "locked", and only placing the order (on the item page) needs verification. -%>
+<% title_id = "shop-item-#{prize.key}-title" %>
+<dialog class="modal modal--item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
+        data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+  <div class="card card--chunky shop-sheet">
+    <button type="button" class="btn btn--ghost shop-sheet__close" aria-label="Close" data-action="modal#close">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="shop-item__art shop-sheet__art">
+      <%= render "shared/prize_art", image: prize.image, emoji: prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
+    </div>
+    <h2 class="card__title shop-sheet__name" id="<%= title_id %>"><%= prize.name %></h2>
+    <p class="shop-item__meta shop-sheet__meta">
+      <%= render "shop/item_meta", prize: prize %>
+      <% if goal_key == prize.key %><span class="badge badge--info">Your goal</span><% end %>
+    </p>
+    <p class="shop-sheet__description"><%= prize.description %></p>
+    <dl class="shop-sums shop-sheet__facts">
+      <div><dt>Coding time</dt><dd>About <%= prize.hours_text %></dd></div>
+      <div><dt>Delivery</dt><dd><%= prize.requires_shipping? ? "Posted to you" : "Sent digitally" %></dd></div>
+      <div><dt>You have</dt><dd><%= coins_text(total) %></dd></div>
+      <% if total < prize.coins %><div><dt>Still needed</dt><dd><%= coins_text(prize.coins - total) %></dd></div><% end %>
+    </dl>
+    <div class="shop-sheet__actions">
+      <%= render "shop/item_action", prize: prize, total: total %>
+      <% unless goal_key == prize.key %>
+        <%# The pace editor's own prize switch (OnboardingsController#switching_prize_from_schedule?): it saves the prize and opens the pace for it. -%>
+        <%= form_with url: onboarding_step_path("prize"), method: :patch, data: { turbo: false }, class: "shop-sheet__goal" do %>
+          <%= hidden_field_tag :stay, "schedule", id: nil %>
+          <%= hidden_field_tag "user[prize_key]", prize.key, id: nil %>
+          <%= button_tag "Work toward this", type: "submit", class: "btn btn--block" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</dialog>
