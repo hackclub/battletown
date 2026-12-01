@@ -12,7 +12,7 @@ module OnboardingsHelper
 
   # Quick answers to "How did you find Battletown?". The label is what is stored in users.heard_about; "Other" stores what they type.
   HEARD_ABOUT_OTHER = "Other"
-  HEARD_ABOUT_CHIPS = [ "Hack Club Slack", "Hack Club email", "A friend", "School or club", "YouTube", "TikTok", "Instagram", "X / Twitter", HEARD_ABOUT_OTHER ].freeze
+  HEARD_ABOUT_CHIPS = [ "Hack Club Slack", "Hack Club email", "A friend", "School or club", "YouTube", "Instagram", "Web search", "AI chatbot", HEARD_ABOUT_OTHER ].freeze
 
   # The answer to show as picked when the page comes back (an error, Back): a chip, or "Other" for anything they typed themselves.
   def heard_about_choice(answer)
