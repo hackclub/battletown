@@ -111,7 +111,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     get boss_fighters_path
 
     mine = json["fighters"].find { |circle| circle["you"] }
-    assert_equal "You (Me)", mine["title"]
+    assert_equal "You", mine["title"]
     assert_equal 1, json["fighters"].count { |circle| circle["you"] }
   end
 
@@ -162,7 +162,8 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     sign_in_as other
     get boss_fighters_path
     assert_not_equal mine, response.headers["ETag"]
-    assert_equal [ "Zed" ], json["fighters"].select { |circle| circle["you"] }.pluck("title").map { |title| title[/\((.+)\)/, 1] }
+    assert_equal [ "You" ], json["fighters"].select { |circle| circle["you"] }.pluck("title")
+    assert_equal [ "Me" ], json["fighters"].reject { |circle| circle["you"] }.pluck("title")
   end
 
   test "a bounded number of queries however many people coded" do
