@@ -76,6 +76,38 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
   end
 
+  # Real mouse clicks at a point in the viewport, `dx` and `dy` from the top-left of the element matching `selector`.
+  def click_at(selector, dx, dy)
+    rect = page.evaluate_script("(() => { const r = document.querySelector(#{selector.to_json}).getBoundingClientRect(); return [r.left, r.top] })()")
+    page.driver.browser.action.move_to_location((rect[0] + dx).round, (rect[1] + dy).round).click.perform
+  end
+
+  test "a click on the empty see-through space beside or above the stage closes it, but a click on the photo, tag or card does not" do
+    link = find(".shelf-item__open", text: /8BitDo Ultimate 2C/i)
+    sheet = "dialog[open] .item-sheet"
+
+    # Beside the stage's trapezoid (its top-left corner is cut away), above it, and the corner of the sheet.
+    [ [ 6, 40 ], [ 6, 6 ] ].each do |dx, dy|
+      link.click
+      assert_selector "dialog[open]"
+      click_at "#{sheet}__stage", dx, dy
+      assert_no_selector "dialog[open]"
+    end
+
+    link.click
+    assert_selector "dialog[open]"
+    %w[.item-tag .shop-sheet__description].each do |part|
+      el = find("dialog[open] #{part}")
+      el.click
+      assert_selector "dialog[open]"
+    end
+    find("dialog[open] .item-sheet__image, dialog[open] .item-sheet__emoji", match: :first).click
+    assert_selector "dialog[open]"
+    # The trapezoid's painted foot (the bottom-left corner of the stage) is part of the pop-up.
+    click_at "#{sheet}__stage", 6, page.evaluate_script("document.querySelector('#{sheet}__stage').getBoundingClientRect().height") - 6
+    assert_selector "dialog[open]"
+  end
+
   test "the page behind does not scroll while it is open, and Tab stays inside" do
     find(".shelf-item__open", text: /8BitDo Ultimate 2C/i).click
     assert_equal "hidden", page.evaluate_script("getComputedStyle(document.documentElement).overflow")

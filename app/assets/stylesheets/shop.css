@@ -171,7 +171,7 @@ dialog.modal.modal--item { border: 0 !important; background: transparent !import
 .item-sheet { position: relative; display: grid; grid-template-columns: 100%; align-content: start; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .item-sheet__stage { position: relative; flex: none; aspect-ratio: 10 / 6.8; }
 .item-sheet__panel { position: absolute; inset: auto 0 0; block-size: 58%; background: linear-gradient(to bottom, var(--color-blue-edge), #7fb0ff); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
-.item-sheet__glow { position: absolute; inset: 0 8% 18%; border-radius: 50%; background: radial-gradient(closest-side, rgb(165 135 255 / 0.7), rgb(165 135 255 / 0.25) 60%, transparent); filter: blur(0.5rem); }
+.item-sheet__glow { position: absolute; inset: 0 8% 18%; border-radius: 50%; background: radial-gradient(closest-side, rgb(165 135 255 / 0.7), rgb(165 135 255 / 0.25) 60%, transparent); filter: blur(0.5rem); pointer-events: none; }
 .item-sheet__image, .item-sheet__emoji { position: absolute; inset-inline: 0; bottom: 14%; margin-inline: auto; transform-origin: 50% 100%; }
 .item-sheet__image { inline-size: 74%; block-size: 78%; object-fit: contain; object-position: center bottom; }
 .item-sheet__emoji { display: block; inline-size: fit-content; font-size: 28cqw; line-height: 1; text-align: center; }
