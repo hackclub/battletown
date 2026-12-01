@@ -163,7 +163,10 @@
 
 /* The item pop-up: the site's .modal dialog, see-through, with three parts stacked: a blue stage in perspective with the photo standing on it, the white
    tag across the seam, and the site's normal card below. The photo breaks out above the stage's top edge in a soft purple glow. */
-.modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+/* The see-through part is !important on a two-class selector so a page recolorer such as the Dark Reader extension, which paints the generic .modal rule
+   and the browser's own dialog background in dark colors, cannot put a card back behind the stage (it did, and the stage floated on a dark slab). */
+.modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; }
+dialog.modal.modal--item { border: 0 !important; background: transparent !important; box-shadow: none !important; }
 .modal--item::backdrop { background: rgb(6 16 46 / 0.78); }
 .item-sheet { position: relative; display: grid; grid-template-columns: 100%; align-content: start; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .item-sheet__stage { position: relative; flex: none; aspect-ratio: 10 / 6.8; }
