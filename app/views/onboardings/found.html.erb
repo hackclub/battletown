@@ -1,14 +1,25 @@
-<%# The last question, on its own: how they found Battletown, in their own words. Required (Armand, 2026-11-30). Skipped when a
-    referral link already told us. Continue stays unavailable until something is written (required-choice). %>
+<%# The last question, on its own: how they found Battletown. Required (Armand, 2026-11-30). A tap on a quick answer (the same pill toggles as the
+    day picker, radios underneath) picks it, and "Other" opens a text box. The label is stored in users.heard_about, or the typed words for Other.
+    Skipped when a referral link already told us. Continue stays unavailable until something is picked (required-choice). %>
 <%= render layout: "onboardings/frame", locals: { step: "found" } do %>
+  <% chosen = heard_about_choice(current_user.heard_about) %>
   <%= form_with model: current_user, scope: :user, url: onboarding_step_path("found"), method: :patch,
-        data: { controller: "required-choice", action: "input->required-choice#sync submit->required-choice#guard" } do |f| %>
+        data: { controller: "required-choice", action: "change->required-choice#sync input->required-choice#sync submit->required-choice#guard" } do |f| %>
     <%= render "onboardings/errors" %>
-    <div class="field <%= "field--invalid" if onboarding_errors(:heard_about).any? %>">
-      <%= f.label :heard_about, "How did you find Battletown?", class: "visually-hidden" %>
-      <%= f.text_field :heard_about, class: "input", required: true, maxlength: User::HEARD_ABOUT_MAX, autocomplete: "off",
-            placeholder: "A friend, a video, Hack Club's Slack…", data: { required_choice_target: "input" },
-            aria: onboarding_aria(:heard_about, id: "user_heard_about") %>
+    <div class="field found <%= "field--invalid" if onboarding_errors(:heard_about).any? %>">
+      <%= tag.fieldset class: "found__chips", aria: onboarding_aria(:heard_about, id: "user_heard_about") do %>
+        <legend class="visually-hidden">How did you find Battletown?</legend>
+        <%= render "onboardings/choice_group", layout: :pills, name: "user[heard_about]", auto: false, submit: false,
+              input_data: { required_choice_target: "input" },
+              options: OnboardingsHelper::HEARD_ABOUT_CHIPS.map { |chip|
+                { value: chip, label: chip, id: "user_heard_about_#{chip.parameterize(separator: "_")}", checked: chip == chosen,
+                  data: (chip == OnboardingsHelper::HEARD_ABOUT_OTHER ? { needs_text: "user_heard_about_other_text" } : {}) } } %>
+      <% end %>
+      <div class="found__other">
+        <%= label_tag "user_heard_about_other_text", "Tell us where", class: "visually-hidden" %>
+        <%= text_field_tag "user[heard_about_other]", (current_user.heard_about if chosen == OnboardingsHelper::HEARD_ABOUT_OTHER), id: "user_heard_about_other_text",
+              class: "input", maxlength: User::HEARD_ABOUT_MAX, autocomplete: "off", placeholder: "Where did you hear about it?" %>
+      </div>
       <%= onboarding_field_error(:heard_about, id: "user_heard_about") %>
     </div>
     <div class="onboarding__actions onboarding__actions--center">

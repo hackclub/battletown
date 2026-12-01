@@ -107,6 +107,6 @@ class OnboardingMessagesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal [ "Tell us how you found Battletown" ], errors_text
     assert_select "#user_heard_about-error", "Tell us how you found Battletown"
-    assert_select ".error-summary a[href='#user_heard_about']"
+    assert_select ".error-summary a[href='#user_heard_about_hack_club_slack']"
   end
 end

@@ -5,10 +5,21 @@ module OnboardingsHelper
     "project" => { label: "Project", title: "What do you want to make?", encouragement: "You can change it later.", progress: "onboarding progress" },
     "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress" },
     "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
-    "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own. You'll come straight back.", progress: "onboarding progress (almost done)" },
-    "found" => { label: "One question", title: "How did you find Battletown?", encouragement: "A few words is plenty. It helps us reach more people like you.", progress: "onboarding progress (almost done)" },
+    "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own.", progress: "onboarding progress (almost done)" },
+    "found" => { label: "One question", title: "How did you find Battletown?", progress: "onboarding progress (almost done)" },
     "celebrate" => { label: "Go!", title: "You're in!", encouragement: "The town is better with you in it.", progress: "onboarding progress (done, you made it!)" }
   }.freeze
+
+  # Quick answers to "How did you find Battletown?". The label is what is stored in users.heard_about; "Other" stores what they type.
+  HEARD_ABOUT_OTHER = "Other"
+  HEARD_ABOUT_CHIPS = [ "Hack Club Slack", "Hack Club email", "A friend", "School or club", "YouTube", "Instagram", "Web search", "AI chatbot", HEARD_ABOUT_OTHER ].freeze
+
+  # The answer to show as picked when the page comes back (an error, Back): a chip, or "Other" for anything they typed themselves.
+  def heard_about_choice(answer)
+    return nil if answer.blank?
+
+    HEARD_ABOUT_CHIPS.find { |chip| chip.casecmp?(answer) } || HEARD_ABOUT_OTHER
+  end
 
   PROJECT_KINDS = {
     "game" => { name: "Game", emoji: "🎮" },
@@ -60,7 +71,7 @@ module OnboardingsHelper
   # The id of the control an error should jump to (the first radio or day pill for the grouped fields).
   ERROR_ANCHORS = {
     project_kind: "user_project_kind_game", project_idea: "user_project_idea", coding_time: "user_coding_time",
-    coding_times: "day-times-hint", coding_days: "user_day_monday", time_zone: "user_time_zone", pace_minutes: "user_pace_minutes", referral_source: "user_referral_source", heard_about: "user_heard_about"
+    coding_times: "day-times-hint", coding_days: "user_day_monday", time_zone: "user_time_zone", pace_minutes: "user_pace_minutes", referral_source: "user_referral_source", heard_about: "user_heard_about_hack_club_slack"
   }.freeze
 
   # What to tell people for each kind of failure, as a short instruction (never "can't be blank"). Keyed by attribute and

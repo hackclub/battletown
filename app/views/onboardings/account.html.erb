@@ -2,6 +2,8 @@
     once Hackatime works (OnboardingsController#passed_without_a_screen?). It shows only when that hop failed or they said no. %>
 <%= render layout: "onboardings/frame", locals: { step: "account" } do %>
   <%# Shown only when Hackatime is required and not yet working (with HACKATIME_REQUIRED=0, the launch-day escape hatch, the step passes with no screen). %>
+  <%# Checked against Hackatime 2026-12-01: its sign-in is "Sign in with Hack Club", which makes a new account on first use and lands it on Hackatime's setup page. %>
+  <p class="onboarding__hint onboarding__hint--account">New to Hackatime? No problem. Connecting makes your account and walks you through setting it up.</p>
   <div class="onboarding__actions onboarding__actions--center">
     <%= button_to "/auth/hackatime", method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } do %>Continue to Hackatime<% end %>
   </div>

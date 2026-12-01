@@ -308,3 +308,11 @@
 @media (prefers-reduced-motion: reduce) {
   .confetti, .celebration__sound { display: none; }
 }
+
+/* "How did you find Battletown?": quick-answer pills (the shared .toggle pills), and a text box that opens only under "Other". */
+.found__chips { margin: 0; padding: 0; border: 0; min-width: 0; }
+.found .toggle-group { justify-content: center; }
+.found__other { display: none; margin-top: var(--space-4); }
+.found:has(#user_heard_about_other:checked) .found__other { display: block; }
+.found + .onboarding__actions { margin-top: var(--space-6); }
+.onboarding__panel .onboarding__hint.onboarding__hint--account { margin: 0 0 var(--space-6); text-align: center; }

@@ -22,6 +22,8 @@ export default class extends Controller {
       })
     }
     this.submitTarget.setAttribute("aria-disabled", String(!this.ready))
+    // Picking an answer that asks for words ("Other") puts the cursor in its text box.
+    if (box?.type === "radio" && box.checked && box.dataset.needsText) document.getElementById(box.dataset.needsText)?.focus({ preventScroll: true })
   }
 
   guard(event) {
@@ -29,6 +31,12 @@ export default class extends Controller {
   }
 
   get ready() {
-    return this.inputTargets.some((input) => (input.type === "checkbox" || input.type === "radio") ? input.checked : input.value.trim() !== "")
+    return this.inputTargets.some((input) => {
+      if (input.type !== "checkbox" && input.type !== "radio") return input.value.trim() !== ""
+      if (!input.checked) return false
+      // A choice that needs words with it ("Other") counts only once they are typed.
+      const words = input.dataset.needsText && document.getElementById(input.dataset.needsText)
+      return !words || words.value.trim() !== ""
+    })
   }
 }
