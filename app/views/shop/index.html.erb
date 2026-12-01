@@ -4,9 +4,16 @@
     way back, and "Your orders" once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
 <% content_for :hide_site_header, true %>
 <div class="shop-hud">
-  <%= link_to dashboard_path, class: "stage__coins shop-hud__coins" do %>
-    <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">. Back to the dashboard.</span>
-  <% end %>
+  <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
+      centered 42-unit box, so the button only has to center the box. The coin tag follows it, so the button never covers the tag. -%>
+  <div class="shop-hud__left">
+    <%= link_to dashboard_path, class: "shop-hud__back", "aria-label": "Back to dashboard", title: "Back to dashboard" do %>
+      <svg class="shop-hud__back-icon" viewBox="0 0 41.778 42" width="20" height="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M37.778 21H4M21 38L4 21L21 4"/></svg>
+    <% end %>
+    <%= link_to dashboard_path, class: "stage__coins shop-hud__coins" do %>
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">. Back to the dashboard.</span>
+    <% end %>
+  </div>
   <h1 class="shop-hud__title">Change goal</h1>
   <div class="shop-hud__gear"><%= render "layouts/account_menu", player: account_menu_player, gear: true, admin: true, dashboard: true %></div>
 </div>

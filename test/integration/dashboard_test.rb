@@ -92,7 +92,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
     assert_equal %w[stage__gear stage__top stage__prize-area stage__arena stage__next], parts.first(5)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
-    assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
+    assert_select ".stage > .stage__prize-area a.stage__coins[href='#{shop_path}']"
+    assert_select ".stage__arena > a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
   end
@@ -368,7 +369,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     make_boss(starts_on: @today.beginning_of_week(:friday))
     15.times { add_hours(build_user(created_on: @today - 30), @today, 1200) }
     dashboard
-    assert_select ".stage__fan", 12
+    assert_select ".stage__fan:not(.stage__fan--you)", 12
     assert_includes response.body, "15 people coded in the last day"
   end
 

@@ -24,6 +24,9 @@
   --world-stone-deep: #6d6593;
   --world-floor: #483e87;
   --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
+  --face-top: 30%; /* where the hill's top edge starts, as a share of the arena's height (46% from 64rem) */
+  --prize-w: 7rem; /* the prize's fixed box: every picture is scaled to fit it, so the scene never depends on the picture */
+  --prize-h: 6rem;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -53,7 +56,7 @@
 .stage__health { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; filter: drop-shadow(0 0.3rem 0 var(--color-hp-outline)); } /* the banner's own deep pink as its foot */
 .stage__none { margin: 0; font-size: var(--text-lg); text-align: center; }
 .stage__plates { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
-.stage__plate { min-width: 0; padding: 0; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1.3; text-shadow: 0 0.06em 0.2em color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
+.stage__plate { min-width: 0; padding: 0; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1.3; text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
 /* Only the boss's name may be cut (it can be long, and gives way); what is left ("Full health", "99% left") keeps its whole width. */
 .stage__plate-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage__plate--name { flex: 0 1 auto; font-size: var(--text-lg); }
@@ -67,7 +70,7 @@
 }
 /* "The next boss is on its way." once the boss is down and nobody is queued to take over, and "Gloom Wyrm was defeated. Crimson Colossus has appeared."
    (stage__announce): under the banner, empty (and so gone) otherwise. */
-.stage__next-boss, .stage__announce { position: relative; z-index: 2; margin: 0; text-align: center; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1.3; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); }
+.stage__next-boss, .stage__announce { position: relative; z-index: 2; margin: 0; text-align: center; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1.3; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
 .stage__next-boss:empty, .stage__announce:empty { display: none; }
 @media (max-width: 47.99rem) { .stage__next-boss, .stage__announce { font-size: var(--text-sm); } }
 
@@ -75,7 +78,7 @@
 .stage__gear { grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; }
 
 /* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
-.stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; gap: var(--space-4); align-self: start; justify-self: start; position: relative; }
+.stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; align-self: start; justify-self: start; position: relative; z-index: 3; }
 /* The coin balance: the painted battlecoin (taller than wide, so it keeps its ratio) on a pale slanted tag. The coin carries no meaning, the number does. */
 /* The coin balance is the Armoury's own tag (shop/_item_tag, styled in shop.css) with a number in place of an item: here only its size and where it hangs. */
 .stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; text-decoration: none; }
@@ -84,16 +87,35 @@
 .stage__coins:hover .item-tag__coin, .stage__coins:focus-visible .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
 .stage__coins:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-md); }
 
-/* The prize, tilted like a card propped against the hill; the whole picture is the button that opens its pop-up. It bobs a little (motion only)
-   and straightens up and lifts when you reach for it. */
-/* The card stands in the ground: in front of the hill, its bottom cut by a wavy line so the ground shows under it (the mask, from 64rem). */
-.stage__prize { position: relative; z-index: 2; display: block; color: var(--color-bg); text-decoration: none; translate: 0 var(--lift, 0); }
-.stage__prize-box { display: grid; place-items: center; inline-size: 6rem; }
-.stage__prize-image { display: block; inline-size: 100%; block-size: auto; max-block-size: 13rem; object-fit: contain; }
+/* The prize stands in the ground at the left, in a box of one fixed size (--prize-w by --prize-h) whatever the picture: a tall mouse, a wide tablet and a
+   card all scale to fit it (object-fit: contain, centered, standing on the bottom). The box is placed from the hill's own top edge, not from its own size, so
+   the hill never moves when the prize changes and every prize sits the same fixed depth in the ground: its foot is cut by the wavy line (the mask) with the
+   teal ground showing under it. The whole picture is the button that opens its pop-up. */
+.stage__prize {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 0;
+  /* the hill's surface at the left is about a quarter of the way down its shape; the box's foot is tucked --prize-tuck below that line */
+  inset-block-start: calc(var(--face-top) + (100% - var(--face-top)) * 0.24 + var(--prize-tuck, 1.75rem) - var(--prize-h));
+  display: block;
+  inline-size: var(--prize-w);
+  block-size: var(--prize-h);
+  color: var(--color-bg);
+  text-decoration: none;
+  translate: 0 var(--lift, 0);
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat;
+}
+.stage__prize-box { display: grid; place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; }
+.stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; object-fit: contain; object-position: center bottom; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
 .stage__prize:hover, .stage__prize:focus-visible { --lift: -0.3rem; } /* the lift goes through --lift: no hover rule moves a whole button itself */
 .stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-md); }
-@media (min-width: 48rem) { .stage__prize-box { inline-size: 9rem; } .stage__prize-image { max-block-size: 18rem; } }
+/* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
+.stage__prize-flow { display: grid; justify-items: center; }
+.stage__prize-flow .stage__prize { position: relative; inset: auto; -webkit-mask: none; mask: none; }
+@media (min-width: 48rem) { .stage { --prize-w: 11rem; --prize-h: 9rem; } }
+@media (min-width: 64rem) { .stage { --prize-w: 14rem; --prize-h: 11rem; } }
 
 
 /* The arena: the boss in the middle standing on the island, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
@@ -121,17 +143,20 @@
    shorter than the minimum, whatever the picture (never stretched, never scaled up past its own size). The picture stands on the bottom edge. */
 .stage__ring { position: relative; display: grid; justify-items: center; align-items: end; inline-size: min(100%, 14rem); min-block-size: 14rem; }
 @media (min-width: 48rem) { .stage__ring { inline-size: min(100%, clamp(26rem, 30vw, 44rem)); min-block-size: 20rem; } }
-/* The boss's shadow on the island, under its feet. */
-.stage__ring::before {
+/* The picture's own box (as big as the picture), so the shadow is placed against the picture and not against the wider ring: centered under both feet, half of it
+   behind them, so the boss stands on it. The built-in boss's feet sit left of its middle (about 37% across), so its shadow is centered there. */
+.stage__art-box { position: relative; isolation: isolate; display: block; max-inline-size: 100%; --feet-l: 14%; --feet-r: 14%; }
+.stage__ring--cutout .stage__art-box { --feet-l: 10%; --feet-r: 35%; }
+.stage__art-box::before {
   content: "";
   position: absolute;
-  inset-inline: 14%;
-  bottom: -0.6rem;
-  z-index: 0;
-  height: 16%;
+  inset-inline: var(--feet-l) var(--feet-r);
+  bottom: -6%;
+  z-index: -1;
+  height: 12%;
   background: url("design/boss-shadow.svg") center / 100% 100% no-repeat;
   mix-blend-mode: multiply;
-  opacity: 0.55;
+  opacity: 0.75;
 }
 .stage__art { position: relative; z-index: 1; display: block; width: auto; max-width: 100%; max-height: min(30rem, 80vh); height: auto; object-fit: contain; }
 .stage--escaped .stage__art { opacity: 0.75; }
@@ -223,10 +248,14 @@
 
 /* Two classes: profiles.css (loaded after this file) styles .avatar with a border and sizes of its own. */
 .stage__fan .stage__fighter {
+  position: relative;
+  overflow: hidden; /* whatever the photo's shape, the circle clips it */
   display: grid;
   place-items: center;
   inline-size: 100%;
   block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
   box-sizing: border-box;
   border: 0; /* no ring: the avatar is just the round photo */
   border-radius: var(--radius-full);
@@ -236,6 +265,8 @@
   line-height: 1;
 }
 .stage__fan .stage__fighter:hover { color: var(--color-text); }
+/* The picture fills the circle from its corners (never by its own size, which a wide or tall photo would make a rectangle), cropped to cover. */
+.stage__fan .stage__fighter .avatar__img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; max-inline-size: none; object-fit: cover; }
 /* Anonymous: a plain colour, no letter. */
 .stage__fan .stage__fighter--anonymous { background: var(--color-sky); }
 .stage__fan .stage__fighter:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
@@ -281,7 +312,7 @@
 
 /* The daily goal, straight on the map: no card, cream text. */
 .goal-card { color: var(--color-bg); }
-.stage .goal-card__title { margin: 0 0 var(--space-3); font-size: var(--text-lg); text-shadow: 0 0.08em 0.25em color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.stage .goal-card__title { margin: 0 0 var(--space-3); font-size: var(--text-lg); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
 .goal-card__track { position: relative; padding-block: var(--space-1) var(--space-16); }
 .stage .goal-card__bar { height: 2rem; border: 2px solid color-mix(in srgb, var(--color-bg) 70%, var(--color-ink-blue)); } /* a darker shade of its own cream, not the brown ink outline */
 .goal-card__text { margin: 0; color: var(--color-bg); font-size: var(--text-sm); }
@@ -334,7 +365,7 @@
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-.stage .plan__title { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); text-shadow: 0 0.08em 0.25em color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.stage .plan__title { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
 .plan__review { margin: 0; padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--color-highlight); }
 .plan__form { display: grid; gap: var(--space-3); }
 .plan__lines { display: grid; gap: var(--space-3); }
@@ -583,15 +614,10 @@
    screen (a window shorter than 46rem scrolls instead, below). */
 @media (min-width: 64rem) {
   .stage { --face-top: 46%; }
-  /* The prize card is embedded in the ground: its bottom edge is a wavy line (a mask), and the teal ground shows under it. */
-  .stage__prize { -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat; mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.5rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1.5rem no-repeat; }
   .stage {
     grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) minmax(0, 16rem);
     grid-template-areas: "hud top gear" "arena arena arena" "next next next";
   }
-  .stage__prize-area { flex-direction: column; align-items: flex-start; gap: var(--space-6); grid-row: 1 / 3; grid-column: 1; } /* over the arena's first column */
-  .stage__prize-box { inline-size: clamp(10rem, 17vw, 22rem); }
-  .stage__prize-image { max-block-size: 34rem; }
   .stage__coins { --coin: 4.5rem; }
   .stage__coins .item-tag { min-inline-size: 17rem; }
   .stage__coins .item-tag__price { font-size: var(--text-3xl); }
@@ -619,7 +645,7 @@
 .stage__next .next-step__row { --btn-min-h: 2.75rem; --btn-px: 1em; --btn-pt: 0.3em; --btn-pb: 0.3em; --btn-edge-size: 0; inline-size: 100%; min-inline-size: 0; justify-content: space-between; gap: var(--space-3); border-radius: var(--radius-full); font-size: var(--text-base); text-align: start; }
 .next-step__label { min-inline-size: 0; overflow-wrap: anywhere; }
 .next-step__arrow { flex: none; inline-size: 1.25em; block-size: 1.25em; }
-.next-step__note { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-shadow: 0 0.08em 0.25em color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.next-step__note { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
 .next-step__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
 .next-step--open { gap: var(--space-3); }
 .next-step--open .btn { justify-self: start; }

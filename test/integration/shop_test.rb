@@ -62,6 +62,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".page-header", 0
     assert_select "a.btn[href='#{orders_path}']", 0
     assert_select ".shop-hud a.stage__coins[href='#{dashboard_path}']", 1
+    assert_select ".shop-hud a.shop-hud__back[href='#{dashboard_path}'][aria-label='Back to dashboard'] svg", 1
     assert_select ".shop-hud h1", text: "Change goal", count: 1
     assert_select ".shop-hud details.account-menu--gear", 1
     assert_select ".account-menu a[href='#{orders_path}']", 0, "no order yet, so no Your orders in the menu"
@@ -174,15 +175,15 @@ class ShopTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Set as goal saves the prize and keeps an onboarded player on the Armoury, with no trip through onboarding" do
+  test "Set as goal saves the prize and sends an onboarded player to the dashboard, which shows the notice, with no trip through onboarding" do
     @user.update!(prize_key: "keychain")
     sign_in_as @user
     patch shop_goal_path, params: { prize_key: "tshirt" }
-    assert_redirected_to shop_path
+    assert_redirected_to dashboard_path
     assert_equal "tshirt", @user.reload.prize_key
     assert_equal "#{Prize.find('tshirt').name} is your goal now.", flash[:notice]
     follow_redirect!
-    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] button[disabled]", text: "Your goal"
+    assert_select ".flash--notice", text: /#{Regexp.escape(Prize.find('tshirt').name)} is your goal now\./
   end
 
   test "Set as goal refuses a prize that does not exist and keeps the old goal" do

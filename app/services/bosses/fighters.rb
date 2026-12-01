@@ -56,7 +56,7 @@ module Bosses
 
       def title = you ? "You (#{name})" : name
 
-      def detail = "coded about #{duration_text} in the last day"
+      def detail = minutes.zero? ? "has not coded in the last day yet" : "coded about #{duration_text} in the last day"
 
       # The card says only the name and what they coded: no status tag and no hint.
       def status = nil
