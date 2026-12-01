@@ -332,7 +332,7 @@
   inline-size: 100%;
   block-size: 100%;
   box-sizing: border-box;
-  border: 3px solid var(--color-bg);
+  border: 0; /* no ring: the avatar is just the round photo */
   border-radius: var(--radius-full);
   box-shadow: 0 0.2rem 0 var(--color-ink-blue);
   color: var(--color-text); /* black on the pastel, not the map's cream link colour (also on hover) */
@@ -343,10 +343,8 @@
 /* Anonymous: a plain colour, no letter. */
 .stage__fan .stage__fighter--anonymous { background: var(--color-sky); }
 .stage__fan .stage__fighter:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-/* How they hit the boss, readable without any motion: a thicker ring for a steady pace, a thick yellow one for a ship. */
+/* How they hit the boss: the reach of the swing (the avatars carry no ring). */
 .stage__fan--hit-code { --reach: calc(0.3 + var(--la) * 0.035); }
-.stage__fan--hit-code .stage__fighter { border-width: 4px; border-style: dashed; }
-.stage__fan--hit-ship .stage__fighter { border-width: 5px; border-color: var(--color-highlight); }
 /* You: an extra ring and a small label under the circle. */
 .stage__fan--you .stage__fighter { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-yellow) 75%, transparent); } /* a soft glow, no outline */
 .stage__you {
