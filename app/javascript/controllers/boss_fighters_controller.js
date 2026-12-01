@@ -286,6 +286,9 @@ export default class extends Controller {
       if (!li.classList.contains("stage__fan--leaving")) present.set(li.dataset.fighterKey, li)
     })
     const wanted = new Set(fighters.map((fighter) => fighter.key))
+    // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
+    const own = this.element.dataset.bossLiveOwnKeyValue
+    if (own) wanted.add(own)
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
     })

@@ -226,6 +226,22 @@ module Bosses
       @fighters ||= @facts.fighters.circles.map { |circle| circle.for_viewer(viewer_key) }
     end
 
+    # What the dashboard draws: the same circles, plus yours in front of the boss's feet when you have not coded in the last 24 hours (you are always on the
+    # stage). Only the page draws it: the live payload stays the people who coded, and boss_fighters_controller.js keeps your circle through a redraw.
+    def stage_fighters
+      circles = fighters
+      @user && boss && circles.none?(&:you) ? [ own_circle, *circles ] : circles
+    end
+
+    # The viewer's own circle when they have not coded in the last 24 hours (so Bosses::Fighters has none for them): the same name, color and picture
+    # as everybody sees on their profile, no coded time, no hit.
+    def own_circle
+      row = SlackProfile.for(@user)
+      slug = @user.public_slug
+      Fighters::Circle.new(key: viewer_key, name: @user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), size: 1, tier: :idle, minutes: 0, you: true,
+                           avatar: row&.picture_version, slack_id: @user.slack_id.presence)
+    end
+
     # How many people coded at least 15 minutes in the last 24 hours, and how many of them shipped a project into this boss's
     # week in that time. Counts of everybody, not only of the circles drawn.
     def fighter_count = @facts.fighters.total

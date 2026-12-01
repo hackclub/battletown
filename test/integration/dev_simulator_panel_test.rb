@@ -184,8 +184,8 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     in_env("development") { get dashboard_path }
 
     assert_select "progress#stage-boss-health[value='80']", 1
-    assert_select ".stage__fan", 4
-    assert_select ".stage__fan .stage__fighter", 4
+    assert_select ".stage__fan:not(.stage__fan--you)", 4
+    assert_select ".stage__fan:not(.stage__fan--you) .stage__fighter", 4
     assert_select ".stage__fan--hit-ship", 4, "they all shipped"
     assert_match(/Boss at 80% health/, css_select("#stage-boss-summary").text)
   end
@@ -194,11 +194,11 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     swap_cache do
       in_env("development") { get dashboard_path }
-      assert_select ".stage__fan", 0
+      assert_select ".stage__fan:not(.stage__fan--you)", 0
 
       dev_post("/dev/simulator/create_players", { count: 3 })
       in_env("development") { get dashboard_path }
-      assert_select ".stage__fan", 3
+      assert_select ".stage__fan:not(.stage__fan--you)", 3
       get boss_fighters_path
       assert_equal 3, json["total"]
     end

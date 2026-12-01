@@ -14,11 +14,19 @@
 
 /* The Armoury's top row, the dashboard's own: the coin tag at the left (same place, same size: .stage__coins), the settings gear at the right. The page keeps
    only its name under it. */
-.shop-hud { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
-.shop-hud__gear { position: relative; z-index: 6; align-self: start; }
-.shop-hud__title { margin: 0; text-align: center; font-size: var(--text-xl); white-space: nowrap; }
+.shop-hud { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left gear" "title title"; align-items: center; gap: var(--space-3) var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
+.shop-hud__gear { grid-area: gear; justify-self: end; position: relative; z-index: 6; }
+.shop-hud__left { grid-area: left; justify-self: start; display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; }
+/* The back button: the same round tint as the gear on the right (account_menu.css), with its arrow centered in it. */
+.shop-hud__back { flex: none; display: grid; place-items: center; inline-size: var(--tap-size); block-size: var(--tap-size); border-radius: 50%; background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); transition: background-color 0.15s ease; }
+.shop-hud__back:hover { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
+.shop-hud__back:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.shop-hud__back-icon { display: block; }
+/* The title is centered on the page, over the middle of the grid, whatever is at its sides: the two side columns are equal (1fr) from 48rem, and on a phone it drops under
+   the row (it would run into the coin tag) and stays centered. */
+.shop-hud__title { grid-area: title; justify-self: center; margin: 0; text-align: center; font-size: var(--text-xl); white-space: nowrap; }
 .shop-hud + .shop { margin-block-start: var(--space-6); }
-@media (min-width: 48rem) { .shop-hud { margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } .shop-hud__title { font-size: var(--text-3xl); } }
+@media (min-width: 48rem) { .shop-hud { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "left title gear"; margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } .shop-hud__title { font-size: var(--text-3xl); } }
 
 /* Prize cards: the chunky blue card is still the face of the item pop-up, the confirmation and the admin preview (.shop-item*). The Armoury grid itself is the shelf below. */
 .shop-item { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }
