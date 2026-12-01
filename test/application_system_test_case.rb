@@ -18,6 +18,10 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigi
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
 
+  # Capybara.reset_sessions! does not undo a window resize, so a test that ends at a phone's width would leave every test after it
+  # in the same browser at that width (the account menu and project list tests failed on CI for this reason). Every test starts at desktop size.
+  setup { page.driver.browser.manage.window.resize_to(1400, 1400) }
+
   # The welcome splash covers the first onboarding step; a click skips it.
   def skip_welcome
     find(".transition--welcome").click if page.has_css?(".transition--welcome", wait: 2)

@@ -109,22 +109,26 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   block-size: var(--prize-h);
   color: var(--color-bg);
   text-decoration: none;
-  translate: 0 var(--lift, 0);
-  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1rem no-repeat;
-  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem) no-repeat, url("design/dashboard-lip.svg") 0 100% / 100% 1rem no-repeat;
+  translate: 0 var(--prize-lift);
+  /* The wavy lip sits on the ground line, so it must not rise with the picture: the mask is shifted down by the same --prize-lift (a negative length) that the box
+     is shifted up by, and the two cancel. --prize-lift is a registered length so it can animate and the picture and the mask move in step. */
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift)) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift)) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
 }
+@property --prize-lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 /* The box's one cell is a fixed-size track (minmax(0, 1fr) both ways), so a percentage max size on the picture has something definite to resolve against:
    with the default auto row a tall picture made its own row and overflowed the box, and the lip cut away everything below the box. */
 .stage__prize-box { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; overflow: hidden; }
 .stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; object-position: center bottom; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
-.stage__prize:hover, .stage__prize:focus-visible { --lift: -0.3rem; } /* the lift goes through --lift: no hover rule moves a whole button itself */
+.stage__prize:hover, .stage__prize:focus-visible { --prize-lift: -0.3rem; } /* the lift goes through --prize-lift: no hover rule moves a whole button itself */
 .stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-md); }
 /* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
 .stage__prize-flow { display: grid; justify-items: center; }
 .stage__prize-flow .stage__prize { position: relative; inset: auto; -webkit-mask: none; mask: none; }
-@media (min-width: 48rem) { .stage { --prize-w: 11rem; --prize-h: 9rem; --prize-hill: 0.16; } }
-@media (min-width: 64rem) { .stage { --prize-w: 14rem; --prize-h: 11rem; --prize-hill: 0.175; } }
+@media (min-width: 48rem) { .stage { --prize-w: 12rem; --prize-h: 10rem; --prize-hill: 0.28; } }
+/* From 64rem the prize is as wide as the coin tag above it (about a fifth of the page) and tall: its top is just under the tag and its foot low on the hill's left slope. */
+@media (min-width: 64rem) { .stage { --prize-w: clamp(14rem, 20vw, 22rem); --prize-h: calc(var(--prize-w) * 1.3); --prize-hill: 0.62; } }
 
 
 /* The arena: the boss in the middle standing on the island, the fighters (circles) beside its feet. The picture box (.stage__ring) is the frame
@@ -459,7 +463,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .stage__bar--hit { animation: stage-bar-hit 600ms ease-out; }
   /* The stage's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
-  .stage__prize { transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .stage__prize { transition: --prize-lift 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .stage--in-progress .stage__art { transform-origin: 50% 100%; animation: stage-boss-breathe 3.6s ease-in-out infinite; }
   /* A circle changing size, or taking another place, glides there; one arriving pops in, one leaving shrinks away. */
   .stage__fan {
