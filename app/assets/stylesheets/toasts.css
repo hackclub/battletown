@@ -1,0 +1,134 @@
+/*
+ * Toasts: every Rails flash message, shown by Notyf 3.10.0 (vendor/javascript/notyf.js, MIT; controllers/toasts_controller.js).
+ * Notyf injects no <style> tag (the CSP forbids one); its rules are written out here, restyled for Battle Town: a notice is blue, an
+ * alert is pink (white text on both, as on every pink and blue fill), a warning is yellow with navy text. Each has a hard shadow in a
+ * darker shade of its own color: no blur, no outline. Text is the body font; the display font stays for headings and buttons.
+ * Top center, under the site header's height, clear of the dashboard's coin tag (left) and gear (right).
+ *
+ * Without JavaScript the layout's .toasts element keeps the messages as the same cards at the top of the page. With it, each original is
+ * kept for screen readers only (.visually-hidden) and the toast is the visible copy. Unlayered on purpose, like the page stylesheets.
+ */
+
+/* ------------------------------------------------------------------ the no-JavaScript cards */
+.toasts {
+  position: fixed;
+  inset-block-start: var(--space-4);
+  inset-inline: var(--space-4);
+  z-index: 9999;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  pointer-events: none;
+}
+
+.toasts .flash:not(.visually-hidden), .toast {
+  --toast-bg: var(--color-cool-tint);
+  --toast-ink: var(--color-navy);
+  --toast-edge: var(--color-cool-tint-edge);
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: min(26rem, 100%);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  box-shadow: 0 0.25rem 0 var(--toast-edge);
+  font: 700 var(--text-base) / 1.4 var(--font-body);
+  text-align: start;
+  pointer-events: auto;
+}
+
+.toasts .flash--notice:not(.visually-hidden), .toast--notice { --toast-bg: var(--color-blue); --toast-ink: #fff; --toast-edge: var(--color-blue-edge); }
+.toasts .flash--alert:not(.visually-hidden), .toast--alert { --toast-bg: var(--color-pink); --toast-ink: #fff; --toast-edge: var(--color-pink-edge); }
+.toasts .flash--warning:not(.visually-hidden), .toast--warning { --toast-bg: var(--color-yellow); --toast-ink: var(--color-navy); --toast-edge: var(--color-yellow-edge); }
+
+/* A moment's grace for the script: the card is invisible for the first second (the script removes it the instant it runs), then shown if the script never came. */
+.toasts .flash:not(.visually-hidden) { opacity: 0; animation: toasts-reveal 0s 1s forwards; }
+@keyframes toasts-reveal { to { opacity: 1; } }
+
+.toasts a, .toast a { color: inherit; }
+
+/* The "Make it active" button inside a notice: white on the blue toast would vanish, so it is a white button with blue text. */
+.toasts .flash__action, .toast .flash__action { display: block; margin: var(--space-2) 0 0; }
+.toast .btn { --btn-bg: #fff; --btn-fg: var(--color-blue-edge); }
+
+/* ------------------------------------------------------------------ Notyf's own layout */
+.notyf {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* On the dashboard the boss's health banner fills the top center, so the toast stands just under it (and the coin tag and gear stay clear). */
+body:has(.stage) .notyf { padding-block-start: 6rem; }
+
+.notyf__toast {
+  position: relative;
+  flex-shrink: 0;
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  max-inline-size: min(26rem, 100%);
+  pointer-events: auto;
+  animation: notyf-fadeinup 0.3s ease-out forwards;
+  transform: translateY(25%);
+}
+.notyf__toast--upper { margin-block-end: var(--space-3); }
+.notyf__toast--lower { margin-block-start: var(--space-3); }
+
+.notyf__wrapper { position: relative; display: flex; align-items: center; padding: 0; }
+.notyf__toast--dismissible .notyf__wrapper { padding-inline-end: 2.25rem; }
+.notyf__message { position: relative; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* The dismiss button: a plain cross in the toast's own ink, no box. */
+.notyf__dismiss { position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 2.25rem; block-size: 100%; }
+.notyf__dismiss-btn {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.notyf__dismiss-btn:hover { opacity: 1; }
+.notyf__dismiss-btn:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; border-radius: var(--radius-md); }
+.notyf__dismiss-btn::before, .notyf__dismiss-btn::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 0.5rem);
+  inset-inline-start: calc(50% - 1px);
+  inline-size: 2px;
+  block-size: 1rem;
+  border-radius: 2px;
+  background: currentColor;
+}
+.notyf__dismiss-btn::before { transform: rotate(45deg); }
+.notyf__dismiss-btn::after { transform: rotate(-45deg); }
+
+.notyf__toast--disappear { animation: notyf-fadeoutdown 0.25s forwards; transform: translateY(0); }
+
+/* A phone: the toast takes the width, with the page's gutter either side. */
+@media (max-width: 30rem) {
+  .notyf { padding-inline: var(--space-3); }
+  .notyf__toast { inline-size: 100%; max-inline-size: none; }
+}
+
+@keyframes notyf-fadeinup { 0% { opacity: 0; transform: translateY(-40%); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes notyf-fadeoutdown { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-40%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .notyf__toast, .notyf__toast--disappear { animation-duration: 0.01ms !important; transform: none; }
+  .toasts .flash:not(.visually-hidden) { animation-duration: 0.01ms; }
+}

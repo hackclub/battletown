@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 // button that opened it. This controller adds: a click on the backdrop closes it (not a drag that began inside the form), the frame is
 // emptied on close so the next open starts fresh, the dialog is closed and emptied before Turbo caches the page (so the back button never
 // shows a stale open modal), and a successful save (which redirects to a page with no such frame) becomes a normal full visit.
-// Two more kindnesses: opening it clears the page's green/red flash banner (an old "Space Slug added." behind a new form reads as if something
+// Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
 const FRAME_ID = "new_project"
@@ -33,7 +33,7 @@ export default class extends Controller {
     const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${FRAME_ID}"]`) : null
     if (!this.frame || !link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (this.element.open) return
-    document.querySelectorAll(".flash").forEach((flash) => flash.remove())
+    window.dispatchEvent(new CustomEvent("toasts:dismiss")) // the page's toast (see toasts_controller)
     this.element.showModal()
   }
 

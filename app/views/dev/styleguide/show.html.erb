@@ -303,12 +303,12 @@
   <%# ------------------------------------------------------------ Alerts %>
   <section class="sg-section" id="alerts" aria-labelledby="h-alerts">
     <h2 id="h-alerts">Alerts and flash messages</h2>
-    <p class="sg-note">The layout renders each Rails flash as <code>&lt;div class="flash flash--notice" role="status"&gt;</code> under the header. <code>.alert</code> is the inline version.</p>
+    <p class="sg-note">The layout renders each Rails flash as a toast (Notyf, top center; <code>controllers/toasts_controller</code>, <code>toasts.css</code>): blue for a notice, pink for an alert, yellow for a warning. Without JavaScript the same messages stay on the page as these cards. <code>.alert</code> is the inline version.</p>
     <div class="sg-flash-stack">
-      <div class="flash flash--notice" role="status">Saved. This is a notice flash.</div>
-      <div class="flash flash--alert" role="status">Something went wrong. This is an alert flash.</div>
-      <div class="flash flash--warning" role="status">Heads up. A warning flash.</div>
-      <div class="flash" role="status">Plain info flash (any other type).</div>
+      <div class="toast toast--notice" role="status">Saved. This is a notice toast.</div>
+      <div class="toast toast--alert" role="status">Something went wrong. This is an alert toast.</div>
+      <div class="toast toast--warning" role="status">Heads up. A warning toast.</div>
+      <div class="toast" role="status">Plain info toast (any other type).</div>
     </div>
     <div class="alert alert--success"><p class="alert__title">Ship approved</p><p>You earned 12 coins. <a href="#alerts">See it</a>.</p></div>
     <div class="alert alert--danger"><p class="alert__title">We could not save that</p><p>Fix the highlighted fields and try again.</p></div>
