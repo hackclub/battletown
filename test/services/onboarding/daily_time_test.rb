@@ -49,14 +49,16 @@ class Onboarding::DailyTimeTest < ActiveSupport::TestCase
     assert_not DT.reachable?(11, 60, today: TODAY, ends_on: ends)
   end
 
-  test "the pace step offers only the paces that finish by the end of the program, else the biggest alone" do
+  test "the pace step offers only the paces that finish by the end of the program, else the bigger valid paces, else none" do
     paces = ->(hours, ends_on: nil) { DT.offered_paces(hours, today: TODAY, ends_on: ends_on) }
     assert_equal [ 30, 60, 120, 180 ], paces.(1)
     assert_equal [ 30, 60, 120, 180 ], paces.(5)
     assert_equal [ 60, 120, 180 ], paces.(30)
     assert_equal [ 120, 180 ], paces.(50)
-    assert_equal [ 180 ], paces.(100) # 100 hours: no pace fits in 30 days, so the biggest alone
-    assert DT.none_in_time?(100, today: TODAY, ends_on: nil)
+    assert_equal [ 240 ], paces.(100) # only a pace past the usual choices finishes it in 30 days
+    assert_equal [], paces.(130) # 130 hours: no valid pace fits in 30 days
+    assert DT.none_in_time?(130, today: TODAY, ends_on: nil)
+    assert_not DT.none_in_time?(100, today: TODAY, ends_on: nil)
     assert_not DT.none_in_time?(50, today: TODAY, ends_on: nil)
     assert_equal [ 120, 180 ], paces.(10, ends_on: TODAY + 4) # five days left: 10 hours needs 2 hours a day
   end
