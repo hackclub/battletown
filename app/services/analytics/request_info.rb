@@ -73,10 +73,12 @@ module Analytics
     # A utm value only when it is on the allowlist in config/analytics.yml (lowercased), else the literal "other"; nil when the param is absent.
     # utm_content and utm_term are not read at all.
     def utm(param)
-      value = @request.query_parameters[param.to_s]
+      value = short_link&.public_send(param) || @request.query_parameters[param.to_s]
       return unless value.is_a?(String) && value.present?
 
-      allowed = Events.config.fetch(UTM.fetch(param.to_sym))
+      # Values staff typed into a short link (/admin/short_links) count as allowed too, so a visit through /<slug> is stored exactly like
+      # the same address written by hand.
+      allowed = Events.config.fetch(UTM.fetch(param.to_sym)) + ShortLink.known_values(param)
       allowed.include?(value.downcase) ? value.downcase : OTHER
     end
 
@@ -87,6 +89,15 @@ module Analytics
     end
 
     private
+
+    # The short link this request is for (GET /<slug>, ShortLinksController): its tags count as if they were typed in the address, because the
+    # visit starts on this redirect, before the landing page and its query string are ever requested.
+    def short_link
+      return unless @request.path_parameters[:controller] == "short_links"
+
+      @short_link = ShortLink.active_for(@request.path_parameters[:slug]) unless defined?(@short_link)
+      @short_link
+    end
 
     def header(name) = @request.headers[name]
 

@@ -1,0 +1,59 @@
+<% content_for :title, "Admin short links" %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
+    <header class="page-header">
+      <h1>Short links</h1>
+      <p class="admin-dashboard__note">A short link is an address like <code><%= request.base_url %>/xyz</code> that sends people to a page with the utm tags added. A visit through it is counted in the analytics exactly like the same address written by hand. Clicks count people only (not bots or previews). A link is never deleted: switch it off and its address shows the normal 404.</p>
+    </header>
+
+    <p><%= link_to "Add a short link", new_admin_short_link_path, class: "btn btn--primary" %></p>
+
+    <% if @links.empty? %>
+      <p class="alert">No short links yet.</p>
+    <% else %>
+      <%= table_region("Short links") do %>
+        <table class="table table--zebra admin-table">
+          <caption>Short links</caption>
+          <thead>
+            <tr>
+              <th scope="col">Link</th>
+              <th scope="col">Address to share</th>
+              <th scope="col">Goes to</th>
+              <th scope="col">Tags</th>
+              <th scope="col" class="num admin-table__num">Clicks</th>
+              <th scope="col">State</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @links.each do |link| %>
+              <tr>
+                <th scope="row">
+                  <%= link.public_path %>
+                  <span class="admin-table__row-action"><%= link_to "Edit", edit_admin_short_link_path(link), class: "btn btn--sm", "aria-label": "Edit #{link.public_path}" %></span>
+                </th>
+                <td class="admin-table__wrap" data-controller="clipboard">
+                  <input id="short-link-<%= link.id %>" class="input" type="text" readonly value="<%= short_link_url(link.slug) %>" data-clipboard-target="source" autocomplete="off" spellcheck="false" aria-label="Address of <%= link.public_path %>">
+                  <button type="button" class="btn btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
+                  <span class="small muted" role="status" data-clipboard-target="status"></span>
+                </td>
+                <td><code><%= link.destination_path %></code></td>
+                <td class="admin-table__wrap">
+                  <small>
+                    source <strong><%= link.utm_source %></strong>,
+                    medium <strong><%= link.utm_medium %></strong>,
+                    campaign <strong><%= link.utm_campaign %></strong><% if link.utm_content.present? %>,
+                    content <strong><%= link.utm_content %></strong><% end %><% if link.utm_term.present? %>,
+                    term <strong><%= link.utm_term %></strong><% end %>
+                  </small>
+                </td>
+                <td class="num admin-table__num"><%= number_with_delimiter(link.clicks_count) %></td>
+                <td><%= link.active ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

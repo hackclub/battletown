@@ -97,6 +97,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "DELETE /admin/ships/:ship_id/images/:position" => [ "ship_screenshot_removed", -> { delete_screenshot } ],
       "POST /admin/bosses" => [ "boss_created", -> { post "/admin/bosses", params: { boss: { name: "The Compiler", hp_hours: "200", starts_on: (Boss.chronological.last.ends_on + 1).iso8601 } } } ],
       "PATCH /admin/bosses/:id" => [ "boss_updated", -> { patch admin_boss_path(future_boss), params: { boss: { name: "The Linter", art_key: "placeholder" } } } ],
+      "POST /admin/short_links" => [ "short_link_created", -> { post "/admin/short_links", params: { short_link: { slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch" } } } ],
+      "PATCH /admin/short_links/:id" => [ "short_link_updated", -> { patch "/admin/short_links/#{ShortLink.find_by!(slug: 'poster').id}", params: { short_link: { active: "0" } } } ],
       "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: weeks.first.iso8601, goal_key: "code_days", target: "3", reward_coins: "20" } } } ],
       "PATCH /admin/quests/:id" => [ "quest_updated", -> { patch "/admin/quests/#{Quest.create!(starts_on: weeks.second, goal_key: "code_days", target: 3, reward_coins: 20).id}", params: { quest: { reward_coins: "25" } } } ],
       "DELETE /admin/teams/:id" => [ "crew_dissolved", -> { delete "/admin/teams/#{Team.create!(name: "Crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).id}" } ],
@@ -106,7 +108,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   # The PUT twins of PATCH routes share the action.
-  PUT_TWINS = { "PUT /admin/bosses/:id" => "PATCH /admin/bosses/:id", "PUT /admin/quests/:id" => "PATCH /admin/quests/:id" }.freeze
+  PUT_TWINS = { "PUT /admin/bosses/:id" => "PATCH /admin/bosses/:id", "PUT /admin/quests/:id" => "PATCH /admin/quests/:id", "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id" }.freeze
 
   def future_boss = Boss.chronological.reject { |boss| boss.starts_on <= Date.current }.first || Boss.create!(name: "Later boss", art_key: "placeholder", starts_on: (Date.current + 30).next_occurring(:friday), hp_seconds: 3600)
 

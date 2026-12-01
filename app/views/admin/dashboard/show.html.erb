@@ -78,6 +78,10 @@
           </li>
         <% end %>
         <li class="card card--tight admin-link">
+          <h3 class="card__title"><%= link_to "Short links", admin_short_links_path %></h3>
+          <p class="small">Addresses like /xyz that open a page with utm tags, and how many clicks each got.</p>
+        </li>
+        <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Feature flags", flipper_ui_path, data: { turbo: false } %></h3>
           <p class="small">Switch new features on or off.</p>
         </li>
