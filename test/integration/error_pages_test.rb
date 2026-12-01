@@ -47,7 +47,7 @@ class ErrorPagesTest < ActiveSupport::TestCase
       assert doc.at("p.code")&.text.to_s.match?(/\AError \d{3}\z/), "#{code} should show its status code"
       doc.css("img").each { |img| assert img.key?("alt"), "#{code} img #{img['src']} has no alt" }
       assert_equal "Battletown", doc.at("a.brand img")["alt"]
-      assert_equal "", doc.at("img.scene")["alt"], "the scene is decoration"
+      doc.css("img.scene, .vista img").each { |img| assert_equal "", img["alt"], "#{code}: scene art is decoration" }
       assert_equal "true", doc.at("svg.cta__arrow")["aria-hidden"]
     end
   end
@@ -71,7 +71,7 @@ class ErrorPagesTest < ActiveSupport::TestCase
     css = Rails.public_path.join("error.css").read
     assert_no_match(%r{url\(\s*["']?(https?:)?//}i, css)
     assert_no_match(/@import/i, css)
-    %w[error-logo.svg error-scene.svg].each do |file|
+    %w[error-logo.svg error-scene.svg error-signpost.svg error-tree.svg error-wave.svg].each do |file|
       svg = Rails.public_path.join(file).read
       assert_no_match(/<script|<foreignObject|\son[a-z]+\s*=|(?:href|src)\s*=\s*["'](?!#)/i, svg, file) # only internal #id references
     end
