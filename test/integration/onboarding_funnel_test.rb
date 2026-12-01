@@ -50,7 +50,11 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     assert_select ".pledge__text", /\AI'll code 1 hour a day .+, and get my .+ by \w+ \d+\.\z/
     assert_select ".pledge__text .pledge__mark", 3 # the pace with when, the prize, the date
     assert_no_match(/\bmake\b/, css_select(".pledge__text").first.text) # no "make ..." clause: onboarding asks nothing about the project
-    assert_select ".pledge__rules a[href='#{coding_time_docs_path}']", "rules"
+    assert_select ".pledge__rules a[href='#{coding_time_docs_path}'][target=_blank][rel=noopener][data-shop-item-dialog-param=pledge-rules-dialog]", "rules"
+    assert_select "dialog#pledge-rules-dialog[data-controller=modal]" do # the rules open in the site's pop-up, so reading them keeps people in onboarding
+      assert_select "h2", "What counts as coding time"
+      assert_select ".prose li", /Only time tracked with Hackatime/
+    end
     assert_select ".pledge__signature .pledge__name", 0 # nobody has signed yet; the line keeps its room
     assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button.slab-btn", /Hold to sign with Hack Club/
     assert_select "button.slab-btn", 1

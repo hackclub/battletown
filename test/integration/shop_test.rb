@@ -95,7 +95,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title']" do
       assert_select ".shop-sheet__actions .btn", 1
-      assert_select ".shop-sheet__actions form[action='#{onboarding_step_path('prize')}'] button.btn--primary", text: "Set as goal"
+      assert_select ".shop-sheet__actions form[action='#{shop_goal_path}'] button.btn--primary", text: "Set as goal"
       assert_select ".shop-sheet__facts dt", text: "Still needed"
       assert_select ".shop-sheet__facts dd", text: "40 coins"
       assert_select "a.btn--primary", 0
@@ -144,28 +144,44 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--item", text: /lock/i, count: 0
   end
 
-  test "the pop-up's Set as goal reuses the pace editor's prize switch, and your current goal shows as your goal instead" do
+  test "the pop-up's Set as goal saves the goal in place (never the onboarding prize step), and your current goal shows as your goal instead" do
     @user.update!(prize_key: "keychain")
     sign_in_as @user
     get shop_path
     assert_select "dialog[aria-labelledby='shop-item-keychain-title']" do
       assert_select "button[disabled]", text: "Your goal"
-      assert_select "form[action='#{onboarding_step_path('prize')}']", 0
+      assert_select "form[action='#{shop_goal_path}']", 0
     end
-    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] form[action='#{onboarding_step_path('prize')}'][method='post']" do
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] form[action='#{shop_goal_path}'][method='post']" do
       assert_select "input[name='_method'][value='patch']"
-      assert_select "input[name='stay'][value='schedule']"
-      assert_select "input[name='user[prize_key]'][value='tshirt']"
+      assert_select "input[name='stay']", 0
+      assert_select "input[name='prize_key'][value='tshirt']"
     end
   end
 
-  test "an onboarded player who works toward another prize from the pop-up keeps that prize and lands on the pace editor" do
+  test "Set as goal saves the prize and keeps an onboarded player on the Armoury, with no trip through onboarding" do
     @user.update!(prize_key: "keychain")
     sign_in_as @user
-    patch onboarding_step_path("prize"), params: { stay: "schedule", user: { prize_key: "tshirt" } }
-    assert_redirected_to onboarding_step_path("schedule", edit: 1)
+    patch shop_goal_path, params: { prize_key: "tshirt" }
+    assert_redirected_to shop_path
     assert_equal "tshirt", @user.reload.prize_key
-    assert @user.onboarded?
+    assert_equal "#{Prize.find('tshirt').name} is your goal now.", flash[:notice]
+    follow_redirect!
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] button[disabled]", text: "Your goal"
+  end
+
+  test "Set as goal refuses a prize that does not exist and keeps the old goal" do
+    @user.update!(prize_key: "keychain")
+    sign_in_as @user
+    patch shop_goal_path, params: { prize_key: "no_such_thing" }
+    assert_redirected_to shop_path
+    assert_equal "keychain", @user.reload.prize_key
+    assert flash[:alert].present?
+  end
+
+  test "Set as goal needs a signed-in player" do
+    patch shop_goal_path, params: { prize_key: "tshirt" }
+    assert_redirected_to root_path
   end
 
   test "signed-out visitors are sent home from every shop route" do
