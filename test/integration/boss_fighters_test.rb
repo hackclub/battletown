@@ -193,7 +193,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_equal 99, json["hp_left"]
   end
 
-  test "the lighter segment is in the poll: present with three projects, null without, and the old keys are untouched" do
+  test "the lighter segment is in the poll: present for one player's hours, null without, and the old keys are untouched" do
     sign_in_as @user
     get boss_fighters_path
     assert json.key?("preview")
@@ -201,9 +201,12 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_nil json["preview_text"]
     plain = json.except("preview", "preview_text")
 
-    unshipped_projects(3) # 6 hours at 1 HP an hour on a 100 HP boss
+    unshipped_project("solo", seconds: 6 * HOUR) # one player, 6 hours at 1 HP an hour on a 100 HP boss
     get boss_fighters_path
     assert_equal({ "percent" => 6, "hp" => 6, "would_defeat" => false }, json["preview"])
+    assert_equal %w[hp percent would_defeat], json["preview"].keys.sort, "an aggregate only"
+    assert_not_includes response.body, "pvsolo"
+    assert_not_includes response.body, "Real Name solo"
     assert_match(/about 6 more HP, 6% of its health\./, json["preview_text"])
     assert_equal plain, json.except("preview", "preview_text", "summary").merge("summary" => plain["summary"]), "nothing else moved"
     assert_not_includes response.body, "private.example.org"

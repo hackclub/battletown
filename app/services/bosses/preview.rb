@@ -14,14 +14,15 @@ module Bosses
   # (a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
   # Anything below the minimum, on an archived project or on one waiting for review is ignored, never summed.
   #
-  # PRIVACY: one aggregate (seconds, a project count and a player count) over everybody, never a row per person, and hidden unless at least
-  # `boss.preview.min_projects` DIFFERENT PLAYERS own the projects it is made of (the key says projects, but one player may hold up to ten, so
-  # counting projects would let one person's hours be read off the bar). The cached value is those three integers.
+  # PRIVACY: one aggregate (seconds and a project count) over everybody, never a row per person: no name, id or per-person figure is read, cached or
+  # sent. There is NO minimum number of players (owner decision, 2026-12-02: Hackatime's coding leaderboards are public anyway), so while one
+  # player is the only contributor, their unshipped hours can be read off the bar. That is a conscious choice. The cached value is those two integers.
   #
-  # DEVELOPMENT DEMO: the event simulator's players are never counted above, so the bar could not be shown while developing. In development, against a
-  # database on this machine only (`simulated_counted?`), the minutes a simulated player coded today (DevSimulator::Players writes them with no Hackatime
-  # name) are added as that player's one unshipped project. Everything else is the same: the same floor of players, the same cache, the same query
-  # for real people, which is untouched. In production, and in development against a remote database, simulated players stay excluded.
+  # DEVELOPMENT DEMO: the event simulator's players are never counted above (they are not real participants), so the bar could not be shown from the
+  # simulator while developing. In development, against a database on this machine only (`simulated_counted?`), the minutes a simulated player coded
+  # today (DevSimulator::Players writes them with no Hackatime name) are added as that player's one unshipped project. Everything else is the same:
+  # the same cache, the same query for real people, which is untouched. In production, and in development against a remote database, simulated
+  # players stay excluded.
   #
   # COST: one SQL query, shared by every viewer and cached for `boss.preview.cache_seconds` under a key per boss (never per viewer), with
   # `race_condition_ttl` so a stampede recomputes once. Nothing here may fail a page or a broadcast: an error (or a query that runs past
@@ -72,7 +73,7 @@ module Bosses
       per_project AS (
         SELECT project_id, user_id, SUM(seconds) AS seconds FROM daily GROUP BY project_id, user_id HAVING SUM(seconds) >= :min_seconds
       )
-      SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS projects, COUNT(DISTINCT user_id)::bigint AS people FROM per_project
+      SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS projects FROM per_project
     SQL
 
     # Development demo only (see above): a simulated player's minutes of the last two days with no Hackatime name, per player.
@@ -86,11 +87,11 @@ module Bosses
 
     module_function
 
-    # What the bar shows for `boss` at `now`, or nil: nothing to show, too few players to hide anybody, or an error. `damage` (HP-seconds
+    # What the bar shows for `boss` at `now`, or nil: nothing to show or an error. `damage` (HP-seconds
     # already dealt) and `multiplier_milli` are what the caller already has (the presenter reads both anyway); they are looked up when left out.
     def call(boss, now: Time.current, damage: nil, multiplier_milli: nil, config: Config.current)
-      seconds, projects, people = totals(boss, config)
-      return if people < config.preview.min_projects || seconds <= 0
+      seconds, projects = totals(boss, config)
+      return if seconds <= 0
 
       damage ||= Damage.for(boss)
       multiplier_milli ||= Multiplier.for(boss, at: now)
@@ -100,7 +101,7 @@ module Bosses
       nil
     end
 
-    # [net unshipped seconds, projects they are spread over, players who own those]: the one aggregate query, cached for everybody. A failure is
+    # [net unshipped seconds, projects they are spread over]: the one aggregate query, cached for everybody. A failure is
     # not cached.
     def totals(boss, config = Config.current)
       Rails.cache.fetch(cache_key(boss), expires_in: config.preview.cache_seconds.seconds, race_condition_ttl: RACE_TTL) { query }
@@ -116,20 +117,20 @@ module Bosses
 
     def cache_key(boss) = "bosses/preview/#{boss.respond_to?(:id) ? boss.id : boss}"
 
-    # The aggregate, straight from the database (public so the parity test can run it without the cache): [seconds, projects, players], integers.
+    # The aggregate, straight from the database (public so the parity test can run it without the cache): [seconds, projects], integers.
     # In development against a local database it also holds the simulated players' minutes (see DEVELOPMENT DEMO above); nowhere else.
     def query
-      seconds, projects, people = real_totals
-      return [ seconds, projects, people ] unless simulated_counted?
+      seconds, projects = real_totals
+      return [ seconds, projects ] unless simulated_counted?
 
-      extra_seconds, extra_people = simulated_totals
-      [ seconds + extra_seconds, projects + extra_people, people + extra_people ]
+      extra_seconds, extra_players = simulated_totals
+      [ seconds + extra_seconds, projects + extra_players ]
     end
 
     # Whether the simulator's players count: development only, and only for a database on this machine (the simulator refuses any other).
     def simulated_counted? = Rails.env.development? && DevSimulator.local_database?
 
-    # What the real people hold: the aggregate query, as [seconds, projects, players]. Runs under a statement timeout of its own (put back afterwards,
+    # What the real people hold: the aggregate query, as [seconds, projects]. Runs under a statement timeout of its own (put back afterwards,
     # so the caller's transaction, if any, is not left with it).
     def real_totals
       connection = ApplicationRecord.connection
@@ -139,7 +140,7 @@ module Bosses
         connection.execute("SET LOCAL statement_timeout = #{connection.quote(QUERY_TIMEOUT)}")
         connection.select_one(sql).tap { connection.execute("SET LOCAL statement_timeout = #{connection.quote(previous)}") }
       end
-      [ row.fetch("total_seconds").to_i, row.fetch("projects").to_i, row.fetch("people").to_i ]
+      [ row.fetch("total_seconds").to_i, row.fetch("projects").to_i ]
     end
 
     # The simulated players' coded-today minutes, one project each: [seconds, players]. Only players at or above the minimum a ship needs.

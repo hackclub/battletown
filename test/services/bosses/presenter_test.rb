@@ -410,8 +410,20 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 30 more HP, less than 1% of its health.", presenter.preview_text
   end
 
-  test "with fewer than three projects, nothing is shown and the summary is just the summary" do
-    unshipped_projects(2, seconds: 9 * HOUR)
+  test "one player's unshipped hours are enough for the segment (there is no minimum number of players), and the payload names nobody" do
+    unshipped_project("solo", seconds: 3 * HOUR) # 3 hours at 10 HP an hour: 30 HP, 6% of a 500 HP boss
+    presenter = present(user: nil)
+    payload = presenter.public_payload
+
+    assert_equal({ percent: 6, hp: 30, would_defeat: false }, payload[:preview])
+    assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 30 more HP, 6% of its health.", payload[:preview_text]
+    text = payload.to_json
+    User.pluck(:email, :display_name, :hca_uid, :slack_id, :public_slug).flatten.compact.each { |word| assert_not_includes text, word }
+    assert_equal %i[hp percent would_defeat], payload[:preview].keys.sort, "an aggregate: no player, project or count"
+  end
+
+  test "with no unshipped hours nothing is shown and the summary is just the summary" do
+    unshipped_project("tiny", seconds: 600) # under the minimum a ship needs: ignored
     presenter = present(user: nil)
     payload = presenter.public_payload
 

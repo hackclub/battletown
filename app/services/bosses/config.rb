@@ -13,8 +13,8 @@ module Bosses
       def step_seconds = step_hours * 3600
     end
 
-    # The health bar's preview segment (Bosses::Preview): how long the shared total is reused, and the fewest projects it may be made of.
-    Preview = Data.define(:cache_seconds, :min_projects)
+    # The health bar's preview segment (Bosses::Preview): how long the shared total is reused.
+    Preview = Data.define(:cache_seconds)
 
     HP_RANGE = 1..100_000
     RATE_MILLI_RANGE = 100..1_000_000
@@ -40,8 +40,7 @@ module Bosses
           max_bonus_milli: integer(multiplier.fetch(:max_bonus_percent), "multiplier.max_bonus_percent", 0..MAX_BONUS_PERCENT) * 10
         ),
         preview: Preview.new(
-          cache_seconds: integer(preview.fetch(:cache_seconds), "preview.cache_seconds", 1..3600),
-          min_projects: integer(preview.fetch(:min_projects), "preview.min_projects", 1..1000)
+          cache_seconds: integer(preview.fetch(:cache_seconds), "preview.cache_seconds", 1..3600)
         )
       )
     end
