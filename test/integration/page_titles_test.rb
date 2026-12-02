@@ -53,7 +53,7 @@ class PageTitlesTest < ActionDispatch::IntegrationTest
     assert_select "title", text: "Pick your prize - Battletown", count: 1
   end
 
-  test "the pages in the header and the account menu name themselves" do
+  test "the pages in the footer links and the account menu name themselves" do
     sign_in_as users(:onboarded)
     { player_path(users(:onboarded).public_slug) => "My profile", shop_path => "Armoury", projects_path => "Projects", settings_path => "Settings" }.each do |path, name|
       get path

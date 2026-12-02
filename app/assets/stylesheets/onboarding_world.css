@@ -138,11 +138,9 @@ html:has(.onboarding-page), body:has(.onboarding-page) { background: var(--color
   flex-direction: column;
   padding-block: var(--ob-pad);
 }
-/* The window is the page: the signed-in header (when there is one), then this section taking the rest. */
+/* The window is the page: this section takes all of it. */
 body:has(.onboarding-page) { height: 100vh; height: 100dvh; min-height: 0; }
 body:has(.onboarding-page) .page { min-height: 0; }
-body:has(.onboarding-page) .site-header__inner { padding-block: var(--space-1); }
-body:has(.onboarding-page) .site-header__logo { width: auto; height: clamp(1.75rem, 5vh, 2.75rem); }
 body:has(.onboarding-page) .page { display: flex; flex-direction: column; padding-block: 0; }
 body:has(.onboarding-page) .onboarding-page { flex: 1; min-height: 0; }
 .onboarding-page__content { flex: 1; display: flex; flex-direction: column; gap: var(--ob-pad); min-height: 0; }

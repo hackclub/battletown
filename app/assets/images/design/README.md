@@ -6,7 +6,7 @@ Not copied on purpose: the 2.2 MB glow layer (`151:310`), the raw PNG exports, t
 
 | File | Figma node | Use | Size / bytes |
 | --- | --- | --- | --- |
-| `logo.svg` | `151:275` | Header brand (44px tall) and the landing hero `<h1>` logo | 579x329, 42 KB |
+| `logo.svg` | `151:275` | The onboarding strip logo (44px tall) and the landing hero `<h1>` logo | 579x329, 42 KB |
 | `signpost-1-yellow.svg` | `151:349` | "How it works" sign 1 (Build), yellow face `#ffd000` | 911x280, 0.6 KB |
 | `signpost-2-blue.svg` | `151:358` | Sign 2 (Ship), blue face `#187be0`, points left | 964x247, 0.8 KB |
 | `signpost-3-pink.svg` | `151:368` | Sign 3 (Get your prize), pink face `#ff4797` | 1022x250, 0.8 KB |

@@ -99,7 +99,6 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get dashboard_path
     assert_select ".account-menu a[href=?]", settings_path, text: "Settings"
-    assert_select "nav[aria-label=Main] a[href=?]", settings_path, 0
     assert_select "nav a[href=?]", settings_notifications_path, count: 0
   end
 

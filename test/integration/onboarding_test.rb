@@ -708,9 +708,9 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_redirected_to root_path
     follow_redirect!
-    assert_select ".site-header__account form[action='/auth/hack_club'] button", "Sign in"
+    assert_select ".flash--alert form[action='/auth/hack_club'] button", "Sign in"
     get root_path
-    assert_select ".site-header__account form[action='/auth/hack_club']", 0
+    assert_select "form[action='/auth/hack_club']", 0
   end
 
   test "the progress strip says in visible text which step you are on, not just with colour" do

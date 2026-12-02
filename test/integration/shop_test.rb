@@ -227,10 +227,15 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal({ controller: "orders", action: "index" }, Rails.application.routes.recognize_path("/shop/orders"))
   end
 
-  test "the header has an Armoury link for onboarded users only" do
+  test "the footer has an Armoury link for onboarded users only" do
     sign_in_as @user
-    get settings_path # the Armoury and the dashboard have no header of their own
-    assert_select "nav[aria-label=Main] a[href='/shop']", text: "Armoury"
+    get settings_path # the Armoury and the dashboard have no footer links: their gear menu has them
+    assert_select "nav[aria-label='Your account'] a[href='/shop']", text: "Armoury"
+    delete logout_path
+    sign_in_as users(:new_user)
+    get settings_path
+    follow_redirect! while response.redirect?
+    assert_select "a[href='/shop']", 0, "someone still onboarding has no Armoury yet"
   end
 
   test "the page is called the Armoury in the tab title and the heading, while the URL stays /shop" do

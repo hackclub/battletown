@@ -43,48 +43,21 @@
   <body <%= tag.attributes(class: content_for(:body_class).presence) %>>
     <a class="skip-link" href="#main">Skip to main content</a>
 
-    <%# A page can leave out the header (content_for :hide_site_header) or the footer (:hide_footer): onboarding does, so its
-        progress strip is the top of the page. %>
-    <% unless content_for?(:hide_site_header) %>
-    <header class="site-header">
-      <div class="container site-header__inner">
-        <%# The logo is decorative (alt=""); the link's name is the visually hidden word, so it is announced once. %>
-        <%= link_to root_path, class: "site-header__brand" do %>
-          <%= image_tag "design/logo.svg", alt: "", class: "site-header__logo", width: 75, height: 44 %><span class="visually-hidden">Battletown</span>
-        <% end %>
-        <% if signed_in? && current_user.onboarded? %>
-          <%= render "layouts/main_nav" %>
-        <% end %>
-        <div class="site-header__account">
-          <% if signed_in? %>
-            <%= admin_tool(:div, label: false) { link_to "Admin", admin_root_path, "aria-current": ("page" if request.path.start_with?("/admin")) } %>
-            <% if current_user.onboarded? %>
-              <%= render "layouts/account_menu", player: account_menu_player %>
-            <% else %>
-              <%# Still onboarding: no profile or settings to open yet, so just the one button. %>
-              <%= button_to "Sign out", logout_path, method: :delete, class: "btn btn--ghost" %>
-            <% end %>
-          <% else %>
-            <%# A signed-out visitor only needs a Sign in after being sent here by a "sign in to continue" alert, so the
-                landing page stays free of one. %>
-            <% if flash[:alert].present? %>
-              <%= render "shared/signup_button", label: "Sign in", css: "btn btn--primary btn--sm" %>
-            <% end %>
-            <%= dev_tool(:div, label: false) { button_to "Dev login", dev_login_path, class: "btn btn--ghost", form: { data: { turbo: false } } } %>
-          <% end %>
-        </div>
-      </div>
-    </header>
-    <% end %>
+    <%# There is no site header: every page is its own top. A page can leave out the footer (content_for :hide_footer): onboarding
+        does, so its progress strip is the end of the page. The signed-in links (Dashboard, Armoury, Settings, Sign out, and Admin for staff) are in
+        the footer (layouts/_footer_account); the dashboard and the Armoury have their own gear menu instead. %>
 
     <%# Each flash becomes a toast (controllers/toasts_controller, Notyf). Without JavaScript they stay here as cards at the top
         (toasts.css), so the message is never lost. Alerts are announced assertively, notices politely. Onboarding shows its flash
-        messages inside the step (and focuses them): see onboardings/_frame. %>
+        messages inside the step (and focuses them): see onboardings/_frame. A message that carries a button (Make it active, or
+        Sign in) becomes a toast with a button: the controller keeps its form reachable. %>
     <% unless content_for?(:flash_in_page) || flash.none? { |type, _| type.to_s != "activate_project" } %>
       <div class="toasts" data-controller="toasts">
         <% flash.each do |type, message| %>
           <% next if type.to_s == "activate_project" %>
-          <div class="flash flash--<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>" data-toasts-target="message" data-toast-type="<%= type %>"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %></div>
+          <div class="flash flash--<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>" data-toasts-target="message" data-toast-type="<%= type %>"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %>
+            <%# A signed-out visitor only needs a Sign in after being sent here by a "sign in to continue" alert, so the landing page stays free of one. %>
+            <%= tag.div(render("shared/signup_button", label: "Sign in", css: "btn btn--primary btn--sm"), class: "flash__action") if type.to_s == "alert" && !signed_in? %></div>
         <% end %>
       </div>
     <% end %>
@@ -96,6 +69,7 @@
     <% unless content_for?(:hide_footer) %>
     <footer class="site-footer">
       <div class="container site-footer__inner">
+        <%= render "layouts/footer_account" %>
         <nav aria-label="Legal">
           <%= link_to "Hack Club", "https://hackclub.com", rel: "noopener noreferrer" %>
           <span aria-hidden="true">&middot;</span>
