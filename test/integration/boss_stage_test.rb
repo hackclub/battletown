@@ -11,7 +11,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     @user = users(:onboarded)
     @today = Time.current.utc.to_date
     @user.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30)
-    @boss = make_boss(starts_on: friday_on_or_before(@today), hp_seconds: 100 * HOUR)
+    @boss = make_boss(hp: 100, hp_per_hour_milli: 1_000)
   end
 
   teardown { reset_omniauth }
@@ -129,13 +129,25 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_select ".stage__arena p.visually-hidden", text: /Nobody has coded in the last day/, count: 1
   end
 
-  test "a defeated boss gets no 'be the first to hit it'" do
-    @boss.update_columns(defeated_at: Time.current)
+  test "a boss that has taken all its damage but whose defeat is not recorded yet still renders the stage, at 0% left" do
+    ship_damage(users(:new_user), 100 * HOUR)
     stage
 
-    assert_select ".stage__quiet", 0
-    assert_select ".stage__arena p.visually-hidden", text: /\ANobody has coded in the last day\. .*Boss defeated\./, count: 1
-    assert_select ".stage__arena p.visually-hidden", text: /be the first/i, count: 0
+    assert_select ".stage.stage--in-progress[data-boss-id='#{@boss.id}']"
+    assert_select "progress#stage-boss-health[value='0']", text: "0% left"
+    assert_select ".stage__plate-text", text: "0% left"
+    assert_select "#stage-boss-summary", text: "Boss at 0% health, 0 of 100 HP left."
+    assert_select ".stage__art", 1
+  end
+
+  test "the health bar is named by the boss, and the summary says the HP left and nothing about weeks, days or a schedule" do
+    ship_damage(users(:new_user), 10 * HOUR)
+    stage
+
+    assert_select "label[for=stage-boss-health]", text: "#{@boss.name}, boss, health"
+    assert_select "#stage-boss-summary", text: "Boss at 90% health, 90 of 100 HP left."
+    assert_no_match(/weekly|this week|Ends |days left|next boss is on its way/i, css_select(".stage").text)
+    assert_select ".stage__next-boss", 0
   end
 
   test "the stage is wired to the live controller and carries no inline script or style" do

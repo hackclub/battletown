@@ -24,7 +24,6 @@ class Quests::ConcurrencyTest < ActiveSupport::TestCase
     Flipper.disable(:quests)
     User.where(id: @user.id).delete_all
     Quest.where(id: @quest.id).delete_all
-    Boss.where(starts_on: FRI).delete_all
   end
 
   def race(*blocks)

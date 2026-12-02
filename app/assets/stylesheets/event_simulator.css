@@ -42,8 +42,11 @@
   cursor: pointer;
 }
 .event-simulator__label { flex: none; }
-.event-simulator__readout { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; opacity: 0.9; }
-.event-simulator__readout:not(:empty)::before { content: "\00b7\00a0"; }
+/* Only the boss's NAME gives way (a long one gets the ellipsis); "· 96% left" after it keeps its whole width, so the health is always readable. */
+.event-simulator__readout { display: flex; min-width: 0; overflow: hidden; font-weight: 400; opacity: 0.9; }
+.event-simulator__readout:not(:empty)::before { flex: none; content: "\00b7\00a0"; }
+.event-simulator__boss { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.event-simulator__health { flex: none; }
 /* Open/closed marker (a flex summary has none of its own). */
 .event-simulator__toggle::after { flex: none; margin-inline-start: auto; content: "\25B8"; }
 .event-simulator[open] > .event-simulator__toggle::after { content: "\25BE"; }

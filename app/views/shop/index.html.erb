@@ -31,12 +31,14 @@
             <%= render "shared/prize_art", image: prize.cutout_image.presence || prize.image, emoji: prize.emoji, image_class: "shelf-item__image", emoji_class: "shelf-item__emoji", image_options: { loading: "lazy" } %>
           </span>
           <span class="shelf-item__shelf">
-            <%= render "shop/item_tag", prize: prize %>
+            <%= render "shop/item_tag", prize: prize, from: prize.price_varies? %>
           </span>
         <% end %>
       </li>
     <% end %>
   </ul>
+  <%# The availability promise (Shop::Options::Disclaimer), once, as one paragraph under the shelf; the order page repeats it at the button. -%>
+  <p class="shop-notice shop-notice--intro"><%= Shop::Options::Disclaimer::TEXT %></p>
   <%# Each item's pop-up, opened by its tile's link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
   <% @prizes.each do |prize| %>
     <%= render "shop/item_dialog", prize: prize, total: @total, goal_key: current_user.prize_key %>

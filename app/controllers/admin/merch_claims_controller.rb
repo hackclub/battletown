@@ -1,19 +1,27 @@
 module Admin
   # The staff queue of weekly merch-track claims (flag `merch_track`): requested first, filter by status, mark fulfilled,
   # cancel. Shows the person's display name, Slack id and verification status (staff need them to arrange delivery over
-  # Slack); no address exists anywhere in this app. No coins are involved, so nothing is refunded.
+  # Slack); no address exists anywhere in this app. No coins are involved, so nothing is refunded. Below the queue is the one-off cleanup
+  # of claims an old pod left without a week (MerchTrack::ResolveWeekless): it blocks release 2 until none is left.
   class MerchClaimsController < BaseController
     LIMIT = 200
+    RESOLVED_NOTICES = {
+      week_set: "The claim now has its week.",
+      duplicate_removed: "The duplicate claim was removed; the other claim keeps the week.",
+      unchanged: "That claim already has a week (or is gone), so nothing was changed."
+    }.freeze
 
     before_action { require_feature!(:merch_track) }
     before_action :set_claim, only: %i[fulfill cancel]
 
     def index
       @status = MerchClaim::STATUSES.include?(params[:status]) ? params[:status] : nil
-      scope = MerchClaim.includes(:user, :boss).queue_order
+      scope = MerchClaim.includes(:user).queue_order
       scope = scope.where(status: @status) if @status
       @claims = scope.limit(LIMIT).to_a
       @requested_count = MerchClaim.where(status: "requested").count
+      @weekless = MerchTrack::ResolveWeekless.pending
+      @weekless_count = MerchTrack::ResolveWeekless.count
     end
 
     def fulfill
@@ -30,7 +38,27 @@ module Admin
       redirect_to back_path, alert: error.message
     end
 
+    # Staff resolves one claim that has no week. A ticked box is the confirmation (the button also asks in a dialog), and nothing happens without it.
+    def resolve_week
+      return redirect_to(back_path, alert: "Tick the box to confirm before resolving. Nothing was changed.") if params[:confirm] != "1"
+
+      result = ActiveRecord::Base.transaction do
+        MerchTrack::ResolveWeekless.call(claim_id: params[:id], by: current_user).tap { |outcome| audit_resolution(outcome) }
+      end
+      redirect_to back_path, notice: RESOLVED_NOTICES.fetch(result.outcome)
+    rescue MerchTrack::Error => error
+      redirect_to back_path, alert: error.message
+    end
+
     private
+
+    # One action for both outcomes. The removed row is gone, so the kept claim is the subject; both ids and the count are in the metadata.
+    def audit_resolution(result)
+      return if result.outcome == :unchanged
+
+      AdminAudit.record!(actor: current_user, action: "merch_claim_week_resolved", subject: [ "MerchClaim", result.kept_id ],
+                         metadata: { claim_id: result.kept_id, removed_claim_id: result.removed_id, claims_removed: result.removed_id ? 1 : 0 })
+    end
 
     def set_claim = @claim = MerchClaim.find(params[:id])
 

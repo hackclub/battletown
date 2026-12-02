@@ -58,6 +58,15 @@ class NotificationMailerTest < ActionMailer::TestCase
     assert_equal "Your Sticker pack order has shipped", mail_for("order_shipped").subject
   end
 
+  test "the returning nudge talks about the boss, not a weekly one, in the email and in the Slack text" do
+    mail = mail_for("returning_nudge")
+    [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
+      assert_includes body, "The boss is still on its feet"
+      assert_no_match(/weekly boss/i, body)
+    end
+    assert_no_match(/weekly boss/i, File.read(Rails.root.join("config/notifications.yml")))
+  end
+
   test "a project name with a line break can never break the subject header" do
     mail = with_feature(:email) { build("ship_approved", values: @values["ship_approved"].merge(project: "Evil\r\nBcc: x@example.test")).message }
     assert_no_match(/[\r\n]/, mail.subject)

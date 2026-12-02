@@ -18,13 +18,21 @@ Rails.application.config.filter_parameters += [
   :metadata, /\Abody\z/,
   # Screenshot uploads: an uploaded file's log line would carry its original file name (often a real name); the alt text is free text.
   :images,
-  # A boss's picture upload, its alt text (staff-written free text) and the stored bytes (SQL bind values).
+  # The boss library (/admin/bosses/images, /names): the files of an upload (their original names travel in the multipart params), a
+  # picture's description (`alt`, staff-written free text), the stored bytes (SQL bind values) and the name list's text box. These keys
+  # are matched exactly: the substring filters above only know the old `art_*` names, and `alt` or `content` as substrings would hide too much.
   :art_upload, :art_alt, :art_content,
+  /\Afiles\z/, /\Aalt\z/, /\Acontent\z/, /\Anames\z/, /\Aadd\z/,
   # Shipping addresses (projects/battletown/specs/contract.md): the fields of an address, the encrypted offer's payload, the checkout's draft key and the
   # Hack Club Auth address id travel in params, SQL binds and sessions only, never in a log line.
   # The dashboard's to-do list (a project's `todos`): short free text the person wrote, in params and in the SQL bind values.
   :todos,
   # The tutorial guard: what a teen says they changed to make a project their own (free text, like the ship description) and the tutorial's link, in params and SQL binds.
   :made_it_own, :tutorial_url, :based_on_tutorial, :tutorial_based,
-  /\Aline_[12]\z/, :city, :recipient, :payload, :draft, :address_id, :hca_address, :purge_after
+  /\Aline_[12]\z/, :city, :recipient, :payload, :draft, :address_id, :hca_address, :purge_after,
+  # What a player ordered, like `prize_key`: the colour and size they picked (`options[colour]`, in the form body and in the item page's query string),
+  # and the order's own copy of the words (`option_label`, `group_label`, SQL bind values). Staff-side, the option editor's forms carry the labels
+  # (`shop_option`, `shop_option_group`). Exact names: `options` as a substring would also hide unrelated settings. A request line is filtered
+  # before it is parsed, so its keys read `options%5Bcolour%5D` (or `options[colour]`): the first pattern covers those spellings too.
+  /\Aoptions(\z|\[|%5B)/i, /\A(option|group)_label\z/, /\Ashop_option(_group)?\z/
 ]

@@ -81,12 +81,6 @@ class Onboarding::StoryTest < ActiveSupport::TestCase
     assert_equal "December 5", S.date_text(Date.new(2026, 12, 5))
   end
 
-  test "hours before a boss week ends" do
-    assert_equal 3, S.hours_before(3, 60)
-    assert_equal 1.5, S.hours_before(3, 30)
-    assert_nil S.hours_before(0, 60)
-  end
-
   test "every obstacle pick gets a line, whatever the crew setting" do
     assert_equal 4, S.obstacle_lines(%w[time stuck lost idea none], team: false).size
     assert_equal 3, S.obstacle_lines(%w[time stuck lost], team: true).size
@@ -95,7 +89,7 @@ class Onboarding::StoryTest < ActiveSupport::TestCase
     time_line = S.obstacle_lines(%w[time], team: false).first.last
     assert_includes time_line, "#{Ships::Config.current.min_seconds / 3600} hour"
     lost = S.obstacle_lines(%w[lost], team: false).first.last
-    assert_equal "A new boss shows up every Friday, so there's always something new to fight.", lost
+    assert_equal "A new boss appears the moment one is defeated, so there's always something new to fight.", lost
     assert_equal "Getting stuck?", S.obstacle_lines(%w[stuck], team: false).first.first
     assert_equal "Not sure what to build?", S.obstacle_lines(%w[idea], team: false).first.first
   end

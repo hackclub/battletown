@@ -72,7 +72,7 @@ class DevSimulatorPlayersTest < ActiveSupport::TestCase
       Analytics.track(:slack_profile_fetched, user: player, picture: true)
     end
 
-    DevSimulator::Reset.call(today: utc_today)
+    DevSimulator::Reset.call
     assert_equal 0, SlackProfile.where(user_id: nil).count
     assert_equal 0, SlackProfile.count
   end

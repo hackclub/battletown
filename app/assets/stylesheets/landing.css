@@ -203,6 +203,8 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
   --progress-height: 100%;
   position: absolute; inset: 0; color: var(--color-hp-fill);
 }
+/* The bar is painted over the boss's picture (it comes first in the markup, so without this the blade, which stands up past the bar's right half, hid the HP text). */
+.landing .fight__health { z-index: 1; }
 .landing .fight__label { position: relative; margin: 0; padding: 0.3em 1.4em; }
 .landing .fight__label span { display: inline-block; transform: skewX(calc(var(--boss-skew) * -1)); }
 .landing .fight__boss { position: absolute; left: calc(56% - var(--boss-w) / 2); bottom: 41%; width: var(--boss-w); max-width: none; height: auto; pointer-events: none; }

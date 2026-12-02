@@ -1,679 +1,339 @@
 require "test_helper"
 require_relative "../support/bosses_helper"
-require_relative "../support/ship_images_helper"
+require_relative "../support/admin_sign_in"
 
+# The chain page (/admin/bosses): the live boss, the next-boss form, the warnings, the history, and "Start the chain".
 class AdminBossesTest < ActionDispatch::IntegrationTest
   include BossesHelper
-  include ShipImagesHelper
+  include AdminSignIn
 
-  # "Today" for the create tests: the latest boss (Boss 2) ends Thursday 26 Nov, so the next free Friday is 27 Nov.
-  TODAY = Time.utc(2026, 11, 24, 12)
-  NEXT_FRIDAY = Date.new(2026, 11, 27)
+  # A noon inside week 2 of the event (Fri 20 Nov to Thu 26 Nov 2026), so week 1 (13 to 19 Nov) is "last week".
+  NOW = Time.utc(2026, 11, 24, 12)
 
-  setup do
-    OmniAuth.config.test_mode = true
-    @original_env = ENV["ADMIN_HCA_UIDS"]
-    @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
-    Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
-    @boss = make_boss(starts_on: Date.new(2026, 11, 20), name: "Boss 2", hp_seconds: 500 * HOUR)
-    @past = make_boss(starts_on: Date.new(2026, 11, 6), name: "Boss 0")
-  end
+  def audit_rows(action) = AdminAuditEvent.where(action: action).order(:id).to_a
 
-  teardown do
-    OmniAuth.config.test_mode = false
-    OmniAuth.config.mock_auth[:hack_club] = nil
-    Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = @detailed
-    @original_env.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_env
-  end
-
-  def sign_in_as(user)
-    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
-    post "/auth/hack_club"
-    follow_redirect!
-  end
-
-  def make_admin(user) = ENV["ADMIN_HCA_UIDS"] = user.hca_uid
-
-  def update_params(**boss) = { boss: boss }
-
-  test "signed-out visitors get a 404 on every bosses route" do
-    get "/admin/bosses"
-    assert_response :not_found
-    get "/admin/bosses/#{@boss.id}/edit"
-    assert_response :not_found
-    patch "/admin/bosses/#{@boss.id}", params: update_params(name: "Hacked")
-    assert_response :not_found
-    assert_equal "Boss 2", @boss.reload.name
-  end
-
-  test "non-admins get the same 404 and cannot change a boss" do
+  test "signed-out visitors and non-admins get the plain 404 and nothing is created" do
+    requests = lambda do
+      get "/admin/bosses"
+      assert_response :not_found
+      post "/admin/bosses"
+      assert_response :not_found
+    end
+    requests.call
     sign_in_as users(:onboarded)
     missing = (get("/definitely-not-a-page") && response.body)
-
+    requests.call
     get "/admin/bosses"
-    assert_response :not_found
     assert_equal missing, response.body
-    get "/admin/bosses/#{@boss.id}/edit"
-    assert_response :not_found
-    patch "/admin/bosses/#{@boss.id}", params: update_params(name: "Hacked", hp_hours: 1)
-    assert_response :not_found
-    @boss.reload
-    assert_equal "Boss 2", @boss.name
-    assert_equal 500 * HOUR, @boss.hp_seconds
+    assert_equal 0, Boss.count
+    assert_empty audit_rows("boss_started")
   end
 
-  test "an admin sees the list: aggregate numbers, no names, no-store" do
-    users(:new_user).update!(display_name: "Secret Person")
-    ship_damage(users(:new_user), 2 * HOUR, on: Date.new(2026, 11, 20))
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
+  test "the old weekly-boss routes are gone: no new, edit, update or delete of a boss" do
+    boss = make_boss
+    as_admin
+    [ [ :get, "/admin/bosses/new" ], [ :get, "/admin/bosses/#{boss.id}/edit" ], [ :get, "/admin/bosses/#{boss.id}" ], [ :patch, "/admin/bosses/#{boss.id}" ],
+      [ :put, "/admin/bosses/#{boss.id}" ], [ :delete, "/admin/bosses/#{boss.id}" ], [ :get, "/admin/bosses.json" ] ].each do |verb, path|
+      send(verb, path, params: { boss: { name: "Hacked", hp: 1 } })
+      assert_response :not_found, "#{verb.upcase} #{path}"
+    end
+    assert_equal [ "Boss 1", 500 ], [ boss.reload.name, boss.hp ]
+  end
 
-    travel_to Time.utc(2026, 11, 21, 12) do
+  test "an admin sees the live boss, its rate in force, last week's hours and the estimate, and the page is no-store" do
+    users(:new_user).update!(display_name: "Secret Person")
+    live = make_boss(name: "Sir Segfault", hp: 500, hp_per_hour_milli: 10_000, spawned_at: Time.utc(2026, 11, 20))
+    ship_damage(users(:new_user), 100 * HOUR, on: Time.utc(2026, 11, 16, 12), boss: nil) # last week: 100 hours shipped, +20% (10% per 50 hours)
+    ship_damage(users(:new_user), 10 * HOUR, on: Time.utc(2026, 11, 22, 12), multiplier_milli: 12_000) # this week: 120 HP of damage
+    as_admin
+
+    travel_to NOW do
       get "/admin/bosses"
     end
 
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "title", text: "Admin bosses - Battletown"
-    assert_select ".admin-only table.admin-table tbody tr", 2
-    assert_select "tbody tr:first-child th", text: /\ABoss 0/
-    damage = ActiveSupport::NumberHelper.number_to_rounded(Bosses::Damage.for(@boss) / 3600.0, precision: 1) # however damage is derived, the list shows the same number
-    assert_select "tbody tr", text: /Boss 2.*Live.*500.*#{Regexp.escape(damage)}/m
-    assert_select "a[href=?]", "/admin/bosses/#{@boss.id}/edit", 1
+    assert_select "h2#live-boss-title", text: /Sir Segfault\s*Live/
+    assert_select ".progress__text", text: "380 of 500 HP"
+    assert_select "progress[value='#{380 * 3600}'][max='#{500 * 3600}']"
+    assert_select ".admin-facts", text: /Damage rate in force now\s*12 HP per hour shipped/
+    assert_select ".admin-facts", text: /Its own base rate\s*10 HP per hour/
+    assert_select ".admin-facts", text: /Activity bonus this week\s*\+20%, earned by 100 hours shipped last week/
+    assert_select ".admin-facts", text: /Still needs\s*about 31\.7 hours shipped at today's rate/ # 380 HP at 12 HP an hour
+    assert_select ".admin-facts", text: /Spawned\s*Fri 20 Nov 2026 00:00 UTC/
+    assert_select ".admin-boss-card img.admin-boss-art[src*='placeholder']"
+    assert_select "#boss-none-live", 0
+    assert_select "#boss-unrecorded", 0
     assert_not_includes response.body, "Secret Person"
+    assert_not_includes response.body, users(:new_user).email
+    assert_equal live, Boss.live.sole
+  end
+
+  test "the live boss's own picture and description are shown" do
+    image = make_boss_image(alt: "A boss with a hat")
+    make_boss(boss_image: image)
+    as_admin
+    get "/admin/bosses"
+    assert_select ".admin-boss-card img.admin-boss-art[alt=?][src^=?]", "A boss with a hat", "/bosses/#{Boss.live.first.id}/art?v=#{image.sha256.first(12)}"
+  end
+
+  test "the tabs link the three pages with counts and mark the current one" do
+    make_boss_image
+    make_boss_image
+    BossName.create!(name: "Gary")
+    as_admin
+    get "/admin/bosses"
+    assert_select "nav.admin-boss-tabs[aria-label='Boss chain pages']" do
+      assert_select "a[aria-current=page]", text: "Chain"
+      assert_select "a[href='/admin/bosses/images']", text: "Pictures (2)"
+      assert_select "a[href='/admin/bosses/names']", text: "Names (1)"
+    end
+  end
+
+  # --- warnings ---
+
+  test "an empty database warns that no boss is live and offers the Start button; no picture and no names warn too" do
+    as_admin
+    get "/admin/bosses"
+    assert_response :success
+    assert_select "#boss-none-live", text: /No boss is live/
+    assert_select "#boss-none-live form[action='/admin/bosses'][method=post] button, #boss-none-live form[action='/admin/bosses'][method=post] input[type=submit]", text: /Start the chain/
+    assert_select "#boss-no-pictures", text: /No picture is switched on.*built-in picture/m
+    assert_select "#boss-no-names", text: /The name list is empty.*Boss N/m
+    assert_select "#boss-unrecorded", 0
+    assert_select "p.alert", text: /No bosses yet/
+  end
+
+  test "with a live boss, an enabled picture and a name the warnings are gone and there is no Start button" do
+    make_boss
+    make_boss_image
+    BossName.create!(name: "Gary")
+    as_admin
+    get "/admin/bosses"
+    assert_select "#boss-none-live", 0
+    assert_select "#boss-no-pictures", 0
+    assert_select "#boss-no-names", 0
+    assert_select "form[action='/admin/bosses'][method=post]", 0
+  end
+
+  test "only disabled pictures still warn that none is switched on" do
+    make_boss
+    make_boss_image(enabled: false)
+    as_admin
+    get "/admin/bosses"
+    assert_select "#boss-no-pictures"
+  end
+
+  test "a boss at full damage that is still live is flagged as an unrecorded defeat" do
+    boss = make_boss(hp: 10, hp_per_hour_milli: 1000, spawned_at: Time.utc(2026, 11, 13))
+    ship_damage(users(:new_user), 10 * HOUR)
+    as_admin
+    get "/admin/bosses"
+    assert_select "#boss-unrecorded", text: /#{Regexp.escape(boss.name)} has taken all its damage but is not recorded as defeated yet/
+  end
+
+  # --- Start the chain ---
+
+  test "Start the chain on an empty database creates the first boss from the settings and the pools, and audits it" do
+    image = make_boss_image
+    BossName.create!(name: "Sir Segfault the Unhandled")
+    BossSetting.current.update!(next_hp: 500, next_hp_per_hour_milli: 10_000)
+    as_admin
+
+    assert_difference -> { Boss.count }, 1 do
+      post "/admin/bosses"
+    end
+    assert_redirected_to "/admin/bosses"
+    boss = Boss.live.sole
+    assert_equal "The chain has started: Sir Segfault the Unhandled is live.", flash[:notice]
+    assert_equal [ 1, "Sir Segfault the Unhandled", 500, 10_000, image.id ], [ boss.number, boss.name, boss.hp, boss.hp_per_hour_milli, boss.boss_image_id ]
+    assert_nil boss.defeated_at
+
+    row = audit_rows("boss_started").sole
+    assert_equal [ "Boss", boss.id ], [ row.subject_type, row.subject_id ]
+    assert_equal({ "boss_id" => boss.id, "boss_image_id" => image.id, "hp" => 500 }, row.metadata)
+    assert_equal users(:onboarded).id, row.actor_id
+    assert_no_match(/Segfault/, row.metadata.to_json)
+  end
+
+  test "Start the chain with empty pools falls back to the built-in picture and 'Boss 1'" do
+    as_admin
+    post "/admin/bosses"
+    boss = Boss.live.sole
+    assert_equal [ "Boss 1", nil ], [ boss.name, boss.boss_image_id ]
+    assert_equal Boss::PLACEHOLDER_ART, boss.art_path
+  end
+
+  test "Start the chain is refused while a boss is live: nothing is created and nothing is audited" do
+    live = make_boss
+    as_admin
+    assert_no_difference -> { Boss.count } do
+      post "/admin/bosses"
+    end
+    assert_redirected_to "/admin/bosses"
+    assert_equal "A boss is already live, so there was nothing to start.", flash[:alert]
+    assert_equal [ live ], Boss.live.to_a
+    assert_empty audit_rows("boss_started")
+  end
+
+  test "pressing Start twice makes one boss" do
+    as_admin
+    post "/admin/bosses"
+    post "/admin/bosses"
+    assert_equal 1, Boss.count
+    assert_equal 1, audit_rows("boss_started").size
+  end
+
+  test "Start the chain while the chain lock is busy says so and creates nothing, instead of an error page" do
+    as_admin
+    stub_method(Bosses::Spawn, :ensure_live, ->(*, **) { raise Bosses::Chain::Busy, "the boss chain is busy" }) do
+      assert_no_difference -> { Boss.count } do
+        post "/admin/bosses"
+      end
+    end
+    assert_redirected_to "/admin/bosses"
+    assert_match(/busy/i, flash[:alert])
+    assert_empty audit_rows("boss_started")
+  end
+
+  test "Start the chain heals a chain whose newest boss ended with no successor" do
+    make_boss(defeated_at: Time.utc(2026, 11, 14))
+    as_admin
+    assert_difference -> { Boss.count }, 1 do
+      post "/admin/bosses"
+    end
+    assert_equal 2, Boss.live.sole.number
+  end
+
+  # --- history ---
+
+  test "the history lists every boss newest first with its facts, aggregate numbers only" do
+    first = make_boss(name: "Boss One", hp: 500, hp_per_hour_milli: 10_000, spawned_at: Time.utc(2026, 11, 13), defeated_at: Time.utc(2026, 11, 15, 15, 30))
+    make_boss(name: "Boss Two", hp: 800, hp_per_hour_milli: 12_500, spawned_at: Time.utc(2026, 11, 15, 15, 30))
+    ship_damage(users(:onboarded), 50 * HOUR, on: Time.utc(2026, 11, 14, 12), boss: first, multiplier_milli: 10_000)
+    ship_damage(users(:new_user), 4 * HOUR, on: Time.utc(2026, 11, 16, 12), multiplier_milli: 12_500) # 50 HP on the live boss
+    ship_damage(users(:new_user), 3 * HOUR, on: Time.utc(2026, 11, 17, 12), status: "withdrawn", multiplier_milli: 12_500) # does not count
+    as_admin
+    get "/admin/bosses"
+
+    assert_select "table.admin-table caption", text: /Bosses, newest first \(1 to 2 of 2\)/
+    assert_select "tbody tr", 2
+    assert_select "tbody tr:first-child th", text: "2. Boss Two"
+    assert_select "tbody tr:first-child", text: /Live.*Sun 15 Nov 2026 15:30.*800.*12\.5.*50/m
+    assert_select "tbody tr:last-child th", text: "1. Boss One"
+    assert_select "tbody tr:last-child", text: /Defeated.*Fri 13 Nov 2026 00:00.*Sun 15 Nov 2026 15:30.*2 days 15 hours 30 minutes.*500.*10.*500/m
+    assert_not_includes response.body, users(:onboarded).display_name.to_s if users(:onboarded).display_name.present?
+    assert_not_includes response.body, users(:onboarded).email
     assert_not_includes response.body, users(:new_user).email
   end
 
-  test "the admin dashboard links to the bosses" do
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
+  test "on a phone the history is a stack of cards, so State and Damage are labelled in every row instead of hidden behind a sideways scroll" do
+    make_boss(name: "Boss One", defeated_at: Time.utc(2026, 11, 15))
+    make_boss(name: "Boss Two", spawned_at: Time.utc(2026, 11, 15))
+    as_admin
+    get "/admin/bosses"
+    assert_select "table.admin-table.admin-table--cards" do
+      assert_select "tbody tr", 2
+      assert_select "tbody tr th.admin-card__title", 2
+      %w[State Spawned\ (UTC) Defeated\ (UTC) Time\ to\ defeat Health\ (HP) Base\ (HP\ per\ hour) Damage\ (HP)].each do |label|
+        assert_select "tbody td[data-label=?]", label, 2
+      end
+      assert_select "thead th", 9 # the headings stay for screen readers and the desktop table
+    end
+    css = File.read(Rails.root.join("app/assets/stylesheets/admin.css"))
+    assert_includes css, ".admin-table--cards td[data-label]::before", "the card layout the table opts into exists"
+  end
+
+  test "a boss from before the chain that ended without being defeated is labelled so" do
+    make_boss(name: "Old Boss", ended_at: Time.utc(2026, 11, 20))
+    make_boss(name: "Boss Two", spawned_at: Time.utc(2026, 11, 20))
+    as_admin
+    get "/admin/bosses"
+    assert_select "tbody tr:last-child", text: /Ended before the chain/
+  end
+
+  test "the history is paginated 25 to a page and a silly page number is clamped" do
+    28.times do |index|
+      spawned = Time.utc(2026, 11, 13) + index.hours
+      make_boss(spawned_at: spawned, ended_at: (spawned + 30.minutes unless index == 27))
+    end
+    as_admin
+    get "/admin/bosses"
+    assert_select "tbody tr", 25
+    assert_select "tbody tr:first-child th", text: "28. Boss 28"
+    assert_select "caption", text: /1 to 25 of 28/
+    assert_select "nav.admin-pager", text: /Page 1 of 2/
+
+    get "/admin/bosses", params: { page: 2 }
+    assert_select "tbody tr", 3
+    assert_select "tbody tr:last-child th", text: "1. Boss 1"
+
+    [ "0", "-3", "999999", "abc", "99999999999999999999" ].each do |page|
+      get "/admin/bosses", params: { page: page }
+      assert_response :success, page
+      assert_select "tbody tr"
+    end
+  end
+
+  test "the list queries never read picture bytes" do
+    3.times { |index| make_boss(boss_image: make_boss_image, spawned_at: Time.utc(2026, 11, 13) + index.hours, ended_at: (Time.utc(2026, 11, 13) + (index + 1).hours if index < 2)) }
+    as_admin
+    statements = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] if payload[:sql].match?(/boss_images/i) }
+    get "/admin/bosses"
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+    assert_response :success
+    assert_empty statements.grep(/"content"|boss_images\.\*/), "a page read picture bytes: #{statements.grep(/content/).first}"
+  end
+
+  test "the page is a bounded number of queries however many bosses there are" do
+    as_admin
+    count_queries = lambda do
+      queries = []
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| queries << payload[:sql] unless payload[:name] == "SCHEMA" || payload[:cached] }
+      ActiveRecord::Base.connection.clear_query_cache # the test's connection keeps its query cache between requests, which would hide queries
+      get "/admin/bosses"
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+      queries.size
+    end
+    image = make_boss_image
+    make_boss(boss_image: image, spawned_at: Time.utc(2026, 11, 13), ended_at: Time.utc(2026, 11, 13, 1))
+    make_boss(boss_image: image, spawned_at: Time.utc(2026, 11, 13, 1))
+    count_queries.call # warm: the first request after sign-in loads things the later ones do not
+    few = count_queries.call
+    10.times { |index| make_boss(boss_image: image, spawned_at: Time.utc(2026, 11, 12) - index.hours, ended_at: Time.utc(2026, 11, 12) - index.hours + 30.minutes, number: 100 + index) }
+    assert_equal few, count_queries.call, "queries grew with the number of bosses"
+  end
+
+  # --- the dashboard tile ---
+
+  test "the admin dashboard tile links to the chain and shows the live boss and its HP left" do
+    make_boss(name: "Sir Segfault", hp: 500)
+    ship_damage(users(:new_user), 5 * HOUR, multiplier_milli: 10_000) # 50 HP
+    make_boss_image
+    BossName.create!(name: "Gary")
+    as_admin
     get "/admin"
-    assert_select ".admin-only a[href='/admin/bosses']", "Weekly bosses"
+    assert_select ".admin-only a[href='/admin/bosses']", "Boss chain"
+    assert_select ".admin-link", text: /Sir Segfault is live: 450 of 500 HP left/
+    assert_select ".admin-link", text: /No boss pictures are switched on/, count: 0
+    assert_select ".admin-link", text: /The name list is empty/, count: 0
   end
 
-  test "an admin edits name, art and health before the boss starts" do
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
-
-    travel_to Time.utc(2026, 11, 12, 12) do
-      get "/admin/bosses/#{@boss.id}/edit"
-      assert_response :success
-      assert_select "form input[name='boss[hp_hours]']:not([disabled])", 1
-      assert_select "form input[name='boss[starts_on]']", 0
-      assert_select "form input[name='boss[ends_on]']", 0
-
-      patch "/admin/bosses/#{@boss.id}", params: update_params(name: "The Linter", art_key: "placeholder", hp_hours: "120")
-      assert_redirected_to "/admin/bosses"
-    end
-
-    @boss.reload
-    assert_equal "The Linter", @boss.name
-    assert_equal 120 * HOUR, @boss.hp_seconds
+  test "the dashboard tile warns about no live boss, no pictures and no names" do
+    as_admin
+    get "/admin"
+    assert_select ".admin-link", text: /No boss is live/
+    assert_select ".admin-link", text: /No boss pictures are switched on/
+    assert_select ".admin-link", text: /The name list is empty/
   end
 
-  test "health is locked once the boss has started, but the name can still change" do
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
-
-    travel_to Time.utc(2026, 11, 21, 12) do
-      get "/admin/bosses/#{@boss.id}/edit"
-      assert_select "input[name='boss[hp_hours]'][disabled]", 1
-      assert_select "form", text: /Locked/
-
-      patch "/admin/bosses/#{@boss.id}", params: update_params(name: "Renamed", hp_hours: "1")
-      assert_response :unprocessable_content
-      assert_select ".error-summary", text: /can't change once the boss has started/
-      assert_equal 500 * HOUR, @boss.reload.hp_seconds
-      assert_equal "Boss 2", @boss.name, "nothing is saved when any field is refused"
-
-      patch "/admin/bosses/#{@boss.id}", params: update_params(name: "Renamed")
-      assert_redirected_to "/admin/bosses"
-    end
-    assert_equal "Renamed", @boss.reload.name
-    assert_equal 500 * HOUR, @boss.hp_seconds
-  end
-
-  test "dates and defeat cannot be changed through the form" do
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
-    travel_to Time.utc(2026, 11, 12, 12) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Same", starts_on: "2026-12-01", ends_on: "2026-12-07", defeated_at: Time.current.iso8601, id: 999 } }
-    end
-    @boss.reload
-    assert_equal Date.new(2026, 11, 20), @boss.starts_on
-    assert_equal Date.new(2026, 11, 26), @boss.ends_on
-    assert_nil @boss.defeated_at
-  end
-
-  test "invalid input is refused with a message" do
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
-    travel_to Time.utc(2026, 11, 12, 12) do
-      patch "/admin/bosses/#{@boss.id}", params: update_params(name: "", hp_hours: "0")
-      assert_response :unprocessable_content
-      assert_select ".error-summary li", minimum: 2
-
-      patch "/admin/bosses/#{@boss.id}", params: update_params(hp_hours: "lots")
-      assert_response :unprocessable_content
-    end
-    assert_equal 500 * HOUR, @boss.reload.hp_seconds
-  end
-
-  test "an unknown boss id is a 404" do
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
-    get "/admin/bosses/0/edit"
-    assert_response :not_found
-  end
-
-  # --- adding a boss and managing its picture ---
-
-  # A PNG whose right half is fully transparent (a boss is a cut-out).
-  def cutout_png(width = 40, height = 20)
-    colour = solid(width, height, [ 200, 40, 40 ])
-    opaque_left = Vips::Image.black(width / 2, height).new_from_image([ 255 ]).embed(0, 0, width, height, extend: :black)
-    colour.bandjoin(opaque_left.cast(:uchar)).pngsave_buffer
-  end
-
-  def png_upload(bytes = cutout_png, name: "boss.png") = upload_file(bytes, name: name, type: "image/png")
-
-  def new_boss_params(**boss) = { boss: { name: "The Linter", hp_hours: "120", starts_on: NEXT_FRIDAY.iso8601 }.merge(boss) }
-
-  def admin!
-    make_admin(users(:onboarded))
-    sign_in_as users(:onboarded)
-  end
-
-  def create_boss(**boss)
-    travel_to(TODAY) { post "/admin/bosses", params: new_boss_params(**boss) }
-  end
-
-  def give_art(boss, alt: "A tall red boss")
-    boss.attach_art(ShipImages::Processor.call(png_upload, config: Bosses::ArtConfig.current))
-    boss.update!(art_alt: alt)
-    boss
-  end
-
-  def audit_rows(action) = AdminAuditEvent.where(action: action).order(:id).to_a
-
-  test "signed-out visitors and non-admins get a 404 on the new form and on create, and nothing is saved" do
-    get "/admin/bosses/new"
-    assert_response :not_found
-    assert_no_difference "Boss.count" do
-      post "/admin/bosses", params: new_boss_params
-      assert_response :not_found
-    end
-
-    sign_in_as users(:onboarded)
-    missing = (get("/definitely-not-a-page") && response.body)
-    get "/admin/bosses/new"
-    assert_response :not_found
-    assert_equal missing, response.body
-    assert_no_difference "Boss.count" do
-      post "/admin/bosses", params: new_boss_params(art_upload: png_upload)
-      assert_response :not_found
-    end
-    assert_empty audit_rows("boss_created")
-  end
-
-  test "the new form offers the next ten free Fridays, defaults to the one after the latest boss and describes each field" do
-    admin!
-    travel_to(TODAY) { get "/admin/bosses/new" }
-
-    assert_response :success
-    assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select "form[action='/admin/bosses'][method=post][enctype='multipart/form-data']"
-    assert_select "select[name='boss[starts_on]'] option", 10
-    assert_select "select[name='boss[starts_on]'] option[selected][value='2026-11-27']", 1
-    assert_select "select[name='boss[starts_on]'] option[value='2026-11-13']", 0, "a week in the past is not offered"
-    assert_select "select[name='boss[starts_on]'] option[value='2026-11-20']", 0, "a week that already has a boss is not offered"
-    assert_select "label[for=boss_name]"
-    assert_select "label[for=boss_hp_hours]"
-    assert_select "label[for=boss_starts_on]"
-    assert_select "label[for=boss_art_upload]"
-    assert_select "input[type=file][name='boss[art_upload]'][aria-describedby=boss-art-hint]"
-    assert_select "#boss-art-hint", text: /PNG, JPEG, WebP or GIF.*5 MB.*transparen.*1600 pixels on its longest side/m
-    assert_select "label[for=boss_art_alt]"
-    assert_select "input[name='boss[art_alt]'][maxlength='200'][aria-describedby=boss-alt-hint]"
-    assert_select "input[name='boss[lock_version]']", 0
-    assert_select "input[name='boss[ends_on]']", 0
-    assert_select "input[name='boss[use_previous_art]']", 0, "nothing to copy while the latest boss has no picture"
-  end
-
-  test "the form offers the previous boss's picture, ticked, when the latest boss has one" do
-    give_art(@boss)
-    admin!
-    travel_to(TODAY) { get "/admin/bosses/new" }
-    assert_select "input[type=checkbox][name='boss[use_previous_art]'][checked]", 1
-    assert_select "label.option", text: /Use the previous boss's picture/
-  end
-
-  test "an admin adds a boss without a picture: the week is Friday to Thursday, the built-in picture is used, one audit row with ids only" do
-    admin!
-    assert_difference "Boss.count", 1 do
-      create_boss(name: "Secret Boss Name")
-    end
-    assert_redirected_to "/admin/bosses"
-    assert_equal "Added Secret Boss Name.", flash[:notice]
-
-    boss = Boss.find_by!(name: "Secret Boss Name")
-    assert_equal NEXT_FRIDAY, boss.starts_on
-    assert_equal Date.new(2026, 12, 3), boss.ends_on
-    assert_equal 120 * HOUR, boss.hp_seconds
-    assert_not boss.art?
-    assert_equal "placeholder", boss.art_key
-    assert_equal "bosses/placeholder.webp", boss.art_path
-
-    event = audit_rows("boss_created").sole
-    assert_equal users(:onboarded).id, event.actor_id
-    assert_equal [ "Boss", boss.id ], [ event.subject_type, event.subject_id ]
-    assert_equal({ "boss_id" => boss.id, "hp_seconds" => 120 * HOUR, "picture" => false }, event.metadata)
-    assert_empty AdminAudit::Metadata.problems(event.metadata)
-    assert_not_includes event.metadata.to_json, "Secret Boss Name"
-  end
-
-  test "an admin adds a boss with a picture: re-encoded to a WebP that keeps its transparency, alt text saved, served at its public path" do
-    admin!
-    create_boss(art_upload: png_upload, art_alt: "A red boss, cut out")
-    assert_redirected_to "/admin/bosses"
-
-    boss = Boss.find_by!(name: "The Linter")
-    assert_predicate boss, :art?
-    assert_equal "A red boss, cut out", boss.art_alt
-    assert_equal [ 40, 20 ], [ boss.art_width, boss.art_height ]
-    content = Boss.art_content_for(boss.id)
-    assert_equal "RIFF", content.byteslice(0, 4)
-    assert_equal "WEBP", content.byteslice(8, 4)
-    assert_equal content.bytesize, boss.art_byte_size
-    assert_equal Digest::SHA256.hexdigest(content), boss.art_sha256
-    decoded = Vips::Image.webpload_buffer(content)
-    assert_equal 4, decoded.bands, "the alpha channel survives"
-    assert_equal 0, decoded.extract_band(3).getpoint(35, 10).first, "the transparent half is still transparent"
-    assert_equal 255, decoded.extract_band(3).getpoint(5, 10).first
-
-    assert_equal true, audit_rows("boss_created").sole.metadata["picture"]
-    assert_not_includes audit_rows("boss_created").sole.metadata.to_json, "red boss"
-
-    get boss.art_path
-    assert_response :success
-    assert_equal content, response.body.b
-  end
-
-  test "ticking use the previous boss's picture copies the picture and alt text of the latest boss; a typed alt text replaces the copied one" do
-    give_art(@boss, alt: "Last week's boss")
-    admin!
-    create_boss(name: "Copy A", use_previous_art: "1")
-    copy = Boss.find_by!(name: "Copy A")
-    assert_equal @boss.art_sha256, copy.art_sha256
-    assert_equal "Last week's boss", copy.art_alt
-    assert_equal Boss.art_content_for(@boss.id), Boss.art_content_for(copy.id)
-    assert_equal true, audit_rows("boss_created").last.metadata["picture"]
-
-    create_boss(name: "Copy B", use_previous_art: "1", starts_on: "2026-12-11", art_alt: "My own words")
-    assert_equal "My own words", Boss.find_by!(name: "Copy B").art_alt
-    assert_equal @boss.art_sha256, Boss.find_by!(name: "Copy B").art_sha256
-  end
-
-  test "leaving the box unticked keeps the built-in picture, and an uploaded picture wins over the copy" do
-    give_art(@boss)
-    admin!
-    create_boss(name: "Plain")
-    assert_not Boss.find_by!(name: "Plain").art?
-
-    create_boss(name: "Mine", starts_on: "2026-12-04", use_previous_art: "1", art_upload: png_upload(solid(30, 30).pngsave_buffer, name: "other.png"), art_alt: "Another boss")
-    mine = Boss.find_by!(name: "Mine")
-    assert_not_equal @boss.art_sha256, mine.art_sha256
-    assert_equal [ 30, 30 ], [ mine.art_width, mine.art_height ]
-    assert_equal "Another boss", mine.art_alt
-  end
-
-  test "a week that is not a Friday is refused with a 422, the form is shown again and nothing is saved" do
-    admin!
-    assert_no_difference [ "Boss.count", "AdminAuditEvent.count" ] do
-      create_boss(starts_on: "2026-11-28", name: "Saturday boss")
-    end
-    assert_response :unprocessable_content
-    assert_select ".error-summary li a[href='#boss_starts_on']", text: /must be a Friday/
-    assert_select "input[name='boss[name]'][value='Saturday boss']", 1, "what was typed stays in the form"
-    assert_select "select#boss_starts_on[aria-invalid=true]"
-  end
-
-  test "a Friday that is not on offer (long past, years away, or already past since the form was opened) is refused" do
-    admin!
-    assert_no_difference [ "Boss.count", "AdminAuditEvent.count" ] do
-      [ "1999-01-01", "9999-12-31", "2026-11-13", "2026-11-20" ].each do |friday|
-        create_boss(starts_on: friday)
-        assert_response :unprocessable_content, friday
-        assert_select ".error-summary li a[href='#boss_starts_on']", text: /isn't one of the weeks on offer/
-      end
-    end
-    create_boss(starts_on: "2026-11-27")
-    assert_redirected_to "/admin/bosses"
-  end
-
-  test "a week that overlaps another boss is refused with a 422 and nothing is saved" do
-    admin!
-    assert_no_difference [ "Boss.count", "AdminAuditEvent.count" ] do
-      create_boss(starts_on: "2026-11-20")
-    end
-    assert_response :unprocessable_content
-    assert_select ".error-summary li", text: /already been taken|overlap/
-
-    assert_no_difference "Boss.count" do
-      create_boss(starts_on: "")
-      assert_response :unprocessable_content
-      create_boss(starts_on: "not a date")
-      assert_response :unprocessable_content
-    end
-  end
-
-  test "a file that is not a picture is refused with a plain message and nothing is saved" do
-    admin!
-    bad = upload_file("<?php echo 1;", name: "boss.png", type: "image/png")
-    assert_no_difference [ "Boss.count", "AdminAuditEvent.count" ] do
-      create_boss(art_upload: bad, art_alt: "Anything")
-    end
-    assert_response :unprocessable_content
-    assert_select ".error-summary li a[href='#boss_art_upload']", text: /The picture: /
-    assert_select "input[name='boss[name]'][value='The Linter']", 1
-  end
-
-  test "a picture over the size limit, or with too many pixels, is refused and nothing is saved" do
-    admin!
-    huge = upload_file(png_bytes(40, 40), name: "huge.png")
-    config = Bosses::ArtConfig.from_hash(max_upload_bytes: 100, max_megapixels: 16, max_edge_px: 1600, webp_quality: 85)
-    stub_method(Bosses::ArtConfig, :current, -> { config }) do
-      assert_no_difference "Boss.count" do
-        create_boss(art_upload: huge, art_alt: "Too big")
-      end
-    end
-    assert_response :unprocessable_content
-    assert_select ".error-summary li", text: /The picture: That file is .*the limit is/
-  end
-
-  test "alt text is needed with a picture and cannot be longer than 200 characters" do
-    admin!
-    assert_no_difference "Boss.count" do
-      create_boss(art_upload: png_upload)
-      assert_response :unprocessable_content
-      assert_select ".error-summary li a[href='#boss_art_alt']", text: /Alt text is needed to describe the picture/
-
-      create_boss(art_upload: png_upload, art_alt: "a" * 201)
-      assert_response :unprocessable_content
-      assert_select ".error-summary li", text: /Alt text is too long/
-      assert_select "input#boss_art_alt[aria-invalid=true]"
-    end
-
-    create_boss(art_upload: png_upload, art_alt: "a" * 200)
-    assert_redirected_to "/admin/bosses"
-  end
-
-  test "alt text typed without any picture is not kept" do
-    admin!
-    create_boss(art_alt: "Describes nothing")
-    assert_nil Boss.find_by!(name: "The Linter").art_alt
-  end
-
-  test "health is checked when adding a boss" do
-    admin!
-    assert_no_difference "Boss.count" do
-      create_boss(hp_hours: "0")
-      assert_response :unprocessable_content
-      create_boss(hp_hours: "lots")
-      assert_response :unprocessable_content
-      create_boss(name: "")
-      assert_response :unprocessable_content
-      create_boss(name: "n" * 61)
-      assert_response :unprocessable_content
-    end
-    assert_select ".error-summary li a[href='#boss_name']"
-  end
-
-  test "dates and the art key cannot be forced through the create form" do
-    admin!
-    create_boss(ends_on: "2027-03-01", art_key: "../etc/passwd", defeated_at: Time.current.iso8601, id: "999")
-    boss = Boss.find_by!(name: "The Linter")
-    assert_equal Date.new(2026, 12, 3), boss.ends_on
-    assert_equal "placeholder", boss.art_key
-    assert_nil boss.defeated_at
-  end
-
-  test "two admins adding the same week at once: the database refuses the second and the form says so" do
-    admin!
-    travel_to(TODAY) do
-      get "/admin/bosses/new"
-      Boss.create!(name: "Faster admin", art_key: "placeholder", starts_on: NEXT_FRIDAY, hp_seconds: HOUR)
-      # The form was drawn before the other boss was saved; the model's own check and the database's both refuse the overlap.
-      post "/admin/bosses", params: new_boss_params(name: "Raced")
-    end
-    assert_response :unprocessable_content
-    assert_equal 0, Boss.where(name: "Raced").count
-    assert_empty audit_rows("boss_created")
-  end
-
-  test "a deadlock with a spawn in flight is a plain form error, not a 500, and nothing is saved" do
-    admin!
-    # The deadlock hits inside the save's transaction (the database picks this side as the victim), after the boss row was written.
-    calls = stub_method(AdminAudit, :record!, ->(**) { raise ActiveRecord::Deadlocked, "deadlock detected" }) do
-      travel_to(TODAY) { post "/admin/bosses", params: new_boss_params(name: "Deadlocked") }
-    end
-
-    assert_equal 1, calls.size
-    assert_response :unprocessable_content
-    assert_select ".admin-form__errors", text: /Press the button again/
-    assert_equal 0, Boss.where(name: "Deadlocked").count, "the boss row was rolled back with the failed transaction"
-  end
-
-  test "the list shows a thumbnail with its alt text and loads no picture bytes" do
-    give_art(@boss, alt: "A tall red boss")
-    admin!
-    queries = []
-    callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/\ASELECT/i) }
-    travel_to(TODAY) do
-      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/admin/bosses" }
-    end
-
-    assert_response :success
-    assert_select "img.admin-boss-thumb[src=?][alt=?]", "/bosses/#{@boss.id}/art?v=#{@boss.art_sha256.first(12)}", "A tall red boss"
-    assert_select "img.admin-boss-thumb[src*='placeholder'][alt^='A tall armoured boss']", 1, "a boss without a picture shows the built-in one"
-    assert queries.any? { |sql| sql.include?('FROM "bosses"') }
-    assert_empty queries.select { |sql| sql.include?("art_content") }, "no list query reads the picture bytes"
-  end
-
-  test "the list always offers to add next week's boss, and warns when no boss covers next week" do
-    admin!
-    travel_to(TODAY) { get "/admin/bosses" }
-    assert_select "a.btn[href='/admin/bosses/new']", text: "Add a boss"
-    assert_select ".admin-boss-notice[role=status]", 1, "nobody is queued and that week is empty: one notice, not two that say the same thing"
-    assert_select ".admin-boss-notice", text: /No boss is queued/
-    assert_select ".admin-boss-notice a[href='/admin/bosses/new']", "Add one."
-
-    create_boss
-    travel_to(TODAY) { get "/admin/bosses" }
-    assert_select ".admin-boss-notice", 0, "the next week is covered, so the warning goes away"
-    assert_select "a.btn[href='/admin/bosses/new']", text: "Add a boss"
-  end
-
-  test "the warning stays quiet while the next uncovered week is more than 8 days away" do
-    admin!
-    travel_to(Time.utc(2026, 11, 17, 12)) { get "/admin/bosses" }
-    assert_select ".admin-boss-notice", text: /No boss is set for the week of/, count: 0
-    travel_to(Time.utc(2026, 11, 19, 12)) { get "/admin/bosses" }
-    assert_select ".admin-boss-notice", text: /week of Friday 27 November/
-  end
-
-  test "the list says so when the week running now has no boss and can no longer be added" do
-    admin!
-    travel_to(Time.utc(2026, 11, 17, 12)) { get "/admin/bosses" } # Boss 0 ended Thursday 12th, Boss 2 starts Friday 20th: the week from 13 Nov has none
-    assert_select ".admin-boss-notice[role=status]", text: /This week, from Friday 13 November, has no boss\..*can't be added here/m
-    travel_to(Time.utc(2026, 11, 24, 12)) { get "/admin/bosses" }
-    assert_select ".admin-boss-notice", text: /This week/, count: 0
-  end
-
-  test "a gap before a later boss is still warned about" do
-    make_boss(starts_on: Date.new(2026, 12, 4), name: "Boss 4")
-    admin!
-    travel_to(TODAY) { get "/admin/bosses" }
-    assert_select ".admin-boss-notice", text: /week of Friday 27 November/
-  end
-
-  test "the edit form shows the current picture, an alt field and a remove box only for an uploaded picture" do
-    admin!
-    travel_to(TODAY) { get "/admin/bosses/#{@boss.id}/edit" }
-    assert_select "form[enctype='multipart/form-data'] input[name='boss[lock_version]']", 1
-    assert_select "img.admin-boss-art[src*='placeholder']", 1
-    assert_select "input[name='boss[remove_art]']", 0
-    assert_select "input[name='boss[art_key]']", 0
-    assert_select "input[name='boss[starts_on]']", 0
-
-    give_art(@boss, alt: "A tall red boss")
-    travel_to(TODAY) { get "/admin/bosses/#{@boss.id}/edit" }
-    assert_select "img.admin-boss-art[alt='A tall red boss']", 1
-    assert_select "input[type=checkbox][name='boss[remove_art]']", 1
-    assert_select "input[name='boss[art_alt]'][value='A tall red boss']", 1
-  end
-
-  test "an admin replaces a boss's picture and alt text, and the audit row says a picture changed without naming anything" do
-    give_art(@boss, alt: "Old words")
-    old_sha = @boss.art_sha256
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { lock_version: @boss.lock_version, name: "Boss 2", art_upload: png_upload(solid(50, 25, [ 10, 200, 10 ]).pngsave_buffer, name: "new.png"), art_alt: "New words" } }
-    end
-    assert_redirected_to "/admin/bosses"
-    @boss.reload
-    assert_not_equal old_sha, @boss.art_sha256
-    assert_equal [ 50, 25 ], [ @boss.art_width, @boss.art_height ]
-    assert_equal "New words", @boss.art_alt
-    event = audit_rows("boss_updated").sole
-    assert_equal({ "boss_id" => @boss.id, "changed" => "art_alt picture" }, event.metadata)
-    assert_not_includes event.metadata.to_json, "words"
-  end
-
-  test "replacing the picture without changing the alt text keeps the old alt text" do
-    give_art(@boss, alt: "Kept words")
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Boss 2", art_alt: "Kept words", art_upload: png_upload(solid(50, 25).pngsave_buffer) } }
-    end
-    assert_equal "Kept words", @boss.reload.art_alt
-    assert_equal [ 50, 25 ], [ @boss.art_width, @boss.art_height ]
-  end
-
-  test "an admin removes a boss's picture: back to the built-in one, alt text gone" do
-    give_art(@boss)
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Boss 2", art_alt: "A tall red boss", remove_art: "1" } }
-    end
-    assert_redirected_to "/admin/bosses"
-    @boss.reload
-    assert_not @boss.art?
-    assert_nil @boss.art_alt
-    assert_nil Boss.art_content_for(@boss.id)
-    assert_equal "bosses/placeholder.webp", @boss.art_path
-    assert_includes audit_rows("boss_updated").sole.metadata["changed"], "picture"
-  end
-
-  test "a bad file on edit is a 422 and the old picture and every other field stay as they were" do
-    give_art(@boss, alt: "Old words")
-    before = Boss.art_content_for(@boss.id)
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Changed", hp_hours: "1", art_upload: upload_file("GIF89a-not-really", name: "x.gif", type: "image/gif"), art_alt: "x" } }
-    end
-    assert_response :unprocessable_content
-    assert_select ".error-summary li", text: /The picture: /
-    @boss.reload
-    assert_equal "Boss 2", @boss.name
-    assert_equal "Old words", @boss.art_alt
-    assert_equal before, Boss.art_content_for(@boss.id)
-    assert_empty audit_rows("boss_updated")
-  end
-
-  test "alt text can be edited on its own, and an uploaded picture cannot be left without it" do
-    give_art(@boss, alt: "Old words")
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Boss 2", art_alt: "Better words" } }
-      assert_redirected_to "/admin/bosses"
-      assert_equal "Better words", @boss.reload.art_alt
-
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Boss 2", art_alt: "" } }
-      assert_response :unprocessable_content
-      assert_select ".error-summary li a[href='#boss_art_alt']"
-      assert_equal "Better words", @boss.reload.art_alt
-    end
-  end
-
-  test "a blank lock_version is treated like a stale one, not a 500" do
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Blank", lock_version: "" } }
-      assert_redirected_to "/admin/bosses/#{@boss.id}/edit"
-      assert_match(/Someone else changed/, flash[:alert])
-    end
-    assert_equal "Boss 2", @boss.reload.name
-  end
-
-  test "a failed save shows the stored picture, not the unsaved one, and says the chosen file was not kept" do
-    give_art(@boss, alt: "Old words")
-    stored_path = @boss.art_path
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "a" * 61, art_upload: png_upload(solid(50, 25, [ 10, 200, 10 ]).pngsave_buffer, name: "new.png"), art_alt: "New words" } }
-    end
-    assert_response :unprocessable_content
-    assert_select "img.admin-boss-art[src=?][alt=?]", stored_path, "Old words"
-    assert_select ".admin-form__hint", text: /An uploaded picture \(40 by 20 pixels\)/
-    assert_select ".error-summary li a[href='#boss_art_upload']", text: /was not kept\. Choose it again/
-    assert_select "input#boss_remove_art", 1
-  end
-
-  test "a failed save for a boss with no picture does not show an uploaded one" do
-    admin!
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Boss 2", art_upload: png_upload, art_alt: "" } }
-    end
-    assert_response :unprocessable_content
-    assert_select "img.admin-boss-art[src*='placeholder']", 1
-    assert_select ".admin-form__hint", text: /The built-in picture\./
-    assert_select "input#boss_remove_art", 0
-  end
-
-  test "two admins editing the same boss: the second save is refused with a friendly message and the first change stays" do
-    admin!
-    stale = @boss.lock_version
-    travel_to(Time.utc(2026, 11, 12, 12)) do
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "First edit", lock_version: stale } }
-      assert_redirected_to "/admin/bosses"
-
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Second edit", lock_version: stale } }
-      assert_redirected_to "/admin/bosses/#{@boss.id}/edit"
-      assert_match(/Someone else changed First edit while you were editing/, flash[:alert])
-
-      patch "/admin/bosses/#{@boss.id}", params: { boss: { name: "Absurd", lock_version: "99999999999999999999" } }
-      assert_redirected_to "/admin/bosses/#{@boss.id}/edit"
-    end
-    assert_equal "First edit", @boss.reload.name
-    assert_equal 1, audit_rows("boss_updated").size, "a refused save writes no audit row"
-  end
-
-  test "the staff-only parameters are filtered out of the logs" do
-    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
-    filtered = filter.filter("boss" => { "art_alt" => "Describes the boss", "art_upload" => "file", "art_content" => "bytes", "starts_on" => "2026-11-27" })["boss"]
-    assert_equal "[FILTERED]", filtered["art_alt"]
-    assert_equal "[FILTERED]", filtered["art_upload"]
-    assert_equal "[FILTERED]", filtered["art_content"]
-    assert_equal "2026-11-27", filtered["starts_on"], "the week is not secret and stays readable"
-  end
-
-  test "the admin routes for bosses are exactly index, new, create, edit and update, with no format suffix and no delete" do
-    admin!
-    get "/admin/bosses.json"
-    assert_response :not_found
-    delete "/admin/bosses/#{@boss.id}"
-    assert_response :not_found
-    assert Boss.exists?(@boss.id)
+  test "the chain page carries no copy about weeks of bosses, queues or escapes" do
+    make_boss
+    as_admin
+    get "/admin/bosses"
+    assert_no_match(/queue|escape|weekly boss|afterglow|Add a boss/i, css_select(".admin-page").text)
+    assert_no_match(/Hackclub|hack club|HackClub/, response.body)
   end
 end

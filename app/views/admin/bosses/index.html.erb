@@ -3,104 +3,128 @@
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
-      <h1>Weekly bosses</h1>
-      <p class="admin-dashboard__note">One boss per week, Friday to Thursday. When the live boss is defeated, the next boss in the queue spawns at once at full health. It does not wait for its Friday, and it still ends on its own Thursday.</p>
-      <p class="admin-dashboard__note">Damage is the coded hours on the ships people submit while a boss is live, so coding alone does not hurt the boss. A ship counts once it is submitted or approved (at its approved hours), and only for the boss that was live when it was submitted. Health can be changed until a boss starts or spawns; names and pictures any time. All times are UTC. Aggregate numbers only.</p>
+      <h1>Boss chain</h1>
+      <p class="admin-dashboard__note">One boss at a time. When it is defeated the next one appears at once, at full health: there is no schedule and nothing to add by hand. Each new boss gets a random enabled picture and a random name from the lists under Pictures and Names, and the health and rate set under "Next boss" below.</p>
+      <p class="admin-dashboard__note">Damage is the hours on the ships people submit while a boss is live, times the damage multiplier that was in force when the ship was submitted. Coding alone does not hurt the boss. All times are UTC. Aggregate numbers only.</p>
     </header>
 
-    <% if @queue_empty && @waiting %>
-      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-queue-empty">
-        <strong>The stage is waiting for a boss.</strong>
-        <%= @waiting.name %> has fallen and nobody is queued, so players see "the next boss is on its way". Add one and it spawns at once, at full health.
-        <%= link_to "Add one.", new_admin_boss_path %>
-      </p>
-    <% elsif @queue_empty %>
-      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-queue-empty">
-        <strong>No boss is queued.</strong>
-        When the current boss falls, nobody comes next: the stage will say the next boss is on its way until you add one.
-        <%= link_to "Add one.", new_admin_boss_path %>
+    <%= admin_boss_tabs(:chain) %>
+
+    <% unless @live %>
+      <div class="alert alert--warning admin-boss-notice" role="status" id="boss-none-live">
+        <p><strong>No boss is live.</strong> Players see "a boss is on its way" until the chain starts. It normally starts by itself (the next ship, or the hourly check), so this only happens on an empty database.</p>
+        <%= button_to "Start the chain", admin_bosses_path, method: :post, class: "btn btn--primary" %>
+      </div>
+    <% end %>
+
+    <% if @unrecorded_defeat %>
+      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-unrecorded">
+        <strong><%= @live.name %> has taken all its damage but is not recorded as defeated yet.</strong>
+        The step that records a defeat failed after the last ship. The next ship, or the hourly check, records it and brings in the next boss.
       </p>
     <% end %>
 
-    <% if @missing_current_week %>
-      <p class="alert alert--warning admin-boss-notice" role="status">
-        <strong>This week, from <%= @missing_current_week.strftime("%A %-d %B") %>, has no boss.</strong>
-        It has already started, so it can't be added here. Ask a developer if it needs one.
+    <% if @images_enabled.zero? %>
+      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-no-pictures">
+        <strong>No picture is switched on.</strong> New bosses use the built-in picture until you <%= link_to "add some", admin_boss_images_path %>.
       </p>
     <% end %>
 
-    <% if @missing_week && !@queue_empty %>
-      <p class="alert alert--warning admin-boss-notice" role="status">
-        <strong>No boss is set for the week of <%= @missing_week.strftime("%A %-d %B") %>.</strong>
-        <%= link_to "Add one.", new_admin_boss_path %>
+    <% if @names_total.zero? %>
+      <p class="alert alert--warning admin-boss-notice" role="status" id="boss-no-names">
+        <strong>The name list is empty.</strong> New bosses are called "Boss N", with N their number, until you <%= link_to "add some names", admin_boss_names_path %>.
       </p>
     <% end %>
 
-    <p><%= link_to "Add a boss", new_admin_boss_path, class: "btn btn--primary" %></p>
+    <% if @live %>
+      <section class="card admin-boss-card" aria-labelledby="live-boss-title">
+        <%= image_tag @live.art_path, alt: @live.art_alt_text, class: "admin-boss-art", width: @live.art_dimensions.first, height: @live.art_dimensions.last %>
+        <div class="stack">
+          <h2 id="live-boss-title"><%= @live.name %> <%= admin_badge("Live", "badge--info") %></h2>
+          <div class="progress">
+            <div class="progress__head">
+              <span class="progress__label" id="live-boss-health">Health left</span>
+              <span class="progress__text"><%= number_with_delimiter(Bosses::BossMath.to_hp(@hp_left_seconds)) %> of <%= number_with_delimiter(@live.hp) %> HP</span>
+            </div>
+            <progress class="progress__bar" max="<%= @live.hp_seconds %>" value="<%= @hp_left_seconds %>" aria-labelledby="live-boss-health"><%= number_with_delimiter(Bosses::BossMath.to_hp(@hp_left_seconds)) %> of <%= number_with_delimiter(@live.hp) %> HP left</progress>
+          </div>
+          <dl class="admin-facts">
+            <div><dt>Damage rate in force now</dt><dd><%= boss_rate_text(@multiplier_milli) %> HP per hour shipped</dd></div>
+            <div><dt>Its own base rate</dt><dd><%= boss_rate_text(@live.hp_per_hour_milli) %> HP per hour</dd></div>
+            <div><dt>Activity bonus this week</dt><dd>+<%= number_with_precision(@bonus_milli / 10.0, precision: 1, strip_insignificant_zeros: true) %>%, earned by <%= boss_hours_text(@last_week_seconds / 3600.0) %> shipped last week</dd></div>
+            <div><dt>Still needs</dt><dd>about <%= boss_hours_text(@hours_to_defeat) %> shipped at today's rate</dd></div>
+            <div><dt>Spawned</dt><dd><%= @live.spawned_at.utc.strftime("%a %-d %b %Y %H:%M UTC") %></dd></div>
+            <div><dt>Number in the chain</dt><dd><%= @live.number %></dd></div>
+          </dl>
+          <p class="field__hint admin-form__hint">The activity bonus is automatic: it rises with the hours everybody shipped in the previous Friday-to-Thursday week, never lowers the rate, and is capped. To make a boss harder or easier, change the health and the base rate of the NEXT boss below. The live boss keeps its own.</p>
+        </div>
+      </section>
+    <% end %>
 
-    <%= table_region("Bosses") do %>
-      <table class="table table--zebra admin-table">
-        <caption>Bosses</caption>
-        <thead>
-          <tr>
-            <th scope="col"><span class="visually-hidden">Picture</span></th>
-            <th scope="col">Boss</th>
-            <th scope="col">State</th>
-            <th scope="col">Starts (UTC)</th>
-            <th scope="col" class="num admin-table__num">Queue</th>
-            <th scope="col">Dates</th>
-            <th scope="col" class="num admin-table__num">Health (hours)</th>
-            <th scope="col" class="num admin-table__num">Damage (hours)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @bosses.each do |boss| %>
+    <section class="card admin-form-card" id="next-boss" aria-labelledby="next-boss-title">
+      <h2 id="next-boss-title">Next boss</h2>
+      <%= form_with scope: :boss_setting, url: admin_boss_settings_path, method: :patch, class: "admin-form stack" do |form| %>
+        <%= form.hidden_field :lock_version, value: @settings.lock_version %>
+        <div class="field">
+          <%= form.label :next_hp, "Health (HP, 1 to #{number_with_delimiter(Boss::HP_RANGE.max)})" %>
+          <%= form.number_field :next_hp, value: @settings.next_hp, class: "input", min: Boss::HP_RANGE.min, max: Boss::HP_RANGE.max, step: 1, required: true, inputmode: "numeric" %>
+        </div>
+        <div class="field">
+          <%= form.label :next_hp_per_hour, "Base rate (HP taken off for each hour shipped, #{boss_rate_text(Boss::HP_PER_HOUR_MILLI_RANGE.min)} to #{number_with_delimiter(boss_rate_text(Boss::HP_PER_HOUR_MILLI_RANGE.max))})" %>
+          <%= form.text_field :next_hp_per_hour, value: @settings.next_hp_per_hour, class: "input", required: true, inputmode: "decimal", autocomplete: "off", "aria-describedby": "boss-rate-hint" %>
+          <span id="boss-rate-hint" class="field__hint admin-form__hint">Up to three decimals. At <%= number_with_delimiter(@settings.next_hp) %> HP and <%= boss_rate_text(@settings.next_hp_per_hour_milli) %> HP per hour the next boss takes about <%= boss_hours_text(@settings.next_hp * 1000.0 / @settings.next_hp_per_hour_milli) %> of shipped time before any activity bonus. Applies to the next boss only: the live boss keeps its own health and rate.</span>
+        </div>
+        <div class="cluster">
+          <%= form.submit "Save for the next boss", class: "btn btn--primary" %>
+        </div>
+      <% end %>
+    </section>
+
+    <section aria-labelledby="history-title" class="stack">
+      <h2 id="history-title">History</h2>
+      <%= table_region("Bosses") do %>
+        <%# On a phone each boss is a card (name, then label and value pairs) so State and Damage are not off to the right of a scrolling table. %>
+        <table class="table table--zebra admin-table admin-table--cards">
+          <caption>Bosses, newest first (<%= @pager.range_text %>)</caption>
+          <thead>
             <tr>
-              <td><%= image_tag boss.art_path, alt: boss.art_alt_text, class: "admin-boss-thumb", loading: "lazy" %></td>
-              <% phase = boss.phase(now: @now) %>
-              <% down_unrecorded = phase == :live && @waiting&.id == boss.id %>
-              <%# The Edit link sits with the name, so on a phone (the table scrolls sideways) it is never far from the boss it belongs to. -%>
-              <th scope="row">
-                <%= boss.name %>
-                <span class="admin-table__row-action"><%= link_to "Edit", edit_admin_boss_path(boss), class: "btn btn--sm", "aria-label": "Edit #{boss.name}" %></span>
-              </th>
-              <td>
-                <% if down_unrecorded %><%= admin_badge("Defeated", "badge--success") %><br><small>the hits are in; recorded when a boss is added or within the hour</small>
-                <% elsif phase == :live %><%= admin_badge("Live", "badge--info") %>
-                <% elsif phase == :queued %><%= admin_badge("Queued", "badge--muted") %>
-                <% elsif phase == :defeated %><%= admin_badge("Defeated", "badge--success") %><br><small class="admin-table__nowrap"><%= boss.defeated_at.utc.strftime("%-d %b %H:%M UTC") %></small>
-                <% else %><%= admin_badge("Escaped", "badge--danger") %><% end %>
-              </td>
-              <td class="admin-table__wrap">
-                <% if boss.spawned_at %>
-                  <%= boss.spawned_at.utc.strftime("%a %-d %b %H:%M UTC") %>
-                  <small>(early: <%= @spawn_cause[boss.id] == :added ? "added by staff after the boss before it fell" : "the boss before it fell" %>)</small>
-                <% elsif phase == :queued && @queue[boss.id] == 1 %>
-                  When the live boss is defeated<br><small>or else <%= boss.starts_on.strftime("%a %-d %b") %> 00:00 UTC</small>
-                <% elsif phase == :queued %>
-                  <%= boss.starts_on.strftime("%a %-d %b") %> 00:00 UTC<br><small>or sooner, when the boss before it is defeated</small>
-                <% else %>
-                  <%= boss.starts_on.strftime("%a %-d %b") %> 00:00 UTC <small>(scheduled)</small>
-                <% end %>
-              </td>
-              <td class="num admin-table__num"><% if @queue[boss.id] %><%= @queue[boss.id] %><% if @queue[boss.id] == 1 %> <small>next up</small><% end %><% else %><span aria-label="not in the queue">-</span><% end %></td>
-              <td class="admin-table__wrap">
-                <% if boss.spawned_at %>
-                  Spawned <%= boss.spawned_at.utc.strftime("%a %-d %b") %>, ends <%= boss.ends_on.strftime("%a %-d %b %Y") %>
-                  <br><small>its scheduled week is <%= boss.starts_on.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b") %></small>
-                <% else %>
-                  <%= boss.starts_on.strftime("%a %-d %b") %> to <%= boss.ends_on.strftime("%a %-d %b %Y") %>
-                <% end %>
-              </td>
-              <td class="num admin-table__num"><%= number_with_delimiter(boss.hp_hours) %></td>
-              <td class="num admin-table__num"><%= number_with_precision(@damage[boss.id] / 3600.0, precision: 1, delimiter: ",") %></td>
+              <th scope="col"><span class="visually-hidden">Picture</span></th>
+              <th scope="col">Boss</th>
+              <th scope="col">State</th>
+              <th scope="col">Spawned (UTC)</th>
+              <th scope="col">Defeated (UTC)</th>
+              <th scope="col">Time to defeat</th>
+              <th scope="col" class="num admin-table__num">Health (HP)</th>
+              <th scope="col" class="num admin-table__num">Base (HP per hour)</th>
+              <th scope="col" class="num admin-table__num">Damage (HP)</th>
             </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% end %>
-    <% if @bosses.empty? %>
-      <p class="alert">No bosses yet. Run <code>bin/rails bosses:seed</code> to create the launch run.</p>
-    <% end %>
+          </thead>
+          <tbody>
+            <% @history.each do |boss| %>
+              <tr>
+                <td><%= image_tag boss.art_path, alt: boss.art_alt_text, class: "admin-boss-thumb", loading: "lazy" %></td>
+                <th scope="row" class="admin-card__title"><%= boss.number %>. <%= boss.name %></th>
+                <td data-label="State">
+                  <% if boss.phase == :live %><%= admin_badge("Live", "badge--info") %>
+                  <% elsif boss.phase == :defeated %><%= admin_badge("Defeated", "badge--success") %>
+                  <% else %><%= admin_badge("Ended before the chain", "badge--muted") %>
+                  <% end %>
+                </td>
+                <td data-label="Spawned (UTC)" class="admin-table__wrap"><%= boss.spawned_at.utc.strftime("%a %-d %b %Y %H:%M") %></td>
+                <td data-label="Defeated (UTC)" class="admin-table__wrap"><%= boss.defeated_at ? boss.defeated_at.utc.strftime("%a %-d %b %Y %H:%M") : "-" %></td>
+                <td data-label="Time to defeat" class="admin-table__wrap"><%= boss.defeated_at ? boss_duration_text(boss.spawned_at, boss.defeated_at) : "-" %></td>
+                <td data-label="Health (HP)" class="num admin-table__num"><%= number_with_delimiter(boss.hp) %></td>
+                <td data-label="Base (HP per hour)" class="num admin-table__num"><%= boss_rate_text(boss.hp_per_hour_milli) %></td>
+                <td data-label="Damage (HP)" class="num admin-table__num"><%= number_with_delimiter(Bosses::BossMath.to_hp(@history_damage.fetch(boss.id))) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+      <% if @history.empty? %>
+        <p class="alert">No bosses yet. The first one appears when you start the chain, or on the next ship.</p>
+      <% end %>
+      <%= render "admin/shared/pager", pager: @pager %>
+    </section>
   <% end %>
 </div>

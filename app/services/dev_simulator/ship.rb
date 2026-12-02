@@ -2,7 +2,8 @@ module DevSimulator
   # Makes simulated players ship, the way the app does it: each ship gets a fresh project of the player's with its own linked
   # Hackatime name, the hours are written to the ledger under that name (Hours::Credit, source "manual", over today and the
   # days just before it, inside the backfill window and never past the daily cap) and Ships::Submit turns them into a submitted ship.
-  # Submit runs the same defeat check a real ship does, so the boss falls here exactly when it would for real.
+  # Submit puts the ship on the live boss with the damage multiplier of the moment and runs the same defeat check a real ship does, so the
+  # boss falls here exactly when it would for real, and the next one appears in the same breath (a later ship in the same call then hits it).
   #
   # The ledger holds at most one daily cap of hours per day over the backfill window, far less than the biggest ship here
   # (MAX_HOURS), so only what fits is credited that way; the rest of the ship's hours is written as "adjustment" rows (the one
@@ -18,7 +19,9 @@ module DevSimulator
   # `hours_min`..`hours_max` is the range one ship's hours are drawn from (whole minutes): at least the hours a ship needs
   # (ships.min_hours), at most MAX_HOURS. Anything outside that is refused, not trimmed.
   class Ship
-    Result = Data.define(:shipped, :skipped, :seconds, :players)
+    # `seconds` is the hours the ships hold (raw, before any multiplier); `damage` is what they dealt, in HP-seconds like Bosses::Damage (each ship's
+    # seconds times the multiplier it was stamped with, floored once over the sum): Bosses::BossMath.to_hp turns it into HP for words.
+    Result = Data.define(:shipped, :skipped, :seconds, :players, :damage)
 
     MODES = %w[all percent count].freeze
 
@@ -46,16 +49,18 @@ module DevSimulator
       skipped = Hash.new(0)
       shipped = 0
       shipped_seconds = 0
+      weighted = 0
       ids.each do |id|
         outcome = ship_one(User.find(id), @random.rand(range) / 60 * 60)
         if outcome.is_a?(Symbol)
           skipped[outcome] += 1
         else
           shipped += 1
-          shipped_seconds += outcome.coded_seconds # what the ship really holds: the damage the boss takes
+          shipped_seconds += outcome.coded_seconds # what the ship really holds
+          weighted += outcome.coded_seconds * outcome.damage_multiplier_milli # what it deals: the hours times the multiplier it got
         end
       end
-      Result.new(shipped: shipped, skipped: skipped.to_h, seconds: shipped_seconds, players: ids.size)
+      Result.new(shipped: shipped, skipped: skipped.to_h, seconds: shipped_seconds, players: ids.size, damage: weighted / 1000)
     end
 
     private

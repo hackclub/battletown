@@ -7,6 +7,12 @@
 # `approved_seconds` <= coded), rejected (with a reason; the window is free again, so it can be fixed and shipped as
 # a new ship) or withdrawn. Coins are never stored here: approval writes Coins::Ledger rows that reference the ship.
 #
+# A ship is stamped with the boss it hits (`boss_id`) and the damage multiplier it gets (`damage_multiplier_milli`, 1000 is x1) at the
+# moment it is submitted, in the same transaction that checks whether the boss fell (Bosses::Assign), and both are frozen from then on.
+# A draft has neither. Old ships have the multiplier 1000, and ones from before the chain may have no boss (they still count in all-time hours).
+# The ship keeps its boss when it is withdrawn or rejected, for history, but stops counting for it; fixing and shipping again is a NEW ship
+# that hits whichever boss is live then.
+#
 # Deleted with the user and with the project by the database (ON DELETE CASCADE). `reviewer_id` is a staff user and
 # is nulled when that user is deleted. Transitions live in Ships::Submit, Ships::Approve, Ships::Reject and
 # Ships::Withdraw (each locks the ship or the project row); the unique index allows one open ship per project.
@@ -20,10 +26,15 @@ class Ship < ApplicationRecord
   REASON_MAX = 300
   NOTE_MAX = 300
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
+  # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
+  # setting an admin may save can make a submit fail. The database checks the same range.
+  MULTIPLIER_MILLI_RANGE = 1..(Boss::HP_PER_HOUR_MILLI_RANGE.max * (100 + Bosses::Config::MAX_BONUS_PERCENT) / 100)
 
   belongs_to :user
   belongs_to :project
   belongs_to :reviewer, class_name: "User", optional: true
+  # Optional: a draft has no boss yet, and a ship from before the chain may have none. The database refuses to delete a boss that has ships.
+  belongs_to :boss, optional: true
   # The ledger rows that reference this ship (approval and streak bonus). Read-only here: only for preloading
   # `coin_breakdown` on lists (`includes(:coin_transactions)`); the ledger itself is written by Coins::Ledger.
   has_many :coin_transactions, as: :reference, inverse_of: false
@@ -36,6 +47,9 @@ class Ship < ApplicationRecord
   # Set by Ships::Submit when the ship is being sent for review (not saved as a draft): the tutorial question must then be answered. A draft, a
   # ship from before the question existed (tutorial_based nil) and every later change by staff are not asked again.
   attr_accessor :declaration_required
+
+  # Set by Bosses::Assign (or any caller that submits a ship) to insist on a boss: a ship sent for review must have been stamped with one.
+  attr_accessor :boss_required
 
   before_validation :normalize_fields
 
@@ -59,6 +73,8 @@ class Ship < ApplicationRecord
   validate :tutorial_is_declared, if: :declaration_required
   validate :window_is_consistent
   validate :approved_seconds_in_range
+  validates :damage_multiplier_milli, numericality: { only_integer: true, in: MULTIPLIER_MILLI_RANGE }
+  validate :boss_is_assigned_on_submit
   validate :window_is_frozen_after_submission, on: :update
   validate :one_open_ship_per_project, if: :open?
 
@@ -204,8 +220,17 @@ class Ship < ApplicationRecord
   def window_is_frozen_after_submission
     return if status_was == "draft"
 
-    frozen = %w[coded_seconds window_start_date window_end_date daily_seconds hackatime_projects project_id user_id tutorial_based made_it_own tutorial_url]
-    errors.add(:base, "A submitted ship's hours and tutorial answer cannot change") if frozen.any? { |attribute| will_save_change_to_attribute?(attribute) }
+    frozen = %w[coded_seconds window_start_date window_end_date daily_seconds hackatime_projects project_id user_id tutorial_based made_it_own tutorial_url
+                boss_id damage_multiplier_milli]
+    errors.add(:base, "A submitted ship's hours, boss and tutorial answer cannot change") if frozen.any? { |attribute| will_save_change_to_attribute?(attribute) }
+  end
+
+  # The draft-to-submitted step is where a ship gets its boss; a ship that goes to review without one would never hit anything. Only that step
+  # is checked (or any save of a ship whose caller asked, `boss_required`): a ship from before the chain has no boss, and staff can still
+  # approve, reject or withdraw it.
+  def boss_is_assigned_on_submit
+    submitting = status_submitted? && persisted? && status_was == "draft"
+    errors.add(:boss, "must be set when a ship is submitted") if (submitting || (boss_required && status_submitted?)) && boss_id.nil?
   end
 
   def one_open_ship_per_project

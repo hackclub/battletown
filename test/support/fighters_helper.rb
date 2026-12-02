@@ -1,6 +1,6 @@
 require_relative "bosses_helper"
 
-# Builders for the boss stage's fighters (Bosses::Fighters). Time is fixed: a Wednesday inside the boss week FRIDAY..THURSDAY.
+# Builders for the boss stage's fighters (Bosses::Fighters). Time is fixed: a Wednesday inside week 1 (Friday 13 to Thursday 19 November 2026).
 module FightersHelper
   include BossesHelper
 

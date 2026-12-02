@@ -30,12 +30,6 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     follow_redirect!
   end
 
-  def make_boss(name: "Funnel Boss", hp_hours: 100)
-    today = Date.current
-    friday = today - ((today.wday - 5) % 7)
-    Boss.create!(name: name, art_key: "placeholder", hp_seconds: hp_hours * 3600, starts_on: friday, ends_on: friday + 6)
-  end
-
   def save_shot(name)
     dir = ENV["ONBOARDING_FUNNEL_SHOTS"]
     File.write(File.join(dir, "#{name}.html"), response.body) if dir.present?

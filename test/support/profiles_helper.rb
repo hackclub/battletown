@@ -29,12 +29,13 @@ module ProfilesHelper
     Project.create!({ user: user, name: name, kind: kind, active: false }.merge(attrs))
   end
 
-  def ship_for(project, seconds: 3600, on: FRIDAY, status: "submitted")
+  def ship_for(project, seconds: 3600, on: SHIP_TIME, status: "submitted", boss: :live)
     at = on.is_a?(Date) ? on.in_time_zone("UTC").change(hour: 12) : on
     day = at.utc.to_date
     attrs = { user: project.user, project: project, status: status, description: "Hit the boss.", repo_url: "https://github.com/octo/boss-hit",
               coded_seconds: seconds, window_start_date: day, window_end_date: day, daily_seconds: { day.iso8601 => seconds } }
     attrs[:submitted_at] = at unless status == "draft"
+    attrs[:boss_id] = (boss == :live ? Boss.live.first : boss)&.id unless status == "draft"
     attrs.merge!(approved_seconds: seconds, reviewed_at: at) if status == "approved"
     attrs.merge!(rejection_reason: "Not yet", reviewed_at: at) if status == "rejected"
     Ship.create!(attrs)

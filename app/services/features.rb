@@ -19,6 +19,8 @@ module Features
     merch_track: "Weekly merch track",
     email: "Email notifications",
     nps: "NPS survey",
+    # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
+    shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",
     # The analytics kill switch: ON means paused. It ships off, which is tracking running (config/analytics.yml); flip it at /admin/flipper
     # if anything looks like a privacy problem, and collection stops within 30 seconds.

@@ -275,12 +275,6 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".stage__prize .visually-hidden", text: /free\. Open the armoury\./
   end
 
-  test "signing in is asked for in armoury words when an address lookup fails with nobody signed in" do
-    get "/auth/failure", params: { strategy: "hack_club_address", message: "not_signed_in" }
-    assert_redirected_to root_path
-    assert_equal "Sign in to order from the armoury.", flash[:alert]
-  end
-
   # --- the locked state ---
 
   test "an unverified user sees their coins, a friendly note and the verify link, and cannot buy" do
@@ -417,7 +411,8 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#confirm-price", text: "50 coins"
     assert_select "#confirm-after", text: "30 coins"
     assert_select ".shop-sums__after--low", 0, "a healthy balance is not shown as a warning"
-    assert_select ".address-step", /Where should we send it/
+    assert_select ".address-step", /Ship to/
+    assert_select ".address-step turbo-frame#address-card[loading=lazy]", 1
     assert_select ".shop-note", /cancel the order from your orders page/
     assert_select "form[action='#{orders_path}'] input[name=idempotency_key][type=hidden]", 1
     assert_select "form[action='#{orders_path}'] input[name=prize_key][value=tshirt]", 1
@@ -438,8 +433,8 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(@user, 80)
     sign_in_as @user
     get shop_item_path("tshirt")
-    assert_select "form#order-form p#order-reason", text: /Load your addresses first/
-    assert_select "form#order-form button[type=submit][disabled][aria-describedby='order-reason']", text: /Place order for 50 coins/
+    assert_select "form#order-form p#order-reason", text: /Choose an address under .Ship to. first/
+    assert_select "form#order-form button[type=submit][disabled][aria-describedby~='order-reason']", text: /Place order for 50 coins/
     assert_select "#order-reason:not([hidden])", 1
   end
 

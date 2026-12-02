@@ -514,18 +514,19 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
 
   # --- the boss, through the existing presenter ---
 
-  test "the boss card presenter is built for the UTC day (a boss week is the same instant for everybody)" do
+  test "the boss is the one live boss for everybody, not picked by anybody's date" do
     assert_equal :none, present.boss.state
 
-    boss = make_boss(starts_on: Date.new(2026, 11, 13), hp_seconds: 100 * HOUR)
+    boss = make_boss(hp: 100, hp_per_hour_milli: 1_000)
     assert_equal :in_progress, present.boss.state
+    assert_equal boss.id, present.boss.boss_id
 
-    boss.update_columns(defeated_at: Time.utc(2026, 11, 14, 1))
-    assert_equal :defeated, present.boss.state
+    boss.update_columns(ended_at: Time.utc(2026, 11, 14, 1), defeated_at: Time.utc(2026, 11, 14, 1))
+    assert_equal :none, present.boss.state, "a boss that ended is not on the stage (its successor is created with the defeat)"
   end
 
   test "the boss counts only a headcount of other people, never names" do
-    make_boss(starts_on: Date.new(2026, 11, 13))
+    make_boss
     other = build_user
     other.update_columns(display_name: "Somebody Else", email: "somebody.else@example.com")
     add_hours(other, TODAY, 1200)

@@ -149,7 +149,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "saving drops the boss stage's cached snapshot at once, so a new name shows on the stage" do
-    boss = make_boss(starts_on: friday_on_or_before(Time.current.utc.to_date), hp_seconds: 100 * HOUR)
+    boss = make_boss(hp: 100)
     dropped = []
     sign_in_as @user
     stub_method(Bosses::Fighters, :forget_for, ->(given, **) { dropped << given.id }) do

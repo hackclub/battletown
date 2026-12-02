@@ -8,9 +8,9 @@
   <%= form_with model: quest, url: url, method: method, class: "admin-form stack" do |form| %>
     <% if weeks %>
       <div class="field">
-        <%= form.label :starts_on, "Boss week" %>
-        <%= form.select :starts_on, weeks.map { |boss| [ "#{boss.starts_on.strftime('%a %-d %b')} to #{boss.ends_on.strftime('%a %-d %b %Y')} (#{boss.name})", boss.starts_on ] }, { include_blank: "Choose a week" }, class: "select", required: true, "aria-describedby": "quest-week-hint" %>
-        <span id="quest-week-hint" class="field__hint admin-form__hint">Only boss weeks that are not over and have no quest yet. The week cannot be changed later.</span>
+        <%= form.label :starts_on, "Week" %>
+        <%= form.select :starts_on, weeks.map { |week| [ "Week #{week.number}: #{week.starts_on.strftime('%a %-d %b')} to #{week.ends_on.strftime('%a %-d %b %Y')}", week.starts_on ] }, { include_blank: "Choose a week" }, class: "select", required: true, "aria-describedby": "quest-week-hint" %>
+        <span id="quest-week-hint" class="field__hint admin-form__hint">Only weeks that are not over and have no quest yet. The week cannot be changed later.</span>
       </div>
     <% end %>
     <div class="field">

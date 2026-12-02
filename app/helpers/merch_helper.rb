@@ -36,6 +36,6 @@ module MerchHelper
     tag.span(text, class: class_names("badge", variant))
   end
 
-  # "13 Nov to 19 Nov"
-  def merch_week_range(boss) = "#{boss.starts_on.strftime('%-d %b')} to #{boss.ends_on.strftime('%-d %b')}"
+  # "13 Nov to 19 Nov", for a Game::Weeks::Week.
+  def merch_week_range(week) = "#{week.starts_on.strftime('%-d %b')} to #{week.ends_on.strftime('%-d %b')}"
 end

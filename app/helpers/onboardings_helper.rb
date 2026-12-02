@@ -111,19 +111,6 @@ module OnboardingsHelper
   # The project kinds a person can pick now.
   def offered_project_kinds = PROJECT_KINDS.select { |kind, _| User::OFFERED_PROJECT_KINDS.include?(kind) }
 
-  # This week's boss for someone who may not have an account yet, as the same presenter the dashboard uses, built from the
-  # community totals only (no user is read). Nil-safe: with no boss standing it has state :none.
-  def onboarding_boss
-    @onboarding_boss ||= begin
-      today = Hours::Days.today("UTC")
-      boss = Boss.without_art_content.covering(today).first
-      boss ||= Boss.without_art_content.where(ends_on: (today - Bosses::Config.current.afterglow_days)...today).order(ends_on: :desc).first
-      facts = Bosses::Presenter::Facts.new(today: today, boss: boss, damage: (boss ? Bosses::Damage.for(boss) : 0), user_seconds: 0, active_today: 0,
-                                           upcoming_on: (boss ? nil : Boss.where(starts_on: (today + 1)..).minimum(:starts_on)), previous_escaped_name: nil)
-      Bosses::Presenter.new(facts: facts)
-    end
-  end
-
   # The "N others picked this too" transition after the prize and project steps: { headline:, body:, prize:, emoji: }. Only totals
   # are shown (OnboardingProof); a small number is never quoted, it becomes "be one of the first" instead.
   def onboarding_proof(step)

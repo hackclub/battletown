@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "../support/ships_test_support"
+require_relative "../support/bosses_helper"
 
 # The tutorial guard's data rules (projects/battletown/DECISIONS.md, "Nobody ships a tutorial as it is"): Ship, Project, Tutorial and the config.
 class TutorialGuardModelTest < ActiveSupport::TestCase
   include ShipsTestSupport
+  include BossesHelper
 
   EXPLANATION = ("I swapped the tutorial's cows for my own sheep, added a score board, a pause menu and a save file, and redrew every sprite " \
                  "myself so it no longer looks like the guide at all.").freeze
@@ -101,7 +103,7 @@ class TutorialGuardModelTest < ActiveSupport::TestCase
   test "a draft can still be changed, and its answer is kept when the ship is sent" do
     draft = build_ship(status: "draft", submitted_at: nil, tutorial_based: true, made_it_own: "short")
     draft.save!
-    draft.assign_attributes(made_it_own: EXPLANATION, status: "submitted", submitted_at: Time.current)
+    draft.assign_attributes(made_it_own: EXPLANATION, status: "submitted", submitted_at: Time.current, boss_id: make_boss.id) # sending a draft stamps its boss
     draft.declaration_required = true
     assert draft.save, draft.errors.full_messages.to_sentence
     assert_equal EXPLANATION, draft.reload.made_it_own

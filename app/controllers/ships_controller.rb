@@ -112,8 +112,16 @@ class ShipsController < ApplicationController
     end
   rescue Ships::Submit::AlreadyOpen => error
     redirect_to open_ship_path(error.ship), notice: "This project already has a ship in progress.", status: :see_other
+  rescue Ships::Submit::Busy
+    # The boss chain lock was not free in time and Submit rolled EVERYTHING back, the project details too: say so and keep what the player typed.
+    flash.now[:alert] = "Busy, please try again in a moment. Nothing was saved or sent, and what you typed is still in the form: press the button again."
+    @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @ship.assign_attributes(ship_params) # a draft being sent shows the stored text otherwise: the form must keep the unsaved edit (nothing is saved here)
+    @details_saved = false
+    render_form(ship)
   rescue Ships::Submit::Refused
     @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @ship.assign_attributes(ship_params) # a draft's stored text would hide what the player just typed (nothing is saved here)
     @details_saved = true
     render_form(ship)
   end

@@ -63,18 +63,24 @@
           <p class="small">Names, prices in coins, pictures and order of the shop.</p>
         </li>
         <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Weekly bosses", admin_bosses_path %></h3>
-          <p class="small">Names, art and health for each week's boss. The next one spawns as soon as the live boss falls.</p>
-          <% if @boss_queue_empty && @boss_waiting %>
-            <p class="small"><strong>The stage is waiting for a boss.</strong> <%= @boss_waiting.name %> has fallen and nobody is queued. <%= link_to "Add one", new_admin_boss_path %> and it spawns at once.</p>
-          <% elsif @boss_queue_empty %>
-            <p class="small"><strong>No boss is queued.</strong> <%= link_to "Add one", new_admin_boss_path %> before the live boss falls.</p>
+          <h3 class="card__title"><%= link_to "Boss chain", admin_bosses_path %></h3>
+          <p class="small">The boss pictures, the list of silly names, and what the next boss gets. A new boss appears the moment the live one is defeated.</p>
+          <% if @live_boss %>
+            <p class="small"><strong><%= @live_boss.name %></strong> is live: <%= number_with_delimiter(@boss_hp_left) %> of <%= number_with_delimiter(@live_boss.hp) %> HP left.</p>
+          <% else %>
+            <p class="small"><strong>No boss is live.</strong> Open the page and start the chain so players have something to fight.</p>
+          <% end %>
+          <% if @boss_images_enabled.zero? %>
+            <p class="small"><strong>No boss pictures are switched on,</strong> so bosses use the built-in picture. Add some under Pictures.</p>
+          <% end %>
+          <% if @boss_names_total.zero? %>
+            <p class="small"><strong>The name list is empty,</strong> so bosses are called "Boss N", with N their number. Add some under Names.</p>
           <% end %>
         </li>
         <% if feature?(:quests) %>
           <li class="card card--tight admin-link">
             <h3 class="card__title"><%= link_to "Weekly quests", admin_quests_path %></h3>
-            <p class="small">The goal and reward for each boss week.</p>
+            <p class="small">The goal and reward for each week.</p>
           </li>
         <% end %>
         <li class="card card--tight admin-link">

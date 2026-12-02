@@ -91,11 +91,15 @@
 .shop-tracking__number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .shop-tracking__link { margin-inline-start: var(--space-2); }
 
-/* The address step (physical items): the notice, the dropdown, the preview of the chosen address. Nothing here is colour-only. */
+/* The address step (physical items): the dropdown, the preview of the chosen address. Nothing here is colour-only. */
 .address-step { gap: var(--space-3); }
-.address-step__notice { margin: 0; color: var(--color-text-muted); }
+/* The lazy frame the addresses load into: a plain block, so what it holds spaces out like the rest of the card. */
+.address-step__card { display: grid; gap: var(--space-3); }
+.address-step__card p { margin: 0; }
 .address-step form { margin: 0; }
 .address-step select { max-width: 100%; }
+/* "Check again" under the dropdown: a plain link flush with the select (the empty state, with nothing to line up with, has a button), kept tall enough to hit. */
+.address-step__again { display: inline-block; padding-block: var(--space-1); }
 .address-preview { padding: var(--space-3) var(--space-4); border: 2px dashed var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .address-preview__title { margin: 0 0 var(--space-1); font-weight: 700; }
 .address-preview__lines { margin: 0; font-style: normal; overflow-wrap: anywhere; }
@@ -144,6 +148,7 @@
 .item-tag__text { display: grid; gap: 0.1em; min-inline-size: 0; font-family: var(--font-condensed); font-weight: 700; font-synthesis-weight: none; line-height: 1; color: var(--color-maroon-ink); }
 .item-tag__name { margin: 0; font-family: inherit; font-size: clamp(1.3rem, 6.2cqw, 2rem); font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: lowercase; text-wrap: balance; overflow-wrap: anywhere; }
 .item-tag__price { font-size: clamp(1.6rem, 8cqw, 2.5rem); font-variant-numeric: tabular-nums; }
+.item-tag__from { font-size: var(--text-sm); font-weight: 500; }
 @media (min-width: 40rem) {
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Where a row starts and ends: the band ends slanted there and runs on through the gap elsewhere. */
@@ -219,4 +224,28 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
   @keyframes tag-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-5deg); } }
   @keyframes coin-spin { from { transform: rotateY(-540deg) scale(0.6); } }
   @keyframes glow-breathe { 50% { opacity: 0.7; transform: scale(1.05); } }
+}
+/* Choices on an item or an order (colour, size): one fieldset per group, plain labels, the price in the label's words. Nothing is colour-only. */
+.shop-notice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); max-inline-size: 40rem; }
+/* The two sentences under the armoury's shelf read as one paragraph, not a narrow column of three short lines. */
+.shop-notice--intro { max-inline-size: 64rem; text-wrap: pretty; }
+.shop-options-card { gap: var(--space-4); }
+.shop-options { display: grid; gap: var(--space-6); }
+.shop-options__group { display: grid; gap: var(--space-1); }
+.shop-options__need { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+/* Each row is the tap target, at least 44px tall and the full width of the card. */
+.shop-options__choice { align-items: center; padding-inline: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
+.shop-options__choice:has(input:checked) { border-color: var(--color-primary); background: var(--color-surface); }
+.shop-options__choice:has(input:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.shop-options__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shop-options__price { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.shop-options__retired { color: var(--color-text-muted); font-weight: 500; }
+.shop-options__status { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-3); }
+.shop-options__status output { color: var(--color-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.shop-options__short { color: var(--color-danger-ink); font-weight: 700; }
+.shop-choices { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; text-align: end; }
+.shop-order__choices { margin: 0 0 var(--space-1); color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+/* On a phone the total line stays at the bottom of the screen while the choices above it are scrolled through (inside its own card, so it lets go at the card's end). */
+@media (max-width: 520px) {
+  .shop-options-card + .shop-confirm-sums .shop-options__status { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-2); background: var(--color-surface); }
 }

@@ -6,13 +6,13 @@ require_relative "../../support/ships_test_support"
 # Hours dated before the local date a person signed up on stay in the ledger but count for nothing in the game; the
 # sign-up date itself counts fully. One rule (Hours::Days.first_counted_date) for ship windows (and so boss damage, which
 # is the hours on submitted ships), streaks, coins and the dashboard, so a newcomer's backfilled hours never land on the
-# community boss.
+# community boss. The boss here deals 1 HP an hour, so one shipped second is one HP-second and the numbers are the hours themselves.
 class Game::SignupCutoffTest < ActiveSupport::TestCase
   include CoinsHelper
   include BossesHelper
   include ShipsTestSupport
 
-  # The boss week is Friday 13 to Thursday 19 November. The newcomer signs up on Saturday the 14th (UTC).
+  # The event's first week is Friday 13 to Thursday 19 November. The newcomer signs up on Saturday the 14th (UTC).
   BEFORE = Date.new(2026, 11, 13)
   SIGNUP = Date.new(2026, 11, 14)
   AFTER = Date.new(2026, 11, 15)
@@ -20,7 +20,7 @@ class Game::SignupCutoffTest < ActiveSupport::TestCase
   setup do
     @user = build_user(created_on: SIGNUP)
     @veteran = users(:onboarded)
-    @boss = make_boss
+    @boss = make_boss(hp: 10, hp_per_hour_milli: 1_000) # 10 HP at 1 HP an hour: ten shipped hours
     @project = make_project(@user)
     code(@user, BEFORE, 2 * HOUR)
     code(@user, SIGNUP, HOUR)
@@ -50,20 +50,21 @@ class Game::SignupCutoffTest < ActiveSupport::TestCase
   end
 
   test "pre-sign-up hours cannot defeat the boss" do
-    @boss.update_columns(hp_seconds: HOUR + (30 * 60) + 900 + 1)
+    @boss.update_columns(hp: 2) # 7,200 HP-seconds of health, between what the newcomer's counted hours add up to and the raw ledger
     ship_newcomer_window
     assert HourEntry.sum(:seconds) > @boss.hp_seconds, "the raw ledger is well past the health, the counted damage is not"
     assert_equal HOUR + (30 * 60) + 900, Bosses::Damage.for(@boss)
     assert_nil @boss.reload.defeated_at
 
-    Bosses::CheckDefeat.for_ship(ship_damage(@veteran, 1, on: AFTER + 1))
+    ship_damage(@veteran, 901, on: AFTER + 1)
+    assert Bosses::CheckDefeat.call(@boss)
     assert @boss.reload.defeated_at.present?
   end
 
   test "the boss card counts the user's own damage from the sign-up day" do
     ship_newcomer_window
-    presenter = Bosses::Presenter.new(user: @user, today: AFTER + 1)
-    assert_equal HOUR + (30 * 60), presenter.contributed_seconds_this_week
+    presenter = Bosses::Presenter.new(user: @user)
+    assert_equal HOUR + (30 * 60), presenter.contributed_seconds
   end
 
   test "settled streak days start on the sign-up day, which counts fully" do
@@ -83,7 +84,7 @@ class Game::SignupCutoffTest < ActiveSupport::TestCase
     assert_equal 2, dashboard.quick_streak.days, "the sign-up day and today, not the day before"
     assert_equal 1, dashboard.goal_streak.days, "today has not reached the goal; the sign-up day's goal streak is carried"
     assert_nil dashboard.quick_streak.best_text
-    assert_equal HOUR + (30 * 60), dashboard.boss.contributed_seconds_this_week
+    assert_equal HOUR + (30 * 60), dashboard.boss.contributed_seconds
   end
 
   test "the ship window and its coins start on the sign-up day" do
@@ -127,7 +128,7 @@ class Game::SignupCutoffTest < ActiveSupport::TestCase
 
   private
 
-  # Ships everything the newcomer's project holds, during the boss week. What the ship carries is the window, so the hours
+  # Ships everything the newcomer's project holds, during the event's first week. What the ship carries is the window, so the hours
   # before the sign-up date are never on it.
   def ship_newcomer_window(at: Time.utc(2026, 11, 16, 12))
     Ships::Submit.call(project: @project, attributes: ship_attrs, submit: true, now: at)

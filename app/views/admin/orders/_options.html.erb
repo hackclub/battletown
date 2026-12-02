@@ -1,0 +1,59 @@
+<%# locals: (order:, form:, changeable:, history:) -%>
+<%# The choices on this order (colour, size). The picks table is the order's own copy of what was chosen: renaming or archiving an option since changes nothing here.
+    The change form is shown only while the order is unsent (requested or on hold) and the flag is on; the server checks all of it again. -%>
+<% config = Orders::Config.current %>
+<% lines = order.option_lines %>
+<section class="card admin-panel admin-order-options" aria-labelledby="order-options">
+  <h2 id="order-options" class="card__title">Choices</h2>
+  <% if lines.any? %>
+    <%= table_region("Choices on this order") do %>
+      <table class="table admin-table">
+        <caption class="visually-hidden">Choices on this order</caption>
+        <thead>
+          <tr><th scope="col">Group</th><th scope="col">Choice</th><th scope="col" class="num admin-table__num">Extra coins</th></tr>
+        </thead>
+        <tbody>
+          <% lines.each do |line| %>
+            <tr><th scope="row"><%= line.group_label %></th><td><%= line.option_label %></td><td class="num admin-table__num"><%= line.coins_delta %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  <% else %>
+    <p class="small">No choices on this order.</p>
+  <% end %>
+  <%# Players are told the variant they get may differ from the one they pick (Shop::Options::Disclaimer): staff keep the order's record straight when it does. -%>
+  <p class="small admin-order-options__reminder">Players are told the model or variant they receive may differ from the one they picked, depending on what is available in their region. If you send a different one, write it in the order note.</p>
+  <p class="small">Total <%= order.coins %> <%= "coin".pluralize(order.coins) %> (item <%= order.base_price %><%= " + choices #{order.options_total}" if order.options_total.positive? %>).</p>
+
+  <% if changeable && form&.offered? %>
+    <% difference = form.difference %>
+    <h3 id="order-options-change">Change the choices</h3>
+    <p class="small">Only while the order has not been sent. Going up charges the buyer's coins (they must have them); going down gives the difference back. It is written to the order's history and the audit trail.</p>
+    <%# The same fieldsets and picker as the buyer's page (shop/_option_fields, option_picker_controller). The buyer's balance is not needed here (staff get the service's
+        message if the buyer is short), and novalidate leaves a group the order never had a pick in free to stay empty: the server says what is wrong. -%>
+    <%= form_with url: options_admin_order_path(order), method: :patch, class: "admin-form stack", html: { novalidate: true }, "aria-labelledby": "order-options-change",
+                  data: option_picker_data(form, balance: 0, current: order.coins) do %>
+      <%= hidden_field_tag :expected_revision, form.revision, id: nil %>
+      <%= hidden_field_tag :expected_coins, form.total, id: nil, data: { option_picker_target: "expectedCoins" } %>
+      <%= render "shop/option_fields", form: form %>
+
+      <p class="shop-note shop-options__status" role="status" aria-live="polite">
+        <output data-option-picker-target="total">Total <%= coins_text(form.total) %></output>
+        <span data-option-picker-target="difference"><%= difference.positive? ? "#{coins_text(difference)} more" : difference.negative? ? "#{coins_text(-difference)} back" : "No change" %></span>
+      </p>
+      <div class="field" data-option-picker-target="confirm" <%= "hidden" unless difference.positive? %>>
+        <label class="option"><%= check_box_tag :confirm_extra, "1", false, id: "options_confirm_extra" %>
+          <span>Charge the buyer the extra <span data-option-picker-target="confirmAmount"><%= coins_text([ difference, 0 ].max) %></span></span></label>
+        <span class="field__hint admin-form__hint">Needed when the total goes up: the buyer's coins are spent without them clicking anything. Tick it only if that is agreed.</span>
+      </div>
+      <div class="field">
+        <%= label_tag :options_note, "Note (optional, staff only)" %>
+        <%= text_field_tag :note, nil, id: "options_note", class: "input", maxlength: config.note_max %>
+      </div>
+      <div><%= button_tag "Save choices", type: "submit", name: nil, class: "btn btn--primary" %></div>
+    <% end %>
+  <% elsif changeable && !Features.enabled?(:shop_options) %>
+    <p class="small">The choices can't be changed while the <code>shop_options</code> flag is off.</p>
+  <% end %>
+</section>

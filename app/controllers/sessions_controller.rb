@@ -18,6 +18,7 @@ class SessionsController < ApplicationController
     new_user = user.previously_new_record?
     Notifications::Scheduler.refresh(user) if user.saved_change_to_slack_id?
     sign_in(user)
+    keep_hca_credential(user, request.env["omniauth.auth"]&.credentials)
     SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in
     SlackProfiles.refresh_later(user) # a background fetch when one is due; never waits, never fails the sign-in
     track_sign_in(new_user, had_draft: draft.started?)
@@ -29,7 +30,6 @@ class SessionsController < ApplicationController
 
   def failure
     return hackatime_failure if params[:strategy].to_s == "hackatime"
-    return address_failure if params[:strategy].to_s == "hack_club_address"
 
     Rails.logger.warn("Auth failure: #{params[:message].to_s.truncate(60).inspect}")
     track_event(:auth_failed, strategy: "hack_club", reason: failure_reason)
@@ -57,7 +57,9 @@ class SessionsController < ApplicationController
   end
 
   def destroy
+    user = current_user
     reset_session
+    Hca::Credentials.sign_out(user) # the stored Hack Club Auth token: deleted, then revoked (best effort, short, never blocks signing out)
     redirect_to root_path, notice: "Signed out.", status: :see_other
   end
 
@@ -68,10 +70,19 @@ class SessionsController < ApplicationController
     claims = { "sub" => "dev-user", "name" => "Dev User", "email" => "dev@example.com", "verification_status" => "verified", "ysws_eligible" => true }
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: OnboardingDraft.new(session))
     sign_in(user)
+    Hca::DevFake.connect!(user) # a fake token, so the checkout's address dropdown works without Hack Club Auth (development only)
     redirect_after_sign_in(user)
   end
 
   private
+
+  # Keeps the sign-in access token for the checkout's address lookup (HcaCredential). It is a convenience: whatever goes wrong
+  # here (no token, no address scope, the database) is logged as a class name only, never the token, and sign-in carries on.
+  def keep_hca_credential(user, credentials)
+    HcaCredential.capture!(user, credentials)
+  rescue StandardError => error
+    Rails.logger.warn("Sign-in could not keep the Hack Club Auth credential: #{error.class.name}")
+  end
 
   # A failed Hackatime link (bad state, denied consent, ...) is not a sign-in failure: send them back to the
   # Hackatime section of Settings, never to the landing page, and never touch their session.
@@ -101,23 +112,6 @@ class SessionsController < ApplicationController
       redirect_to hackatime_return_path(chained), notice: notice
     else
       redirect_to hackatime_return_path(chained), alert: "We couldn't connect to Hackatime. Please try again."
-    end
-  end
-
-  # A failed or refused address lookup (bad state, denied consent, no one signed in ...) is not a sign-in failure either: send them back
-  # to the page they started from (or the shop), and keep nothing. Pressing Deny is a choice, not an error.
-  def address_failure
-    message = params[:message].to_s
-    Rails.logger.warn("Address lookup failure: #{message.truncate(40).inspect}")
-    track_event(:auth_failed, strategy: "hack_club_address", reason: failure_reason)
-    return redirect_to root_path, alert: "Sign in to order from the armoury." unless signed_in?
-
-    context = Orders::AddressLookup.consume(session)
-    target = context ? Orders::AddressLookup.return_path(context) : shop_path
-    if message == "access_denied"
-      redirect_to target, notice: "No problem, nothing was loaded. We need an address from Hack Club Auth to post your prize; you can do this whenever you're ready."
-    else
-      redirect_to target, alert: "We couldn't load your addresses from Hack Club Auth, so nothing was saved. Please try again."
     end
   end
 

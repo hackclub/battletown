@@ -45,7 +45,7 @@ module AdminUsers
 
     def ledger = @ledger ||= CoinTransaction.where(user_id: user.id).order(created_at: :desc, id: :desc).limit(LEDGER_ROWS).to_a
 
-    def orders = @orders ||= Order.where(user_id: user.id).order(created_at: :desc, id: :desc).limit(ORDER_ROWS).to_a
+    def orders = @orders ||= Order.where(user_id: user.id).includes(:current_option_selections).order(created_at: :desc, id: :desc).limit(ORDER_ROWS).to_a
 
     def notes = @notes ||= UserNote.where(user_id: user.id).includes(:author).newest_first.limit(NOTE_ROWS).to_a
 

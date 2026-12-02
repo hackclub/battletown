@@ -9,9 +9,7 @@ class StickerClaimsController < ApplicationController
     return redirect_to(shop_path, alert: Shop::ItemUnavailable.new.message) unless @sticker
     return redirect_to(orders_path, notice: "You already claimed your sticker.") if current_user.orders.exists?(kind: "signup_sticker")
 
-    @address_offer = AddressOffer.live_for(current_user, "sticker") if @sticker.requires_shipping?
-    @address_offer_expired = @sticker.requires_shipping? && @address_offer.nil? && AddressOffer.expired_for?(current_user, "sticker")
-    @lookup = { purpose: "sticker", item: @sticker.key, draft: "sticker" }
+    @lookup = { purpose: "sticker" }
   end
 
   def create

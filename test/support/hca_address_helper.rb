@@ -1,8 +1,9 @@
 require_relative "fake_hca"
 require_relative "shop_helper"
 
-# Drives the REAL shipping-address round trip in integration tests: POST /auth/hack_club_address (the OmniAuth strategy), the
-# redirect to a fake Hack Club Auth, and the callback with its state, nonce and PKCE, against FakeHca. Nothing here reaches the network.
+# Drives the checkout's address card in integration tests: signing in with a Hack Club Auth access token (which the sign-in keeps as an
+# HcaCredential), a fake Hack Club Auth over a real local socket for GET /api/v1/me, and GET /shop/addresses (the frame's content).
+# Nothing here reaches the network.
 module HcaAddressHelper
   include ShopTestHelper
 
@@ -24,37 +25,20 @@ module HcaAddressHelper
     @fake_hca = nil
   end
 
-  # Signs the user in through the sign-in provider's test mode (no request to the fake).
-  def sign_in_for_address(user)
+  # Signs the user in through the sign-in provider's test mode (no request to the fake). With `token:` the sign-in carries the access token
+  # Hack Club Auth would return, so the real sign-in code keeps it; without one, the person signs in with nothing to read addresses with.
+  def sign_in_for_address(user, token: FakeHca::ACCESS_TOKEN, scope: "openid profile email address")
     OmniAuth.config.test_mode = true
-    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
+    credentials = token ? { token: token, refresh_token: FakeHca::REFRESH_TOKEN, expires_in: 3600, scope: scope } : nil
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} }, credentials: credentials)
     post "/auth/hack_club"
     follow_redirect!
     OmniAuth.config.test_mode = false
   end
 
-  # POSTs the start of the round trip. Returns the authorize parameters the fake Hack Club Auth received (nil if the app refused to start).
-  def start_address_lookup(params)
-    @lookup_params = params
-    post "/auth/hack_club_address", params: params
-    return nil unless response.location.to_s.start_with?(@fake_hca.url)
-
-    Rack::Utils.parse_query(URI(response.location).query).tap do |authorize|
-      @fake_hca.challenge = authorize["code_challenge"]
-      @fake_hca.id_token_nonce = authorize["nonce"]
-      @authorize = authorize
-    end
-  end
-
-  # The browser coming back from the fake Hack Club Auth.
-  def finish_address_lookup(code: "good-code", state: @authorize&.fetch("state"), **extra)
-    get "/auth/hack_club_address/callback", params: { code: code, state: state }.merge(extra).compact
-  end
-
-  # A whole successful round trip for a checkout draft; leaves the response at the redirect back to the page.
-  def load_addresses(params)
-    assert start_address_lookup(params), "the round trip should have started"
-    finish_address_lookup
+  # The card's content for a checkout, as the lazy frame asks for it (a Turbo-Frame request).
+  def get_address_card(params = {}, **options)
+    get shop_addresses_path(params.merge(options)), headers: { "Turbo-Frame" => "address-card" }
   end
 
   def checkout_params(prize_key = "tshirt", draft: SecureRandom.hex(16)) = { purpose: "checkout", item: prize_key, draft: draft }

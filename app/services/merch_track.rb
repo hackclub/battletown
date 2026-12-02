@@ -1,4 +1,4 @@
-# The weekly merch track (behind the Flipper flag `merch_track`): hit the daily goal on enough days of a boss week to
+# The weekly merch track (behind the Flipper flag `merch_track`): hit the daily goal on enough days of an event week to
 # earn that week's item from a fixed track, then claim it once identity is verified (and, when configured, once a ship
 # has been approved). Tunables: config/game.yml under `merch_track:` (MerchTrack::Config). No coins are involved.
 # Read it all in projects/battletown/specs/contract.md ("Weekly merch track").

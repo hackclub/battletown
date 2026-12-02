@@ -1,0 +1,62 @@
+<% content_for :title, "Admin boss names" %>
+<%# `count` is the lines in the box (it sizes the box); `saved` is the names in the saved list, which the heading and the remove button talk about. %>
+<% count = @text.lines.count { |line| line.squish.present? } %>
+<% saved = @saved_count %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
+    <header class="page-header">
+      <h1>Boss names</h1>
+      <p class="admin-dashboard__note">Each new boss gets a random name from this list, and never the same one twice in a row (unless there is only one). A boss keeps the name it spawned with, so changing the list never renames a boss that exists. With an empty list, bosses are called "Boss N", with N their number.</p>
+    </header>
+
+    <%= admin_boss_tabs(:names) %>
+
+    <% if @problem %>
+      <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: [ [ @problem, "boss_names_#{@problem_field}" ] ] %>
+    <% end %>
+
+    <section class="card admin-form-card" aria-labelledby="add-name-title">
+      <h2 id="add-name-title">Add one name</h2>
+      <%= form_with scope: :boss_names, url: admin_boss_names_path, method: :patch, class: "admin-form admin-form--inline" do |form| %>
+        <div class="field">
+          <%= form.label :add, "A new name (1 to #{Boss::NAME_LENGTH.max} characters)" %>
+          <%# A refused name stays here, where its error is shown; the whole-list box below keeps the saved list. -%>
+          <%= form.text_field :add, class: "input", maxlength: Boss::NAME_LENGTH.max, autocomplete: "off", required: true, value: @added,
+                              "aria-invalid": (@problem_field == :add ? "true" : nil) %>
+        </div>
+        <%= form.submit "Add the name", class: "btn btn--primary" %>
+      <% end %>
+    </section>
+
+    <section class="card admin-form-card" aria-labelledby="edit-names-title">
+      <h2 id="edit-names-title">The whole list (<%= saved %> <%= "name".pluralize(saved) %>)</h2>
+      <%= form_with scope: :boss_names, url: admin_boss_names_path, method: :patch, class: "admin-form stack" do |form| %>
+        <%= form.hidden_field :version, value: @version, id: "boss_names_version" %>
+        <div class="field">
+          <%= form.label :names, "One name a line" %>
+          <%= form.text_area :names, value: @text, rows: [ [ count + 2, 8 ].max, 24 ].min, class: "input admin-names-text", spellcheck: false, autocomplete: "off", "aria-describedby": "boss-names-hint",
+                             "aria-invalid": (@problem_field == :names ? "true" : nil) %>
+          <span id="boss-names-hint" class="field__hint admin-form__hint">To add names, type or paste them on new lines (paste as many as you like). To remove one, delete its line. Saving replaces the list with what is in the box, but an empty box is never saved (use "Remove all names" below for that): blank lines are ignored, extra spaces are tidied, and a name that appears twice (capital letters don't matter) is kept once. Up to <%= Admin::BossNamesController::MAX_NAMES %> names; each is 1 to <%= Boss::NAME_LENGTH.max %> characters.</span>
+        </div>
+        <div class="cluster">
+          <%= form.submit "Save the list", class: "btn btn--primary" %>
+        </div>
+      <% end %>
+    </section>
+
+    <% if saved.positive? %>
+      <% whole_list = Admin::BossNamesController.whole_list(saved) %>
+      <section class="card admin-form-card" aria-labelledby="remove-names-title">
+        <h2 id="remove-names-title">Remove all names</h2>
+        <%= form_with scope: :boss_names, url: admin_boss_names_path, method: :delete, class: "admin-form stack", data: { turbo_confirm: "Remove #{whole_list} for good?" } do |form| %>
+          <p class="field__hint admin-form__hint">This empties the list: <%= whole_list %> <%= saved == 1 ? "is" : "are" %> deleted. Bosses that exist keep their names, and new ones are called "Boss N" until you add names again.</p>
+          <label class="option"><%= form.check_box :confirm, { id: "boss_names_confirm", required: true }, Admin::BossNamesController::CONFIRM_WORD, nil %> Yes, remove <%= whole_list %></label>
+          <div class="cluster">
+            <%= form.submit "Remove all names", class: "btn btn--danger" %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+  <% end %>
+</div>

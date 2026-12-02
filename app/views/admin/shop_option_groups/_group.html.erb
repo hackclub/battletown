@@ -1,0 +1,50 @@
+<%# locals: (group:) -%>
+<% anchor = "group-#{group.key}" %>
+<% used = @group_uses.fetch(group.id, 0) %>
+<% active_options = group.options.count(&:active) %>
+<section class="card admin-panel admin-options__group" id="<%= anchor %>" aria-labelledby="<%= anchor %>-title">
+  <h2 id="<%= anchor %>-title" class="card__title">
+    <%= group.label %>
+    <%= group.active ? (group.required ? admin_badge("Required", "badge--info") : admin_badge("Optional", "badge--muted")) : admin_badge("Archived", "badge--muted") %>
+  </h2>
+  <p class="small">
+    Key <code><%= group.key %></code> (fixed once created).
+    <%= used.zero? ? "No order has used this." : "Used by #{pluralize(used, 'order')}." %>
+  </p>
+  <% if group.active && active_options.zero? %>
+    <p class="alert alert--warning" role="status">
+      <%= group.required ? "This group is required but has no active choices, so players won't be asked for it." : "This group has no active choices, so players won't see it." %>
+    </p>
+  <% end %>
+
+  <%= render "admin/shop_option_groups/group_form", group: group, used: used %>
+
+  <h3 id="<%= anchor %>-choices">Choices in <%= group.label %></h3>
+  <% if group.options.empty? %>
+    <p class="small">No choices yet. Add one below.</p>
+  <% else %>
+    <%= table_region("Choices in #{group.label}") do %>
+      <table class="table admin-table admin-table--cards admin-options__table" aria-labelledby="<%= anchor %>-choices">
+        <thead>
+          <tr>
+            <th scope="col">Name players see</th>
+            <th scope="col" class="num admin-table__num">Extra coins</th>
+            <th scope="col" class="num admin-table__num">Position</th>
+            <th scope="col">Used by</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% choices = group.options.to_a %>
+          <% choices.each_with_index do |option, index| %>
+            <%= render "admin/shop_option_groups/option_row", group: group, option: option, used: @option_uses.fetch(option.id, 0),
+                                                              above: (choices[index - 1] if index.positive?), below: choices[index + 1] %>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <p class="small">Extra coins: 0 means no extra cost. They are added to the item's price. Orders already placed keep the price they were made at.</p>
+  <% end %>
+
+  <%= render "admin/shop_option_groups/option_form", group: group %>
+</section>

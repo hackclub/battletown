@@ -6,7 +6,7 @@ class ProfilesTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
 
   setup do
-    travel_to Time.utc(2026, 11, 15, 12) # a Sunday inside the boss week Friday Nov 13 to Thursday Nov 19
+    travel_to Time.utc(2026, 11, 15, 12) # a Sunday in week 1 of the event
     @boss = make_boss
     @viewer = users(:onboarded)
     @owner = make_player("gracehopper", name: "Gracie", display_name: "Grace Brewster Hopper")
@@ -123,26 +123,46 @@ class ProfilesTest < ActionDispatch::IntegrationTest
 
   # --- what it shows ---
 
-  test "damage this week and all-time equal what Bosses::Damage says, and bosses slain counts the badge" do
-    project = make_project(@owner, "Cow physics")
-    ship_for(project, seconds: 2 * 3600, on: Date.new(2026, 11, 14))
-    ship_for(make_project(@owner, "Older"), seconds: 3 * 3600, on: Date.new(2026, 11, 6)) # a week before any boss
-    old_boss = make_boss(starts_on: Date.new(2026, 11, 6))
-    ship_for(make_project(@owner, "Again"), seconds: 900, on: Date.new(2026, 11, 9), status: "approved")
-    old_boss.update!(defeated_at: Time.utc(2026, 11, 9))
+  test "damage to the live boss (HP) and hours shipped all-time equal what Bosses::Damage says, and bosses slain counts the badge" do
+    old_boss = @boss
+    ship_for(make_project(@owner, "Older"), seconds: 3 * 3600)
+    ship_for(make_project(@owner, "Again"), seconds: 900, status: "approved")
+    old_boss.update!(defeated_at: Time.utc(2026, 11, 16), ended_at: Time.utc(2026, 11, 16))
+    current = make_boss(spawned_at: Time.utc(2026, 11, 16))
+    ship_damage(@owner, 2 * 3600, on: Time.utc(2026, 11, 17, 12), multiplier_milli: 11_000)
     ship_for(make_project(@owner, "Draft"), seconds: 10 * 3600, status: "draft")
     ship_for(make_project(@owner, "Rejected"), seconds: 10 * 3600, status: "rejected")
 
     sign_in_as @viewer
     get player_path(@owner.public_slug)
-    week = Bosses::Damage.for_user(@boss, @owner)
-    assert_equal 2 * 3600, week
+    dealt = Bosses::Damage.for_user(current, @owner)
+    assert_equal 22 * 3600, dealt, "two hours at x11"
     all_time = Bosses::Damage.all_time_for_user(@owner)
-    assert_equal (2 * 3600) + (3 * 3600) + 900, all_time
+    assert_equal (2 * 3600) + (3 * 3600) + 900, all_time, "hours, before any multiplier"
     stats = css_select(".profile__stat").to_h { |stat| [ stat.at_css("dt").text.squish, stat.at_css("dd").text.squish ] }
-    assert_equal helper_hours(week), stats["This boss week (#{@boss.name})"]
-    assert_equal helper_hours(all_time), stats["All-time"]
+    assert_equal "22 HP", stats["Damage to #{current.name}"]
+    assert_equal helper_hours(all_time), stats["Hours shipped, all time"]
     assert_equal "1", stats["Bosses slain"]
+    assert_not_includes stats.keys, "All-time"
+    assert_no_match(/This boss week/, response.body)
+  end
+
+  test "a boss name with markup in it is shown as text on the profile, never as HTML" do
+    @boss.update!(name: "<script>alert(1)</script> Gary")
+    sign_in_as @viewer
+    get player_path(@owner.public_slug)
+    assert_response :success
+    assert_no_match(/<script>alert/, response.body)
+    assert_select ".profile__stat dt", text: "Damage to <script>alert(1)</script> Gary"
+  end
+
+  test "on an empty database the profile still loads, with no boss to name and nothing dealt" do
+    Boss.delete_all
+    sign_in_as @viewer
+    get player_path(@owner.public_slug)
+    assert_response :success
+    stats = css_select(".profile__stat").to_h { |stat| [ stat.at_css("dt").text.squish, stat.at_css("dd").text.squish ] }
+    assert_equal "0 HP", stats["Damage to the boss"]
   end
 
   def helper_hours(seconds) = ApplicationController.helpers.ship_hours(seconds)

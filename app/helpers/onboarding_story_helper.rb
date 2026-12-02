@@ -13,17 +13,14 @@ module OnboardingStoryHelper
   # The reminder time each answer to "When do you usually code?" sets (the pace step sends it as coding_time).
   CODING_WHEN_TIME = { "morning" => "07:00", "after_school" => "16:00", "evening" => "19:00", "late" => "21:00" }.freeze
 
-  # The next seven days from today for the summary's week strip: [{ date:, short:, long:, coding:, today:, boss_end: }]. A coding day is one of the saved coding days
-  # (every day until they pick), or Saturday and Sunday only when they said they usually code on weekends. boss_end marks the day this week's boss ends, when it ends inside
-  # these seven days.
+  # The next seven days from today for the summary's week strip: [{ date:, short:, long:, coding:, today: }]. A coding day is one of the saved coding days
+  # (every day until they pick), or Saturday and Sunday only when they said they usually code on weekends.
   def onboarding_week
     today = Time.zone.today
-    boss = onboarding_boss
-    boss_end = (today + boss.days_left - 1) if boss.boss? && boss.days_left.positive?
     names = answers["coding_when"] == "weekends" ? %w[saturday sunday] : (subject.coding_day_names.presence || User::DAYS)
     (0..6).map do |offset|
       date = today + offset
-      { date: date, short: date.strftime("%a"), long: date.strftime("%A"), coding: names.include?(date.strftime("%A").downcase), today: offset.zero?, boss_end: date == boss_end }
+      { date: date, short: date.strftime("%a"), long: date.strftime("%A"), coding: names.include?(date.strftime("%A").downcase), today: offset.zero? }
     end
   end
 
@@ -67,17 +64,6 @@ module OnboardingStoryHelper
     when "small" then "First projects are small"
     when "summary" then "Today, and then"
     end
-  end
-
-  # The one true line tying a pace to this week's boss, or nil when no boss stands this week.
-  def onboarding_boss_line
-    boss = onboarding_boss
-    return unless boss.boss? && boss.days_left.positive?
-
-    hours = Onboarding::Story.hours_before(boss.days_left, onboarding_pace_minutes)
-    return unless hours
-
-    "This week's boss, #{boss.boss_name}, runs until #{boss.end_day_name}. At that pace you code about #{Onboarding::Story.hours_phrase(hours)} before then."
   end
 
   # What the daily-time line of the cost screen says: the end-date line when one is set and reachable, else how an hour counts.

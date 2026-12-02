@@ -1,5 +1,5 @@
 module MerchTrack
-  # Everything a card or a track row says about one boss week for one person, as plain values and ready-made
+  # Everything a card or a track row says about one week for one person, as plain values and ready-made
   # sentences (the views have no rules of their own). `state` is one of:
   #   :claimed :fulfilled :cancelled        a claim exists (its own status)
   #   :claimable                            earned, and nothing blocks the claim
@@ -12,18 +12,18 @@ module MerchTrack
   class Status
     attr_reader :progress, :claim, :user
 
-    def self.for(user, boss, now: Time.current, config: Config.current, claim: :load)
-      new(user, boss, now: now, config: config, claim: claim)
+    def self.for(user, week, now: Time.current, config: Config.current, claim: :load)
+      new(user, week, now: now, config: config, claim: claim)
     end
 
-    def initialize(user, boss, now:, config:, claim: :load)
+    def initialize(user, week, now:, config:, claim: :load)
       @user = user
       @config = config
-      @progress = Progress.for(user, boss, now: now, config: config)
-      @claim = claim == :load ? MerchClaim.find_by(user_id: user.id, boss_id: boss.id) : claim
+      @progress = Progress.for(user, week, now: now, config: config)
+      @claim = claim == :load ? MerchClaim.find_by(user_id: user.id, week_starts_on: week.starts_on) : claim
     end
 
-    def boss = progress.boss
+    def week = progress.week
 
     def item = progress.item
 

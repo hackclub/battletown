@@ -37,7 +37,6 @@ module AllBonusesWorld
 
     # The quest week (6 to 12 Nov) is over by the time the ship is approved, which the admin form would refuse to create: saved as it was
     # when the admin set it, before the week began.
-    Boss.find_by(starts_on: D[6]) || make_boss(starts_on: D[6])
     quest = Quest.new(starts_on: D[6], ends_on: D[12], goal_key: "code_days", reward_coins: 15)
     quest.target = 3
     quest.save!(validate: false)
@@ -199,7 +198,6 @@ class AllBonusesConcurrencyTest < ActiveSupport::TestCase
     Team.where(id: TeamMembership.where(user_id: [ @user.id, @mate.id ]).select(:team_id)).delete_all
     User.where(id: [ @user.id, @mate.id ]).delete_all
     Quest.where(id: @quest.id).delete_all
-    Boss.where(starts_on: D[6]).delete_all
   end
 
   test "two reviewers approving at once pay every bonus exactly once" do

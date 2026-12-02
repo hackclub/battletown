@@ -16,7 +16,7 @@
 
   <% if @sticker.requires_shipping? %>
     <div data-controller="ship-to-picker" class="stack">
-      <%= render "shop/address_step", lookup: @lookup, offer: @address_offer, expired: @address_offer_expired, select_form: "sticker-form" %>
+      <%= render "shop/address_step", lookup: @lookup %>
 
       <%= form_with url: shop_sticker_path, method: :post, id: "sticker-form", class: "shop-confirm__form" do %>
         <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg",

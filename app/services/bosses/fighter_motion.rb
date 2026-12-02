@@ -2,8 +2,8 @@ require "digest"
 
 module Bosses
   # How one circle on the boss stage moves, so that nobody plays in sync with anybody else: each circle gets its own start offset, its own
-  # speed, its own bob and its own lunge, all fixed by its opaque key (Fighters::Circle#key: a keyed hash of the person and the boss
-  # week, so nothing about who they are goes into it and the same person keeps the same rhythm across polls and page loads in a week).
+  # speed, its own bob and its own lunge, all fixed by its opaque key (Fighters::Circle#key: a keyed hash of the person and the boss, so nothing about who they are goes into it and the
+  # same person keeps the same rhythm across polls and page loads for as long as the boss lives).
   #
   # The page's CSP has no style="" attributes, so the numbers cannot ride on the element as custom properties. They are small steps
   # instead, one class per step (stage__fan--da3, see dashboard.css, which turns each step into a custom property), added up in the CSS:

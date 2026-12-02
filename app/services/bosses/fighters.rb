@@ -13,7 +13,7 @@ module Bosses
   # links Hackatime does not show up as a day's work.
   #
   # A circle says three things: how much they coded in that time (a SIZE band, 1 to 5, against the daily goal), whether they
-  # SHIPPED (a submitted or approved ship in this boss's week, submitted in the last 24 hours: the boss takes its damage, see
+  # SHIPPED (a submitted or approved ship on this boss, submitted in the last 24 hours: the boss takes its damage, see
   # Bosses::Damage) and so how they hit the boss, their TIER:
   #
   #   :ship   shipped: a heavy hit
@@ -22,8 +22,8 @@ module Bosses
   #
   # Every player has a profile, so every circle shows the player's name (PublicProfile.name_for: the display name they chose, else
   # their Slack name, else a generated handle), links to their profile page by its opaque address and wears their Slack picture when
-  # they use it. The key that tells one circle from another is a keyed hash of the person and the boss week, not an id and not the
-  # address, so it cannot be turned back into one and changes every boss week. No id, email, real name, Slack id or exact minutes is
+  # they use it. The key that tells one circle from another is a keyed hash of the person and the boss, not an id and not the
+  # address, so it cannot be turned back into one and changes with every boss. No id, email, real name, Slack id or exact minutes is
   # ever in a circle's text or in the JSON.
   #
   # One query finds the people (with the total and the number of shippers over ALL of them, the circles being the 12 most active:
@@ -92,8 +92,8 @@ module Bosses
       Rails.cache.fetch([ "bosses", "fighters", boss&.id || 0, now.to_i / 60 ], expires_in: CACHE_FOR) { load(boss, now) }
     end
 
-    # The key one person's circle has in this boss's week. Stable inside the week (the page can follow a circle as it changes), a
-    # keyed hash of a different value each week (so it is not an id, and not a handle to follow someone from week to week).
+    # The key one person's circle has for this boss. Stable while the boss lives (the page can follow a circle as it changes), a
+    # keyed hash of a different value for each boss (so it is not an id, and not a handle to follow someone from boss to boss).
     def key_for(user_id, boss)
       OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key("bosses/fighters/key"), "#{boss&.id}:#{user_id}").first(12)
     end
@@ -137,7 +137,7 @@ module Bosses
       Snapshot.new(circles: rows.map { |row| circle(row, boss) }, total: rows.first&.[]("total").to_i, shippers: rows.first&.[]("shippers").to_i)
     end
 
-    # Whether the person has a ship in the boss's week that was submitted in the window (the ships that hit it).
+    # Whether the person has a ship on the boss that was submitted in the window (the ships that hit it).
     def shipped_sql(boss, since)
       return "FALSE" unless boss
 

@@ -44,8 +44,8 @@ module ShopTestHelper
     Hca::Address.from_stored(base.merge(attributes.stringify_keys))
   end
 
-  # Integration tests: posts an order the way the confirm page does for a posted item. The Hack Club Auth round trip is skipped (the
-  # offer is stored directly, as the callback leaves it), then the order is posted with the id of one offered address.
+  # Integration tests: posts an order the way the confirm page does for a posted item. The address card is skipped (the
+  # offer is stored directly, as GET /shop/addresses leaves it), then the order is posted with the id of one offered address.
   def post_order_as(user, prize_key: "tshirt", key: SecureRandom.hex(16), **extra)
     address_id = offer_addresses!(user, key).first
     post orders_path, params: { prize_key: prize_key, idempotency_key: key, address_id: address_id }.merge(extra)
@@ -56,7 +56,7 @@ module ShopTestHelper
     post shop_sticker_path, params: { address_id: offer_addresses!(user, "sticker").first }
   end
 
-  # Stores an address offer for a checkout draft the way the Hack Club Auth round trip does; returns the ids offered.
+  # Stores an address offer for a checkout draft the way GET /shop/addresses does; returns the ids offered.
   def offer_addresses!(user, draft_key, addresses = [ hca_address("addr_one", primary: true), hca_address("addr_two") ])
     AddressOffer.store!(user: user, draft_key: draft_key, result: Hca::Me::Result.new(addresses: addresses, skipped: 0))
     addresses.map(&:id)

@@ -4,8 +4,11 @@ module Admin
       @stats = AdminStats.call
       @pending_ships = Ship.waiting.count
       @project_reviews = Project.group(:review_status).count
-      @boss_queue_empty = !Boss.queued.exists? # the next boss spawns the moment the live one falls: nobody queued is worth a warning
-      @boss_waiting = Bosses::Spawn.waiting_boss # ...and louder when the live boss has already fallen: the stage is empty right now
+      # The boss chain tile: the live boss and what is missing from the pools (each gap has a fallback, so these are nudges, not errors).
+      @live_boss = Bosses::Current.live
+      @boss_hp_left = Bosses::BossMath.to_hp(Bosses::BossMath.remaining(Bosses::Damage.for(@live_boss), @live_boss.hp_seconds)) if @live_boss
+      @boss_images_enabled = BossImage.eligible.count
+      @boss_names_total = BossName.count
     end
   end
 end

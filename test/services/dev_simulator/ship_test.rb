@@ -17,7 +17,7 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
 
   def ship!(**args) = DevSimulator::Ship.call(today: utc_today, random: @random, **args)
 
-  test "a ship raises the boss's damage by exactly its seconds, through a real submitted ship" do
+  test "a ship raises the boss's damage by its seconds times the multiplier, through a real submitted ship" do
     players!(1)
     assert_equal 0, Bosses::Damage.for(@boss)
 
@@ -25,9 +25,12 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
 
     assert_equal 1, result.shipped
     assert_equal 2 * HOUR, result.seconds
-    assert_equal 2 * HOUR, Bosses::Damage.for(@boss)
+    assert_equal 2 * HOUR * 10, result.damage, "10 HP an hour: two hours deal 20 HP, in HP-seconds"
+    assert_equal result.damage, Bosses::Damage.for(@boss)
     ship = ::Ship.find_by!(user: DevSimulator.players.first)
     assert ship.status_submitted?
+    assert_equal @boss.id, ship.boss_id
+    assert_equal 10_000, ship.damage_multiplier_milli
     assert_equal 2 * HOUR, ship.coded_seconds
     assert_equal 2 * HOUR, HourEntry.where(user_id: ship.user_id, hackatime_project: ship.hackatime_projects).sum(:seconds)
   end
@@ -38,23 +41,29 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
     result = ship!(mode: "all", hours_min: 1, hours_max: 3)
 
     assert_equal 4, result.shipped
-    assert_equal result.seconds, Bosses::Damage.for(@boss)
+    assert_equal result.seconds * 10, Bosses::Damage.for(@boss)
+    assert_equal result.damage, Bosses::Damage.for(@boss)
     assert_equal 4, ::Ship.where(user: DevSimulator.players).count
   end
 
-  test "enough ships beat the boss: it falls once, through the same check a real submit runs" do
+  test "enough ships beat the boss: it falls once and the next boss takes the rest, through the same chain a real submit runs" do
     Boss.delete_all
-    boss = make_boss(starts_on: friday_on_or_before(utc_today), hp_seconds: 10 * HOUR)
+    boss = make_boss(hp: 10, hp_per_hour_milli: 1000, spawned_at: Time.current - 1.day) # 10 hours at 1 HP an hour
     players!(6)
     assert_nil boss.reload.defeated_at
 
-    ship!(mode: "all", hours_min: 2, hours_max: 2)
+    ship!(mode: "all", hours_min: 2, hours_max: 2) # six ships of 2 hours: the fifth one brings it down, the sixth lands on the successor
 
-    assert_operator Bosses::Damage.for(boss), :>=, 10 * HOUR
+    assert_equal 10 * HOUR, Bosses::Damage.for(boss), "five ships, and the one that killed it counts for it alone"
     assert_not_nil boss.reload.defeated_at
+    successor = Bosses::Current.live
+    assert_not_equal boss.id, successor.id
+    assert_equal boss.ended_at, successor.spawned_at
+    assert_equal 2 * HOUR * 10, Bosses::Damage.for(successor), "no overflow, the sixth ship is the successor's first hit (it has the default 10 HP an hour)"
     first_defeat = boss.defeated_at
-    ship!(mode: "all", hours_min: 2, hours_max: 2)
+    ship!(mode: "count", count: 1, hours_min: 2, hours_max: 2)
     assert_equal first_defeat.to_i, boss.reload.defeated_at.to_i
+    assert_equal 1, Boss.live.count
   end
 
   test "modes: a percent of the players, or a count of them" do
@@ -90,6 +99,7 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
   end
 
   test "a big ship lands in full: what the capped days cannot hold is written as adjustments, up to 100 hours" do
+    @boss.update_columns(hp: 100_000) # 100 hours at 10 HP an hour would otherwise bring the boss down
     players!(1)
     player = DevSimulator.players.first
 
@@ -97,7 +107,7 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
 
     assert_equal 1, result.shipped
     assert_equal 100 * HOUR, result.seconds
-    assert_equal 100 * HOUR, Bosses::Damage.for(@boss)
+    assert_equal 100 * HOUR * 10, Bosses::Damage.for(@boss)
     ship = ::Ship.find_by!(user: player)
     assert_equal 100 * HOUR, ship.coded_seconds
     assert_equal 100 * HOUR, HourEntry.where(user: player, hackatime_project: ship.hackatime_projects).sum(:seconds)
@@ -106,6 +116,7 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
   end
 
   test "a ship holds all its hours even when days before the project time cutoff would not count" do
+    @boss.update_columns(hp: 100_000)
     players!(1)
     config = Ships::Config.current.with(project_time_from: utc_today - 1)
 
@@ -114,7 +125,7 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
     assert_equal 1, ::Ship.count
     ship = ::Ship.first
     assert_equal 40 * HOUR, ship.coded_seconds
-    assert_equal 40 * HOUR, Bosses::Damage.for(@boss)
+    assert_equal 40 * HOUR * 10, Bosses::Damage.for(@boss)
     assert_empty ship.daily_seconds.keys.select { |date| Date.iso8601(date) < utc_today - 1 }
   end
 

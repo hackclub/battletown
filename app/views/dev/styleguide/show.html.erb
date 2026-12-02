@@ -59,7 +59,7 @@
     <p class="sg-note">Poetsen One (<code>--font-display</code>) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (<code>--font-body</code>, 500) for everything you read. Only apply <code>--tracking-display</code> (-0.06em) at 24px and up.</p>
     <div class="card">
       <h1>Heading 1: Welcome, Dev User</h1>
-      <h2>Heading 2: Weekly boss</h2>
+      <h2>Heading 2: The boss</h2>
       <h3>Heading 3: Today</h3>
       <h4>Heading 4: Small heading</h4>
       <p class="eyebrow">Eyebrow label</p>
@@ -232,8 +232,8 @@
         <p>Cream text on <code>--color-map</code> (4.7:1). <a href="#bands">A link</a>.</p>
         <div class="card"><p>A card inside the band keeps its own colours. <a href="#bands">Link inside the card</a>.</p></div>
         <div class="progress progress--boss">
-          <div class="progress__head"><span class="progress__label" id="sg-hp-map">Boss health</span><span class="progress__text">150 of 300 hours left</span></div>
-          <progress class="progress__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 hours left</progress>
+          <div class="progress__head"><span class="progress__label" id="sg-hp-map">Boss health</span><span class="progress__text">150 of 300 HP left</span></div>
+          <progress class="progress__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 HP left</progress>
         </div>
       </div>
     </div>
@@ -270,7 +270,7 @@
       <% end %>
     </div>
     <div class="card stack">
-      <% [ [ 150, "150 of 300 hours left" ], [ 30, "30 of 300 hours left" ], [ 300, "300 of 300 hours left" ] ].each_with_index do |(value, text), index| %>
+      <% [ [ 150, "150 of 300 HP left" ], [ 30, "30 of 300 HP left" ], [ 300, "300 of 300 HP left" ] ].each_with_index do |(value, text), index| %>
         <div class="progress progress--boss">
           <div class="progress__head"><span class="progress__label" id="sg-b<%= index %>">Boss health</span><span class="progress__text"><%= text %></span></div>
           <progress class="progress__bar" max="300" value="<%= value %>" aria-labelledby="sg-b<%= index %>"><%= text %></progress>

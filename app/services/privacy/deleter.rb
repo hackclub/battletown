@@ -35,6 +35,7 @@ module Privacy
       return Result.new(found: false, deleted: {}, retained: []) if user_ids.empty?
 
       revoke_hackatime_tokens(user_ids) unless dry_run
+      revoke_hca_tokens(user_ids) unless dry_run
       result = nil
       # requires_new: a real transaction (or savepoint) so the dry-run rollback below is always honoured.
       ActiveRecord::Base.transaction(requires_new: true) do
@@ -71,6 +72,14 @@ module Privacy
       rescue StandardError
         next
       end
+    rescue StandardError
+      nil
+    end
+
+    # The sign-in token kept for the checkout's addresses (HcaCredential), same rules: best effort, before the delete, never on a dry
+    # run. Hca::TokenRevoker has a budget of its own (4 s), after Hackatime's. The row itself goes with the user, so the counts match.
+    def revoke_hca_tokens(user_ids)
+      Hca::Credentials.revoke(HcaCredential.tokens_for(user_ids))
     rescue StandardError
       nil
     end

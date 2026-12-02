@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "../../support/orders_helper"
+require_relative "../../support/shop_options_helper"
 require "csv"
 
 class Orders::CsvExportTest < ActiveSupport::TestCase
   include OrdersTestHelper
+  include ShopOptionsHelper
 
   setup do
     setup_orders_world
@@ -18,7 +20,7 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
   test "the default columns hold no name, no Slack id, no email and no tracking number" do
     order_in("shipped")
     table = parse(export)
-    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days], table.headers
+    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days options], table.headers # the choices column is always last
     row = table.first
     assert_equal [ "shipped", Prize.find("tshirt").name, "50", "purchase", "ups", "0" ], row.values_at("status", "item_name", "coins", "kind", "tracking_carrier", "age_days")
     text = export.each_line.to_a.join
@@ -28,7 +30,7 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
   test "contact columns are added only on request" do
     order_in("requested")
     table = parse(export(include_contact: true))
-    assert_equal %w[display_name slack_id ship_country], table.headers.last(3)
+    assert_equal %w[display_name slack_id ship_country options], table.headers.last(4)
     assert_equal [ "Pat Buyer", "U0EXPORT01", "" ], table.first.values_at("display_name", "slack_id", "ship_country")
   end
 
@@ -99,6 +101,62 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
     end
     assert_operator slices.size, :>=, 2
     assert_equal ids.size, Order.where(id: ids).count
+  end
+
+  # --- choices (colour, size) ---
+
+  def place_with(picks, **rest) = Shop::Purchase.call(user: @buyer, prize_key: "tshirt", idempotency_key: SecureRandom.hex(8), options: picks, **rest)
+
+  test "the options column is last, with and without contact columns, and holds the group and the choice" do
+    shop = make_options_shop!
+    with_feature(:shop_options) { place_with({ "colour" => "red", "size" => "m" }) }
+    plain = parse(export)
+    assert_equal "options", plain.headers.last
+    assert_equal "Colour: Red; Size: M", plain.first["options"]
+    with_contact = parse(export(include_contact: true))
+    assert_equal %w[display_name slack_id ship_country options], with_contact.headers.last(4)
+    assert_equal "Colour: Red; Size: M", with_contact.first["options"]
+    assert_equal shop.item.coins + 5, plain.first["coins"].to_i, "the coins column is the total paid"
+  end
+
+  test "an order placed before options existed, or with no choices, has an empty options cell" do
+    make_options_shop!
+    order_for # no options
+    Order.create!(user: @buyer, prize_key: "tshirt", prize_name: "8BitDo Pro 2", coins: 50, kind: "purchase", idempotency_key: "legacy")
+    assert_equal [ "", "" ], parse(export).map { |row| row["options"] }
+  end
+
+  test "a label that starts like a formula leaves the file as text" do
+    shop = make_options_shop!
+    order = order_for
+    select!(order, shop.black)
+    # A label can't start like a formula through the admin form's checks alone, so write it as it would stand and see that the file guards it.
+    OrderOptionSelection.where(order_id: order.id).update_all(group_label: "=1+1", option_label: "@SUM(A1)")
+    assert_equal "'=1+1: @SUM(A1)", parse(export).first["options"]
+    assert_includes export.each_line.to_a.last, %("'=1+1: @SUM(A1)")
+  end
+
+  test "the file shows the order's own copy of its choices: a rename or an archive since changes nothing" do
+    shop = make_options_shop!
+    with_feature(:shop_options) { place_with({ "colour" => "black" }) }
+    shop.black.update!(label: "Jet", active: false)
+    shop.colour.update!(label: "Shade")
+    assert_equal "Colour: Black", parse(export).first["options"]
+  end
+
+  test "reading the choices costs a query for the whole slice, not one per order" do
+    shop = make_options_shop!
+    give_coins(@buyer, 5000)
+    count = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" } # cached ones count too: the query cache would hide a per-row query
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { export.each_line.to_a }
+      queries
+    end
+    3.times { select!(order_for, shop.black) }
+    few = count.call
+    9.times { select!(order_for, shop.red) }
+    assert_equal few, count.call, "queries grew with the number of orders"
   end
 
   private

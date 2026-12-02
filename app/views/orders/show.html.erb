@@ -13,7 +13,15 @@
   <div class="card shop-order-detail">
     <dl class="shop-sums">
       <div><dt>Item</dt><dd><%= @order.display_name %></dd></div>
-      <div><dt>Price</dt><dd><%= price_text(@order.coins) %></dd></div>
+      <div><dt>Price</dt><dd><%= price_text(@order.coins) %><%= " (includes #{coins_text(@order.options_total)} for choices)" if @order.options_total.positive? %></dd></div>
+      <% if @order.options? %>
+        <%# What the order chose, as it was written down when it was made or last changed: renaming a choice later never rewrites it. -%>
+        <div><dt>Choices</dt><dd>
+          <ul class="shop-choices" role="list">
+            <% @order.option_lines.each do |line| %><li><%= line.group_label %>: <%= line.option_label %></li><% end %>
+          </ul>
+        </dd></div>
+      <% end %>
       <div><dt>Ordered</dt><dd><%= order_date(@order.created_at) %></dd></div>
       <% if @order.tracking? && (@order.shipped? || @order.fulfilled?) %>
         <div><dt>Tracking</dt><dd><%= tracking_summary(@order) %></dd></div>
@@ -23,6 +31,10 @@
 
   <% if @order.requires_shipping? && (@order.address || @order.address_changeable?) %>
     <%= render "orders/ship_to", order: @order %>
+  <% end %>
+
+  <% if (@order.options? || @order.requires_shipping?) && !@order.signup_sticker? %>
+    <%= render "shop/availability_notice" %>
   <% end %>
 
   <section class="card shop-timeline-card" aria-labelledby="order-timeline">
@@ -40,6 +52,13 @@
   <% end %>
   <p class="shop-note">Questions about this order? Ask in <%= Support.where_to_ask %>.</p>
 
+  <%# A held order shows as Requested but has no Change choices or Cancel button: say so in plain words, without naming the hold. -%>
+  <% if @order.on_hold? %>
+    <p class="shop-note" id="order-paused"><%= OrdersController::ORDER_PAUSED %></p>
+  <% end %>
+  <% if buyer_can_change_options?(@order) %>
+    <p><%= link_to "Change choices", options_order_path(@order), class: "btn btn--sm", "aria-label": "Change choices: #{@order.display_name}" %></p>
+  <% end %>
   <% if @order.requested? && !@order.signup_sticker? %>
     <%= button_to "Cancel order", cancel_order_path(@order, from: "order"), method: :patch, class: "btn",
                   "aria-label": "Cancel order: #{@order.display_name}",

@@ -414,7 +414,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_match(/attachment; filename="orders-\d{8}-\d{4}\.csv"/, response.headers["Content-Disposition"])
     assert_equal "no-store", response.headers["Cache-Control"]
     table = CSV.parse(body, headers: true)
-    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days], table.headers
+    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days options], table.headers # the choices column is always last
     assert_equal Order.count, table.size
     assert_not_includes body, "Pat Buyer"
     assert_not_includes body, "U0ORDERBUY"
@@ -429,7 +429,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     as_staff
     body = export(include_contact: "1", status: "requested", kind: "purchase", q: Prize.find("tshirt").name.split.first.downcase)
     table = CSV.parse(body, headers: true)
-    assert_equal %w[display_name slack_id ship_country], table.headers.last(3)
+    assert_equal %w[display_name slack_id ship_country options], table.headers.last(4)
     assert_equal [ [ "Pat Buyer", "U0ORDERBUY", "US" ] ], table.map { |row| row.values_at("display_name", "slack_id", "ship_country") }
     audit = AdminAuditEvent.where(action: "order_exported").last
     assert_equal({ "filter_status" => "requested", "filter_kind" => "purchase", "filter_query" => Prize.find("tshirt").name.split.first.downcase, "include_contact" => true, "row_count" => 1, "truncated" => false },
