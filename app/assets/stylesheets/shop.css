@@ -211,11 +211,9 @@ dialog.modal.modal--item, dialog.modal.modal--sticker { border: 0 !important; ba
 /* Reduced motion: no shake and no burst; going off is a quick yellow flash across the button. */
 @keyframes redeem-flash { from { background: var(--color-yellow); } to { background: var(--color-pink-edge); } }
 @media (prefers-reduced-motion: reduce) { .redeem__button.is-fired .redeem__fill { animation: redeem-flash 240ms ease-out both; } }
-/* The burst: shards and a flash, placed on the dialog at the button's center and left to fly past the pop-up (the dialog does not clip). */
-.redeem-burst { position: absolute; z-index: 10; inline-size: 0; block-size: 0; pointer-events: none; }
-.redeem-burst__flash { position: absolute; inset: -9rem auto auto -9rem; inline-size: 18rem; block-size: 18rem; border-radius: 50%; opacity: 0;
-  background: radial-gradient(closest-side, var(--color-bg), var(--color-yellow) 38%, var(--color-pink) 66%, transparent); }
-.redeem-burst__shard { position: absolute; inset: 0 auto auto 0; clip-path: polygon(50% 0, 100% 100%, 0 78%); }
+/* The burst: a fixed box over the whole screen, inside the dialog (so it is in the top layer), with the pixel-art explosion gif centered on the button by the script. Nothing clips it. */
+.redeem-burst { position: fixed; inset: 0; z-index: 10; overflow: visible; pointer-events: none; }
+.redeem-burst__gif { position: absolute; block-size: min(95vh, 1100px); inline-size: auto; aspect-ratio: 71 / 100; transform: translate(-50%, -50%); image-rendering: pixelated; }
 .shop-sheet__goal { margin: 0; }
 html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {

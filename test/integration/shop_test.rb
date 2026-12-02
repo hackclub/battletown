@@ -705,7 +705,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_addresses_path(purpose: "checkout", item: "keychain", draft: key, form: "shop-redeem-keychain", frame: "address-card-keychain")
     assert_response :success
     assert_select "turbo-frame#address-card-keychain select[name=address_id][form=shop-redeem-keychain] option[selected][value=addr_one]"
-    assert_select "a[href*='form=shop-redeem-keychain']", text: "Check again"
+    assert_select "a[href*='refresh=1']", 0 # no "Check again" under a list that loaded fine in the pop-up
     get shop_addresses_path(purpose: "checkout", item: "keychain", draft: key, form: "evil", frame: "x y")
     assert_select "turbo-frame#address-card select[form=order-form]"
     assert_select "option[selected][value=addr_one]", 1, "the page's own card starts on the primary address"
