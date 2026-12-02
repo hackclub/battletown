@@ -1,0 +1,5 @@
+<%# The content of the Settings pop-up (a Turbo Frame request for "settings", or any of its section frames): the three sections and nothing else, no layout.
+    The pop-up's own title and close button are in settings/_dialog, outside the frame. -%>
+<turbo-frame id="settings" class="settings-frame">
+  <%= render "settings/sections", framed: true %>
+</turbo-frame>

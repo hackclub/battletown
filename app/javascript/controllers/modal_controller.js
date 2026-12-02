@@ -10,18 +10,26 @@ import { Controller } from "@hotwired/stimulus"
 // button that opened it. This controller adds: a click on the backdrop closes it (not a drag that began inside the form), the frame is
 // emptied on close so the next open starts fresh, the dialog is closed and emptied before Turbo caches the page (so the back button never
 // shows a stale open modal), and a successful save (which redirects to a page with no such frame) becomes a normal full visit.
+// The same controller drives the Settings pop-up (settings/_dialog, frame "settings"): data-modal-frame-value names the frame, data-modal-return-focus-value
+// gives focus back to the gear when it closes (the Settings link that opened it is inside a menu that has closed by then), data-modal-discard-message-value
+// words the question, and a #section on the link that opened it (/settings#hackatime) is scrolled into view once the frame has loaded.
 // Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
-const FRAME_ID = "new_project"
+const DEFAULT_FRAME_ID = "new_project"
 const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .sticker-art__img, .item-tag, .shop-sheet, .shop-sheet__close"
 
 export default class extends Controller {
-  static values = { autoOpen: Boolean, remember: String, seeThrough: Boolean }
+  static values = {
+    autoOpen: Boolean, remember: String, seeThrough: Boolean,
+    frame: { type: String, default: DEFAULT_FRAME_ID },
+    returnFocus: String,
+    discardMessage: { type: String, default: "Close this and lose what you typed?" }
+  }
   static targets = [ "dismiss" ]
 
   connect() {
-    this.frame = this.element.querySelector(`turbo-frame#${FRAME_ID}`)
+    this.frame = this.element.querySelector(`turbo-frame#${this.frameValue}`)
     this.placeholder = this.frame?.innerHTML
     this.chosen = false
     if (this.autoOpenValue && !this.element.open && !this.putAway()) this.element.showModal()
@@ -31,9 +39,10 @@ export default class extends Controller {
 
   // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
   open(event) {
-    const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${FRAME_ID}"]`) : null
+    const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${this.frameValue}"]`) : null
     if (!this.frame || !link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (this.element.open) return
+    this.section = link.hash.slice(1) // Turbo drops the #section from the frame's address, so it is kept here for loaded()
     window.dispatchEvent(new CustomEvent("toasts:dismiss")) // the page's toast (see toasts_controller)
     this.element.showModal()
   }
@@ -72,7 +81,7 @@ export default class extends Controller {
     if (!this.dirty()) return true
     if (this.asked && Date.now() - this.asked.at < 500) return this.asked.answer
 
-    const answer = window.confirm("Close this and lose what you typed?")
+    const answer = window.confirm(this.discardMessageValue)
     this.asked = { at: Date.now(), answer }
     return answer
   }
@@ -95,6 +104,7 @@ export default class extends Controller {
   }
 
   closed() {
+    this.returnFocus()
     if (this.rememberValue && !this.leaving) { try { window.sessionStorage.setItem(`modal-put-away:${this.rememberValue}`, "1") } catch { /* private mode: it just comes back */ } }
     this.empty()
     // The guide pop-up closed without a choice (Escape, a click outside): that is "No, I'll do it myself".
@@ -102,6 +112,21 @@ export default class extends Controller {
       this.chosen = true
       this.dismissTarget.requestSubmit()
     }
+  }
+
+  // The native dialog puts focus back on the element that had it before it opened. When that was a menu item in a menu that has closed since, it cannot take
+  // focus, so the element named by data-modal-return-focus-value (looked up in the dialog's previous sibling, the gear's <details>) gets it instead.
+  returnFocus() {
+    if (!this.returnFocusValue || this.leaving) return
+    this.element.previousElementSibling?.querySelector(this.returnFocusValue)?.focus()
+  }
+
+  // The frame's page has loaded: the #section the link that opened it pointed at (/settings#hackatime) is scrolled into view, inside the dialog.
+  loaded(event) {
+    if (!this.frame || event.target !== this.frame) return
+    const id = this.section
+    this.section = null
+    if (id) this.frame.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "start" })
   }
 
   // turbo:before-cache: never let Turbo snapshot an open modal.
@@ -115,7 +140,7 @@ export default class extends Controller {
   // A saved project redirects to the dashboard (or the projects page), which has no such frame: Turbo reports the frame as missing.
   // That is the success signal, so go there for real. A fresh visit (not the frame's copy of the page), so it has the normal layout.
   visit(event) {
-    if (!this.frame || event.target !== this.frame) return
+    if (!this.frame || !this.frame.contains(event.target)) return
     event.preventDefault()
     event.detail.visit(event.detail.response.url)
   }

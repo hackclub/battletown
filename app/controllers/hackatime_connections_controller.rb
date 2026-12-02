@@ -9,6 +9,8 @@ class HackatimeConnectionsController < ApplicationController
   REVOKE_BUDGET = 2.0
   REVOKE_TIMEOUT = 1.0
 
+  include SettingsPage
+
   before_action :require_login
   # The callback is part of onboarding, so someone who has not finished can come back through it; the connect page and
   # disconnecting are for people who are in.
@@ -69,6 +71,8 @@ class HackatimeConnectionsController < ApplicationController
       revoke(tokens)
       track_event(:settings_saved, section: "hackatime")
     end
+    return render_settings_frame(saved: "hackatime", message: "Hackatime disconnected.") if settings_frame?
+
     redirect_to settings_path(anchor: "hackatime"), notice: "Hackatime disconnected.", status: :see_other
   end
 

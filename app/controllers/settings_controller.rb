@@ -4,9 +4,14 @@
 # the Hackatime connection by HackatimeConnectionsController (POST /auth/hackatime, DELETE /hackatime) and the profile by
 # #update_profile below; each goes back to its own section of this page.
 #
+# The gear menu on the dashboard and the Armoury opens the same sections as a pop-up instead (layouts/_account_menu, settings/_dialog): a
+# Turbo Frame request for it gets the frame's content only, and a save from inside it draws the section again (see SettingsPage).
+#
 # With the Flipper flag `email` on the notifications section also holds the email switches (one per emailed kind, and "no email at
 # all"); with it off nothing about email is shown.
 class SettingsController < ApplicationController
+  include SettingsPage
+
   before_action :require_login, :require_onboarded
   before_action :no_store
 
@@ -26,7 +31,10 @@ class SettingsController < ApplicationController
       save_slack_choice(user)
       refresh_stage
       track_event(:settings_saved, section: "profile")
-      redirect_to settings_path(anchor: "profile"), notice: "Saved. Other players see you as #{user.public_name}.", status: :see_other
+      message = "Saved. Other players see you as #{user.public_name}."
+      return render_settings_frame(saved: "profile", message: message) if settings_frame?
+
+      redirect_to settings_path(anchor: "profile"), notice: message, status: :see_other
     else
       load_page
       render :show, status: :unprocessable_content
@@ -78,22 +86,6 @@ class SettingsController < ApplicationController
     Bosses::Live.hours_changed
   rescue StandardError => error
     Rails.logger.warn("Settings: boss stage not refreshed (#{error.class})")
-  end
-
-  def load_page
-    @connection = current_user.hackatime_connection
-    @settings = Notifications::Preferences.visible_settings(current_user)
-    @config = Notifications::Config.current
-    load_email_settings
-  end
-
-  def load_email_settings
-    return unless feature?(:email)
-
-    @email_settings = Notifications::Preferences.visible_settings(current_user, channel: Notifications::Preferences::EMAIL)
-    @email_config = Notifications::Email::Config.current
-    @email_on = !current_user.email_opted_out?
-    @email_address_ok = Notifications::Email.valid_address?(current_user.email)
   end
 
   def no_store
