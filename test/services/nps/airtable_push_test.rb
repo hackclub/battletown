@@ -478,9 +478,10 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
 
   test "two runs never overlap: while one holds the lock, the other does nothing" do
     queued_answer
-    # A second session: the test's own would share the lock. Same host, port and login as the test's connection (CI has a TCP server, not a socket).
-    config = ActiveRecord::Base.connection_db_config.configuration_hash
-    other = PG.connect(config.slice(:host, :port, :user, :password, :dbname).compact.merge(dbname: config[:database]).except(:database))
+    # A second session: the test's own would share the lock. It reuses the first one's conninfo (host, port, login, password), because CI
+    # reaches Postgres over TCP with a password, not a local socket.
+    info = ActiveRecord::Base.connection.raw_connection.conninfo_hash.slice(:host, :hostaddr, :port, :user, :password, :dbname).compact
+    other = PG.connect(info)
     other.exec("SELECT pg_advisory_lock(#{Nps::AirtablePush::LOCK_KEY})")
 
     assert_equal 1, push_run[:skipped]
