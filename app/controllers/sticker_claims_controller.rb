@@ -13,6 +13,7 @@ class StickerClaimsController < ApplicationController
     return redirect_to(dashboard_path, alert: unlock.message) unless unlock.unlocked?
 
     @lookup = { purpose: "sticker" }
+    @total = Coins::Balance.total(current_user) # the coin tag of the page's top row (the Armoury's)
   end
 
   def create

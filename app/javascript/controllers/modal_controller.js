@@ -14,7 +14,7 @@ import { Controller } from "@hotwired/stimulus"
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
 const FRAME_ID = "new_project"
-const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .item-tag, .shop-sheet, .shop-sheet__close"
+const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .sticker-art__img, .item-tag, .shop-sheet, .shop-sheet__close"
 
 export default class extends Controller {
   static values = { autoOpen: Boolean, remember: String, seeThrough: Boolean }
@@ -45,7 +45,7 @@ export default class extends Controller {
   }
 
   // The item pop-up is see-through (data-modal-see-through-value): its wrappers fill the dialog, so a click on empty space beside or above the
-  // visible parts lands on them, not on the dialog. Only the parts listed in SOLID (photo, stage panel, tag, card, close button) count as the pop-up.
+  // visible parts lands on them, not on the dialog. Only the parts listed in SOLID (photo or stickers, stage panel, tag, card, close button) count as the pop-up.
   onBackdrop(target) {
     if (target === this.element) return true
     if (!this.seeThroughValue || !(target instanceof Element)) return false

@@ -619,18 +619,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 }
 
 
-/* The free sticker's pop-up (dashboard/_sticker_modal): the same dialog, narrower, with the gift in a pale circle over the words and two buttons. */
-.modal.modal--sticker { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); border: 0; }
-.modal__body.sticker-offer { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
-.sticker-offer__art { display: flex; align-items: center; justify-content: center; margin-block-end: var(--space-2); }
-.sticker-offer__img { display: block; flex: none; max-inline-size: none; }
-.sticker-offer__img--mac { inline-size: 5rem; block-size: auto; rotate: -7deg; z-index: 1; }
-.sticker-offer__img--red { inline-size: 8.5rem; block-size: auto; rotate: 4deg; margin-inline-start: calc(var(--space-4) * -1); }
-.sticker-offer__img--black { inline-size: 6rem; block-size: auto; rotate: -3deg; margin-inline-start: calc(var(--space-4) * -1); z-index: 1; }
-.sticker-offer__title { margin: 0; font-family: var(--font-display); }
-.sticker-offer__actions { display: grid; gap: var(--space-2); inline-size: 100%; margin-block-start: var(--space-2); }
-.sticker-offer__actions .btn { justify-content: center; }
-
 /* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
 .modal.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }
 .modal__body.guide { display: grid; gap: var(--space-5, var(--space-4)); padding: var(--space-6); }
