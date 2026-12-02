@@ -202,7 +202,7 @@ dialog.modal.modal--item { border: 0 !important; background: transparent !import
 .redeem { display: grid; gap: var(--space-2); }
 .redeem__form { margin: 0; }
 .redeem .address-step--compact { gap: var(--space-2); }
-.redeem__button { position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.redeem__button { --hold: 0; position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .redeem__clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .redeem__fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--hold, 0)); background: var(--color-pink-edge); }
 .redeem__label { position: relative; }

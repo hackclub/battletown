@@ -636,6 +636,43 @@ class ShopTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a player who can spend gets a hold button that carries the order form, and a posted item loads its address into the pop-up" do
+    give_coins(@user, 80)
+    verified!(@user)
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog#shop-item-keychain-dialog .redeem" do
+      assert_select "button.redeem__button[aria-label*='Hold to redeem']", text: "Redeem"
+      assert_select "form#shop-redeem-keychain[action='#{orders_path}'] input[name=prize_key][value=keychain]"
+      assert_select "form#shop-redeem-keychain input[name=expected_coins][value='30']"
+      assert_select "form#shop-redeem-keychain input[name=idempotency_key][value]"
+      assert_select "turbo-frame#address-card-keychain[loading=lazy]"
+    end
+    assert_select "dialog a.btn--primary[href='#{shop_item_path('keychain')}']", 0
+  end
+
+  test "an unverified player gets Redeem as a link to the order page" do
+    give_coins(@user, 80)
+    sign_in_as @user
+    get shop_path
+    assert_select "dialog#shop-item-keychain-dialog a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Redeem"
+    assert_select "dialog#shop-item-keychain-dialog .redeem", 0
+  end
+
+  test "the address card for the pop-up uses its own form and frame and preselects the first address" do
+    verified!(@user)
+    sign_in_as @user
+    key = SecureRandom.hex(16)
+    offer_addresses!(@user, key)
+    get shop_addresses_path(purpose: "checkout", item: "keychain", draft: key, form: "shop-redeem-keychain", frame: "address-card-keychain")
+    assert_response :success
+    assert_select "turbo-frame#address-card-keychain select[name=address_id][form=shop-redeem-keychain] option[selected][value=addr_one]"
+    assert_select "a[href*='form=shop-redeem-keychain']", text: "Check again"
+    get shop_addresses_path(purpose: "checkout", item: "keychain", draft: key, form: "evil", frame: "x y")
+    assert_select "turbo-frame#address-card select[form=order-form]"
+    assert_select "option[selected]", 0
+  end
+
   # --- development-only coins ---
 
   test "the dev coins endpoint is a 404 outside development and the button is not shown" do

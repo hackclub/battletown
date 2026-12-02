@@ -100,7 +100,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :ready
       get shop_path
-      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      assert_select "dialog button.redeem__button", text: "Redeem", minimum: 1 # ready to spend: the hold button
       get shop_item_path("tshirt")
       assert_select "#shop-verify-note", 0
       assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
@@ -127,7 +127,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       sign_in_as @user, eligible: false, checked_at: 400.days.ago
       get shop_path
       assert_select "#shop-verify-note", 0
-      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      assert_select "dialog button.redeem__button", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
       assert_select "#shop-verify-note", 0

@@ -135,10 +135,10 @@ export default class extends Controller {
   }
 
   step(now) {
-    const dt = now - this.last
+    const dt = Math.max(0, now - this.last) // a frame time can be a hair before the press time
     this.last = now
     const duration = Math.max(1, this.durationValue)
-    this.p = this.holding ? Math.min(1, this.p + dt / duration) : Math.max(0, this.p - dt / (duration * 0.25))
+    this.p = Math.max(0, this.holding ? Math.min(1, this.p + dt / duration) : this.p - dt / (duration * 0.25))
     this.paint()
     if (this.holding && this.p >= 1) return this.fire()
     if (!this.holding && this.p <= 0) {
