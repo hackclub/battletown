@@ -1,18 +1,25 @@
 <% content_for :title, "Order: #{@order.display_name}" %>
-<section class="container shop stack">
-  <header class="page-header">
-    <p class="eyebrow">Battletown armoury</p>
-    <h1><%= @order.display_name %></h1>
-    <p class="lead shop-lead">
-      <span class="badge shop-status <%= order_status_class(@order) %> <%= order_status_badge(@order) %>"><%= order_status_text(@order) %></span>
-      <%= order_status_explanation(@order) %>
-    </p>
-    <p><%= link_to "Back to your orders", orders_path, class: "btn btn--ghost" %></p>
-  </header>
-
+<% content_for :account_menu_in_page, true %>
+<%# One order, set in the same world as the claim page that made it: the Armoury's top row, the pink banner (here it says where the order is), the prize on its blue
+    panel with its tag, and the stone slab with the facts, the address and what happened. Nothing was removed: the same cards, links and buttons as before. -%>
+<% prize = @order.prize %>
+<div class="world world--claim">
+<%= render "shop/hud", title: "Your order", back_path: orders_path, back_label: "Back to your orders", total: Coins::Balance.total(current_user) %>
+  <section class="world__scene" aria-labelledby="order-prize-name">
+    <div class="stage__health world-banner"><span class="world-banner__face"><span class="stage__plate stage__plate--name"><span class="stage__plate-text"><%= order_status_text(@order) %></span></span></span></div>
+    <div class="claim-scene">
+      <div class="item-sheet__stage">
+        <span class="item-sheet__panel" aria-hidden="true"></span>
+        <span class="item-sheet__glow" aria-hidden="true"></span>
+        <%= render "shared/prize_art", image: prize&.cutout_image.presence || prize&.image, emoji: @order.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji" %>
+      </div>
+      <span class="item-tag"><%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 818, height: 905 %><span class="item-tag__text"><h2 class="item-tag__name" id="order-prize-name"><%= @order.display_name %></h2><span class="item-tag__price"><%= number_with_delimiter(@order.coins) %><span class="visually-hidden"> <%= "coin".pluralize(@order.coins) %></span></span></span></span>
+      <p class="claim-scene__description"><%= order_status_explanation(@order) %></p>
+    </div>
+  </section>
+  <div class="world__slab on-map stack">
   <div class="card shop-order-detail">
     <dl class="shop-sums">
-      <div><dt>Item</dt><dd><%= @order.display_name %></dd></div>
       <div><dt>Price</dt><dd><%= price_text(@order.coins) %><%= " (includes #{coins_text(@order.options_total)} for choices)" if @order.options_total.positive? %></dd></div>
       <% if @order.options? %>
         <%# What the order chose, as it was written down when it was made or last changed: renaming a choice later never rewrites it. -%>
@@ -64,4 +71,5 @@
                   "aria-label": "Cancel order: #{@order.display_name}",
                   form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(@order.coins)} come back." } } %>
   <% end %>
-</section>
+  </div>
+</div>

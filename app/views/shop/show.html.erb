@@ -4,21 +4,25 @@
 <% picker = @options_form %>
 <% promise = @prize.requires_shipping? || picker %>
 <% short = @order_total - @spendable %>
-<%= tag.section class: "container container--narrow shop stack", data: (option_picker_data(picker, balance: @spendable, label: "Place order for") if picker) do %>
-  <p class="shop-back"><%= link_to "Back to the armoury", shop_path, class: "btn btn--ghost btn--sm" %></p>
-  <header class="page-header">
-    <p class="eyebrow">Almost yours</p>
-    <h1>Get <%= @prize.name %>?</h1>
-  </header>
-
-  <div class="card card--chunky shop-confirm">
-    <div class="shop-item__art shop-confirm__art">
-      <%= render "shared/prize_art", image: @prize.image, emoji: @prize.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
+<% content_for :account_menu_in_page, true %>
+<%# The payoff moment, set in the same world as the dashboard: the top row the Armoury shares, the pink slanted banner, the prize standing on its blue panel in the
+    Armoury pop-up's own scene with its tag across the seam, and the stone slab the dashboard keeps its next step on, here holding the rest of the order. Only the
+    markup around the form changed: every field, id, hidden input and data attribute below is the one the page always had. -%>
+<%= tag.div class: "world world--claim", data: (option_picker_data(picker, balance: @spendable, label: "Place order for") if picker) do %>
+  <%= render "shop/hud", title: "Claim your prize", back_path: shop_path, back_label: "Back to the armoury", total: @spendable %>
+  <section class="world__scene" aria-labelledby="claim-prize-name">
+    <div class="stage__health world-banner"><span class="world-banner__face"><span class="stage__plate stage__plate--name"><span class="stage__plate-text">Yours to claim</span></span></span></div>
+    <div class="claim-scene">
+      <div class="item-sheet__stage">
+        <span class="item-sheet__panel" aria-hidden="true"></span>
+        <span class="item-sheet__glow" aria-hidden="true"></span>
+        <%= render "shared/prize_art", image: @prize.cutout_image.presence || @prize.image, emoji: @prize.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji" %>
+      </div>
+      <%= render "shop/item_tag", prize: @prize, name_tag: :h2, name_id: "claim-prize-name", from: picker.present? && option_price_from?(picker) %>
+      <p class="claim-scene__description"><%= @prize.description %></p>
     </div>
-    <h2 class="card__title"><%= @prize.name %></h2>
-    <p class="shop-confirm__description"><%= @prize.description %></p>
-  </div>
-
+  </section>
+  <div class="world__slab on-map stack">
   <% if picker %>
     <section class="card shop-options-card" aria-labelledby="options-heading">
       <h2 id="options-heading" class="card__title">Choose your options</h2>
@@ -87,4 +91,5 @@
       <%= link_to "Not now", shop_path, class: "btn" %>
     <% end %>
   <% end %>
+  </div>
 <% end %>

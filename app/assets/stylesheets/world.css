@@ -1,0 +1,63 @@
+/* Pages set in the dashboard's world (the claim page, one order, your orders). Nothing here draws a new part: it re-uses the dashboard's sky, ground and stone
+   (--world-* in tokens.css), the health banner's slanted shape and its foot (.stage__health, .stage__plate), the Armoury pop-up's stage (.item-sheet__*) and tag
+   (.item-tag), the Armoury shelf (.shelf-item) and the site's .card, .badge and .btn. This file only holds how they are arranged on these pages. Tokens only. */
+
+/* The page's own top and bottom padding is taken back, as the Armoury's top row does, so the sky and the stone run edge to edge. */
+.world { margin-block: 0 calc(var(--space-8) * -1); background: linear-gradient(var(--world-sky-top), var(--world-sky-bottom)); } /* the sky starts at the very top, behind the top row */
+@media (min-width: 48rem) { .world { margin-block-end: calc(var(--space-12) * -1); } }
+
+/* The sky, with the teal ground it stands on across the lower half. */
+.world__scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+.world__scene::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; block-size: 46%; background: linear-gradient(var(--world-teal-top), var(--world-teal)); }
+.world__scene > * { min-width: 0; margin: 0; }
+.world-banner { inline-size: min(100%, 24rem); }
+/* The banner's slanted face is the health bar's shape in the same pink; the plates carry its cream, outlined words. */
+.world-banner__face { display: grid; place-items: center; block-size: var(--bar-h, clamp(2.75rem, 2rem + 2.2vw, 4rem)); padding-inline: var(--space-6); background: var(--color-hp-fill); clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); }
+.world-banner .stage__plate { position: relative; z-index: 2; }
+.world-banner .stage__plate-text { text-align: center; }
+
+/* The prize in the Armoury pop-up's own scene: the stage, the tag across its foot, a line of words under it. */
+.claim-scene { --coin: clamp(3.5rem, 18cqw, 5.5rem); container-type: inline-size; display: grid; inline-size: min(100%, 30rem); }
+.claim-scene > .item-tag { margin-block: calc(var(--space-6) * -1) 0; }
+.claim-scene__description { margin: var(--space-3) 0 0; padding-inline: 6cqw; color: var(--color-ink-blue); font-weight: 700; text-align: center; text-wrap: balance; }
+.claim-scene .item-sheet__stage { filter: drop-shadow(0 0.3rem 0.35rem rgb(6 16 46 / 0.25)); }
+
+/* The stone slab: the front face of the ground, as the dashboard's next step. What is left of the order sits on it. */
+.world__slab {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-6) max(var(--space-4), calc(50% - 20rem)) var(--space-12);
+  background: linear-gradient(var(--world-stone-deep), var(--band-end));
+  min-block-size: 16rem;
+}
+.world__slab > * { min-width: 0; margin: 0; }
+/* A button that cannot be pressed yet stays readable: the pink's deep shade with cream words, not a washed-out fill. */
+.world__slab .btn:disabled { --btn-bg: var(--color-pink-deep); --btn-fg: var(--color-bg); --btn-edge: transparent; opacity: 1; }
+/* The notes and the legal line are the slab's own text (cream on stone), never a second card. */
+.world__slab > .shop-note, .world__slab .shop-confirm__reason { color: var(--color-bg); }
+.world__slab .alert.shop-note { color: var(--alert-ink); }
+.world__slab .shop-confirm__form { gap: var(--space-4); }
+.world__slab .shop-confirm__form .btn--primary { flex: 1 1 100%; justify-content: center; }
+.world__slab .shop-confirm__form .btn:not(.btn--primary) { --btn-bg: transparent; --btn-fg: var(--color-bg); --btn-edge: transparent; margin-inline: auto; }
+.world__slab .availability-notice, .world__slab #availability-notice { color: var(--color-bg); font-size: var(--text-sm); }
+
+/* Your orders: the Armoury's shelf, each tile with the small card of where it is. The sky is the page's own and the shelf stands on teal. */
+.world--loot { background: linear-gradient(var(--world-sky-top), var(--world-sky-bottom) 9rem, var(--world-teal-top) 9rem, var(--world-teal) 40rem); padding-block-end: var(--space-16, 4rem); min-block-size: 70dvh; }
+.world--loot > .container { padding-block-start: var(--space-6); }
+.loot { align-items: start; }
+.loot-item .shelf-item__stage { cursor: pointer; }
+.loot-plate { display: grid; gap: var(--space-2); margin-block-start: var(--space-4); padding: var(--space-4); }
+.loot-plate > * { margin: 0; min-width: 0; }
+.loot-plate__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.loot-plate__when { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.loot-plate .shop-order__actions { margin-block-start: var(--space-1); }
+.loot-plate form { margin: 0; }
+.world--loot .empty { margin-inline: auto; max-inline-size: 30rem; }

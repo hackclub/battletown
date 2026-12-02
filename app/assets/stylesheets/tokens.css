@@ -100,6 +100,17 @@
   --color-maroon-ink: #3f0e13; /* text on the white label tags: 15:1 on cream */
   --color-card-title: #aae5ff; /* 7.2:1 on --color-card-blue */
 
+  /* The world's colors (the landing page's sky, teal ground and stone), drawn in CSS with no pictures: the dashboard stage and every page set in the same world (.world). */
+  --world-sky-top: #9dc4fd;
+  --world-sky-bottom: #cfe3ee;
+  --world-teal-top: #67e9d7;
+  --world-teal: #11bcb3;
+  --world-stone: #9591ad;
+  --world-stone-deep: #6d6593;
+  --world-floor: #483e87;
+  --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
+  --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a); /* where the next-step band ends; the notice row under it carries on in this color */
+
   /* Status tints for alerts, flashes and badges (derived; ink on tint passes AA, see projects/battletown/specs/contract.md) */
   --color-success-bg: #def5e8;
   --color-success-ink: #05562f;

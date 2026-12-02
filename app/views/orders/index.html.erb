@@ -1,50 +1,60 @@
 <% content_for :title, "Your orders" %>
-<section class="container shop stack">
-  <header class="page-header">
-    <p class="eyebrow">Battletown armoury</p>
-    <h1>Your orders</h1>
-    <p class="lead shop-lead">You have <strong><%= coins_text(@total) %></strong>.</p>
-    <p><%= link_to "Back to the armoury", shop_path, class: "btn btn--ghost" %></p>
-  </header>
-
-  <% if @orders.empty? %>
-    <div class="empty">
-      <h2 class="empty__title">No orders yet</h2>
-      <p class="empty__text">When you get something from the armoury, it shows up here.</p>
-      <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary" %></div>
-    </div>
-  <% else %>
-    <ul class="shop-orders" role="list">
-      <% @orders.each do |order| %>
-        <li class="card shop-order" id="order-<%= order.id %>">
-          <span class="shop-order__art" aria-hidden="true"><%= order.emoji %></span>
-          <div class="shop-order__body">
-            <div class="shop-order__head">
-              <h2 class="shop-order__name"><%= link_to order.display_name, order_path(order), "aria-label": "#{order.display_name}: see this order" %></h2>
-              <span class="badge shop-status <%= order_status_class(order) %> <%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
-            </div>
-            <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
-            <p class="shop-order__meta">
-              <%= price_text(order.coins) %> &middot; ordered <%= order_date(order.created_at) %>
-              <% if order.shipped? && order.shipped_at %>&middot; shipped <%= order_date(order.shipped_at) %><% end %>
-              <% if order.fulfilled? %>&middot; fulfilled <%= order_date(order.fulfilled_at) %><% end %>
-              <% if order.cancelled? %>&middot; cancelled <%= order_date(order.cancelled_at) %><%= " (coins refunded)" if order.coins.positive? %><% end %>
-              <% if order.refunded? %>&middot; refunded <%= order_date(order.refunded_at) %><%= " (coins refunded)" if order.coins.positive? %><% end %>
-            </p>
-            <% if order.buyer_status == "requested" %>
-              <p class="shop-note"><%= order.address ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
+<% content_for :account_menu_in_page, true %>
+<%# Your loot log, set in the same world as the Armoury: the Armoury's top row, then each order standing on the same maroon shelf, in front of the same blue panel,
+    with the same white tag (name and the coins it cost). Under each tile a small card says where it is: the status, when, and the two things you can still do. -%>
+<section class="world world--loot">
+<%= render "shop/hud", title: "Your orders", back_path: shop_path, back_label: "Back to the armoury", total: @total %>
+  <div class="container shop stack">
+    <% if @orders.empty? %>
+      <div class="empty">
+        <h2 class="empty__title">No orders yet</h2>
+        <p class="empty__text">When you get something from the armoury, it shows up here.</p>
+        <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary" %></div>
+      </div>
+    <% else %>
+      <ul class="shelf loot" role="list">
+        <% @orders.each do |order| %>
+          <% prize = order.prize %>
+          <li class="shelf-item loot-item" id="order-<%= order.id %>">
+            <%= link_to order_path(order), class: "shelf-item__open", "aria-label": "#{order.display_name}: see this order" do %>
+              <span class="shelf-item__stage">
+                <span class="shelf-item__panel" aria-hidden="true"></span>
+                <%= render "shared/prize_art", image: prize&.cutout_image.presence || prize&.image, emoji: order.emoji, image_class: "shelf-item__image", emoji_class: "shelf-item__emoji" %>
+              </span>
+              <span class="shelf-item__shelf">
+                <%# The tag's name is the order's own (what it was called when ordered); its number is what it cost. -%>
+                <span class="item-tag"><%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 818, height: 905 %><span class="item-tag__text"><span class="item-tag__name"><%= order.display_name %></span><span class="item-tag__price"><%= number_with_delimiter(order.coins) %><span class="visually-hidden"> <%= "coin".pluralize(order.coins) %></span></span></span></span>
+              </span>
             <% end %>
-            <div class="shop-order__actions">
-              <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}" %>
-              <% if order.requested? && !order.signup_sticker? %>
-                <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn btn--sm",
-                              "aria-label": "Cancel order: #{order.display_name}",
-                              form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(order.coins)} come back." } } %>
+            <div class="card loot-plate">
+              <div class="loot-plate__head">
+                <span class="badge shop-status <%= order_status_class(order) %> <%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
+                <span class="loot-plate__when">
+                  <% if order.fulfilled? %>Handed over <%= order_date(order.fulfilled_at) %>
+                  <% elsif order.shipped? && order.shipped_at %>Shipped <%= order_date(order.shipped_at) %>
+                  <% elsif order.cancelled? %>Cancelled <%= order_date(order.cancelled_at) %>
+                  <% elsif order.refunded? %>Refunded <%= order_date(order.refunded_at) %>
+                  <% else %>Ordered <%= order_date(order.created_at) %><% end %>
+                </span>
+              </div>
+              <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
+              <% if order.cancelled? || order.refunded? %>
+                <p class="shop-note"><%= "Your #{coins_text(order.coins)} are back." if order.coins.positive? %></p>
+              <% elsif order.buyer_status == "requested" %>
+                <p class="shop-note"><%= order.address ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
               <% end %>
+              <div class="shop-order__actions">
+                <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}" %>
+                <% if order.requested? && !order.signup_sticker? %>
+                  <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn btn--sm",
+                                "aria-label": "Cancel order: #{order.display_name}",
+                                form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(order.coins)} come back." } } %>
+                <% end %>
+              </div>
             </div>
-          </div>
-        </li>
-      <% end %>
-    </ul>
-  <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
 </section>

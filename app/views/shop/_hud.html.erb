@@ -1,0 +1,16 @@
+<%# locals: (title:, back_path:, back_label:, total:) -%>
+<%# The top row the dashboard and the Armoury share, and every page set in the same world (the claim page, your orders): the way back, the coin tag, the page's name and the gear. -%>
+<div class="shop-hud">
+  <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
+      centered 42-unit box, so the button only has to center the box. The coin tag follows it, so the button never covers the tag. -%>
+  <div class="shop-hud__left">
+    <%= link_to back_path, class: "shop-hud__back", "aria-label": back_label, title: back_label do %>
+      <svg class="shop-hud__back-icon" viewBox="0 0 41.778 42" width="20" height="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M37.778 21H4M21 38L4 21L21 4"/></svg>
+    <% end %>
+    <div class="stage__coins shop-hud__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: total %><span class="visually-hidden">.</span>
+    </div>
+  </div>
+  <h1 class="shop-hud__title"><%= title %></h1>
+  <div class="shop-hud__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, dashboard: true %></div>
+</div>
