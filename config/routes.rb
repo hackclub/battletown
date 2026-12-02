@@ -188,6 +188,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root "dashboard#show"
     resource :metrics, only: :show
+    resource :funnel, only: :show, controller: "funnel"
     # Analytics tables (visitor and participant funnels, per-day numbers, events, jobs, table sizes) and their CSV/JSON (.csv?report=daily).
     # Aggregates only; the POST only drops the cached numbers.
     resource :analytics, only: :show, controller: "analytics"

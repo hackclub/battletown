@@ -34,7 +34,7 @@ class AdminExclusionTest < ActiveSupport::TestCase
   def readings
     metrics = AdminMetrics.call(today: TODAY)
     {
-      daily: metrics.daily, weekly: metrics.weekly, funnel: metrics.funnel, dropout: metrics.dropout,
+      daily: metrics.daily, weekly: metrics.weekly, funnel: metrics.funnel, dropout: metrics.dropout, onboarding_funnel: OnboardingFunnel.call(today: TODAY).steps,
       stats: AdminStats.call(today: TODAY), returning: ReturningMetrics.call(today: TODAY),
       nps: [ Nps::Stats.overall, Nps::Stats.trend(now: NOW) ], email: Notifications::Email::Stats.weekly(today: TODAY)
     }
@@ -44,6 +44,7 @@ class AdminExclusionTest < ActiveSupport::TestCase
     seen = readings
     assert_equal 1, seen[:daily].find { |day| day.date == TODAY }.active_users
     assert_equal 1, seen[:funnel].find { |step| step.label == "First coded day" }.count
+    assert_equal 1, seen[:onboarding_funnel].find { |step| step.key == :coded }.count
     assert_equal 1, seen[:stats].onboarded
     assert_equal 1, seen[:returning].windows_total
     assert_equal 1, seen[:returning].nudges_total

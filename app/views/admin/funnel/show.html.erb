@@ -1,0 +1,106 @@
+<% content_for :title, "Admin funnel" %>
+<% pct = ->(value) { number_to_percentage(value, precision: 1, strip_insignificant_zeros: true) } %>
+<% first_key = OnboardingFunnel::KEYS.first %>
+<div class="container container--wide">
+<%= admin_tool(:div, class: "admin-dashboard admin-page admin-metrics admin-funnel") do %>
+  <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
+  <header class="page-header">
+    <h1>Onboarding funnel</h1>
+    <p class="admin-dashboard__note">
+      Read-only, aggregate counts only: no names, emails or ids. Staff, simulated players and listed testers are left out. Each step counts everyone
+      who reached it, on its own. The first rows count <strong>visitors</strong> before they have an account (one browser, by a random token in the
+      session cookie, with no IP address or browser details; once someone signs up their earlier visits count as them). From
+      <em>Signed up</em> on, rows count <strong>players</strong>. A visitor who never signs up and comes back after 30 idle minutes counts again.
+    </p>
+  </header>
+
+  <section class="admin-metrics__section" aria-labelledby="funnel-cohort">
+    <h2 id="funnel-cohort">Sign-up week</h2>
+    <%= form_with url: admin_funnel_path, method: :get, class: "admin-filters", data: { turbo: false } do %>
+      <%= label_tag :week, "Week", class: "visually-hidden" %>
+      <%= select_tag :week, options_for_select([ [ "All time", "" ] ] + @funnel.weeks.map { |week| [ "#{week.starts_on.strftime('%-d %b')} to #{week.ends_on.strftime('%-d %b')}", week.starts_on.iso8601 ] },
+                                               @week&.starts_on&.iso8601), class: "select" %>
+      <%= submit_tag "Show", name: nil, class: "btn btn--sm" %>
+    <% end %>
+    <p class="admin-metrics__definition">
+      <% if @week %>
+        Players who signed up from <%= @week.starts_on.iso8601 %> to <%= @week.ends_on.iso8601 %> (their own local date), and visitors whose visit
+        started in that week (UTC). Weeks run Friday to Thursday.
+      <% else %>
+        Everyone, all time.
+      <% end %>
+    </p>
+  </section>
+
+  <section class="admin-metrics__section" aria-labelledby="funnel-steps">
+    <h2 id="funnel-steps">Steps</h2>
+    <p class="admin-metrics__definition">
+      Share is a percent of the first step. Lost is what the step before had that this one did not (the number, and the percent of the step before); the step
+      that loses the biggest share is marked. A player who signed up before tracking began has no visitor row, so Signed up can be above Reached sign-up.
+      Connected Hackatime: has a connection or has had time credited from Hackatime. First coded day: a day with
+      <%= pluralize(Game::Config.current.quick_seconds / 60, "minute") %> or more, counted from the day they signed up<%= @funnel.linked_only ? ", from Hackatime projects they have linked" : ", from any Hackatime project" %>
+      (the switch is <code>OnboardingFunnel::CODED_DAY_LINKED_ONLY</code>). First ship submitted: any ship ever sent for review. First purchase: a shop order paid in coins that was not canceled.
+    </p>
+    <%= table_region("Onboarding funnel") do %>
+    <table class="table table--zebra admin-table admin-metrics__table admin-funnel__table">
+      <caption>Onboarding funnel<%= @week ? ", signed up #{@week.starts_on.iso8601} to #{@week.ends_on.iso8601}" : ", all time" %></caption>
+      <thead>
+        <tr>
+          <th scope="col">Step</th>
+          <th scope="col" class="num admin-table__num">People</th>
+          <th scope="col" class="num admin-table__num">Share</th>
+          <th scope="col" class="admin-metrics__bar-cell"><span class="visually-hidden">Share, as a bar</span></th>
+          <th scope="col" class="num admin-table__num">Lost</th>
+          <th scope="col" class="num admin-table__num">Lost %</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @funnel.steps.each do |step| %>
+          <tr class="<%= 'admin-funnel__biggest' if step.biggest_drop %>">
+            <th scope="row">
+              <%= step.label %>
+              <%= admin_badge(step.kind == :visitor ? "Visitors" : "Players", :muted) %>
+              <%= admin_badge("Biggest drop", :danger) if step.biggest_drop %>
+            </th>
+            <td class="num admin-table__num"><%= number_with_delimiter(step.count) %></td>
+            <td class="num admin-table__num"><%= pct.call(step.percent) %></td>
+            <td class="admin-metrics__bar-cell"><progress class="progress__bar progress__bar--admin" max="100" value="<%= step.percent %>" aria-hidden="true"></progress></td>
+            <td class="num admin-table__num"><%= step.key == first_key ? "-" : number_with_delimiter(step.lost) %></td>
+            <td class="num admin-table__num"><%= step.key == first_key ? "-" : pct.call(step.lost_percent) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% end %>
+  </section>
+
+  <section class="admin-metrics__section" aria-labelledby="funnel-medians">
+    <h2 id="funnel-medians">How long it takes</h2>
+    <p class="admin-metrics__definition">
+      The median across players in this sign-up week who got there (Players is how many did). Time runs from the moment they signed up; the first coded day is
+      in whole days, because the hours ledger holds dates, not times.
+    </p>
+    <%= table_region("Median time from sign-up") do %>
+    <table class="table table--zebra admin-table admin-metrics__table">
+      <caption>Median time from sign-up</caption>
+      <thead>
+        <tr>
+          <th scope="col">Milestone</th>
+          <th scope="col" class="num admin-table__num">Median</th>
+          <th scope="col" class="num admin-table__num">Players</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @funnel.medians.each do |median| %>
+          <tr>
+            <th scope="row"><%= median.label %></th>
+            <td class="num admin-table__num"><%= funnel_duration(median) %></td>
+            <td class="num admin-table__num"><%= number_with_delimiter(median.people) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <% end %>
+  </section>
+<% end %>
+</div>

@@ -67,9 +67,10 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select ".admin-only h1", "Metrics"
-    assert_select ".admin-only table.admin-table", 4
-    assert_select "table caption", 4
-    assert_select "table tbody th[scope=row]", AdminMetrics::DAYS + AdminMetrics::WEEKS + AdminMetrics::FUNNEL_STEPS.size + AdminMetrics::DROPOUT_DAYS + 2
+    assert_select ".admin-only table.admin-table", 3
+    assert_select "table caption", 3
+    assert_select "a[href=?]", "/admin/funnel"
+    assert_select "table tbody th[scope=row]", AdminMetrics::DAYS + AdminMetrics::WEEKS + AdminMetrics::DROPOUT_DAYS + 2
     assert_select "progress[aria-hidden=true]"
     assert_select "p", /coded at least 15 minutes that day/
     assert_select "p", /Friday to Thursday/

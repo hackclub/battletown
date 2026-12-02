@@ -12,3 +12,8 @@
   .admin-metrics__bar-cell { display: none; }
 }
 .admin-metrics .table-wrap { max-width: 56rem; }
+
+/* /admin/funnel: the step that loses the biggest share is marked with a danger badge and a danger-tinted row (words and color, never color alone). */
+.admin-funnel__table tbody tr.admin-funnel__biggest > * { background: var(--color-danger-bg); }
+.admin-funnel__table tbody th .badge { margin-inline-start: var(--space-2); }
+.admin-funnel__table tbody th { white-space: normal; }
