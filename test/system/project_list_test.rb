@@ -67,7 +67,10 @@ class ProjectListSystemTest < ApplicationSystemTestCase
     top_folded = page.evaluate_script(slot_top)
     find(".multi__more-toggle", text: "Show 25 more").click
     assert_in_delta top_folded, page.evaluate_script(slot_top), 1, "opening the list must not move the ground: the sky and ground keep their height"
-    assert page.evaluate_script("document.documentElement.scrollHeight <= window.innerHeight"), "the dashboard fills the window and the page does not scroll, even with the list open"
+    # The card is never cut off: the band does not scroll inside itself, the list is the one scroll box, and the card sits whole inside the band.
+    assert page.evaluate_script("(() => { const band = document.querySelector('.stage__next'); return band.scrollHeight <= band.clientHeight })()"), "the band holds its card whole instead of scrolling it"
+    assert page.evaluate_script("(() => { const list = document.querySelector('.stage__link .multi__options'); return list.scrollHeight > list.clientHeight })()"), "a long list scrolls in its own box"
+    assert page.evaluate_script("(() => { const card = document.querySelector('.stage__link').getBoundingClientRect(); const band = document.querySelector('.stage__next').getBoundingClientRect(); return card.top >= band.top && card.bottom <= band.bottom })()"), "the card sits whole inside the band"
     assert_rows 30
     # Open: "Show fewer" is below the last project, and the "Show 25 more" row is gone.
     assert_no_selector "summary.multi__more-toggle", visible: :visible

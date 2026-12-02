@@ -7,9 +7,9 @@
    to cream. Tokens only. Motion is off for reduced motion. */
 /* The dashboard fills the window and does not scroll: the body is exactly the window (dvh follows a phone's moving address bar), a flash bar above takes
    its own height off the page, the page's padding is gone (the stage is the page), and the stage fills the rest. */
-body:has(.dashboard) { height: 100dvh; min-height: 0; }
+body:has(.dashboard) { min-height: 100dvh; }
 body:has(.dashboard) .page { min-height: 0; padding: 0; }
-.dashboard { height: 100%; }
+.dashboard { min-height: 100dvh; display: grid; }
 
 .stage {
   --edge: var(--space-4); /* how far the content stands in from the screen's edge */
@@ -33,14 +33,13 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "hud gear" "top top" "arena arena" "next next";
-  /* The stage is exactly the window: the band is a share of the window, the sky and ground take the rest, whatever the band holds, and a long project list scrolls
-     inside the band. A window shorter than the stage's minimum scrolls the page instead of clipping. */
+  /* The stage is at least the window: the band is at least a share of the window and grows to hold its card whole (a long project list scrolls inside its own
+     box in the card, never the band), the sky and ground take the rest, down to the boss's smallest size. A window too short for all of that scrolls the page. */
   --arena-min: 12rem; /* the boss shrinks to fit the row, so it can be small */
   --slot-h: clamp(15rem, 34dvh, 26rem); /* the band: a share of the window, never of what is in it */
-  grid-template-rows: auto auto minmax(var(--arena-min), 1fr) var(--slot-h);
+  grid-template-rows: auto auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto);
   gap: var(--stage-gap);
-  height: 100%;
-  min-height: 30rem;
+  min-height: max(100dvh, 30rem);
   padding: var(--space-4) var(--edge) 0;
   align-content: start;
   overflow: hidden;
@@ -561,16 +560,15 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   background: linear-gradient(var(--world-stone-deep), var(--band-end));
   box-shadow: 0 100svh 0 var(--band-end); /* carries on down when the page is short */
   text-align: start;
-  min-height: 0; overflow-y: auto; overscroll-behavior: contain; /* a long list scrolls in here; the stage above keeps its height */
 }
-/* A cue that more is below: a short fade into the band's color, stuck to the scroll area's bottom edge. It takes its own room after the last card, so at the end the card shows whole above it. */
-.stage__next::after { content: ""; position: sticky; bottom: 0; grid-column: 1 / -1; block-size: var(--space-8); background: linear-gradient(transparent, var(--band-end)); pointer-events: none; }
 .stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); } /* as roomy as "Pick your project" below it */
 .stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
 .stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
 .stage__next .plan__form, .stage__next .plan__lines { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .stage__next .plan__item { min-width: 0; }
 .stage__next .plan__bottom { flex-wrap: wrap; justify-content: flex-start; }
+/* A short window: the band is a little tighter, so the boss keeps more of the picture. */
+@media (max-height: 50rem) { .stage { --arena-min: 9rem; } .stage__next { padding-block: var(--space-4); gap: var(--space-3); } }
 /* The hint line ("Start coding with Hackatime running...") is the band's own text, centered over the bar. */
 .stage__start { text-align: center; }
 .stage__goal { display: grid; gap: var(--space-2); align-self: start; }
@@ -592,10 +590,10 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   .stage__coins .item-tag__price { font-size: var(--text-3xl); }
 }
 @media (min-width: 64rem) {
-  .stage { grid-template-rows: auto minmax(var(--arena-min), 1fr) var(--slot-h); } /* the banner and tag share the first row from here */
+  .stage { grid-template-rows: auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto); } /* the banner and tag share the first row from here */
 }
 /* The boss fills the arena row whatever its height (never the other way round: the row does not follow the picture). */
-.stage__arena { min-height: 0; height: 100%; }
+.stage__arena { min-height: 0; height: 100%; contain: size; } /* its size comes from the row, never from the picture: the row takes what the window leaves over */
 .stage__ring { block-size: 100%; min-block-size: 0; }
 .stage__art { max-height: 100%; min-height: 0; width: auto; }
 
