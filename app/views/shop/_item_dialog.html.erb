@@ -33,7 +33,7 @@
       <div class="<%= class_names("progress shop-sheet__price", "shop-sheet__price--done": enough) %>">
         <div class="progress__head">
           <span class="shop-sheet__coins">
-            <%= image_tag "design/battlecoin.svg", alt: "", class: "shop-sheet__coin", width: 818, height: 905 %>
+            <%= image_tag "design/battlecoin.svg", alt: "", class: "shop-sheet__coin", width: 2918, height: 2108 %>
             <% if enough %>Enough<% else %><%= number_with_delimiter(total) %> / <%= number_with_delimiter(prize.coins) %><% end %>
           </span>
           <% if hours_left_text %><span class="progress__text" id="shop-item-<%= prize.key %>-hours"><%= hours_left_text %></span><% end %>
