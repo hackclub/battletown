@@ -189,9 +189,12 @@ dialog.modal.modal--item { border: 0 !important; background: transparent !import
 .shop-sheet__description, .shop-sheet__meta { margin: 0; }
 .shop-sheet__meta { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); }
 /* The price group: the shared .progress bar, coins toward the price over the coding time. Full and green once you can afford it. */
-.shop-sheet__price { gap: var(--space-2); }
-.shop-sheet__coins { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; font-variant-numeric: tabular-nums; }
-.shop-sheet__coin { inline-size: 1.25rem; block-size: auto; }
+.shop-sheet__price { gap: var(--space-2); --progress-track: var(--color-border); } /* the cream's darker shade, so the empty bar reads on the white card */
+/* The coins label is inline text (the coin sits on its baseline) so it shares one baseline with the hours text next to it, in every state. */
+.shop-sheet__coins { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; }
+.shop-sheet__price .progress__head { column-gap: var(--space-2); } /* the coins and the hours share one row in every state, wrapping only when a long balance truly cannot fit */
+.shop-sheet__price .progress__text { font-size: var(--text-sm); }
+.shop-sheet__coin { display: inline-block; inline-size: 1.25rem; block-size: auto; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
 .shop-sheet__price--done { --progress-fill: var(--color-success); }
 .shop-sheet__actions { display: grid; }
 .shop-sheet__goal { margin: 0; }

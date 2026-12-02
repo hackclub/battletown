@@ -97,7 +97,7 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select ".shop-sheet__description", text: /Hall effect controller/
       assert_select ".item-tag__price", text: /\A\s*30\s*coins\s*\z/
       assert_select ".shop-sheet__price progress.progress__bar[value='30'][max='30']"
-      assert_select ".shop-sheet__price", text: /You have enough.*about \d+ hours? of coding/m
+      assert_select ".shop-sheet__price", text: /Enough.*about \d+ hours? of coding/m
       assert_select ".shop-sheet__delivery", text: "Posted to you"
       assert_select "a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Purchase"
       assert_select "button[data-action='modal#close'][aria-label='Close']"
