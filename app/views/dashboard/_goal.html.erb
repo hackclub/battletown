@@ -7,7 +7,19 @@
   <h2 id="dash-goal-title" class="visually-hidden">Daily goal</h2>
   <div class="<%= class_names("progress progress--goal goal-card__meter", "goal-card__meter--done": today.goal_met) %>">
     <label for="dash-today-progress" class="visually-hidden">Minutes coded today</label>
+    <%# The commit marks (every full hour below the goal) and the ship mark (the goal, the bar's end), placed by goal-mark; each is done once passed. -%>
+    <% ticks = d.stage.ticks %>
+    <% roomy = ticks.size < 3 || ticks[1].percent - ticks[0].percent >= 25 %>
+    <div class="goal-card__track">
     <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text"><%= today.progress_text %></progress>
+    <ol class="goal-ticks" aria-label="Commit and ship marks" data-testid="goal-ticks">
+      <% ticks.each do |tick| %>
+        <li class="<%= class_names("goal-tick", "goal-tick--#{tick.key}", "is-done": tick.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= tick.percent %>">
+          <span class="goal-tick__label"><span class="goal-tick__full"><%= roomy ? tick.label : tick.short_label %></span><span class="visually-hidden"><%= "#{tick.done ? 'reached' : 'not yet'}" %></span></span>
+        </li>
+      <% end %>
+    </ol>
+    </div>
     <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
   </div>
 </section>

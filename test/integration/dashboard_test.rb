@@ -131,8 +131,30 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "progress#dash-today-progress[max='3600'][value='3600']"
     assert_select "#dash-today-text", /Goal smashed! 420 min today/
     assert_select ".goal-card__meter--done"
-    assert_select ".goal-tick", 0, "the daily goal is said once: one title, one bar, one count"
+    assert_select ".goal-tick", 1, "a one-hour goal has one mark, at the bar's end"
     assert_select "#dash-goal h2.visually-hidden", "Daily goal"
+  end
+  test "the goal bar puts a commit mark at every full hour below the goal and a ship mark at the goal" do
+    make_project(@user)
+    @user.update_columns(pace_minutes: 240)
+    add_hours(@user, @today, 90 * 60)
+    dashboard
+    assert_select ".goal-tick--commit", 3
+    assert_select ".goal-tick--ship", 1
+    assert_select ".goal-tick--commit .goal-tick__label", /1h · commit/
+    assert_select ".goal-tick--commit .goal-tick__label", /3h · commit/
+    assert_select ".goal-tick--commit[data-goal-mark-percent-value='25.0']", 1
+    assert_select ".goal-tick--commit[data-goal-mark-percent-value='75.0']", 1
+    assert_select ".goal-tick--ship[data-goal-mark-percent-value='100.0']", 1
+    assert_select ".goal-tick.is-done", 1, "only the one-hour commit mark is behind them at 90 minutes"
+  end
+  test "a goal of an hour or less has one mark at the end, for the commit and the ship together" do
+    make_project(@user)
+    @user.update_columns(pace_minutes: 30)
+    dashboard
+    assert_select ".goal-tick", 1
+    assert_select ".goal-tick--ship .goal-tick__label", /commit \+ ship/
+    assert_select ".goal-tick.is-done", 0
   end
   test "the daily goal bar stands in the next-step slot once a project is linked; the plan box only then too" do
     dashboard
@@ -161,7 +183,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     make_boss
     add_hours(@user, @today, 600)
     dashboard
-    assert_select "h2#stage-title", "You have about 20 minutes until your next commit. What are you going to do?"
+    assert_select "h2#stage-title", "You have about 50 minutes until your next commit. What are you going to do?"
     assert_select "h2#stage-title.visually-hidden", 1, "the sentence is for screen readers: nobody else sees it"
     assert_select ".stage__progress, .stage__headline, .stage__hint", 0, "no headline under the boss"
     assert_select ".stage__cta", 0, "no Ship button while hours are short"
@@ -185,7 +207,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "past the commit mark the sentence is about shipping, and the button is a link once it can ship" do
     project = make_project(@user)
     code(@user, @today - 1, 1800)
-    add_hours(@user, @today, 2000)
+    add_hours(@user, @today, 3700)
     dashboard
     assert_select "h2#stage-title", /until you can ship/
     assert_select ".stage a.stage__cta", 0
@@ -379,7 +401,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
     project = make_project(@user, name: "A tool that automates something…")
-    add_hours(@user, @today, 2000) # past the commit mark, with nothing coded on the linked Hackatime project yet
+    add_hours(@user, @today, 3700) # past the commit mark, with nothing coded on the linked Hackatime project yet
     dashboard
     assert_select "h2#stage-title", "Code on A tool that automates something… to start toward your next ship."
 
