@@ -19,7 +19,7 @@ module Features
     merch_track: "Weekly merch track",
     email: "Email notifications",
     nps: "NPS survey",
-    # Orpheus, the in-app NPS prompt (needs `nps`). Not the Slack setting of the same name: that is a notification kind, not a flag.
+    # Orpheus, the in-app NPS prompt (needs `nps`). The survey is in-app only: there is no Slack message.
     nps_prompt: "NPS prompt in the app (Orpheus)",
     # The push of survey answers to Airtable (needs `nps`). Off: no outbox rows, no requests; waiting rows stay.
     nps_airtable: "NPS push to Airtable",

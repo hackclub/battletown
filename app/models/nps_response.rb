@@ -1,15 +1,19 @@
-# One answer to the NPS survey (feature flag `nps`, see app/services/nps/**): a 0 to 10 score and two optional short free-text
+# One answer to the NPS survey (feature flag `nps`, see app/services/nps/**): a 1 to 10 score (the database and this model still accept the 0
+# that the first version of the survey allowed, so old rows stay valid; Nps::Submit only takes ASKED_SCORES now) and two optional short free-text
 # answers, "What are we doing well?" (`doing_well`) and "How can we improve?" (`improve`). One per person per prompt window (unique
 # index). The free text comes from a teen, so it can hold personal data: plain text only, at most TEXT_MAX characters each, shown to
 # staff only and emptied by `bin/rails nps:prune` after `nps.comment_retention_days`. Deleted with the user (ON DELETE CASCADE).
 #
-# `source` says which channel took the answer: the Slack link (`slack_dm`), the in-app mascot (`orpheus`) or its phone strip (`strip`).
+# `source` says which channel took the answer: the in-app mascot (`orpheus`) or the same bubble on a phone (`strip`). `slack_dm` is only on
+# answers given through the Slack link survey that existed before 2026-12-02 (removed: the survey is in-app only); those rows are kept.
 # `comment` is the legacy single free-text column of the first version of the survey: nothing writes it any more, the prune still
 # empties it, and it answers neither new question. There is no email here: the address is read from the user when it is needed.
 class NpsResponse < ApplicationRecord
-  SCORES = (0..10).freeze
+  SCORES = (0..10).freeze # every score a row may hold (0 only on answers from before the scale became 1 to 10)
+  ASKED_SCORES = (1..10).freeze # what a person can pick now, in every channel
   TEXT_MAX = 300 # mirrors the nps_responses_*_length_check constraints
-  SOURCES = %w[slack_dm orpheus strip].freeze
+  SOURCES = %w[slack_dm orpheus strip].freeze # every source a row may hold (slack_dm only on older rows)
+  IN_APP_SOURCES = %w[orpheus strip].freeze # what a new answer can come from
   TEXT_COLUMNS = %i[doing_well improve].freeze
 
   belongs_to :user

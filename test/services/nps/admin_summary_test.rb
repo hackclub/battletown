@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../../support/airtable_stub_helper"
 
-# The counts on /admin/nps: who is due and where they are, the week's numbers, and the Airtable outbox. Counts only, never a person.
+# The counts on /admin/nps: who is due, the week's numbers, and the Airtable outbox. Counts only, never a person.
 class Nps::AdminSummaryTest < ActiveSupport::TestCase
   include AirtableStubHelper
 
@@ -22,66 +22,54 @@ class Nps::AdminSummaryTest < ActiveSupport::TestCase
 
   # --- right now ---
 
-  test "people are counted as due on the platform, due away, or not due, and staff, simulated players and the unonboarded are left out" do
-    player # away: never seen, the first ask is long due
-    state(player, last_seen_at: NOW - 1.hour) # on the platform, due
+  test "people are counted as due or not due, and staff, simulated players and the unonboarded are left out" do
+    player # never closed: the first ask is long due
     state(player, last_answered_at: NOW - 1.day) # answered yesterday: not due
     player(onboarded: NOW - 2.hours) # too new: not due
     player(uid: "sim!one")
     player(onboarded: nil)
 
     result = cadence
-    assert_equal [ 4, 1, 1, 2 ], [ result.participants, result.due_on_platform, result.due_off_platform, result.participants - result.due_now ]
+    assert_equal [ 3, 1, 2 ], [ result.participants, result.due_now, result.participants - result.due_now ]
   end
 
-  test "the DM stop, the long wait and DMs not answered yet" do
-    state(player, dms_unanswered_in_a_row: Nps::Config.current.max_dms_without_answer, last_dm_sent_at: NOW - 1.day, last_answered_at: NOW - 6.days)
-    state(player, dms_unanswered_in_a_row: 1, last_dm_sent_at: NOW - 1.day, last_answered_at: NOW - 1.day)
+  test "the long wait is counted" do
     state(player, dismissals_in_a_row: Nps::Config.current.dismiss_backoff_after, last_dismissed_at: NOW - 1.day)
+    state(player, dismissals_in_a_row: 1, last_dismissed_at: NOW - 1.day)
 
-    result = cadence
-    assert_equal [ 1, 1, 2 ], [ result.at_dm_cap, result.on_backoff, result.dm_unanswered ]
+    assert_equal 1, cadence.on_backoff
   end
 
   test "an empty app gives zeros and no rate, not an error" do
     result = cadence
-    assert_equal [ 0, 0, 0, 0, 0 ], [ result.participants, result.due_now, result.answered, result.prompted, result.dismissed ]
+    assert_equal [ 0, 0, 0, 0, 0 ], [ result.participants, result.due_now, result.answered, result.orpheus_shown, result.dismissed ]
     assert_nil result.answer_percent
   end
 
   # --- the last week ---
 
-  test "the week counts Orpheus shown, DMs, answers by channel and dismissals, and ignores older and excluded ones" do
+  test "the week counts Orpheus shown, answers by channel and dismissals, and ignores older and excluded ones" do
     user = player
     other = player
     staff = player(uid: "sim!staff")
     event = ->(name, props, at, who = user) { AnalyticsEvent.create!(name: name, props: props, occurred_at: at, user: who) }
     event.call("nps_prompt_shown", { "channel" => "orpheus", "nth" => "1" }, NOW - 1.day)
     event.call("nps_prompt_shown", { "channel" => "orpheus", "nth" => "1" }, NOW - 8.days, other)
-    event.call("nps_prompt_shown", { "channel" => "slack_dm", "nth" => "1" }, NOW - 1.day, other)
     event.call("nps_prompt_dismissed", { "via" => "shoo", "streak" => "1" }, NOW - 2.days)
-    event.call("nps_dm_skipped", { "reason" => "dm_cap" }, NOW - 2.days)
-    event.call("nps_dm_skipped", { "reason" => "on_platform" }, NOW - 2.days, other)
-    { "sent" => NOW - 1.day, "cancelled" => nil }.each_with_index do |(status, sent_at), index|
-      Notification.create!(user: [ user, other ][index], kind: "nps_prompt", status: status, scheduled_for: NOW - 2.days, due_at: NOW - 2.days, sent_at: sent_at,
-                           subject_id: 20261201, idempotency_key: "nps_prompt:#{index}:p4", last_error_code: (status == "cancelled" ? "on_platform" : nil), created_at: NOW - 2.days, updated_at: NOW - 1.day)
-    end
     { [ user, "orpheus", 1.day ] => 9, [ other, "slack_dm", 2.days ] => 7, [ user, "strip", 9.days ] => 3, [ staff, "orpheus", 1.day ] => 10 }.each_with_index do |((who, source, ago), score), index|
       NpsResponse.create!(user: who, score: score, source: source, answered_at: NOW - ago, prompt_window_date: Date.new(2026, 11, 1) + index)
     end
 
     result = cadence
     assert_equal({ "slack_dm" => 1, "orpheus" => 1, "strip" => 0 }, result.answered_by_source)
-    assert_equal [ 1, 1, 2, 1, 1, 1 ], [ result.orpheus_shown, result.dms_sent, result.answered, result.dismissed, result.dms_cancelled_on_platform, result.dms_skipped_cap ]
-    assert_equal 2, result.dms_queued
-    assert_equal 2, result.prompted
-    assert_equal 100, result.answer_percent
+    assert_equal [ 1, 2, 1 ], [ result.orpheus_shown, result.answered, result.dismissed ]
+    assert_equal 200, result.answer_percent
   end
 
   test "the flags and the settings in force are reported" do
     result = cadence
     assert_equal({ nps: false, nps_prompt: false, nps_airtable: false }, result.flags)
-    assert_equal [ 3, 7, 24 ], [ result.interval_days, result.backoff_interval_days, result.presence_hours ]
+    assert_equal [ 3, 7 ], [ result.interval_days, result.backoff_interval_days ]
     with_feature(:nps) { assert cadence.flags.fetch(:nps) }
   end
 

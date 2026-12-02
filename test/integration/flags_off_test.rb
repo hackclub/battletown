@@ -25,7 +25,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
                    %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
-    nps: [ %w[GET /feedback/:token], %w[POST /feedback/:token], %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal],
+    nps: [ %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal],
            %w[POST /admin/nps/airtable_retry], %w[POST /admin/nps/airtable_resolve] ],
     nps_prompt: [ %w[POST /nps], %w[POST /nps/dismiss] ],
     nps_airtable: [], # the Airtable push: no routes of its own, the job and the submit read the flag
@@ -40,7 +40,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     "teams" => :team, "team_joins" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
-    "admin/email_notifications" => :email, "feedback" => :nps, "admin/nps" => :nps, "nps_responses" => :nps_prompt
+    "admin/email_notifications" => :email, "admin/nps" => :nps, "nps_responses" => :nps_prompt
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
@@ -223,7 +223,6 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
         Game::Settle.call(@teen)
         assert_equal 0, Teams::PayPending.scan.scanned
         assert_equal({ users: 0, completions: 0, errors: 0 }, Quests::Evaluate.all)
-        assert_equal 0, Notifications::NpsPrompts.call.to_h.values.sum { |value| value.is_a?(Integer) ? value : 0 } if Notifications::NpsPrompts.respond_to?(:call)
       end
     end
 

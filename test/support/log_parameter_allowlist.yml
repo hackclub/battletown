@@ -133,3 +133,8 @@ utm_campaign: "a staff-set campaign tag"
 utm_content: "a staff-set campaign tag"
 utm_term: "a staff-set campaign tag"
 destination_path: "a staff-set path on this site"
+
+# --- the in-app survey (Orpheus) and its staff page: fixed lists the controllers check, never a teen's words (the answers themselves are nps[...], filtered) ---
+source: "enum: which survey channel took the answer (orpheus or strip), checked against a fixed list"
+via: "enum: how Orpheus was sent away (not_now or shoo), checked against a fixed list"
+outcome: "enum: how staff resolved a stuck Airtable push (sent or retry), checked against a fixed list"

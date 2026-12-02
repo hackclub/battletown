@@ -1,5 +1,5 @@
 module Nps
-  # The Net Promoter Score maths, for the staff page. Promoters score 9 or 10, detractors 0 to 6, passives 7 or 8.
+  # The Net Promoter Score maths, for the staff page. Promoters score 9 or 10, detractors 1 to 6 (and 0, which only older answers have), passives 7 or 8.
   # NPS = (promoters - detractors) / responses, as a percentage rounded to a whole number (halves away from zero),
   # so it runs from -100 to 100. With no responses there is no NPS (nil), never zero. By default only answers from people who
   # are measured count (not staff, simulated players or listed testers: User.analytics_included).

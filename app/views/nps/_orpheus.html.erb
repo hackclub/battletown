@@ -1,59 +1,73 @@
 <%# locals: (verdict:, copy:, script_copy:, window:, avoid: "") -%>
-<%# Orpheus: Battletown's mascot, peeking in from the bottom-right corner of a signed-in page to ask the survey question (app/helpers/nps_helper.rb
-    decides when; the words are config/nps_copy.yml; behaviour is controllers/nps_orpheus_controller.js; styles are nps.css). It never blocks:
-    nothing is modal, it takes no focus on its own, and the page behind stays usable. Hidden until the script runs (it needs it to answer).
-    On a phone (40rem and under) the mascot is replaced by a strip of the eleven numbers at the end of the page. Everything that moves is
-    animated through classes and CSSOM transforms (the content security policy has no style attributes). Only art: landing/orpheus.webp. -%>
-<% line = copy["bubble"].sample %>
+<%# Orpheus: Battletown's mascot, peeking up from the bottom-right corner of a signed-in page to ask the survey question (app/helpers/nps_helper.rb
+    decides when; the words are config/nps_copy.yml and Nps::Copy; behaviour is controllers/nps_orpheus_controller.js; styles are nps.css).
+    The speech bubble IS the question: ten numbered boxes, 1 to 10. Picking one opens a real modal <dialog> (showModal) for the two optional
+    questions; everything before that is non-blocking: the bubble never takes focus on its own, never traps it, and Escape in it does nothing.
+    Hidden until the script runs (it needs it to answer). On a phone (40rem and under) it is a compact strip along the bottom with a small
+    Orpheus head and the same boxes, and the pop-up is a full-screen sheet. Everything that moves is animated through classes (the content
+    security policy has no style attributes). Only art: landing/orpheus.webp. -%>
+<% question = Nps::Copy::QUESTION %>
 <%= tag.div class: class_names("nps-ask", "nps-ask--lifted": avoid.present?), hidden: true,
             data: { controller: "nps-orpheus", nps_orpheus_url_value: nps_responses_path, nps_orpheus_dismiss_url_value: nps_dismiss_path,
                     nps_orpheus_store_value: "battletown-nps-closed:#{verdict.window_date.iso8601}:#{current_user.id}", nps_orpheus_copy_value: script_copy,
                     nps_orpheus_avoid_value: avoid,
-                    action: "pointermove@window->nps-orpheus#near blur@window->nps-orpheus#far turbo:before-cache@document->nps-orpheus#leave storage@window->nps-orpheus#storage" } do %>
+                    action: "turbo:before-cache@document->nps-orpheus#leave storage@window->nps-orpheus#storage" } do %>
   <div class="nps-orpheus" data-nps-orpheus-target="mascot">
-    <button type="button" class="nps-orpheus__talk" aria-haspopup="dialog" aria-label="<%= copy["button_label"] %>" data-nps-orpheus-target="talk"
-            data-action="pointerdown->nps-orpheus#press click->nps-orpheus#open keydown->nps-orpheus#key focus->nps-orpheus#wake blur->nps-orpheus#wake">
-      <span class="nps-bubble" aria-hidden="true">
-        <span class="nps-bubble__say" data-nps-orpheus-target="say"><%= line["say"] %></span>
-        <span class="nps-bubble__cta" data-nps-orpheus-target="cta"><%= line["cta"] %></span>
-      </span>
-      <span class="nps-orpheus__art" data-nps-orpheus-target="art"><%= image_tag "landing/orpheus.webp", alt: "", class: "nps-orpheus__img", width: 520, height: 437, draggable: false, loading: "lazy", decoding: "async" %></span>
-    </button>
-    <button type="button" class="nps-orpheus__skip" data-action="nps-orpheus#skip"><%= copy["skip_label"] %><span class="visually-hidden"><%= copy["skip_hidden"] %></span></button>
+    <section class="nps-bubble" aria-labelledby="nps-question" data-nps-orpheus-target="bubble">
+      <div class="nps-bubble__ask" data-nps-orpheus-target="ask">
+        <p class="nps-bubble__question" id="nps-question"><%= question %></p>
+        <div class="nps-scale" role="group" aria-labelledby="nps-question" aria-describedby="nps-ends">
+          <% (1..10).each do |value| %>
+            <button type="button" class="nps-scale__box" value="<%= value %>" aria-label="<%= format(copy["score_name"], score: value) %>" aria-haspopup="dialog"
+                    data-nps-orpheus-target="box" data-action="nps-orpheus#pick"><%= value %></button>
+          <% end %>
+        </div>
+        <div class="nps-bubble__foot">
+          <p class="nps-bubble__ends" id="nps-ends"><span>1 = <%= copy["low_label"] %></span><span>10 = <%= copy["high_label"] %></span></p>
+          <button type="button" class="nps-bubble__skip" data-nps-orpheus-target="skip" data-action="nps-orpheus#skip"><%= copy["skip_label"] %><span class="visually-hidden"><%= copy["skip_hidden"] %></span></button>
+        </div>
+      </div>
+      <p class="nps-bubble__thanks" tabindex="-1" data-nps-orpheus-target="thanks" hidden></p>
+    </section>
+    <span class="nps-orpheus__art" data-nps-orpheus-target="art"><%= image_tag "landing/orpheus.webp", alt: "", class: "nps-orpheus__img", width: 520, height: 437, draggable: false, loading: "lazy", decoding: "async" %></span>
   </div>
 
-  <%# Phones: the numbers in a strip at the end of the page. Picking one opens the dialog with it ticked, for the two optional questions. -%>
-  <section class="nps-strip" aria-labelledby="nps-strip-title" data-nps-orpheus-target="strip">
-    <div data-nps-orpheus-target="stripBody">
-      <h2 class="nps-strip__title" id="nps-strip-title">How likely are you to recommend Battletown to a friend?</h2>
-      <p class="nps-strip__hint"><%= copy["strip_hint"] %></p>
-      <div class="nps-strip__boxes">
-        <% (0..10).each do |value| %>
-          <button type="button" class="nps-strip__box" value="<%= value %>" aria-haspopup="dialog" data-action="nps-orpheus#pick"><%= value %><% if value.zero? %><span class="visually-hidden"> (not likely)</span><% elsif value == 10 %><span class="visually-hidden"> (very likely)</span><% end %></button>
+  <%# The pop-up: a real modal. The page behind is inert, focus stays inside, and it goes back to the number that was picked when it closes.
+      Same sheet family as the Settings pop-up and the Armoury's item pop-up: a blue header panel with the title, a white card below. "Change" closes
+      it WITHOUT sending; closing it any other way (the X, Escape, a click outside) sends the score alone, because picking a number was an answer. -%>
+  <dialog class="modal nps-sheet" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog"
+          data-action="cancel->nps-orpheus#cancel close->nps-orpheus#closed pointerdown->nps-orpheus#backdropDown click->nps-orpheus#backdrop">
+    <div class="nps-sheet__inner">
+      <header class="nps-sheet__head">
+        <h2 class="nps-sheet__title" id="nps-dialog-title" tabindex="-1" data-nps-orpheus-target="title"><%= copy["dialog_title"] %></h2>
+        <button type="button" class="nps-sheet__close" aria-label="<%= copy["close_label"] %>" data-nps-orpheus-target="close" data-action="nps-orpheus#close">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <%= form_with url: nps_responses_path, method: :post, class: "nps-sheet__body", data: { turbo: false, nps_orpheus_target: "form", action: "submit->nps-orpheus#send" } do %>
+        <%= hidden_field_tag :window, window, id: nil %>
+        <div class="nps-sheet__score">
+          <p class="nps-chip"><span class="nps-chip__label"><%= copy["score_label"] %></span> <strong class="nps-chip__num" data-nps-orpheus-target="chip"></strong></p>
+          <button type="button" class="nps-sheet__change" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
+        </div>
+        <p class="nps-sheet__error" role="alert" data-nps-orpheus-target="error" hidden></p>
+        <% { doing_well: copy["doing_well_label"], improve: copy["improve_label"] }.each do |field, label| %>
+          <div class="nps-sheet__field">
+            <div class="nps-sheet__label-row">
+              <label for="nps_orpheus_<%= field %>"><%= label %> <span class="nps-sheet__optional">(<%= copy["optional_label"] %>)</span></label>
+              <span class="nps-sheet__count" id="nps_orpheus_<%= field %>_count" data-nps-orpheus-target="count" data-for="<%= field %>"><%= NpsResponse::TEXT_MAX %> left</span>
+            </div>
+            <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
+                              aria: { describedby: "nps_orpheus_#{field}_count" }, data: { nps_orpheus_target: "text", action: "input->nps-orpheus#count" } %>
+          </div>
         <% end %>
-      </div>
-      <p class="nps__ends" aria-hidden="true"><span>0 = Not likely</span><span>10 = Very likely</span></p>
-      <button type="button" class="btn btn--ghost btn--sm nps-strip__skip" data-action="nps-orpheus#skip"><%= copy["skip_label"] %><span class="visually-hidden"><%= copy["skip_hidden"] %></span></button>
+        <p class="nps-sheet__note"><%= copy["disclosure"] %></p>
+        <div class="nps-sheet__actions">
+          <%= button_tag copy["send_label"], type: "submit", class: "btn btn--primary", data: { nps_orpheus_target: "send" } %>
+          <button type="button" class="btn" data-nps-orpheus-target="scoreOnly" data-action="nps-orpheus#sendScore"><%= copy["score_only_label"] %></button>
+        </div>
+      <% end %>
     </div>
-    <p class="nps-strip__thanks" tabindex="-1" data-nps-orpheus-target="stripThanks" hidden></p>
-  </section>
-
-  <%# Not modal on purpose (show(), not showModal()): the page behind keeps working, focus is never trapped, and Escape does nothing. Close and Cancel are plain buttons. -%>
-  <dialog class="nps-dialog" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog">
-    <header class="nps-dialog__head">
-      <h2 class="nps-dialog__title" id="nps-dialog-title"><%= copy["dialog_title"] %></h2>
-      <button type="button" class="nps-dialog__close" aria-label="<%= copy["close_label"] %>" data-action="nps-orpheus#close"><span aria-hidden="true">&times;</span></button>
-    </header>
-    <%= form_with url: nps_responses_path, method: :post, class: "nps__form nps-dialog__form", data: { turbo: false, nps_orpheus_target: "form", controller: "required-choice", action: "submit->required-choice#guard submit->nps-orpheus#send" } do %>
-      <%= hidden_field_tag :window, window, id: nil %>
-      <p class="nps-dialog__intro"><%= copy["dialog_intro"] %></p>
-      <p class="alert alert--danger nps-dialog__error" role="alert" data-nps-orpheus-target="error" hidden></p>
-      <%= render "nps/questions", prefix: "nps_orpheus", choice: true %>
-      <div class="nps__actions">
-        <%= button_tag copy["send_label"], type: "submit", class: "btn btn--primary", data: { required_choice_target: "submit" } %>
-        <button type="button" class="btn" data-action="nps-orpheus#close"><%= copy["cancel_label"] %></button>
-      </div>
-    <% end %>
   </dialog>
 
   <canvas class="nps-confetti" aria-hidden="true" data-controller="confetti" data-action="nps-orpheus:thanked@document->confetti#burst"></canvas>

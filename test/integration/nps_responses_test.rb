@@ -122,17 +122,59 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
 
   test "a score alone, the first answer filled, and the second filled are all fine" do
     sign_in_as @user
-    answer(score: 0)
+    answer(score: 1)
     assert_response :created
-    assert_equal [ 0, nil, nil ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
+    assert_equal [ 1, nil, nil ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
+  end
+
+  test "the scale is 1 to 10 for new answers: 1 and 10 are taken, 0 and 11 are not" do
+    sign_in_as @user
+    answer(score: 0)
+    assert_response :unprocessable_content, "0 was a box on the old scale; it is not one now"
+    assert_equal "score", response.parsed_body["error"]
+    answer(score: 11)
+    assert_response :unprocessable_content
+    assert_equal 0, NpsResponse.count
+    answer(score: 10)
+    assert_response :created
+    assert_equal [ 10 ], NpsResponse.pluck(:score)
+    NpsResponse.delete_all
+    NpsState.delete_all
+    answer(score: 1)
+    assert_response :created
+    assert_equal [ 1 ], NpsResponse.pluck(:score)
+  end
+
+  test "the pop-up's two ways to send are one request each: the score alone (no text keys at all) or the score with both answers" do
+    sign_in_as @user
+    post nps_responses_path, params: { window: Nps::WindowToken.generate(@user, window), nps: { score: "8" }, source: "orpheus" }, headers: JSON_HEADERS
+    assert_response :created
+    assert_equal [ 8, nil, nil, "orpheus" ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve, row.source ] }
+    NpsResponse.delete_all
+    NpsState.delete_all
+    post nps_responses_path, params: { window: Nps::WindowToken.generate(@user, window), nps: { score: "8", doing_well: "The bosses.", improve: "More prizes." }, source: "orpheus" }, headers: JSON_HEADERS
+    assert_response :created
+    assert_equal [ 8, "The bosses.", "More prizes." ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
+  end
+
+  test "sending twice (a double click, Escape after Send, a second tab) stores one score and the second is 200 already" do
+    sign_in_as @user
+    token = Nps::WindowToken.generate(@user, window)
+    post nps_responses_path, params: { window: token, nps: { score: "7", doing_well: "kept" } }, headers: JSON_HEADERS
+    assert_response :created
+    post nps_responses_path, params: { window: token, nps: { score: "7" } }, headers: JSON_HEADERS
+    assert_response :ok
+    post nps_responses_path, params: { window: token, nps: { score: "3", improve: "changed" } }, headers: JSON_HEADERS
+    assert_response :ok
+    assert_equal [ [ 7, "kept", nil ] ], NpsResponse.pluck(:score, :doing_well, :improve)
   end
 
   test "an invalid score or an answer over 300 characters is a 422 with a message, and nothing is stored" do
     sign_in_as @user
-    [ 11, -1, "abc", "", "5.5" ].each do |score|
+    [ 0, 11, -1, "abc", "", "5.5", "010" ].each do |score|
       answer(score: score)
       assert_response :unprocessable_content, score.inspect
-      assert_equal "Pick a number from 0 to 10.", response.parsed_body["message"]
+      assert_equal "Pick a number from 1 to 10.", response.parsed_body["message"]
       assert_equal "score", response.parsed_body["error"]
     end
     answer(improve: "x" * 301)
@@ -179,7 +221,7 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_equal [ 8 ], NpsResponse.pluck(:score)
     post nps_responses_path, params: form(score: "x"), headers: { "HTTP_REFERER" => shop_url }
     assert_redirected_to shop_url
-    assert_equal "Pick a number from 0 to 10.", flash[:alert]
+    assert_equal "Pick a number from 1 to 10.", flash[:alert]
   end
 
   # --- dismissing ---
@@ -269,6 +311,7 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_includes names, "nps/user"
     assert_includes names, "nps/ip"
     sign_in_as @user
+    freeze_throttle_window
     Rack::Attack.enabled = true
     begin
       11.times { post nps_dismiss_path, headers: JSON_HEADERS.merge("REMOTE_ADDR" => "10.9.8.7") }
@@ -277,5 +320,29 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
       Rack::Attack.enabled = false
       Rack::Attack.cache.store.clear
     end
+  end
+
+  # --- the survey is in-app only ---
+
+  test "the in-app endpoints work while the old Slack survey page is gone (404, with or without a token that used to be valid)" do
+    sign_in_as @user
+    answer(score: 8)
+    assert_response :created
+    get "/feedback/#{'a' * 40}"
+    assert_response :not_found
+    post "/feedback/#{'a' * 40}", params: { nps: { score: "9" } }
+    assert_response :not_found
+    assert_equal [ 8 ], NpsResponse.pluck(:score)
+  end
+
+  test "the slack_dm source cannot be claimed from the app, and no NPS message is ever queued by answering or dismissing" do
+    sign_in_as @user
+    answer(source: "slack_dm")
+    assert_equal "orpheus", NpsResponse.sole.source
+    NpsResponse.delete_all
+    NpsState.delete_all
+    post nps_dismiss_path, headers: JSON_HEADERS
+    assert_response :no_content
+    assert_equal 0, Notification.where(kind: "nps_prompt").count
   end
 end

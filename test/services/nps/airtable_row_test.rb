@@ -55,7 +55,7 @@ class Nps::AirtableRowTest < ActiveSupport::TestCase
     end
   end
 
-  test "a zero is sent as zero, and an answer that was not written (or was pruned) is left out" do
+  test "a zero (an older row) is sent as zero, and an answer that was not written (or was pruned) is left out" do
     push = queued_answer(score: 0, doing_well: nil, improve: "")
     row = fields(push)
 

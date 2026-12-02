@@ -46,8 +46,8 @@ Rails.application.config.filter_parameters += [
   :heard_about, /\Aanswers?\z/, :coding_experience, :project_kind, :guide_choice, :pace_minutes, :age_group, :nickname,
   # The Hackatime project picker lists the person's own Hackatime project names in hidden fields (`hackatime_link[shown][]`): exactly `shown`.
   /\Ashown\z/,
-  # The feedback survey (/feedback/:token, `nps[score]`, `nps[comment]`): an answer given as a named person, so the whole `nps` hash is hidden
-  # (`comment` is covered above; this also takes the score). The link's `token` is covered by `:token`.
+  # The in-app survey (POST /nps, `nps[score]`, `nps[doing_well]`, `nps[improve]`): an answer given as a named person, so the whole `nps` hash is
+  # hidden (the free-text names are covered above; this also takes the score).
   /\Anps\z/,
   # A Slack profile picture's stored bytes (SQL bind values), an upload's own field (a shop item's `image`, a screenshot's `file`: the log would
   # carry its original file name) and the error text a sign-in provider may send back to the callback.

@@ -7,9 +7,6 @@ module Notifications
   # person (never copied onto the row) and the kind switched on for email, which includes the "no email at all" switch.
   # The email flag is the caller's business (Email::Triggers).
   #
-  # `due_at` (default: now) is when the row may be sent, for a message that should wait for a good moment (the survey DM goes out at
-  # the person's usual reminder time). `scheduled_for` stays the time it was queued.
-  #
   # Idempotent on `key` (the unique idempotency_key index decides races), so a duplicate event, a repeated scan or
   # two workers can never queue a second message. No text and no address is stored: the dispatcher builds the text
   # and reads the Slack id when it sends. Quiet hours are applied by the dispatcher (it moves the send to the end of
@@ -17,10 +14,10 @@ module Notifications
   module Outbox
     module_function
 
-    def enqueue(user:, kind:, subject_id:, key:, now: Time.current, channel: Preferences::SLACK, due_at: now)
+    def enqueue(user:, kind:, subject_id:, key:, now: Time.current, channel: Preferences::SLACK)
       return nil unless eligible?(user, kind, channel)
 
-      Notification.find_by(idempotency_key: key) || create_or_find(user, kind, subject_id, key, now, channel, due_at)
+      Notification.find_by(idempotency_key: key) || create_or_find(user, kind, subject_id, key, now, channel)
     end
 
     def eligible?(user, kind, channel = Preferences::SLACK)
@@ -29,11 +26,11 @@ module Notifications
       channel == Preferences::EMAIL ? Email.valid_address?(user.email) : user.slack_id.present?
     end
 
-    def create_or_find(user, kind, subject_id, key, now, channel, due_at)
+    def create_or_find(user, kind, subject_id, key, now, channel)
       # A savepoint, so a lost race on the unique index does not poison an enclosing transaction.
       Notification.transaction(requires_new: true) do
         Notification.create!(user: user, kind: kind, channel: channel, status: "pending", subject_id: subject_id,
-                             scheduled_for: now, due_at: due_at, idempotency_key: key)
+                             scheduled_for: now, due_at: now, idempotency_key: key)
       end
     rescue ActiveRecord::RecordNotUnique
       Notification.find_by(idempotency_key: key)

@@ -2,7 +2,7 @@ require "test_helper"
 require "rake"
 require_relative "../../support/notifications_helper"
 
-# The one-off that gives people who already answered or got a DM a cadence row. Dry run by default, idempotent, never moves anything back.
+# The one-off that gives people who already answered a cadence row. Dry run by default, idempotent, never moves anything back.
 class Nps::BackfillStatesTest < ActiveSupport::TestCase
   include NotificationsHelper
 
@@ -15,48 +15,38 @@ class Nps::BackfillStatesTest < ActiveSupport::TestCase
 
   def answer(user, at) = NpsResponse.create!(user: user, score: 8, answered_at: at, prompt_window_date: at.to_date)
 
-  def dm(user, at, status: "sent", key: SecureRandom.hex(6))
-    Notification.create!(user: user, kind: "nps_prompt", status: status, scheduled_for: at, due_at: at, sent_at: status == "sent" ? at : nil, subject_id: Nps::Eligibility.subject_id(at.to_date), idempotency_key: key)
-  end
-
   def backfill(apply: false) = Nps::BackfillStates.call(apply: apply, now: NOW)
 
   test "a dry run counts and writes nothing" do
     answer(@user, NOW - 10.days)
-    dm(@other, NOW - 5.days)
+    answer(@other, NOW - 5.days)
     result = backfill
     assert_equal [ false, 2, 0, 0 ], [ result.applied, result.to_create, result.to_update, result.unchanged ]
     assert_equal 0, NpsState.count
   end
 
-  test "applying creates a row from the latest answer and the latest sent DM, with the DMs after the answer as the unanswered count" do
+  test "applying creates a row from the latest answer" do
     answer(@user, NOW - 20.days)
     answer(@user, NOW - 10.days)
-    dm(@user, NOW - 25.days)
-    dm(@user, NOW - 8.days)
-    dm(@user, NOW - 4.days)
-    dm(@user, NOW - 3.days, status: "cancelled")
     backfill(apply: true)
     state = NpsState.find_by!(user_id: @user.id)
-    assert_equal [ NOW - 10.days, NOW - 4.days, 2 ], [ state.last_answered_at, state.last_dm_sent_at, state.dms_unanswered_in_a_row ]
+    assert_equal [ NOW - 10.days, 0 ], [ state.last_answered_at, state.dismissals_in_a_row ]
   end
 
-  test "someone who was sent DMs and never answered counts all of them" do
-    dm(@other, NOW - 9.days)
-    dm(@other, NOW - 6.days)
+  test "someone who was sent the old Slack DM and never answered gets no row: there is nothing to carry over" do
+    Notification.create!(user: @other, kind: "nps_prompt", status: "sent", scheduled_for: NOW - 9.days, due_at: NOW - 9.days, sent_at: NOW - 9.days, subject_id: 20261103,
+                         idempotency_key: "nps_prompt:old:1")
     backfill(apply: true)
-    state = NpsState.find_by!(user_id: @other.id)
-    assert_nil state.last_answered_at
-    assert_equal [ NOW - 6.days, 2 ], [ state.last_dm_sent_at, state.dms_unanswered_in_a_row ]
+    assert_nil NpsState.find_by(user_id: @other.id)
   end
 
   test "a rerun changes nothing, and a row that already exists only moves forward, counters untouched" do
     answer(@user, NOW - 10.days)
-    existing = NpsState.create!(user: @user, last_answered_at: NOW - 1.day, dismissals_in_a_row: 2, dms_unanswered_in_a_row: 1, last_seen_at: NOW)
+    existing = NpsState.create!(user: @user, last_answered_at: NOW - 1.day, dismissals_in_a_row: 2)
     first = backfill(apply: true)
     assert_equal [ 0, 0, 1 ], [ first.to_create, first.to_update, first.unchanged ]
     existing.reload
-    assert_equal [ NOW - 1.day, 2, 1 ], [ existing.last_answered_at, existing.dismissals_in_a_row, existing.dms_unanswered_in_a_row ], "a live row is never moved back"
+    assert_equal [ NOW - 1.day, 2 ], [ existing.last_answered_at, existing.dismissals_in_a_row ], "a live row is never moved back"
 
     answer(@other, NOW - 3.days)
     assert_equal 1, backfill(apply: true).to_create

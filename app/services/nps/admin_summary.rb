@@ -2,9 +2,9 @@ module Nps
   # The numbers on /admin/nps besides the scores (flag `nps`): how the survey cadence is going and how the Airtable push is doing. COUNTS ONLY.
   # No person, no email, no free text, no token and no time of day for anyone: everything here is a total, a setting or the age of a queue.
   #
-  # - `cadence`: the settings in force, who is due right now (split by "on the platform", which decides the channel), and what happened
-  #   in the last WEEK_DAYS days (Orpheus shown, Slack DMs, answers by channel, dismissals). Reads nps_states, nps_responses, notifications and
-  #   analytics_events. "Due now" runs Nps::Cadence over every onboarded participant in batches of BATCH, once per page view of a staff page.
+  # - `cadence`: the settings in force, who is due right now, who is on the longer wait, and what happened in the last WEEK_DAYS days
+  #   (Orpheus shown, answers by channel, dismissals). Reads nps_states, nps_responses and analytics_events. "Due now" runs Nps::Cadence over
+  #   every onboarded participant in batches of BATCH, once per page view of a staff page.
   # - `airtable`: the outbox of the push (nps_airtable_pushes) and its health. No network call, ever: the page must not depend on Airtable.
   module AdminSummary
     WEEK_DAYS = 7
@@ -13,16 +13,13 @@ module Nps
     ROWS_SHOWN = 20
     FLAGS = %i[nps nps_prompt nps_airtable].freeze
 
-    Cadence = Data.define(:interval_days, :backoff_interval_days, :presence_hours, :flags, :participants, :due_on_platform, :due_off_platform,
-                          :at_dm_cap, :on_backoff, :dm_unanswered, :orpheus_shown, :dms_queued, :dms_sent, :dms_cancelled_on_platform,
-                          :dms_skipped_cap, :answered_by_source, :dismissed) do
-      def due_now = due_on_platform + due_off_platform
+    Cadence = Data.define(:interval_days, :backoff_interval_days, :flags, :participants, :due_now, :on_backoff, :orpheus_shown, :answered_by_source,
+                          :dismissed) do
       def answered = answered_by_source.values.sum
-      def prompted = orpheus_shown + dms_sent
 
       # Answers over prompts shown, as a whole percentage; nil when nothing was shown. Not a strict rate: an answer can belong to a prompt
       # shown before the week began.
-      def answer_percent = prompted.zero? ? nil : (answered * 100.0 / prompted).round
+      def answer_percent = orpheus_shown.zero? ? nil : (answered * 100.0 / orpheus_shown).round
     end
 
     # `marker` is the random tag written into the Airtable row's Tags, the thing a person searches for there; it says nothing about anyone.
@@ -38,15 +35,10 @@ module Nps
       week_start = now - WEEK_DAYS.days
       people = people_now(now, config)
       Cadence.new(
-        interval_days: config.interval_days, backoff_interval_days: config.backoff_interval_days, presence_hours: config.presence_hours,
+        interval_days: config.interval_days, backoff_interval_days: config.backoff_interval_days,
         flags: FLAGS.index_with { |name| Features.enabled?(name) },
-        participants: people[:participants], due_on_platform: people[:due_on_platform], due_off_platform: people[:due_off_platform],
-        at_dm_cap: people[:at_dm_cap], on_backoff: people[:on_backoff], dm_unanswered: people[:dm_unanswered],
+        participants: people[:participants], due_now: people[:due_now], on_backoff: people[:on_backoff],
         orpheus_shown: events("nps_prompt_shown", week_start).where("props->>'channel' = 'orpheus'").count,
-        dms_queued: dms.where(created_at: week_start..).count,
-        dms_sent: dms.where(status: "sent", sent_at: week_start..).count,
-        dms_cancelled_on_platform: dms.where(status: "cancelled", last_error_code: "on_platform", updated_at: week_start..).count,
-        dms_skipped_cap: events("nps_dm_skipped", week_start).where("props->>'reason' = 'dm_cap'").count,
         answered_by_source: NpsResponse::SOURCES.index_with(0).merge(Stats.measured.where(answered_at: week_start..).group(:source).count),
         dismissed: events("nps_prompt_dismissed", week_start).count
       )
@@ -74,8 +66,6 @@ module Nps
 
     def events(name, since) = AnalyticsEvent.where(name: name, occurred_at: since..)
 
-    def dms = Notification.where(kind: "nps_prompt")
-
     def rows(status, now, config)
       NpsAirtablePush.where(status: status).order(:id).limit(ROWS_SHOWN)
                      .pluck(:id, :created_at, :last_error_code, :attempts, :push_key)
@@ -84,7 +74,7 @@ module Nps
       end
     end
 
-    # One pass over the people who can be asked: who is due (and where they are), who has reached the DM stop and who is on the long wait.
+    # One pass over the people who can be asked: who is due and who is on the long wait.
     def people_now(now, config)
       tally = Hash.new(0)
       User.analytics_included.where.not(onboarded_at: nil).find_in_batches(batch_size: BATCH) do |users|
@@ -92,17 +82,12 @@ module Nps
         users.each do |user|
           state = states[user.id]
           tally[:participants] += 1
-          verdict = Nps::Cadence.verdict(user, state: state, now: now, config: config)
-          tally[verdict.on_platform ? :due_on_platform : :due_off_platform] += 1 if verdict.due?
-          next unless state
-
-          tally[:at_dm_cap] += 1 if state.dms_unanswered_in_a_row >= config.max_dms_without_answer
-          tally[:on_backoff] += 1 if state.dismissals_in_a_row >= config.dismiss_backoff_after
-          tally[:dm_unanswered] += 1 if state.dms_unanswered_in_a_row.positive?
+          tally[:due_now] += 1 if Nps::Cadence.verdict(user, state: state, now: now, config: config).due?
+          tally[:on_backoff] += 1 if state && state.dismissals_in_a_row >= config.dismiss_backoff_after
         end
       end
       tally
     end
-    private_class_method :events, :dms, :rows, :people_now
+    private_class_method :events, :rows, :people_now
   end
 end

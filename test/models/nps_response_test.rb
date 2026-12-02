@@ -5,8 +5,9 @@ class NpsResponseTest < ActiveSupport::TestCase
 
   def build(**attrs) = NpsResponse.new({ user: @user, score: 8, answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 12) }.merge(attrs))
 
-  test "a score from 0 to 10 and no free text is valid" do
+  test "a score from 0 to 10 and no free text is valid (0 only exists on rows from before the scale became 1 to 10)" do
     (0..10).each { |score| assert build(score: score).valid?, score }
+    assert_equal (1..10), NpsResponse::ASKED_SCORES, "what a person can pick now"
   end
 
   test "scores outside 0 to 10, fractions and blanks are refused" do

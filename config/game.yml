@@ -222,34 +222,17 @@ shared:
     # email address, from SUPPORT_SLACK_CHANNEL and SUPPORT_EMAIL; see app/services/support.rb).
     help_line: "Questions? Ask in {support}."
 
-  # The NPS survey ("how likely are you to recommend Battletown?"), behind the Flipper flags `nps` (cadence, Slack DM, public page),
-  # `nps_prompt` (the in-app Orpheus prompt) and `nps_airtable` (the push). app/services/nps/**, Notifications::NpsPrompts. Read through
-  # Nps::Config.
+  # The NPS survey ("how likely would you be to recommend Battletown to a friend?"), in the app only (Orpheus), behind the Flipper flags `nps`
+  # (the cadence and the staff page), `nps_prompt` (the in-app prompt) and `nps_airtable` (the push). app/services/nps/**. Read through
+  # Nps::Config. There is no Slack message: someone who never opens Battletown is never asked.
   nps:
-    # Who gets the Slack DM: someone who counted at least this many coded minutes on at least one of the last `active_days` local
-    # days (in their own time zone), so dormant accounts are never messaged every few days.
-    active_minutes: 15
-    active_days: 7
-    # Asked again this many days after the person last answered or last sent Orpheus away (a Slack DM that was ignored restarts the
-    # clock too). The first ask is this many hours after onboarding, so people get to play first.
+    # Asked again this many days after the person last answered or last sent Orpheus away. The first ask is this many hours after
+    # onboarding, so people get to play first.
     interval_days: 3
     first_ask_after_hours: 24
     # After this many dismissals in a row with no answer between them, the wait becomes `backoff_interval_days`, until they answer.
     dismiss_backoff_after: 3
     backoff_interval_days: 7
-    # "On the platform" means a signed-in page view in the last `presence_hours`. The time is written at most every
-    # `presence_write_minutes` and set to NULL after `presence_retention_days` by `bin/rails nps:prune`. It is never exported.
-    presence_hours: 24
-    presence_write_minutes: 5
-    presence_retention_days: 7
-    # The Slack DM only goes to people who are NOT on the platform. After this many DMs in a row with no answer or dismissal,
-    # DMs stop (Orpheus still asks when they visit). It goes at the person's next daily-reminder slot, else at `dm_default_local_time`
-    # (their local time), and never more than `dm_max_wait_hours` after it was queued.
-    max_dms_without_answer: 3
-    dm_default_local_time: "17:00"
-    dm_max_wait_hours: 30
-    # The link in the Slack message works for this many days and for one answer only.
-    token_ttl_days: 7
     # The free-text answers (from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
     comment_retention_days: 90
 

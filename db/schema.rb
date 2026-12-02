@@ -444,14 +444,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.datetime "last_answered_at"
     t.datetime "last_dismissed_at"
     t.integer "dismissals_in_a_row", default: 0, null: false
-    t.datetime "last_dm_sent_at"
-    t.integer "dms_unanswered_in_a_row", default: 0, null: false
-    t.datetime "last_seen_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_nps_states_on_user_id", unique: true
     t.check_constraint "dismissals_in_a_row >= 0", name: "nps_states_dismissals_check"
-    t.check_constraint "dms_unanswered_in_a_row >= 0", name: "nps_states_dms_unanswered_check"
   end
 
   create_table "order_addresses", force: :cascade do |t|

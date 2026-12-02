@@ -24,15 +24,6 @@ namespace :notifications do
     end
   end
 
-  desc "Queue the NPS survey DM for everyone due one who is not on the platform (flag `nps`; nothing happens while it is off). Run a few times a day from cron; safe to repeat."
-  task nps_prompts: :environment do
-    JobRun.record("notifications:nps_prompts") do |run|
-      result = Notifications::NpsPrompts.scan
-      run.merge!(result.to_h)
-      puts "notifications:nps_prompts #{result.to_h.map { |key, value| "#{key}=#{value}" }.join(' ')}"
-    end
-  end
-
   desc "Queue the returning-user nudge for people idle for returning.idle_days (config/game.yml; needs the `returning` flag). Run daily from cron after game:settle; safe to repeat."
   task returning_nudges: :environment do
     JobRun.record("notifications:returning_nudges") do |run|

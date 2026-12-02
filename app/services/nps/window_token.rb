@@ -2,7 +2,7 @@ module Nps
   # The prompt window of the in-app form, signed: the hidden `window` field of the Orpheus dialog. It says "this person was shown the
   # prompt for this window", so a form left open across an answer (another tab, a retry) can never answer a later window, and a made-up
   # or tampered value is refused. Bound to the person (their id is inside), purpose-scoped, good for one hour, made at render time and
-  # never stored. The public Slack link has its own token (Nps::Token).
+  # never stored.
   module WindowToken
     PURPOSE = "nps_window".freeze
     SALT = "battletown nps window v1".freeze

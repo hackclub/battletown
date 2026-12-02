@@ -103,13 +103,8 @@ Rails.application.routes.draw do
     post "merch/weeks/:starts_on/claim", to: "merch_claims#create", as: :merch_claim, constraints: { starts_on: /\d{4}-\d{2}-\d{2}/ }
   end
 
-  # The NPS survey page (flag `nps`: the routes do not exist while it is off). PUBLIC BY DESIGN: someone clicking the Slack link
-  # must not need to log in, so the signed token in the path is the only credential (Nps::Token: signed, purpose-scoped,
-  # expires, one answer per person and window). It can show a rating form and a thank-you, never anything personal.
-  constraints Features::Constraint.new(:nps) do
-    get "feedback/:token", to: "feedback#show", as: :feedback, constraints: { token: Nps::Token::PATH_FORMAT }
-    post "feedback/:token", to: "feedback#create", constraints: { token: Nps::Token::PATH_FORMAT }
-  end
+  # There is no public survey page: the NPS survey is in-app only (the Slack DM and its /feedback/<token> page were removed 2026-12-02,
+  # so an old link is a plain 404).
 
   # The in-app NPS prompt (flag `nps_prompt`: the routes do not exist while it is off; the controller needs `nps` too). Always the signed-in
   # person's own answer; staff and test players get a 404. Orpheus calls both with fetch (JSON), a plain form post works without JavaScript.

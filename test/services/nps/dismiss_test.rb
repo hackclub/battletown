@@ -10,10 +10,9 @@ class Nps::DismissTest < ActiveSupport::TestCase
 
   def state = NpsState.find_by!(user_id: @user.id)
 
-  test "a due prompt is closed: the clock restarts, the streak is 1, and the unanswered-DM count resets" do
-    NpsState.create!(user: @user, dms_unanswered_in_a_row: 2)
+  test "a due prompt is closed: the clock restarts and the streak is 1" do
     assert dismiss.dismissed?
-    assert_equal [ NOW, 1, 0 ], [ state.last_dismissed_at, state.dismissals_in_a_row, state.dms_unanswered_in_a_row ]
+    assert_equal [ NOW, 1 ], [ state.last_dismissed_at, state.dismissals_in_a_row ]
     assert_not Nps::Cadence.verdict(@user, state: state, now: NOW + 2.days).due?
     assert Nps::Cadence.verdict(@user, state: state, now: NOW + 3.days).due?
   end

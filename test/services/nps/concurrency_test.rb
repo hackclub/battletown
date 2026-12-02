@@ -58,11 +58,4 @@ class Nps::ConcurrencyTest < ActiveSupport::TestCase
     dismissed = state.dismissals_in_a_row
     assert_equal 1, answered + dismissed, "one write closed the prompt (answered=#{answered} dismissed=#{dismissed})"
   end
-
-  test "two page views stamping at once leave one row" do
-    outcomes = race(*Array.new(4) { -> { Nps::Presence.stamp!(User.find(@user.id), now: NOW) } })
-
-    assert(outcomes.all? { |kind, value| kind == :ok && value == true }, outcomes.inspect)
-    assert_equal 1, NpsState.where(user_id: @user.id).count
-  end
 end

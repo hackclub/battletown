@@ -5,7 +5,7 @@ class NpsStateTest < ActiveSupport::TestCase
 
   test "a new row has zeroed counters and no times" do
     state = NpsState.create!(user: @user)
-    assert_equal [ 0, 0 ], [ state.dismissals_in_a_row, state.dms_unanswered_in_a_row ]
+    assert_equal 0, state.dismissals_in_a_row
     assert_nil state.closed_at
   end
 
@@ -25,13 +25,12 @@ class NpsStateTest < ActiveSupport::TestCase
 
   test "the counters cannot be negative, in the model or in the database" do
     assert_not NpsState.new(user: @user, dismissals_in_a_row: -1).valid?
-    assert_not NpsState.new(user: @user, dms_unanswered_in_a_row: -1).valid?
     assert_raises(ActiveRecord::StatementInvalid) { NpsState.new(user: @user, dismissals_in_a_row: -1).save!(validate: false) }
   end
 
   test "it holds instants and counters only: no text, no address, no device, no path" do
-    assert_equal %w[created_at dismissals_in_a_row dms_unanswered_in_a_row id last_answered_at last_dismissed_at last_dm_sent_at last_seen_at updated_at user_id],
-                 NpsState.column_names.sort
+    assert_equal %w[created_at dismissals_in_a_row id last_answered_at last_dismissed_at updated_at user_id], NpsState.column_names.sort,
+                 "nothing records when someone was on the site, or anything that was sent to Slack: the survey is in-app only"
   end
 
   test "deleting the user deletes the row" do

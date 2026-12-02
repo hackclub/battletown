@@ -48,7 +48,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
 
   # --- where it never shows ---
 
-  test "it never shows on the shop confirm page, orders, the address step, the sticker form, staff pages or the Slack survey page" do
+  test "it never shows on the shop confirm page, orders, the address step, the sticker form or staff pages" do
     @user.update_columns(verification_status: "verified", ysws_eligible: true, verification_checked_at: Time.current)
     Coins::Ledger.credit(user: @user, amount: 100_000, kind: "adjustment", idempotency_key: "nps-orpheus-test") # the confirm page needs the coins for the item
     sign_in_as @user
@@ -60,9 +60,8 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_response :success, "the page exists: it is only the mascot that is left out"
     get orders_path
     assert_response :success
-    get feedback_path(Nps::Token.generate(@user, Date.current))
-    assert_response :success
-    assert_empty orpheus
+    get "/feedback/#{'a' * 40}"
+    assert_response :not_found, "the old Slack survey page is gone"
   end
 
   test "it never shows on a staff page" do
@@ -124,52 +123,90 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
 
   # --- the markup ---
 
-  test "Orpheus is a real button with a label, the bubble is hidden from assistive tech, and the picture is the one we already have" do
+  test "the bubble asks the question and has ten numbered buttons, 1 to 10, each with an accessible name, and the two ends of the scale" do
     sign_in_as @user
     get dashboard_path
-    assert_select ".nps-ask button.nps-orpheus__talk[type=button][aria-haspopup=dialog][aria-label='Tell us how Battletown is going']"
-    assert_select ".nps-bubble[aria-hidden=true]"
-    images = css_select(".nps-ask img")
-    assert_equal 1, images.size
-    assert_match(%r{/assets/landing/orpheus-[0-9a-f]+\.webp\z}, images.first["src"])
-    assert_equal "", images.first["alt"], "decorative: the button carries the label"
-    assert_equal %w[520 437], [ images.first["width"], images.first["height"] ]
-    assert_select ".nps-ask button.nps-orpheus__skip", /Not now/
+    assert_select ".nps-bubble[aria-labelledby=nps-question]" do
+      assert_select "#nps-question", "How likely would you be to recommend Battletown to a friend?"
+      assert_select ".nps-scale[role=group][aria-labelledby=nps-question][aria-describedby=nps-ends]" do
+        assert_select "button[type=button]", 10
+        (1..10).each { |value| assert_select "button[value='#{value}'][aria-label='Score #{value} of 10'][aria-haspopup=dialog]", text: value.to_s }
+        assert_select "button[value='0']", 0, "there is no 0 box"
+        assert_select "button[value='11']", 0
+      end
+      assert_select "#nps-ends span", text: "1 = Not likely"
+      assert_select "#nps-ends span", text: "10 = Very likely"
+      assert_select "button.nps-bubble__skip[type=button]", /Not now/
+    end
     assert_select ".nps-ask [aria-live=polite]", 1
   end
 
-  test "the dialog is a labelled native dialog with the scale as radios and two optional questions, and is not opened by the server" do
+  test "the boxes are plain buttons in a group, not radios: picking one is an answer that opens the pop-up" do
     sign_in_as @user
     get dashboard_path
-    assert_select "dialog.nps-dialog[aria-labelledby=nps-dialog-title]:not([open])", 1
-    assert_select "#nps-dialog-title", "Quick question"
-    assert_select ".nps-dialog form[action='#{nps_responses_path}'][method=post]" do
-      assert_select "input[type=radio][name='nps[score]']", 11
-      (0..10).each { |value| assert_select "input#nps_orpheus_score_#{value}[value='#{value}'][required]" }
-      assert_select "label[for=nps_orpheus_doing_well]", "What are we doing well? (optional)"
-      assert_select "label[for=nps_orpheus_improve]", "How can we improve? (optional)"
-      assert_select "textarea[name='nps[doing_well]'][maxlength='300']"
-      assert_select "textarea[name='nps[improve]'][maxlength='300']"
-      assert_select ".field__hint", /Your answers and your email address go to the Hack Club team/
-      assert_select "p[role=alert][hidden]"
-    end
-    assert_select "dialog button[aria-label=Close]"
+    assert_select ".nps-bubble input[type=radio]", 0
+    assert_select ".nps-scale button[data-action='nps-orpheus#pick'][data-nps-orpheus-target=box]", 10
   end
 
-  test "the phone strip has eleven numbers, each a button with a name, and no number is hidden behind colour" do
+  test "Orpheus is the one picture we already have, decorative, and the bubble is not modal" do
     sign_in_as @user
     get dashboard_path
-    assert_select ".nps-strip[aria-labelledby=nps-strip-title]" do
-      assert_select "button.nps-strip__box", 11
-      assert_select "button.nps-strip__box[value='0'] .visually-hidden", /not likely/
-      assert_select "button.nps-strip__box[value='10'] .visually-hidden", /very likely/
+    images = css_select(".nps-ask img")
+    assert_equal 1, images.size
+    assert_match(%r{/assets/landing/orpheus-[0-9a-f]+\.webp\z}, images.first["src"])
+    assert_equal "", images.first["alt"], "decorative: the question carries the meaning"
+    assert_equal %w[520 437], [ images.first["width"], images.first["height"] ]
+    assert_select ".nps-bubble[role=dialog], .nps-bubble[aria-modal]", 0
+    assert_select ".nps-bubble [data-action*='keydown'], .nps-ask [data-action*='keydown']", 0, "Escape in the bubble does nothing: nothing listens for keys there"
+  end
+
+  test "picking a number opens a labelled native dialog (the script calls showModal), which the server never opens" do
+    sign_in_as @user
+    get dashboard_path
+    assert_select "dialog.nps-sheet[aria-labelledby=nps-dialog-title]:not([open])", 1
+    assert_select "#nps-dialog-title", "Thanks! Want to tell us more?"
+    assert_select "dialog[data-action~='cancel->nps-orpheus#cancel'][data-action~='close->nps-orpheus#closed'][data-action~='click->nps-orpheus#backdrop']"
+    assert_select "dialog button[aria-label='Close and send my score only'][data-action='nps-orpheus#close']"
+    js = File.read(Rails.root.join("app/javascript/controllers/nps_orpheus_controller.js"))
+    assert_match(/dialogTarget\.showModal\(\)/, js)
+    assert_no_match(/dialogTarget\.show\(\)/, js, "the pop-up is modal")
+    assert_match(/closed\(\)/, js)
+    assert_match(/\.focus\(\{ preventScroll: true \}\)/, js)
+  end
+
+  test "the pop-up shows the chosen score with a Change control, two optional questions with counters, the disclosure and the two buttons" do
+    sign_in_as @user
+    get dashboard_path
+    assert_select ".nps-sheet form[action='#{nps_responses_path}'][method=post]" do
+      assert_select ".nps-chip", /Your score/
+      assert_select ".nps-chip__num[data-nps-orpheus-target=chip]"
+      assert_select "button[data-action='nps-orpheus#change']", /Change/
+      assert_select "label[for=nps_orpheus_doing_well]", /What are we doing well\?/
+      assert_select "label[for=nps_orpheus_improve]", /How can we improve\?/
+      assert_select "textarea[name='nps[doing_well]'][maxlength='300'][aria-describedby=nps_orpheus_doing_well_count]"
+      assert_select "textarea[name='nps[improve]'][maxlength='300'][aria-describedby=nps_orpheus_improve_count]"
+      assert_select "#nps_orpheus_doing_well_count", "300 left"
+      assert_select ".nps-sheet__note", "Please don't include personal details. Your answers go to the Hack Club team."
+    assert_no_match(/e-?mail/i, css_select(".nps-ask").text, "no copy in the prompt mentions an email address (the Airtable push still reads it, but the player is not told it is asked for)")
+      assert_select "button[type=submit][data-nps-orpheus-target=send]", "Send"
+      assert_select "button[type=button][data-action='nps-orpheus#sendScore']", "Just send my score"
+      assert_select "p[role=alert][hidden]"
+      assert_select "input[type=radio]", 0, "the score is not a form field the person can edit: it was picked on the bubble"
+      assert_select "textarea[required]", 0, "both questions are optional"
     end
+  end
+
+  test "there is no phone strip any more: one bubble serves phones too, restyled by CSS" do
+    sign_in_as @user
+    get dashboard_path
+    assert_select ".nps-strip", 0
+    assert_select ".nps-scale__box", 10
   end
 
   test "the hidden window is the signed token of the current prompt, and it is made for this person only" do
     sign_in_as @user
     get dashboard_path
-    token = css_select(".nps-dialog input[name=window]").first["value"]
+    token = css_select(".nps-sheet input[name=window]").first["value"]
     due = Nps::Cadence.verdict(@user, state: nil).window_date
     assert_equal due, Nps::WindowToken.parse(@user, token)
     assert_nil Nps::WindowToken.parse(users(:new_user), token)
@@ -203,13 +240,22 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_not_includes html, @user.hca_uid
   end
 
-  test "the controller gets its words as data, not as markup: the bubble lines come from config/nps_copy.yml" do
+  test "the controller gets its words as data, not as markup: they come from config/nps_copy.yml" do
     sign_in_as @user
     get dashboard_path
     copy = JSON.parse(css_select(".nps-ask").first["data-nps-orpheus-copy-value"])
-    assert_equal Nps::Copy["bubble"].map { |line| line.slice("say", "cta") }, copy["bubble"].map { |line| line.slice("say", "cta") }
+    assert_equal Nps::Copy["thanks"], copy["thanks"]
+    assert_equal "Thanks! That really helps.", copy["thanks"]
     assert_equal Nps::Submit::SCORE_MESSAGE, copy["score"]
-    assert_includes Nps::Copy["bubble"].map { |line| line["say"] }, css_select(".nps-bubble__say").first.text.strip
+    assert_equal "That didn't send. Try again in a moment.", copy["send_failed"]
+    assert_equal Nps::Copy["not_now"], copy["not_now"]
+  end
+
+  test "the question is these exact words" do
+    assert_equal "How likely would you be to recommend Battletown to a friend?", Nps::Copy::QUESTION
+    sign_in_as @user
+    get dashboard_path
+    assert_equal Nps::Copy::QUESTION, css_select("#nps-question").first.text.strip
   end
 
   # --- what it tells the analytics ---

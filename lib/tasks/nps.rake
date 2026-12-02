@@ -1,15 +1,13 @@
 namespace :nps do
-  desc "Empty NPS free-text answers older than nps.comment_retention_days and last-seen times older than nps.presence_retention_days (config/game.yml); scores are kept. Run daily from cron."
+  desc "Empty NPS free-text answers older than nps.comment_retention_days (config/game.yml); scores are kept. Run daily from cron."
   task prune: :environment do
     JobRun.record("nps:prune") do |run|
-      result = Nps::Prune.call
-      run[:emptied] = result.emptied
-      run[:last_seen_cleared] = result.last_seen_cleared
-      puts "nps:prune emptied=#{result.emptied} last_seen_cleared=#{result.last_seen_cleared}"
+      run[:emptied] = Nps::Prune.call
+      puts "nps:prune emptied=#{run[:emptied]}"
     end
   end
 
-  desc "One-off: give everyone who already answered the survey or got the Slack DM a cadence row (nps_states). A dry run unless APPLY=1; safe to repeat."
+  desc "One-off: give everyone who already answered the survey a cadence row (nps_states). A dry run unless APPLY=1; safe to repeat."
   task backfill_states: :environment do
     result = Nps::BackfillStates.call(apply: ENV["APPLY"] == "1")
     puts "nps:backfill_states #{result.applied ? 'applied' : 'dry run (APPLY=1 to write)'} to_create=#{result.to_create} to_update=#{result.to_update} unchanged=#{result.unchanged}"

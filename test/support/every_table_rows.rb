@@ -41,7 +41,7 @@ module EveryTableRows
     PlinkoPlayer.create!(user: user, nickname: "Guard Otter #{user.id}", leaderboard_opt_in: true)
     guard_answer = NpsResponse.create!(user: user, score: 9, doing_well: "guard", improve: "guard", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
     NpsAirtablePush.find_or_create_by!(nps_response: guard_answer) # already queued when a test turns the nps_airtable flag on
-    NpsState.create!(user: user, last_answered_at: Time.current, last_seen_at: Time.current)
+    NpsState.create!(user: user, last_answered_at: Time.current)
     crew = Team.create!(name: "Guard crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: crew, user: user, joined_at: Time.current)
     TeamCooldown.create!(user: user, left_at: Time.current)

@@ -42,9 +42,6 @@ shared:
     # Returning-user nudge (feature flag `returning`): one DM per idle period, no guilt and no day counts. {boost_days} is the
     # length of the welcome-back boost (game.yml returning.boost_days); {link} is the dashboard.
     returning_nudge: "Hey, Battletown misses you! The boss is still standing. Code for 15 minutes today and your streak bonus gets a welcome-back boost for {boost_days} days: {link} - the Hack Club Battletown team"
-    # nps_prompt (flag `nps`): {link} is a one-click page with a 0 to 10 rating and two optional questions, no login needed. Only sent to
-    # people who have not been on the site for a day (people who have get the in-app prompt instead).
-    nps_prompt: "Quick question: how likely are you to recommend Battletown to a friend? It takes a few seconds, you don't need to log in, and there are two optional questions about what we're doing well and how we can improve: {link} - the Hack Club Battletown team"
     # Order status copy (order_shipped, order_fulfilled, order_cancelled, order_refunded): {item} is the item name, {link} the
     # buyer's own order page in the app, {refund_note} is empty or " Your N coins are back." Deliberately NO tracking number or
     # reason: the order page shows what the buyer may see. A hold and a release send nothing.
@@ -107,9 +104,6 @@ shared:
     returning_nudge:
       title: "Welcome-back nudge"
       hint: "One friendly note if you have been away a while, about the welcome-back boost."
-    nps_prompt:
-      title: "Quick survey"
-      hint: "A short question every few days about how likely you are to recommend Battletown. We only send it here when you haven't been on the site. One click, two optional questions."
     order_shipped:
       title: "Order shipped"
       hint: "A note when the team sends your order. The link shows the details."

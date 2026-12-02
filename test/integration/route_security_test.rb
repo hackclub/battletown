@@ -268,23 +268,20 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- (e) the one public page that acts on a person's row ---
+  # --- (e) there is no public survey page ---
 
-  # PUBLIC BY DESIGN, so it is exempt from "signed in" checks: /feedback/:token (the NPS survey link in a Slack DM) must work
-  # without logging in. Its credential is the signed, purpose-scoped, expiring token in the path, it can only record one
-  # survey answer, and it shows nothing personal (test/integration/nps_feedback_test.rb). Any other route that is not
-  # behind login and touches a person's data must be added here on purpose, with a comment saying why.
-  test "the NPS survey routes are the only token-credentialed public routes, and exist only while the flag is on" do
-    public_by_design = [ %w[GET /feedback/:token], %w[POST /feedback/:token] ]
-    found = app_routes.select { |_verb, path, *| path.start_with?("/feedback") }.map { |verb, path, *| [ verb, path ] }
-    assert_equal public_by_design.sort, found.sort
-
+  # The NPS survey is in-app only (Orpheus). The Slack survey link page /feedback/:token that used to be the one public page acting on a
+  # person's row is gone, so an old link is a plain 404, with the flag on or off.
+  test "the old public survey link is gone: no route, a plain 404 either way" do
+    assert_empty app_routes.select { |_verb, path, *| path.start_with?("/feedback") }
     get "/feedback/#{'a' * 40}"
-    assert_response :not_found, "flag off: the route does not exist"
+    assert_response :not_found
     Flipper.enable(:nps)
     get "/feedback/#{'a' * 40}"
-    assert_response :not_found, "flag on, but a made-up token is refused"
-    assert_includes response.body, "This link isn't working"
+    assert_response :not_found
+    post "/feedback/#{'a' * 40}", params: { nps: { score: "9" } }
+    assert_response :not_found
+    assert_equal 0, NpsResponse.count
   end
 
   test "the unsubscribe POST is the exemption: token-authenticated, nothing else rides on it" do

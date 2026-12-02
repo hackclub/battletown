@@ -15,7 +15,7 @@ module Analytics
   module Product
     SHIPPED_STATUSES = %w[submitted approved rejected].freeze
     ACTOR_KINDS = %w[staff buyer system].freeze
-    BANDS = { detractor: 0..6, passive: 7..8, promoter: 9..10 }.freeze
+    BANDS = { detractor: 1..6, passive: 7..8, promoter: 9..10 }.freeze
     CHANNELS = [ Notifications::Preferences::SLACK, Notifications::Preferences::EMAIL ].freeze
     PURCHASE_REFUSALS = {
       "Shop::InsufficientCoins" => "insufficient_coins",
@@ -231,7 +231,7 @@ module Analytics
       end
     end
 
-    # A survey prompt reached the person (Orpheus rendered, or the Slack DM sent). `nth` is how many earlier prompts in a row they ignored,
+    # A survey prompt reached the person (Orpheus rendered). `nth` is how many earlier prompts in a row they sent away,
     # plus one. One event per person, channel and prompt window, however many pages or retries.
     def nps_prompt_shown(user, channel:, window_date:, nth:)
       guard("nps_prompt_shown") do
@@ -242,13 +242,6 @@ module Analytics
     # Orpheus was sent away; `streak` is the dismissals in a row including this one.
     def nps_prompt_dismissed(user, via:, streak:)
       guard("nps_prompt_dismissed") { Analytics.track(:nps_prompt_dismissed, user: user, via: via, streak: Buckets.nth(streak)) }
-    end
-
-    # The scan or dispatcher left a due Slack DM unsent. Once per person, prompt window and reason (the scan runs several times a day).
-    def nps_dm_skipped(user, reason:, window_date:)
-      guard("nps_dm_skipped") do
-        Analytics.track(:nps_dm_skipped, user: user, once: "nps_dm_skipped:#{window_date.iso8601}:#{reason}", reason: reason)
-      end
     end
 
     def quest_completed(completion)

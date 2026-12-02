@@ -247,9 +247,8 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
   test "the cadence panel shows the numbers for seeded people, and nothing about any one person" do
     User.where.not(id: @admin.id).update_all(onboarded_at: nil)
     here = User.create!(hca_uid: "nps-here-#{SecureRandom.hex(3)}", onboarded_at: 10.days.ago, email: "here-secret@example.test", display_name: "Hereperson Secret")
-    NpsState.create!(user: here, last_seen_at: 1.hour.ago)
     away = User.create!(hca_uid: "nps-away-#{SecureRandom.hex(3)}", onboarded_at: 10.days.ago, email: "away-secret@example.test")
-    NpsState.create!(user: away, dms_unanswered_in_a_row: 3, last_dm_sent_at: 1.day.ago, last_answered_at: 6.days.ago)
+    NpsState.create!(user: away, dismissals_in_a_row: 3, last_dismissed_at: 6.days.ago)
     AnalyticsEvent.create!(name: "nps_prompt_shown", props: { "channel" => "orpheus", "nth" => "1" }, occurred_at: 1.day.ago, user: here)
     AnalyticsEvent.create!(name: "nps_prompt_dismissed", props: { "via" => "shoo", "streak" => "1" }, occurred_at: 1.day.ago, user: here)
     NpsResponse.create!(user: here, score: 9, source: "orpheus", answered_at: 1.day.ago, prompt_window_date: Date.current - 1)
@@ -258,9 +257,10 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     get admin_nps_path
     assert_response :success
     assert_select "#nps-cadence"
-    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /Due, on the platform \(Orpheus\)\s*1/
-    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /Due, away \(Slack DM\)\s*1/
-    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /Slack DMs stopped.*1/m
+    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /Due now.*\s*1/m
+    assert_select "dl[aria-labelledby=nps-now] .admin-stat__item", text: /On the longer wait.*\s*1/m
+    assert_match(/no Slack message/, css_select("section[aria-labelledby=nps-cadence]").text.squish)
+    assert_no_match(/Slack DM|on the platform/i, css_select("section[aria-labelledby=nps-cadence]").to_s)
     assert_select "dl[aria-labelledby=nps-week] .admin-stat__item", text: /Orpheus shown\s*1/
     assert_select "dl[aria-labelledby=nps-week] .admin-stat__item", text: /Sent Orpheus away\s*1/
     assert_select "dl[aria-labelledby=nps-week] .admin-stat__item", text: /Answers per prompt shown\s*100%/

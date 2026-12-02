@@ -1,16 +1,15 @@
 module Nps
-  # Records one answer to the survey, for every channel (Orpheus, its phone strip, the Slack link), so they all follow the same rules.
+  # Records one answer to the survey, from the in-app prompt (Orpheus, and the same bubble on a phone).
   #
   #   Nps::Submit.call(user:, score: "9", doing_well: "...", improve: "...", source: "orpheus", window_date: date)
   #   # -> Result(status: :created | :already | :invalid, response:, errors: [...])
   #
   # Idempotent and race-safe: the person's nps_states row is locked for the transaction (a double click or two tabs queue up), and the
   # unique [user, prompt window] index on nps_responses has the last word, so one prompt can never be answered twice. A second answer
-  # is `:already`, not an error. An answer restarts the 3-day clock and resets both "in a row" counters.
+  # is `:already`, not an error. An answer restarts the 3-day clock and resets the dismissal count.
   #
-  # `window_date` is the prompt the person answers. For the in-app channels it must be the CURRENT due window (a stale form of an
-  # answered or dismissed prompt is `:already`). A Slack link may answer an older window once; it counts as an answer from a real
-  # person and restarts the clock, unless the person already answered by any channel since that prompt opened.
+  # `window_date` is the prompt the person answers: it must be the CURRENT due window (a stale form of an answered or dismissed prompt
+  # is `:already`). The score is 1 to 10 (NpsResponse::ASKED_SCORES); older rows may hold a 0 from the first version of the survey.
   module Submit
     Result = Data.define(:status, :response, :errors) do
       def created? = status == :created
@@ -18,7 +17,7 @@ module Nps
       def invalid? = status == :invalid
     end
 
-    SCORE_MESSAGE = "Pick a number from 0 to 10.".freeze
+    SCORE_MESSAGE = "Pick a number from 1 to 10.".freeze
     TEXT_MESSAGE = "Keep each answer to #{NpsResponse::TEXT_MAX} characters or fewer.".freeze
 
     module_function
@@ -29,30 +28,25 @@ module Nps
       problems = []
       problems << SCORE_MESSAGE unless value
       problems << TEXT_MESSAGE if texts.values.any? { |text| text.to_s.length > NpsResponse::TEXT_MAX }
-      problems << "That didn't work." unless NpsResponse::SOURCES.include?(source) && window_date.is_a?(Date)
+      problems << "That didn't work." unless NpsResponse::IN_APP_SOURCES.include?(source) && window_date.is_a?(Date)
       return Result.new(status: :invalid, response: nil, errors: problems) if problems.any?
 
       NpsState.transaction do
         state = NpsState.for_user(user).lock!
-        next already unless open?(user, state, source, window_date, now, config)
+        next already unless open?(user, state, window_date, now, config)
 
         save(user, state, value, texts, source, window_date, now)
       end
     end
 
-    # True when the person already answered this prompt by any channel (the Slack page says "you already answered").
-    def answered?(user, window_date, state: nil) = Window.answered?(user, window_date, state: state)
-
     def parse_score(score)
-      return score if score.is_a?(Integer) && NpsResponse::SCORES.cover?(score)
+      return score if score.is_a?(Integer) && NpsResponse::ASKED_SCORES.cover?(score)
 
-      Integer(score, 10) if score.is_a?(String) && score.match?(/\A(?:10|[0-9])\z/)
+      Integer(score, 10) if score.is_a?(String) && score.match?(/\A(?:10|[1-9])\z/)
     end
     private_class_method :parse_score
 
-    def open?(user, state, source, window_date, now, config)
-      return !Window.answered?(user, window_date, state: state) if source == "slack_dm"
-
+    def open?(user, state, window_date, now, config)
       verdict = Cadence.verdict(user, state: state, now: now, config: config)
       verdict.due? && verdict.window_date == window_date && !NpsResponse.exists?(user_id: user.id, prompt_window_date: window_date)
     end
@@ -63,7 +57,7 @@ module Nps
         NpsResponse.create!(user: user, score: score, doing_well: texts[:doing_well], improve: texts[:improve], source: source,
                             answered_at: now, prompt_window_date: window_date)
       end
-      state.update!(last_answered_at: now, dismissals_in_a_row: 0, dms_unanswered_in_a_row: 0)
+      state.update!(last_answered_at: now, dismissals_in_a_row: 0)
       Analytics::Product.nps_answered(response)
       Result.new(status: :created, response: response, errors: [])
     rescue ActiveRecord::RecordNotUnique

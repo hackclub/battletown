@@ -35,7 +35,6 @@ module Notifications
       when "order_fulfilled" then order_status(row, user, %w[fulfilled])
       when "order_cancelled" then order_status(row, user, %w[cancelled])
       when "order_refunded" then order_status(row, user, %w[refunded])
-      when "nps_prompt" then nps_prompt(row, user)
       when "returning_nudge" then returning_nudge(row, user)
       end
     end
@@ -52,20 +51,6 @@ module Notifications
     end
 
     def coins_text(amount) = "#{amount} #{amount == 1 ? 'coin' : 'coins'}"
-
-    # The survey link: a fresh signed token (so it lasts `nps.token_ttl_days` from now). Nothing is sent when the flag is off, or when
-    # the person already answered or sent Orpheus away since this prompt opened. (That they are on the platform now is checked by the
-    # dispatcher, with its own cancel code, before this runs.)
-    def nps_prompt(row, user)
-      window = Nps::Eligibility.window_date(row.subject_id)
-      return nil unless window && Features.enabled?(:nps)
-
-      state = NpsState.find_by(user_id: user.id)
-      return nil if NpsResponse.where(user_id: user.id).where("prompt_window_date >= ?", window).exists?
-      return nil if Nps::Window.answered?(user, window, state: state) || Nps::Window.dismissed?(user, window, state: state)
-
-      { link: Links.feedback(Nps::Token.generate(user, window)) }
-    end
 
     def link_question(row, user)
       suggestion = LinkSuggestion.pending.find_by(id: row.subject_id)

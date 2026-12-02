@@ -18,8 +18,7 @@ class Nps::WindowTokenTest < ActiveSupport::TestCase
     [ nil, "", "short", "a" * 500, 123, [ token ] ].each { |value| assert_nil Nps::WindowToken.parse(@user, value), value.inspect }
   end
 
-  test "it is not the Slack link's token and the Slack token is not it" do
-    assert_nil Nps::Token.parse(Nps::WindowToken.generate(@user, DATE))
-    assert_nil Nps::WindowToken.parse(@user, Nps::Token.generate(@user, DATE))
+  test "there is no other survey token: the Slack link and its token are gone" do
+    assert_not defined?(Nps::Token)
   end
 end

@@ -28,7 +28,6 @@ class Nps::CadenceTest < ActiveSupport::TestCase
     assert result.due?
     assert_equal :ok, result.reason
     assert_equal (NOW - 1.hour).to_date, result.window_date
-    assert_not result.on_platform
   end
 
   test "the first ask is exactly first_ask_after_hours after onboarding" do
@@ -78,45 +77,13 @@ class Nps::CadenceTest < ActiveSupport::TestCase
     assert_not result.due?
   end
 
-  # --- the Slack DM and the lapse (cases 11 and 12) ---
+  # --- there is no Slack DM, so nothing but an answer or a dismissal moves the clock ---
 
-  test "11. a DM sent 1 day ago and not answered does not close the prompt: still due, same window" do
-    answered = NOW - 5.days
-    without_dm = verdict(person, state(last_answered_at: answered))
-    with_dm = verdict(person, state(last_answered_at: answered, last_dm_sent_at: NOW - 1.day, dms_unanswered_in_a_row: 1))
-    assert with_dm.due?
-    assert_equal without_dm.window_date, with_dm.window_date
-  end
-
-  test "12. a DM sent 3 days 1 hour ago and still unanswered lapsed: the clock restarts at it, in a new window" do
-    answered = NOW - 10.days
-    sent = NOW - 3.days - 1.hour
-    lapsed = verdict(person, state(last_answered_at: answered, last_dm_sent_at: sent, dms_unanswered_in_a_row: 1))
-    assert lapsed.due?
-    assert_equal sent + 3.days, lapsed.due_since
-    assert_equal (sent + 3.days).to_date, lapsed.window_date
-    assert_not_equal verdict(person, state(last_answered_at: answered)).window_date, lapsed.window_date
-  end
-
-  test "a DM sent before the last answer is history, not a lapse" do
-    result = verdict(person, state(last_answered_at: NOW - 1.day, last_dm_sent_at: NOW - 6.days))
-    assert_not result.due?
-  end
-
-  test "a person who never closed anything and ignored a DM is due again three days after it" do
-    sent = NOW - 3.days - 1.hour
-    result = verdict(person, state(last_dm_sent_at: sent, dms_unanswered_in_a_row: 1))
+  test "a person who was never asked but whose row exists is due at the first ask, and the verdict has no notion of being on the site" do
+    result = verdict(person, state(created_at: NOW - 1.day))
     assert result.due?
-    assert_equal sent + 3.days, result.due_since
-  end
-
-  # --- on the platform (case 16) ---
-
-  test "16. on the platform 23 hours 59 minutes ago is on the platform, 24 hours 1 minute ago is not" do
-    assert verdict(person, state(last_seen_at: NOW - 23.hours - 59.minutes)).on_platform
-    assert_not verdict(person, state(last_seen_at: NOW - 24.hours - 1.minute)).on_platform
-    assert_not verdict(person, state(last_seen_at: nil)).on_platform
-    assert_not verdict(person, nil).on_platform
+    assert_not result.respond_to?(:on_platform)
+    assert_equal %i[due reason window_date due_since interval], Nps::Cadence::Verdict.members
   end
 
   # --- who (cases 21 and 22) ---
@@ -169,8 +136,8 @@ class Nps::CadenceTest < ActiveSupport::TestCase
     assert_equal verdict(person, st, now: NOW).window_date, verdict(person, st, now: NOW + 2.days).window_date
   end
 
-  test "ignored_in_a_row adds dismissals and unanswered DMs" do
+  test "ignored_in_a_row is the dismissals in a row" do
     assert_equal 0, Nps::Cadence.ignored_in_a_row(nil)
-    assert_equal 3, Nps::Cadence.ignored_in_a_row(state(dismissals_in_a_row: 1, dms_unanswered_in_a_row: 2))
+    assert_equal 2, Nps::Cadence.ignored_in_a_row(state(dismissals_in_a_row: 2))
   end
 end

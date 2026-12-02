@@ -50,11 +50,6 @@ class Rack::Attack
     req.session["user_id"].to_s.presence if req.get? && path_of(req).match?(%r{\A/players/[^/]+(?:/avatar)?/?\z})
   end
 
-  # The public NPS survey link: opening it or answering is a human-sized action.
-  throttle("feedback/ip", limit: 30, period: 1.minute) do |req|
-    req.ip if req.path.start_with?("/feedback/")
-  end
-
   # The in-app NPS prompt (Orpheus): answering and sending it away are human-sized, so a small limit per signed-in person; a classroom
   # shares one address, so the per-address limit is larger. Both are counted by name only.
   throttle("nps/user", limit: 10, period: 1.minute) do |req|
