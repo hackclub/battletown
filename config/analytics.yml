@@ -166,10 +166,27 @@ shared:
       kind: { key: true }
       channel: { enum: *channel }
     email_unsubscribed: {}
+    # `has_comment` is true when the person wrote either free-text answer; `source` is the channel that took the answer. Never the text.
     nps_answered:
       score: { int: { min: 0, max: 10 } }
       band: { enum: [ detractor, passive, promoter ] }
       has_comment: bool
+      source: { enum: [ orpheus, strip, slack_dm ] }
+    # A survey prompt reached the person: Orpheus rendered for a window, or the Slack DM sent. `nth` is how many earlier prompts in a row
+    # they ignored (dismissed, or a DM with no answer), plus one.
+    nps_prompt_shown:
+      channel: { enum: [ orpheus, slack_dm ] }
+      nth: { enum: *nth }
+    # Orpheus was sent away (the dismissal changed the person's state). `streak` counts dismissals in a row.
+    nps_prompt_dismissed:
+      via: { enum: [ shoo, not_now ] }
+      streak: { enum: [ "1", "2", 3plus ] }
+    # The scan or the dispatcher chose not to send a due Slack DM.
+    nps_dm_skipped:
+      reason: { enum: [ on_platform, dm_cap, not_active, opted_out ] }
+    # The Airtable push stopped on its own (at most once an hour; fired by the push job).
+    nps_airtable_halt:
+      reason: { enum: [ unauthorized, schema_drift, not_found, no_token ] }
     profile_viewed:
       own: bool
     slack_profile_fetched:

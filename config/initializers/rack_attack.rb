@@ -55,6 +55,15 @@ class Rack::Attack
     req.ip if req.path.start_with?("/feedback/")
   end
 
+  # The in-app NPS prompt (Orpheus): answering and sending it away are human-sized, so a small limit per signed-in person; a classroom
+  # shares one address, so the per-address limit is larger. Both are counted by name only.
+  throttle("nps/user", limit: 10, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
+  end
+  throttle("nps/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
+  end
+
   # Crew invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long
   # before it matters (tokens are 96 random bits). Crew changes (create, rename, new link, leave) are human-sized too.
   throttle("team/ip", limit: 30, period: 1.minute) do |req|

@@ -19,6 +19,10 @@ module Features
     merch_track: "Weekly merch track",
     email: "Email notifications",
     nps: "NPS survey",
+    # Orpheus, the in-app NPS prompt (needs `nps`). Not the Slack setting of the same name: that is a notification kind, not a flag.
+    nps_prompt: "NPS prompt in the app (Orpheus)",
+    # The push of survey answers to Airtable (needs `nps`). Off: no outbox rows, no requests; waiting rows stay.
+    nps_airtable: "NPS push to Airtable",
     # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
     shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",

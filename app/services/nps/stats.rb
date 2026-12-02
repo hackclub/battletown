@@ -5,6 +5,7 @@ module Nps
   # are measured count (not staff, simulated players or listed testers: User.analytics_included).
   module Stats
     TREND_DAYS = 14
+    LATEST_DAYS = 30
     Tally = Data.define(:promoters, :passives, :detractors) do
       def responses = promoters + passives + detractors
 
@@ -28,6 +29,13 @@ module Nps
     def measured = NpsResponse.where(user_id: User.analytics_included.select(:id))
 
     def overall(scope = measured) = tally(scope.pluck(:score))
+
+    # One score per person: their newest answer in the last LATEST_DAYS days. People are asked every few days, so counting every answer
+    # lets the most active players outweigh everyone else; this view counts each person once.
+    def latest_per_person(now: Time.current, scope: measured, days: LATEST_DAYS)
+      scope.where(answered_at: (now - days.days)..).order(:user_id, answered_at: :desc, id: :desc)
+           .select("DISTINCT ON (user_id) score").map(&:score)
+    end
 
     # One Day per UTC date for the last TREND_DAYS days, newest last, empty days included.
     def trend(now: Time.current, scope: measured)

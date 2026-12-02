@@ -1,0 +1,43 @@
+# Where the NPS survey's answers go in Airtable (app/services/nps/airtable_push.rb). Ids and tunables only: no secrets. The token is the
+# environment variable AIRTABLE_NPS_TOKEN (AIRTABLE_API_KEY as a fallback), read at call time and never written anywhere.
+#
+# THE BASE IS SHARED AND READ-ONLY EXCEPT FOR ONE THING. The Unified YSWS Projects DB belongs to other programs too, so the push only ever
+# CREATES new rows in the NPS table, using fields that already exist. Nothing here adds, renames, edits or deletes a field or a row, and
+# nothing in app/ may send anything but a create or a read-only lookup (test/services/airtable/create_only_test.rb fails if it does).
+#
+# `fields` maps what we send to the id of an EXISTING field in that table (ids, not names: they survive a rename). A logical name that is
+# missing or null here is simply left out of every row and reported as a gap (Airtable::Config#gaps); we never add the field. Verified
+# against the table on 2026-12-02; re-check before go-live.
+shared:
+  nps:
+    base_id: app3A5kJwYqxMLOgh
+    table_id: tblQpkS0I9V2ixBD0
+    # The "Battletown" record of the YSWS Programs table, which the NPS rows link to.
+    program_record_id: rech8dLRbNGPINPAE
+    fields:
+      score: fldWbHGO7UQUkYtYu         # "On a scale from 1-10, how likely are you to recommend this YSWS to a friend?" (number)
+      program: fldzNjiMkRtN2V7Y0       # "YSWS" (link to the YSWS Programs table)
+      email: fldylKfsw54T6Quvf         # "Email (optional, for prize)" (email)
+      doing_well: fldmmrs0b33yjhrCP    # "What are we doing well?" (rich text)
+      improve: fldcl0lviiqpaFfGZ       # "How can we improve?" (rich text)
+      answered_at: fldXSYurztepXkeCc   # "Override Created At" (date time): the real answer time, so a late push keeps it
+      marker: fldfHBS1zukxXg9oK        # "Tags (Comma Separated)" (single line text): holds `<tag>,<marker_prefix><push key>`
+    # The marker's field NAME: a formula can only name a field, and a lookup after an unclear failure needs a formula. Keep in step with `marker`.
+    marker_field_name: "Tags (Comma Separated)"
+    tag: battletown
+    marker_prefix: bt-nps-
+    # Airtable allows 10 records per create and 5 requests a second per base, shared with every other program that writes to it. We stay at 4.
+    batch_size: 10
+    min_interval_seconds: 0.25
+    # Rows (creates and lookups) handled in one run, so a big backlog drains over several runs instead of holding the base.
+    run_cap: 100
+    open_timeout_seconds: 5
+    read_timeout_seconds: 20
+    # A create that timed out or got a 5xx may still have landed: wait this long before looking for its marker.
+    settle_seconds: 120
+    # After this many failed attempts a row stops retrying: needs_review when it may exist in Airtable, failed when it surely does not.
+    max_attempts: 8
+    backoff_cap_minutes: 60
+    default_retry_after_seconds: 30
+    # After a schema or table problem, wait this long before asking Airtable again (a config change ends the wait at once).
+    halt_cooldown_minutes: 10

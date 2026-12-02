@@ -13,19 +13,21 @@ class FeedbackController < ApplicationController
     return render(:thanks, locals: { again: true }) if answered?
 
     @score = nil
-    @comment = nil
   end
 
   def create
     return render(:thanks, locals: { again: true }) if answered?
 
-    answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :comment) : {}
-    @score = answer[:score].to_s
-    @comment = NpsResponse.clean_comment(answer[:comment])
-    @errors = problems
-    return render(:show, status: :unprocessable_content) if @errors.any?
+    answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :doing_well, :improve) : {}
+    result = Nps::Submit.call(user: @user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve], source: "slack_dm",
+                              window_date: @claims.window_date)
+    return render(:thanks, locals: { again: !result.created? }) unless result.invalid?
 
-    save_answer
+    @score = answer[:score].to_s
+    @doing_well = NpsResponse.clean_text(answer[:doing_well])
+    @improve = NpsResponse.clean_text(answer[:improve])
+    @errors = result.errors
+    render :show, status: :unprocessable_content
   end
 
   private
@@ -46,26 +48,7 @@ class FeedbackController < ApplicationController
     render(:invalid, status: :not_found) unless @user
   end
 
-  # One answer per survey: the same window, and also any window closer than the cooldown (a link stays valid for several days,
-  # so older DMs could otherwise each take an answer, and the cooldown after an answer only stops new prompts).
-  def answered?
-    reach = Nps::Config.current.cooldown_days - 1
-    NpsResponse.exists?(user_id: @user.id, prompt_window_date: (@claims.window_date - reach)..(@claims.window_date + reach))
-  end
-
-  def problems
-    errors = []
-    errors << "Pick a number from 0 to 10." unless @score.match?(/\A(?:10|[0-9])\z/)
-    errors << "Keep your comment to #{NpsResponse::COMMENT_MAX} characters or fewer." if @comment.to_s.length > NpsResponse::COMMENT_MAX
-    errors
-  end
-
-  def save_answer
-    saved = NpsResponse.create!(user: @user, score: @score.to_i, comment: @comment, answered_at: Time.current, prompt_window_date: @claims.window_date)
-    Analytics::Product.nps_answered(saved)
-    render :thanks, locals: { again: false }
-  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-    # A second tab or a double click answered first: the first answer stands.
-    answered? ? render(:thanks, locals: { again: true }) : raise
-  end
+  # One answer per prompt: the same window, and any answer by any channel since this prompt opened (a link stays valid for several days,
+  # and Orpheus may already have taken the answer).
+  def answered? = Nps::Submit.answered?(@user, @claims.window_date)
 end

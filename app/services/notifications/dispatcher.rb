@@ -89,7 +89,15 @@ module Notifications
       "schedule_changed" unless valid_recipient?(row, user)
     end
 
-    def veto(_row, _user) = nil
+    # The survey DM only goes to people who are not on the platform (they get Orpheus in the app instead): someone who arrived after
+    # it was queued has its row cancelled, and the idempotency key stays used so no second DM follows for that prompt.
+    def veto(row, user)
+      return nil unless row.kind == "nps_prompt" && Nps::Presence.on_platform?(NpsState.find_by(user_id: user.id), now: @now)
+
+      window = Nps::Eligibility.window_date(row.subject_id)
+      Analytics::Product.nps_dm_skipped(user, reason: "on_platform", window_date: window) if window
+      "on_platform"
+    end
 
     def build_content(row, user) = Message.build(row, user, config: @config)
 
@@ -168,6 +176,7 @@ module Notifications
       elsif result.ok?
         row.update!(status: "sent", sent_at: @now, last_error_code: nil)
         Analytics::Product.notification_sent(row)
+        note_sent(row, user)
         @summary.sent += 1
         @reschedule << user if daily?(row)
       elsif result.systemic
@@ -186,6 +195,14 @@ module Notifications
         @reschedule << user if result.retryable && daily?(row)
         Rails.logger.info("notifications.dispatch failed notification_id=#{row.id} code=#{safe_code(result.error_code)}")
       end
+    end
+
+    # What a really-sent message changes besides its own row. Slack already said ok, so a problem here is logged (class only) and
+    # never turns into a second send.
+    def note_sent(row, user)
+      Nps::Dm.sent!(user, row, now: @now) if row.kind == "nps_prompt"
+    rescue StandardError => error
+      Rails.logger.warn("notifications.dispatch note_sent_failed class=#{error.class.name}")
     end
 
     def release(row)

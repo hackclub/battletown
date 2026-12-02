@@ -4,6 +4,8 @@
 <%# The stage is the whole page, with no footer either. Settings, Admin and Sign out are in the gear menu top right, the Armoury is
     the coin tag and the prize's pop-up (its "Swap prize" button). -%>
 <% content_for :hide_footer, true %>
+<%# Orpheus stands bottom right; on a window where that would be on top of the next-step band it moves up above the band (controllers/nps_orpheus_controller.js). -%>
+<% content_for :nps_orpheus_lift, ".stage__next" %>
 <% prize_record = current_user.prize %>
 <%# shop-item opens the prize's pop-up (the Armoury's own: shop/_item_dialog) from the prize picture. -%>
 <div class="dashboard" data-controller="shop-item">

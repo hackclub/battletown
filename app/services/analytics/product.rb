@@ -222,12 +222,32 @@ module Analytics
       end
     end
 
-    # The score and whether a comment was left, never the comment.
+    # The score, which channel took it and whether any free text was left, never the text.
     def nps_answered(response)
       guard("nps_answered") do
         band = BANDS.find { |_, scores| scores.cover?(response.score) }&.first
         Analytics.track(:nps_answered, user: response.user, once: "nps_answered:#{response.id}", score: response.score, band: band,
-                                       has_comment: response.comment.present?)
+                                       has_comment: response.free_text? || response.comment.present?, source: response.source)
+      end
+    end
+
+    # A survey prompt reached the person (Orpheus rendered, or the Slack DM sent). `nth` is how many earlier prompts in a row they ignored,
+    # plus one. One event per person, channel and prompt window, however many pages or retries.
+    def nps_prompt_shown(user, channel:, window_date:, nth:)
+      guard("nps_prompt_shown") do
+        Analytics.track(:nps_prompt_shown, user: user, once: "nps_shown:#{window_date.iso8601}:#{channel}", channel: channel, nth: Buckets.nth(nth))
+      end
+    end
+
+    # Orpheus was sent away; `streak` is the dismissals in a row including this one.
+    def nps_prompt_dismissed(user, via:, streak:)
+      guard("nps_prompt_dismissed") { Analytics.track(:nps_prompt_dismissed, user: user, via: via, streak: Buckets.nth(streak)) }
+    end
+
+    # The scan or dispatcher left a due Slack DM unsent. Once per person, prompt window and reason (the scan runs several times a day).
+    def nps_dm_skipped(user, reason:, window_date:)
+      guard("nps_dm_skipped") do
+        Analytics.track(:nps_dm_skipped, user: user, once: "nps_dm_skipped:#{window_date.iso8601}:#{reason}", reason: reason)
       end
     end
 

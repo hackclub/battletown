@@ -25,7 +25,10 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
                    %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
-    nps: [ %w[GET /feedback/:token], %w[POST /feedback/:token], %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal] ],
+    nps: [ %w[GET /feedback/:token], %w[POST /feedback/:token], %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal],
+           %w[POST /admin/nps/airtable_retry], %w[POST /admin/nps/airtable_resolve] ],
+    nps_prompt: [ %w[POST /nps], %w[POST /nps/dismiss] ],
+    nps_airtable: [], # the Airtable push: no routes of its own, the job and the submit read the flag
     eligibility_gate: [],
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
@@ -37,12 +40,12 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     "teams" => :team, "team_joins" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
-    "admin/email_notifications" => :email, "feedback" => :nps, "admin/nps" => :nps
+    "admin/email_notifications" => :email, "feedback" => :nps, "admin/nps" => :nps, "nps_responses" => :nps_prompt
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
   FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions teams team_memberships team_payouts team_cooldowns
-                      welcome_back_windows ship_images nps_responses].freeze
+                      welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes].freeze
 
   setup do
     OmniAuth.config.test_mode = true

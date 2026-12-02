@@ -1,0 +1,73 @@
+<%# Counts only (Nps::AdminSummary#cadence): no person, no time of day for anyone. %>
+<% cadence = summary %>
+<section aria-labelledby="nps-cadence" class="admin-nps__panel">
+  <h2 id="nps-cadence">How the survey is running</h2>
+  <p class="admin-dashboard__note">
+    Everyone who finished onboarding is asked every <%= pluralize(cadence.interval_days, "day") %>, or every <%= pluralize(cadence.backoff_interval_days, "day") %>
+    after sending Orpheus away three times in a row. Someone who used the site in the last <%= pluralize(cadence.presence_hours, "hour") %> is
+    "on the platform": they get Orpheus in the app. Everyone else gets the Slack DM. Staff and test players are never asked.
+  </p>
+  <p class="admin-nps__flags">
+    <% cadence.flags.each do |name, on| %>
+      <%= admin_badge("#{name}: #{on ? 'on' : 'off'}", on ? "badge--success" : "badge--muted") %>
+    <% end %>
+  </p>
+
+  <h3 id="nps-now">Right now</h3>
+  <dl class="admin-stat grid" aria-labelledby="nps-now">
+    <div class="card card--tight admin-stat__item">
+      <dt>Due, on the platform (Orpheus)</dt>
+      <dd><%= number_with_delimiter(cadence.due_on_platform) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Due, away (Slack DM)</dt>
+      <dd><%= number_with_delimiter(cadence.due_off_platform) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Slack DM sent, not answered yet</dt>
+      <dd><%= number_with_delimiter(cadence.dm_unanswered) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Slack DMs stopped (ignored 3 in a row)</dt>
+      <dd><%= number_with_delimiter(cadence.at_dm_cap) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>On the longer wait (sent Orpheus away 3 times)</dt>
+      <dd><%= number_with_delimiter(cadence.on_backoff) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>People who can be asked</dt>
+      <dd><%= number_with_delimiter(cadence.participants) %></dd>
+    </div>
+  </dl>
+
+  <h3 id="nps-week">Last <%= Nps::AdminSummary::WEEK_DAYS %> days</h3>
+  <dl class="admin-stat grid" aria-labelledby="nps-week">
+    <div class="card card--tight admin-stat__item">
+      <dt>Orpheus shown</dt>
+      <dd><%= number_with_delimiter(cadence.orpheus_shown) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Slack DMs sent</dt>
+      <dd><%= number_with_delimiter(cadence.dms_sent) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Answered</dt>
+      <dd><%= number_with_delimiter(cadence.answered) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Sent Orpheus away</dt>
+      <dd><%= number_with_delimiter(cadence.dismissed) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
+      <dt>Answers per prompt shown</dt>
+      <dd><%= cadence.answer_percent.nil? ? "Nothing shown" : "#{cadence.answer_percent}%" %></dd>
+    </div>
+  </dl>
+  <p class="admin-dashboard__note">
+    Answered by Orpheus: <%= cadence.answered_by_source.fetch("orpheus") %>, by its phone strip: <%= cadence.answered_by_source.fetch("strip") %>,
+    by the Slack link: <%= cadence.answered_by_source.fetch("slack_dm") %>. Slack DMs queued: <%= cadence.dms_queued %>, cancelled because the
+    person arrived first: <%= cadence.dms_cancelled_on_platform %>, not sent because of the stop: <%= cadence.dms_skipped_cap %>.
+    "Answers per prompt" is not a strict rate: an answer can belong to a prompt shown before the week began.
+  </p>
+</section>

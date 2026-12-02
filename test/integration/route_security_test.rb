@@ -243,6 +243,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
 
   test "every POST PATCH PUT and DELETE route rejects a request without a CSRF token, except /api/privacy and the unsubscribe POST" do
     Flipper.enable(:nps)
+    Flipper.enable(:nps_prompt)
     Flipper.enable(:quests)
     Flipper.enable(:team)
     Flipper.enable(:email)

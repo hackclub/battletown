@@ -12,6 +12,8 @@ module Admin
       @boss_hp_left = Bosses::BossMath.to_hp(Bosses::BossMath.remaining(Bosses::Damage.for(@live_boss), @live_boss.hp_seconds)) if @live_boss
       @boss_images_enabled = BossImage.eligible.count
       @boss_names_total = BossName.count
+      # The survey card's red dot (the Airtable push has refused or doubtful answers, or is stopped). Not read while the flag is off.
+      @nps_airtable_attention = Features.enabled?(:nps) && Nps::AdminSummary.airtable_attention?
     end
 
     private

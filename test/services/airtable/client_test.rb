@@ -1,0 +1,219 @@
+require "test_helper"
+require_relative "../../support/airtable_stub_helper"
+
+# The Airtable client against a loopback stand-in (real Net::HTTP, real sockets): what it sends, what each answer becomes, and that the
+# token never leaves the Authorization header. Never the real Airtable.
+class Airtable::ClientTest < ActiveSupport::TestCase
+  include AirtableStubHelper
+
+  def client(**options) = Airtable::Client.new(config: @config, pacer: @pacer, **options)
+
+  def row(score = 9) = { @config.field(:score) => score, @config.field(:program) => [ @config.program_record_id ] }
+
+  test "a create sends one POST with typecast off, field ids as keys and the token as a bearer header, and returns the new ids in order" do
+    ids = client.create_records([ row(9), row(0) ])
+
+    request = @fake.creates.sole
+    assert_equal [ "POST", "/v0/#{@config.base_id}/#{@config.table_id}" ], [ request.verb, request.path ]
+    assert_equal "Bearer #{FakeAirtable::TOKEN}", request.headers["authorization"]
+    assert_equal false, request.json["typecast"]
+    assert_equal [ 9, 0 ], request.records.map { |record| record["fields"][@config.field(:score)] }
+    assert_equal %w[rec00000000000001 rec00000000000002], ids
+    assert_equal ids, @fake.rows.map { |stored| stored[:id] }
+  end
+
+  test "ten rows go in one request, and eleven are refused before anything is sent" do
+    assert_equal 10, client.create_records(Array.new(10) { row }).size
+    assert_equal 1, @fake.creates.size
+
+    assert_raises(ArgumentError) { client.create_records(Array.new(11) { row }) }
+    assert_raises(ArgumentError) { client.create_records([]) }
+    assert_equal 1, @fake.requests.size
+  end
+
+  test "429 carries Retry-After in seconds, clamped, or nothing" do
+    @fake.on_post { |_r, _f| [ 429, { "error" => "RATE_LIMIT_REACHED" }, { "Retry-After" => "7" } ] }
+    @fake.on_post { |_r, _f| [ 429, { "error" => "RATE_LIMIT_REACHED" } ] }
+    @fake.on_post { |_r, _f| [ 429, {}, { "Retry-After" => "999999" } ] }
+
+    waits = 3.times.map { assert_raises(Airtable::Error::RateLimited) { client.create_records([ row ]) }.retry_after }
+    assert_equal [ 7, nil, 3600 ], waits
+    assert_empty @fake.rows
+  end
+
+  test "each answer becomes an error with a short code and a fact about whether the request may have landed" do
+    {
+      [ 401, { "error" => { "type" => "AUTHENTICATION_REQUIRED" } } ] => [ Airtable::Error::Unauthorized, "unauthorized", false ],
+      [ 403, { "error" => { "type" => "INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND" } } ] => [ Airtable::Error::Unauthorized, "unauthorized", false ],
+      [ 404, { "error" => "NOT_FOUND" } ] => [ Airtable::Error::NotFound, "not_found", false ],
+      [ 422, { "error" => { "type" => "UNKNOWN_FIELD_NAME", "message" => "Unknown field name: fldSecret" } } ] => [ Airtable::Error::InvalidRequest, "unknown_field", false ],
+      [ 422, { "error" => { "type" => "INVALID_VALUE_FOR_COLUMN", "message" => "Field x cannot accept the value player@example.com" } } ] => [ Airtable::Error::InvalidRequest, "invalid_value", false ],
+      [ 422, { "error" => { "type" => "SOMETHING_NEW" } } ] => [ Airtable::Error::InvalidRequest, "invalid_request", false ],
+      [ 413, "not json" ] => [ Airtable::Error::InvalidRequest, "invalid_request", false ],
+      [ 500, { "error" => "SERVER" } ] => [ Airtable::Error::ServerError, "server_error", true ],
+      [ 503, "" ] => [ Airtable::Error::ServerError, "server_error", true ],
+      [ 302, "" ] => [ Airtable::Error::ServerError, "unexpected_status", true ]
+    }.each do |(status, body), (klass, code, ambiguous)|
+      @fake.on_post { |_r, _f| [ status, body ] }
+      error = assert_raises(klass, "status #{status}") { client.create_records([ row ]) }
+      assert_equal [ code, ambiguous ], [ error.code, error.ambiguous? ], "status #{status}"
+      assert_not_includes error.message, "player@example.com", "an error never quotes what Airtable said"
+      assert_not_includes error.message, "fldSecret"
+    end
+  end
+
+  test "a 200 that is not the records we sent is an ambiguous failure, not a success" do
+    [ "not json", {}.to_json, { "records" => [] }, { "records" => [ { "id" => "nope" } ] } ].each do |body|
+      @fake.on_post { |_r, _f| [ 200, body ] }
+      error = assert_raises(Airtable::Error::ServerError) { client.create_records([ row ]) }
+      assert_equal [ "bad_response", true ], [ error.code, error.ambiguous? ]
+    end
+  end
+
+  test "a read timeout is ambiguous: the row may have been stored" do
+    @fake.on_post { |request, fake| fake.store(request) && :hang }
+    slow = Airtable::Client.new(config: @config.with(read_timeout: 0.3), pacer: @pacer)
+
+    error = assert_raises(Airtable::Error::Timeout) { slow.create_records([ row ]) }
+    assert_equal [ "timeout", true ], [ error.code, error.ambiguous? ]
+    assert_equal 1, @fake.rows.size
+  end
+
+  test "a connection that drops before an answer is ambiguous too" do
+    @fake.on_post { |_r, _f| :drop }
+
+    error = assert_raises(Airtable::Error) { client.create_records([ row ]) }
+    assert error.ambiguous?
+    assert_includes %w[connection_lost timeout], error.code
+  end
+
+  test "a connection refused is a definite failure: nothing was sent" do
+    @fake.stop
+    error = assert_raises(Airtable::Error::ConnectionFailed) { client.create_records([ row ]) }
+    assert_equal [ "connection_failed", false ], [ error.code, error.ambiguous? ]
+  end
+
+  test "with no token nothing is sent at all" do
+    ENV.delete("AIRTABLE_NPS_TOKEN")
+
+    assert_raises(Airtable::Error::NoToken) { Airtable::Client.new(config: @config, pacer: @pacer).create_records([ row ]) }
+    assert_raises(Airtable::Error::NoToken) { Airtable::Client.new(config: @config, pacer: @pacer).find_by_marker("bt-nps-abc") }
+    assert_empty @fake.requests
+  end
+
+  test "AIRTABLE_API_KEY is the fallback name for the token" do
+    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV["AIRTABLE_API_KEY"] = FakeAirtable::TOKEN
+
+    assert_equal 1, client.create_records([ row ]).size
+  end
+
+  test "a token pasted with a trailing newline or spaces still works, and is never sent with them" do
+    ENV["AIRTABLE_NPS_TOKEN"] = "  #{FakeAirtable::TOKEN}\n"
+
+    assert_equal 1, client.create_records([ row ]).size
+    assert_equal "Bearer #{FakeAirtable::TOKEN}", @fake.creates.last.headers["authorization"]
+  end
+
+  test "a blank token counts as no token, and falls back to the other name" do
+    ENV["AIRTABLE_NPS_TOKEN"] = " \n"
+    ENV["AIRTABLE_API_KEY"] = FakeAirtable::TOKEN
+    assert_equal FakeAirtable::TOKEN, Airtable::Client.env_token
+
+    ENV.delete("AIRTABLE_API_KEY")
+    assert_not Airtable::Client.token?
+  end
+
+  test "a redirect is never followed: the token stays with the host it was meant for" do
+    @fake.on_post { |_request, _fake| [ 307, {}, { "Location" => "http://127.0.0.1:1/elsewhere" } ] }
+
+    error = assert_raises(Airtable::Error) { client.create_records([ row ]) }
+    assert_equal "unexpected_status", error.code
+    assert_predicate error, :ambiguous?
+    assert_equal 1, @fake.requests.size
+  end
+
+  test "only https, except to this very machine" do
+    assert_raises(ArgumentError) { Airtable::Client.new(config: @config.with(base_url: "http://api.airtable.com")) }
+    assert_raises(ArgumentError) { Airtable::Client.new(config: @config.with(base_url: "ftp://api.airtable.com")) }
+    assert Airtable::Client.new(config: @config.with(base_url: "https://api.airtable.com"))
+    assert Airtable::Client.new(config: @config.with(base_url: "http://127.0.0.1:9"))
+  end
+
+  test "the lookup is one read-only GET asking for the marker field alone, and it finds the row it made" do
+    marker = "bt-nps-3f9a1c2b7d4e8a60"
+    id = client.create_records([ row.merge(@config.field(:marker) => "battletown,#{marker}") ]).sole
+
+    assert_equal id, client.find_by_marker(marker)
+    assert_nil client.find_by_marker("bt-nps-0000000000000000")
+
+    lookup = @fake.lookups.first
+    assert_equal "GET", lookup.verb
+    assert_nil lookup.body.presence
+    assert_equal %(FIND("#{marker}", {Tags (Comma Separated)})), lookup.query["filterByFormula"]
+    assert_equal [ "1", "true", [ @config.field(:marker) ] ], [ lookup.query["maxRecords"], lookup.query["returnFieldsByFieldId"], lookup.query["fields"] ]
+    assert_equal 1, @fake.creates.size
+  end
+
+  test "a lookup with a marker that could break the formula, or with no marker field mapped, is refused before the network" do
+    assert_raises(ArgumentError) { client.find_by_marker('x"), {Name}') }
+    assert_raises(ArgumentError) { Airtable::Client.new(config: @config.with(fields: @config.fields.except(:marker)), pacer: @pacer).find_by_marker("bt-nps-abc") }
+    assert_empty @fake.requests
+  end
+
+  test "the client can create and look up, and has no other way to talk to Airtable" do
+    assert_equal %i[create_records find_by_marker inspect].sort, (Airtable::Client.public_instance_methods(false)).sort
+    assert_equal %w[GET POST], Airtable::Client::VERBS
+
+    %w[PATCH PUT DELETE HEAD].each do |verb|
+      assert_raises(ArgumentError) { client.send(:send_request, verb) }
+    end
+    assert_empty @fake.requests
+  end
+
+  test "the token is in no error, no inspect and no log line, whatever went wrong" do
+    log = StringIO.new
+    original = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(log)
+    errors = []
+    [ [ 401, {} ], [ 404, {} ], [ 422, {} ], [ 429, {} ], [ 500, {} ], [ 200, "junk" ] ].each do |status, body|
+      @fake.on_post { |_r, _f| [ status, body ] }
+      errors << (assert_raises(Airtable::Error) { client.create_records([ row ]) })
+    end
+    @fake.on_post { |request, fake| fake.store(request) && :hang }
+    errors << assert_raises(Airtable::Error) { Airtable::Client.new(config: @config.with(read_timeout: 0.3), pacer: @pacer).create_records([ row ]) }
+    @fake.stop
+    errors << assert_raises(Airtable::Error) { client.create_records([ row ]) }
+
+    errors.each do |error|
+      [ error.message, error.inspect, error.code, error.backtrace.to_a.join, error.full_message ].each { |text| assert_not_includes text, FakeAirtable::TOKEN }
+    end
+    assert_not_includes client.inspect, FakeAirtable::TOKEN
+    assert_not_includes log.string, FakeAirtable::TOKEN
+  ensure
+    Rails.logger = original
+  end
+
+  test "the pacer keeps requests the configured time apart, and waits only for what is left" do
+    now = 100.0
+    waits = []
+    pacer = Airtable::Pacer.new(0.25, clock: -> { now }, sleeper: ->(seconds) { waits << seconds.round(3); now += seconds })
+
+    pacer.wait!             # the first goes at once
+    now += 0.1
+    pacer.wait!             # 0.15 s left
+    now += 1.0
+    pacer.wait!             # long enough since: no wait
+    assert_equal [ 0.15 ], waits
+  end
+
+  test "real requests through the shared pacer are at least the interval apart" do
+    paced = Airtable::Pacer.new(0.15)
+    client = Airtable::Client.new(config: @config, pacer: paced)
+
+    3.times { client.create_records([ row ]) }
+
+    gaps = @fake.requests.map(&:at).each_cons(2).map { |first, second| second - first }
+    assert gaps.all? { |gap| gap >= 0.14 }, "requests came #{gaps.map { |gap| gap.round(3) }} seconds apart"
+  end
+end

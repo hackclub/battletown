@@ -167,13 +167,13 @@ class AnalyticsProductEventsIntegrationTest < ActionDispatch::IntegrationTest
 
   # ---- NPS ----
 
-  test "answering the survey records nps_answered with the score and band, and whether there was a comment, never the comment" do
+  test "answering the survey records nps_answered with the score, band and channel, and whether there was text, never the text" do
     Flipper.enable(:nps)
     token = Nps::Token.generate(@user, Date.new(2026, 11, 12))
-    post feedback_path(token), params: { nps: { score: "9", comment: "PROBE-COMMENT about the program" } }, headers: browser_headers
+    post feedback_path(token), params: { nps: { score: "9", doing_well: "PROBE-WELL about the program", improve: "PROBE-IMPROVE" } }, headers: browser_headers
 
     event = events(:nps_answered).sole
-    assert_equal({ "score" => 9, "band" => "promoter", "has_comment" => true }, event.props)
+    assert_equal({ "score" => 9, "band" => "promoter", "has_comment" => true, "source" => "slack_dm" }, event.props)
     assert_equal @user.id, event.user_id
     assert_nil event.visit_id
     assert_no_match(/PROBE/, event.to_json)
@@ -187,7 +187,7 @@ class AnalyticsProductEventsIntegrationTest < ActionDispatch::IntegrationTest
     { 0 => "detractor", 6 => "detractor", 7 => "passive", 8 => "passive", 9 => "promoter", 10 => "promoter" }.each_with_index do |(score, band), index|
       user = User.create!(hca_uid: "ident!nps-#{index}-#{SecureRandom.hex(3)}")
       post feedback_path(Nps::Token.generate(user, Date.new(2026, 11, 12))), params: { nps: { score: score.to_s } }, headers: browser_headers
-      assert_equal [ score, band, false ], events(:nps_answered).where(user_id: user.id).sole.props.values_at("score", "band", "has_comment")
+      assert_equal [ score, band, false, "slack_dm" ], events(:nps_answered).where(user_id: user.id).sole.props.values_at("score", "band", "has_comment", "source")
     end
   end
 end

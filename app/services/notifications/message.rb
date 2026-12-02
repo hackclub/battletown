@@ -53,12 +53,16 @@ module Notifications
 
     def coins_text(amount) = "#{amount} #{amount == 1 ? 'coin' : 'coins'}"
 
-    # The survey link: a fresh signed token (so it lasts `nps.token_ttl_days` from now). Nothing is sent when the flag is
-    # off, or when the person already answered for this window or since.
+    # The survey link: a fresh signed token (so it lasts `nps.token_ttl_days` from now). Nothing is sent when the flag is off, or when
+    # the person already answered or sent Orpheus away since this prompt opened. (That they are on the platform now is checked by the
+    # dispatcher, with its own cancel code, before this runs.)
     def nps_prompt(row, user)
       window = Nps::Eligibility.window_date(row.subject_id)
       return nil unless window && Features.enabled?(:nps)
+
+      state = NpsState.find_by(user_id: user.id)
       return nil if NpsResponse.where(user_id: user.id).where("prompt_window_date >= ?", window).exists?
+      return nil if Nps::Window.answered?(user, window, state: state) || Nps::Window.dismissed?(user, window, state: state)
 
       { link: Links.feedback(Nps::Token.generate(user, window)) }
     end

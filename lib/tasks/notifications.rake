@@ -24,12 +24,12 @@ namespace :notifications do
     end
   end
 
-  desc "Queue the NPS survey DM for everyone due one (flag `nps`; nothing happens while it is off). Run a few times a day from cron; safe to repeat."
+  desc "Queue the NPS survey DM for everyone due one who is not on the platform (flag `nps`; nothing happens while it is off). Run a few times a day from cron; safe to repeat."
   task nps_prompts: :environment do
     JobRun.record("notifications:nps_prompts") do |run|
       result = Notifications::NpsPrompts.scan
-      run.merge!(scanned: result.scanned, queued: result.queued)
-      puts "notifications:nps_prompts scanned=#{result.scanned} queued=#{result.queued}"
+      run.merge!(result.to_h)
+      puts "notifications:nps_prompts #{result.to_h.map { |key, value| "#{key}=#{value}" }.join(' ')}"
     end
   end
 
@@ -59,16 +59,6 @@ namespace :notifications do
     JobRun.record("notifications:prune") do |run|
       run[:deleted] = Notifications::Retention.prune
       puts "notifications:prune deleted=#{run[:deleted]}"
-    end
-  end
-end
-
-namespace :nps do
-  desc "Empty NPS comments older than nps.comment_retention_days (config/game.yml); scores are kept. Run daily from cron."
-  task prune: :environment do
-    JobRun.record("nps:prune") do |run|
-      run[:emptied] = Nps::Prune.call
-      puts "nps:prune emptied=#{run[:emptied]}"
     end
   end
 end
