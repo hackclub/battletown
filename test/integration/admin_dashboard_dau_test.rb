@@ -1,27 +1,30 @@
 require "test_helper"
 require_relative "../support/admin_sign_in"
 require_relative "../support/stub_method"
+require_relative "../support/dau_support"
 
-# The "Daily active people" block at the top of /admin: the AdminMetrics definition (net seconds on a UTC date >= the streak
-# threshold, staff / simulated players / testers left out), read for 14 days in one query, aggregate only.
+# The "Daily active people" block at the top of /admin: the AdminMetrics definition (used the platform that day, or coded on a Hackatime project
+# linked to a live Battletown project; staff / simulated players / testers / people still onboarding left out), read for 14 days in one query,
+# aggregate only.
 class AdminDashboardDauTest < ActionDispatch::IntegrationTest
   include AdminSignIn
+  include DauSupport
 
   NOW = Time.utc(2026, 11, 12, 15) # a Thursday
   TODAY = NOW.to_date
-  MINUTE = 60
 
   setup do
     travel_to NOW
     @admin = users(:onboarded)
   end
 
-  def person(label, uid: "dau-#{label}-#{SecureRandom.hex(3)}")
-    User.create!(hca_uid: uid, display_name: "Secret Name #{label}", email: "#{label}.secret@example.test", created_at: Time.utc(2026, 1, 1))
-  end
+  def person(label, uid: "dau-#{label}-#{SecureRandom.hex(3)}") = dau_person(label, uid: uid)
 
+  # `minutes` of coding on a linked project (the person is given one on first use).
   def code(user, date, minutes)
-    HourEntry.create!(user: user, local_date: date, seconds: minutes * MINUTE, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8))
+    project = "proj-#{user.id}"
+    link_hackatime(user, project) unless user.hackatime_links.exists?(hackatime_project: project)
+    hackatime_time(user, date, (minutes * MINUTE).to_i, project: project)
   end
 
   def count_queries
@@ -47,7 +50,7 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
     people = Array.new(8) { |n| person("p#{n}") }
     counts = { 0 => 3, 1 => 2, 2 => 4, 3 => 0, 4 => 1, 5 => 5, 6 => 2, 7 => 6, 8 => 7 } # days back => active people
     counts.each { |back, active| people.first(active).each { |user| code(user, TODAY - back, 20) } }
-    code(people[7], TODAY - 1, 14) # 14 minutes: not active
+    code(people[7], TODAY - 1, 0.5) # half a minute: under the coding minimum
     as_admin(@admin)
 
     get admin_root_path
@@ -91,9 +94,15 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
     code(person("sim", uid: "sim!one"), TODAY - 1, 20)
     code(person("tester", uid: "tester-uid"), TODAY - 1, 20)
     code(@admin, TODAY - 1, 20)
+    used_platform(@admin, TODAY - 1)
     flagged = person("flagged")
     flagged.update_columns(analytics_excluded: true) # the stored flag (saves recompute it, so set it underneath)
     code(flagged, TODAY - 1, 20)
+    used_platform(flagged, TODAY - 1)
+    onboarding = person("onboarding")
+    onboarding.update_columns(onboarded_at: nil)
+    code(onboarding, TODAY - 1, 20)
+    used_platform(onboarding, TODAY - 1)
     ENV["ANALYTICS_EXCLUDE_HCA_UIDS"] = "tester-uid"
     as_admin(@admin)
 
@@ -123,23 +132,63 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
   test "the definition reads the minimum from the game config and links to the metrics page" do
     as_admin(@admin)
     get admin_root_path
-    assert_select ".admin-dau__definition", text: /People who coded at least 15 minutes on a day \(UTC date\)\. Leaves out staff, simulated players and test accounts\./
+    assert_select ".admin-dau__definition", text: /People who used Battletown or coded on a Hackatime project linked to it that day \(each person's own date; coding counts from 1 minute\)\. Leaves out staff, simulated players and test accounts\./
     assert_select ".admin-dau__definition a[href='#{admin_metrics_path}']", "All daily and weekly numbers"
 
-    config = Game::Config.current.with(quick_seconds: 25 * MINUTE)
     person = person("config")
-    code(person, TODAY - 1, 20) # active at 15 minutes, not at 25
-    stub_method(Game::Config, :current, ->(*) { config }) do
+    code(person, TODAY - 1, 1.5) # 90 seconds: active at a 60 second minimum, not at 2 minutes
+    as_admin(@admin)
+    get admin_root_path
+    assert_equal "1", stat("Yesterday")
+    config = AdminMetrics::Config.new(dau_min_coded_seconds: 2 * MINUTE)
+    stub_method(AdminMetrics::Config, :current, ->(*) { config }) do
       get admin_root_path
     end
-    assert_select ".admin-dau__definition", text: /at least 25 minutes on a day/
+    assert_select ".admin-dau__definition", text: /coding counts from 2 minutes/
     assert_equal "0", stat("Yesterday")
+  end
+
+  test "a person who only browsed is counted, and a person who coded only on an unlinked Hackatime project is not" do
+    used_platform(person("browser"), TODAY - 1)
+    unlinked = person("unlinked")
+    hackatime_time(unlinked, TODAY - 1, 3 * 3600, project: "not-linked")
+    as_admin(@admin)
+    get admin_root_path
+    assert_equal "1", stat("Yesterday")
+  end
+
+  test "the dashboard, the metrics page and the snapshot agree on the same seeded data" do
+    visitor = person("agree-visit")
+    used_platform(visitor, TODAY - 1)
+    coder = person("agree-code")
+    code(coder, TODAY - 1, 2)
+    both = person("agree-both")
+    used_platform(both, TODAY - 1)
+    code(both, TODAY - 1, 40)
+    code(person("agree-today"), TODAY, 5)
+    hackatime_time(person("agree-unlinked"), TODAY - 1, 3600, project: "elsewhere") # not counted anywhere
+    as_admin(@admin)
+
+    get admin_root_path
+    assert_equal [ "1", "3" ], [ stat("Today so far"), stat("Yesterday") ]
+
+    get admin_metrics_path
+    rows = css_select("section[aria-labelledby=metrics-daily] tbody tr").to_h { |row| [ row.at_css("time")["datetime"], row.css("td")[0].text.strip ] }
+    assert_equal [ "1", "3" ], [ rows[TODAY.iso8601], rows[(TODAY - 1).iso8601] ]
+    weekly = css_select("section[aria-labelledby=metrics-weekly] tbody tr").first.css("td").first.text.strip
+    assert_equal "4", weekly, "four different people this week"
+    assert_equal [ 3, 4 ], [ AdminMetrics.call(today: TODAY).daily.find { |day| day.date == TODAY - 1 }.active_users, AdminMetrics.call(today: TODAY).weekly.last.active_users ]
+
+    snapshot_day = Analytics::Snapshot.call(day: TODAY - 1)
+    assert snapshot_day
+    assert_equal 3, AnalyticsDailySnapshot.find_by!(day: TODAY - 1, key: "people.active").value
   end
 
   test "the numbers come from one grouped query over 14 days, not the funnel and dropout queries" do
     assert_equal 1, count_queries { AdminMetrics.daily_active(days: 14, today: TODAY) }
     assert_equal 14, AdminMetrics.daily_active(days: 14, today: TODAY).size
-    assert_equal AdminMetrics.new(today: TODAY, minimum_seconds: 900).daily.last(14), AdminMetrics.daily_active(days: 14, today: TODAY)
+    assert_equal AdminMetrics.new(today: TODAY, minimum_seconds: 900).daily.last(14).map { |day| [ day.date, day.active_users ] },
+                 AdminMetrics.daily_active(days: 14, today: TODAY).map { |day| [ day.date, day.active_users ] }
 
     as_admin(@admin)
     labelled = []

@@ -1,14 +1,29 @@
-# Aggregate engagement metrics for /admin/metrics: counts and sums only, never a name, email, Slack id or uid.
+# Aggregate engagement metrics for /admin and /admin/metrics: counts and sums only, never a name, email, Slack id or uid.
 #
-# A user is "active" on a local date when their net ledger seconds that date reach the 15-minute streak threshold
-# (`streaks.quick_minutes` in config/game.yml, via Game::Config). Only counted dates are read, by the game's rule
-# (Hours::Days.first_counted_date): hours dated before the local date a user signed up on (minus
-# `hours.days_before_signup_counted`) are left out, as they are for the boss and streaks. Dates are the frozen local
-# dates on `hour_entries`; "today" is the UTC date (like AdminStats), so the newest day is still filling in. Each
-# breakdown is one grouped query (GROUP BY / COUNT DISTINCT / generate_series), so the query count never grows with the
-# number of users. The time series are bounded by their date range; the funnel and the dropout view are all-time by
-# definition. Staff, simulated players and the testers in ANALYTICS_EXCLUDE_HCA_UIDS are left out of every number
-# (Analytics::Exclusion.included_sql), so these figures are the program's real participants.
+# ACTIVE PEOPLE (the number on /admin, the daily and weekly tables and the hourly snapshot's people.active) is ONE definition, `active_days_sql`.
+# A person is active on a date when EITHER
+#   (a) they used the platform: a row in analytics_site_days (one per person per day, written by Analytics::Controller from a signed-in HTML
+#       page view: not an asset, JSON, poll, cable or Turbo Frame request, not the staff, dev or API areas, not the NPS survey link), OR
+#   (b) they coded: their net Hackatime-sourced ledger seconds that date on Hackatime projects LINKED to one of their live (not archived)
+#       Battletown projects reach `admin.dau_min_coded_seconds` (config/game.yml, one minute): any real coding, not the 15-minute streak rule.
+# Time on a Hackatime project that is not linked to a Battletown project is in the ledger (Hours::Sync credits every project Hackatime reports)
+# but is NOT activity here; nor are manual credits, staff adjustments or simulated hours (source other than "hackatime").
+# Both are left out for people who have not finished onboarding, and (b) keeps the game's sign-up cutoff (Hours::Days.first_counted_date: hours
+# dated before the local date a person signed up on, minus `hours.days_before_signup_counted`, count for nothing), so Hackatime back-fill from
+# before they joined does not make them active on those days. Staff, simulated players and the testers in ANALYTICS_EXCLUDE_HCA_UIDS are left out
+# of every number (Analytics::Exclusion.included_sql). Each person counts once per day (UNION + COUNT DISTINCT).
+#
+# DATES: both sources are keyed by the PERSON'S LOCAL date (the ledger freezes it per row, analytics_site_days stores it from their time zone),
+# so a "day" here is each person's own calendar day, labelled as a date. Neither source keeps the instant, so a UTC date cannot be rebuilt
+# exactly; using the local date for both keeps a person who visits and codes on the same local day counted once. "Today" is the UTC date (like
+# AdminStats), so the newest day is still filling in, and a local date ahead of UTC today is not counted until UTC reaches it.
+#
+# The funnel and the "last active day" table stay on the 15-minute rule (net ledger seconds on counted dates, every project): they describe how far
+# people got, not who is using the product, and their pages say so. The per-day "hours coded" figure is every net ledger second on counted dates,
+# including Hackatime projects that are not linked to Battletown (the game credits them), and is labelled that way.
+#
+# Each breakdown is one grouped query (GROUP BY / COUNT DISTINCT / generate_series), so the query count never grows with the number of users.
+# The time series are bounded by their date range; the funnel and the dropout view are all-time by definition.
 class AdminMetrics
   DAYS = 28
   WEEKS = 8
@@ -18,7 +33,7 @@ class AdminMetrics
   Week = Data.define(:starts_on, :ends_on, :active_users, :partial)
   Step = Data.define(:label, :count, :percent)
   Bucket = Data.define(:label, :count)
-  Metrics = Data.define(:today, :minimum_seconds, :daily, :weekly, :funnel, :dropout)
+  Metrics = Data.define(:today, :minimum_seconds, :min_coded_seconds, :daily, :weekly, :funnel, :dropout)
 
   FUNNEL_STEPS = {
     signed_up: "Signed up",
@@ -41,34 +56,60 @@ class AdminMetrics
      WHERE hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer) AND #{MEASURED}) AS counted_entries
   SQL
 
-  def self.call(today: Time.current.utc.to_date, minimum_seconds: Game::Config.current.quick_seconds)
-    new(today: today, minimum_seconds: minimum_seconds).call
+  # Every (person, date) that is active between :first and :last (the definition at the top of this file): platform use UNION coding on a linked
+  # live project. Needs the binds :first, :last, :min_coded and :days_before, and the MEASURED placeholder.
+  ACTIVE_DAYS = <<~SQL.squish.freeze
+    (SELECT site_days.user_id AS user_id, site_days.day AS day
+     FROM analytics_site_days AS site_days
+     JOIN users ON users.id = site_days.user_id
+     WHERE site_days.day BETWEEN :first AND :last
+       AND users.onboarded_at IS NOT NULL AND site_days.day >= CAST(users.onboarded_at AS date) - 1
+       AND #{MEASURED}
+     UNION
+     SELECT hour_entries.user_id AS user_id, hour_entries.local_date AS day
+     FROM hour_entries
+     JOIN users ON users.id = hour_entries.user_id
+     WHERE hour_entries.source = 'hackatime'
+       AND hour_entries.local_date BETWEEN :first AND :last
+       AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
+       AND users.onboarded_at IS NOT NULL
+       AND EXISTS (SELECT 1 FROM hackatime_links
+                   JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+                   WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project)
+       AND #{MEASURED}
+     GROUP BY hour_entries.user_id, hour_entries.local_date
+     HAVING SUM(hour_entries.seconds) >= :min_coded) AS active_days
+  SQL
+
+  def self.call(today: Time.current.utc.to_date, minimum_seconds: Game::Config.current.quick_seconds, min_coded_seconds: Config.current.dau_min_coded_seconds)
+    new(today: today, minimum_seconds: minimum_seconds, min_coded_seconds: min_coded_seconds).call
   end
 
-  # Just the last `days` local dates of `daily` (one query, nothing else): for the /admin landing page, which must not run the funnel
-  # and dropout queries that `call` does.
-  def self.daily_active(days:, today: Time.current.utc.to_date, minimum_seconds: Game::Config.current.quick_seconds)
-    new(today: today, minimum_seconds: minimum_seconds).daily(days)
+  # Just the active people of the last `days` dates (one query, nothing else): for the /admin landing page, which must not run the funnel
+  # and dropout queries that `call` does. Each Day has `seconds` nil: the hours are not read.
+  def self.daily_active(days:, today: Time.current.utc.to_date, min_coded_seconds: Config.current.dau_min_coded_seconds)
+    new(today: today, minimum_seconds: Game::Config.current.quick_seconds, min_coded_seconds: min_coded_seconds).daily_active(days)
   end
 
-  def initialize(today:, minimum_seconds:)
+  # `minimum_seconds` is the 15-minute rule of the funnel and the last-active table; `min_coded_seconds` is the coding half of an active person.
+  def initialize(today:, minimum_seconds:, min_coded_seconds: Config.current.dau_min_coded_seconds)
     @today = today
     @minimum = Integer(minimum_seconds)
+    @min_coded = Integer(min_coded_seconds)
     @days_before = Hours::Config.current.days_before_signup_counted
   end
 
   def call
-    Metrics.new(today: @today, minimum_seconds: @minimum, daily: daily, weekly: weekly, funnel: funnel, dropout: dropout)
+    Metrics.new(today: @today, minimum_seconds: @minimum, min_coded_seconds: @min_coded, daily: daily, weekly: weekly, funnel: funnel, dropout: dropout)
   end
 
-  # The last `days` (DAYS by default) local dates, oldest first, zero-filled: active users and the sum of each user's net
-  # seconds that day (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
+  # The last `days` (DAYS by default) dates, oldest first, zero-filled: active people (the one definition above) and the sum of each user's net
+  # ledger seconds that day, every project (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
   def daily(days = DAYS)
     first = @today - (days - 1)
-    rows = select(<<~SQL, first: first, last: @today, minimum: @minimum)
-      SELECT day::date AS day,
-             COUNT(per_day.user_id) FILTER (WHERE per_day.seconds >= :minimum) AS active_users,
-             COALESCE(SUM(GREATEST(per_day.seconds, 0)), 0) AS seconds
+    active = active_by_day(first)
+    rows = select(<<~SQL, first: first, last: @today)
+      SELECT day::date AS day, COALESCE(SUM(GREATEST(per_day.seconds, 0)), 0) AS seconds
       FROM generate_series(CAST(:first AS date), CAST(:last AS date), interval '1 day') AS day
       LEFT JOIN (
         SELECT user_id, local_date, SUM(seconds) AS seconds
@@ -79,25 +120,29 @@ class AdminMetrics
       GROUP BY day
       ORDER BY day
     SQL
-    rows.map { |row| Day.new(date: row["day"].to_date, active_users: row["active_users"].to_i, seconds: row["seconds"].to_i) }
+    rows.map do |row|
+      date = row["day"].to_date
+      Day.new(date: date, active_users: active.fetch(date, 0), seconds: row["seconds"].to_i)
+    end
   end
 
-  # The last WEEKS event weeks (Friday to Thursday, Game::Weeks), oldest first (the newest is the current, partial week): distinct users
-  # active on at least one local date in the week.
+  # The same days with the active people only (one query; `seconds` is nil).
+  def daily_active(days = DAYS)
+    first = @today - (days - 1)
+    active = active_by_day(first)
+    (first..@today).map { |date| Day.new(date: date, active_users: active.fetch(date, 0), seconds: nil) }
+  end
+
+  # The last WEEKS event weeks (Friday to Thursday, Game::Weeks), oldest first (the newest is the current, partial week): distinct active people
+  # on at least one date in the week.
   def weekly
     weeks = Game::Weeks.recent(WEEKS, today: @today)
     first_start = weeks.first.starts_on
     last_start = weeks.last.starts_on
-    rows = select(<<~SQL, first: first_start, last: last_start, today: @today, minimum: @minimum)
-      SELECT week_start::date AS week_start, COUNT(DISTINCT active.user_id) AS active_users
-      FROM generate_series(CAST(:first AS date), CAST(:last AS date), interval '7 days') AS week_start
-      LEFT JOIN (
-        SELECT user_id, local_date
-        FROM #{COUNTED_ENTRIES}
-        WHERE local_date BETWEEN :first AND :today
-        GROUP BY user_id, local_date
-        HAVING SUM(seconds) >= :minimum
-      ) AS active ON active.local_date >= week_start::date AND active.local_date < week_start::date + 7
+    rows = select(<<~SQL, first: first_start, last: @today, first_week: first_start, last_week: last_start)
+      SELECT week_start::date AS week_start, COUNT(DISTINCT active_days.user_id) AS active_users
+      FROM generate_series(CAST(:first_week AS date), CAST(:last_week AS date), interval '7 days') AS week_start
+      LEFT JOIN #{ACTIVE_DAYS} ON active_days.day >= week_start::date AND active_days.day < week_start::date + 7
       GROUP BY week_start
       ORDER BY week_start
     SQL
@@ -160,6 +205,16 @@ class AdminMetrics
 
   private
 
+  # { Date => active people } from `first` to today: one query.
+  def active_by_day(first)
+    rows = select(<<~SQL, first: first, last: @today)
+      SELECT active_days.day AS day, COUNT(DISTINCT active_days.user_id) AS active_users
+      FROM #{ACTIVE_DAYS}
+      GROUP BY active_days.day
+    SQL
+    rows.to_h { |row| [ row["day"].to_date, row["active_users"].to_i ] }
+  end
+
   def bucket_label(days)
     case days
     when 0 then "Today"
@@ -170,7 +225,7 @@ class AdminMetrics
   end
 
   def select(sql, **binds)
-    sql = ActiveRecord::Base.sanitize_sql_array([ sql, binds.merge(days_before: @days_before) ])
+    sql = ActiveRecord::Base.sanitize_sql_array([ sql, binds.merge(days_before: @days_before, min_coded: @min_coded) ])
     sql = sql.gsub(MEASURED, Analytics::Exclusion.included_sql)
     ActiveRecord::Base.connection.select_all(sql, "AdminMetrics").to_a
   end

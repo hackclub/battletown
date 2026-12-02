@@ -56,8 +56,10 @@ class Game::WeeksConsumersTest < ActiveSupport::TestCase
 
   test "the metrics weeks run oldest first to the current week, across the event start" do
     user = users(:onboarded)
-    add(user, Date.new(2026, 11, 12), 3600)
-    add(user, FIRST_FRIDAY, 3600)
+    Project.create!(user: user, name: "Weeks", kind: "game").hackatime_links.create!(user_id: user.id, hackatime_project: "weeks-proj", link_method: "manual")
+    [ Date.new(2026, 11, 12), FIRST_FRIDAY ].each do |date|
+      HourEntry.create!(user: user, local_date: date, seconds: 3600, source: "hackatime", hackatime_project: "weeks-proj", idempotency_key: SecureRandom.hex(8))
+    end
     weeks = AdminMetrics.call(today: Date.new(2026, 11, 14)).weekly
     assert_equal 8, weeks.size
     assert_equal [ PRE_EVENT_FRIDAY, FIRST_FRIDAY ], weeks.last(2).map(&:starts_on)

@@ -71,7 +71,9 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     assert_select "table caption", 4
     assert_select "table tbody th[scope=row]", AdminMetrics::DAYS + AdminMetrics::WEEKS + AdminMetrics::FUNNEL_STEPS.size + AdminMetrics::DROPOUT_DAYS + 2
     assert_select "progress[aria-hidden=true]"
-    assert_select "p", /coded at least 15 minutes that day/
+    assert_select "p", /used Battletown.*that day.*coded.*at least\s+1 minute.*linked to one of their live Battletown projects/m
+    assert_select "p", /Time on Hackatime projects that are not\s+linked does not count/
+    assert_select "th", "Hours coded (all projects)"
     assert_select "p", /Friday to Thursday/
     assert_select "[style]", 0
     assert_select "script:not([nonce])", 0

@@ -13,6 +13,8 @@ module Analytics
   # Keys (a dot-separated lowercase path, at most 60 characters):
   #   funnel.<step>.ever      people who ever reached the step (AdminMetrics::FUNNEL_STEPS; each step on its own)
   #   people.total, people.active, people.site_day, signups, hours.coded_seconds
+  #                           people.active is the daily active people of /admin (AdminMetrics): platform use OR coding on a linked Hackatime project;
+  #                           people.site_day is every person with a day of presence (no onboarding or linked-project test); hours.coded_seconds is every project
   #   ships.<status>, ships.pending_review, ships.oldest_wait_hours, orders.<status>
   #   coins.issued.<kind>, coins.spent.<kind>               coins over the day
   #   boss.damage_seconds                                   RAW shipped seconds on the boss(es) live today (two on the day one fell and the next
