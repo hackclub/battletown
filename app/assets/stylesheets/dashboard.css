@@ -130,7 +130,7 @@
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
 
 /* The coin balance, under the prize box (or first in the column with no prize): a flat plate, no panel, like the prize and the goal.
-   The coin is the painted battlecoin art (taller than wide, so it keeps its ratio); it carries no meaning, the number does. */
+   The coin is the painted battlecoin art (a small stack, wider than tall, so it keeps its ratio); it carries no meaning, the number does. */
 .stage__coins { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; color: var(--color-bg); text-decoration: none; }
 .stage__coins-disc { flex: none; display: block; inline-size: auto; block-size: 2rem; }
 .stage__coins-text { display: grid; min-width: 0; line-height: 1.2; }

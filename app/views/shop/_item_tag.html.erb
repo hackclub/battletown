@@ -2,7 +2,7 @@
 <%# The white label tag: the coin on the left, the item's name (lowercase, condensed, maroon) and its price as a big number. The same tag hangs
     across the shelf on each Armoury tile and across the seam of the item pop-up, where the name is the pop-up's heading (name_tag: :h2, name_id: its id). -%>
 <span class="item-tag">
-  <%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 818, height: 905 %>
+  <%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 2918, height: 2108 %>
   <span class="item-tag__text">
     <%= content_tag name_tag, prize.name, class: "item-tag__name", id: name_id %>
     <span class="item-tag__price"><%= number_with_delimiter(prize.coins) %><span class="visually-hidden"> <%= "coin".pluralize(prize.coins) %></span></span>
