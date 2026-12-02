@@ -136,7 +136,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
       files = boom["starts"].select { |entry| entry["seconds"].to_f > 2.01 } # the file's buffer; the synthesized sounds use a 2 s noise buffer
       assert_equal 1, files.size, "the explosion file starts once: #{boom}"
       assert_operator (files.first["at"] - boom["burstAt"]).abs, :<, 150, "at the moment the burst appears: #{boom}"
-      layer = page.evaluate_script("(() => { const r = document.querySelector('.redeem-burst').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, innerWidth, innerHeight] })()")
+      layer = page.evaluate_script("(() => { const r = document.querySelector('.redeem-burst').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.documentElement.clientWidth, document.documentElement.clientHeight] })()")
       assert_equal [ 0, 0, layer[4], layer[5] ], [ layer[0], layer[1], layer[2], layer[3] ], "the burst layer covers the whole screen"
       page.refresh
       open_popup
