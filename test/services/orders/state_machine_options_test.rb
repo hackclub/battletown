@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 
 # Who may change the choices on an order, and while in which status (plans/shop-options.md, 4.1). Not a move between statuses, so it is not in the
 # lifecycle table; it is the one extra pure rule next to it.
 class Orders::StateMachineOptionsTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
 
   test "the buyer while requested; staff while requested or on hold; nobody once it is sent or finished" do
@@ -39,7 +41,7 @@ class Orders::StateMachineOptionsTest < ActiveSupport::TestCase
     staff_do("Hold", order)
     assert_not order.reload.options_changeable_by?("buyer")
     assert order.options_changeable_by?("staff")
-    assert_not Shop::ClaimSticker.call(user: @other).options_changeable_by?("staff")
+    assert_not Shop::ClaimSticker.call(user: unlock_sticker!(@other)).options_changeable_by?("staff")
   ensure
     teardown_orders_world
   end

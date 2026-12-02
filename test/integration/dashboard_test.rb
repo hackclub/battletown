@@ -16,6 +16,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
   # runs about eighteen; the headroom is for small additions, not for an N+1.
   QUERY_BOUND = 30
 
+  # Another user's coin balance, in the two ways the page could write it. Large on purpose: the page is full of record ids (/projects/777/link),
+  # and a small balance is sometimes one of them.
+  OTHER_COINS = 7_654_321
+  OTHER_COINS_SHOWN = [ "7654321", "7,654,321" ].freeze
+
   setup do
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
@@ -378,21 +383,88 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--guide", 0, "chosen once, it never comes back"
   end
 
-  test "the free sticker is offered in a pop-up until it is claimed: a link to the sticker page and a Not now button" do
+  test "the free sticker is offered in a pop-up once unlocked, until it is claimed: a link to the sticker page and a Not now button" do
+    unlock_sticker!(@user)
     dashboard
     assert_select "dialog.modal--sticker", 1
     assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
     assert_select "dialog.modal--sticker h2", "Claim your free sticker"
     assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it", count: 1
     assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
+    assert_select "dialog.modal--sticker[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
+    assert_select "dialog.modal.modal--sticker[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
+    assert_select "dialog.modal--sticker .item-sheet .item-sheet__stage .sticker-art img", 3
+    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Claim your free sticker"
+    assert_select "dialog.modal--sticker .item-tag__price", text: /no coins/
+    assert_select "dialog.modal--sticker .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
 
     claim_sticker_as @user
     get dashboard_path
     assert_response :success
     assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+    assert_select ".sticker-gate", 0, "claimed: nor does the bar"
+  end
+
+  test "before 15 counted minutes there is no sticker pop-up at all, only the progress element" do
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    assert_select "[data-modal-remember-value=sticker-offer]", 0
+    assert_select ".sticker-gate", 1
+  end
+
+  test "the sticker pop-up opens at exactly 900 seconds and not at 899" do
+    @user.update_columns(signed_up_on: @today - 30)
+    unlock_sticker!(@user, seconds: 899)
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    unlock_sticker!(@user, seconds: 1)
+    get dashboard_path
+    assert_select "dialog.modal--sticker", 1
+  end
+
+  test "the sticker progress element: a real progress with a name, a value and words, under the gear, and a claim link that is hidden while locked" do
+    unlock_sticker!(@user, seconds: 7 * 60)
+    dashboard
+    assert_select ".stage__gear .sticker-gate", 1
+    assert_select ".sticker-gate progress.progress__bar#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
+    assert_select ".sticker-gate label.sticker-gate__label[for='sticker-gate-bar']", text: "Free sticker unlock", count: 1 # "unlock" is for assistive tech only
+    assert_select ".sticker-gate label .visually-hidden", text: "unlock"
+    assert_select ".sticker-gate .sticker-gate__text", text: "7 of 15 min"
+    assert_select ".sticker-gate .sticker-gate__locked:not([hidden])", 1
+    assert_select ".sticker-gate a.sticker-gate__claim[hidden][href='#{new_shop_sticker_path}']", text: "Claim your free sticker", count: 1
+    assert_select ".sticker-gate [style]", 0, "no inline styles (the CSP has none)"
+    assert_select ".sticker-gate script", 0
+  end
+
+  test "at 0 minutes the progress element reads 0 of 15" do
+    dashboard
+    assert_select ".sticker-gate progress[value='0'][max='15']"
+    assert_select ".sticker-gate .sticker-gate__text", text: "0 of 15 min"
+  end
+
+  test "once unlocked the progress element is the one claim link and the bar is put away" do
+    unlock_sticker!(@user)
+    dashboard
+    assert_select ".sticker-gate a.sticker-gate__claim[href='#{new_shop_sticker_path}']:not([hidden])", text: "Claim your free sticker", count: 1
+    assert_select ".sticker-gate .sticker-gate__locked[hidden]", 1
+  end
+
+  test "the live stage's poll carries the player's own sticker progress, and nothing once it is claimed" do
+    unlock_sticker!(@user, seconds: 7 * 60)
+    sign_in_as @user
+    get boss_fighters_path
+    assert_equal({ "unlocked" => false, "minutes" => 7, "target" => 15, "text" => "7 of 15 min", "label" => "7 of 15 minutes" }, response.parsed_body["sticker"])
+    unlock_sticker!(@user, seconds: 8 * 60)
+    get boss_fighters_path
+    assert_equal true, response.parsed_body.dig("sticker", "unlocked")
+    claim_sticker_as @user
+    get boss_fighters_path
+    assert response.parsed_body.key?("sticker")
+    assert_nil response.parsed_body["sticker"]
   end
 
   test "the sticker pop-up is not shown over a new coder's guide question, and comes once they have chosen" do
+    unlock_sticker!(@user)
     @user.update_columns(coding_experience: "never")
     dashboard
     assert_select "dialog.modal--guide", 1
@@ -403,10 +475,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--sticker", 1
   end
 
-  test "with the free sticker archived the dashboard offers nothing" do
+  test "with the free sticker archived the dashboard offers nothing, not even the bar" do
     ShopItem.find_by!(key: "signup_sticker").update!(active: false)
+    unlock_sticker!(@user)
     dashboard
     assert_select "dialog.modal--sticker", 0
+    assert_select ".sticker-gate", 0
   end
 
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
@@ -472,12 +546,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_no_match(/Boss defeated\./, response.body)
   end
 
-  test "the stage health bar says the HP left in words for assistive tech, and the plate says the percent" do
+  test "the stage health bar says the HP left in words for assistive tech, and the plate says the HP left over the total" do
     make_boss(hp: 100, hp_per_hour_milli: 1_000)
     ship_damage(@user, 25 * HOUR, multiplier_milli: 1_000)
     dashboard
     assert_select "#stage-boss-summary", text: "Boss at 75% health, 75 of 100 HP left."
-    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "75% left"
+    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "75/100"
   end
 
   # --- the prize check ---
@@ -508,9 +582,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "nobody else's pace, coins or prize shows in the corner" do
     other = build_user(created_on: @today - 30)
     other.update_columns(prize_key: "sticker_pack", onboarded_at: Time.current, pace_minutes: 240)
-    give_coins(other, 777)
+    give_coins(other, OTHER_COINS) # a number no record id in the page can equal (a project or ship id reaching 777 made this fail now and then)
     dashboard
-    assert_not_includes response.body, "777"
+    OTHER_COINS_SHOWN.each { |shown| assert_not_includes response.body, shown }
     assert_not_includes response.body, "240 minutes"
   end
 
@@ -809,13 +883,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
     other_project = make_project(other, name: "Zed's Secret Plans", hackatime: "zed-hackatime")
     code(other, @today - 1, 3600, hackatime: "zed-hackatime")
     submit_ship(other_project, description: "Zed secret description")
-    give_coins(other, 777)
+    give_coins(other, OTHER_COINS)
     add_hours(other, @today, 1500)
     fill_in_everything(@user)
     dashboard
 
     body = response.body
-    [ "Zed", "zed.person", "Secret Plans", "zed-hackatime", "777" ].each { |secret| assert_not body.include?(secret), "the page leaked #{secret.inspect}" }
+    [ "Zed", "zed.person", "Secret Plans", "zed-hackatime", *OTHER_COINS_SHOWN ].each { |secret| assert_not body.include?(secret), "the page leaked #{secret.inspect}" }
     assert_includes body, "2 people coded in the last day" # only a headcount: this user and the other one
   end
 

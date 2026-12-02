@@ -9,7 +9,7 @@ module Bosses
   # Ships::Submit; the parity test in preview_test.rb keeps the SQL honest). Hours coded and not yet on a submitted or approved ship: for each
   # Hackatime name linked to the project, the owner's ledger entries from the later of their first counted date and `ships.project_time_from`, and only
   # dates AFTER the last window end of any counting ship that covers that name (a legacy ship with no names covers the names linked to its own
-  # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count.
+  # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected after its boss fell: `hours_spent`).
   # Only projects that could be shipped now: active, linked to Hackatime, at least `ships.min_hours` of net time, no ship waiting for review
   # (a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
   # Anything below the minimum, on an archived project or on one waiting for review is ignored, never summed.
@@ -55,7 +55,7 @@ module Bosses
       covered AS (
         SELECT links.project_id, links.name, MAX(ships.window_end_date) AS until_date
         FROM links
-        JOIN ships ON ships.user_id = links.user_id AND ships.status IN ('submitted', 'approved')
+        JOIN ships ON ships.user_id = links.user_id AND (ships.status IN ('submitted', 'approved') OR ships.hours_spent)
                   AND (links.name = ANY (ships.hackatime_projects)
                        OR (cardinality(ships.hackatime_projects) = 0 AND ships.project_id = links.project_id))
         GROUP BY links.project_id, links.name

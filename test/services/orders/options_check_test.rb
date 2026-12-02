@@ -1,10 +1,12 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 require_relative "../../support/shop_options_helper"
 
 # The read-only reconciliation behind `bin/rails shop_items:check_options` (plans/shop-options.md, 5): it names an order whose coins are not its item
 # price plus its choices, or whose ledger does not match what it holds, and never changes anything.
 class Orders::OptionsCheckTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
   include ShopOptionsHelper
 
@@ -28,7 +30,7 @@ class Orders::OptionsCheckTest < ActiveSupport::TestCase
     Orders::ChangeOptions.call(order: changed, by: @buyer, options: { "colour" => "red" }, expected_revision: 0)
     cancelled = place
     Orders::Cancel.call(order: cancelled, by: @buyer, as: :buyer)
-    Shop::ClaimSticker.call(user: @buyer, address: nil) if false # the sticker is out of scope: the check skips kind signup_sticker
+    Shop::ClaimSticker.call(user: unlock_sticker!(@buyer), address: nil) if false # the sticker is out of scope: the check skips kind signup_sticker
 
     result = Orders::OptionsCheck.call
     assert result.ok?, result.problems.inspect

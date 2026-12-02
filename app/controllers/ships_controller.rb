@@ -58,6 +58,10 @@ class ShipsController < ApplicationController
     else
       redirect_to ship_path(@ship), alert: "This ship has already been decided, so it can't be withdrawn.", status: :see_other
     end
+  rescue Ships::Withdraw::BossDefeated => error
+    redirect_to ship_path(@ship), alert: error.message, status: :see_other
+  rescue Bosses::Chain::Busy
+    redirect_to ship_path(@ship), alert: "Busy right now. Try again in a moment.", status: :see_other
   end
 
   private
@@ -171,7 +175,7 @@ class ShipsController < ApplicationController
     @window = Ships::Window.call(@project)
     @min_seconds = Ships::Config.current.min_seconds
     @readiness = readiness
-    @previous_ship = @project.ships.where(status: Ship::WINDOW_STATUSES).where.not(id: @ship&.id).order(:window_end_date).last
+    @previous_ship = @project.ships.window_taken.where.not(id: @ship&.id).order(:window_end_date).last
   end
 
   def readiness

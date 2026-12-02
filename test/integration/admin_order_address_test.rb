@@ -113,6 +113,7 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
   end
 
   test "revealing is limited per staff member per hour" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_orders_config(address_reveals_per_hour: 2) do

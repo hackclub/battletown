@@ -56,8 +56,8 @@ module LandingHelper
   # The boss health bar on the "Fight together" map for a signed-out visitor. Aggregate only: the boss's health left
   # and nothing about any person or about the visitor. Returns plain values (cached for a minute):
   # { live:, percent:, text:, label:, name:, art: }. name is the boss's own (copied) name and art is { path:, width:, height:, alt: } of its own
-  # picture, nil for a boss with none (the page then keeps the painting's static boss) and for an empty database. text is the full sentence (the progress bar's content) and label is the short form
-  # written on the plate under the bar; both say the HP left ("312 of 500 HP left"). A boss is always standing once the chain has
+  # picture, nil for a boss with none (the page then keeps the painting's static boss) and for an empty database. text is the progress bar's content and label is the one
+  # written on the plate under the bar; both say the HP left over the total, in plain digits ("312/500"), the same as the dashboard's bar. A boss is always standing once the chain has
   # started, so the one other case is an empty database (a fresh environment before the first boss is seeded): a full bar, live false.
   def landing_boss
     @landing_boss ||= Rails.cache.fetch(BOSS_CACHE_KEY, expires_in: 1.minute) { build_landing_boss }
@@ -72,8 +72,8 @@ module LandingHelper
     return { live: false, percent: 100, text: "Full health", label: "Full health", name: nil, art: nil } unless boss
 
     damage = Bosses::Damage.for(boss)
-    left = Bosses::BossMath.to_hp(Bosses::BossMath.remaining(damage, boss.hp_seconds))
-    text = left.zero? ? "Less than 1 HP left" : "#{number_with_delimiter(left)} of #{number_with_delimiter(boss.hp)} HP left"
+    left = [ boss.hp - Bosses::BossMath.to_hp(damage), 0 ].max # whole HP in the boss's favour, as on the dashboard: 0 only when it is down
+    text = "#{left}/#{boss.hp}"
     { live: true, percent: 100 - Bosses::BossMath.percent(damage, boss.hp_seconds), text: text, label: text, name: boss.name, art: landing_art(boss) }
   end
 

@@ -122,6 +122,7 @@ class ShareMetadataTest < ActionDispatch::IntegrationTest
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
     post "/auth/hack_club"
     follow_redirect!
+    HourEntry.create!(user: user, local_date: Hours::Days.first_counted_date(user), seconds: 900, source: "manual", note: "sticker unlock", idempotency_key: "share-metadata-unlock")
     get new_shop_sticker_path
     assert_response :success
     assert_select "h1", text: "Claim your free Battletown sticker?"

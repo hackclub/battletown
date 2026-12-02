@@ -16,11 +16,11 @@ module Admin
 
     private
 
-    # Daily active people for the top of the page: one grouped query over the last DAU_DAYS UTC dates (AdminMetrics.daily_active, the
+    # Daily active people for the top of the page: one grouped query over the last DAU_DAYS dates (AdminMetrics.daily_active, the
     # same definition and exclusions as /admin/metrics; not AdminMetrics.call, which also runs the funnel and dropout queries).
     def load_daily_active
-      @dau_minimum = Game::Config.current.quick_seconds
-      @dau_days = AdminMetrics.daily_active(days: DAU_DAYS, minimum_seconds: @dau_minimum)
+      @dau_days = AdminMetrics.daily_active(days: DAU_DAYS)
+      @dau_min_coded_seconds = AdminMetrics::Config.current.dau_min_coded_seconds
       @dau_today = @dau_days.last
       @dau_yesterday = @dau_days[-2]
       @dau_week_ago = @dau_days[-8] # the same weekday last week

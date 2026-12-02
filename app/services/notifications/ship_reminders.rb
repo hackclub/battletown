@@ -59,7 +59,7 @@ module Notifications
     end
 
     def key(project, kind, threshold)
-      last_end = project.ships.where(status: Ship::WINDOW_STATUSES).maximum(:window_end_date)
+      last_end = project.ships.window_taken.maximum(:window_end_date)
       start = last_end ? (last_end + 1).iso8601 : "first"
       "#{kind}:#{project.id}:#{start}:#{Message.hours_text(threshold)}"
     end

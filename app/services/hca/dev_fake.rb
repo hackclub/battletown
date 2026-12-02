@@ -28,8 +28,11 @@ module Hca
       HcaCredential.capture!(user, { token: TOKEN, scope: "openid address", expires_in: 1.day.to_i })
     end
 
+    # DEV_FAKE_ADDRESSES=0, 1 or 2 (development only) says how many of the example addresses a dev login has: one reproduces the player with
+    # a single saved address, none the "No address saved" state. Unset (or anything else), both.
     def addresses
-      list = ADDRESSES.filter_map { |entry| Address.from_hca(entry) }
+      count = ENV["DEV_FAKE_ADDRESSES"].to_s.match?(/\A[0-2]\z/) ? ENV["DEV_FAKE_ADDRESSES"].to_i : ADDRESSES.size
+      list = ADDRESSES.first(count).filter_map { |entry| Address.from_hca(entry) }
       Me::Result.new(addresses: list.sort_by { |address| address.primary ? 0 : 1 }, skipped: 0)
     end
   end

@@ -37,6 +37,9 @@ module Shop
     def initialize(msg = "That one is free: claim it from the armoury instead of buying it.") = super
   end
 
+  # The free sticker before the player has coded enough (Shop::StickerUnlock). The message says how long is left.
+  class StickerLocked < Error; end
+
   class AlreadyClaimed < Error
     def initialize(msg = "You've already claimed your free sticker.") = super
   end

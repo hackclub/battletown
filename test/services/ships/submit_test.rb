@@ -324,7 +324,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal 1, Boss.count
   end
 
-  test "approving, rejecting and withdrawing a submitted ship take no chain lock (so they can never be part of a lock cycle)" do
+  test "approving takes no chain lock; rejecting and withdrawing a submitted ship take it once, last (user, project, ship, chain), so there is no lock cycle" do
     make_boss
     ships = %w[one two three].map do |name|
       project = make_project(@user, name: "Lock #{name}", hackatime: "lock-#{name}")
@@ -332,11 +332,14 @@ class Ships::SubmitTest < ActiveSupport::TestCase
       submit_ship(project)
     end
     locked = []
+    # Each takes it once, inside the transaction that holds the ship row.
     stub_method(Bosses::Chain, :lock!, -> { locked << true }) do
       Ships::Approve.call(ship: ships[0], reviewer: users(:new_user), approved_seconds: HOUR)
+      assert_empty locked, "approval never takes the chain lock"
       Ships::Reject.call(ship: ships[1], reviewer: users(:new_user), reason: "No")
+      assert_equal 1, locked.size
       Ships::Withdraw.call(ship: ships[2])
+      assert_equal 2, locked.size
     end
-    assert_empty locked
   end
 end

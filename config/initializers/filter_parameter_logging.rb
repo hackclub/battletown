@@ -34,5 +34,18 @@ Rails.application.config.filter_parameters += [
   # and the order's own copy of the words (`option_label`, `group_label`, SQL bind values). Staff-side, the option editor's forms carry the labels
   # (`shop_option`, `shop_option_group`). Exact names: `options` as a substring would also hide unrelated settings. A request line is filtered
   # before it is parsed, so its keys read `options%5Bcolour%5D` (or `options[colour]`): the first pattern covers those spellings too.
-  /\Aoptions(\z|\[|%5B)/i, /\A(option|group)_label\z/, /\Ashop_option(_group)?\z/
+  /\Aoptions(\z|\[|%5B)/i, /\A(option|group)_label\z/, /\Ashop_option(_group)?\z/,
+  # The onboarding quiz's answers about the person. `heard_about` is the "How did you find us?" step: the chip's label or, for "Other", the
+  # words they typed (`heard_about_other`, up to 500 characters); as a substring it covers both and the column. The generic quiz steps send
+  # `answer[value]` / `answer[values][]` (what is stopping them, how much they have coded: exactly `answer`, which hides the whole hash);
+  # `coding_experience`, `project_kind`, `guide_choice` and `pace_minutes` are the same answers once saved, and `age_group` is the age gate.
+  :heard_about, /\Aanswers?\z/, :coding_experience, :project_kind, :guide_choice, :pace_minutes, :age_group, :nickname,
+  # The Hackatime project picker lists the person's own Hackatime project names in hidden fields (`hackatime_link[shown][]`): exactly `shown`.
+  /\Ashown\z/,
+  # The feedback survey (/feedback/:token, `nps[score]`, `nps[comment]`): an answer given as a named person, so the whole `nps` hash is hidden
+  # (`comment` is covered above; this also takes the score). The link's `token` is covered by `:token`.
+  /\Anps\z/,
+  # A Slack profile picture's stored bytes (SQL bind values), an upload's own field (a shop item's `image`, a screenshot's `file`: the log would
+  # carry its original file name) and the error text a sign-in provider may send back to the callback.
+  /\Apicture\z/, /\A(image|file)\z/, :error_description
 ]

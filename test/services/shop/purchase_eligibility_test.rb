@@ -85,7 +85,7 @@ class Shop::PurchaseEligibilityTest < ActiveSupport::TestCase
     with_feature(:eligibility_gate) do
       state!(status: "verified", eligible: false)
       assert_difference "Order.count", 1 do
-        Shop::ClaimSticker.call(user: @user)
+        Shop::ClaimSticker.call(user: unlock_sticker!(@user))
       end
     end
   end

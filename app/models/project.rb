@@ -117,8 +117,9 @@ class Project < ApplicationRecord
     update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
   end
 
-  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead.
-  def deletable? = ships.where(status: Ship::WINDOW_STATUSES).none?
+  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a ship
+  # rejected after its boss fell (deleting it would free those spent hours).
+  def deletable? = ships.window_taken.none?
 
   # Names of the Hackatime projects linked to this project, in link order.
   def hackatime_project_names = hackatime_links.order(:id).pluck(:hackatime_project)

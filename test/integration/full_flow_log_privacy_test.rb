@@ -18,16 +18,25 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
   REPO = "https://github.com/probe-user/probe-repo".freeze
   HACKATIME_NAME = "probe-hackatime-name".freeze
   NOTE = "PROBE-REJECT-NOTE".freeze
+  HEARD = "PROBE-HEARD-OTHER-text".freeze
+  SHOWN = "PROBE-SHOWN-PICKER-name".freeze
+  TICKED = "PROBE-TICKED-PICKER-name".freeze
+  QUIZ = "PROBE-QUIZ-ANSWER".freeze
 
   setup do
     OmniAuth.config.test_mode = true
     @original_admins = ENV["ADMIN_HCA_UIDS"]
     @original_enabled = ENV["NOTIFICATIONS_ENABLED"]
+    # The flow asks Hackatime for the person's projects (the dashboard, the link): a stand-in on this machine answers, never the real host.
+    start_fake_hackatime.on("GET", "/api/v1/authenticated/projects") do |_|
+      [ 200, { "projects" => [ { "name" => HACKATIME_NAME, "total_seconds" => 3 * HOUR } ] } ]
+    end
   end
 
   teardown do
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
+    stop_fake_hackatime
     @original_admins.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_admins
     @original_enabled.nil? ? ENV.delete("NOTIFICATIONS_ENABLED") : ENV["NOTIFICATIONS_ENABLED"] = @original_enabled
   end
@@ -64,13 +73,15 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
       patch onboarding_step_path("schedule"), params: { user: { coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: "UTC" } }
       connect_hackatime(teen)
       get onboarding_step_path("account")
-      patch onboarding_step_path("found"), params: { user: { heard_about: "A friend" } }
+      patch onboarding_step_path("found"), params: { user: { heard_about: OnboardingsHelper::HEARD_ABOUT_OTHER, heard_about_other: HEARD } }
+      patch onboarding_step_path("found"), params: { answer: { value: QUIZ, values: [ QUIZ ] } } # a stray generic answer: never logged either
       patch onboarding_step_path("celebrate"), params: { user: {} }
       teen.reload.update_columns(created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1))
 
       Projects::Create.call(user: teen, attributes: { name: "Probe project", kind: "game", idea: IDEA }, hackatime_names: []) # a project comes from linking Hackatime (or the admin tools); this one is made directly
       project = teen.projects.first
       post project_hackatime_links_path(project), params: { hackatime_link: { hackatime_project: HACKATIME_NAME } }
+      patch link_projects_path, params: { hackatime_link: { managed: "1", shown: [ SHOWN ], hackatime_projects: [ TICKED ] } } # the picker's hidden `shown` list and ticks
       (7..9).each { |day| code(teen, Date.new(2026, 11, day), HOUR, hackatime: HACKATIME_NAME) }
       Game::Settle.call(teen, through: Time.utc(2026, 11, 11, 12))
       get dashboard_path
@@ -102,7 +113,7 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
     end
 
     assert_operator log.length, :>, 2_000, "the flow should have logged plenty of lines"
-    [ EMAIL, NAME, SLACK, IDEA, DESCRIPTION, REPO, "probe-repo", HACKATIME_NAME, NOTE, SECRET_TOKEN ].each do |needle|
+    [ EMAIL, NAME, SLACK, IDEA, DESCRIPTION, REPO, "probe-repo", HACKATIME_NAME, NOTE, SECRET_TOKEN, HEARD, SHOWN, TICKED, QUIZ ].each do |needle|
       assert_not_includes log, needle, "#{needle.inspect} must not appear in the logs"
     end
     assert_no_match(/xox[bpa]-/, log)

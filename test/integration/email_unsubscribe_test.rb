@@ -284,6 +284,7 @@ class EmailUnsubscribeTest < ActionDispatch::IntegrationTest
   # --- throttle ---
 
   test "the unsubscribe page has its own rate limit" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_feature(:email) do
@@ -295,6 +296,7 @@ class EmailUnsubscribeTest < ActionDispatch::IntegrationTest
   end
 
   test "a burst of one-click POSTs from a provider's shared address is not throttled like page views" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_feature(:email) do

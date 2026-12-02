@@ -237,8 +237,15 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
     assert_equal :invalid, load_addresses.state
   end
 
+  test "the free sticker is :invalid until 15 counted minutes are coded" do
+    keep_token!
+    assert_equal :invalid, load_addresses({ "purpose" => "sticker" }).state
+    assert_nil AddressOffer.live_for(@user, "sticker")
+  end
+
   test "the free sticker uses the draft key sticker, and is :invalid once claimed" do
     keep_token!
+    unlock_sticker!(@user)
     result = load_addresses({ "purpose" => "sticker" })
     assert_equal [ :ok, "sticker" ], [ result.state, result.context.draft_key ]
     assert AddressOffer.live_for(@user, "sticker")
@@ -332,6 +339,21 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
       assert_equal "1 Example Street, Exampleville, US (primary)", result.addresses.first.option_text
     end
     assert_empty me_requests
+  end
+
+  test "DEV_FAKE_ADDRESSES says how many example addresses the development fake has: one is a player with a single saved address, none is the empty state" do
+    previous = ENV["DEV_FAKE_ADDRESSES"]
+    as_development do
+      Hca::DevFake.connect!(@user)
+      { "1" => %w[addr_dev_home], "0" => [], "2" => %w[addr_dev_home addr_dev_school], "7" => %w[addr_dev_home addr_dev_school], nil => %w[addr_dev_home addr_dev_school] }.each do |setting, ids|
+        ENV["DEV_FAKE_ADDRESSES"] = setting
+        assert_equal ids, Hca::DevFake.addresses.addresses.map(&:id), "DEV_FAKE_ADDRESSES=#{setting.inspect}"
+      end
+      ENV["DEV_FAKE_ADDRESSES"] = "0"
+      assert_equal :empty, load_addresses(refresh: true).state
+    end
+  ensure
+    ENV["DEV_FAKE_ADDRESSES"] = previous
   end
 
   test "outside development the fake token is refused like any other, and connecting it stores nothing" do

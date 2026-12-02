@@ -61,7 +61,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     readout = css[/^\.event-simulator__readout \{([^}]*)\}/, 1].to_s
     assert_match(/min-width:\s*0/, readout)
     assert_match(/overflow:\s*hidden/, readout)
-    # Only the NAME is cut; "· 96% left" after it never shrinks, so a long name cannot push the health out of the pill.
+    # Only the NAME is cut; "· 480/500" after it never shrinks, so a long name cannot push the health out of the pill.
     name = css[/^\.event-simulator__boss \{([^}]*)\}/, 1].to_s
     assert_match(/text-overflow:\s*ellipsis/, name)
     assert_match(/overflow:\s*hidden/, name)
@@ -169,7 +169,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_equal 0, status["players"]
     assert_equal [ 1000, 1000, 0 ], status["boss"].values_at("hp", "hp_left", "damage_hp")
     assert_equal "10 HP an hour", status.dig("boss", "multiplier")
-    assert_equal "Full health", status.dig("boss", "health_text")
+    assert_equal "1000/1000", status.dig("boss", "health_text")
     assert_not_includes status.keys, "queued_bosses"
   end
 
@@ -190,7 +190,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_equal 120, json.dig("status", "boss", "damage_hp"), "12 hours at 10 HP an hour"
     assert_equal 12 * HOUR * 10, Bosses::Damage.for(@boss)
     assert_equal 880, json.dig("status", "boss", "hp_left")
-    assert_equal "88% left", json.dig("status", "boss", "health_text")
+    assert_equal "880/1000", json.dig("status", "boss", "health_text")
     assert_equal 88, json.dig("status", "boss", "health_percent")
     assert_equal 120, json.dig("status", "last", "hit_hp")
     assert_match(/6 of 6 shipped\. 120 HP hit the boss\./, json["message"])

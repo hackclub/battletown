@@ -11,7 +11,8 @@
 # moment it is submitted, in the same transaction that checks whether the boss fell (Bosses::Assign), and both are frozen from then on.
 # A draft has neither. Old ships have the multiplier 1000, and ones from before the chain may have no boss (they still count in all-time hours).
 # The ship keeps its boss when it is withdrawn or rejected, for history, but stops counting for it; fixing and shipping again is a NEW ship
-# that hits whichever boss is live then.
+# that hits whichever boss is live then. One coded hour never hits two bosses, though: a ship whose boss has been defeated cannot be withdrawn
+# (Ships::Withdraw::BossDefeated), and one rejected after the defeat keeps its hours spent (`hours_spent`, Ships::Reject): they cannot be shipped again.
 #
 # Deleted with the user and with the project by the database (ON DELETE CASCADE). `reviewer_id` is a staff user and
 # is nulled when that user is deleted. Transitions live in Ships::Submit, Ships::Approve, Ships::Reject and
@@ -19,7 +20,8 @@
 class Ship < ApplicationRecord
   STATUSES = %w[draft submitted approved rejected withdrawn].freeze
   OPEN_STATUSES = %w[draft submitted].freeze
-  # The statuses whose window is spoken for (a rejected or withdrawn ship gives its window back).
+  # The statuses whose window is spoken for (a rejected or withdrawn ship gives its window back, except a rejected one with `hours_spent`:
+  # see `window_taken`). These are also the statuses that deal damage to a boss.
   WINDOW_STATUSES = %w[submitted approved].freeze
   DESCRIPTION_MAX = 1000
   URL_MAX = 300
@@ -80,6 +82,9 @@ class Ship < ApplicationRecord
 
   scope :open_now, -> { where(status: OPEN_STATUSES) }
   scope :waiting, -> { where(status: "submitted") }
+  # The ships whose hours cannot be shipped again: the ones that count (submitted or approved) and a ship rejected after its boss was defeated,
+  # whose hours stay spent (Ships::Reject). Not the same as the ships that deal damage (`Bosses::Damage.ships_in`): a spent rejected ship deals none.
+  scope :window_taken, -> { where(status: WINDOW_STATUSES).or(where(hours_spent: true)) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   # Staff queue order: waiting ships first, oldest first; everything else after, newest first.
   scope :review_order, lambda {
@@ -91,6 +96,13 @@ class Ship < ApplicationRecord
   end
 
   def open? = OPEN_STATUSES.include?(status)
+
+  # A submitted ship whose boss has fallen counts for good: its hours were part of the damage that did it, so it cannot be withdrawn (Ships::Withdraw).
+  # The page's view of it; the service decides under the boss chain lock.
+  def counts_for_good? = status_submitted? && boss.present? && boss.defeated?
+
+  # Can the player still take it back? A draft always; a submitted ship unless it counts for good.
+  def withdrawable? = open? && !counts_for_good?
 
   # The player said this was based on a tutorial, guide, jam or template (nil on ships from before the question: no badge).
   def tutorial_based? = tutorial_based == true

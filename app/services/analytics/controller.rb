@@ -1,6 +1,6 @@
 module Analytics
   # Included in ApplicationController. Gives every controller `track_event`, makes the first page request of a session create its visit,
-  # records the day of presence for a signed-in person, and carries the visit through sign-in (see ApplicationController#sign_in).
+  # records the day of presence for a signed-in person (the platform-use half of the daily active people, AdminMetrics), and carries the visit through sign-in (see ApplicationController#sign_in).
   #
   #   track_event(:order_placed, item_key: order.prize_key, coins: order.coins, kind: "purchase")
   #   track_event(:todo_used, items: 2, once: "todo:#{local_date}")
@@ -53,9 +53,13 @@ module Analytics
 
       Analytics.safely("page_visit") do
         analytics_visit
-        AnalyticsSiteDay.touch(current_user) if current_user
+        AnalyticsSiteDay.touch(current_user) if current_user && analytics_presence?
       end
     end
+
+    # Whether this page counts as the person using the platform (a day of presence, which is what the daily active people number reads). A page
+    # opened from a link in a message, like the NPS survey (FeedbackController), opts out: the person did not come to use Battletown.
+    def analytics_presence? = true
 
     # The visit token (and when it was last used) the session holds now, to keep through a session reset.
     def analytics_token = Visitor.new(session).carry

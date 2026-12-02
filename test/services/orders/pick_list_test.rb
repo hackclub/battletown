@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 require_relative "../../support/shop_options_helper"
 
 # The per-item pick list: counts per combination of choices, from the order's current picks, never a person.
 class Orders::PickListTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
   include ShopOptionsHelper
 
@@ -84,7 +86,7 @@ class Orders::PickListTest < ActiveSupport::TestCase
 
   test "other items and the free sticker are not mixed in, and an unknown item is an empty list" do
     Shop::Purchase.call(user: @buyer, prize_key: "enamel_pin", idempotency_key: "pin", options: {})
-    Shop::ClaimSticker.call(user: @buyer)
+    Shop::ClaimSticker.call(user: unlock_sticker!(@buyer))
     place({ "colour" => "red" })
 
     assert_equal [ [ "Red", 1 ] ], summary(list)

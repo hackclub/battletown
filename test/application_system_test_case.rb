@@ -16,7 +16,10 @@ end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+  # --mute-audio: the hold-to-redeem tests play real sound files, and headless Chrome still sends audio to the speakers of the machine running them.
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
+    options.add_argument("--mute-audio")
+  end
 
   # Capybara.reset_sessions! does not undo a window resize, so a test that ends at a phone's width would leave every test after it
   # in the same browser at that width (the account menu and project list tests failed on CI for this reason). Every test starts at desktop size.

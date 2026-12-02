@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../support/admin_sign_in"
 require_relative "../support/profiles_helper"
 
 class RackAttackTest < ActionDispatch::IntegrationTest

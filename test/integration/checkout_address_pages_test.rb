@@ -107,8 +107,11 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "select#address-choice[name=address_id][form=order-form][required]"
     assert_select "form#order-form select", 0, "the select is not inside the form: only the attribute ties it"
     assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
-    assert_select ".address-preview[hidden]", 2
+    assert_select "option[selected][value=addr_home]", 1, "the primary address is the starting choice (the picker treats it as chosen on connect)"
+    assert_select ".address-preview:not([hidden])[data-address-id=addr_home]", 1
+    assert_select ".address-preview[hidden]", 1
 
+    unlock_sticker!(@buyer)
     get new_shop_sticker_path
     assert_equal shop_addresses_path(purpose: "sticker"), frame_src
     assert_select "form#sticker-form", 1
@@ -124,7 +127,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_match(/\A[0-9a-f]{32}\z/, key)
   end
 
-  test "with a stored list the card is a labelled dropdown, primary marked, a preview per address, nothing preselected" do
+  test "with a stored list the card is a labelled dropdown, primary marked and selected, a preview per address with only the primary one shown" do
     offer
     get shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft)
     assert_response :success
@@ -132,9 +135,12 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "select#address-choice[name=address_id][form=order-form][required]" do
       assert_select "option[value=addr_home]", text: "Home Example Street, Exampleville, US (primary)"
       assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
-      assert_select "option[selected]", 0
+      assert_select "option[selected]", 1
+      assert_select "option[selected][value=addr_home]", 1
     end
-    assert_select ".address-preview[hidden]", 2
+    assert_select ".address-preview", 2
+    assert_select ".address-preview[data-address-id=addr_home]:not([hidden])", 1
+    assert_select ".address-preview[data-address-id=addr_school][hidden]", 1
     assert_select "[data-address-id=addr_school] address", /Pat Example/
     assert_select "[data-address-id=addr_school] address", /Exampleville, EX, 00000/
     assert_select "[data-address-id=addr_school] address", /Phone ends in 0123/
@@ -257,6 +263,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   # --- the free sticker ---
 
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
+    unlock_sticker!(@buyer)
     get dashboard_path
     assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
     get shop_path
@@ -275,7 +282,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     get shop_addresses_path(purpose: "sticker")
     assert_select "select#address-choice[form=sticker-form] option[value=addr_stick]"
     post shop_sticker_path, params: { address_id: "addr_stick" }
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
     assert_equal "addr_stick", Order.find_by!(user: @buyer, kind: "signup_sticker").address.hca_address_id
     get new_shop_sticker_path
     assert_redirected_to orders_path # claimed already
@@ -283,10 +290,11 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   test "a sticker that is not posted is claimed with no address step" do
     ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false)
+    unlock_sticker!(@buyer)
     get new_shop_sticker_path
     assert_select ".address-step", 0
     post shop_sticker_path
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
     assert_nil Order.find_by!(user: @buyer, kind: "signup_sticker").address
   end
 

@@ -1,4 +1,4 @@
-<%# locals: (d:, prize_record: nil) -%>
+<%# locals: (d:, prize_record: nil, sticker_unlock: nil) -%>
 <%# Laid out from Armand's sketch (2026-12-01): the coin tag and the prize propped up under it at the left, the boss's health banner at the top
     center, the boss standing on a hill with you in front of its feet and everybody else in two clusters beside it, the settings gear at the top right,
     and a band along the bottom with the day's progress (the one next step). See show.html.erb. -%>
@@ -24,7 +24,8 @@
   <% end %>
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
-  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %></div>
+  <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
+  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %></div>
 
   <div class="stage__top">
     <% if boss.state == :none %>

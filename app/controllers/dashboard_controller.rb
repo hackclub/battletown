@@ -8,8 +8,10 @@ class DashboardController < ApplicationController
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
     link_the_only_hackatime_project
     @dashboard = Dashboard::Presenter.new(user: current_user, new_coder: new_coder?)
-    # The free signup sticker is offered in a pop-up until it is claimed (never over the new coder's guide question).
-    @sticker = Prize.free_signup unless @dashboard.guide_offer? || current_user.orders.exists?(kind: "signup_sticker")
+    # The free signup sticker: a progress bar on the stage until the player has coded the first 15 minutes (Shop::StickerUnlock), then a pop-up
+    # until it is claimed (never over the new coder's guide question). Someone who already claimed it sees neither.
+    @sticker_unlock = Shop::StickerUnlock.new(current_user)
+    @sticker = Prize.free_signup if @sticker_unlock.state == :unlocked && !@dashboard.guide_offer?
   end
 
   # The new coder's pop-up: "Yes, guide me" (the guide opens) or "No, I'll do it myself" (also what closing it means). Either puts it away for good.

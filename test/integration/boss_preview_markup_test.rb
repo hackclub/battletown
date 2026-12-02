@@ -203,7 +203,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
 
     assert_select ".stage__bar-wrap > progress.stage__bar ~ .stage__preview-lane ~ .stage__plates .stage__plate-text", 2
     assert_select ".stage__bar-wrap > .stage__plates .stage__plate-text[data-boss-fighters-target=name]", text: @boss.name
-    assert_select ".stage__bar-wrap > .stage__plates .stage__plate-text[data-boss-fighters-target=plate]", text: "Full health"
+    assert_select ".stage__bar-wrap > .stage__plates .stage__plate-text[data-boss-fighters-target=plate]", text: "100/100"
 
     layer = ->(selector) { rule(selector)[/z-index:\s*(\d+)/, 1].to_i }
     assert_match(/clip-path:\s*polygon/, rule(".stage .stage__bar"), "the bar is clipped, which is why it is a stacking context above plain siblings")
@@ -226,7 +226,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     stage
 
     assert_select ".stage__plate-text[data-boss-fighters-target=name]", text: "Boss 1"
-    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: /\A\d+% left\z/
+    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "163/168"
     assert_select ".stage__plate-text:empty", 0
   end
 

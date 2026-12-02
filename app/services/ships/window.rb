@@ -5,7 +5,8 @@ module Ships
   # linked to the project, never before the user's first counted date (`Hours::Days.first_counted_date`: hours coded
   # before signing up earn no coins) or the program's project time cutoff (`ships.project_time_from`, see `first_date`). Coverage belongs to the Hackatime project name, not to the project it is linked
   # to now: each name counts from the local date AFTER the window end of the user's last ship that still counts
-  # (submitted or approved: a rejected or withdrawn ship gives its window back) and covered that name
+  # (`Ship.window_taken`: submitted or approved; a rejected or withdrawn ship gives its window back, except a ship rejected after its boss was
+  # defeated, whose hours stay spent so one hour never hits two bosses) and covered that name
   # (`ships.hackatime_projects`), whichever project that ship was on, or from the beginning when there is none. So
   # moving a link to another project never ships the same hours twice, and two projects never hold the same hours in
   # waiting ships. A ship saved before names were recorded (empty `hackatime_projects`) keeps the old rule: it covers
@@ -53,7 +54,7 @@ module Ships
 
     # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent.
     def covered_until(project, names)
-      ships = Ship.where(user_id: project.user_id, status: Ship::WINDOW_STATUSES)
+      ships = Ship.window_taken.where(user_id: project.user_id)
       ships.pluck(:project_id, :hackatime_projects, :window_end_date).each_with_object({}) do |(project_id, ship_names, end_date), covered|
         ship_names = names if ship_names.empty? && project_id == project.id # saved before names were recorded
         (ship_names & names).each { |name| covered[name] = [ covered[name], end_date ].compact.max }

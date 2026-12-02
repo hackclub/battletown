@@ -143,7 +143,7 @@ module Orders
 
       def sticker_context(user)
         prize = Prize.free_signup
-        return nil unless prize&.requires_shipping? && !Order.exists?(user_id: user.id, kind: "signup_sticker")
+        return nil unless prize&.requires_shipping? && !Order.exists?(user_id: user.id, kind: "signup_sticker") && Shop::StickerUnlock.new(user).unlocked?
 
         Context.new(purpose: "sticker", draft_key: "sticker", item_key: prize.key, order_id: nil)
       end

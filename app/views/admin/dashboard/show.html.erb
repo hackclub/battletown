@@ -9,7 +9,7 @@
       <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Signup days are UTC.</p>
     </header>
 
-    <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days): first thing staff read. %>
+    <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days; platform use or coding on a linked Hackatime project): first thing staff read. %>
     <% dau_top = [ @dau_days.map(&:active_users).max.to_i, 1 ].max %>
     <% dau_average = number_with_precision(@dau_average, precision: 1, strip_insignificant_zeros: true) %>
     <% dau_day = ->(date) { date.strftime("%a %-d %b") } %>
@@ -54,8 +54,9 @@
         </ol>
       </figure>
 
+      <% min_coded = (@dau_min_coded_seconds % 60).zero? ? pluralize(@dau_min_coded_seconds / 60, "minute") : pluralize(@dau_min_coded_seconds, "second") %>
       <p class="admin-metrics__definition admin-dau__definition">
-        People who coded at least <%= pluralize(@dau_minimum / 60, "minute") %> on a day (UTC date). Leaves out staff, simulated players and test accounts.
+        People who used Battletown or coded on a Hackatime project linked to it that day (each person's own date; coding counts from <%= min_coded %>). Leaves out staff, simulated players and test accounts.
         <%= link_to "All daily and weekly numbers", admin_metrics_path %>
       </p>
     </section>

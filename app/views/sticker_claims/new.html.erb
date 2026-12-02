@@ -1,35 +1,62 @@
 <% content_for :title, "Claim your free sticker" %>
-<section class="container container--narrow shop stack">
-  <p class="shop-back"><%= link_to "Back to the armoury", shop_path, class: "btn btn--ghost btn--sm" %></p>
-  <header class="page-header">
-    <p class="eyebrow">Free, no coins</p>
-    <h1>Claim your <%= @sticker.name.sub(/\A./, &:downcase) %>?</h1>
-  </header>
-
-  <div class="card card--chunky shop-confirm">
-    <div class="shop-item__art shop-confirm__art">
-      <%= render "shared/prize_art", image: @sticker.image, emoji: @sticker.emoji, image_class: "shop-item__image", emoji_class: "shop-item__emoji" %>
+<%# The free sticker's page, in the Armoury's own look: its top row (the way back, the coin tag, the gear), then the item pop-up's sheet (the blue stage with
+    the stickers standing on it, the white tag across the seam, the card with the words) and beside it, or under it on a phone, the address step and the
+    two buttons. The way back is the round arrow, as on the Armoury; "Not now" is the same link as before. -%>
+<%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
+<% content_for :account_menu_in_page, true %>
+<div class="shop-hud">
+  <div class="shop-hud__left">
+    <%= link_to shop_path, class: "shop-hud__back", "aria-label": "Back to the armoury", title: "Back to the armoury" do %>
+      <svg class="shop-hud__back-icon" viewBox="0 0 41.778 42" width="20" height="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M37.778 21H4M21 38L4 21L21 4"/></svg>
+    <% end %>
+    <div class="stage__coins shop-hud__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">.</span>
     </div>
-    <h2 class="card__title"><%= @sticker.name %></h2>
-    <p class="shop-confirm__description"><%= @sticker.description %></p>
+  </div>
+  <h1 class="shop-hud__title shop-hud__title--long">Claim your <%= @sticker.name.sub(/\A./, &:downcase) %>?</h1>
+  <div class="shop-hud__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, dashboard: true %></div>
+</div>
+<section class="container shop sticker-claim">
+  <div class="item-sheet sticker-claim__sheet">
+    <div class="item-sheet__stage">
+      <span class="item-sheet__panel" aria-hidden="true"></span>
+      <span class="item-sheet__glow" aria-hidden="true"></span>
+      <% art = @sticker.cutout_image.presence || @sticker.image %>
+      <% if art.present? %>
+        <%= image_tag art, alt: "", class: "item-sheet__image" %>
+      <% else %>
+        <%= render "shared/sticker_art" %>
+      <% end %>
+    </div>
+    <%= render "shop/item_tag", prize: @sticker, name_tag: :h2, price_text: "no coins" %>
+    <div class="card shop-sheet">
+      <p class="shop-item__meta shop-sheet__meta">
+        <span class="badge badge--muted shop-sheet__delivery"><%= @sticker.requires_shipping? ? "Posted to you" : "Digital" %></span>
+      </p>
+      <p class="shop-sheet__description"><%= @sticker.description %></p>
+    </div>
   </div>
 
   <% if @sticker.requires_shipping? %>
-    <div data-controller="ship-to-picker" class="stack">
+    <div data-controller="ship-to-picker" class="sticker-claim__side stack">
       <%= render "shop/address_step", lookup: @lookup %>
 
-      <%= form_with url: shop_sticker_path, method: :post, id: "sticker-form", class: "shop-confirm__form" do %>
+      <%= form_with url: shop_sticker_path, method: :post, id: "sticker-form", class: "sticker-claim__actions" do %>
+        <%# Disabled until an address is chosen: the reason is said just above the button (the script hides this once one is chosen), as on an order. -%>
+        <p id="sticker-reason" class="shop-note sticker-claim__reason" data-ship-to-picker-target="reason">Choose an address under &ldquo;Ship to&rdquo; first.</p>
         <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg",
-                       disabled: true,
+                       disabled: true, aria: { describedby: "sticker-reason" },
                        data: { ship_to_picker_target: "submit", turbo_submits_with: "Claiming..." } %>
-        <%= link_to "Not now", shop_path, class: "btn" %>
+        <%= link_to "Not now", shop_path, class: "btn btn--ghost btn--lg" %>
       <% end %>
     </div>
   <% else %>
-    <p class="alert shop-note">The team will message you on Slack to arrange delivery.</p>
-    <%= form_with url: shop_sticker_path, method: :post, class: "shop-confirm__form" do %>
-      <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg", data: { turbo_submits_with: "Claiming..." } %>
-      <%= link_to "Not now", shop_path, class: "btn" %>
-    <% end %>
+    <div class="sticker-claim__side stack">
+      <p class="alert shop-note">The team will message you on Slack to arrange delivery.</p>
+      <%= form_with url: shop_sticker_path, method: :post, class: "sticker-claim__actions" do %>
+        <%= button_tag "Claim your free sticker", type: "submit", class: "btn btn--primary btn--lg", data: { turbo_submits_with: "Claiming..." } %>
+        <%= link_to "Not now", shop_path, class: "btn btn--ghost btn--lg" %>
+      <% end %>
+    </div>
   <% end %>
 </section>

@@ -1,5 +1,6 @@
 <% content_for :title, "Admin metrics" %>
 <% hours = ->(seconds) { number_with_precision(seconds / 3600.0, precision: 1, delimiter: ",") } %>
+<% min_coded = ->(seconds) { (seconds % 60).zero? ? pluralize(seconds / 60, "minute") : pluralize(seconds, "second") } %>
 <% day_label = ->(date) { tag.time(date.strftime("%a %-d %b"), datetime: date.iso8601) } %>
 <div class="container container--wide">
 <%= admin_tool(:div, class: "admin-dashboard admin-page admin-metrics") do %>
@@ -8,16 +9,19 @@
   <h1>Metrics</h1>
   <p class="admin-dashboard__note">
     Read-only, aggregate counts only: no names, emails or ids. A person is <strong>active</strong> on a day when they
-    coded at least <%= pluralize(@metrics.minimum_seconds / 60, "minute") %> that day in their own time zone (the
-    streak threshold in config/game.yml). Like the game, only time from the day each person signed up counts: time
-    back-filled from Hackatime for earlier days is left out of every number here. Days are the local dates on the hours
-    ledger; today is <%= @metrics.today.iso8601 %> (UTC) and is still filling in.
+    <strong>used Battletown</strong> that day (a signed-in page view) <strong>or coded</strong> at least
+    <%= min_coded.call(@metrics.min_coded_seconds) %>
+    on a Hackatime project linked to one of their live Battletown projects. Time on Hackatime projects that are not
+    linked does not count. People who have not finished onboarding, staff, simulated players and test accounts are left
+    out. Days are each person's own calendar date (the dates on the hours ledger and in their time zone); today is
+    <%= @metrics.today.iso8601 %> (UTC) and is still filling in. Platform use is only recorded from the day this
+    started, so earlier days show coding only. As in the game, coding dated before a person signed up is left out.
   </p>
   </header>
 
   <section class="admin-metrics__section" aria-labelledby="metrics-daily">
     <h2 id="metrics-daily">Daily</h2>
-    <p class="admin-metrics__definition">Active people per day, and the hours everyone coded that day (each person's net time for the day, never below zero). Last <%= AdminMetrics::DAYS %> days, newest first.</p>
+    <p class="admin-metrics__definition">Active people per day, and the hours everyone coded that day (each person's net time for the day, never below zero, on every Hackatime project, including ones not linked to Battletown). Last <%= AdminMetrics::DAYS %> days, newest first.</p>
     <% top_active = [ @metrics.daily.map(&:active_users).max.to_i, 1 ].max %>
     <% top_seconds = [ @metrics.daily.map(&:seconds).max.to_i, 1 ].max %>
     <%= table_region("Daily active people and hours coded (last #{AdminMetrics::DAYS} days)") do %>
@@ -28,7 +32,7 @@
           <th scope="col">Day</th>
           <th scope="col" class="num admin-table__num">Active people</th>
           <th scope="col" class="admin-metrics__bar-cell"><span class="visually-hidden">Active people, as a bar</span></th>
-          <th scope="col" class="num admin-table__num">Hours coded</th>
+          <th scope="col" class="num admin-table__num">Hours coded (all projects)</th>
           <th scope="col" class="admin-metrics__bar-cell"><span class="visually-hidden">Hours coded, as a bar</span></th>
         </tr>
       </thead>
@@ -78,7 +82,7 @@
 
   <section class="admin-metrics__section" aria-labelledby="metrics-dropout">
     <h2 id="metrics-dropout">Last active day</h2>
-    <p class="admin-metrics__definition">Everyone who has ever had an active day, by how many days before today (UTC) their most recent active day was. People more than <%= AdminMetrics::DROPOUT_DAYS %> days out have likely stopped.</p>
+    <p class="admin-metrics__definition">Everyone who has ever coded for at least 15 minutes in a day (the streak threshold, any project), by how many days before today (UTC) their most recent such day was. People more than <%= AdminMetrics::DROPOUT_DAYS %> days out have likely stopped.</p>
     <% top_bucket = [ @metrics.dropout.map(&:count).max.to_i, 1 ].max %>
     <%= table_region("People by last active day") do %>
     <table class="table table--zebra admin-table admin-metrics__table">

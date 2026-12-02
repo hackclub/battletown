@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 
 # The six transition services (Orders::Hold, Release, Ship, Fulfil, Cancel, Refund), the note and tracking edits, and the order
 # page placing cap (Orders::Place): what each does, who may, what it writes (history, audit, ledger) and what a repeat does.
 class Orders::TransitionsTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
 
   setup { setup_orders_world }
@@ -143,22 +145,22 @@ class Orders::TransitionsTest < ActiveSupport::TestCase
   end
 
   test "coins for the free sticker are zero, so cancelling or refunding it refunds nothing, and it can't be claimed again" do
-    sticker = Shop::ClaimSticker.call(user: @other)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@other))
     staff_do("Ship", sticker)
     staff_do("Refund", sticker, reason_code: "other")
     assert_predicate sticker.reload, :refunded?
     assert_equal 0, refunds_for(@other).count
-    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: @other) }
+    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: unlock_sticker!(@other)) }
 
     third = verified!(build_user)
-    sticker = Shop::ClaimSticker.call(user: third)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(third))
     staff_do("Cancel", sticker, reason_code: "other")
     assert_equal 0, refunds_for(third).count
-    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: third) }
+    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: unlock_sticker!(third)) }
   end
 
   test "the owner can't cancel their free sticker but staff can" do
-    sticker = Shop::ClaimSticker.call(user: @other)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@other))
     assert_raises(Orders::NotAllowed) { Orders::Cancel.call(order: sticker, by: @other, as: :buyer) }
     assert_predicate sticker.reload, :requested?
     staff_do("Cancel", sticker, reason_code: "other")
@@ -379,7 +381,7 @@ class Orders::TransitionsTest < ActiveSupport::TestCase
       assert_raises(Orders::TooManyOpen) { Orders::Place.call(user: @buyer, prize_key: "sticker_pack", idempotency_key: "w3") }
       Orders::Cancel.call(order: Order.find_by!(user: @buyer, idempotency_key: "w2"), by: @buyer, as: :buyer)
       assert_nothing_raised { Orders::Place.call(user: @buyer, prize_key: "sticker_pack", idempotency_key: "w3") }
-      assert_nothing_raised { Shop::ClaimSticker.call(user: @buyer) }
+      assert_nothing_raised { Shop::ClaimSticker.call(user: unlock_sticker!(@buyer)) }
     end
   end
 end

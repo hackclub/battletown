@@ -9,6 +9,7 @@
       testers are left out of every number. A breakdown cell of one to four is shown as "&lt;5". Nothing here is ever deleted on
       a schedule. One report is shown at a time (pick it from the list); each downloads as CSV or JSON; the numbers are cached for five minutes.
     </p>
+    <p class="admin-dashboard__note">Looking for the path from the landing page to the first purchase, by sign-up week? See <%= link_to "the onboarding funnel", admin_funnel_path %>.</p>
   </header>
 
   <div class="admin-metrics__section">
@@ -49,6 +50,10 @@
             </thead>
             <tbody>
               <% table.rows.each do |row| %>
+                <% if row[:divider] %>
+                  <tr class="admin-metrics__divider"><th scope="rowgroup" colspan="<%= table.columns.size %>"><span class="admin-metrics__divider-text"><%= row[:step] %></span></th></tr>
+                  <% next %>
+                <% end %>
                 <tr>
                   <% table.columns.each_with_index do |column, index| %>
                     <% cell = analytics_cell(column, row[column.key]) %>

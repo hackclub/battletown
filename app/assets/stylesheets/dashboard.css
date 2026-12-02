@@ -64,7 +64,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* The plates cover the banner's pink face only (its own height, not the whole block, which can be taller), so the text is centered in the face and clear of the darker foot. */
 .stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
 .stage__plate { min-width: 0; padding: 0; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1; text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
-/* Only the boss's name may be cut (it can be long, and gives way); what is left ("Full health", "99% left") keeps its whole width. */
+/* Only the boss's name may be cut (it can be long, and gives way); what is left ("500/500", "312/500") keeps its whole width. */
 /* The padding (undone by the matching negative margin, so nothing moves) is room inside the clip for the text's dark outline and its shadow, which paint outside the letters of the glyphs: without it the cut for the ellipsis slices them flat. */
 .stage__plate-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.25em; margin: -0.25em; }
 .stage__plate--name { flex: 0 1 auto; font-size: var(--text-lg); }
@@ -143,7 +143,29 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 @media (max-width: 47.99rem) { .stage__announce { font-size: var(--text-sm); } }
 
 /* The gear: the account menu's button, top right. */
-.stage__gear { grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; }
+.stage__gear { grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; display: grid; justify-items: end; gap: var(--space-2); }
+
+/* The free sticker, under the gear: a small translucent plate like the gear's own button, with the "Free sticker" label, the shared .progress__bar and
+   "7 of 15 min" (dashboard/_sticker_gate). Once unlocked it is one link in the same plate. Narrow on a phone, so it never reaches the coin tag; from 64rem it
+   hangs under the gear without taking any room from the row (the right-hand column below the banner is open sky). */
+.sticker-gate { inline-size: 7.5rem; color: var(--color-bg); }
+.sticker-gate[hidden], .sticker-gate [hidden] { display: none; }
+.sticker-gate__locked, .sticker-gate__claim {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-2) var(--space-3);
+  box-sizing: border-box; border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); /* the gear's open shade: cream text on it reads on the sky */
+}
+.sticker-gate__locked { --progress-track: color-mix(in srgb, var(--color-ink-blue) 70%, transparent); --progress-fill: var(--color-primary-contrast); --progress-height: 0.625rem; --progress-rim: 0px; --progress-shadow: none; }
+.sticker-gate .progress__head { justify-content: flex-end; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
+.sticker-gate .progress__label, .sticker-gate .progress__text { color: inherit; font-weight: 700; white-space: nowrap; }
+/* Unlocked: the one pink call to action of the corner. */
+.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 0.2rem 0 var(--color-hp-outline); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
+.sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
+.sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+@media (min-width: 64rem) {
+  .stage__gear { display: block; }
+  .sticker-gate { position: absolute; inset-block-start: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: 14rem; }
+  .sticker-gate .progress__head { font-size: var(--text-sm); }
+}
 
 /* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
 .stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; align-self: start; justify-self: start; position: relative; z-index: 3; }
@@ -596,18 +618,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   100% { filter: none; transform: translateX(0); }
 }
 
-
-/* The free sticker's pop-up (dashboard/_sticker_modal): the same dialog, narrower, with the gift in a pale circle over the words and two buttons. */
-.modal.modal--sticker { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); border: 0; }
-.modal__body.sticker-offer { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-6); text-align: center; }
-.sticker-offer__art { display: flex; align-items: center; justify-content: center; margin-block-end: var(--space-2); }
-.sticker-offer__img { display: block; flex: none; max-inline-size: none; }
-.sticker-offer__img--mac { inline-size: 5rem; block-size: auto; rotate: -7deg; z-index: 1; }
-.sticker-offer__img--red { inline-size: 8.5rem; block-size: auto; rotate: 4deg; margin-inline-start: calc(var(--space-4) * -1); }
-.sticker-offer__img--black { inline-size: 6rem; block-size: auto; rotate: -3deg; margin-inline-start: calc(var(--space-4) * -1); z-index: 1; }
-.sticker-offer__title { margin: 0; font-family: var(--font-display); }
-.sticker-offer__actions { display: grid; gap: var(--space-2); inline-size: 100%; margin-block-start: var(--space-2); }
-.sticker-offer__actions .btn { justify-content: center; }
 
 /* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
 .modal.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }

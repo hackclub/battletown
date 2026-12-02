@@ -1,10 +1,12 @@
 require "test_helper"
 require_relative "../support/privacy_helper"
 require_relative "../support/every_table_rows"
+require_relative "../support/token_revocation_double"
 
 # The Hack Club deletion service (yeet) with every feature switched on and a person who has rows in every table: the dry run
 # and the real run agree, the counts name every table that held something, and nothing about the person is left anywhere.
 class PrivacyAllFlagsTest < ActionDispatch::IntegrationTest
+  include TokenRevocationDouble
   include PrivacyHelper
   include EveryTableRows
 

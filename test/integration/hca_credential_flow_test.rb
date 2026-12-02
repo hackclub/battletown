@@ -173,6 +173,7 @@ class HcaCredentialFlowTest < ActionDispatch::IntegrationTest
 
   test "the rule for the endpoint: a per-person limit on GET /shop/addresses from config, not shared with another person or another path" do
     assert_equal 30, Orders::Config.current.address_loads_per_10_minutes
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_orders_config(address_loads_per_10_minutes: 3) do

@@ -129,13 +129,13 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_select ".stage__arena p.visually-hidden", text: /Nobody has coded in the last day/, count: 1
   end
 
-  test "a boss that has taken all its damage but whose defeat is not recorded yet still renders the stage, at 0% left" do
+  test "a boss that has taken all its damage but whose defeat is not recorded yet still renders the stage, at 0 HP left" do
     ship_damage(users(:new_user), 100 * HOUR)
     stage
 
     assert_select ".stage.stage--in-progress[data-boss-id='#{@boss.id}']"
-    assert_select "progress#stage-boss-health[value='0']", text: "0% left"
-    assert_select ".stage__plate-text", text: "0% left"
+    assert_select "progress#stage-boss-health[value='0']", text: "0/100"
+    assert_select ".stage__plate-text", text: "0/100"
     assert_select "#stage-boss-summary", text: "Boss at 0% health, 0 of 100 HP left."
     assert_select ".stage__art", 1
   end
