@@ -30,7 +30,7 @@ module UnshippedHoursHelper
     project
   end
 
-  # `count` such projects, each with `seconds` coded (the segment stays hidden below boss.preview.min_projects, 3).
+  # `count` such projects, each with `seconds` coded.
   def unshipped_projects(count, seconds: 2 * HOUR, prefix: "u")
     Array.new(count) { |index| unshipped_project("#{prefix}#{index}", seconds: seconds) }
   end

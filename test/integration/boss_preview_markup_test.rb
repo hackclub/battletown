@@ -55,7 +55,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
   end
 
   test "without a segment the span is there but hidden, and the summary is only the summary" do
-    unshipped_projects(2, seconds: 5 * HOUR)
+    unshipped_project("tiny", seconds: 600) # under the minimum a ship needs: nothing counts
     stage
 
     assert_select ".stage__preview-lane[aria-hidden=true] > .stage__preview[hidden][data-percent='']", 1

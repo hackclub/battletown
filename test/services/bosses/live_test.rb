@@ -103,7 +103,7 @@ class Bosses::LiveTest < ActiveSupport::TestCase
 
     push = sent.last
     assert_equal 50, push["health_percent"], "one hour of two is on the boss now"
-    assert_equal [ 3 * HOUR, 3, 3 ], Rails.cache.read("bosses/preview/#{@boss.id}"), "recomputed from the three that are left"
+    assert_equal [ 3 * HOUR, 3 ], Rails.cache.read("bosses/preview/#{@boss.id}"), "recomputed from the three that are left"
     assert_equal({ "percent" => 50, "hp" => 1, "would_defeat" => true }, push["preview"])
     assert ship.persisted?
   end

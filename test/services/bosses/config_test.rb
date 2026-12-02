@@ -5,7 +5,7 @@ class BossesConfigTest < ActiveSupport::TestCase
   GOOD = {
     slayer_seconds: 900, start_hp: 500, start_hp_per_hour: 10,
     multiplier: { step_hours: 50, bonus_percent_per_step: 10, max_bonus_percent: 100 },
-    preview: { cache_seconds: 60, min_projects: 3 }
+    preview: { cache_seconds: 60 }
   }.freeze
 
   def load(**changes) = Bosses::Config.from_hash(GOOD.merge(changes))
@@ -17,7 +17,8 @@ class BossesConfigTest < ActiveSupport::TestCase
     assert_equal 50, config.start_hp * 1000 / config.start_hp_per_hour_milli
     assert_equal [ 50, 100, 1000 ], [ config.multiplier.step_hours, config.multiplier.bonus_per_step_milli, config.multiplier.max_bonus_milli ]
     assert_equal 50 * 3600, config.multiplier.step_seconds
-    assert_equal [ 60, 3 ], [ config.preview.cache_seconds, config.preview.min_projects ]
+    assert_equal 60, config.preview.cache_seconds
+    assert_equal %i[cache_seconds], config.preview.to_h.keys, "no minimum number of players: the bar shows for one player's hours"
   end
 
   test "the weekly design's afterglow setting is gone" do
@@ -45,7 +46,6 @@ class BossesConfigTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { load(multiplier: GOOD[:multiplier].merge(bonus_percent_per_step: -1)) }
     assert_raises(ArgumentError) { load(multiplier: GOOD[:multiplier].merge(max_bonus_percent: -10)) }
     assert_raises(ArgumentError) { load(multiplier: GOOD[:multiplier].merge(bonus_percent_per_step: 2.5)) }
-    assert_raises(ArgumentError) { load(preview: GOOD[:preview].merge(min_projects: 0)) }
     assert_raises(ArgumentError) { load(preview: GOOD[:preview].merge(cache_seconds: 0)) }
   end
 

@@ -101,8 +101,6 @@ shared:
     preview:
       # How long the one shared total is reused for everyone watching, in seconds.
       cache_seconds: 60
-      # The segment stays hidden unless at least this many projects contribute, so it can never reveal one person's hours.
-      min_projects: 3
 
   # The event calendar (Game::Weeks). Weeks run Friday to Thursday and are plain dates, independent of any boss.
   weeks:

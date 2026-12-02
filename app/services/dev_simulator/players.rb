@@ -48,7 +48,7 @@ module DevSimulator
 
     private
 
-    # The health bar's lighter segment counts these players' minutes in development (Bosses::Preview): drop the shared figure so it shows at once.
+    # The health bar's lighter segment counts these players' minutes in development (Bosses::Preview, simulated_counted?): drop the shared figure so it shows at once.
     def forget_preview
       boss = Bosses::Current.live
       Bosses::Preview.forget(boss) if boss

@@ -34,7 +34,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     Rails.cache = original
   end
 
-  # [seconds, projects] of the aggregate itself, without the cache or the multiplier (`people` is the third figure; see the privacy tests).
+  # [seconds, projects] of the aggregate itself, without the cache or the multiplier.
   def totals = Bosses::Preview.query.first(2)
 
   def with_ships_config(**changes)
@@ -130,32 +130,29 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     %w[production test].each do |env|
       with_env(env) do
         assert_not Bosses::Preview.simulated_counted?, env
-        assert_equal [ 6 * HOUR, 3, 3 ], Bosses::Preview.query, "#{env}: only the three real people"
+        assert_equal [ 6 * HOUR, 3 ], Bosses::Preview.query, "#{env}: only the three real people"
       end
     end
   end
 
-  test "production never counts them even when the database looks local, and the floor stays: simulated players alone do not reach it" do
+  test "production never counts them even when the database looks local: simulated players alone show nothing" do
     simulated_with_hours
-    with_env("production") { assert_nil preview, "no real people: below the minimum of players" }
+    with_env("production") { assert_nil preview, "no real people: nothing to show" }
     with_env("development") do
       stub_method(DevSimulator, :local_database?, ->(*) { false }) { assert_not Bosses::Preview.simulated_counted?, "a remote database in development" }
       assert Bosses::Preview.simulated_counted?
     end
   end
 
-  test "in development on a local database the simulator's players give the bar something to show, under the same floor of players" do
+  test "in development on a local database the simulator's players give the bar something to show" do
     with_env("development") do
-      simulate(3) # the first three are under the ship minimum (15 to 59 minutes): nothing to count
+      simulate(2) # the first two are under the ship minimum (15 to 59 minutes): nothing to count
       assert_nil preview
       simulated_with_hours
       result = preview
-      assert result, "simulated players with at least the minimum each reach the floor of players"
+      assert result, "simulated players with at least the minimum each show"
       assert_operator result.projects, :>=, 3
       assert_operator result.hp_seconds, :>, 0
-      DevSimulator.players.where.not(id: DevSimulator.players.order(:id).limit(2)).delete_all
-      Bosses::Preview.forget(@boss)
-      assert_nil preview, "two players are below the floor, as for real people"
     end
   end
 
@@ -165,7 +162,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
       sim_only = Bosses::Preview.query
       unshipped_projects(3)
       real = Bosses::Preview.query
-      assert_equal [ sim_only[0] + 6 * HOUR, sim_only[1] + 3, sim_only[2] + 3 ], real
+      assert_equal [ sim_only[0] + 6 * HOUR, sim_only[1] + 3 ], real
     end
   end
 
@@ -381,51 +378,60 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
   # ---- privacy ----
 
-  test "it is hidden below the minimum number of contributing projects, so one person's hours cannot be read off the bar" do
-    unshipped_projects(2, seconds: 8 * HOUR)
-    assert_equal 3, Bosses::Config.current.preview.min_projects
-    assert_nil preview
-    unshipped_project("third", seconds: 1 * HOUR)
-    assert_equal 17 * HOUR * 10, preview.hp_seconds
+  test "one player's qualifying unshipped hours show: there is no minimum number of players" do
+    unshipped_project("solo", seconds: 2 * HOUR)
+    result = preview
+    assert_equal [ 2 * HOUR * 10, 4, 1, false ], [ result.hp_seconds, result.percent, result.projects, result.would_defeat ]
+    assert_equal [ 2 * HOUR, 1 ], Bosses::Preview.query
   end
 
-  test "one player with several projects is still one person: three of their projects do not reach the minimum" do
+  test "one player with several projects shows, all their projects summed" do
     owner = make_coder("solo")
     3.times { |index| unshipped_project("solo#{index}", user: owner, hackatime: "solo-#{index}") }
-    assert_equal [ 6 * HOUR, 3, 1 ], Bosses::Preview.query
-    assert_nil preview, "three projects, one person: their hours would be read straight off the bar"
+    assert_equal [ 6 * HOUR, 3 ], Bosses::Preview.query
+    assert_equal 6 * HOUR * 10, preview.hp_seconds
+  end
 
-    unshipped_project("other1")
-    assert_nil preview, "two people are still below the minimum"
-    unshipped_project("other2")
-    assert_equal 10 * HOUR * 10, preview.hp_seconds
-    assert_equal [ 10 * HOUR, 5, 3 ], Bosses::Preview.query
+  test "no hours, or only hours that do not count, is nothing to show" do
+    assert_nil preview, "zero hours"
+    unshipped_project("tiny", seconds: Ships::Config.current.min_seconds - 1)
+    assert_nil preview, "below the minimum a ship needs"
+    assert_equal [ 0, 0 ], Bosses::Preview.query
+  end
+
+  test "only staff, simulated players and listed testers: nothing to show, even though the floor is gone" do
+    staff = make_coder("staff")
+    ENV["ADMIN_HCA_UIDS"] = staff.hca_uid
+    unshipped_project("staff", seconds: 3 * HOUR, user: staff)
+    unshipped_project("sim", seconds: 3 * HOUR, user: make_coder("sim", hca_uid: "sim!one"))
+    unshipped_project("flag", seconds: 3 * HOUR, user: make_coder("flag").tap { |user| user.update_columns(analytics_excluded: true) })
+    ENV["ANALYTICS_EXCLUDE_HCA_UIDS"] = "ident!pvlisted"
+    unshipped_project("listed", seconds: 3 * HOUR, user: make_coder("listed"))
+
+    assert_equal [ 0, 0 ], Bosses::Preview.query
+    assert_nil preview
+  ensure
+    ENV.delete("ANALYTICS_EXCLUDE_HCA_UIDS")
   end
 
   test "the aggregate runs under its own statement timeout, which is put back afterwards" do
     before = ApplicationRecord.connection.select_value("SHOW statement_timeout")
     reads_its_own_timeout = ->(*) do
-      "SELECT EXTRACT(epoch FROM current_setting('statement_timeout')::interval)::bigint AS total_seconds, 0 AS projects, 0 AS people"
+      "SELECT EXTRACT(epoch FROM current_setting('statement_timeout')::interval)::bigint AS total_seconds, 0 AS projects"
     end
-    stub_method(Bosses::Preview, :sql_for, reads_its_own_timeout) { assert_equal [ 3, 0, 0 ], Bosses::Preview.query }
+    stub_method(Bosses::Preview, :sql_for, reads_its_own_timeout) { assert_equal [ 3, 0 ], Bosses::Preview.query }
     assert_equal before, ApplicationRecord.connection.select_value("SHOW statement_timeout")
   end
 
   test "a query that runs past the timeout gives no preview and no error, and is not cached" do
     unshipped_projects(3)
     with_cache do
-      stub_method(Bosses::Preview, :sql_for, ->(*) { "SELECT pg_sleep(4), 7200 AS total_seconds, 3 AS projects, 3 AS people" }) do
+      stub_method(Bosses::Preview, :sql_for, ->(*) { "SELECT pg_sleep(4), 7200 AS total_seconds, 3 AS projects" }) do
         assert_nil Bosses::Preview.call(@boss, now: NOW, damage: 0, multiplier_milli: 10_000)
       end
       assert_nil Rails.cache.read("bosses/preview/#{@boss.id}")
       assert preview(damage: 0, multiplier_milli: 10_000), "the next call works again (the aborted query left no broken transaction behind)"
     end
-  end
-
-  test "a project that is ignored does not help the others reach the minimum" do
-    unshipped_projects(2)
-    unshipped_project("tiny", seconds: 600)
-    assert_nil preview
   end
 
   test "the result and the cached value hold two integers and a flag, nothing about anybody" do
@@ -434,7 +440,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
       result = preview
       assert_equal %i[hp_seconds percent projects would_defeat], result.to_h.keys.sort
       cached = Rails.cache.read("bosses/preview/#{@boss.id}")
-      assert_equal [ 6 * HOUR, 3, 3 ], cached
+      assert_equal [ 6 * HOUR, 3 ], cached
       dump = [ result.to_h, cached ].inspect
       User.pluck(:email, :display_name, :hca_uid, :slack_id, :public_slug).flatten.compact.each { |word| assert_not_includes dump, word }
     end
@@ -497,9 +503,9 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
   test "submitting a ship drops the figure first, so the broadcast does not count its hours twice" do
     projects = unshipped_projects(4)
     with_cache do
-      assert_equal [ 8 * HOUR, 4, 4 ], Bosses::Preview.totals(@boss)
+      assert_equal [ 8 * HOUR, 4 ], Bosses::Preview.totals(@boss)
       submit_ship(projects.first) # Ships::Submit tells Bosses::Live, which forgets and then broadcasts
-      assert_equal [ 6 * HOUR, 3, 3 ], Rails.cache.read("bosses/preview/#{@boss.id}"), "recomputed without the hours that are on the ship now"
+      assert_equal [ 6 * HOUR, 3 ], Rails.cache.read("bosses/preview/#{@boss.id}"), "recomputed without the hours that are on the ship now"
     end
   end
 
