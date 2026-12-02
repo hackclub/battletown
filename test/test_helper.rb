@@ -38,7 +38,7 @@ module ActiveSupport
     # back changes the test that happens to run next in that process, which is a different test on every run: so every test starts from, and
     # leaves, the environment it was given.
     setup { @environment_before_test = ENV.to_h }
-    teardown { ENV.replace(@environment_before_test) if ENV.to_h != @environment_before_test }
+    teardown { ENV.replace(@environment_before_test) if @environment_before_test && ENV.to_h != @environment_before_test }
 
     # A ship submitted on an empty chain starts it (Bosses::Assign), and a test that cannot run inside a rolled-back transaction commits that
     # first boss, its settings row and the week figure. Left behind they would be the live boss of every test after it on this worker, and
