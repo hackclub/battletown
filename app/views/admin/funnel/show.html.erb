@@ -35,7 +35,7 @@
   <section class="admin-metrics__section" aria-labelledby="funnel-steps">
     <h2 id="funnel-steps">Steps</h2>
     <p class="admin-metrics__definition">
-      Share is a percent of the first step. Lost is what the step before had that this one did not (the number, and the percent of the step before); the step
+      Share is a percent of the first step. Lost is what the step before had that this one did not (the number, then its percent of the step before in brackets); the step
       that loses the biggest share is marked. A player who signed up before tracking began has no visitor row, so Signed up can be above Reached sign-up.
       Connected Hackatime: has a connection or has had time credited from Hackatime. First coded day: a day with
       <%= pluralize(Game::Config.current.quick_seconds / 60, "minute") %> or more, counted from the day they signed up<%= @funnel.linked_only ? ", from Hackatime projects they have linked" : ", from any Hackatime project" %>
@@ -50,8 +50,7 @@
           <th scope="col" class="num admin-table__num">People</th>
           <th scope="col" class="num admin-table__num">Share</th>
           <th scope="col" class="admin-metrics__bar-cell"><span class="visually-hidden">Share, as a bar</span></th>
-          <th scope="col" class="num admin-table__num">Lost</th>
-          <th scope="col" class="num admin-table__num">Lost %</th>
+          <th scope="col" class="num admin-table__num admin-funnel__lost">Lost</th>
         </tr>
       </thead>
       <tbody>
@@ -61,12 +60,12 @@
               <%= step.label %>
               <%= admin_badge(step.kind == :visitor ? "Visitors" : "Players", :muted) %>
               <%= admin_badge("Biggest drop", :danger) if step.biggest_drop %>
+              <% unless step.key == first_key %><span class="admin-funnel__lost-inline">Lost <%= number_with_delimiter(step.lost) %> (<%= pct.call(step.lost_percent) %>)</span><% end %>
             </th>
             <td class="num admin-table__num"><%= number_with_delimiter(step.count) %></td>
             <td class="num admin-table__num"><%= pct.call(step.percent) %></td>
             <td class="admin-metrics__bar-cell"><progress class="progress__bar progress__bar--admin" max="100" value="<%= step.percent %>" aria-hidden="true"></progress></td>
-            <td class="num admin-table__num"><%= step.key == first_key ? "-" : number_with_delimiter(step.lost) %></td>
-            <td class="num admin-table__num"><%= step.key == first_key ? "-" : pct.call(step.lost_percent) %></td>
+            <td class="num admin-table__num admin-funnel__lost"><%= step.key == first_key ? "-" : "#{number_with_delimiter(step.lost)} (#{pct.call(step.lost_percent)})" %></td>
           </tr>
         <% end %>
       </tbody>

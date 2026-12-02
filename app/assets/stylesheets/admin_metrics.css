@@ -17,3 +17,11 @@
 .admin-funnel__table tbody tr.admin-funnel__biggest > * { background: var(--color-danger-bg); }
 .admin-funnel__table tbody th .badge { margin-inline-start: var(--space-2); }
 .admin-funnel__table tbody th { white-space: normal; }
+.admin-funnel__lost { white-space: nowrap; }
+.admin-funnel__lost-inline { display: none; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* On a phone the Lost column would sit off to the right, so the loss moves under the step's name instead. */
+@media (max-width: 40rem) {
+  .admin-funnel__lost { display: none; }
+  .admin-funnel__lost-inline { display: block; }
+}
