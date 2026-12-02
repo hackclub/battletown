@@ -5,7 +5,7 @@ module Dashboard
   # the lines are not offered.
   class Plan
     Item = Data.define(:slot, :body, :done)
-    View = Data.define(:items, :editable, :reviewer_note, :limit)
+    View = Data.define(:items, :editable, :reviewer_note, :limit, :project)
 
     def self.for(presenter) = new(presenter).view
 
@@ -14,7 +14,7 @@ module Dashboard
     end
 
     def view
-      View.new(items: lines, editable: !@project.nil?, reviewer_note: reviewer_note, limit: Project::TODOS_MAX)
+      View.new(items: lines, editable: !@project.nil?, reviewer_note: reviewer_note, limit: Project::TODOS_MAX, project: @project)
     end
 
     private

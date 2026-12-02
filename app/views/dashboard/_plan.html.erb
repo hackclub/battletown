@@ -5,7 +5,12 @@
 <% if plan.editable || plan.reviewer_note %>
 <section id="dash-plan" class="stage__plan plan card" aria-labelledby="dash-plan-title" data-controller="todo-autosave"
          data-todo-autosave-limit-value="<%= plan.limit %>">
-  <h2 id="dash-plan-title" class="plan__title">What are you working on today?</h2>
+  <div class="plan__head">
+    <h2 id="dash-plan-title" class="plan__title">What are you working on today?</h2>
+    <% if plan.project %>
+      <p class="plan__project"><span class="plan__project-name" title="<%= plan.project.name %>"><%= plan.project.name %></span> <%= link_to "Change", link_project_path(plan.project.id) %></p>
+    <% end %>
+  </div>
 
   <% if plan.reviewer_note %>
     <p class="plan__review"><strong>Your last ship needs changes:</strong> <%= plan.reviewer_note %></p>

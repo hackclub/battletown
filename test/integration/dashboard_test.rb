@@ -279,6 +279,16 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
   end
 
+  test "the to-do card names the active project with a Change link to its picker, and shows neither without a project" do
+    project = make_project(@user, name: "Space Farm")
+    dashboard
+    assert_select ".plan .plan__project .plan__project-name", "Space Farm"
+    assert_select ".plan .plan__project a[href='#{link_project_path(project)}']", "Change"
+    @user.projects.destroy_all
+    get dashboard_path
+    assert_select ".plan__project", 0
+  end
+
   test "a long Hackatime list shows the 5 with the most time, then Show N more, and a very long one gets a scrolling filtered rest" do
     make_project(@user, name: "", hackatime: nil)
     fake = start_fake_hackatime
