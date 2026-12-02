@@ -649,6 +649,11 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select "turbo-frame#address-card-keychain[loading=lazy]"
     end
     assert_select "dialog a.btn--primary[href='#{shop_item_path('keychain')}']", 0
+    url = css_select("dialog#shop-item-keychain-dialog .redeem").first["data-hold-redeem-explosion-url-value"]
+    assert_match %r{\A/assets/redeem-explosion-[0-9a-f]+\.mp3\z}, url
+    get url
+    assert_response :success
+    assert_match "audio", response.media_type
   end
 
   test "an unverified player gets Redeem as a link to the order page" do

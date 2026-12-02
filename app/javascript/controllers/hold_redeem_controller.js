@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Hold to redeem, in the item pop-up (shop/_redeem). Pressing charges the button: a fill grows left to right, the button, the prize and the sheet
 // shake harder as it charges, and a synthesized hum rises in pitch. Let go early and the charge drains back and the hum falls away; nothing is ordered.
 // At full charge it goes off (a burst of shards, a flash and a synthesized boom) and then the order form posts, the same form the order page sends.
-// Space and Enter can be held. Everything seen and heard is made here: no image or sound file.
+// Space and Enter can be held. The charge-up sound is synthesized here; the explosion sound is the one file (app/assets/audio/redeem-explosion.mp3), and the burst you see is drawn here.
 //
 // Three states for the button (`mode`):
 //   hold  ready to be held;
@@ -25,7 +25,8 @@ export default class extends Controller {
     boomDelay: { type: Number, default: 650 },
     timeScale: { type: Number, default: 1 },
     shipped: Boolean,
-    fallbackUrl: String
+    fallbackUrl: String,
+    explosionUrl: String // the explosion sound file (asset pipeline path), fetched and decoded on the first press so it plays the instant it goes off
   }
 
   connect() {
@@ -128,6 +129,7 @@ export default class extends Controller {
     this.holding = true
     this.say("Hold to redeem")
     this.soundStart()
+    this.loadExplosion()
     if (!this.raf) {
       this.last = performance.now()
       this.raf = requestAnimationFrame((now) => this.step(now))
@@ -200,8 +202,10 @@ export default class extends Controller {
     this.silence(true)
     if (reduced()) {
       this.boom(0.35)
+      this.playExplosion(0.5)
     } else {
-      this.boom(1)
+      this.boom(this.explosionBuffer ? 0.3 : 1) // the file is the boom; a little of the synthesized one stays under it (all of it if the file did not load)
+      this.playExplosion(1)
       this.burst()
       navigator.vibrate?.([70, 30, 130])
     }
@@ -349,6 +353,29 @@ export default class extends Controller {
     snd.master.gain.cancelScheduledValues(t)
     snd.master.gain.setTargetAtTime(0, t, quick ? 0.01 : 0.05)
     for (const source of snd.sources) { try { source.stop(t + 0.25) } catch {} }
+  }
+
+  // The explosion sound file is fetched and decoded once, from the first press on: a hold takes long enough for that.
+  async loadExplosion() {
+    if (this.explosionLoading || !this.explosionUrlValue || !this.audio) return
+    this.explosionLoading = true
+    try {
+      const response = await fetch(this.explosionUrlValue)
+      this.explosionBuffer = await this.audio.decodeAudioData(await response.arrayBuffer())
+    } catch {
+      this.explosionLoading = false // the synthesized boom covers for it; the next press tries again
+    }
+  }
+
+  playExplosion(volume) {
+    const ctx = this.audio
+    if (!ctx || !this.explosionBuffer) return
+    const source = ctx.createBufferSource()
+    source.buffer = this.explosionBuffer
+    const level = ctx.createGain()
+    level.gain.value = volume
+    source.connect(level).connect(ctx.destination)
+    source.start()
   }
 
   // The boom: a burst of noise through a low-pass that closes fast, a low sine thump that drops in pitch, and a short crack on top.
