@@ -5,8 +5,8 @@ import { Controller } from "@hotwired/stimulus"
 // At full charge it goes off (the explosion gif and the recorded explosion sound, app/assets/audio/redeem-explosion.mp3) and then the order form posts, the same form the order page sends.
 // Space and Enter can be held. Both sounds are files, fetched and decoded ahead of the press; if the explosion file has not loaded, nothing plays.
 //
-// Sound credit: redeem-charge.mp3 is "Overloading Sound" (an energy gain effect, first 2.4 s, mono, normalized), offered under CC0 (it is dual-licensed CC0 / CC-BY 3.0;
-// we use it as CC0) on OpenGameArt: https://opengameart.org/content/overloading-sound
+// Sound credit: redeem-charge.mp3 is "Doomsday Laser Cannon" (doomsday_laser_cannon_short.wav, first 2 s, mono, normalized), CC0,
+// on OpenGameArt: https://opengameart.org/content/doomsday-laser-cannon-sound-effect
 //
 // Three states for the button (`mode`):
 //   hold  ready to be held;
