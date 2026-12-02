@@ -180,6 +180,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
 
   test "the claim flow uses the free signup item as staff edited it" do
     ShopItem.find_by!(key: "signup_sticker").update!(name: "Welcome pin", description: "A pin, on us.", emoji: "📌")
+    unlock_sticker!(@user)
     sign_in_as @user
     get dashboard_path
     assert_select "dialog.modal--sticker a[href='/shop/sticker']"
@@ -200,7 +201,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     post shop_sticker_path
     assert_redirected_to shop_path
     assert_equal 0, Order.count
-    assert_raises(Shop::ItemUnavailable) { Shop::ClaimSticker.call(user: @user) }
+    assert_raises(Shop::ItemUnavailable) { Shop::ClaimSticker.call(user: unlock_sticker!(@user)) }
   end
 
   test "someone who claimed the sticker keeps the order when it is archived" do

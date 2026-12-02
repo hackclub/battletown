@@ -237,8 +237,15 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
     assert_equal :invalid, load_addresses.state
   end
 
+  test "the free sticker is :invalid until 15 counted minutes are coded" do
+    keep_token!
+    assert_equal :invalid, load_addresses({ "purpose" => "sticker" }).state
+    assert_nil AddressOffer.live_for(@user, "sticker")
+  end
+
   test "the free sticker uses the draft key sticker, and is :invalid once claimed" do
     keep_token!
+    unlock_sticker!(@user)
     result = load_addresses({ "purpose" => "sticker" })
     assert_equal [ :ok, "sticker" ], [ result.state, result.context.draft_key ]
     assert AddressOffer.live_for(@user, "sticker")

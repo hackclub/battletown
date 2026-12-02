@@ -1,10 +1,12 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 require_relative "../../support/ciphertext_helper"
 
 # Placing an order together with its shipping address (Orders::Place + Orders::AttachAddress, and the free sticker): the address is
 # copied from the person's own unexpired offer in the same transaction as the order, or nothing is made at all.
 class Orders::CheckoutAddressTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
   include CiphertextHelper
 
@@ -110,17 +112,17 @@ class Orders::CheckoutAddressTest < ActiveSupport::TestCase
 
   test "the free sticker is claimed together with its address, with the draft key sticker" do
     offer_addresses!(@buyer, "sticker", [ hca_address("addr_stick") ])
-    order = Shop::ClaimSticker.call(user: @buyer, address_id: "addr_stick", address_required: true)
+    order = Shop::ClaimSticker.call(user: unlock_sticker!(@buyer), address_id: "addr_stick", address_required: true)
     assert_equal "addr_stick", order.reload.address.hca_address_id
     assert_empty AddressOffer.find_by!(user: @buyer, draft_key: "sticker").addresses
   end
 
   test "the free sticker without an address is not claimed, and the one-per-person rule still holds" do
-    assert_raises(Orders::AddressRequired) { Shop::ClaimSticker.call(user: @buyer, address_required: true) }
+    assert_raises(Orders::AddressRequired) { Shop::ClaimSticker.call(user: unlock_sticker!(@buyer), address_required: true) }
     assert_equal 0, Order.count
     offer_addresses!(@buyer, "sticker", [ hca_address("addr_stick") ])
-    Shop::ClaimSticker.call(user: @buyer, address_id: "addr_stick", address_required: true)
-    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: @buyer, address_id: "addr_stick", address_required: true) }
+    Shop::ClaimSticker.call(user: unlock_sticker!(@buyer), address_id: "addr_stick", address_required: true)
+    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: unlock_sticker!(@buyer), address_id: "addr_stick", address_required: true) }
     assert_equal 1, OrderAddress.count
   end
 

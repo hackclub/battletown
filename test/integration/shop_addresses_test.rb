@@ -75,6 +75,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
   end
 
   test "the dropdown is the same for a sticker (sticker-form) and for changing an order (address-form)" do
+    unlock_sticker!(@user)
     get_address_card(purpose: "sticker")
     assert_select "select#address-choice[form=sticker-form] option[value=addr_home]"
     assert_equal %w[addr_home addr_school], AddressOffer.live_for(@user, "sticker").addresses.map(&:id)
@@ -143,6 +144,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
   end
 
   test "sticker and change pages send the player back to themselves after signing in again" do
+    unlock_sticker!(@user)
     sign_in_for_address(@user, token: nil)
     get_address_card(purpose: "sticker")
     assert_select "input[name=return_to][value='/shop/sticker']"

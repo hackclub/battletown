@@ -383,7 +383,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--guide", 0, "chosen once, it never comes back"
   end
 
-  test "the free sticker is offered in a pop-up until it is claimed: a link to the sticker page and a Not now button" do
+  test "the free sticker is offered in a pop-up once unlocked, until it is claimed: a link to the sticker page and a Not now button" do
+    unlock_sticker!(@user)
     dashboard
     assert_select "dialog.modal--sticker", 1
     assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
@@ -395,9 +396,69 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_response :success
     assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+    assert_select ".sticker-gate", 0, "claimed: nor does the bar"
+  end
+
+  test "before 15 counted minutes there is no sticker pop-up at all, only the progress element" do
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    assert_select "[data-modal-remember-value=sticker-offer]", 0
+    assert_select ".sticker-gate", 1
+  end
+
+  test "the sticker pop-up opens at exactly 900 seconds and not at 899" do
+    @user.update_columns(signed_up_on: @today - 30)
+    unlock_sticker!(@user, seconds: 899)
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    unlock_sticker!(@user, seconds: 1)
+    get dashboard_path
+    assert_select "dialog.modal--sticker", 1
+  end
+
+  test "the sticker progress element: a real progress with a name, a value and words, under the gear, and a claim link that is hidden while locked" do
+    unlock_sticker!(@user, seconds: 7 * 60)
+    dashboard
+    assert_select ".stage__gear .sticker-gate", 1
+    assert_select ".sticker-gate progress.progress__bar#sticker-gate-bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes'][aria-describedby='sticker-gate-text']", 1
+    assert_select ".sticker-gate label.sticker-gate__label[for='sticker-gate-bar']", text: "Free sticker unlock", count: 1 # "unlock" is for assistive tech only
+    assert_select ".sticker-gate label .visually-hidden", text: "unlock"
+    assert_select ".sticker-gate .sticker-gate__text", text: "7 of 15 min"
+    assert_select ".sticker-gate .sticker-gate__locked:not([hidden])", 1
+    assert_select ".sticker-gate a.sticker-gate__claim[hidden][href='#{new_shop_sticker_path}']", text: "Claim your free sticker", count: 1
+    assert_select ".sticker-gate [style]", 0, "no inline styles (the CSP has none)"
+    assert_select ".sticker-gate script", 0
+  end
+
+  test "at 0 minutes the progress element reads 0 of 15" do
+    dashboard
+    assert_select ".sticker-gate progress[value='0'][max='15']"
+    assert_select ".sticker-gate .sticker-gate__text", text: "0 of 15 min"
+  end
+
+  test "once unlocked the progress element is the one claim link and the bar is put away" do
+    unlock_sticker!(@user)
+    dashboard
+    assert_select ".sticker-gate a.sticker-gate__claim[href='#{new_shop_sticker_path}']:not([hidden])", text: "Claim your free sticker", count: 1
+    assert_select ".sticker-gate .sticker-gate__locked[hidden]", 1
+  end
+
+  test "the live stage's poll carries the player's own sticker progress, and nothing once it is claimed" do
+    unlock_sticker!(@user, seconds: 7 * 60)
+    sign_in_as @user
+    get boss_fighters_path
+    assert_equal({ "unlocked" => false, "minutes" => 7, "target" => 15, "text" => "7 of 15 min", "label" => "7 of 15 minutes" }, response.parsed_body["sticker"])
+    unlock_sticker!(@user, seconds: 8 * 60)
+    get boss_fighters_path
+    assert_equal true, response.parsed_body.dig("sticker", "unlocked")
+    claim_sticker_as @user
+    get boss_fighters_path
+    assert response.parsed_body.key?("sticker")
+    assert_nil response.parsed_body["sticker"]
   end
 
   test "the sticker pop-up is not shown over a new coder's guide question, and comes once they have chosen" do
+    unlock_sticker!(@user)
     @user.update_columns(coding_experience: "never")
     dashboard
     assert_select "dialog.modal--guide", 1
@@ -408,10 +469,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--sticker", 1
   end
 
-  test "with the free sticker archived the dashboard offers nothing" do
+  test "with the free sticker archived the dashboard offers nothing, not even the bar" do
     ShopItem.find_by!(key: "signup_sticker").update!(active: false)
+    unlock_sticker!(@user)
     dashboard
     assert_select "dialog.modal--sticker", 0
+    assert_select ".sticker-gate", 0
   end
 
   test "a project name that was cut short with an ellipsis gets no full stop after it" do

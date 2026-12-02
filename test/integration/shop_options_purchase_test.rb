@@ -267,6 +267,7 @@ class ShopOptionsPurchaseTest < ActionDispatch::IntegrationTest
   end
 
   test "the free sticker page carries no availability promise" do
+    unlock_sticker!(@user)
     get new_shop_sticker_path
     assert_select ".shop-notice", 0
   end

@@ -79,7 +79,7 @@ class Shop::CancelAndClaimTest < ActiveSupport::TestCase
   # --- the free sticker ---
 
   test "the sticker is claimed once per user, costs nothing and works unverified" do
-    newcomer = build_user
+    newcomer = unlock_sticker!(build_user)
     order = Shop::ClaimSticker.call(user: newcomer)
     assert_equal [ "signup_sticker", "requested", 0, "signup_sticker" ], [ order.kind, order.status, order.coins, order.prize_key ]
     assert_equal 0, CoinTransaction.where(user: newcomer).count
@@ -88,8 +88,28 @@ class Shop::CancelAndClaimTest < ActiveSupport::TestCase
     assert_equal 0, Order.where(user: @other).count, "claiming is per user"
   end
 
+  test "the sticker is refused before 15 counted minutes: no order, no coins, no ledger rows" do
+    newcomer = build_user
+    [ 0, 899 ].each do |seconds|
+      HourEntry.create!(user: newcomer, local_date: Hours::Days.first_counted_date(newcomer), seconds: seconds, source: "manual", note: "t", idempotency_key: SecureRandom.hex(6)) if seconds.positive?
+      error = assert_raises(Shop::StickerLocked) { Shop::ClaimSticker.call(user: newcomer) }
+      assert_match(/Code for 15 minutes to unlock your free sticker\. \d+ minutes? to go\./, error.message)
+    end
+    assert_equal 0, Order.where(user: newcomer).count
+    assert_equal 0, CoinTransaction.where(user: newcomer).count
+    unlock_sticker!(newcomer, seconds: 1)
+    assert_equal "signup_sticker", Shop::ClaimSticker.call(user: newcomer).kind
+  end
+
+  test "an already claimed sticker is AlreadyClaimed, not StickerLocked, whatever has happened to the hours since" do
+    claimed = unlock_sticker!(build_user)
+    Shop::ClaimSticker.call(user: claimed)
+    HourEntry.create!(user: claimed, local_date: Hours::Days.first_counted_date(claimed), seconds: -900, source: "adjustment", note: "fix", idempotency_key: SecureRandom.hex(6))
+    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: claimed) }
+  end
+
   test "the owner cannot cancel their sticker (they could never claim another), an admin can, and nothing is refunded" do
-    order = Shop::ClaimSticker.call(user: @user)
+    order = Shop::ClaimSticker.call(user: unlock_sticker!(@user))
     assert_raises(Orders::NotAllowed) { Orders::Cancel.call(order: order, by: @user) }
     Orders::Cancel.call(order: order, by: @admin, reason_code: "other")
     assert_predicate order.reload, :cancelled?

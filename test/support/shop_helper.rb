@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "coins_helper"
+require_relative "sticker_helper"
 
 # Helpers for the shop tests.
 module ShopTestHelper
   include CoinsHelper
+  include StickerTestHelper
 
   def verified!(user)
     user.update_columns(verification_status: "verified")
@@ -53,6 +55,7 @@ module ShopTestHelper
 
   # Integration tests: claims the free sticker with an offered address (draft key "sticker").
   def claim_sticker_as(user)
+    unlock_sticker!(user) unless Shop::StickerUnlock.new(user).unlocked?
     post shop_sticker_path, params: { address_id: offer_addresses!(user, "sticker").first }
   end
 

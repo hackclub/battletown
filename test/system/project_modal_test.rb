@@ -6,6 +6,8 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
     @user.projects.destroy_all
+    # The free sticker is only offered after 15 counted coded minutes (Shop::StickerUnlock): this player has them (the fixture signed up in January).
+    HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: 15 * 60, source: "manual", note: "sticker unlock", idempotency_key: "system-sticker-unlock")
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     visit root_path
     @storage_at_start = page.evaluate_script("JSON.stringify(Object.entries(window.sessionStorage))") # for the failure message below

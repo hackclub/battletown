@@ -266,6 +266,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     get orders_path
     assert_select ".page-header .eyebrow", text: "Battletown armoury"
     assert_select ".page-header a[href='#{shop_path}']", text: "Back to the armoury"
+    unlock_sticker!(@user)
     get new_shop_sticker_path
     assert_select ".shop-back a[href='#{shop_path}']", text: "Back to the armoury"
 
@@ -381,7 +382,8 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select ".shop-balance, #shop-verify-note", 0
     assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
-    get dashboard_path # the free sticker is a pop-up there, open to someone who is not verified yet
+    unlock_sticker!(@user)
+    get dashboard_path # the free sticker is a pop-up there (once unlocked), open to someone who is not verified yet
     assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it"
   end
 
@@ -586,6 +588,7 @@ class ShopTest < ActionDispatch::IntegrationTest
   # --- the free sticker ---
 
   test "the free sticker can be claimed once, unverified, and the card goes away" do
+    unlock_sticker!(@user)
     sign_in_as @user
     get dashboard_path
     assert_select "dialog.modal--sticker h2", text: "Claim your free sticker"

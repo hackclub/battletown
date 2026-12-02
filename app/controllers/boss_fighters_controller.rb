@@ -6,7 +6,8 @@ class BossFightersController < ApplicationController
   before_action :require_login, :require_onboarded
 
   def show
-    payload = Bosses::Presenter.new(user: current_user).live_payload
+    # `sticker` is the viewer's own free-sticker progress (Shop::StickerUnlock, nil once claimed), so the bar on the stage fills without a reload.
+    payload = Bosses::Presenter.new(user: current_user).live_payload.merge(sticker: Shop::StickerUnlock.new(current_user).live_payload)
     render json: payload if stale?(etag: payload.to_json, public: false)
   end
 end

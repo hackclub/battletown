@@ -16,6 +16,10 @@ import { Controller } from "@hotwired/stimulus"
 //   payload's `preview` is { percent, hp, would_defeat } or null (no segment); a payload without the key leaves it alone. Its place is two custom
 //   properties set through the CSSOM (--left, --preview; the CSP has no style attributes), its sentence goes after the summary.
 //
+// - the viewer's own free-sticker bar under the gear (dashboard/_sticker_gate, Shop::StickerUnlock): the poll's `sticker` is { unlocked, minutes, target, text,
+//   label } or null (claimed: the bar goes away); a payload without the key (a push, or an older server) leaves it alone. Once unlocked the bar is replaced by
+//   the claim link, and a polite status line says so.
+//
 // It listens for a window event "boss:refresh" (the development event simulator sends it after every action) and refreshes at once.
 // It pauses while the tab is hidden and refreshes the moment the tab is back; a failed or refused request backs the next one off
 // (30 s, 1 min, 2 min ... at most 5 min); it stops for good when the answer is not the JSON (signed out) and when the page goes away
@@ -44,7 +48,7 @@ const MOTION_STEPS = { da: 8, db: 12, dc: 6, de: 10, ba: 4, la: 8, lb: 7 } // ho
 const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
-  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview"]
+  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
   static values = { url: String }
 
   connect() {
@@ -244,6 +248,7 @@ export default class extends Controller {
     this.setState(data.state)
     this.setBar(data)
     this.setPreview(data, swapped)
+    this.drawSticker(data)
     this.setText(this.hasHealthTextTarget && this.healthTextTarget, data.health_text)
     this.setText(this.hasSummaryTarget && this.summaryTarget, this.summaryWords(data))
     this.setText(this.hasPlateTarget && this.plateTarget, data.health_text)
@@ -255,6 +260,35 @@ export default class extends Controller {
     this.announceChange(data, { swapped, previousState, previousName })
     // A push has nothing about the viewer: ask once for their own circle and sentence on the new boss (a poll's answer already has them).
     if (swapped && !("own_key" in data)) this.refresh()
+  }
+
+  // The free-sticker bar: filled, written and (once unlocked) swapped for the claim link. Only a poll carries it (a push has nothing about the viewer).
+  drawSticker(data) {
+    if (!this.hasStickerTarget || !("sticker" in data)) return
+    const sticker = data.sticker
+    if (sticker === null) {
+      this.stickerTarget.hidden = true
+      return
+    }
+    if (!sticker || typeof sticker !== "object") return
+    this.stickerTarget.hidden = false
+    const target = Number.isFinite(sticker.target) && sticker.target > 0 ? sticker.target : null
+    if (this.hasStickerBarTarget && target && Number.isFinite(sticker.minutes)) {
+      this.stickerBarTarget.max = target
+      this.stickerBarTarget.value = Math.min(target, Math.max(0, sticker.minutes))
+      if (typeof sticker.label === "string") {
+        this.stickerBarTarget.setAttribute("aria-valuetext", sticker.label)
+        this.stickerBarTarget.textContent = sticker.label
+      }
+    }
+    this.setText(this.hasStickerTextTarget && this.stickerTextTarget, sticker.text)
+    const unlocked = sticker.unlocked === true
+    if (this.hasStickerLockedTarget) this.stickerLockedTarget.hidden = unlocked
+    if (this.hasStickerClaimTarget) {
+      const wasHidden = this.stickerClaimTarget.hidden
+      this.stickerClaimTarget.hidden = !unlocked
+      if (unlocked && wasHidden && this.hasStickerNoteTarget) this.stickerNoteTarget.textContent = "Your free sticker is ready to claim."
+    }
   }
 
   // The stage's state class (stage--in-progress, stage--none). An unknown or missing state leaves the page as it is.
