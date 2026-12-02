@@ -142,7 +142,8 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
       assert boom["starts"].any? { |entry| (entry["seconds"].to_f - 2.0).abs < 0.03 }, "the charge-up file started on the press: #{boom}"
       assert_operator (files.first["at"] - boom["burstAt"]).abs, :<, 150, "at the moment the burst appears: #{boom}"
       layer = page.evaluate_script("(() => { const r = document.querySelector('.redeem-burst').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.documentElement.clientWidth, document.documentElement.clientHeight] })()")
-      assert_equal [ 0, 0, layer[4], layer[5] ], [ layer[0], layer[1], layer[2], layer[3] ], "the burst layer covers the whole screen"
+      # at least the page's client area (a CI browser with a scrollbar has a client width 15 px under the viewport the layer fills)
+      assert layer[0] <= 0 && layer[1] <= 0 && layer[2] >= layer[4] && layer[3] >= layer[5], "the burst layer covers the whole screen: #{layer}"
       assert_selector ".redeem-burst img.redeem-burst__gif", visible: :all
       page.refresh
       open_popup
