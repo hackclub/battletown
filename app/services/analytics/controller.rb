@@ -44,7 +44,7 @@ module Analytics
     end
 
     # Whether this page counts as the person using the platform (a day of presence, which is what the daily active people number reads). A page
-    # opened from a link in a message, like the NPS survey (FeedbackController), opts out: the person did not come to use Battletown.
+    # opened from a link in a message (the NPS survey link page used to be one) opts out by overriding this: the person did not come to use Battletown.
     def analytics_presence? = true
 
     # The visit token (and when it was last used) the session holds now, to keep through a session reset.

@@ -170,7 +170,10 @@
         <% if feature?(:nps) %>
           <li class="card card--tight admin-link">
             <h3 class="card__title"><%= link_to "NPS survey", admin_nps_path %></h3>
-            <p class="small">Score, trend and staff-only comments.</p>
+            <p class="small">Score, trend, how the survey is running and staff-only comments.</p>
+            <% if @nps_airtable_attention %>
+              <p class="small"><span class="admin-nps__dot" aria-hidden="true"></span><strong>The Airtable sync needs a look.</strong></p>
+            <% end %>
           </li>
         <% end %>
         <% if feature?(:email) %>

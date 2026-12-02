@@ -45,7 +45,7 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
   # --- copy ---
 
   test "every event template is short, friendly and names Hack Club correctly" do
-    Notification::EVENT_KINDS.each do |kind|
+    (Notification::EVENT_KINDS - Notification::RETIRED_KINDS).each do |kind|
       template = CONFIG.template(kind)
       assert_operator template.length, :<=, 280, kind
       assert_no_match(/hackclub|HackClub|hack club/, template)

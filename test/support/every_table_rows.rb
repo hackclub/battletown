@@ -39,7 +39,9 @@ module EveryTableRows
     QuestCompletion.create!(user: user, quest: guard_quest, completed_at: Time.current, coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
     PlinkoDrop.create!(user: user, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "guard-drop-#{user.id}")
     PlinkoPlayer.create!(user: user, nickname: "Guard Otter #{user.id}", leaderboard_opt_in: true)
-    NpsResponse.create!(user: user, score: 9, comment: "guard", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
+    guard_answer = NpsResponse.create!(user: user, score: 9, doing_well: "guard", improve: "guard", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
+    NpsAirtablePush.find_or_create_by!(nps_response: guard_answer) # already queued when a test turns the nps_airtable flag on
+    NpsState.create!(user: user, last_answered_at: Time.current)
     crew = Team.create!(name: "Guard crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: crew, user: user, joined_at: Time.current)
     TeamCooldown.create!(user: user, left_at: Time.current)

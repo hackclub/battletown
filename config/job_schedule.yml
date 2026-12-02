@@ -12,10 +12,10 @@ jobs:
   notifications:ship_reminders: { interval_minutes: 15 }
   notifications:schedule_all: { interval_minutes: 1440 }
   notifications:returning_nudges: { interval_minutes: 1440, flag: returning }
-  # Runs at 14:30, 18:30 and 22:30 UTC: the longest gap is 22:30 to 14:30 the next day.
-  notifications:nps_prompts: { interval_minutes: 960, flag: nps }
   notifications:prune: { interval_minutes: 1440 }
   nps:prune: { interval_minutes: 1440, flag: nps }
+  # Every 5 minutes from cron (a job also runs seconds after each answer); flagged on nps_airtable (the nps flag is checked inside the task).
+  nps:push_airtable: { interval_minutes: 5, flag: nps_airtable }
   ship_images:prune: { interval_minutes: 1440, flag: ship_screenshots }
   privacy:purge_tokens: { interval_minutes: 1440 }
   orders:purge_addresses: { interval_minutes: 1440 }

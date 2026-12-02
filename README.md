@@ -63,7 +63,7 @@ The Slack app that sends the reminder DMs is defined by `config/slack/manifest.y
 
 Nothing runs by itself: the one table of every scheduled command, with its schedule (UTC) and when to create it, is in `projects/battletown/runbooks/deploy.md` in the agent wiki ("Scheduled commands"). At go-live the always-needed ones are `game:settle` (hourly), `privacy:purge_tokens` and `notifications:prune` (daily); the Slack ones also need `NOTIFICATIONS_ENABLED=true` and a bot token.
 
-Nine features ship switched OFF and stay dark (no route, link, card, row, message or query) until an admin turns them on at `/admin/flipper`: `team` (crews), `quests`, `returning` (welcome-back boost), `plinko`, `ship_screenshots`, `merch_track`, `email`, `nps` and `eligibility_gate`. The index with each flag's config key and what it needs is in `projects/battletown/specs/contract.md` in the agent wiki ("Feature flags"). There is no environment-variable switch.
+Eleven features ship switched OFF and stay dark (no route, link, card, row, message or query) until an admin turns them on at `/admin/flipper`: `team` (crews), `quests`, `returning` (welcome-back boost), `plinko`, `ship_screenshots`, `merch_track`, `email`, `nps` (the survey), `nps_prompt` (Orpheus, the in-app survey prompt), `nps_airtable` (the push of answers to Airtable) and `eligibility_gate`. The index with each flag's config key and what it needs is in `projects/battletown/specs/contract.md` in the agent wiki ("Feature flags"). There is no environment-variable switch.
 
 ## How auth works
 

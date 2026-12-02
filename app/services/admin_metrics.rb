@@ -3,7 +3,7 @@
 # ACTIVE PEOPLE (the number on /admin, the daily and weekly tables and the hourly snapshot's people.active) is ONE definition, `active_days_sql`.
 # A person is active on a date when EITHER
 #   (a) they used the platform: a row in analytics_site_days (one per person per day, written by Analytics::Controller from a signed-in HTML
-#       page view: not an asset, JSON, poll, cable or Turbo Frame request, not the staff, dev or API areas, not the NPS survey link), OR
+#       page view: not an asset, JSON, poll, cable or Turbo Frame request, not the staff, dev or API areas), OR
 #   (b) they coded: their net Hackatime-sourced ledger seconds that date on Hackatime projects LINKED to one of their live (not archived)
 #       Battletown projects reach `admin.dau_min_coded_seconds` (config/game.yml, one minute): any real coding, not the 15-minute streak rule.
 # Time on a Hackatime project that is not linked to a Battletown project is in the ledger (Hours::Sync credits every project Hackatime reports)

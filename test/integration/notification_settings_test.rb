@@ -59,7 +59,6 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "shows every kind with a plain label, all on by default, and a save button" do
-    Flipper.enable(:nps) # a kind whose feature flag is off is hidden (next test)
     sign_in_as(@user)
     get settings_path
     assert_response :success
@@ -68,7 +67,7 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     assert_select "section#notifications h2", "Notifications"
     assert_select "form[action=?][method=post]", settings_notifications_path
     assert_select "input[name='_method'][value=patch]"
-    (Notification::KINDS - %w[returning_nudge]).each do |kind|
+    (Notification::ACTIVE_KINDS - %w[returning_nudge]).each do |kind|
       assert_select "input[type=checkbox][name='preferences[#{kind}]'][checked]"
       assert_select "input[type=hidden][name='preferences[#{kind}]'][value='0']"
       assert_select "label[for=preferences_#{kind}] .notification-settings__title", text: Notifications::Config.current.label(kind)["title"]
@@ -78,21 +77,18 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 
-  test "the survey switch is hidden and cannot be stored while the nps flag is off, and shown while it is on" do
-    sign_in_as(@user)
-    get settings_path
-    assert_select "input[name='preferences[nps_prompt]']", count: 0
-    assert_select "input[name='preferences[ship_approved]']"
-    patch settings_notifications_path, params: { preferences: { nps_prompt: "0", ship_approved: "0" } }
-    assert_equal [ "ship_approved" ], NotificationPreference.where(user_id: @user.id).pluck(:kind)
-
-    with_feature(:nps) do
+  test "there is no survey switch on the Settings page, with the nps flags on or off: the survey is in-app only and sends no Slack message" do
+    [ nil, :nps, :nps_prompt ].each do |flag|
+      Flipper.enable(flag) if flag
+      sign_in_as(@user)
       get settings_path
-      assert_select "input[type=checkbox][name='preferences[nps_prompt]'][checked]"
-      assert_select "label[for=preferences_nps_prompt] .notification-settings__title", text: "Quick survey"
-      patch settings_notifications_path, params: { preferences: { nps_prompt: "0" } }
-      assert_not Notifications::Preferences.enabled?(@user, "nps_prompt")
+      assert_response :success
+      assert_select "input[name='preferences[ship_approved]']"
+      assert_select "input[name='preferences[nps_prompt]']", count: 0
+      assert_no_match(/Quick survey|survey/i, css_select("section#notifications").to_s)
     end
+    patch settings_notifications_path, params: { preferences: { nps_prompt: "0", ship_approved: "0" } }
+    assert_equal [ "ship_approved" ], NotificationPreference.where(user_id: @user.id).pluck(:kind), "the retired kind cannot be stored"
   end
 
   test "the account menu links to Settings, where it lives, for onboarded people" do

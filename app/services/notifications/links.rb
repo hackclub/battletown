@@ -20,9 +20,6 @@ module Notifications
     # The buyer's own order page (the only place a tracking number is shown; it never goes in a message).
     def order(order) = absolute(routes.order_path(order))
 
-    # The one-click survey page (no login). The token is made by Nps::Token at send time.
-    def feedback(token) = absolute(routes.feedback_path(token: token))
-
     # Email only: the notification settings (a section of the Settings page) and the signed unsubscribe page (GET shows it, POST acts).
     def settings = absolute(routes.settings_path(anchor: "notifications"))
 

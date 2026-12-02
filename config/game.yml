@@ -222,24 +222,18 @@ shared:
     # email address, from SUPPORT_SLACK_CHANNEL and SUPPORT_EMAIL; see app/services/support.rb).
     help_line: "Questions? Ask in {support}."
 
-  # The NPS survey ("how likely are you to recommend Battletown?"), behind the Flipper flag `nps`
-  # (app/services/nps/**, Notifications::NpsPrompts). Read through Nps::Config.
+  # The NPS survey ("how likely would you be to recommend Battletown to a friend?"), in the app only (Orpheus), behind the Flipper flags `nps`
+  # (the cadence and the staff page), `nps_prompt` (the in-app prompt) and `nps_airtable` (the push). app/services/nps/**. Read through
+  # Nps::Config. There is no Slack message: someone who never opens Battletown is never asked.
   nps:
-    # Who is asked: someone who counted at least this many coded minutes on at least one of the last `active_days`
-    # local days (in their own time zone).
-    active_minutes: 15
-    active_days: 7
-    # At most one Slack message per person in this many days (one prompt window).
-    interval_days: 2
-    # After someone answers, leave them alone for this many days.
-    cooldown_days_after_answer: 14
-    # Stop asking after this many prompts in a row without an answer, until they answer or come back after
-    # `idle_days_reset` days with no coded day at all.
-    max_prompts_without_answer: 3
-    idle_days_reset: 14
-    # The link in the Slack message works for this many days and for one answer only.
-    token_ttl_days: 7
-    # Comments (free text from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
+    # Asked again this many days after the person last answered or last sent Orpheus away. The first ask is this many hours after
+    # onboarding, so people get to play first.
+    interval_days: 3
+    first_ask_after_hours: 24
+    # After this many dismissals in a row with no answer between them, the wait becomes `backoff_interval_days`, until they answer.
+    dismiss_backoff_after: 3
+    backoff_interval_days: 7
+    # The free-text answers (from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
     comment_retention_days: 90
 
   # The crew ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.

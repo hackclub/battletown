@@ -11,7 +11,7 @@ class ShortLink < ApplicationRecord
   PATH_FORMAT = %r{\A/[A-Za-z0-9\-._~/]*\z}
   UTM_FIELDS = %i[utm_source utm_medium utm_campaign utm_content utm_term].freeze
   # Names that must never become a short link even though no route owns them today (static files, framework paths).
-  EXTRA_RESERVED = %w[assets rails cable robots favicon sitemap apple-touch-icon manifest service-worker packs system public].freeze
+  EXTRA_RESERVED = %w[assets rails cable robots favicon sitemap apple-touch-icon manifest service-worker packs system public feedback].freeze # feedback: the old Slack survey link page /feedback/<token>, gone but still opened from old messages
 
   before_validation :normalize
 

@@ -1,0 +1,40 @@
+# Words for Orpheus, the in-app survey prompt (app/helpers/nps_helper.rb, app/views/nps/**, controllers/nps_orpheus_controller.js).
+# Battletown's voice: sentence case, short, kind, never about death or harm, always "Hack Club". The question wording is NOT here: it lives in
+# Nps::Copy::QUESTION.
+default: &default
+  # The bubble: the question itself, the ten boxes and "Not now". The end labels read "1 = Not likely" and "10 = Very likely".
+  low_label: "Not likely"
+  high_label: "Very likely"
+  skip_label: "Not now"
+  skip_hidden: ", hide Orpheus until the next round"
+  # A number's accessible name is "Score 7 of 10".
+  score_name: "Score %{score} of 10"
+  # After "Not now".
+  not_now: "Aww. Next round, then."
+  gone: "Orpheus is gone until the next round."
+  # After the score is sent, in the bubble (and read out).
+  thanks: "Thanks! That really helps."
+  sent: "Thanks! Your answer was sent."
+  # Said when something went wrong (the prompt stays, nothing the person typed is lost).
+  score: "Pick a number from 1 to 10."
+  dismiss_failed: "That didn't work. Try again."
+  send_failed: "That didn't send. Try again in a moment."
+  stale: "That form is out of date. Reload the page and try again."
+  # The pop-up that opens when a number is picked.
+  dialog_title: "Thanks! Want to tell us more?"
+  score_label: "Your score"
+  change_label: "Change"
+  change_hidden: " score"
+  doing_well_label: "What are we doing well?"
+  improve_label: "How can we improve?"
+  optional_label: "optional"
+  disclosure: "Please don't include personal details. Your answers go to the Hack Club team."
+  send_label: "Send"
+  close_label: "Close and send my score only"
+
+development:
+  <<: *default
+test:
+  <<: *default
+production:
+  <<: *default

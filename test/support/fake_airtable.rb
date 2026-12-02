@@ -1,0 +1,142 @@
+require "socket"
+require "json"
+require "uri"
+
+# A tiny in-process stand-in for api.airtable.com, served over a real local socket so the real Net::HTTP code runs (timeouts, resets,
+# status codes). No network beyond 127.0.0.1: NOTHING in a test ever reaches the real Airtable. Example data only.
+#
+# It behaves like the NPS table: a POST to the records path creates rows (up to 10, each with only fields the table has), a GET with a
+# FIND(...) filter reads them back, and it answers 401 without the right token. It records every request, and anything that is not a
+# POST or a GET on the NPS records path is a violation (`violations`), which AirtableStubHelper fails the test on.
+#
+#   fake = FakeAirtable.new(config)
+#   fake.on_post { |request, fake| [ 429, { "error" => "RATE_LIMIT_REACHED" }, { "Retry-After" => "7" } ] }
+#   fake.on_post { |request, fake| fake.store(request); :hang }     # stores the row, then never answers (a read timeout)
+#   fake.rows                       # what the table holds: [{ id:, fields: }]
+#   fake.creates, fake.lookups      # the POST and GET requests
+class FakeAirtable
+  Request = Struct.new(:verb, :path, :query, :headers, :body, :at, keyword_init: true) do
+    def json = @json ||= (JSON.parse(body) if body.present?)
+    def records = json.fetch("records")
+  end
+
+  TOKEN = "patTESTTOKEN.0123456789abcdef0123456789abcdef".freeze
+
+  attr_reader :requests, :rows, :port, :config
+  # A block that says which created record (its hash) Airtable refuses with INVALID_VALUE_FOR_COLUMN, refusing the whole request.
+  attr_accessor :refuse_if
+
+  def initialize(config)
+    @config = config
+    @server = TCPServer.new("127.0.0.1", 0)
+    @port = @server.addr[1]
+    @requests = []
+    @rows = []
+    @counter = 0
+    @post_handlers = []
+    @get_handlers = []
+    @mutex = Mutex.new
+    @running = true
+    @thread = Thread.new { serve }
+  end
+
+  def url = "http://127.0.0.1:#{port}"
+
+  # The next POST (or GET) is answered by the block, once. It gets (request, fake) and returns [status, body, extra_headers] or :hang or :drop.
+  def on_post(&block) = @post_handlers << block
+  def on_get(&block) = @get_handlers << block
+
+  def creates = requests.select { |request| request.verb == "POST" }
+  def lookups = requests.select { |request| request.verb == "GET" }
+
+  def violations
+    requests.reject { |request| %w[GET POST].include?(request.verb) && request.path == config.records_path }
+  end
+
+  # Stores the rows of a create request, as Airtable would, and returns their ids.
+  def store(request)
+    request.records.map do |record|
+      @mutex.synchronize do
+        @counter += 1
+        id = "rec#{@counter.to_s.rjust(14, '0')}"
+        @rows << { id: id, fields: record.fetch("fields") }
+        id
+      end
+    end
+  end
+
+  def stop
+    @running = false
+    @server.close
+    @thread.kill
+  end
+
+  private
+
+  def serve
+    while @running
+      client = @server.accept
+      Thread.new(client) { |socket| handle(socket) }
+    end
+  rescue IOError, Errno::EBADF
+    nil
+  end
+
+  def handle(socket)
+    verb, target, = socket.gets.to_s.split(" ")
+    headers = {}
+    while (line = socket.gets) && line != "\r\n"
+      name, value = line.chomp.split(": ", 2)
+      headers[name.downcase] = value
+    end
+    body = headers["content-length"] ? socket.read(headers["content-length"].to_i) : ""
+    uri = URI.parse(target.to_s)
+    request = Request.new(verb: verb, path: uri.path, query: Rack::Utils.parse_nested_query(uri.query.to_s), headers: headers, body: body, at: Process.clock_gettime(Process::CLOCK_MONOTONIC))
+    @mutex.synchronize { @requests << request }
+
+    answer = respond(request)
+    return sleep(5) if answer == :hang # the client's read timeout fires first; this thread is cleaned up with the socket
+    return if answer == :drop
+
+    status, payload, extra = answer
+    payload = payload.is_a?(String) ? payload : payload.to_json
+    head = [ "HTTP/1.1 #{status} X", "Content-Type: application/json", "Content-Length: #{payload.bytesize}", "Connection: close" ]
+    (extra || {}).each { |name, value| head << "#{name}: #{value}" }
+    socket.write(head.join("\r\n") + "\r\n\r\n" + payload)
+  rescue Errno::EPIPE, Errno::ECONNRESET, IOError
+    nil
+  ensure
+    socket.close unless socket.closed?
+  end
+
+  def respond(request)
+    return [ 405, { "error" => "METHOD_NOT_ALLOWED" } ] unless %w[GET POST].include?(request.verb) && request.path == config.records_path
+
+    handlers = request.verb == "POST" ? @post_handlers : @get_handlers
+    handler = @mutex.synchronize { handlers.shift }
+    return handler.call(request, self) if handler
+    return [ 401, { "error" => { "type" => "AUTHENTICATION_REQUIRED" } } ] unless request.headers["authorization"] == "Bearer #{TOKEN}"
+
+    request.verb == "POST" ? create(request) : lookup(request)
+  end
+
+  def create(request)
+    records = request.json&.fetch("records", nil)
+    return [ 422, { "error" => { "type" => "INVALID_REQUEST_BODY" } } ] unless records.is_a?(Array) && records.size.between?(1, 10)
+
+    unknown = records.flat_map { |record| record.fetch("fields").keys } - config.fields.values
+    return [ 422, { "error" => { "type" => "UNKNOWN_FIELD_NAME", "message" => "Unknown field name: #{unknown.first}" } } ] if unknown.any?
+
+    return [ 422, { "error" => { "type" => "INVALID_VALUE_FOR_COLUMN", "message" => "bad value" } } ] if refuse_if && records.any? { |record| refuse_if.call(record["fields"]) }
+
+    ids = store(request)
+    [ 200, { "records" => ids.map { |id| { "id" => id, "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => {} } } } ]
+  end
+
+  def lookup(request)
+    wanted = request.query["filterByFormula"].to_s[/FIND\("([^"]+)"/, 1]
+    marker_id = config.field(:marker)
+    found = @rows.select { |row| row[:fields][marker_id].to_s.include?(wanted.to_s) }.first(1)
+    [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => { marker_id => row[:fields][marker_id] } } } } ]
+  end
+end

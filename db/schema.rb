@@ -398,6 +398,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
 
+  create_table "nps_airtable_pushes", force: :cascade do |t|
+    t.bigint "nps_response_id", null: false
+    t.string "push_key", limit: 16, null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_attempt_at", null: false
+    t.datetime "in_flight_at"
+    t.string "airtable_record_id", limit: 20
+    t.string "last_error_code", limit: 40
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nps_response_id"], name: "index_nps_airtable_pushes_on_nps_response_id", unique: true
+    t.index ["push_key"], name: "index_nps_airtable_pushes_on_push_key", unique: true
+    t.index ["status", "next_attempt_at"], name: "index_nps_airtable_pushes_on_status_and_next_attempt_at"
+    t.check_constraint "attempts >= 0 AND attempts <= 10", name: "nps_airtable_pushes_attempts_check"
+    t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "nps_airtable_pushes_error_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'needs_review'::character varying::text])", name: "nps_airtable_pushes_status_check"
+  end
+
   create_table "nps_responses", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.integer "score", null: false
@@ -406,10 +426,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.date "prompt_window_date", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "source", default: "slack_dm", null: false
+    t.string "doing_well", limit: 300
+    t.string "improve", limit: 300
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
+    t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
     t.index ["user_id", "prompt_window_date"], name: "index_nps_responses_on_user_id_and_prompt_window_date", unique: true
     t.check_constraint "comment IS NULL OR char_length(comment::text) <= 300", name: "nps_responses_comment_length_check"
+    t.check_constraint "doing_well IS NULL OR char_length(doing_well::text) <= 300", name: "nps_responses_doing_well_length_check"
+    t.check_constraint "improve IS NULL OR char_length(improve::text) <= 300", name: "nps_responses_improve_length_check"
     t.check_constraint "score >= 0 AND score <= 10", name: "nps_responses_score_check"
+    t.check_constraint "source::text = ANY (ARRAY['slack_dm'::character varying, 'orpheus'::character varying, 'strip'::character varying]::text[])", name: "nps_responses_source_check"
+  end
+
+  create_table "nps_states", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "last_answered_at"
+    t.datetime "last_dismissed_at"
+    t.integer "dismissals_in_a_row", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_nps_states_on_user_id", unique: true
+    t.check_constraint "dismissals_in_a_row >= 0", name: "nps_states_dismissals_check"
   end
 
   create_table "order_addresses", force: :cascade do |t|
@@ -972,7 +1010,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   add_foreign_key "merch_claims", "users", on_delete: :cascade
   add_foreign_key "notification_preferences", "users", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade
+  add_foreign_key "nps_airtable_pushes", "nps_responses", on_delete: :cascade
   add_foreign_key "nps_responses", "users", on_delete: :cascade
+  add_foreign_key "nps_states", "users", on_delete: :cascade
   add_foreign_key "order_addresses", "orders", on_delete: :cascade
   add_foreign_key "order_addresses", "users", on_delete: :cascade
   add_foreign_key "order_events", "orders", on_delete: :cascade

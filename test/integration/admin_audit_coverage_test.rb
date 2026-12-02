@@ -58,6 +58,12 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     submit_ship(project)
   end
 
+  # An answer the Airtable push could not be sure about (the outbox only: nothing is sent anywhere).
+  def a_doubtful_push
+    response = NpsResponse.create!(user: @teen, score: 6, source: "orpheus", answered_at: Time.current, prompt_window_date: Date.current - 40)
+    NpsAirtablePush.create!(nps_response: response, status: "needs_review", last_error_code: "ambiguous_no_lookup")
+  end
+
   def an_order(prize = "tshirt") = buy(@teen, prize, address: true)
 
   # route key => [audit action, a lambda that makes the request]. Records are made when the lambda runs.
@@ -69,6 +75,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "POST /admin/users/:user_id/coins" => [ "coins_adjusted", -> { post admin_user_coin_adjustment_path(@teen), params: { direction: "add", coins: "25", reason: "Missing ship payout", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],
       "POST /admin/users/:user_id/notes" => [ "user_note_added", -> { post admin_user_notes_path(@teen), params: { note: "Wrote to them about missing hours." } } ],
       "POST /admin/nps/:id/reveal" => [ "nps_comment_author_viewed", -> { post admin_nps_reveal_path(NpsResponse.create!(user: @teen, score: 3, comment: "words", answered_at: Time.current, prompt_window_date: Date.current)) } ],
+      "POST /admin/nps/airtable_retry" => [ "nps_airtable_retry", -> { post admin_nps_airtable_retry_path } ],
+      "POST /admin/nps/airtable_resolve" => [ "nps_airtable_resolve", -> { post admin_nps_airtable_resolve_path(id: a_doubtful_push.id, outcome: "missing") } ],
       "POST /admin/orders/export" => [ "order_exported", -> { post export_admin_orders_path } ],
       "PATCH /admin/orders/:id/hold" => [ "order_held", -> { order = an_order; patch hold_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/release" => [ "order_released", -> { patch release_admin_order_path(order) } ],

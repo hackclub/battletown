@@ -14,6 +14,10 @@ Rails.application.config.filter_parameters += [
   # A parcel's tracking number (tracking[number], tracking_number ...) is semi-sensitive: never in the log.
   :tracking,
   :note, :idempotency_key, :description, :reason, :comment,
+  # The NPS survey's two optional answers (free text from a teen, in params and in the SQL bind values) and the signed window of Orpheus's form.
+  /\Adoing_well\z/, /\Aimprove\z/, /\Awindow\z/,
+  # The Airtable push's token (AIRTABLE_TOKEN) and any param or key that names it: never in a log line.
+  :airtable,
   # Staff-written text stored with an audit event (`metadata`, a JSON object with the reason) and in a private staff note (`body`): keep both out of the SQL log's bind values.
   :metadata, /\Abody\z/,
   # Screenshot uploads: an uploaded file's log line would carry its original file name (often a real name); the alt text is free text.
@@ -42,8 +46,8 @@ Rails.application.config.filter_parameters += [
   :heard_about, /\Aanswers?\z/, :coding_experience, :project_kind, :guide_choice, :pace_minutes, :age_group, :nickname,
   # The Hackatime project picker lists the person's own Hackatime project names in hidden fields (`hackatime_link[shown][]`): exactly `shown`.
   /\Ashown\z/,
-  # The feedback survey (/feedback/:token, `nps[score]`, `nps[comment]`): an answer given as a named person, so the whole `nps` hash is hidden
-  # (`comment` is covered above; this also takes the score). The link's `token` is covered by `:token`.
+  # The in-app survey (POST /nps, `nps[score]`, `nps[doing_well]`, `nps[improve]`): an answer given as a named person, so the whole `nps` hash is
+  # hidden (the free-text names are covered above; this also takes the score).
   /\Anps\z/,
   # A Slack profile picture's stored bytes (SQL bind values), an upload's own field (a shop item's `image`, a screenshot's `file`: the log would
   # carry its original file name) and the error text a sign-in provider may send back to the callback.

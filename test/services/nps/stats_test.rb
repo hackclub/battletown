@@ -61,4 +61,18 @@ class Nps::StatsTest < ActiveSupport::TestCase
     assert_equal 0, trend[1].tally.responses
     assert_equal 3, trend.sum { |day| day.tally.responses }
   end
+
+  test "the latest-per-person view counts each person's newest answer in the last 30 days once" do
+    now = Time.utc(2026, 11, 12, 1)
+    busy = User.create!(hca_uid: "ident!busy")
+    quiet = User.create!(hca_uid: "ident!quiet")
+    gone = User.create!(hca_uid: "ident!gone")
+    staff = User.create!(hca_uid: "sim!staff")
+    { [ busy, 1, 1 ] => 2, [ busy, 5, 2 ] => 10, [ busy, 20, 3 ] => 9, [ quiet, 4, 1 ] => 6, [ gone, 31, 1 ] => 10, [ staff, 1, 1 ] => 0 }.each do |(who, days_ago, window), score|
+      NpsResponse.create!(user: who, score: score, answered_at: now - days_ago.days, prompt_window_date: Date.new(2026, 10, 1) + window + days_ago)
+    end
+
+    assert_equal [ 2, 6 ], Nps::Stats.latest_per_person(now: now).sort, "busy counts once, with yesterday's answer; the 31 day old one and staff are out"
+    assert_equal 4, Nps::Stats.measured.where(user: [ busy, quiet ]).count, "all answers would count all of busy's"
+  end
 end

@@ -1,19 +1,4 @@
-/* The NPS survey page (/feedback/:token) and the staff NPS page (/admin/nps). The rating is the shared pill toggles
-   (.toggle-group, .toggle) as a radio group; only the layout around it is here. Tokens only. */
-.nps__form { display: grid; gap: var(--space-6); }
-.nps__fieldset { min-width: 0; }
-.nps__question { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.25; }
-
-/* Eleven pills: six to a row on a phone, all eleven in one row once there is room. */
-.nps__scale { display: grid; grid-template-columns: repeat(6, minmax(var(--tap-size), 1fr)); gap: var(--space-2); }
-.nps__scale .toggle { display: flex; }
-.nps__scale .toggle__label { width: 100%; padding-inline: var(--space-2); }
-@media (min-width: 40rem) {
-  .nps__scale { grid-template-columns: repeat(11, minmax(var(--tap-size), 1fr)); }
-}
-
-.nps__ends { display: flex; justify-content: space-between; gap: var(--space-4); margin: var(--space-2) 0 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
-.nps__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* Orpheus (the in-app survey prompt, the .nps-ask block at the end) and the staff NPS page (/admin/nps). Tokens only. */
 
 /* Staff page: the headline number and the comment list. */
 .admin-nps__score { margin: 0; font-family: var(--font-display); font-size: var(--text-sign-title); line-height: 1; }
@@ -21,3 +6,279 @@
 .admin-nps__comment { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); }
 .admin-nps__text { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
 .admin-nps__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-sm); }
+.admin-nps__answer { display: grid; gap: var(--space-1); }
+.admin-nps__label { margin: 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-text-muted, inherit); }
+.admin-nps__panel { display: grid; gap: var(--space-3); }
+.admin-nps__flags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.admin-nps__views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
+.admin-nps__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+/* The Airtable push has stopped: words and a border, never colour alone. */
+.admin-nps__halt { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-danger); border-radius: var(--radius-md); background: var(--color-danger-bg); color: var(--color-danger-ink); }
+/* The dot on the dashboard card (always next to words). */
+.admin-nps__dot { display: inline-block; inline-size: 0.65em; block-size: 0.65em; margin-inline-end: var(--space-1); border-radius: 50%; background: var(--color-danger); }
+
+
+/* ==== Orpheus: the in-app survey prompt (app/views/nps/_orpheus.html.erb, controllers/nps_orpheus_controller.js) ====
+   Our mascot peeks up from the bottom-right corner in the one picture we have (landing/orpheus.webp, 1300 x 1093): the whole figure, mirrored so
+   it looks in toward the page, with the empty top of the picture trimmed and the cape running off the bottom edge of the screen. Its speech bubble IS
+   the question: ten numbered boxes, a "Not now" and a tail that points at the head. The look is the dashboard's and the Armoury's: cream cards on a
+   hard colored edge, blue and pink chunky boxes, the display font for the numbers.
+   Its states are classes on .nps-ask: --in (slid up), --leaving (gone below the edge), --open (the pop-up is open), --thanks (the bubble says thanks),
+   --away (another pop-up of the page is open), --measure (the script measures it at rest). Nothing here is modal and it covers as little as it can:
+   it is fixed, small, never over the page's own controls (the dashboard asks the script to lift it above its next-step card), and under the page's
+   own pop-ups. Phones (40rem and under) get a compact strip along the bottom with a small head instead. Motion: the global prefers-reduced-motion
+   rule zeroes every transition, and the idle sway and the confetti are skipped. */
+.nps-ask { --nps-art: 20rem; --nps-head: 3.5rem; }
+.nps-ask[hidden] { display: none; }
+
+.nps-orpheus {
+  position: fixed;
+  z-index: 40; /* above the page, below the account menu (50) and every pop-up in the top layer */
+  inset-inline-end: var(--space-4);
+  inset-block-end: var(--nps-lift, 0px); /* the script raises it above the page's own controls where it would cover one (the dashboard) */
+  display: flex;
+  flex-direction: column;
+  inline-size: 24rem;
+  max-inline-size: calc(100vw - var(--space-4) * 2);
+  pointer-events: none; /* only the bubble answers the pointer; the transparent corners of the picture never swallow a click */
+  transform: translateY(110%);
+  transition: transform 650ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
+}
+.nps-ask--in .nps-orpheus { transform: none; }
+.nps-ask--measure .nps-orpheus { transform: none; transition: none; }
+.nps-ask--leaving .nps-orpheus { transform: translateY(110%); transition-duration: 450ms; transition-timing-function: ease-in; }
+.nps-ask--away .nps-orpheus, .nps-ask--open .nps-orpheus { visibility: hidden; }
+
+/* The bubble. It pops in a beat after Orpheus has arrived. */
+.nps-bubble {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  box-shadow: 0 var(--border-chunky) 0 var(--color-cream-edge), 0 0.75rem 1.5rem rgb(16 40 90 / 0.28);
+  color: var(--color-text);
+  --color-text-muted: var(--color-muted-on-light);
+  transform-origin: 90% 100%;
+  transform: scale(0.88) translateY(0.5rem);
+  opacity: 0;
+  transition: transform 380ms cubic-bezier(0.3, 1.5, 0.5, 1) 380ms, opacity 160ms ease-out 380ms;
+}
+.nps-ask--in .nps-bubble { transform: none; opacity: 1; }
+.nps-ask--measure .nps-bubble { transition: none; }
+.nps-bubble::after { /* the tail, pointing down at the head */
+  content: "";
+  position: absolute;
+  inset-block-end: -0.5rem;
+  inset-inline-end: 4.6rem;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  background: var(--color-bg);
+  border-radius: 0 0 0.25rem 0;
+  box-shadow: 0.2rem 0.2rem 0 var(--color-cream-edge);
+  transform: rotate(45deg);
+}
+.nps-bubble__ask[hidden], .nps-bubble__thanks[hidden] { display: none; }
+.nps-bubble__question { margin: 0; font-family: var(--font-display); font-size: var(--text-base); line-height: 1.25; letter-spacing: var(--tracking-heading); color: var(--color-ink-blue); }
+.nps-bubble__thanks { margin: 0; padding-block: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.2; text-align: center; color: var(--color-ink-blue); }
+.nps-bubble__thanks:focus { outline: none; } /* focused by the script only, so a screen reader reads it; it is not a control */
+
+/* The ten boxes: one row, blue, with a pink hover. They are plain buttons (a click is an answer), so the display font and a raised edge show they press. */
+.nps-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25rem; margin-block: var(--space-3) var(--space-2); }
+.nps-scale__box {
+  --box-face: var(--color-blue);
+  --box-edge: var(--color-blue-edge);
+  --press: 0px;
+  min-inline-size: 0;
+  block-size: 2.5rem;
+  padding: 0 0 0.15rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--box-face);
+  translate: 0 calc(-1 * round(nearest, var(--press), 1px));
+  box-shadow: 0 calc(0.2rem + round(nearest, var(--press), 1px)) 0 0 var(--box-edge);
+  color: var(--color-primary-contrast);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nps-scale__box:hover:not(:disabled), .nps-scale__box:focus-visible { --box-face: var(--color-pink); --box-edge: var(--color-pink-edge); }
+.nps-scale__box:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; }
+.nps-scale__box:active:not(:disabled) { --box-face: var(--color-pink-edge); }
+.nps-scale__box:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+  .nps-scale__box { transition: --press 120ms ease, background-color 120ms ease; }
+  .nps-scale__box:hover:not(:disabled), .nps-scale__box:focus-visible { --press: 0.15rem; }
+  .nps-scale__box:active:not(:disabled) { --press: -0.1rem; }
+}
+
+/* Under the boxes: the two ends of the scale, with "Not now" between them. */
+.nps-bubble__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-3); }
+.nps-bubble__ends { display: contents; margin: 0; color: var(--color-text-muted); font-size: var(--text-xs); font-weight: 700; line-height: 1.3; }
+.nps-bubble__ends > span:first-child { order: 0; }
+.nps-bubble__ends > span:last-child { order: 2; }
+.nps-bubble__skip {
+  order: 1;
+  min-block-size: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-ink-blue);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.nps-bubble__skip:hover:not(:disabled) { color: var(--color-link-hover); }
+.nps-bubble__skip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.nps-bubble__skip:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* The figure: the whole picture mirrored, the empty top trimmed (10.8% of its width), standing on the bottom edge of the screen (the cape runs off it). The bubble's tail points at its head. It only sways, from the foot of the cape. */
+.nps-orpheus__art {
+  position: relative;
+  z-index: 0;
+  align-self: flex-end;
+  inline-size: var(--nps-art);
+  aspect-ratio: 1300 / 953;
+  margin-block-start: -1.7rem;
+  margin-inline-end: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 75% 100%;
+}
+.nps-orpheus__img {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: auto;
+  margin-block-start: -10.77%;
+  transform: scaleX(-1); /* looks in toward the page, not off the edge of the screen */
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nps-ask--in .nps-orpheus__art { animation: nps-sway 4.2s ease-in-out 1.2s infinite alternate; }
+  @keyframes nps-sway { to { transform: rotate(-1.6deg) scale(1.015); } }
+}
+.nps-ask--thanks .nps-orpheus__art { animation: none; }
+
+/* ---- The pop-up: a real modal, the Settings pop-up's and the Armoury item sheet's family. A blue header panel with the paper-cut facet carries the cream
+   display-font title and the round close button; the white card under it holds the score, the two optional questions and the buttons. A sheet hanging from the top, edge to edge, on a
+   phone (as tall as its content), a centred sheet from 40rem. Only the card scrolls, so the title and the close button never leave. ---- */
+.modal.nps-sheet {
+  inline-size: 100vw;
+  max-inline-size: none;
+  block-size: fit-content; /* a phone sheet hangs from the top and is as tall as its content (the backdrop shows below it), never a mostly blank full screen */
+  max-block-size: 100dvh;
+  margin: 0 0 auto;
+  border: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: none;
+  overflow: hidden;
+  --color-text-muted: var(--color-muted-on-light);
+}
+.nps-sheet[open] { display: flex; flex-direction: column; }
+.nps-sheet::backdrop { background: rgb(6 16 46 / 0.78); }
+.nps-sheet__inner { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; }
+.nps-sheet__head {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 4.5rem;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6);
+  isolation: isolate;
+  background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%);
+  box-shadow: 0 0.3rem 0 var(--color-royal);
+}
+.nps-sheet__title { margin: 0; color: var(--color-bg); font-size: var(--text-xl); line-height: 1.1; letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
+.nps-sheet__title:focus { outline: none; } /* focused by the script on a phone so a screen reader starts at the title; it is not a control */
+.nps-sheet__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-size);
+  block-size: var(--tap-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+  color: var(--color-ink-blue);
+  cursor: pointer;
+}
+.nps-sheet__close:hover { background: var(--color-surface); }
+.nps-sheet__close:focus-visible { outline: 3px solid var(--color-bg); outline-offset: 3px; }
+.nps-sheet__body { display: grid; flex: 1 1 auto; align-content: start; gap: var(--space-4); min-block-size: 0; padding: var(--space-6) var(--space-4) var(--space-8); overflow-y: auto; overscroll-behavior: contain; }
+.nps-sheet__score { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.nps-chip { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-full); background: var(--color-bg); box-shadow: 0 0.2rem 0 var(--color-cream-edge); color: var(--color-ink-blue); font-weight: 700; }
+.nps-chip__num { display: grid; place-items: center; min-inline-size: 2.25rem; block-size: 2.25rem; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--color-blue); box-shadow: 0 0.15rem 0 var(--color-blue-edge); color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; line-height: 1; }
+.nps-sheet__change { min-block-size: var(--tap-size); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-link); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.nps-sheet__change:hover:not(:disabled) { color: var(--color-link-hover); }
+.nps-sheet__change:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.nps-sheet__change:disabled { opacity: 0.55; cursor: not-allowed; }
+.nps-sheet__error { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-danger); border-radius: var(--radius-md); background: var(--color-danger-bg); color: var(--color-danger-ink); font-weight: 700; }
+.nps-sheet__error[hidden] { display: none; }
+.nps-sheet__error:focus { outline: none; }
+.nps-sheet__field { display: grid; gap: var(--space-2); }
+.nps-sheet__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.nps-sheet__label-row label { font-weight: 700; }
+.nps-sheet__optional { color: var(--color-text-muted); font-weight: 500; }
+.nps-sheet__count { flex: none; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.nps-sheet textarea { inline-size: 100%; min-block-size: 5rem; resize: vertical; }
+.nps-sheet__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.nps-sheet__actions { display: grid; gap: var(--space-3); }
+.nps-sheet .btn:not(.btn--primary) { --btn-bg: var(--color-surface-raised); } /* the cream face would vanish on the white card */
+@media (min-width: 40.01rem) {
+  .modal.nps-sheet { inline-size: min(34rem, calc(100vw - var(--space-8))); block-size: fit-content; max-block-size: min(44rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+  .nps-sheet__head { padding-inline: var(--space-8) var(--space-4); }
+  .nps-sheet__body { padding: var(--space-6) var(--space-8) var(--space-8); }
+  .nps-sheet__actions { grid-template-columns: auto; justify-content: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nps-sheet[open] { animation: nps-sheet-in 0.2s ease-out; }
+  @keyframes nps-sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
+}
+
+.nps-confetti { position: fixed; inset: 0; z-index: 60; inline-size: 100%; block-size: 100%; pointer-events: none; }
+
+/* ---- The head instead of the whole figure (.nps-ask--perch): on a phone, and in a window too narrow for the figure beside the page's own controls. ---- */
+.nps-ask--perch { --nps-head: 4rem; }
+.nps-ask--perch .nps-orpheus__art {
+  inline-size: var(--nps-head);
+  block-size: var(--nps-head);
+  aspect-ratio: auto;
+  margin: 0.4rem 1.25rem 0 auto;
+  border: 3px solid var(--color-pink);
+  border-radius: 50%;
+  background: var(--color-page);
+}
+.nps-ask--in.nps-ask--perch .nps-orpheus__art { animation: none; }
+.nps-ask--perch .nps-orpheus__img { position: absolute; inline-size: calc(var(--nps-head) * 4.6); inset-block-start: calc(var(--nps-head) * -0.95); inset-inline-start: calc(var(--nps-head) * -2.95); margin: 0; } /* the head, mirrored, fills the window */
+.nps-ask--perch .nps-bubble::after { inset-inline-end: calc(1.25rem + var(--nps-head) / 2 - 0.55rem); }
+
+/* ---- Phones and small windows: a compact strip along the bottom, with the head peeking over its top edge, instead of the tall corner. ---- */
+@media (max-width: 40rem) {
+  .nps-ask { --nps-head: 3.5rem; }
+  body { padding-block-end: var(--nps-clear, 0px); } /* room for the strip at the foot of every page, set by the script while Orpheus is there */
+  .nps-orpheus { inset-inline: 0; inline-size: auto; max-inline-size: none; }
+  .nps-bubble {
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 calc(var(--border-chunky) * -1) 0 var(--color-pink), 0 -0.5rem 1.5rem rgb(16 40 90 / 0.2);
+  }
+  .nps-bubble::after { display: none; }
+  .nps-bubble__question { font-size: var(--text-sm); }
+  .nps-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; margin-block: var(--space-2); }
+  .nps-scale__box { block-size: 2.5rem; }
+  .nps-orpheus__art { position: absolute; inset-block-start: calc(var(--nps-head) * -0.85); inset-inline-end: var(--space-4); z-index: 2; margin: 0; }
+}
