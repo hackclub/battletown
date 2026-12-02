@@ -158,7 +158,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .sticker-gate .progress__head { justify-content: flex-end; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
 .sticker-gate .progress__label, .sticker-gate .progress__text { color: inherit; font-weight: 700; white-space: nowrap; }
 /* Unlocked: the one pink call to action of the corner. */
-.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 0.2rem 0 var(--color-hp-outline); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; transition: background-color 0.15s ease; }
+.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 0.2rem 0 var(--color-hp-outline); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
 .sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
 .sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 @media (min-width: 64rem) {
