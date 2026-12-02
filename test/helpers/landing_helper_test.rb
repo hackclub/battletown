@@ -23,9 +23,14 @@ class LandingHelperTest < ActionView::TestCase
     assert_equal({ live: false, percent: 100, text: "Full health", label: "Full health", name: nil, art: nil }, landing_boss)
   end
 
-  test "landing boss says the HP left of the total, and the bar is the percent still standing" do
+  test "landing boss says the HP left over the total in plain digits, and the bar is the percent still standing" do
     make_boss(hp: 500, name: "Gary the Garbage Collector")
-    assert_equal({ live: true, percent: 100, text: "500 of 500 HP left", label: "500 of 500 HP left", name: "Gary the Garbage Collector", art: nil }, landing_boss)
+    assert_equal({ live: true, percent: 100, text: "500/500", label: "500/500", name: "Gary the Garbage Collector", art: nil }, landing_boss)
+  end
+
+  test "landing boss with 5000 HP reads 5000/5000, with no thousands separator" do
+    make_boss(hp: 5_000)
+    assert_equal [ "5000/5000", "5000/5000" ], landing_boss.values_at(:text, :label)
   end
 
   test "landing boss counts each ship at its own multiplier, in whole HP" do
@@ -33,8 +38,8 @@ class LandingHelperTest < ActionView::TestCase
     user = User.create!(hca_uid: "ident!lh", display_name: "Lh")
     ship_damage(user, 10 * 3600, boss: boss, multiplier_milli: 10_000) # 100 HP
     ship_damage(user, 1800, boss: boss, multiplier_milli: 11_000)      # 5.5 HP of damage
-    # 105.5 HP of damage: 394.5 left, shown rounded down, and the bar floors the damage percent (21%)
-    assert_equal({ live: true, percent: 79, text: "394 of 500 HP left", label: "394 of 500 HP left", name: "Boss 1", art: nil }, landing_boss)
+    # 105.5 HP of damage counts as 105 whole HP, as on the dashboard (the boss's favour): 395 left, and the bar floors the damage percent (21%)
+    assert_equal({ live: true, percent: 79, text: "395/500", label: "395/500", name: "Boss 1", art: nil }, landing_boss)
   end
 
   test "landing boss is the live boss: once one falls the bar is the successor at full health, with no 'on its way' wording" do
@@ -44,22 +49,22 @@ class LandingHelperTest < ActionView::TestCase
     first.update!(defeated_at: Time.utc(2026, 11, 14, 13), ended_at: Time.utc(2026, 11, 14, 13))
     make_boss(hp: 800, spawned_at: Time.utc(2026, 11, 14, 13))
     result = landing_boss
-    assert_equal({ live: true, percent: 100, text: "800 of 800 HP left", label: "800 of 800 HP left", name: "Boss 2", art: nil }, result)
+    assert_equal({ live: true, percent: 100, text: "800/800", label: "800/800", name: "Boss 2", art: nil }, result)
     assert_no_match(/on its way|defeated/i, result.values.join(" "))
   end
 
-  test "a live boss whose damage already reaches its health (a defeat not recorded yet) reads as nearly down, never negative" do
+  test "a live boss whose damage already reaches its health (a defeat not recorded yet) reads as 0 HP left, never negative" do
     boss = make_boss(hp: 100)
     user = User.create!(hca_uid: "ident!lh3", display_name: "Lh3")
     ship_damage(user, 20 * 3600, boss: boss, multiplier_milli: 10_000)
-    assert_equal({ live: true, percent: 0, text: "Less than 1 HP left", label: "Less than 1 HP left", name: "Boss 1", art: nil }, landing_boss)
+    assert_equal({ live: true, percent: 0, text: "0/100", label: "0/100", name: "Boss 1", art: nil }, landing_boss)
   end
 
-  test "a boss with under one HP left but not yet down says less than 1 HP, while the bar still shows the sliver of health" do
+  test "a boss with under one HP left but not yet down still reads 1 HP left, while the bar still shows the sliver of health" do
     boss = make_boss(hp: 100)
     user = User.create!(hca_uid: "ident!lh4", display_name: "Lh4")
     ship_damage(user, (100 * 3600) - 1800, boss: boss, multiplier_milli: 1_000) # half an HP left: a 99 percent floor, not zero
-    assert_equal({ live: true, percent: 1, text: "Less than 1 HP left", label: "Less than 1 HP left", name: "Boss 1", art: nil }, landing_boss)
+    assert_equal({ live: true, percent: 1, text: "1/100", label: "1/100", name: "Boss 1", art: nil }, landing_boss)
   end
 
   test "landing boss carries its own picture, size and alt text as plain values, and nothing for a boss with no picture of its own" do
@@ -74,7 +79,7 @@ class LandingHelperTest < ActionView::TestCase
     boss = make_boss(hp: 500)
     user = User.create!(hca_uid: "ident!lh5", display_name: "Lh5")
     ship_damage(user, 3600, boss: boss, multiplier_milli: 10_000, status: "rejected")
-    assert_equal "500 of 500 HP left", landing_boss[:text]
+    assert_equal "500/500", landing_boss[:text]
   end
 
   test "the hero painting comes in four widths" do

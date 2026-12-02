@@ -58,7 +58,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_equal "application/json", response.media_type
     assert_includes response.headers["Cache-Control"], "private"
     assert_equal %w[arena_text art boss_id boss_name community_text damage_percent damage_text fighters health_percent health_text hp_left hp_per_hour hp_text hp_total own_key preview preview_text shippers state sticker summary total], json.keys.sort
-    assert_equal [ "in_progress", @boss.name, 90, "90% left", 2, 1 ], json.values_at("state", "boss_name", "health_percent", "health_text", "total", "shippers")
+    assert_equal [ "in_progress", @boss.name, 90, "90/100", 2, 1 ], json.values_at("state", "boss_name", "health_percent", "health_text", "total", "shippers")
     assert_equal [ 100, 90, "1", "90 of 100 HP left", 10 ], json.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text", "damage_percent")
     assert_match(/2 people coded in the last day\. 1 of them shipped\./, json["arena_text"])
     assert_match(/Boss at 90% health/, json["summary"])
@@ -152,7 +152,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     get boss_fighters_path
 
     successor = Boss.live.first
-    assert_equal [ successor.id, "Next Wyrm", "in_progress", 100, "Full health" ], json.values_at("boss_id", "boss_name", "state", "health_percent", "health_text")
+    assert_equal [ successor.id, "Next Wyrm", "in_progress", 100, "#{successor.hp}/#{successor.hp}" ], json.values_at("boss_id", "boss_name", "state", "health_percent", "health_text")
     assert_equal Bosses::Fighters.key_for(@user.id, successor), json["own_key"]
     assert_equal "Ship a project to land your first hit.", json["damage_text"]
     assert_match %r{\A/assets/}, json["art"]["url"]
@@ -165,7 +165,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     get boss_fighters_path
 
     assert_equal "You've dealt 20 HP.", json["damage_text"]
-    assert_equal [ 50, 50, 50, "50 of 100 HP left" ], json.values_at("damage_percent", "health_percent", "hp_left", "hp_text")
+    assert_equal [ 50, 50, 50, "50 of 100 HP left", "50/100" ], json.values_at("damage_percent", "health_percent", "hp_left", "hp_text", "health_text")
     assert_not_includes response.body, "30 HP"
   end
 

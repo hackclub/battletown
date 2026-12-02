@@ -59,7 +59,7 @@ class BossSwapSystemTest < ApplicationSystemTestCase
     assert_selector "section.stage [role=status][aria-live=polite]", text: /Alpha Wyrm was defeated\. Bravo Colossus has appeared at full health\./, visible: :all
     assert_selector "section.stage p.stage__announce", text: /Alpha Wyrm was defeated\./, visible: :visible # on the screen, not only for screen readers
     assert_selector "progress#stage-boss-health[value='100']"
-    assert_selector "section.stage .stage__plate-text", text: "Full health", visible: :all
+    assert_selector "section.stage .stage__plate-text", text: "100/100", visible: :all
     assert_selector "#stage-boss-summary", text: "Boss at full health, no hits yet, 100 of 100 HP left.", visible: :all
   end
 
@@ -68,15 +68,15 @@ class BossSwapSystemTest < ApplicationSystemTestCase
     ship_damage(users(:new_user), 8 * HOUR, on: Time.current + 1.second, boss: second) # a ship after the spawn hits the new boss
     push(Bosses::Presenter.new(user: nil).public_payload.merge(at: (Time.current.to_f * 1000).to_i))
 
-    assert_selector "section.stage p.stage__announce", text: /Bravo Colossus has appeared, 92% left\./
+    assert_selector "section.stage p.stage__announce", text: /Bravo Colossus has appeared, 92 of 100 HP left\./
     assert_no_selector "section.stage p.stage__announce", text: /full health/
   end
 
   test "a payload from an old tab that misses keys, or has none of the new ones, does not throw and leaves the stage standing" do
-    stale = { state: "in_progress", boss_id: @first.id, boss_name: "Alpha Wyrm", health_percent: 90, health_text: "90% left", fighters: [], next_boss_text: "The next boss is on its way.", ends_text: "Ends Thursday." }
+    stale = { state: "in_progress", boss_id: @first.id, boss_name: "Alpha Wyrm", health_percent: 90, health_text: "90/100", fighters: [], next_boss_text: "The next boss is on its way.", ends_text: "Ends Thursday." }
     push(stale)
     assert_selector "progress#stage-boss-health[value='90']"
-    assert_selector "section.stage .stage__plate-text", text: "90% left", visible: :all
+    assert_selector "section.stage .stage__plate-text", text: "90/100", visible: :all
 
     push({ fighters: [] }) # nothing but a list
     push({ state: "defeated", fighters: [] }) # a state this version does not have

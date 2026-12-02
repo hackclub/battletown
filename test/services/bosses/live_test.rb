@@ -53,7 +53,7 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     assert_equal 100, payload["health_percent"]
     assert_equal "in_progress", payload["state"]
     assert_equal PUSH_KEYS.sort, payload.keys.sort, "a stray key, a name or a per-person number, fails here"
-    assert_equal [ 2, 2, "1", "2 of 2 HP left" ], payload.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text")
+    assert_equal [ 2, 2, "1", "2 of 2 HP left", "2/2" ], payload.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text", "health_text")
     assert_equal 2, payload["fighters"].size
     assert payload["at"].is_a?(Integer)
     assert_not payload["fighters"].any? { |fighter| fighter["you"] }, "nobody is marked `you` in a push"
@@ -65,6 +65,24 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     handle = PublicProfile.handle_for(plain.public_slug)
     assert_equal [ handle, "Sky" ].sort, payload["fighters"].map { |fighter| fighter["name"] }.sort, "everybody is named: a chosen name or a generated handle"
     assert_equal [ "https://hackclub.enterprise.slack.com/team/#{plain.slack_id}", "https://hackclub.enterprise.slack.com/team/#{named.slack_id}" ].sort, payload["fighters"].map { |fighter| fighter["path"] }.sort
+  end
+
+  test "the push's plate text is the HP left over the total, from full to down" do
+    @boss.update!(hp: 500, hp_per_hour_milli: 10_000)
+    Bosses::Live.publish(@boss)
+    assert_equal [ "500/500", 100 ], sent.last.values_at("health_text", "health_percent")
+
+    ship_damage(@user, 3 * HOUR, boss: @boss, multiplier_milli: 10_000) # 30 HP
+    @pubsub.clear
+    Rails.cache.clear
+    Bosses::Live.publish(@boss)
+    assert_equal [ "470/500", 94, 470 ], sent.last.values_at("health_text", "health_percent", "hp_left")
+
+    ship_damage(@user, 50 * HOUR, boss: @boss, multiplier_milli: 10_000) # 500 more: well past the health, its defeat not recorded yet
+    @pubsub.clear
+    Rails.cache.clear
+    Bosses::Live.publish(@boss)
+    assert_equal "0/500", sent.last["health_text"]
   end
 
   test "a push is the same people and health the poll serves, apart from the viewer" do
@@ -221,7 +239,7 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     assert_not_equal @boss.id, successor.id
     assert_equal 1, sent.size
     message = sent.first
-    assert_equal [ successor.id, successor.name, "in_progress", 100, "Full health" ], message.values_at("boss_id", "boss_name", "state", "health_percent", "health_text")
+    assert_equal [ successor.id, successor.name, "in_progress", 100, "#{successor.hp}/#{successor.hp}" ], message.values_at("boss_id", "boss_name", "state", "health_percent", "health_text")
     assert_equal [ successor.hp, successor.hp ], message.values_at("hp_total", "hp_left"), "its own HP, with nothing carried over from the boss before it"
     assert_equal [], message["fighters"].select { |fighter| fighter["tier"] == "ship" }, "everybody is a non-shipper for the new boss"
     assert_nil Rails.cache.read(LandingHelper::BOSS_CACHE_KEY), "the landing page's bar follows the new boss"

@@ -101,7 +101,7 @@ class BossSpawnTest < ActionDispatch::IntegrationTest
     BossSetting.current.update!(next_hp: 40)
     kill(@first)
     get "/"
-    assert_select ".fight__label", text: "40 of 40 HP left"
+    assert_select ".fight__label", text: "40/40"
   end
 
   # ---- the boss pictures ----

@@ -96,7 +96,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select "#landing-boss-health", text: "Gary the Garbage Collector, boss health"
     assert_select ".arena img.fight__boss.fight__boss--own[alt='A garbage truck in a crown'][width='60'][height='30'][src^='/bosses/#{boss.id}/art']", 1
     assert_select ".arena img.fight__boss", 1
-    assert_select ".fight__label", text: "100 of 100 HP left"
+    assert_select ".fight__label", text: "100/100"
   end
 
   test "a boss with no picture of its own keeps the painting's boss, with its description, and still shows the name" do
@@ -133,6 +133,14 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_no_match(/on its way/, css_select(".fight").text)
   end
 
+  test "an untouched boss reads 500/500 on the bar and on the plate under it" do
+    make_boss(hp: 500)
+    get "/"
+    assert_select ".fight progress[value='100']", text: "500/500"
+    assert_select ".fight__label", text: "500/500"
+    assert_no_match(/Full health/, css_select(".fight").text)
+  end
+
   test "the boss bar reads the live boss's aggregate health in HP and nothing about people" do
     make_boss(hp: 100)
     user = User.create!(hca_uid: "ident!private", display_name: "Private Person")
@@ -140,8 +148,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     ship_damage(user, 2 * HOUR, on: Time.current, multiplier_milli: 12_500) # 25 HP
     get "/"
     assert_select ".fight progress[value='75']"
-    assert_select ".fight progress", text: "75 of 100 HP left"
-    assert_select ".fight__label", text: "75 of 100 HP left"
+    assert_select ".fight progress", text: "75/100"
+    assert_select ".fight__label", text: "75/100"
     assert_no_match(/Private Person|ident!private/, response.body)
   end
 
