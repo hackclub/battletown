@@ -11,6 +11,16 @@ class HourEntry < ApplicationRecord
 
   belongs_to :user
 
+  # The ledger rows that count toward play: Hackatime time only from a project the player has linked to one of their Battletown
+  # projects (hackatime_links: user_id + hackatime_project, the same pairing Projects::CodedTime joins on), plus every row that is
+  # not Hackatime time (manual credits and admin adjustments are deliberate staff corrections, so they stay counted). A Hackatime
+  # row with no project name is unlinked. Hours::Totals applies this to every player-facing read; the sticker-unlock work can call
+  # `HourEntry.counted_toward_play` (or go through Hours::Totals) for linked-only time.
+  scope :counted_toward_play, lambda {
+    where("hour_entries.source <> 'hackatime' OR EXISTS (SELECT 1 FROM hackatime_links " \
+          "WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project)")
+  }
+
   validates :source, inclusion: { in: SOURCES }
   validates :seconds, numericality: { only_integer: true, other_than: 0, in: -MAX_SECONDS..MAX_SECONDS }
   validates :seconds, numericality: { greater_than: 0, message: "must be positive unless the source is an adjustment" },

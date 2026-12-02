@@ -15,6 +15,8 @@ class Hours::SyncTest < ActiveSupport::TestCase
 
   def sync(*rows, **options) = Hours::Sync.call(rows, user: @user, **options)
 
+  def link(name) = Project.create!(user: @user, name: "Linked #{name}", kind: "game").hackatime_links.create!(user_id: @user.id, hackatime_project: name, link_method: "manual")
+
   def ledger(project: nil) = HourEntry.where(user: @user, hackatime_project: project).order(:id).pluck(:seconds)
 
   # Captures what the app logs while the block runs.
@@ -69,18 +71,22 @@ class Hours::SyncTest < ActiveSupport::TestCase
   end
 
   test "projects and dates are tracked separately" do
+    link("a")
+    link("b")
     sync(row(600, project: "a"), row(900, project: "b"), row(1_200), row(300, project: "a", date: DAY - 1))
 
     assert_equal [ 600 ], ledger(project: "a").first(1)
     assert_equal 4, HourEntry.count
-    assert_equal({ DAY => 2_700, DAY - 1 => 300 }, Hours::Totals.seconds_by_date(@user, (DAY - 1)..DAY))
+    # The 1_200 with no project name is in the ledger but unlinked, so it does not count toward play.
+    assert_equal({ DAY => 1_500, DAY - 1 => 300 }, Hours::Totals.seconds_by_date(@user, (DAY - 1)..DAY))
   end
 
   test "manual credits and adjustments do not count as Hackatime time already credited" do
     Hours::Credit.call(user: @user, seconds: 1_800, source: "manual", note: "Workshop", local_date: DAY, idempotency_key: "w")
     Hours::Credit.call(user: @user, seconds: -600, source: "adjustment", note: "Fix", local_date: DAY, idempotency_key: "f")
 
-    sync(row(3_600))
+    link("g")
+    sync(row(3_600, project: "g"))
 
     assert_equal [ 3_600 ], HourEntry.where(user: @user, source: "hackatime").pluck(:seconds)
     assert_equal 4_800, Hours::Totals.seconds_for_date(@user, DAY)

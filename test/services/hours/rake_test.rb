@@ -38,9 +38,11 @@ class Hours::RakeTest < ActiveSupport::TestCase
       U0UNKNOWN,2026-11-11,600,x
       garbage,row
     CSV
+    Project.create!(user: @user, name: "My game", kind: "game").hackatime_links.create!(user_id: @user.id, hackatime_project: "my-game", link_method: "manual")
     out, = with_csv(csv) { |path| run_task("hours:import", path) }
 
-    assert_equal 5_400, Hours::Totals.seconds_in_range(Date.new(2026, 11, 1)..Date.new(2026, 11, 11))
+    # 3_600 on the linked my-game counts toward play; the 1_800 with no project name is credited but unlinked.
+    assert_equal 3_600, Hours::Totals.seconds_in_range(Date.new(2026, 11, 1)..Date.new(2026, 11, 11))
     assert_includes out, "rows=5 invalid_rows=1 unknown_slack_ids=1 credited_seconds=5400 credited_days=2"
     assert_includes out, "rejected_days=1"
     assert_not_includes out, "U01ABCDEF"
