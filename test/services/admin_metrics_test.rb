@@ -2,14 +2,15 @@ require "test_helper"
 require_relative "../support/ships_test_support"
 require_relative "../support/shop_helper"
 require_relative "../support/hackatime_helper"
+require_relative "../support/dau_support"
 
 class AdminMetricsTest < ActiveSupport::TestCase
   include ShipsTestSupport
   include ShopTestHelper
   include HackatimeHelper
+  include DauSupport
 
   TODAY = Date.new(2026, 11, 12) # a Thursday: the last day of the week that started Friday 6 November, before the event (Game::Weeks still buckets it)
-  MINUTE = 60
 
   setup do
     @teen = users(:new_user)
@@ -32,9 +33,11 @@ class AdminMetricsTest < ActiveSupport::TestCase
 
   def dropout = metrics.dropout.to_h { |bucket| [ bucket.label, bucket.count ] }
 
-  test "the active threshold is the 15-minute streak threshold from config/game.yml" do
+  test "the funnel and last-active table keep the 15-minute streak threshold; active people use the configured coding minimum" do
     assert_equal Game::Config.current.quick_seconds, metrics.minimum_seconds
     assert_equal 15 * MINUTE, metrics.minimum_seconds
+    assert_equal AdminMetrics::Config.current.dau_min_coded_seconds, metrics.min_coded_seconds
+    assert_equal MINUTE, metrics.min_coded_seconds
   end
 
   test "daily covers the last 28 local dates, oldest first, zero-filled" do
@@ -45,16 +48,15 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert days.all? { |day| day.active_users.zero? && day.seconds.zero? }
   end
 
-  test "a user is active on a day from exactly 15 minutes, summed across that day's rows" do
+  test "the hours column sums every user's net seconds for the day, whatever the source or project" do
     add(@teen, TODAY - 1, 15 * MINUTE)
     add(@vet, TODAY - 1, 14 * MINUTE)
     add(@vet, TODAY - 2, 10 * MINUTE)
     add(@vet, TODAY - 2, 5 * MINUTE)
 
-    assert_equal 1, daily_on(TODAY - 1).active_users
     assert_equal 29 * MINUTE, daily_on(TODAY - 1).seconds
-    assert_equal 1, daily_on(TODAY - 2).active_users
     assert_equal 15 * MINUTE, daily_on(TODAY - 2).seconds
+    assert_equal 0, metrics.daily.sum(&:active_users), "manual credits are not coding on a linked Hackatime project"
   end
 
   test "a correction that takes a day below the threshold makes it inactive, and a negative day adds nothing" do
@@ -88,16 +90,19 @@ class AdminMetricsTest < ActiveSupport::TestCase
   end
 
   test "weekly counts each person once however many days they were active" do
-    add(@teen, Date.new(2026, 11, 6), HOUR)  # Friday, this week
-    add(@teen, Date.new(2026, 11, 10), HOUR) # Tuesday, this week
-    add(@vet, Date.new(2026, 11, 12), 16 * MINUTE)
-    add(@vet, Date.new(2026, 11, 5), HOUR) # Thursday, last week
-    add(extra_user(1), Date.new(2026, 11, 11), 5 * MINUTE) # below the threshold
+    first, second, third, fourth = Array.new(4) { |n| dau_person("weekly-#{n}") }
+    [ first, second, third ].each { |user| link_hackatime(user, "proj") }
+    hackatime_time(first, Date.new(2026, 11, 6), HOUR, project: "proj")   # Friday, this week
+    hackatime_time(first, Date.new(2026, 11, 10), HOUR, project: "proj")  # Tuesday, this week
+    hackatime_time(second, Date.new(2026, 11, 12), 16 * MINUTE, project: "proj")
+    hackatime_time(second, Date.new(2026, 11, 5), HOUR, project: "proj") # Thursday, last week
+    hackatime_time(third, Date.new(2026, 11, 11), 20, project: "proj")   # under the minimum
+    used_platform(fourth, Date.new(2026, 11, 11))
 
     weeks = metrics.weekly.to_h { |week| [ week.starts_on, week.active_users ] }
-    assert_equal 2, weeks[Date.new(2026, 11, 6)]
+    assert_equal 3, weeks[Date.new(2026, 11, 6)]
     assert_equal 1, weeks[Date.new(2026, 10, 30)]
-    assert_equal 3, weeks.values.sum
+    assert_equal 4, weeks.values.sum
   end
 
   test "the funnel counts each step all-time as a share of everyone who signed up" do
@@ -167,8 +172,9 @@ class AdminMetricsTest < ActiveSupport::TestCase
   end
 
   test "hours dated before a person signed up count for nothing, as in the game" do
-    @teen.update_columns(signed_up_on: TODAY - 5)
-    add(@teen, TODAY - 6, HOUR) # Hackatime back-fill from the day before sign-up
+    @teen.update_columns(signed_up_on: TODAY - 5, onboarded_at: Time.utc(2026, 1, 2))
+    link_hackatime(@teen, "proj")
+    hackatime_time(@teen, TODAY - 6, HOUR, project: "proj") # Hackatime back-fill from the day before sign-up
 
     assert_equal 0, daily_on(TODAY - 6).active_users
     assert_equal 0, daily_on(TODAY - 6).seconds
@@ -176,7 +182,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert_equal 0, funnel["First coded day"]
     assert_equal 0, metrics.dropout.sum(&:count)
 
-    add(@teen, TODAY - 5, HOUR) # the sign-up date itself counts fully
+    hackatime_time(@teen, TODAY - 5, HOUR, project: "proj") # the sign-up date itself counts fully
     assert_equal [ 1, HOUR ], [ daily_on(TODAY - 5).active_users, daily_on(TODAY - 5).seconds ]
     assert_equal 1, metrics.weekly.sum(&:active_users)
     assert_equal 1, funnel["First coded day"]
@@ -184,9 +190,10 @@ class AdminMetricsTest < ActiveSupport::TestCase
   end
 
   test "days_before_signup_counted lets earlier days count here too" do
-    @teen.update_columns(signed_up_on: TODAY - 5)
-    add(@teen, TODAY - 6, HOUR)
-    add(@teen, TODAY - 7, HOUR)
+    @teen.update_columns(signed_up_on: TODAY - 5, onboarded_at: Time.utc(2026, 1, 2))
+    link_hackatime(@teen, "proj")
+    hackatime_time(@teen, TODAY - 6, HOUR, project: "proj")
+    hackatime_time(@teen, TODAY - 7, HOUR, project: "proj")
 
     original = Hours::Config.current
     Hours::Config.instance_variable_set(:@current, original.with(days_before_signup_counted: 1))
@@ -206,9 +213,9 @@ class AdminMetricsTest < ActiveSupport::TestCase
       queries
     end
     add(@teen, TODAY, HOUR)
-    assert_equal 4, count.call
+    assert_equal 5, count.call # daily is two (the hours, and the active people), then weekly, funnel and dropout
     10.times { |n| add(extra_user(n), TODAY - (n % 3), HOUR) }
-    assert_equal 4, count.call
+    assert_equal 5, count.call
   end
 
   test "the result holds only dates, labels, counts and sums" do

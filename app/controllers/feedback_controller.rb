@@ -30,6 +30,9 @@ class FeedbackController < ApplicationController
 
   private
 
+  # Opening the survey from a Slack link is not using the platform: it leaves no day of presence (which the daily active people number reads).
+  def analytics_presence? = false
+
   # The link can sit in chat history, so keep the page and the link out of caches, search engines and Referer headers (same-origin, not no-referrer: with no-referrer a browser sends "Origin: null" on the form POST and Rails refuses it).
   def private_page
     response.headers["Cache-Control"] = "no-store"

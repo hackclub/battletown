@@ -38,6 +38,21 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
     end
   end
 
+  test "people.active is the daily active people of /admin: platform use or coding on a linked Hackatime project" do
+    visitor = User.create!(hca_uid: "snap-visit", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
+    AnalyticsSiteDay.create!(user: visitor, day: DAY)
+    coder = User.create!(hca_uid: "snap-code", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
+    Project.create!(user: coder, name: "Snap", kind: "game").hackatime_links.create!(user_id: coder.id, hackatime_project: "snap-proj", link_method: "manual")
+    HourEntry.create!(user: coder, local_date: DAY, seconds: 120, source: "hackatime", hackatime_project: "snap-proj", idempotency_key: "snap-1")
+    unlinked = User.create!(hca_uid: "snap-unlinked", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
+    HourEntry.create!(user: unlinked, local_date: DAY, seconds: 7200, source: "hackatime", hackatime_project: "not-linked", idempotency_key: "snap-2")
+
+    snapshot
+    assert_equal 2, value("people.active")
+    assert_equal 7320, value("hours.coded_seconds"), "the hours figure is every project, linked or not"
+    assert_equal AdminMetrics.new(today: DAY, minimum_seconds: 900).daily.last.active_users, value("people.active")
+  end
+
   test "running it again overwrites today's numbers and writes no second row" do
     snapshot
     rows = AnalyticsDailySnapshot.count
