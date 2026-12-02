@@ -478,7 +478,9 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
 
   test "two runs never overlap: while one holds the lock, the other does nothing" do
     queued_answer
-    other = PG.connect(dbname: ActiveRecord::Base.connection_db_config.database) # a second session: the test's own would share the lock
+    # A second session: the test's own would share the lock. Same host, port and login as the test's connection (CI has a TCP server, not a socket).
+    config = ActiveRecord::Base.connection_db_config.configuration_hash
+    other = PG.connect(config.slice(:host, :port, :user, :password, :dbname).compact.merge(dbname: config[:database]).except(:database))
     other.exec("SELECT pg_advisory_lock(#{Nps::AirtablePush::LOCK_KEY})")
 
     assert_equal 1, push_run[:skipped]
