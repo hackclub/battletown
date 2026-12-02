@@ -8,8 +8,8 @@ module Bosses
   # "simplify" it back. The backstops that remain whatever the code does: the partial unique index `bosses_one_live`, the conditional UPDATE
   # in `record_defeat`, and RecordNotUnique rescued by the callers that can race (Spawn.ensure_live).
   #
-  # Lock order everywhere: user -> project -> ship -> chain. Approve, Reject, Withdraw and Project#discard! never take the chain lock, and code
-  # holding it never waits for a user, project or ship row lock (it only reads ships with aggregate selects), so there is no cycle.
+  # Lock order everywhere: user -> project -> ship -> chain. Ships::Withdraw and Ships::Reject take it after the ship's own row (to read whether the
+  # ship's boss has fallen: see `defeated?`); Approve and Project#discard! never take it. Code holding it never waits for a user, project or ship row lock (it only reads ships with aggregate selects), so there is no cycle.
   module Chain
     # Raised when the lock was not free in time. Ships::Submit turns it into its own Busy ("try again in a moment").
     class Busy < StandardError; end
@@ -39,6 +39,16 @@ module Bosses
         nil
       rescue ActiveRecord::LockWaitTimeout
         raise Busy, "the boss chain is busy"
+      end
+
+      # Takes the chain lock (see `lock!`) and tells whether this boss has been defeated, read fresh under it. Used by the ship transitions that give
+      # hours back (Ships::Withdraw, Ships::Reject): the answer cannot change while the caller's transaction holds the lock, so a defeat that counts
+      # the ship and the ship's withdrawal or rejection take turns. False for no boss (a draft, or a ship from before the chain).
+      def defeated?(boss_id)
+        return false unless boss_id
+
+        lock!
+        Boss.where(id: boss_id).where.not(defeated_at: nil).exists?
       end
 
       # Records the defeat of a boss that is still live: `defeated_at` and `ended_at` get the same instant, exactly once. Returns that instant

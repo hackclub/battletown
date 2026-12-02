@@ -42,7 +42,9 @@
       <% if ships.first.status_rejected? %>
         <p class="project__ships-fix">
           <% if ships.first.rejection_reason.present? %><span class="project__ships-reason">A reviewer said: <%= truncate(ships.first.rejection_reason, length: 140) %></span><% end %>
-          <%= link_to new_project_ship_path(project, from: ships.first.id) do %>Fix and ship again<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.display_name %></span><% end %>
+          <% unless ships.first.hours_spent? %>
+            <%= link_to new_project_ship_path(project, from: ships.first.id) do %>Fix and ship again<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.display_name %></span><% end %>
+          <% end %>
         </p>
       <% end %>
       <details class="project__ships-history">

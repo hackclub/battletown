@@ -54,12 +54,14 @@ module Admin
         end
       end
       if result.rejected?
-        redirect_to admin_ships_path, notice: "Ship rejected. The teen can fix it and ship again.", status: :see_other
+        redirect_to admin_ships_path, notice: result.ship.hours_spent? ? "Ship rejected. Its boss had already been defeated, so its hours are spent and cannot be shipped again." : "Ship rejected. The teen can fix it and ship again.", status: :see_other
       else
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end
     rescue Ships::Reject::Invalid => error
       redirect_to admin_ship_path(@ship), alert: error.message, status: :see_other
+    rescue Bosses::Chain::Busy
+      redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment.", status: :see_other
     end
 
     private
