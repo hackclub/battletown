@@ -1,3 +1,4 @@
+require "tmpdir"
 require_relative "bosses_helper"
 
 # Shared setup for the event simulator tests: a live boss, and the database counted as local whatever the
@@ -12,12 +13,28 @@ module DevSimulatorTestSupport
     DevSimulator.define_singleton_method(:effective_host) { nil }
     DevSimulator.define_singleton_method(:effective_hostaddr) { nil }
     DevSimulator.define_singleton_method(:effective_service) { nil }
+    use_private_avatar_directory
   end
 
   def restore_database_host!
     DevSimulator.define_singleton_method(:effective_host, @original_host) if @original_host
     DevSimulator.define_singleton_method(:effective_hostaddr, @original_hostaddr) if @original_hostaddr
     DevSimulator.define_singleton_method(:effective_service, @original_service) if @original_service
+    drop_private_avatar_directory
+  end
+
+  # The generated pictures go in a directory of this test's own, not the shared tmp/dev_avatars: parallel workers would write the
+  # same file names together, and a developer's own pictures in tmp/dev_avatars/custom would change what these tests see.
+  def use_private_avatar_directory
+    @avatar_directory = Pathname.new(Dir.mktmpdir("dev-avatars-test"))
+    @original_avatar_directory = DevSimulator::Looks.method(:directory)
+    directory = @avatar_directory
+    DevSimulator::Looks.define_singleton_method(:directory) { directory }
+  end
+
+  def drop_private_avatar_directory
+    DevSimulator::Looks.define_singleton_method(:directory, @original_avatar_directory) if @original_avatar_directory
+    FileUtils.rm_rf(@avatar_directory) if @avatar_directory
   end
 
   # The date a ship made now lands on (UTC).

@@ -16,6 +16,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
   # runs about eighteen; the headroom is for small additions, not for an N+1.
   QUERY_BOUND = 30
 
+  # Another user's coin balance, in the two ways the page could write it. Large on purpose: the page is full of record ids (/projects/777/link),
+  # and a small balance is sometimes one of them.
+  OTHER_COINS = 7_654_321
+  OTHER_COINS_SHOWN = [ "7654321", "7,654,321" ].freeze
+
   setup do
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
@@ -508,9 +513,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "nobody else's pace, coins or prize shows in the corner" do
     other = build_user(created_on: @today - 30)
     other.update_columns(prize_key: "sticker_pack", onboarded_at: Time.current, pace_minutes: 240)
-    give_coins(other, 777)
+    give_coins(other, OTHER_COINS) # a number no record id in the page can equal (a project or ship id reaching 777 made this fail now and then)
     dashboard
-    assert_not_includes response.body, "777"
+    OTHER_COINS_SHOWN.each { |shown| assert_not_includes response.body, shown }
     assert_not_includes response.body, "240 minutes"
   end
 
@@ -809,13 +814,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
     other_project = make_project(other, name: "Zed's Secret Plans", hackatime: "zed-hackatime")
     code(other, @today - 1, 3600, hackatime: "zed-hackatime")
     submit_ship(other_project, description: "Zed secret description")
-    give_coins(other, 777)
+    give_coins(other, OTHER_COINS)
     add_hours(other, @today, 1500)
     fill_in_everything(@user)
     dashboard
 
     body = response.body
-    [ "Zed", "zed.person", "Secret Plans", "zed-hackatime", "777" ].each { |secret| assert_not body.include?(secret), "the page leaked #{secret.inspect}" }
+    [ "Zed", "zed.person", "Secret Plans", "zed-hackatime", *OTHER_COINS_SHOWN ].each { |secret| assert_not body.include?(secret), "the page leaked #{secret.inspect}" }
     assert_includes body, "2 people coded in the last day" # only a headcount: this user and the other one
   end
 

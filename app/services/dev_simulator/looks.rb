@@ -108,7 +108,7 @@ module DevSimulator
 
     def directory = Rails.root.join("tmp", "dev_avatars").tap { |dir| FileUtils.mkdir_p(dir) }
 
-    # A 256 px symmetric pattern, the same for the same counter.
+    # A 256 px symmetric pattern, the same for the same counter. The file appears whole or not at all.
     def generate(counter, path)
       random = Random.new(counter * 7919)
       hue = random.rand(360)
@@ -118,7 +118,14 @@ module DevSimulator
       cells[2][2] = true if cells.flatten.none?
       pixels = cells.flatten.flat_map { |on| on ? foreground : background }
       small = Vips::Image.new_from_memory(pixels.pack("C*"), 5, 5, 3, :uchar)
-      small.resize(44.0, kernel: :nearest).embed(18, 18, 256, 256, extend: :background, background: background).write_to_file(path.to_s)
+      image = small.resize(44.0, kernel: :nearest).embed(18, 18, 256, 256, extend: :background, background: background)
+      # Written under its own name and renamed into place, so another process that finds `path` there (parallel test workers, two
+      # `bin/rails dev:*` tasks) never reads a picture that is still being written (an empty or cut-off file).
+      partial = "#{path}.#{Process.pid}.#{SecureRandom.hex(4)}.png"
+      image.write_to_file(partial)
+      File.rename(partial, path.to_s)
+    ensure
+      FileUtils.rm_f(partial) if partial
     end
 
     # HSL to [r, g, b] bytes.

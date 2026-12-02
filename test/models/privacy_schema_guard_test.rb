@@ -1,5 +1,6 @@
 require "test_helper"
 require_relative "../support/every_table_rows"
+require_relative "../support/token_revocation_double"
 
 # Guards the data-deletion promise (projects/battletown/specs/privacy-api.md): Privacy::Deleter deletes the users row and relies on the
 # database to cascade to everything about that person, and counts what each table lost. So a table that points at
@@ -7,6 +8,7 @@ require_relative "../support/every_table_rows"
 # listed here, with the reason, as deliberately not personal. A new table that breaks this fails the suite until it
 # is handled (add ON DELETE CASCADE, or decide what has to be retained and extend Privacy::Deleter::RETENTION_RULES).
 class PrivacySchemaGuardTest < ActiveSupport::TestCase
+  include TokenRevocationDouble
   include EveryTableRows
 
   # Names that suggest a column holds a person's identity.

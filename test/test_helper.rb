@@ -1,10 +1,18 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+
+# Load every class now, under the test environment, rather than on first use. A class loads once, and what it reads while loading is fixed from then on:
+# SessionsController skips the CSRF check `if Rails.env.development?`, so when the first test of a process to reach it was one that swaps
+# Rails.env to "development" (sessions_test), the controller kept the skip for the rest of that process and route_security_test then got a 404 where it
+# expected a 422. Which test runs first changes with the seed and the worker, so this failed on some CI runs and never on the same test twice.
+Rails.application.eager_load!
 require_relative "support/features_helper"
 require_relative "support/analytics_helper"
 require_relative "support/stub_method"
 require_relative "support/onboarding_quiz"
+require_relative "support/throttle_window"
+require_relative "support/no_real_network"
 
 Analytics::Views.ensure_current!
 
@@ -21,6 +29,16 @@ module ActiveSupport
     include FeaturesHelper
     include AnalyticsHelper
     include StubMethod
+    include ThrottleWindow
+
+    setup { NoRealNetwork.enabled = !is_a?(ActionDispatch::SystemTestCase) }
+    teardown { NoRealNetwork.enabled = false }
+
+    # Most of the suite sets an environment variable here and there (ADMIN_HCA_UIDS, APP_URL, feature switches). One that a test forgets to put
+    # back changes the test that happens to run next in that process, which is a different test on every run: so every test starts from, and
+    # leaves, the environment it was given.
+    setup { @environment_before_test = ENV.to_h }
+    teardown { ENV.replace(@environment_before_test) if ENV.to_h != @environment_before_test }
 
     # A ship submitted on an empty chain starts it (Bosses::Assign), and a test that cannot run inside a rolled-back transaction commits that
     # first boss, its settings row and the week figure. Left behind they would be the live boss of every test after it on this worker, and
@@ -29,6 +47,9 @@ module ActiveSupport
       unless use_transactional_tests
         Ship.where.not(boss_id: nil).update_all(boss_id: nil)
         [ Boss, BossSetting, BossName, WeekActivity ].each(&:delete_all)
+        # A thread this test started that finished with its connection still leased (a model that runs SQL on `connection` leases it for
+        # the thread for good) holds a place in the pool of five until something reaps it, and the pool only does that when it runs out.
+        ActiveRecord::Base.connection_pool.reap
       end
     end
 

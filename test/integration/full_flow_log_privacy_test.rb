@@ -23,11 +23,16 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
     OmniAuth.config.test_mode = true
     @original_admins = ENV["ADMIN_HCA_UIDS"]
     @original_enabled = ENV["NOTIFICATIONS_ENABLED"]
+    # The flow asks Hackatime for the person's projects (the dashboard, the link): a stand-in on this machine answers, never the real host.
+    start_fake_hackatime.on("GET", "/api/v1/authenticated/projects") do |_|
+      [ 200, { "projects" => [ { "name" => HACKATIME_NAME, "total_seconds" => 3 * HOUR } ] } ]
+    end
   end
 
   teardown do
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
+    stop_fake_hackatime
     @original_admins.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_admins
     @original_enabled.nil? ? ENV.delete("NOTIFICATIONS_ENABLED") : ENV["NOTIFICATIONS_ENABLED"] = @original_enabled
   end

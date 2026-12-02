@@ -197,6 +197,7 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "saving is rate limited" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     sign_in_as(@user)
