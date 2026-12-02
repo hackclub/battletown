@@ -1,9 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Hold to redeem, in the item pop-up (shop/_redeem). Pressing charges the button: a fill grows left to right, the button, the prize and the sheet
-// shake harder as it charges, and a synthesized hum rises in pitch. Let go early and the charge drains back and the hum falls away; nothing is ordered.
-// At full charge it goes off (a burst of shards, a flash and a synthesized boom) and then the order form posts, the same form the order page sends.
-// Space and Enter can be held. The charge-up sound is synthesized here; the explosion sound is the one file (app/assets/audio/redeem-explosion.mp3), and the burst you see is drawn here.
+// shake harder as it charges, and a recorded charge-up sound (app/assets/audio/redeem-charge.mp3) speeds up and swells with it. Let go early and the charge drains back and the sound fades out; nothing is ordered.
+// At full charge it goes off (the explosion gif and the recorded explosion sound, app/assets/audio/redeem-explosion.mp3) and then the order form posts, the same form the order page sends.
+// Space and Enter can be held. Both sounds are files, fetched and decoded ahead of the press; if the explosion file has not loaded, nothing plays.
+//
+// Sound credit: redeem-charge.mp3 is "Overloading Sound" (an energy gain effect, first 2.4 s, mono, normalized), offered under CC0 (it is dual-licensed CC0 / CC-BY 3.0;
+// we use it as CC0) on OpenGameArt: https://opengameart.org/content/overloading-sound
 //
 // Three states for the button (`mode`):
 //   hold  ready to be held;
@@ -26,6 +29,7 @@ export default class extends Controller {
     shipped: Boolean,
     fallbackUrl: String,
     explosionImage: String, // the explosion picture (a gif that plays once), shown at the boom
+    chargeUrl: String, // the charge-up sound file
     explosionUrl: String // the explosion sound file (asset pipeline path), fetched and decoded on the first press so it plays the instant it goes off
   }
 
@@ -94,6 +98,7 @@ export default class extends Controller {
     if (!this.holding) return
     this.holding = false
     navigator.vibrate?.(0)
+    this.silence() // let go early: the charge sound fades out at once while the bar drains
     this.say("Not redeemed")
   }
 
@@ -128,8 +133,8 @@ export default class extends Controller {
     if (this.mode !== "hold" || this.holding || this.fired) return
     this.holding = true
     this.say("Hold to redeem")
+    this.preload()
     this.soundStart()
-    this.loadExplosion()
     if (!this.raf) {
       this.last = performance.now()
       this.raf = requestAnimationFrame((now) => this.step(now))
@@ -201,10 +206,8 @@ export default class extends Controller {
     this.say("Redeeming")
     this.silence(true)
     if (reduced()) {
-      this.boom(0.35)
       this.playExplosion(0.5)
     } else {
-      this.boom(this.explosionBuffer ? 0.3 : 1) // the file is the boom; a little of the synthesized one stays under it (all of it if the file did not load)
       this.playExplosion(1)
       this.burst()
       navigator.vibrate?.([70, 30, 130])
@@ -270,7 +273,7 @@ export default class extends Controller {
 
   say(text) { if (this.hasStatusTarget) this.statusTarget.textContent = text }
 
-  // ---- sound (WebAudio, all synthesized; made only after a press, which is the gesture browsers want) ----------------------------------------
+  // ---- sound (two recorded files, decoded once through WebAudio so they start the instant they are needed) ---------------------------------------
 
   get audio() {
     if (this.ctx) return this.ctx
@@ -280,64 +283,49 @@ export default class extends Controller {
     return this.ctx
   }
 
-  noiseBuffer() {
-    const ctx = this.audio
-    if (this.noise || !ctx) return this.noise
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-    const data = buffer.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-    this.noise = buffer
-    return buffer
+  // Fetched and decoded when the pointer comes near the button (or on the press): a hold takes long enough for the rest.
+  preload() {
+    this.load("charge", this.chargeUrlValue)
+    this.load("explosion", this.explosionUrlValue)
   }
 
-  // A saw hum through a low-pass with a tremolo (the "vibrating"), plus a band of noise: both rise with the charge.
+  async load(name, url) {
+    this.buffers ||= {}
+    this.loading ||= {}
+    if (this.buffers[name] || this.loading[name] || !url || !this.audio) return
+    this.loading[name] = true
+    try {
+      const response = await fetch(url)
+      this.buffers[name] = await this.audio.decodeAudioData(await response.arrayBuffer())
+    } catch {
+      this.loading[name] = false // the next press tries again
+    }
+  }
+
+  // The charge-up riser loops while held; its speed (so its pitch) and its volume follow the charge.
   soundStart() {
     if (this.snd) return
     const ctx = this.audio
-    if (!ctx) return
+    const buffer = this.buffers?.charge
+    if (!ctx || !buffer) return
     ctx.resume?.()
-    const master = ctx.createGain()
-    master.gain.value = 0
-    master.connect(ctx.destination)
-    const osc = ctx.createOscillator()
-    osc.type = "sawtooth"
-    osc.frequency.value = 80
-    const lowpass = ctx.createBiquadFilter()
-    lowpass.type = "lowpass"
-    lowpass.frequency.value = 300
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    source.playbackRate.value = 0.7
     const level = ctx.createGain()
-    level.gain.value = 0.6
-    osc.connect(lowpass).connect(level).connect(master)
-    const lfo = ctx.createOscillator()
-    lfo.frequency.value = 6
-    const depth = ctx.createGain()
-    depth.gain.value = 0.35
-    lfo.connect(depth).connect(level.gain)
-    const hiss = ctx.createBufferSource()
-    hiss.buffer = this.noiseBuffer()
-    hiss.loop = true
-    const band = ctx.createBiquadFilter()
-    band.type = "bandpass"
-    band.frequency.value = 500
-    band.Q.value = 1.1
-    const hissLevel = ctx.createGain()
-    hissLevel.gain.value = 0
-    hiss.connect(band).connect(hissLevel).connect(master)
-    for (const source of [osc, lfo, hiss]) source.start()
-    this.snd = { master, osc, lowpass, lfo, band, hissLevel, sources: [osc, lfo, hiss] }
+    level.gain.value = 0.1
+    source.connect(level).connect(ctx.destination)
+    source.start()
+    this.snd = { source, level }
   }
 
   soundUpdate() {
     const snd = this.snd
     if (!snd) return
     const t = this.ctx.currentTime
-    const p = this.p
-    snd.osc.frequency.setTargetAtTime(80 + 640 * p * p, t, 0.03)
-    snd.lowpass.frequency.setTargetAtTime(300 + 3400 * p, t, 0.04)
-    snd.lfo.frequency.setTargetAtTime(6 + 20 * p, t, 0.05)
-    snd.band.frequency.setTargetAtTime(500 + 3200 * p, t, 0.05)
-    snd.hissLevel.gain.setTargetAtTime(0.7 * p * p, t, 0.04)
-    snd.master.gain.setTargetAtTime(0.2 * Math.sqrt(p), t, 0.04)
+    snd.source.playbackRate.setTargetAtTime(0.7 + 1.1 * this.p * this.p, t, 0.04)
+    snd.level.gain.setTargetAtTime(0.1 + 0.7 * this.p, t, 0.04)
   }
 
   silence(quick = false) {
@@ -345,79 +333,21 @@ export default class extends Controller {
     if (!snd) return
     this.snd = null
     const t = this.ctx.currentTime
-    snd.master.gain.cancelScheduledValues(t)
-    snd.master.gain.setTargetAtTime(0, t, quick ? 0.01 : 0.05)
-    for (const source of snd.sources) { try { source.stop(t + 0.25) } catch {} }
-  }
-
-  // The explosion sound file is fetched and decoded once, from the first press on: a hold takes long enough for that.
-  async loadExplosion() {
-    if (this.explosionLoading || !this.explosionUrlValue || !this.audio) return
-    this.explosionLoading = true
-    try {
-      const response = await fetch(this.explosionUrlValue)
-      this.explosionBuffer = await this.audio.decodeAudioData(await response.arrayBuffer())
-    } catch {
-      this.explosionLoading = false // the synthesized boom covers for it; the next press tries again
-    }
+    snd.level.gain.cancelScheduledValues(t)
+    snd.level.gain.setTargetAtTime(0, t, quick ? 0.01 : 0.04)
+    try { snd.source.stop(t + 0.3) } catch {}
   }
 
   playExplosion(volume) {
     const ctx = this.audio
-    if (!ctx || !this.explosionBuffer) return
+    const buffer = this.buffers?.explosion
+    if (!ctx || !buffer) return // not loaded: nothing plays
     const source = ctx.createBufferSource()
-    source.buffer = this.explosionBuffer
+    source.buffer = buffer
     const level = ctx.createGain()
     level.gain.value = volume
     source.connect(level).connect(ctx.destination)
     source.start()
     this.element.dataset.explosionStarted = String(Math.round(performance.now())) // lets a test see the file begin
-  }
-
-  // The boom: a burst of noise through a low-pass that closes fast, a low sine thump that drops in pitch, and a short crack on top.
-  boom(strength) {
-    const ctx = this.audio
-    if (!ctx) return
-    ctx.resume?.()
-    const t = ctx.currentTime
-    const out = ctx.createGain()
-    out.gain.value = 0.9 * strength
-    out.connect(ctx.destination)
-
-    const rumble = ctx.createBufferSource()
-    rumble.buffer = this.noiseBuffer()
-    const lowpass = ctx.createBiquadFilter()
-    lowpass.type = "lowpass"
-    lowpass.frequency.setValueAtTime(3600, t)
-    lowpass.frequency.exponentialRampToValueAtTime(120, t + 0.7)
-    const rumbleLevel = ctx.createGain()
-    rumbleLevel.gain.setValueAtTime(0.9, t)
-    rumbleLevel.gain.exponentialRampToValueAtTime(0.001, t + 0.75)
-    rumble.connect(lowpass).connect(rumbleLevel).connect(out)
-    rumble.start(t)
-    rumble.stop(t + 0.8)
-
-    const thump = ctx.createOscillator()
-    thump.type = "sine"
-    thump.frequency.setValueAtTime(130, t)
-    thump.frequency.exponentialRampToValueAtTime(36, t + 0.45)
-    const thumpLevel = ctx.createGain()
-    thumpLevel.gain.setValueAtTime(1, t)
-    thumpLevel.gain.exponentialRampToValueAtTime(0.001, t + 0.6)
-    thump.connect(thumpLevel).connect(out)
-    thump.start(t)
-    thump.stop(t + 0.65)
-
-    const crack = ctx.createBufferSource()
-    crack.buffer = this.noiseBuffer()
-    const highpass = ctx.createBiquadFilter()
-    highpass.type = "highpass"
-    highpass.frequency.value = 1800
-    const crackLevel = ctx.createGain()
-    crackLevel.gain.setValueAtTime(0.5, t)
-    crackLevel.gain.exponentialRampToValueAtTime(0.001, t + 0.09)
-    crack.connect(highpass).connect(crackLevel).connect(out)
-    crack.start(t)
-    crack.stop(t + 0.12)
   }
 }

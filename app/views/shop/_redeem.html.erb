@@ -6,7 +6,7 @@
 <% shipped = prize.requires_shipping? %>
 <% form_id = "shop-redeem-#{prize.key}" %>
 <% hint_id = "#{form_id}-hint" %>
-<div class="redeem" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= shop_item_path(prize.key) %>" data-hold-redeem-explosion-url-value="<%= asset_path("redeem-explosion.mp3") %>" data-hold-redeem-explosion-image-value="<%= image_path("redeem-explosion.gif") %>"
+<div class="redeem" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= shop_item_path(prize.key) %>" data-hold-redeem-charge-url-value="<%= asset_path("redeem-charge.mp3") %>" data-hold-redeem-explosion-url-value="<%= asset_path("redeem-explosion.mp3") %>" data-hold-redeem-explosion-image-value="<%= image_path("redeem-explosion.gif") %>"
      data-action="change->hold-redeem#sync turbo:submit-end->hold-redeem#submitted">
   <% key = SecureRandom.hex(16) %>
   <% if shipped %>
@@ -18,7 +18,7 @@
     <%= hidden_field_tag :expected_coins, prize.coins, id: nil %>
   <% end %>
   <button type="button" class="btn btn--primary btn--block redeem__button" data-hold-redeem-target="button" aria-describedby="<%= hint_id %>" aria-label="Redeem: <%= prize.name %>. Hold to redeem."
-          data-action="pointerdown->hold-redeem#press pointerup->hold-redeem#release pointercancel->hold-redeem#release keydown->hold-redeem#keyPress keyup->hold-redeem#keyRelease blur->hold-redeem#release click->hold-redeem#click contextmenu->hold-redeem#noMenu">
+          data-action="pointerenter->hold-redeem#preload focus->hold-redeem#preload pointerdown->hold-redeem#press pointerup->hold-redeem#release pointercancel->hold-redeem#release keydown->hold-redeem#keyPress keyup->hold-redeem#keyRelease blur->hold-redeem#release click->hold-redeem#click contextmenu->hold-redeem#noMenu">
     <span class="redeem__clip" aria-hidden="true"><span class="redeem__fill"></span></span>
     <span class="redeem__label">Redeem</span>
   </button>
