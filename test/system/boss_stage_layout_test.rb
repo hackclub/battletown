@@ -108,6 +108,35 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
     end
   end
 
+  # The lighter segment can lie under the whole banner (a lot of unshipped hours): the words are still the topmost thing at their spot.
+  [ [ 1512, 900 ], [ 1280, 720 ], [ 390, 844 ] ].each do |width, height|
+    test "at #{width}x#{height} the boss's name is the topmost element at its spot while the lighter segment lies under it" do
+      unshipped_projects(80, seconds: 24 * HOUR, prefix: "big")
+      page.driver.browser.manage.window.resize_to(width, height)
+      visit dashboard_path
+      assert_selector "p.stage__announce", text: /has appeared/
+      page.execute_script('document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close())')
+      page.execute_script('document.querySelectorAll(".stage__plates, .stage__plate").forEach((el) => { el.style.pointerEvents = "auto" })')
+      # On a phone the name is a pill above the bar, so the words on the bar there are the health text; on a wide screen it is the name.
+      selector = width >= 768 ? ".stage__plate--name .stage__plate-text" : ".stage__plate:not(.stage__plate--name) .stage__plate-text"
+      probe = <<~JS
+        (() => {
+          const preview = document.querySelector(".stage__preview").getBoundingClientRect()
+          const text = document.querySelector("#{selector}")
+          const r = text.getBoundingClientRect()
+          const x = r.left + Math.min(r.width, 40) / 2
+          const y = r.top + r.height / 2
+          const top = document.elementFromPoint(x, y)
+          return { under: preview.width > 0 && preview.left <= x && preview.right >= x, onTop: top === text || text.contains(top), preview: [preview.left, preview.right], x: x }
+        })()
+      JS
+      painted = page.evaluate_script(probe)
+      50.times { break if painted["under"]; sleep 0.1; painted = page.evaluate_script(probe) } # the segment grows into place after the page loads
+      assert painted["under"], "the lighter segment lies under the words #{painted.inspect}"
+      assert painted["onTop"], "the words are painted over by something else"
+    end
+  end
+
   test "the lighter segment is lighter than the health fill under it" do
     page.driver.browser.manage.window.resize_to(1440, 900)
     assert_selector ".stage__preview:not([hidden])", visible: :all
