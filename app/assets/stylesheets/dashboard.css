@@ -180,7 +180,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__prize-box { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: end center; inline-size: 100%; block-size: 100%; min-block-size: 0; overflow: hidden; }
 .stage__prize-image { display: block; inline-size: auto; block-size: auto; max-inline-size: 100%; max-block-size: 100%; min-inline-size: 0; min-block-size: 0; object-fit: contain; object-position: center bottom; }
 .stage__prize-emoji { font-size: var(--text-3xl); line-height: 1; }
-.stage__prize:hover, .stage__prize:focus-visible { --prize-lift: -0.3rem; } /* the lift goes through --prize-lift: no hover rule moves a whole button itself */
+.stage__prize:hover, .stage__prize:focus-visible:not([data-pointer-focus]) { --prize-lift: -0.3rem; } /* the lift goes through --prize-lift: no hover rule moves a whole button itself */
 .stage__prize:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-md); }
 /* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
 .stage__prize-flow { display: grid; justify-items: center; }

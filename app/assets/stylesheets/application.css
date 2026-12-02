@@ -181,3 +181,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* A pop-up that a mouse or touch opened hands focus back to its opener when it closes (shop_item_controller). The browser would then draw the
+   keyboard ring around something the person only clicked, so the controller marks the opener until the next key press or blur. Unlayered and
+   one element name more specific than the components' own :focus-visible rings, so it wins without !important. */
+a[data-pointer-focus]:focus-visible, button[data-pointer-focus]:focus-visible { outline: none; }
