@@ -131,4 +131,40 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
     JS
     assert_equal [ false, false, false, false ], prevented
   end
+
+  # The ring is for keyboard users: a prize that was only clicked must not wear it after the pop-up closes.
+  def ring_on_opener?
+    page.evaluate_script(<<~JS)
+      (() => {
+        const el = document.activeElement
+        return !!el && el.matches(".shelf-item__open:focus-visible") && getComputedStyle(el).outlineStyle !== "none"
+      })()
+    JS
+  end
+
+  test "after a mouse click opens the pop-up and the close button closes it, the prize shows no focus ring" do
+    find(".shelf-item", text: /8BitDo Ultimate 2C/i).click
+    find("dialog[open] .shop-sheet__close").click
+    assert_no_selector "dialog[open]"
+    assert page.evaluate_script("document.activeElement.classList.contains('shelf-item__open')")
+    assert_not ring_on_opener?
+    assert_selector ".shelf-item__open[data-pointer-focus]"
+  end
+
+  test "after a mouse click opens it and Escape closes it, the keyboard ring comes back" do
+    find(".shelf-item", text: /8BitDo Ultimate 2C/i).click
+    page.send_keys(:escape)
+    assert_no_selector "dialog[open]"
+    assert_no_selector ".shelf-item__open[data-pointer-focus]"
+  end
+
+  test "opening with the keyboard and closing it gives the prize its focus ring" do
+    page.execute_script("document.querySelector('.shelf-item__open').focus()")
+    page.send_keys(:enter)
+    assert_selector "dialog[open]"
+    page.send_keys(:escape)
+    assert_no_selector "dialog[open]"
+    assert_no_selector ".shelf-item__open[data-pointer-focus]"
+    assert ring_on_opener?
+  end
 end

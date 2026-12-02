@@ -125,7 +125,7 @@
 .shelf-item__panel { position: absolute; inset: 0; background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); clip-path: polygon(0 0, 100% 9%, 93% 100%, 0 100%); transition: filter 0.15s; }
 .shelf-item:nth-child(3n + 2) .shelf-item__panel { background: linear-gradient(68deg, var(--color-shelf-panel-light) 0 30%, var(--color-shelf-panel) 30%); clip-path: polygon(7% 22%, 100% 0, 100% 100%, 0 100%, 2% 62%); }
 .shelf-item:nth-child(3n) .shelf-item__panel { clip-path: polygon(3% 5%, 62% 0, 100% 14%, 96% 100%, 4% 100%); }
-.shelf-item__open:hover .shelf-item__panel, .shelf-item__open:focus-visible .shelf-item__panel { filter: brightness(1.1); }
+.shelf-item__open:hover .shelf-item__panel, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__panel { filter: brightness(1.1); }
 /* The photo stands on the shelf: centered, as large as fits, its foot a little over the band's top edge. */
 .shelf-item__image, .shelf-item__emoji { position: absolute; inset-inline: 0; bottom: -0.35rem; margin-inline: auto; }
 .shelf-item__image { inline-size: 92%; block-size: 94%; object-fit: contain; object-position: center bottom; transform-origin: 50% 100%; }
@@ -214,11 +214,11 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
   .item-tag__coin { transform: rotate(var(--tilt, 0deg)) scale(var(--grow, 1)); }
   .shelf-item__shelf::after { transform: scale(var(--grow, 1)); }
   .shelf-item__image, .shelf-item__emoji, .item-tag, .item-tag__coin { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .shelf-item__open:hover .shelf-item__image, .shelf-item__open:focus-visible .shelf-item__image,
-  .shelf-item__open:hover .shelf-item__emoji, .shelf-item__open:focus-visible .shelf-item__emoji { --lift: -0.6rem; --tilt: -2.5deg; --grow: 1.04; }
-  .shelf-item__open:hover .shelf-item__shelf::after, .shelf-item__open:focus-visible .shelf-item__shelf::after { --grow: 0.8; opacity: 0.6; }
-  .shelf-item__open:hover .item-tag, .shelf-item__open:focus-visible .item-tag { --lift: -0.15rem; --tilt: 1.2deg; }
-  .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
+  .shelf-item__open:hover .shelf-item__image, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__image,
+  .shelf-item__open:hover .shelf-item__emoji, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__emoji { --lift: -0.6rem; --tilt: -2.5deg; --grow: 1.04; }
+  .shelf-item__open:hover .shelf-item__shelf::after, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__shelf::after { --grow: 0.8; opacity: 0.6; }
+  .shelf-item__open:hover .item-tag, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag { --lift: -0.15rem; --tilt: 1.2deg; }
+  .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
   .shelf-item__open:active .shelf-item__image { --lift: 0; --tilt: 0deg; --grow: 0.97; }
 
   .modal--item[open] { animation: sheet-in 0.2s ease-out; }
