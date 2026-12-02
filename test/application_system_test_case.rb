@@ -22,6 +22,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # in the same browser at that width (the account menu and project list tests failed on CI for this reason). Every test starts at desktop size.
   setup { page.driver.browser.manage.window.resize_to(1400, 1400) }
 
+  # The free sticker's pop-up is "put away" for the rest of a browser session in sessionStorage once it is closed (modal_controller), and the reset
+  # above clears cookies only, so a test that closed it (the account menu tests do) would leave it away for whichever test ran next in the same
+  # browser: project_modal_test's "opens by itself" failed on some seeds. Every test hands the next one a browser that has not seen the offer.
+  teardown do
+    page.execute_script("window.sessionStorage.clear()")
+  rescue Selenium::WebDriver::Error::WebDriverError
+    nil # no page to clear (the browser never loaded one, or it is gone)
+  end
+
   # The welcome splash covers the first onboarding step; a click skips it.
   def skip_welcome
     find(".transition--welcome").click if page.has_css?(".transition--welcome", wait: 2)

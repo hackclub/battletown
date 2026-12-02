@@ -68,7 +68,8 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
     assert_operator shown.dig("preview", "right"), :<=, shown.dig("bar", "right")
     assert_operator shown.dig("preview", "width"), :<, shown.dig("bar", "width") * 0.1, "6% of the bar"
     assert_selector "#stage-boss-summary", text: /If everyone shipped the hours they have coded so far, the boss would lose about 6 more HP, 6% of its health\./, visible: :all
-    assert page.evaluate_script("document.querySelector('.stage__preview').getAttribute('aria-hidden') === 'true'")
+    # Decoration for the eyes only: the lane it sits in is aria-hidden (the sentence above is the one way assistive tech hears it).
+    assert page.evaluate_script("document.querySelector('.stage__preview').closest('[aria-hidden=true]') !== null")
   end
 
   test "it widens when a player codes more, and the sentence follows" do
