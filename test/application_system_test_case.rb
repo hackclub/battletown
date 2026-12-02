@@ -22,8 +22,12 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # in the same browser at that width (the account menu and project list tests failed on CI for this reason). Every test starts at desktop size.
   setup { page.driver.browser.manage.window.resize_to(1400, 1400) }
 
+  # Chrome's console log is read once and then emptied, so a test that reads it for errors would otherwise be handed whatever the test before it
+  # logged in the same browser (tutorial_guard's expected 422 turned up in boss_swap_test on some seeds). Every test starts with an empty log.
+  setup { page.driver.browser.logs.get(:browser) if page.driver.browser.respond_to?(:logs) }
+
   # The free sticker's pop-up is "put away" for the rest of a browser session in sessionStorage once it is closed (modal_controller), and the reset
-  # above clears cookies only, so a test that closed it (the account menu tests do) would leave it away for whichever test ran next in the same
+  # (ChromeResetWithoutWildcardOrigin) clears cookies only, so a test that closed it (the account menu tests do) would leave it away for whichever test ran next in the same
   # browser: project_modal_test's "opens by itself" failed on some seeds. Every test hands the next one a browser that has not seen the offer.
   teardown do
     page.execute_script("window.sessionStorage.clear()")
