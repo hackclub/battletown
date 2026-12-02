@@ -108,7 +108,7 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
   end
 
   test "it follows the bar when the boss takes a hit, and never passes the bar's end" do
-    push({ state: "in_progress", boss_id: @boss.id, health_percent: 4, health_text: "4% left", preview: { percent: 30, hp: 30, would_defeat: true } })
+    push({ state: "in_progress", boss_id: @boss.id, health_percent: 4, health_text: "4/100", preview: { percent: 30, hp: 30, would_defeat: true } })
     assert_selector ".stage__preview[data-left='4'][data-percent='4']"
     settle
     shown = boxes

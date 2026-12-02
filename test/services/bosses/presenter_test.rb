@@ -39,6 +39,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_nil presenter.art_path
     assert_nil presenter.art_payload
     assert_nil presenter.hp_text
+    assert_nil presenter.health_text
     assert_nil presenter.hp_per_hour
     assert_nil presenter.contributed_text
     assert_nil presenter.spawn_note
@@ -54,7 +55,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
 
     assert_equal :in_progress, presenter.state
     assert_equal "Sir Segfault", presenter.boss_name
-    assert_equal [ 100, 0, "Full health" ], [ presenter.health_percent, presenter.damage_percent, presenter.health_text ]
+    assert_equal [ 100, 0, "500/500" ], [ presenter.health_percent, presenter.damage_percent, presenter.health_text ]
     assert_equal [ 500, 500, "500 of 500 HP left" ], [ presenter.hp_total, presenter.hp_left, presenter.hp_text ]
     assert_equal "10", presenter.hp_per_hour
     assert_equal "Boss at full health, no hits yet, 500 of 500 HP left.", presenter.summary
@@ -67,7 +68,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal [ 62, 38 ], [ presenter.damage_percent, presenter.health_percent ]
     assert_in_delta 0.62, presenter.damage_ratio, 0.0001
     assert_in_delta 0.38, presenter.health_ratio, 0.0001
-    assert_equal [ 190, "190 of 500 HP left", "38% left" ], [ presenter.hp_left, presenter.hp_text, presenter.health_text ]
+    assert_equal [ 190, "190 of 500 HP left", "190/500" ], [ presenter.hp_left, presenter.hp_text, presenter.health_text ]
     assert_equal 190 * HOUR, presenter.remaining_seconds
     assert_equal "Boss at 38% health, 190 of 500 HP left.", presenter.summary
   end
@@ -78,11 +79,29 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal 115, 500 - present.hp_left
   end
 
-  test "the health text says what happened: Under 1% damage after a scratch, never 100% left once a hit lands" do
-    ship_damage(@other, 36)
-    assert_equal [ "Under 1% damage", 100, 500 ], [ present.health_text, present.health_percent, present.hp_left ]
-    ship_damage(@other, 3 * HOUR, multiplier_milli: X10) # 30 HP: 6%
-    assert_equal [ "94% left", 470 ], [ present.health_text, present.hp_left ]
+  test "the health text is the HP left over the total in every state: 500/500, then the real number once a whole HP has landed" do
+    assert_equal "500/500", present.health_text
+    ship_damage(@other, 36) # 0.01 HP: under one HP still reads untouched, in the boss's favour
+    assert_equal [ "500/500", 100, 500 ], [ present.health_text, present.health_percent, present.hp_left ]
+    ship_damage(@other, 4 * HOUR) # 4.01 HP of damage: 4 whole HP, still under 1% of the bar
+    assert_equal [ "496/500", 100 ], [ present.health_text, present.health_percent ]
+    ship_damage(@other, 3 * HOUR, multiplier_milli: X10) # 30 more HP: 6% of the bar
+    assert_equal [ "466/500", 94, 466 ], [ present.health_text, present.health_percent, present.hp_left ]
+  end
+
+  test "a hit of less than one HP leaves the plate at the full total" do
+    ship_damage(@other, 3_599)
+    assert_equal "500/500", present.health_text
+    ship_damage(@other, 1)
+    assert_equal "499/500", present.health_text
+  end
+
+  test "a boss with 5000 HP reads 5000/5000 with no thousands separator" do
+    Boss.delete_all
+    make_boss(name: "Big One", hp: 5_000)
+    assert_equal "5000/5000", present.health_text
+    ship_damage(@other, 1_234 * HOUR, multiplier_milli: 1_000) # 1234 HP at 1 HP an hour
+    assert_equal "3766/5000", present.health_text
   end
 
   test "HP left is rounded in the boss's favour: damage counts in whole HP, rounded down" do
@@ -96,15 +115,15 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal 498, present.hp_left
   end
 
-  test "one HP-second short of the health is 99% damage; the last second reads 0 HP left and 0% left" do
+  test "one HP-second short of the health is 99% damage; the last second reads 0 HP left and 0/500" do
     ship_damage(@other, (500 * HOUR) - 1)
     presenter = present
-    assert_equal [ 1, 1, "1% left" ], [ presenter.health_percent, presenter.hp_left, presenter.health_text ]
+    assert_equal [ 1, 1, "1/500" ], [ presenter.health_percent, presenter.hp_left, presenter.health_text ]
     assert_equal :in_progress, presenter.state
 
     ship_damage(@other, 1)
     presenter = present
-    assert_equal [ 0, 0, "0% left", "0 of 500 HP left" ], [ presenter.health_percent, presenter.hp_left, presenter.health_text, presenter.hp_text ]
+    assert_equal [ 0, 0, "0/500", "0 of 500 HP left" ], [ presenter.health_percent, presenter.hp_left, presenter.health_text, presenter.hp_text ]
   end
 
   test "a boss that took more than its health and has not been recorded yet still reads 0, never negative, and stays the live boss" do
@@ -112,7 +131,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     presenter = present
 
     assert_equal :in_progress, presenter.state
-    assert_equal [ 100, 0, 0, "0% left" ], [ presenter.damage_percent, presenter.health_percent, presenter.hp_left, presenter.health_text ]
+    assert_equal [ 100, 0, 0, "0/500" ], [ presenter.damage_percent, presenter.health_percent, presenter.hp_left, presenter.health_text ]
     assert_equal 0, presenter.remaining_seconds
     assert_equal "Boss at 0% health, 0 of 500 HP left.", presenter.summary
   end
@@ -124,7 +143,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     ship_damage(@user, 5_000, status: "rejected")
     presenter = present
 
-    assert_equal [ 0, "Full health", 500 ], [ presenter.contributed_seconds, presenter.health_text, presenter.hp_left ]
+    assert_equal [ 0, "500/500", 500 ], [ presenter.contributed_seconds, presenter.health_text, presenter.hp_left ]
     assert_equal "Ship a project to land your first hit.", presenter.contributed_text
   end
 
@@ -276,7 +295,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     successor = Boss.live.first
     presenter = present(now: Time.current)
 
-    assert_equal [ successor.id, :in_progress, 100, "Full health" ], [ presenter.boss_id, presenter.state, presenter.health_percent, presenter.health_text ]
+    assert_equal [ successor.id, :in_progress, 100, "#{successor.hp}/#{successor.hp}" ], [ presenter.boss_id, presenter.state, presenter.health_percent, presenter.health_text ]
     assert_equal [ 0, 0 ], [ presenter.damage_percent, presenter.contributed_seconds ], "no overflow from the boss before it"
     assert_equal "#{@boss.name} was defeated. #{successor.name} has appeared.", presenter.spawn_note
   end
@@ -332,7 +351,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     fighter("coder", seconds: 900)
     presenter = present(now: NOW)
     assert_equal 1, presenter.fighter_count
-    assert_equal [ "Full health", 0 ], [ presenter.health_text, presenter.damage_percent ]
+    assert_equal [ "500/500", 0 ], [ presenter.health_text, presenter.damage_percent ]
   end
 
   # ---- the payloads ----
@@ -355,7 +374,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     ship_damage(@other, 31 * HOUR, multiplier_milli: X10)
     payload = present(user: nil).public_payload
 
-    assert_equal [ :in_progress, @boss.id, "Sir Segfault", 38, 62, "38% left" ], payload.values_at(:state, :boss_id, :boss_name, :health_percent, :damage_percent, :health_text)
+    assert_equal [ :in_progress, @boss.id, "Sir Segfault", 38, 62, "190/500" ], payload.values_at(:state, :boss_id, :boss_name, :health_percent, :damage_percent, :health_text)
     assert_equal [ 500, 190, "10", "190 of 500 HP left" ], payload.values_at(:hp_total, :hp_left, :hp_per_hour, :hp_text)
     assert_kind_of String, payload[:hp_per_hour]
   end

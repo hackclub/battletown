@@ -546,12 +546,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_no_match(/Boss defeated\./, response.body)
   end
 
-  test "the stage health bar says the HP left in words for assistive tech, and the plate says the percent" do
+  test "the stage health bar says the HP left in words for assistive tech, and the plate says the HP left over the total" do
     make_boss(hp: 100, hp_per_hour_milli: 1_000)
     ship_damage(@user, 25 * HOUR, multiplier_milli: 1_000)
     dashboard
     assert_select "#stage-boss-summary", text: "Boss at 75% health, 75 of 100 HP left."
-    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "75% left"
+    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "75/100"
   end
 
   # --- the prize check ---

@@ -315,10 +315,11 @@ export default class extends Controller {
     if (this.announceTarget.textContent !== message) this.announceTarget.textContent = message
   }
 
-  // " at full health", or ", 99% left" when hits have already landed on the boss that just arrived. Nothing when it is not standing.
+  // " at full health", or ", 466 of 500 HP left" when hits have already landed on the boss that just arrived (the plate says "466/500", which a
+  // screen reader would not read well). Nothing when it is not standing or the payload has no HP numbers.
   healthWords(data) {
-    if (data.state !== "in_progress" || typeof data.health_text !== "string") return ""
-    return data.health_text === "Full health" ? " at full health" : `, ${data.health_text.charAt(0).toLowerCase()}${data.health_text.slice(1)}`
+    if (data.state !== "in_progress" || !Number.isInteger(data.hp_left) || !Number.isInteger(data.hp_total)) return ""
+    return data.hp_left === data.hp_total ? " at full health" : `, ${data.hp_left} of ${data.hp_total} HP left`
   }
 
   // The page shows one boss (data-boss-id); a payload about a different one means the next boss took over. Returns true when it swapped.

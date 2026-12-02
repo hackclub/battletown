@@ -29,7 +29,7 @@
   .event-simulator { --panel-max: min(34rem, calc(100dvh - 14rem)); }
 }
 .event-simulator :focus-visible { outline-color: var(--color-bg); }
-/* One line: the name, then the live readout ("Boss 2 · 96% left") cut short rather than wrapped, so the summary keeps one height. */
+/* One line: the name, then the live readout ("Boss 2 · 480/500") cut short rather than wrapped, so the summary keeps one height. */
 .event-simulator__toggle {
   box-sizing: border-box;
   display: flex;
@@ -42,7 +42,7 @@
   cursor: pointer;
 }
 .event-simulator__label { flex: none; }
-/* Only the boss's NAME gives way (a long one gets the ellipsis); "· 96% left" after it keeps its whole width, so the health is always readable. */
+/* Only the boss's NAME gives way (a long one gets the ellipsis); "· 480/500" after it keeps its whole width, so the health is always readable. */
 .event-simulator__readout { display: flex; min-width: 0; overflow: hidden; font-weight: 400; opacity: 0.9; }
 .event-simulator__readout:not(:empty)::before { flex: none; content: "\00b7\00a0"; }
 .event-simulator__boss { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

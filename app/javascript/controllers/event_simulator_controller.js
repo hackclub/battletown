@@ -54,7 +54,9 @@ export default class extends Controller {
     const damage = Math.min(100, Math.max(0, Math.round(Number(this.damageTarget.value) || 0)))
     this.damageOutputTarget.textContent = `${damage}%`
     const health = 100 - damage
-    const text = damage === 0 ? "Full health" : `${health}% left`
+    // The plate reads "left/total" like the server's: the total is the one already on the page, and the damage rounds in the boss's favour.
+    const total = Number(this.snapshot().text.split("/")[1])
+    const text = Number.isInteger(total) ? `${total - Math.floor((total * damage) / 100)}/${total}` : undefined
     const summary = damage === 0 ? "Boss at full health, no hits yet." : damage === 100 ? "Boss defeated." : `Boss at ${health}% health.`
     this.paint({ health, text, summary })
     // A slider drag fires this on every step; say it once, not on each one (the message is a live region).
@@ -281,7 +283,7 @@ export default class extends Controller {
     const bar = document.getElementById("stage-boss-health")
     if (bar) {
       bar.value = health
-      bar.textContent = text
+      if (text !== undefined) bar.textContent = text
     }
     this.text(".stage__health .progress__text", text)
     this.text(".stage__plate:not(.stage__plate--name) .stage__plate-text", text)
@@ -338,7 +340,7 @@ export default class extends Controller {
     })
   }
 
-  // The collapsed pill's one line: the name in its own span so a long one is cut with an ellipsis while "· 96% left" stays whole.
+  // The collapsed pill's one line: the name in its own span so a long one is cut with an ellipsis while "· 466/500" stays whole.
   showReadout(boss) {
     if (!boss) return this.readoutTarget.replaceChildren("no boss yet")
     const name = document.createElement("span")

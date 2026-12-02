@@ -57,7 +57,7 @@ class Bosses::SpawnStageTest < ActiveSupport::TestCase
     kill_a
     presenter = present(now: TUESDAY + 1.hour)
 
-    assert_equal [ :in_progress, "Bravo", 100, "Full health" ], [ presenter.state, presenter.boss_name, presenter.health_percent, presenter.health_text ]
+    assert_equal [ :in_progress, "Bravo", 100, "2/2" ], [ presenter.state, presenter.boss_name, presenter.health_percent, presenter.health_text ]
     assert_equal [ 2, 2, "2 of 2 HP left" ], [ presenter.hp_total, presenter.hp_left, presenter.hp_text ]
     assert_equal [ 0, 0 ], [ presenter.damage_percent, presenter.contributed_seconds ], "the ship that killed Alpha counts for Alpha only"
     assert_equal "Ship a project to land your first hit.", presenter.contributed_text
@@ -125,7 +125,7 @@ class Bosses::SpawnStageTest < ActiveSupport::TestCase
     assert_equal 1, sent.size
     message = sent.first
     assert_equal [ successor.id, "Bravo", 100, "in_progress" ], message.values_at("boss_id", "boss_name", "health_percent", "state")
-    assert_equal [ 2, 2, "Full health" ], message.values_at("hp_total", "hp_left", "health_text")
+    assert_equal [ 2, 2, "2/2" ], message.values_at("hp_total", "hp_left", "health_text")
     assert_equal [], message["fighters"].select { |fighter| fighter["tier"] == "ship" }, "everybody is a non-shipper for the new boss"
     assert_not message.key?("next_boss_text")
     assert_not message.key?("own_key")

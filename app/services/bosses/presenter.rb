@@ -11,7 +11,7 @@ module Bosses
   #
   # Damage is what people SHIP: the coded hours on the ships submitted to this boss, each times the multiplier it was stamped with
   # (Bosses::Damage), in HP-seconds. Coding alone never hurts the boss. A boss that sits at 100% damage unrecorded (its defeat transaction failed
-  # and nothing has healed it yet) reads as 0% left, never as a negative. Only aggregates about the community are ever exposed (the damage, how
+  # and nothing has healed it yet) reads as 0 HP left, never as a negative. Only aggregates about the community are ever exposed (the damage, how
   # many people coded in the last 24 hours and how many of them shipped, see Bosses::Fighters), plus the CURRENT user's own shipped total.
   # Nobody else's name, avatar, id or damage is read, let alone shown.
   class Presenter
@@ -83,22 +83,17 @@ module Bosses
 
     def health_ratio = 1.0 - damage_ratio
 
-    # The words beside the bar. The percentages are floors, so a boss with a few minutes of damage is still "100%":
-    # these say what actually happened instead of "100% left" ("Full health" only before the first second lands).
-    def health_text
-      if damage_percent >= 100 then "0% left"
-      elsif !damage.positive? then "Full health"
-      elsif damage_percent.zero? then "Under 1% damage"
-      else "#{health_percent}% left"
-      end
-    end
+    # The words on the bar's plate: the HP left over the HP the boss started with, in plain digits, in every state ("500/500" untouched, "312/500"
+    # after hits, "0/500" when it is down). The same whole numbers as hp_text, so a boss hit for less than one HP still reads "500/500" (the
+    # rounding is in the boss's favour). nil when there is no boss. The bar itself (health_percent) is untouched.
+    def health_text = ("#{hp_left}/#{hp_total}" if boss)
 
     # Health left, in HP-seconds.
     def remaining_seconds = boss.nil? ? 0 : BossMath.remaining(damage, boss.hp_seconds)
 
     # The boss's health in whole HP, and how much of it is left: whole HP rounded in the boss's favour (the damage is rounded down), so "0 HP
     # left" only ever means the boss is down. The price is that a boss hit for less than one HP still reads "500 of 500 HP left" (the health
-    # text beside it, "Under 1% damage", says a hit landed).
+    # bar's text says the same).
     def hp_total = boss ? boss.hp : 0
 
     def hp_left = boss ? [ boss.hp - BossMath.to_hp(damage), 0 ].max : 0
