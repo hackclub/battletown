@@ -335,7 +335,7 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
       Hca::DevFake.connect!(@user)
       result = load_addresses
       assert_equal :ok, result.state
-      assert_equal %w[addr_dev_home], result.addresses.map(&:id), "one address, as most players have"
+      assert_equal %w[addr_dev_home addr_dev_school], result.addresses.map(&:id)
       assert_equal "1 Example Street, Exampleville, US (primary)", result.addresses.first.option_text
     end
     assert_empty me_requests

@@ -146,6 +146,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
   end
 
   test "the preselection is the same for the sticker and the change-address card" do
+    unlock_sticker!(@user)
     get_address_card(purpose: "sticker")
     assert_select "select#address-choice[form=sticker-form] option[selected][value=addr_home]", 1
 
