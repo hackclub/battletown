@@ -100,7 +100,7 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_select "#boss-none-live", text: /No boss is live/
     assert_select "#boss-none-live form[action='/admin/bosses'][method=post] button, #boss-none-live form[action='/admin/bosses'][method=post] input[type=submit]", text: /Start the chain/
     assert_select "#boss-no-pictures", text: /No picture is switched on.*built-in picture/m
-    assert_select "#boss-no-names", text: /The name list is empty.*Boss N/m
+    assert_select "#boss-no-names", text: /The name list is empty.*called "Boss"/m
     assert_select "#boss-unrecorded", 0
     assert_select "p.alert", text: /No bosses yet/
   end
@@ -157,11 +157,11 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     assert_no_match(/Segfault/, row.metadata.to_json)
   end
 
-  test "Start the chain with empty pools falls back to the built-in picture and 'Boss 1'" do
+  test "Start the chain with empty pools falls back to the built-in picture and 'Boss'" do
     as_admin
     post "/admin/bosses"
     boss = Boss.live.sole
-    assert_equal [ "Boss 1", nil ], [ boss.name, boss.boss_image_id ]
+    assert_equal [ "Boss", nil ], [ boss.name, boss.boss_image_id ]
     assert_equal Boss::PLACEHOLDER_ART, boss.art_path
   end
 

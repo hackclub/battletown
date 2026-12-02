@@ -30,9 +30,9 @@ class Bosses::SpawnTest < ActiveSupport::TestCase
     assert_equal 0, Bosses::Damage.for(boss), "no overflow: the successor starts at full health"
   end
 
-  test "after starts the chain from nothing: boss 1, from the config numbers, named Boss 1 when the list is empty" do
+  test "after starts the chain from nothing: boss 1, from the config numbers, named just Boss when the list is empty" do
     boss = Bosses::Spawn.after(nil, at: NOW)
-    assert_equal [ 1, "Boss 1", nil, 500, 10_000 ], [ boss.number, boss.name, boss.boss_image_id, boss.hp, boss.hp_per_hour_milli ]
+    assert_equal [ 1, "Boss", nil, 500, 10_000 ], [ boss.number, boss.name, boss.boss_image_id, boss.hp, boss.hp_per_hour_milli ]
     assert_equal "bosses/placeholder.webp", boss.art_path
   end
 
@@ -65,7 +65,7 @@ class Bosses::SpawnTest < ActiveSupport::TestCase
 
   test "after with empty pools still creates the boss, so a defeat never fails for lack of art or names" do
     assert_difference "Boss.count", 1 do
-      assert_equal "Boss 1", Bosses::Spawn.after(nil, at: NOW).name
+      assert_equal "Boss", Bosses::Spawn.after(nil, at: NOW).name
     end
   end
 
