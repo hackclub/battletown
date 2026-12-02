@@ -124,7 +124,8 @@
 .multi--inline .multi__option:has(.multi__check:checked) { background: var(--color-cool-hover); font-weight: 700; }
 .multi--inline .multi__option:has(.multi__check:focus-visible) { outline: 3px solid var(--color-ink-blue); outline-offset: 2px; }
 /* "Show N more" under the first rows of a long inline list: a quiet row, not a dropdown; a long rest scrolls inside itself. */
-.multi--inline .multi__options { max-height: none; overflow: visible; }
+.multi--inline .multi__options { max-height: min(16rem, max(6.5rem, 19dvh)); overflow-y: auto; overscroll-behavior: contain; padding-block: 3px; } /* the one scroll box in the card: heading and button stay in view */
+.multi--inline .multi__more-list--scroll { max-block-size: none; overflow: visible; }
 .multi__more { display: grid; gap: var(--space-2); }
 .multi__more-toggle { display: flex; align-items: center; min-height: var(--tap-size); padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); color: var(--color-text-muted); font-weight: 700; cursor: pointer; list-style: none; }
 .multi__more-toggle::-webkit-details-marker { display: none; }
