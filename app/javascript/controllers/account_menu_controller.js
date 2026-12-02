@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The header's account menu (layouts/_account_menu): a <details> that already opens and closes without JavaScript. This adds
+// The gear menu on the dashboard and the Armoury (layouts/_account_menu): a <details> that already opens and closes without JavaScript. This adds
 //   - aria-expanded on the button, kept in step with the open state,
 //   - Enter or Space on the button opens it and puts focus on the first item (a mouse click leaves focus where it is);
 //     ArrowDown does the same, ArrowUp lands on the last item,

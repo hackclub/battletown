@@ -1,8 +1,0 @@
-<%# locals: (label: "Main") -%>
-<%# The signed-in header navigation (also previewed on /dev/styleguide): three plain links, no menus. Profile, Settings and Sign out
-    live in the account menu (layouts/_account_menu) at the top right; Hackatime and notifications live on the Settings page. -%>
-<nav class="site-header__nav" aria-label="<%= label %>">
-  <%= nav_link "Dashboard", dashboard_path %>
-  <%# Projects is current on the list, the new and edit pages, and the ship pages (a ship belongs to a project). -%>
-  <%= nav_link "Armoury", shop_path %>
-</nav>

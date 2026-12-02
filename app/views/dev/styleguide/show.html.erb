@@ -6,12 +6,12 @@
 <div class="container sg">
   <%= dev_tool(:header, class: "stack stack--sm") do %>
     <h1>Battletown style guide</h1>
-    <p>Every token and shared component, as shipped in <code class="sg-code">tokens.css</code>, <code class="sg-code">application.css</code> and <code class="sg-code">components.css</code>. Development only; compare with the Figma frames and read the class reference in <code class="sg-code">projects/battletown/specs/contract.md</code> ("Design system"). The header at the top and the footer at the bottom of this page are the live ones.</p>
+    <p>Every token and shared component, as shipped in <code class="sg-code">tokens.css</code>, <code class="sg-code">application.css</code> and <code class="sg-code">components.css</code>. Development only; compare with the Figma frames and read the class reference in <code class="sg-code">projects/battletown/specs/contract.md</code> ("Design system"). The footer at the bottom of this page is the live one.</p>
   <% end %>
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts empty layout staff nav assets].each do |id| %>
+      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts empty layout staff assets].each do |id| %>
         <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
@@ -91,7 +91,7 @@
         <span class="sg-radius sg-radius--<%= token.name.delete_prefix("--radius-") %>"><%= token.name.delete_prefix("--") %><br><%= token.value %></span>
       <% end %>
     </div>
-    <p class="sg-note">The chunky edge: <code>--border-chunky</code> (6px) in <code>--color-cta-edge</code> under every card, panel, header and table wrapper. Pressed buttons shrink their inset edge. Tap targets are at least <code>--tap-size</code> (44px).</p>
+    <p class="sg-note">The chunky edge: <code>--border-chunky</code> (6px) in <code>--color-cta-edge</code> under every card, panel and table wrapper. Pressed buttons shrink their inset edge. Tap targets are at least <code>--tap-size</code> (44px).</p>
   </section>
 
   <%# ------------------------------------------------------------ Links %>
@@ -350,20 +350,6 @@
     <div class="admin-only stack stack--sm"><p>An admin-only panel (preview markup). <button type="button" class="btn btn--sm">Approve</button> <button type="button" class="btn btn--danger btn--sm">Reject</button></p></div>
     <div class="sg-row">
       <%= dev_tool(:div, label: false) { tag.button("Dev login", type: "button", class: "btn btn--ghost") } %>
-    </div>
-  </section>
-
-  <%# ------------------------------------------------------------ Nav %>
-  <section class="sg-section" id="nav" aria-labelledby="h-nav">
-    <h2 id="h-nav">Header navigation (signed in)</h2>
-    <p class="sg-note">This page is signed out, so the live header shows no Sign in (it only appears on onboarding pages and after a "sign in to continue" redirect). Here is the signed-in header as it looks for onboarded users (<code>layouts/_main_nav</code> and, at the top right, the account menu <code>layouts/_account_menu</code>: the player's picture opens Profile, Settings and Sign out), with the current page marked by <code>aria-current="page"</code>.</p>
-    <div class="sg-demo">
-      <div class="site-header"><div class="container site-header__inner">
-        <a href="#nav" class="site-header__brand"><%= image_tag "design/logo.svg", alt: "", class: "site-header__logo", width: 75, height: 44 %><span class="visually-hidden">Battletown (preview)</span></a>
-        <%= render "layouts/main_nav", label: "Main (preview)" %>
-        <div class="site-header__account"><%= render "layouts/account_menu", player: ProfilesHelper::AccountMenuPlayer.new(name: "Maya", initial: "M", tone: 2, avatar_url: nil, slug: "preview") %></div>
-      </div></div>
-      <nav class="site-header__nav" aria-label="Current page preview"><a href="#nav" aria-current="page">Current page</a><a href="#nav">Other page</a></nav>
     </div>
   </section>
 

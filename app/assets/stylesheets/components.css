@@ -507,7 +507,7 @@
 
 /* --------------------------------------------------- Alerts and flash messages */
 @layer components {
-  /* .alert is an inline message; .flash is the same thing as a full-width band under the header (the layout renders one
+  /* .alert is an inline message; .flash is the same thing as a full-width band at the top of the page (the layout renders one
      per Rails flash with role="status"). Meaning is carried by words and the heavy bottom edge, not colour alone. */
   .alert, .flash {
     --alert-bg: var(--color-info-bg);

@@ -117,12 +117,10 @@ class AdminTest < ActionDispatch::IntegrationTest
 
     make_admin(users(:onboarded))
     get "/settings"
-    assert_select ".site-header .admin-only a[href='/admin']", text: "Admin", count: 1
-    get "/dashboard" # no top bar there: Admin is in the gear menu
-    assert_select ".site-header", 0
+    assert_select "footer .admin-only a[href='/admin']", text: "Admin", count: 1
+    get "/dashboard" # no footer there: Admin is in the gear menu
     assert_select ".stage__gear .account-menu a[href='/admin']", text: "Admin", count: 1
     get "/shop" # nor on the Armoury, which has the same gear in its own top row
-    assert_select ".site-header", 0
     assert_select ".shop-hud .account-menu a[href='/admin']", text: "Admin", count: 1
   end
 

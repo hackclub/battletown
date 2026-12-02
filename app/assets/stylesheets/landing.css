@@ -4,13 +4,13 @@
  * path. The page below the hero follows Armand's map design of 2026-11-11, not Figma (see projects/battletown/design/figma-gaps.md).
  *
  * This file is bundled into every page (stylesheet_link_tag :app), so every rule is under .landing, or under
- * body:has(.landing) when it must reach the site header, footer or <main> around it. Fonts come from fonts.css and
+ * body:has(.landing) when it must reach the footer or <main> around it. Fonts come from fonts.css and
  * tokens.css. The path is drawn by the landing_map Stimulus controller from where elements sit.
  *
  * Images: app/assets/images/landing/.
  */
 
-/* ---- Page chrome: the header floats over the hero, and the page ends on the last section's sky ---- */
+/* ---- Page chrome: the hero is the top of the page, and the page ends on the last section's sky ---- */
 body:has(.landing) {
   --sky: #9dc4fd;
   --royal: #1456bd;
@@ -22,29 +22,12 @@ body:has(.landing) {
 }
 body:has(.landing) .page { padding: 0; } /* the sections run edge to edge */
 
-body:has(.landing) .site-header { border-bottom: 0; background: var(--sky); }
-body:has(.landing) .site-header__brand { display: none; } /* the logo in the hero is the brand */
-body:has(.landing) .site-header__inner { justify-content: flex-end; }
-body:has(.landing) .site-header .btn {
-  border-color: var(--color-surface-raised);
-  border-bottom-width: var(--border-chunky);
-  background: var(--color-bg);
-  color: var(--color-text);
-}
-
 /* The footer sits in flow under the last section at every width: two centered lines of small navy text on the page-end sky, links underlined,
    no box. (It no longer overlays the section, so nothing can cover the fighter.) */
 body:has(.landing) .site-footer { background: none; border-top: 0; color: var(--color-navy); }
 body:has(.landing) .site-footer a { color: var(--color-navy); }
 body:has(.landing) .site-footer__credit { color: color-mix(in srgb, var(--color-navy) 80%, #d0e5ee); }
 body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy); } /* the cream ring would be 1.8:1 on the sky */
-
-/* The header floats over the hero on wide screens (it sits in flow as a sky strip on narrow ones). */
-@media (min-width: 48rem) {
-  body:has(.landing) { --hero-gutter: clamp(var(--space-6), 4vw, var(--space-16)); position: relative; }
-  body:has(.landing) .site-header { position: absolute; top: 0; left: 0; right: 0; z-index: 5; background: transparent; }
-  body:has(.landing) .site-header__inner { max-width: none; padding-inline: var(--hero-gutter); }
-}
 
 /* ---- Base for the page (the app's own base styles are different, so reset what the design relies on) ---- */
 .landing { color: var(--color-bg); font: 500 1.0625rem/1.6 var(--font-body); }

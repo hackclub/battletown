@@ -1,6 +1,6 @@
 /* The development-only event simulator on the dashboard (app/views/dashboard/_simulator.html.erb, only rendered in development
    against a database on this machine). A collapsed dark panel fixed to the bottom-left corner of the page; cream text on dark
-   ink (--color-ink-brown, about 11:1). Open, it is at most 34rem tall (and never taller than the window less 14rem: the navbar, the
+   ink (--color-ink-brown, about 11:1). Open, it is at most 34rem tall (and never taller than the window less 14rem: the
    boss's health bar and its plates sit above that, at the top) and scrolls inside itself, so it stays below them; on a narrow screen it is the full width of the
    bottom. Its sticky "live" header (message and key numbers) stays in view while the controls scroll. Native controls only, so
    it is all keyboard operable. The panel itself does not move; the flash on the page's health bar and the floating number over

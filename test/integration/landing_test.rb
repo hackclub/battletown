@@ -69,7 +69,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
     assert_select ".final a.cta.cta--big[href='#{onboarding_path}']", 1
     assert_select ".landing a.cta", 2 # hero and last call
-    assert_select ".site-header", text: /Sign in/, count: 0
+    assert_select "form[action='/auth/hack_club']", 0
   end
 
   test "the hero has no sign-in line: the one way in is the hero button" do
@@ -291,11 +291,12 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/auth/hack_club']", 0
   end
 
-  test "the header on the landing is only the account control: the logo is part of the hero" do
+  test "the landing has no header, so the hero is the top of the page and nothing signed-in shows" do
     get "/"
-    assert_select ".site-header .site-header__brand .visually-hidden", text: "Battletown" # hidden by landing.css, still the home link
-    assert_select ".site-header__account form[action='/auth/hack_club']", 0
-    assert_select ".site-nav, .site-header__nav", 0
+    assert_select "header.site-header, .site-header", 0
+    assert_select ".hero__logo", 1
+    assert_select "nav[aria-label='Your account']", 0
+    assert_select "form[action='/auth/hack_club']", 0
   end
 
   test "three decorative stickers sit behind the hero button, for visitors and signed-in people alike" do
