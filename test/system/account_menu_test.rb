@@ -57,6 +57,24 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_equal "false", button["aria-expanded"]
   end
 
+  test "an admin clicks Admin in the menu and lands on the admin dashboard" do
+    original = ENV["ADMIN_HCA_UIDS"]
+    ENV["ADMIN_HCA_UIDS"] = @user.hca_uid
+    begin
+      visit dashboard_path
+      page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+      # Safari does not focus a link on mousedown: focus goes to <main> (the nearest focusable parent) and the menu used to close under
+      # the pointer before the click. Chrome focuses the link, so do what Safari does here.
+      page.execute_script("document.addEventListener('mousedown', (event) => { if (event.target.closest('.account-menu__panel')) { event.preventDefault(); document.getElementById('main').focus() } }, true)")
+      button.click
+      within(".account-menu__panel") { click_link "Admin" }
+      assert_current_path admin_root_path
+      assert_selector "h1", text: /admin/i
+    ensure
+      original.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = original
+    end
+  end
+
   test "a click outside closes it" do
     button.click
     assert_selector ".account-menu__panel", visible: :visible
