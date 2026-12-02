@@ -45,6 +45,12 @@ class AdminMetrics
     new(today: today, minimum_seconds: minimum_seconds).call
   end
 
+  # Just the last `days` local dates of `daily` (one query, nothing else): for the /admin landing page, which must not run the funnel
+  # and dropout queries that `call` does.
+  def self.daily_active(days:, today: Time.current.utc.to_date, minimum_seconds: Game::Config.current.quick_seconds)
+    new(today: today, minimum_seconds: minimum_seconds).daily(days)
+  end
+
   def initialize(today:, minimum_seconds:)
     @today = today
     @minimum = Integer(minimum_seconds)
@@ -55,10 +61,10 @@ class AdminMetrics
     Metrics.new(today: @today, minimum_seconds: @minimum, daily: daily, weekly: weekly, funnel: funnel, dropout: dropout)
   end
 
-  # The last DAYS local dates, oldest first, zero-filled: active users and the sum of each user's net seconds that
-  # day (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
-  def daily
-    first = @today - (DAYS - 1)
+  # The last `days` (DAYS by default) local dates, oldest first, zero-filled: active users and the sum of each user's net
+  # seconds that day (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
+  def daily(days = DAYS)
+    first = @today - (days - 1)
     rows = select(<<~SQL, first: first, last: @today, minimum: @minimum)
       SELECT day::date AS day,
              COUNT(per_day.user_id) FILTER (WHERE per_day.seconds >= :minimum) AS active_users,
