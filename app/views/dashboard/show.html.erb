@@ -8,7 +8,7 @@
 <%# shop-item opens the prize's pop-up (the Armoury's own: shop/_item_dialog) from the prize picture. -%>
 <div class="dashboard" data-controller="shop-item">
   <h1 class="visually-hidden">Dashboard</h1>
-  <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record, sticker_goal_minutes: @sticker_goal_minutes %>
+  <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record, sticker_goal: @sticker_goal %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
     <%= render "shop/item_dialog", prize: prize_record, total: @dashboard.coin_total, goal_key: prize_record.key, swap: true %>
   <% end %>

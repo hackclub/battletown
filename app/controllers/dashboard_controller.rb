@@ -27,7 +27,7 @@ class DashboardController < ApplicationController
     return if sticker.nil? || @dashboard.guide_offer? || current_user.orders.exists?(kind: "signup_sticker")
 
     if Shop::StickerUnlock.earned?(current_user) then @sticker = sticker
-    else @sticker_goal_minutes = Shop::StickerUnlock.remaining_minutes(current_user)
+    else @sticker_goal = true
     end
   end
 

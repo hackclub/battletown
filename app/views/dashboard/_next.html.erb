@@ -1,4 +1,4 @@
-<%# locals: (d:, sticker_goal_minutes: nil) -%>
+<%# locals: (d:, sticker_goal: nil) -%>
 <%# The next-step slot, in the right column: always the one next thing to do, in the same place and about the same size. Exactly one of these shows:
       * nothing linked yet and Hackatime has seen a project: the "Pick your project" step, the list of their Hackatime projects (ticking one and pressing Link it links it);
       * nothing linked yet and Hackatime has seen nothing: one slim step row, to connect Hackatime or to set it up in the editor (the page rechecks by itself);
@@ -49,9 +49,8 @@
     <%= render "dashboard/goal", d: d %>
   <% end %>
   <%# The free sticker is earned by the first 15 minutes of coding (Shop::StickerUnlock): until then, one small goal line, never a pop-up. -%>
-  <% if sticker_goal_minutes %>
-    <% more = sticker_goal_minutes * 60 < Shop::StickerUnlock.unlock_seconds %>
-    <p class="next-step__note stage__sticker-goal">Code <%= "more " if more %><%= Dashboard::Presenter.minutes_text(sticker_goal_minutes) %> to unlock a free sticker.</p>
+  <% if sticker_goal %>
+    <p class="next-step__note stage__sticker-goal"><%= Dashboard::Presenter.minutes_text(Shop::StickerUnlock.unlock_seconds / 60) %> of coding unlocks a free sticker.</p>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
   <%= render "dashboard/slack_toast", d: d %>

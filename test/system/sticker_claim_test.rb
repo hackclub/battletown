@@ -10,7 +10,9 @@ class StickerClaimSystemTest < ApplicationSystemTestCase
 
   setup do
     @user = users(:onboarded)
-    @user.update_columns(onboarded_at: Time.utc(2026, 11, 1), onboarding_step: 4, signed_up_on: Date.current - 30)
+    @user.update_columns(onboarded_at: Time.utc(2026, 11, 1), onboarding_step: 4, signed_up_on: Date.current - 30, created_at: Time.zone.parse(Shop::StickerUnlock.config.fetch(:unlock_from)) + 1.day)
+    project = Project.create!(user: @user, name: "Space Farm", kind: "game")
+    project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     visit dashboard_path
@@ -23,7 +25,7 @@ class StickerClaimSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  def code!(seconds) = HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: seconds, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8))
+  def code!(seconds) = HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: seconds, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8))
 
   def shoot(name)
     dir = ENV["STICKER_SHOTS"].presence or return
@@ -31,6 +33,8 @@ class StickerClaimSystemTest < ApplicationSystemTestCase
     SIZES.each do |size, (width, height)|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: width < 600)
       sleep 0.6
+      page.execute_script("document.querySelector('.stage__sticker-goal')?.scrollIntoView({ block: 'end' })") # the goal line sits low in the band
+      sleep 0.3
       page.save_screenshot(File.join(dir, "#{name}-#{size}.png"))
     end
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
@@ -39,7 +43,7 @@ class StickerClaimSystemTest < ApplicationSystemTestCase
   test "under 15 minutes there is a goal line and no pop-up, and at 15 minutes the pop-up claims the sticker in one click" do
     code!(5 * 60)
     visit dashboard_path
-    assert_selector ".stage__sticker-goal", text: "Code more 10 minutes to unlock a free sticker."
+    assert_selector ".stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
     assert_no_selector "dialog.modal--sticker[open]", visible: :all
     shoot("before-5-min")
 

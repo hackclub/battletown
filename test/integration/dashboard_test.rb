@@ -34,6 +34,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     follow_redirect!
   end
 
+  # A player created after the sticker's unlock_from cutoff waits for 15 minutes on a linked project; one before it keeps the instant offer.
+  def new_player!
+    @user.update_columns(created_at: Time.zone.parse(Shop::StickerUnlock.config.fetch(:unlock_from)) + 1.day)
+    make_project(@user) unless @user.projects.exists?
+  end
+
   def claim_sticker_as_signed_in
     sign_in_as @user
     claim_sticker_as @user
@@ -385,25 +391,28 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # The free sticker is earned by the first 15 minutes of coded time counted in Battletown (Shop::StickerUnlock, config/game.yml sticker.unlock_minutes).
   test "under 15 minutes the sticker is a small goal line in the next-step slot, never a pop-up" do
+    new_player!
     dashboard
     assert_select "dialog.modal--sticker", 0
-    assert_select ".stage__next p.stage__sticker-goal", text: "Code 15 minutes to unlock a free sticker."
+    assert_select ".stage__next p.stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
 
-    add_hours(@user, @today, 9 * 60)
+    code(@user, @today, 9 * 60)
     get dashboard_path
     assert_select "dialog.modal--sticker", 0
-    assert_select "p.stage__sticker-goal", text: "Code more 6 minutes to unlock a free sticker."
+    assert_select "p.stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
   end
 
   test "one minute short, the goal line says so, and one second short still offers nothing" do
-    add_hours(@user, @today, 14 * 60 + 1)
+    new_player!
+    code(@user, @today, 14 * 60 + 1)
     dashboard
     assert_select "dialog.modal--sticker", 0
-    assert_select "p.stage__sticker-goal", text: "Code more 1 minute to unlock a free sticker."
+    assert_select "p.stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
   end
 
   test "at exactly 15 minutes the pop-up appears once, with Claim it posting the claim from the pop-up itself" do
-    add_hours(@user, @today, 15 * 60)
+    new_player!
+    code(@user, @today, 15 * 60)
     dashboard
     assert_select "p.stage__sticker-goal", 0
     assert_select "dialog.modal--sticker", 1
@@ -421,32 +430,52 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "time from several days adds up, and time before sign-up does not count" do
-    add_hours(@user, @today - 2, 8 * 60)
-    add_hours(@user, @today - 1, 7 * 60)
-    add_hours(@user, @today - 40, 3600) # before the account existed
+    new_player!
+    code(@user, @today - 2, 8 * 60)
+    code(@user, @today - 1, 7 * 60)
+    code(@user, @today - 40, 3600) # before the account existed
     dashboard
     assert_select "dialog.modal--sticker", 1
   end
 
   test "a player who was offered the sticker before, and has under 15 minutes, waits for the threshold" do
-    add_hours(@user, @today, 5 * 60)
+    new_player!
+    code(@user, @today, 5 * 60)
     dashboard
     assert_select "dialog.modal--sticker", 0
-    assert_select "p.stage__sticker-goal", text: "Code more 10 minutes to unlock a free sticker."
-    add_hours(@user, @today, 10 * 60)
+    assert_select "p.stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
+    code(@user, @today, 10 * 60)
     get dashboard_path
     assert_select "dialog.modal--sticker", 1
   end
 
   test "a player who already claimed it is unaffected, with or without coded time" do
+    new_player!
     claim_sticker_as_signed_in
     get dashboard_path
     assert_select "dialog.modal--sticker", 0
     assert_select "p.stage__sticker-goal", 0
   end
 
+  test "time on a Hackatime project that is not linked to one of your projects does not count, and nor does time with no project" do
+    new_player!
+    code(@user, @today, 3600, hackatime: "someone-elses-thing")
+    add_hours(@user, @today, 3600) # manual time with no Hackatime project
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
+  end
+
+  test "players created before the cutoff keep the instant offer, whatever their coding time" do
+    @user.update_columns(created_at: Time.zone.parse(Shop::StickerUnlock.config.fetch(:unlock_from)) - 1.second)
+    dashboard
+    assert_select "dialog.modal--sticker", 1
+    assert_select "p.stage__sticker-goal", 0
+  end
+
   test "the sticker pop-up is not shown over a new coder's guide question, and comes once they have chosen" do
-    add_hours(@user, @today, 15 * 60)
+    new_player!
+    code(@user, @today, 15 * 60)
     @user.update_columns(coding_experience: "never")
     dashboard
     assert_select "dialog.modal--guide", 1
@@ -459,7 +488,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "with the free sticker archived the dashboard offers nothing, not even the goal line" do
-    add_hours(@user, @today, 15 * 60)
+    new_player!
+    code(@user, @today, 15 * 60)
     ShopItem.find_by!(key: "signup_sticker").update!(active: false)
     dashboard
     assert_select "dialog.modal--sticker", 0
@@ -467,7 +497,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "a sticker with nothing to post has no address step in the pop-up, and its button is live" do
-    add_hours(@user, @today, 15 * 60)
+    new_player!
+    code(@user, @today, 15 * 60)
     ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false)
     dashboard
     assert_select "dialog.modal--sticker turbo-frame#address-card-sticker", 0

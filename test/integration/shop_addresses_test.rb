@@ -91,7 +91,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#address-card-sticker"
     assert_select "select#address-choice-sticker[form=shop-redeem-sticker] option[value=addr_home][selected]"
     assert_select "select#address-choice-sticker option[value=addr_school]:not([selected])"
-    assert_select "a[href*='purpose=sticker'][href*='refresh=1'][href*='form=shop-redeem-sticker']", text: "Check again"
+    assert_select "a[href*='refresh=1']", 0 # no "Check again" under a list that loaded fine in the pop-up
     assert_equal %w[addr_home addr_school], AddressOffer.live_for(@user, "sticker").addresses.map(&:id)
 
     get_address_card(purpose: "sticker", form: "evil-form")

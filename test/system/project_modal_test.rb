@@ -6,6 +6,7 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
     @user.projects.destroy_all
+    @user.update_columns(created_at: Time.zone.parse(Shop::StickerUnlock.config.fetch(:unlock_from)) + 1.day) # a new player: the sticker waits for 15 minutes of coding
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     visit root_path
     @storage_at_start = page.evaluate_script("JSON.stringify(Object.entries(window.sessionStorage))") # for the failure message below
@@ -46,13 +47,14 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
   end
 
   test "under 15 minutes of coding the sticker is only a small goal line, with no pop-up" do
-    assert_selector ".stage__sticker-goal", text: "Code 15 minutes to unlock a free sticker."
+    assert_selector ".stage__sticker-goal", text: "15 minutes of coding unlocks a free sticker."
     assert_no_selector "dialog.modal--sticker[open]", visible: :all
   end
 
   test "at 15 minutes the free sticker is offered in a pop-up that opens by itself, and Not now puts it away" do
     @user.update_columns(signed_up_on: Date.current - 30)
-    HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: 900, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8))
+    @user.projects.create!(name: "Space Farm", kind: "game").hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
+    HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: 900, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8))
     visit dashboard_path
     assert page.has_selector?("dialog.modal--sticker[open]", text: "Claim your free sticker"), "no sticker pop-up open: #{sticker_state}, session storage when the test began: #{@storage_at_start}"
     assert_selector "dialog.modal--sticker form#shop-redeem-sticker button", text: "Claim it"
