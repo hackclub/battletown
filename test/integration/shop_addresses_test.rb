@@ -31,7 +31,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
 
   # --- the dropdown ---
 
-  test "a signed-in person with a stored token gets the dropdown: label, primary marked, a hidden preview each, tied to the order form" do
+  test "a signed-in person with a stored token gets the dropdown: label, primary marked and selected, its preview shown and the other hidden, tied to the order form" do
     get_address_card(@params)
 
     assert_response :success
@@ -43,9 +43,13 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
         assert_select "option[value='']"
         assert_select "option[value=addr_home]", text: "Home Example Street, Exampleville, US (primary)"
         assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
-        assert_select "option[selected]", 0
+        assert_select "option[selected]", 1
+        assert_select "option[selected][value=addr_home]", 1
       end
-      assert_select ".address-preview[hidden]", 2
+      assert_select ".address-preview", 2
+      assert_select ".address-preview[hidden]", 1
+      assert_select ".address-preview[data-address-id=addr_home]:not([hidden])", 1
+      assert_select ".address-preview[data-address-id=addr_school][hidden]", 1
       assert_select "[data-address-id=addr_school] address", /Pat Example/
       assert_select "[data-address-id=addr_school] address", /Phone ends in 0123/
       assert_select "a.address-step__again[data-turbo-prefetch=false]", text: "Check again"
@@ -85,6 +89,92 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
     assert_select "select#address-choice[form=address-form] option[value=addr_school]"
     assert_equal %w[addr_home addr_school], AddressOffer.live_for(@user, "order-#{order.id}").addresses.map(&:id)
     assert_select "a[href*='order_id=#{order.id}'][href*='refresh=1']", text: "Check again"
+  end
+
+  # --- the starting choice: the primary address, else the only one ---
+
+  def selected_options = css_select("select#address-choice option[selected]").map { |option| option["value"] }
+
+  def shown_previews = css_select(".address-preview:not([hidden])").map { |preview| preview["data-address-id"] }
+
+  test "the primary address is preselected among several, wherever it sits in Hack Club Auth's list, and only its preview is shown" do
+    @fake_hca.me_with(FakeHca.address("addr_a"), FakeHca.address("addr_b"), FakeHca.address("addr_c", primary: true))
+    get_address_card(@params)
+    assert_equal %w[addr_c], selected_options
+    assert_equal %w[addr_c], shown_previews
+    assert_select "select#address-choice option[value='']:not([selected])", 1, "the blank option stays, unselected, so the player can still go back to it"
+    assert_select "select#address-choice option", 4
+  end
+
+  test "one address that is not marked primary is preselected, and so is a lone primary one" do
+    @fake_hca.me_with(FakeHca.address("addr_only"))
+    get_address_card(@params)
+    assert_equal %w[addr_only], selected_options
+    assert_equal %w[addr_only], shown_previews
+
+    @fake_hca.me_with(FakeHca.address("addr_main", primary: true))
+    get_address_card(@params, refresh: 1)
+    assert_equal %w[addr_main], selected_options
+    assert_equal %w[addr_main], shown_previews
+  end
+
+  test "several addresses and none primary: nothing is preselected and no preview is shown" do
+    @fake_hca.me_with(FakeHca.address("addr_a"), FakeHca.address("addr_b"))
+    get_address_card(@params)
+    assert_select "select#address-choice option", 3
+    assert_empty selected_options
+    assert_empty shown_previews
+    assert_select ".address-preview[hidden]", 2
+  end
+
+  test "an address skipped as unpostable does not count: a lone postable one is still the only one" do
+    @fake_hca.me_with(FakeHca.address("addr_ok"), FakeHca.address("addr_nostreet", "line_1" => nil))
+    get_address_card(@params)
+    assert_equal %w[addr_ok], selected_options
+  end
+
+  test "check again re-renders and preselects again, from the fresh list and from a reused one" do
+    get_address_card(@params)
+    assert_equal %w[addr_home], selected_options
+
+    @fake_hca.me_with(FakeHca.address("addr_new", primary: true), FakeHca.address("addr_home"))
+    get_address_card(@params) # the stored list is reused: the same answer
+    assert_equal %w[addr_home], selected_options
+    get_address_card(@params, refresh: 1)
+    assert_equal %w[addr_new], selected_options
+    assert_equal %w[addr_new], shown_previews
+  end
+
+  test "the preselection is the same for the sticker and the change-address card" do
+    get_address_card(purpose: "sticker")
+    assert_select "select#address-choice[form=sticker-form] option[selected][value=addr_home]", 1
+
+    order = buy(@user, "tshirt", address: true)
+    get_address_card(purpose: "change", order_id: order.id)
+    assert_select "select#address-choice[form=address-form] option[selected][value=addr_home]", 1
+  end
+
+  test "states with no dropdown preselect nothing and show no preview" do
+    @fake_hca.me_with
+    get_address_card(@params)
+    assert_select "select, option, .address-preview", 0
+
+    @fake_hca.me = [ 503, "" ]
+    get_address_card(@params, refresh: 1)
+    assert_select "select, option, .address-preview", 0
+  end
+
+  test "the preselected id is only a starting point: the server still takes an order only for an address of the player's own offer" do
+    verified!(@user)
+    give_coins(@user, 500)
+    get_address_card(@params)
+    assert_equal %w[addr_home], selected_options
+
+    post orders_path, params: { prize_key: "tshirt", idempotency_key: @params[:draft], address_id: "addr_not_offered" }
+    assert_equal 0, Order.where(user: @user).count, "an id outside the offer places nothing"
+
+    post orders_path, params: { prize_key: "tshirt", idempotency_key: @params[:draft], address_id: "addr_home" }
+    assert_equal "addr_home", Order.find_by!(user: @user, idempotency_key: @params[:draft]).address.hca_address_id
   end
 
   # --- the other states, each with its minimal copy ---

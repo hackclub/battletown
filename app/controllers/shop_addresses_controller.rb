@@ -24,6 +24,7 @@ class ShopAddressesController < ApplicationController
     @select_form = FORMS.fetch(context.purpose)
     @redeem = context.purpose == "checkout" && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
     @select_form = params[:form] if @redeem
+    @selected_id = default_address_id(@addresses) || (@addresses.first&.id if @redeem) # the pop-up always starts on the first one (the primary one comes first)
     @frame_id = @redeem && params[:frame].to_s.match?(REDEEM_FRAME) ? params[:frame] : "address-card"
     @refreshed = params[:refresh] == "1"
     @again = frame_params(context).merge(refresh: 1)
@@ -34,6 +35,12 @@ class ShopAddressesController < ApplicationController
   end
 
   private
+
+  # The address to start on: the one Hack Club Auth marks primary, else the only one there is. With several and none primary nothing is chosen
+  # for them (they pick). It is only a starting point: the browser still posts an id, which Orders::AttachAddress checks against the offer.
+  def default_address_id(addresses)
+    (addresses.find(&:primary) || (addresses.first if addresses.one?))&.id
+  end
 
   def frame_params(context)
     { purpose: context.purpose, item: (context.item_key if context.purpose == "checkout"), draft: (context.draft_key if context.purpose == "checkout"),

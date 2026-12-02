@@ -8,9 +8,7 @@ module Hca
     TOKEN = "dev-fake-hca-token".freeze
     ADDRESSES = [
       { "id" => "addr_dev_home", "first_name" => "Dev", "last_name" => "User", "line_1" => "1 Example Street", "city" => "Exampleville", "state" => "EX",
-        "postal_code" => "00000", "country" => "US", "phone_number" => "+15555550123", "primary" => true },
-      { "id" => "addr_dev_school", "first_name" => "Dev", "last_name" => "User", "line_1" => "2 Sample Road", "line_2" => "Room 4", "city" => "Sampletown",
-        "postal_code" => "AB1 2CD", "country" => "GB", "phone_number" => "+15555550124", "primary" => false }
+        "postal_code" => "00000", "country" => "US", "phone_number" => "+15555550123", "primary" => true }
     ].freeze
 
     module_function
