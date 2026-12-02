@@ -54,6 +54,7 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "the free sticker's page has the Armoury's top row and the item pop-up's sheet, with the address step and the buttons beside it" do
     give_coins(@user, 120)
+    unlock_sticker!(@user)
     sign_in_as @user
     get new_shop_sticker_path
     assert_response :success
@@ -71,6 +72,7 @@ class ShopTest < ActionDispatch::IntegrationTest
   end
 
   test "the free sticker's claim button is off until an address is chosen, and the page says why, as an order does" do
+    unlock_sticker!(@user)
     sign_in_as @user
     get new_shop_sticker_path
     assert_select "form#sticker-form p#sticker-reason[data-ship-to-picker-target=reason]", text: /Choose an address under .Ship to. first/
