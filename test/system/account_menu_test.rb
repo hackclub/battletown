@@ -35,7 +35,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
   def press(key) = page.driver.browser.action.send_keys(key).perform
 
   test "the button is a round gear at the top right of the stage, named for what it is, and starts closed" do
-    assert_equal "false", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='false']"
     assert_equal "menu", button["aria-haspopup"]
     assert_not menu_open?
     assert_no_selector ".account-menu__panel", visible: :visible
@@ -47,14 +47,14 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
   test "a click opens it, shows Settings and Sign out, and a second click closes it" do
     button.click
     assert_selector ".account-menu__panel", visible: :visible
-    assert_equal "true", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='true']"
     assert_no_selector ".account-menu__panel a", text: "Profile"
     assert_selector ".account-menu__panel a", text: "Settings"
     assert_selector ".account-menu__panel button", text: "Sign out"
     assert_selector ".account-menu__name", text: "Maya"
     button.click
     assert_no_selector ".account-menu__panel", visible: :visible
-    assert_equal "false", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='false']"
   end
 
   test "an admin clicks Admin in the menu and lands on the admin dashboard" do
@@ -80,17 +80,17 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_selector ".account-menu__panel", visible: :visible
     find("main").click(x: 5, y: 5)
     assert_no_selector ".account-menu__panel", visible: :visible
-    assert_equal "false", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='false']"
   end
 
   test "Enter and Space open it and land on Settings; Escape closes it and puts focus back on the button" do
     button.send_keys(:enter)
     assert_selector ".account-menu__panel", visible: :visible
-    assert_equal "true", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='true']"
     assert_focus "Settings", "a keyboard open moves into the menu"
     press(:escape)
     assert_no_selector ".account-menu__panel", visible: :visible
-    assert_equal "false", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='false']"
     assert page.evaluate_script("document.activeElement === document.querySelector('.account-menu__button')")
 
     button.send_keys(:space)
@@ -134,7 +134,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_equal "Sign out", focused_text
     press(:tab)
     assert_no_selector ".account-menu__panel", visible: :visible
-    assert_equal "false", button["aria-expanded"]
+    assert_selector ".account-menu__button[aria-expanded='false']"
   end
 
   test "Shift+Tab off the button closes the menu too" do

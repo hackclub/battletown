@@ -19,6 +19,9 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
   end
 
   teardown do
+    # the boom test resizes the window and overrides the viewport; later tests in the same browser expect the default 1400x1400
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+    page.driver.browser.manage.window.resize_to(1400, 1400)
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
