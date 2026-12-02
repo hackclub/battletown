@@ -259,7 +259,6 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
     get dashboard_path
     assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim your free sticker"
-    assert_select "dialog.modal--sticker", /choose where to send it/
     get shop_path
     assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path

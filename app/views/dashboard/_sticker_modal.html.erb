@@ -13,7 +13,6 @@
       <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "sticker-offer__img sticker-offer__img--black", width: 399, height: 173 %>
     </span>
     <h2 id="sticker-title" class="modal__title sticker-offer__title">Claim your free sticker</h2>
-    <p class="sticker-offer__text"><%= sticker.description %> No coins needed<%= ", and you don't have to be verified yet" if spend_state == :unverified %>. <%= sticker.requires_shipping? ? "You'll choose where to send it next." : "The team will message you on Slack to arrange delivery." %></p>
     <div class="sticker-offer__actions">
       <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "btn btn--primary btn--lg" %>
       <button type="button" class="btn btn--ghost btn--lg" data-action="modal#close">Not now</button>
