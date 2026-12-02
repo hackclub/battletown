@@ -373,7 +373,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--sticker", 1
     assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
     assert_select "dialog.modal--sticker h2", "Claim your free sticker"
-    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim your free sticker", count: 1
+    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it", count: 1
     assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
 
     claim_sticker_as @user
