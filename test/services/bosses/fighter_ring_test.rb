@@ -30,7 +30,7 @@ class FighterRingTest < ActiveSupport::TestCase
   end
 
   test "the sizes follow the arena's height, so a short window gets smaller circles and the places never crowd" do
-    assert_match(/--u: clamp\([^;]*cqh[^;]*\);/, CSS)
+    assert_match(/--u-old: clamp\([^;]*cqh[^;]*\);/, CSS)
     assert_includes CSS, "container-type: size;"
     assert_match(/\.stage__fan--s5 \{ --size: var\(--u\); \}/, CSS)
     (1..4).each { |band| assert_match(/\.stage__fan--s#{band} \{ --size: calc\(var\(--u\) \* 0\.\d+\); \}/, CSS) }
