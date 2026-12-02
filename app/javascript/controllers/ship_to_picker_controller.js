@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 // The address step's dropdown. Shows the preview of the chosen address and enables the submit button only once an address is
-// chosen (and shows why it is disabled until then). It never reads or sends address text: the form posts the chosen address id only, and the server looks it up.
+// chosen (and shows why it is disabled until then). The server may start the dropdown on an address (the primary one): that counts as chosen. It never reads or sends address text: the form posts the chosen address id only, and the server looks it up.
 export default class extends Controller {
   static targets = ["select", "preview", "submit", "reason"]
 
@@ -16,6 +16,11 @@ export default class extends Controller {
   }
 
   selectTargetDisconnected() {
+    this.choose()
+  }
+
+  // The previews arrive with the select; if they are added after it, the one for a selected address is shown then.
+  previewTargetConnected() {
     this.choose()
   }
 

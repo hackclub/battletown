@@ -14,12 +14,12 @@
               data-ship-to-picker-target="select" data-action="ship-to-picker#choose">
         <option value="">Select an address</option>
         <% @addresses.each do |address| %>
-          <option value="<%= address.id %>"<%= " selected" if @redeem && address == @addresses.first %>><%= address.option_text %></option>
+          <option value="<%= address.id %>"<%= " selected" if address.id == @selected_id %>><%= address.option_text %></option>
         <% end %>
       </select>
     </div>
     <% @addresses.each do |address| %>
-      <div class="address-preview" data-ship-to-picker-target="preview" data-address-id="<%= address.id %>" hidden>
+      <div class="address-preview" data-ship-to-picker-target="preview" data-address-id="<%= address.id %>"<%= " hidden" unless address.id == @selected_id %>>
         <p class="address-preview__title">We'll post it to</p>
         <address class="address-preview__lines">
           <% address.lines.each do |line| %><%= line %><br><% end %>

@@ -708,6 +708,14 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='form=shop-redeem-keychain']", text: "Check again"
     get shop_addresses_path(purpose: "checkout", item: "keychain", draft: key, form: "evil", frame: "x y")
     assert_select "turbo-frame#address-card select[form=order-form]"
+    assert_select "option[selected][value=addr_one]", 1, "the page's own card starts on the primary address"
+
+    plain = SecureRandom.hex(16) # two addresses and no primary: the pop-up still starts on the first, the page's card on none
+    offer_addresses!(@user, plain, [ hca_address("addr_a"), hca_address("addr_b") ])
+    get shop_addresses_path(purpose: "checkout", item: "keychain", draft: plain, form: "shop-redeem-keychain", frame: "address-card-keychain")
+    assert_select "option[selected]", 1
+    assert_select "option[selected][value=addr_a]", 1
+    get shop_addresses_path(purpose: "checkout", item: "keychain", draft: plain, form: "evil", frame: "x y")
     assert_select "option[selected]", 0
   end
 

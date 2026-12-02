@@ -107,7 +107,9 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "select#address-choice[name=address_id][form=order-form][required]"
     assert_select "form#order-form select", 0, "the select is not inside the form: only the attribute ties it"
     assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
-    assert_select ".address-preview[hidden]", 2
+    assert_select "option[selected][value=addr_home]", 1, "the primary address is the starting choice (the picker treats it as chosen on connect)"
+    assert_select ".address-preview:not([hidden])[data-address-id=addr_home]", 1
+    assert_select ".address-preview[hidden]", 1
 
     unlock_sticker!(@buyer)
     get new_shop_sticker_path
@@ -125,7 +127,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_match(/\A[0-9a-f]{32}\z/, key)
   end
 
-  test "with a stored list the card is a labelled dropdown, primary marked, a preview per address, nothing preselected" do
+  test "with a stored list the card is a labelled dropdown, primary marked and selected, a preview per address with only the primary one shown" do
     offer
     get shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft)
     assert_response :success
@@ -133,9 +135,12 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "select#address-choice[name=address_id][form=order-form][required]" do
       assert_select "option[value=addr_home]", text: "Home Example Street, Exampleville, US (primary)"
       assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
-      assert_select "option[selected]", 0
+      assert_select "option[selected]", 1
+      assert_select "option[selected][value=addr_home]", 1
     end
-    assert_select ".address-preview[hidden]", 2
+    assert_select ".address-preview", 2
+    assert_select ".address-preview[data-address-id=addr_home]:not([hidden])", 1
+    assert_select ".address-preview[data-address-id=addr_school][hidden]", 1
     assert_select "[data-address-id=addr_school] address", /Pat Example/
     assert_select "[data-address-id=addr_school] address", /Exampleville, EX, 00000/
     assert_select "[data-address-id=addr_school] address", /Phone ends in 0123/
