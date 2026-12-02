@@ -9,6 +9,8 @@ class ShopAddressesController < ApplicationController
   before_action :no_store
 
   # The form each purpose's dropdown belongs to (its `form=` attribute): the select lives inside the frame, the form outside it.
+  REDEEM_FORM = /\Ashop-redeem-[a-z0-9_-]{1,40}\z/
+  REDEEM_FRAME = /\Aaddress-card-[a-z0-9_-]{1,40}\z/
   FORMS = { "checkout" => "order-form", "sticker" => "sticker-form", "change" => "address-form" }.freeze
 
   def show
@@ -20,8 +22,12 @@ class ShopAddressesController < ApplicationController
     @addresses = result.addresses
     @skipped = result.skipped
     @select_form = FORMS.fetch(context.purpose)
+    @redeem = context.purpose == "checkout" && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
+    @select_form = params[:form] if @redeem
+    @frame_id = @redeem && params[:frame].to_s.match?(REDEEM_FRAME) ? params[:frame] : "address-card"
     @refreshed = params[:refresh] == "1"
     @again = frame_params(context).merge(refresh: 1)
+    @again = @again.merge(form: params[:form], frame: @frame_id) if @redeem
     @return_to = return_path(context)
     # Always the HTML fragment, whatever Accept says (a fetch asking for JSON would otherwise be a missing-template 500).
     render formats: :html, layout: false

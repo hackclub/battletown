@@ -1,0 +1,27 @@
+<%# locals: (prize:) -%>
+<%# Redeem from the pop-up: hold the button until it charges and goes off (hold_redeem_controller.js), and the order is placed with the same form the order
+    page posts (OrdersController#create). The idempotency key is made here, once per page view, so a double press or a back button makes one order. A posted
+    item also needs an address: the same address step as the order page (a lazy frame that loads on open, preselecting the first address), and the button
+    waits for it. With no address, or when Hack Club Auth can't answer, the button becomes a plain link to the order page instead. -%>
+<% shipped = prize.requires_shipping? %>
+<% form_id = "shop-redeem-#{prize.key}" %>
+<% hint_id = "#{form_id}-hint" %>
+<div class="redeem" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= shop_item_path(prize.key) %>"
+     data-action="change->hold-redeem#sync turbo:submit-end->hold-redeem#submitted">
+  <% key = SecureRandom.hex(16) %>
+  <% if shipped %>
+    <%= render "shop/address_step", lookup: { purpose: "checkout", item: prize.key, draft: key, form: form_id, frame: "address-card-#{prize.key}" }, frame_id: "address-card-#{prize.key}", compact: true %>
+  <% end %>
+  <%= form_with url: orders_path, method: :post, id: form_id, class: "redeem__form", data: { hold_redeem_target: "form" } do %>
+    <%= hidden_field_tag :prize_key, prize.key, id: nil %>
+    <%= hidden_field_tag :idempotency_key, key, id: nil %>
+    <%= hidden_field_tag :expected_coins, prize.coins, id: nil %>
+  <% end %>
+  <button type="button" class="btn btn--primary btn--block redeem__button" data-hold-redeem-target="button" aria-describedby="<%= hint_id %>" aria-label="Redeem: <%= prize.name %>. Hold to redeem."
+          data-action="pointerdown->hold-redeem#press pointerup->hold-redeem#release pointercancel->hold-redeem#release keydown->hold-redeem#keyPress keyup->hold-redeem#keyRelease blur->hold-redeem#release click->hold-redeem#click contextmenu->hold-redeem#noMenu">
+    <span class="redeem__clip" aria-hidden="true"><span class="redeem__fill"></span></span>
+    <span class="redeem__label">Redeem</span>
+  </button>
+  <p class="redeem__hint" id="<%= hint_id %>" data-hold-redeem-target="hint">Hold</p>
+  <p class="visually-hidden" role="status" aria-live="polite" data-hold-redeem-target="status"></p>
+</div>

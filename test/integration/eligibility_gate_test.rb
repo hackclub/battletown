@@ -69,7 +69,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       get shop_path # the Armoury itself no longer shows a balance or a note: those are on the confirm page
       assert_response :success
       assert_select ".shop-balance, #coin-total, #coin-spendable, #shop-verify-note", 0
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
       assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
@@ -87,7 +87,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :unverified
       get shop_path
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
       assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
@@ -100,7 +100,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :ready
       get shop_path
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_select "#shop-verify-note", 0
       assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
@@ -112,7 +112,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :stale
       get shop_path
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
       assert_select "button[type=submit][disabled]", text: /Place order/
@@ -127,7 +127,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       sign_in_as @user, eligible: false, checked_at: 400.days.ago
       get shop_path
       assert_select "#shop-verify-note", 0
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
       assert_select "#shop-verify-note", 0
