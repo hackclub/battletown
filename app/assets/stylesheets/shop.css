@@ -211,16 +211,9 @@ dialog.modal.modal--item { border: 0 !important; background: transparent !import
 /* Reduced motion: no shake and no burst; going off is a quick yellow flash across the button. */
 @keyframes redeem-flash { from { background: var(--color-yellow); } to { background: var(--color-pink-edge); } }
 @media (prefers-reduced-motion: reduce) { .redeem__button.is-fired .redeem__fill { animation: redeem-flash 240ms ease-out both; } }
-/* The burst: a fixed box over the whole screen, inside the dialog (so it is in the top layer), centered on the button by the script. Hard shapes in the game's colors; nothing clips it. */
+/* The burst: a fixed box over the whole screen, inside the dialog (so it is in the top layer), with the pixel-art explosion gif centered on the button by the script. Nothing clips it. */
 .redeem-burst { position: fixed; inset: 0; z-index: 10; overflow: visible; pointer-events: none; }
-.redeem-burst > * { position: absolute; opacity: 0; }
-.redeem-burst__flash { inset: 0; background: var(--color-bg); }
-.redeem-burst__star { background: var(--color-yellow); clip-path: polygon(50% 0, 59% 28%, 85% 10%, 72% 38%, 100% 42%, 74% 55%, 93% 82%, 62% 68%, 50% 100%, 40% 70%, 12% 90%, 28% 60%, 0 50%, 28% 38%, 10% 12%, 40% 28%); }
-.redeem-burst__core { background: var(--color-bg); border-radius: 50%; }
-.redeem-burst__ring { border-radius: 50%; box-sizing: border-box; border: 6px solid; }
-.redeem-burst__ring--yellow { border-color: var(--color-yellow); }
-.redeem-burst__ring--pink { border-color: var(--color-pink); }
-.redeem-burst__shard { clip-path: polygon(50% 0, 100% 100%, 0 78%); }
+.redeem-burst__gif { position: absolute; block-size: min(max(150vmin, 100vh), 1100px); inline-size: auto; aspect-ratio: 71 / 100; transform: translate(-50%, -50%); image-rendering: pixelated; }
 .shop-sheet__goal { margin: 0; }
 html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {

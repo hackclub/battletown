@@ -25,6 +25,7 @@ export default class extends Controller {
     timeScale: { type: Number, default: 1 },
     shipped: Boolean,
     fallbackUrl: String,
+    explosionImage: String, // the explosion picture (a gif that plays once), shown at the boom
     explosionUrl: String // the explosion sound file (asset pipeline path), fetched and decoded on the first press so it plays the instant it goes off
   }
 
@@ -226,9 +227,9 @@ export default class extends Controller {
     this.say("")
   }
 
-  // The explosion is drawn in a layer of its own: a fixed box over the whole screen, appended inside the dialog so it sits in the dialog's top layer (above the
-  // backdrop), with nothing to clip it. It is centered on the button. Hard shapes only: a full-screen flash, a spiked star, two shockwave rings and big shards
-  // that fly well past the pop-up. At the same moment the sheet shakes.
+  // The explosion is Armand's pixel-art gif (app/assets/images/redeem-explosion.gif, 25 frames, plays once), shown big in a layer of its own: a fixed box over the whole
+  // screen, appended inside the dialog so it sits in the dialog's top layer (above the backdrop), with nothing to clip it. It is centered on the button and starts from
+  // its first frame every time (a fresh src with a changing query). At the same moment the sheet shakes.
   burst() {
     if (!this.dialog) return
     this.cleanup()
@@ -239,68 +240,17 @@ export default class extends Controller {
     root.setAttribute("aria-hidden", "true")
     this.dialog.append(root)
     const origin = root.getBoundingClientRect() // a transformed dialog would make "fixed" relative to it; take the difference back out
-    const cx = from.left + from.width / 2 - origin.left
-    const cy = from.top + from.height / 2 - origin.top
-    const reach = Math.hypot(window.innerWidth, window.innerHeight) // the farthest a shard can need to go to leave the screen
-    const at = (className, size) => {
-      const el = document.createElement("span")
-      el.className = className
-      el.style.left = `${cx}px`
-      el.style.top = `${cy}px`
-      if (size) { el.style.width = `${size}px`; el.style.height = `${size}px` }
-      root.append(el)
-      return el
-    }
-    const play = (el, frames, options) => el.animate(frames, { fill: "forwards", ...options, duration: options.duration * scale, delay: (options.delay || 0) * scale })
-
-    const flash = document.createElement("span")
-    flash.className = "redeem-burst__flash"
-    root.append(flash)
-    play(flash, [{ opacity: 0.95 }, { opacity: 0.55, offset: 0.25 }, { opacity: 0 }], { duration: 260, easing: "linear" })
-
-    const star = at("redeem-burst__star", 420)
-    play(star, [
-      { transform: "translate(-50%, -50%) scale(0.1) rotate(0deg)", opacity: 1 },
-      { transform: "translate(-50%, -50%) scale(1.6) rotate(18deg)", opacity: 1, offset: 0.35 },
-      { transform: "translate(-50%, -50%) scale(2.4) rotate(30deg)", opacity: 0 }
-    ], { duration: 520, easing: "cubic-bezier(.1,.8,.3,1)" })
-    const core = at("redeem-burst__core", 200)
-    play(core, [
-      { transform: "translate(-50%, -50%) scale(0.2)", opacity: 1 },
-      { transform: "translate(-50%, -50%) scale(2.2)", opacity: 1, offset: 0.4 },
-      { transform: "translate(-50%, -50%) scale(2.8)", opacity: 0 }
-    ], { duration: 360, easing: "cubic-bezier(.1,.8,.3,1)" })
-
-    ;[["redeem-burst__ring redeem-burst__ring--yellow", 0, 1.2], ["redeem-burst__ring redeem-burst__ring--pink", 90, 1]].forEach(([className, delay, grow]) => {
-      const ring = at(className, 120)
-      play(ring, [
-        { transform: "translate(-50%, -50%) scale(0.2)", opacity: 1 },
-        { transform: `translate(-50%, -50%) scale(${(reach * grow) / 60})`, opacity: 0 }
-      ], { duration: 700, delay, easing: "cubic-bezier(.15,.7,.3,1)" })
-    })
-
-    const count = 56
-    for (let i = 0; i < count; i++) {
-      const size = i % 7 === 0 ? rand(34, 52) : rand(14, 32)
-      const shard = at("redeem-burst__shard")
-      shard.style.width = `${size}px`
-      shard.style.height = `${size * rand(1.3, 2.4)}px`
-      shard.style.background = COLORS[i % COLORS.length]
-      const angle = (i / count) * Math.PI * 2 + rand(-0.12, 0.12)
-      const far = rand(0.3, 0.62) * reach
-      const dx = Math.cos(angle) * far
-      const dy = Math.sin(angle) * far + rand(30, 140) // they fall as they fly
-      play(shard, [
-        { transform: "translate(-50%, -50%) rotate(0deg) scale(0.4)", opacity: 1 },
-        { transform: `translate(calc(-50% + ${dx * 0.55}px), calc(-50% + ${dy * 0.5}px)) rotate(${rand(-300, 300)}deg) scale(1.1)`, opacity: 1, offset: 0.35 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rand(-720, 720)}deg) scale(0.5)`, opacity: 0 }
-      ], { duration: rand(750, 1200), easing: "cubic-bezier(.1,.75,.3,1)" })
-    }
-
+    const img = document.createElement("img")
+    img.className = "redeem-burst__gif"
+    img.alt = ""
+    img.style.left = `${from.left + from.width / 2 - origin.left}px`
+    img.style.top = `${from.top + from.height / 2 - origin.top}px`
+    img.src = `${this.explosionImageValue}${this.explosionImageValue.includes("?") ? "&" : "?"}play=${Date.now()}`
+    root.append(img)
     this.burstEl = root
     this.shakeSheet(scale)
     this.art?.animate([{ scale: 1 }, { scale: 1.3, offset: 0.2 }, { scale: 1 }], { duration: 560 * scale, easing: "ease-out" })
-    this.cleanupTimer = setTimeout(() => this.cleanup(), 1500 * scale)
+    this.cleanupTimer = setTimeout(() => this.cleanup(), 2100 * scale)
   }
 
   // The whole pop-up jolts at the boom: a few hard jumps that die away.

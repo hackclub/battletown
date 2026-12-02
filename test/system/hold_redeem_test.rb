@@ -104,7 +104,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     assert_equal 0, @user.orders.count
   end
   # The boom: the explosion file starts at the moment the burst appears (a spy on AudioBufferSourceNode.start and a MutationObserver on the dialog), and the burst
-  # is a screen-sized layer, so its shards are not cut off by the pop-up. With SHOTS_DIR set it also saves frames (charge at 70%, then 50, 150 and 300 ms into the
+  # is a screen-sized layer, so the explosion gif is not cut off by the pop-up. With SHOTS_DIR set it also saves frames (charge at 70%, then 50, 300 and 800 ms into the
   # boom) at a desktop and a phone size, to look at.
   test "the boom starts the explosion sound with the burst and the burst is not clipped" do
     digital!
@@ -127,9 +127,10 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
       sleep 1.05 # about 70% of the way
       shot("hold-70pct-#{label}")
       assert_selector "dialog[open] .redeem__button.is-fired", wait: 5
-      page.execute_script("document.getAnimations().forEach((a) => a.pause())")
-      [ 50, 150, 300 ].each do |ms|
-        page.execute_script("document.getAnimations().forEach((a) => { if (a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.redeem-burst, .item-sheet')) { a.currentTime = #{ms} } })")
+      assert_selector ".redeem-burst img.redeem-burst__gif", visible: :all, wait: 2
+      [ 50, 300, 800 ].each do |ms| # frames this long after the burst appeared
+        wait = ms - page.evaluate_script("performance.now() - window.__boom.burstAt")
+        sleep(wait / 1000.0) if wait.positive?
         shot("explosion-#{ms}ms-#{label}")
       end
       boom = page.evaluate_script("window.__boom")
@@ -138,6 +139,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
       assert_operator (files.first["at"] - boom["burstAt"]).abs, :<, 150, "at the moment the burst appears: #{boom}"
       layer = page.evaluate_script("(() => { const r = document.querySelector('.redeem-burst').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, document.documentElement.clientWidth, document.documentElement.clientHeight] })()")
       assert_equal [ 0, 0, layer[4], layer[5] ], [ layer[0], layer[1], layer[2], layer[3] ], "the burst layer covers the whole screen"
+      assert_selector ".redeem-burst img.redeem-burst__gif", visible: :all
       page.refresh
       open_popup
       page.execute_script("const r = document.querySelector('dialog[open] .redeem'); r.dataset.holdRedeemDurationValue = '1500'; r.dataset.holdRedeemBoomDelayValue = '60000'")
