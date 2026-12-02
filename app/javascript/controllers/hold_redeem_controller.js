@@ -246,10 +246,14 @@ export default class extends Controller {
     const img = document.createElement("img")
     img.className = "redeem-burst__gif"
     img.alt = ""
-    img.style.left = `${from.left + from.width / 2 - origin.left}px`
-    img.style.top = `${from.top + from.height / 2 - origin.top}px`
+    img.style.left = `${from.left + from.width / 2 - origin.left}px` // centered on the button across
     img.src = `${this.explosionImageValue}${this.explosionImageValue.includes("?") ? "&" : "?"}play=${Date.now()}`
     root.append(img)
+    // and centered on it down too, unless that would push the picture off the screen: then slid up or down until all of it is on the screen (it may cover the art)
+    const half = img.getBoundingClientRect().height / 2
+    const wanted = from.top + from.height / 2
+    const center = Math.min(Math.max(wanted, half), Math.max(half, window.innerHeight - half))
+    img.style.top = `${center - origin.top}px`
     this.burstEl = root
     this.shakeSheet(scale)
     this.art?.animate([{ scale: 1 }, { scale: 1.3, offset: 0.2 }, { scale: 1 }], { duration: 560 * scale, easing: "ease-out" })
