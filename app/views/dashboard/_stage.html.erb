@@ -83,17 +83,18 @@
   <% end %>
 
   <%= render "dashboard/next", d: d %>
-  <%= render "dashboard/slack_toast", d: d %>
-  <%# Development only: add coded time to the active project (counts toward a ship) without Hackatime. -%>
+  <%# Development only: add coded time to the active project (counts toward a ship) without Hackatime. A small pill in the dev strip under the page; it opens upward. -%>
   <% if Rails.env.development? %>
-    <%= form_with url: dev_hours_path, method: :post, class: "stage__dev" do %>
-      <%= hidden_field_tag :local_date, d.today_date.iso8601, id: nil %>
-      <%= hidden_field_tag :return_to, "dashboard", id: nil %>
-      <%= hidden_field_tag :for_active_project, "1", id: nil %>
-      <span class="stage__dev-label">dev · add time</span>
-      <% [ 15, 30, 60 ].each do |minutes| %>
-        <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn btn--sm btn--ghost stage__dev-button" %>
+    <details class="stage__dev">
+      <summary class="stage__dev-label">dev · add time</summary>
+      <%= form_with url: dev_hours_path, method: :post, class: "stage__dev-form" do %>
+        <%= hidden_field_tag :local_date, d.today_date.iso8601, id: nil %>
+        <%= hidden_field_tag :return_to, "dashboard", id: nil %>
+        <%= hidden_field_tag :for_active_project, "1", id: nil %>
+        <% [ 15, 30, 60 ].each do |minutes| %>
+          <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn btn--sm btn--ghost stage__dev-button" %>
+        <% end %>
       <% end %>
-    <% end %>
+    </details>
   <% end %>
 </section>
