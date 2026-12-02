@@ -1,10 +1,12 @@
 require "application_system_test_case"
 require_relative "../support/unshipped_hours_helper"
+require_relative "../support/fighters_helper"
 
 # The boss's health bar in a real browser at the widths that broke it: the note that a boss fell never lands on the bar, a 60-letter name wraps
 # above the bar on a phone instead of bursting out of it, and the lighter segment is lighter than the health it lies over.
 class BossStageLayoutSystemTest < ApplicationSystemTestCase
   include UnshippedHoursHelper
+  include FightersHelper
 
   LONG_NAME = "Supercalifragilisticexpialidocious the Garbage Collector".first(Boss::NAME_LENGTH.max)
 
@@ -113,5 +115,26 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
     assert_match(/linear-gradient/, stripes)
     assert_no_match(/rgb\(134, 13, 65\)/, stripes, "no dark deep pink in the stripes: they are cream washes over the pink")
     assert_match(/rgba\(255, 254, 245, 0\.\d+\)|color\(srgb 1 0\.996\d* 0\.96\d* \/ 0\.\d+\)/, stripes, "see-through cream")
+  end
+
+  # Twelve people (the most the stage draws) standing on the ground: no circle covers another's face, at the widths that broke it.
+  [ [ 1280, 720 ], [ 1512, 900 ], [ 390, 844 ] ].each do |width, height|
+    test "twelve fighters stand apart at #{width}x#{height}" do
+      Rails.cache.clear
+      12.times { |index| fighter("crowd#{index}", seconds: 900 + (index * 700), now: Time.current, ago: 30.minutes) }
+      page.driver.browser.manage.window.resize_to(width, height)
+      visit dashboard_path
+      assert_selector ".stage__fan", minimum: 12
+      boxes = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll(".stage__fan .stage__fighter")].map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } })
+      JS
+      boxes.combination(2).each do |a, b|
+        across = [ a["right"], b["right"] ].min - [ a["left"], b["left"] ].max
+        down = [ a["bottom"], b["bottom"] ].min - [ a["top"], b["top"] ].max
+        assert_not (across > 3 && down > 3), "two circles overlap by #{across.round}x#{down.round}px"
+      end
+      assert_operator boxes.map { |box| box["left"] }.min, :>=, 0, "nobody is cut off at the left edge"
+      assert_operator boxes.map { |box| box["right"] }.max, :<=, page.evaluate_script("window.innerWidth"), "nobody is cut off at the right edge"
+    end
   end
 end
