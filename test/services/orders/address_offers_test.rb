@@ -341,6 +341,21 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
     assert_empty me_requests
   end
 
+  test "DEV_FAKE_ADDRESSES says how many example addresses the development fake has: one is a player with a single saved address, none is the empty state" do
+    previous = ENV["DEV_FAKE_ADDRESSES"]
+    as_development do
+      Hca::DevFake.connect!(@user)
+      { "1" => %w[addr_dev_home], "0" => [], "2" => %w[addr_dev_home addr_dev_school], "7" => %w[addr_dev_home addr_dev_school], nil => %w[addr_dev_home addr_dev_school] }.each do |setting, ids|
+        ENV["DEV_FAKE_ADDRESSES"] = setting
+        assert_equal ids, Hca::DevFake.addresses.addresses.map(&:id), "DEV_FAKE_ADDRESSES=#{setting.inspect}"
+      end
+      ENV["DEV_FAKE_ADDRESSES"] = "0"
+      assert_equal :empty, load_addresses(refresh: true).state
+    end
+  ensure
+    ENV["DEV_FAKE_ADDRESSES"] = previous
+  end
+
   test "outside development the fake token is refused like any other, and connecting it stores nothing" do
     assert_nil Hca::DevFake.connect!(@user)
     assert_equal 0, HcaCredential.count

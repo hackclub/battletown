@@ -277,7 +277,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     get shop_addresses_path(purpose: "sticker")
     assert_select "select#address-choice[form=sticker-form] option[value=addr_stick]"
     post shop_sticker_path, params: { address_id: "addr_stick" }
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
     assert_equal "addr_stick", Order.find_by!(user: @buyer, kind: "signup_sticker").address.hca_address_id
     get new_shop_sticker_path
     assert_redirected_to orders_path # claimed already
@@ -289,7 +289,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     get new_shop_sticker_path
     assert_select ".address-step", 0
     post shop_sticker_path
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
     assert_nil Order.find_by!(user: @buyer, kind: "signup_sticker").address
   end
 

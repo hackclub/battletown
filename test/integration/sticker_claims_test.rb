@@ -63,7 +63,8 @@ class StickerClaimsTest < ActionDispatch::IntegrationTest
     assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
       post shop_sticker_path, params: { address_id: "addr_stick" }
     end
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
+    assert_match(/Sticker claimed/, flash[:notice])
     assert_equal 0, Order.find_by!(user: @user, kind: "signup_sticker").coins
   end
 

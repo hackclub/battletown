@@ -13,13 +13,14 @@ class StickerClaimsController < ApplicationController
     return redirect_to(dashboard_path, alert: unlock.message) unless unlock.unlocked?
 
     @lookup = { purpose: "sticker" }
+    @total = Coins::Balance.total(current_user) # the coin tag of the page's top row (the Armoury's)
   end
 
   def create
     needs_address = Prize.free_signup&.requires_shipping? == true
     Shop::ClaimSticker.call(user: current_user, address_id: text_param(:address_id), address_required: needs_address)
     notice = needs_address ? "Sticker claimed. We'll post it to the address you picked." : "Sticker claimed. The team will message you on Slack to arrange delivery."
-    redirect_to orders_path, notice: notice
+    redirect_to dashboard_path, notice: notice # back where they started: the pop-up and the sticker bar are gone, the toast says it worked
   rescue Shop::StickerLocked => error
     redirect_to dashboard_path, alert: error.message
   rescue Orders::AddressError => error

@@ -100,7 +100,7 @@
 .address-step select { max-width: 100%; }
 /* "Check again" under the dropdown: a plain link flush with the select (the empty state, with nothing to line up with, has a button), kept tall enough to hit. */
 .address-step__again { display: inline-block; padding-block: var(--space-1); }
-.address-preview { padding: var(--space-3) var(--space-4); border: 2px dashed var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+.address-preview { padding: var(--space-3) var(--space-4); border: 2px dashed var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); }
 .address-preview__title { margin: 0 0 var(--space-1); font-weight: 700; }
 .address-preview__lines { margin: 0; font-style: normal; overflow-wrap: anywhere; }
 .address-preview__phone { color: var(--color-text-muted); }
@@ -170,9 +170,9 @@
    tag across the seam, and the site's normal card below. The photo breaks out above the stage's top edge in a soft purple glow. */
 /* The see-through part is !important on a two-class selector so a page recolorer such as the Dark Reader extension, which paints the generic .modal rule
    and the browser's own dialog background in dark colors, cannot put a card back behind the stage (it did, and the stage floated on a dark slab). */
-.modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; }
-dialog.modal.modal--item { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-.modal--item::backdrop { background: rgb(6 16 46 / 0.78); }
+.modal--item, .modal--sticker { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; }
+dialog.modal.modal--item, dialog.modal.modal--sticker { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.modal--item::backdrop, .modal--sticker::backdrop { background: rgb(6 16 46 / 0.78); }
 .item-sheet { position: relative; display: grid; grid-template-columns: 100%; align-content: start; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .item-sheet__stage { position: relative; flex: none; aspect-ratio: 10 / 6.8; }
 .item-sheet__panel { position: absolute; inset: auto 0 0; block-size: 58%; background: linear-gradient(to bottom, var(--color-blue-edge), #7fb0ff); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
@@ -220,7 +220,7 @@ dialog.modal.modal--item { border: 0 !important; background: transparent !import
 html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {
   /* A bottom sheet on a phone: full width, at the bottom edge. */
-  .modal--item { inline-size: calc(100vw - var(--space-2) * 2); margin-block: auto var(--space-2); }
+  .modal--item, .modal--sticker { inline-size: calc(100vw - var(--space-2) * 2); margin-block: auto var(--space-2); }
   .item-sheet { max-block-size: calc(100dvh - var(--space-6)); }
 }
 
@@ -240,17 +240,42 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
   .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
   .shelf-item__open:active .shelf-item__image { --lift: 0; --tilt: 0deg; --grow: 0.97; }
 
-  .modal--item[open] { animation: sheet-in 0.2s ease-out; }
+  .modal--item[open], .modal--sticker[open] { animation: sheet-in 0.2s ease-out; }
   .modal--item[open] .item-sheet__image, .modal--item[open] .item-sheet__emoji { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards, item-float 3.6s ease-in-out 0.7s infinite; }
-  .modal--item[open] .item-sheet > .item-tag { animation: tag-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards; }
-  .modal--item[open] .item-tag__coin { animation: coin-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 0.35s backwards; }
-  .modal--item[open] .item-sheet__glow { animation: glow-breathe 4.5s ease-in-out infinite; }
+  .modal--item[open] .item-sheet > .item-tag, .modal--sticker[open] .item-sheet > .item-tag { animation: tag-drop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards; }
+  .modal--item[open] .item-tag__coin, .modal--sticker[open] .item-tag__coin { animation: coin-spin 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 0.35s backwards; }
+  .modal--item[open] .item-sheet__glow, .modal--sticker[open] .item-sheet__glow { animation: glow-breathe 4.5s ease-in-out infinite; }
   @keyframes sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
   @keyframes item-pop { from { opacity: 0; transform: translateY(2rem) scale(0.8) rotate(-5deg); } }
   @keyframes item-float { 50% { transform: translateY(-0.45rem) rotate(0.8deg); } }
   @keyframes tag-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-5deg); } }
   @keyframes coin-spin { from { transform: rotateY(-540deg) scale(0.6); } }
   @keyframes glow-breathe { 50% { opacity: 0.7; transform: scale(1.05); } }
+}
+/* The free sticker, in the item pop-up's look: the three welcome stickers stand on the blue stage like a photo does (sizes and places follow the sheet's width, cqw).
+   Used in the dashboard's offer pop-up (.modal--sticker) and on the claim page (.sticker-claim). */
+.sticker-art { position: absolute; inset: 0; pointer-events: none; }
+.sticker-art__img { position: absolute; display: block; max-inline-size: none; block-size: auto; filter: drop-shadow(0 0.35rem 0.4rem rgb(6 16 46 / 0.35)); }
+.sticker-art__img--mac { inline-size: 27cqw; inset: auto auto 21% 17%; rotate: -7deg; z-index: 1; }
+.sticker-art__img--red { inline-size: 42cqw; inset: auto auto 29% 32%; rotate: 4deg; }
+.sticker-art__img--black { inline-size: 29cqw; inset: auto auto 19% 55%; rotate: -3deg; z-index: 1; }
+.sticker-offer__actions { gap: var(--space-2); }
+.sticker-offer__actions .btn, .sticker-claim__actions .btn { justify-content: center; }
+
+/* The claim page: the sheet (stage, tag, card) is the item pop-up's, laid on the page; the address step and the buttons sit beside it from 56rem, under it on a phone. */
+.sticker-claim { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); align-items: start; max-inline-size: 60rem; }
+.sticker-claim__sheet { max-block-size: none; overflow: visible; }
+.sticker-claim__side { min-inline-size: 0; }
+@media (max-width: 39.99rem) { .sticker-claim__sheet .item-sheet__stage { aspect-ratio: 10 / 5.8; } } /* a shorter stage on a phone, so the address step is not pushed off the first screen */
+.sticker-claim__actions { display: grid; gap: var(--space-3); margin: 0; }
+.sticker-claim__reason { margin: 0; color: var(--color-text); font-weight: 700; text-align: center; } /* why the button is off, just above it */
+.shop-hud__title--long { white-space: normal; text-wrap: balance; max-inline-size: 16em; }
+@media (min-width: 48rem) { .shop-hud__title--long { font-size: var(--text-2xl); line-height: 1.1; } }
+@media (min-width: 56rem) { .sticker-claim { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: var(--space-12); } .sticker-claim__side { margin-block-start: 5rem; } } /* level with the stickers, not with the empty top of the stage; top-aligned so a longer card (the preview) grows downward */
+@media (prefers-reduced-motion: no-preference) {
+  .modal--sticker[open] .sticker-art__img { animation: item-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s backwards; }
+  .modal--sticker[open] .sticker-art__img--red { animation-delay: 0.12s; }
+  .modal--sticker[open] .sticker-art__img--black { animation-delay: 0.19s; }
 }
 /* Choices on an item or an order (colour, size): one fieldset per group, plain labels, the price in the label's words. Nothing is colour-only. */
 .shop-notice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); max-inline-size: 40rem; }

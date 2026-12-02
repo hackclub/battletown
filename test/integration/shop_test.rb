@@ -52,6 +52,33 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal 410, Coins::Balance.total(@user)
   end
 
+  test "the free sticker's page has the Armoury's top row and the item pop-up's sheet, with the address step and the buttons beside it" do
+    give_coins(@user, 120)
+    unlock_sticker!(@user)
+    sign_in_as @user
+    get new_shop_sticker_path
+    assert_response :success
+    assert_select ".shop-hud a.shop-hud__back[href='#{shop_path}']", 1
+    assert_select ".shop-hud div.stage__coins .item-tag__price", text: /\A\s*120\s*coins\s*\z/
+    assert_select ".shop-hud details.account-menu--gear", 1
+    assert_select ".shop-hud h1", text: "Claim your free Battletown sticker?", count: 1
+    assert_select ".page-header", 0
+    assert_select ".sticker-claim .item-sheet .item-sheet__stage .sticker-art img", 3, "no photo for the sticker here: the three welcome stickers stand on the stage"
+    assert_select ".sticker-claim .item-sheet > .item-tag h2.item-tag__name", text: "Free Battletown sticker"
+    assert_select ".sticker-claim .item-tag__price", text: /no coins/
+    assert_select ".sticker-claim .shop-sheet__delivery", text: "Posted to you"
+    assert_select ".sticker-claim__side[data-controller=ship-to-picker] #address-step"
+    assert_select ".sticker-claim__side form#sticker-form a.btn", text: "Not now"
+  end
+
+  test "the free sticker's claim button is off until an address is chosen, and the page says why, as an order does" do
+    unlock_sticker!(@user)
+    sign_in_as @user
+    get new_shop_sticker_path
+    assert_select "form#sticker-form p#sticker-reason[data-ship-to-picker-target=reason]", text: /Choose an address under .Ship to. first/
+    assert_select "form#sticker-form button[type=submit][disabled][data-ship-to-picker-target=submit][aria-describedby=sticker-reason]", text: "Claim your free sticker"
+  end
+
   # --- access ---
 
   test "the Armoury has no site header and no Your orders button: its top row is the dashboard's coin tag, its name and the gear menu" do
@@ -268,7 +295,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".page-header a[href='#{shop_path}']", text: "Back to the armoury"
     unlock_sticker!(@user)
     get new_shop_sticker_path
-    assert_select ".shop-back a[href='#{shop_path}']", text: "Back to the armoury"
+    assert_select ".shop-hud a.shop-hud__back[href='#{shop_path}'][aria-label='Back to the armoury'] svg", 1
 
     verified!(@user)
     give_coins(@user, 500)
@@ -593,8 +620,11 @@ class ShopTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "dialog.modal--sticker h2", text: "Claim your free sticker"
     claim_sticker_as @user
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
+    assert_match(/Sticker claimed/, flash[:notice])
     follow_redirect!
+    assert_select "dialog.modal--sticker", 0
+    get orders_path
     assert_select ".shop-order__name", /sticker/i
     assert_select ".shop-order__meta", /Free/
     assert_select ".shop-order button", count: 0, text: "Cancel order"
