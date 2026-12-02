@@ -294,14 +294,14 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal true, json.dig("status", "last", "fell")
-    assert_match(/The boss is defeated and Boss 2 has appeared!/, json["message"])
-    assert_equal [ "Boss 2", "in_progress", 96 ], json["status"]["boss"].values_at("name", "state", "health_percent")
+    assert_match(/The boss is defeated and Boss has appeared!/, json["message"])
+    assert_equal [ "Boss", "in_progress", 96 ], json["status"]["boss"].values_at("name", "state", "health_percent")
     assert_equal [ 500, 480, 20 ], json["status"]["boss"].values_at("hp", "hp_left", "damage_hp"), "default 500 HP, and the third ship (no overflow, a new hit) is its first 20 HP"
     assert_predicate @boss.reload, :defeated?
 
     dev_post("/dev/simulator/ship", { mode: "count", count: 1, hours_min: 2, hours_max: 2 })
     assert_equal false, json.dig("status", "last", "fell")
-    assert_equal 40, json.dig("status", "boss", "damage_hp"), "the next hit is on Boss 2 as well"
+    assert_equal 40, json.dig("status", "boss", "damage_hp"), "the next hit is on Boss as well"
   end
 
   test "with no boss at all, a ship starts the chain and hits the first boss" do
@@ -354,8 +354,8 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     dev_post("/dev/simulator/create_players", { count: 2 })
     dev_post("/dev/simulator/defeat")
     assert_response :success
-    assert_equal "#{@boss.name} defeated. Boss 2 has appeared at full health.", json["message"]
-    assert_equal [ "Boss 2", "in_progress", 100 ], json["status"]["boss"].values_at("name", "state", "health_percent")
+    assert_equal "#{@boss.name} defeated. Boss has appeared at full health.", json["message"]
+    assert_equal [ "Boss", "in_progress", 100 ], json["status"]["boss"].values_at("name", "state", "health_percent")
     assert_equal 1000, json.dig("status", "last", "hit_hp")
     assert_equal true, json.dig("status", "last", "fell")
     assert_predicate @boss.reload, :defeated?
@@ -364,7 +364,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
     dev_post("/dev/simulator/defeat") # the new boss falls too and the next one is already there
     assert_response :success
-    assert_match(/Boss 2 defeated\. Boss 3 has appeared at full health\./, json["message"])
+    assert_match(/Boss defeated\. Boss has appeared at full health\./, json["message"])
     assert_equal 1, Boss.live.count
   end
 
@@ -373,7 +373,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     @boss.update_columns(hp: 100)
     dev_post("/dev/simulator/create_players", { count: 6 })
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
-    assert_match(/The boss is defeated and Boss 2 has appeared!/, json["message"])
+    assert_match(/The boss is defeated and Boss has appeared!/, json["message"])
 
     dev_post("/dev/simulator/reset", { clear_defeat: true })
 
@@ -394,7 +394,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     dev_post("/dev/simulator/reset", { clear_defeat: true })
 
     assert_response :success
-    assert_match(/Removed 1 simulated players\. Boss 2 already has ships/, json["message"])
+    assert_match(/Removed 1 simulated players\. Boss already has ships/, json["message"])
     assert_not_nil @boss.reload.defeated_at
   end
 

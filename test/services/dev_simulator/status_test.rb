@@ -58,7 +58,7 @@ class DevSimulatorStatusTest < ActiveSupport::TestCase
 
     boss = status[:boss]
 
-    assert_equal "Boss 2", boss[:name], "the live boss is the successor (the name list is empty in tests, so it is called by its number)"
+    assert_equal "Boss", boss[:name], "the live boss is the successor (the name list is empty in tests, so it is called just Boss)"
     assert_equal [ 100, "Full health" ], boss.values_at(:health_percent, :health_text)
     assert_equal [ boss[:hp], 0 ], boss.values_at(:hp_left, :damage_hp)
     assert_equal 0, status[:simulated_ships_on_boss], "the defeat ship is on the boss that fell"

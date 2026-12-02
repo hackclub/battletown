@@ -98,14 +98,14 @@ class Bosses::SpawnStageTest < ActiveSupport::TestCase
     assert_equal [ 64, 32, "A big red thing", false ], art.values_at(:width, :height, :alt, :cutout)
   end
 
-  test "with an empty library the successor wears the built-in picture, and with an empty name list it is Boss N" do
+  test "with an empty library the successor wears the built-in picture, and with an empty name list it is just Boss" do
     BossName.delete_all
     kill_a
 
     assert_nil successor.boss_image_id
-    assert_equal [ "Boss 2", "bosses/placeholder.webp" ], [ successor.name, successor.art_path ]
+    assert_equal [ "Boss", "bosses/placeholder.webp" ], [ successor.name, successor.art_path ]
     payload = present(now: TUESDAY + 1.hour).public_payload
-    assert_equal [ "Boss 2", true ], [ payload[:boss_name], payload[:art][:cutout] ]
+    assert_equal [ "Boss", true ], [ payload[:boss_name], payload[:art][:cutout] ]
   end
 
   # ---- Live ----

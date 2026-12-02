@@ -7,14 +7,14 @@ class Bosses::PoolTest < ActiveSupport::TestCase
 
   def names(*list) = list.each { |name| BossName.create!(name: name) }
 
-  test "no pictures and no names: the built-in art and Boss N" do
-    assert_equal [ nil, "Boss 1" ], Bosses::Pool.pick
-    assert_equal [ nil, "Boss 8" ], Bosses::Pool.pick(number: 8)
+  test "no pictures and no names: the built-in art and just Boss" do
+    assert_equal [ nil, "Boss" ], Bosses::Pool.pick
+    assert_equal [ nil, "Boss" ], Bosses::Pool.pick(number: 8)
   end
 
-  test "N defaults to one more than the previous boss" do
+  test "the next number defaults to one more than the previous boss" do
     previous = make_boss(number: 4)
-    assert_equal [ nil, "Boss 5" ], Bosses::Pool.pick(previous: previous)
+    assert_equal [ nil, "Boss" ], Bosses::Pool.pick(previous: previous)
   end
 
   test "all pictures disabled behaves like an empty library" do

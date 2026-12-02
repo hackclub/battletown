@@ -7,7 +7,7 @@
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Boss names</h1>
-      <p class="admin-dashboard__note">Each new boss gets a random name from this list, and never the same one twice in a row (unless there is only one). A boss keeps the name it spawned with, so changing the list never renames a boss that exists. With an empty list, bosses are called "Boss N", with N their number.</p>
+      <p class="admin-dashboard__note">Each new boss gets a random name from this list, and never the same one twice in a row (unless there is only one). A boss keeps the name it spawned with, so changing the list never renames a boss that exists. With an empty list, bosses are called "Boss".</p>
     </header>
 
     <%= admin_boss_tabs(:names) %>
@@ -50,7 +50,7 @@
       <section class="card admin-form-card" aria-labelledby="remove-names-title">
         <h2 id="remove-names-title">Remove all names</h2>
         <%= form_with scope: :boss_names, url: admin_boss_names_path, method: :delete, class: "admin-form stack", data: { turbo_confirm: "Remove #{whole_list} for good?" } do |form| %>
-          <p class="field__hint admin-form__hint">This empties the list: <%= whole_list %> <%= saved == 1 ? "is" : "are" %> deleted. Bosses that exist keep their names, and new ones are called "Boss N" until you add names again.</p>
+          <p class="field__hint admin-form__hint">This empties the list: <%= whole_list %> <%= saved == 1 ? "is" : "are" %> deleted. Bosses that exist keep their names, and new ones are called "Boss" until you add names again.</p>
           <label class="option"><%= form.check_box :confirm, { id: "boss_names_confirm", required: true }, Admin::BossNamesController::CONFIRM_WORD, nil %> Yes, remove <%= whole_list %></label>
           <div class="cluster">
             <%= form.submit "Remove all names", class: "btn btn--danger" %>

@@ -7,8 +7,7 @@
 # The rate is stored in thousandths (10 HP an hour is 10_000). What a ship actually deals is its own `damage_multiplier_milli` (the base times
 # the activity bonus, fixed when it was submitted), so damage is derived from ships and never stored here (Bosses::Damage); coding alone
 # never hurts a boss. `defeated_at` is set once and never cleared; a defeat sets `ended_at` to the same instant, and the predecessor's
-# `ended_at` equals its successor's `spawned_at`. `number` is the chain position (the first boss is 1) and what "Boss N" names a boss
-# when the name list is empty.
+# `ended_at` equals its successor's `spawned_at`. `number` is the chain position (the first boss is 1) (a boss is called just "Boss" when the name list is empty).
 #
 # Its picture is a row of the library (BossImage), or none: then the built-in placeholder is used. The association is loaded without the
 # picture bytes, so lists never read them.

@@ -68,7 +68,7 @@ class AdminBossNamesTest < ActionDispatch::IntegrationTest
     patch PATH, params: { boss_names: { add: "Only one" } }
     assert_equal "Added to the list: 1 name now.", flash[:notice]
     delete PATH, params: { boss_names: { confirm: "remove" } }
-    assert_equal "Removed the only name. New bosses are called \"Boss N\" until you add some.", flash[:notice]
+    assert_equal "Removed the only name. New bosses are called \"Boss\" until you add some.", flash[:notice]
   end
 
   test "pasting many names adds them all, tidies them and drops blanks and repeats" do
@@ -142,7 +142,7 @@ class AdminBossNamesTest < ActionDispatch::IntegrationTest
 
     delete PATH, params: { boss_names: { confirm: "remove" } }
     assert_redirected_to PATH
-    assert_equal "Removed all 3 names. New bosses are called \"Boss N\" until you add some.", flash[:notice]
+    assert_equal "Removed all 3 names. New bosses are called \"Boss\" until you add some.", flash[:notice]
     assert_empty names
     row = AdminAuditEvent.where(action: "boss_names_cleared").sole
     assert_equal({ "removed" => 3 }, row.metadata)
@@ -381,7 +381,7 @@ class AdminBossNamesTest < ActionDispatch::IntegrationTest
     assert_equal "Only Name Left", @next.name
   end
 
-  test "an empty list gives 'Boss N' names" do
+  test "an empty list gives 'Boss' names" do
     as_admin
     get PATH
     assert_select "h2", text: /The whole list \(0 names\)/
@@ -391,7 +391,7 @@ class AdminBossNamesTest < ActionDispatch::IntegrationTest
       at = Bosses::Chain.record_defeat(boss, at: Time.utc(2026, 11, 20))
       @next = Bosses::Spawn.after(boss, at: at)
     end
-    assert_equal "Boss 2", @next.name
+    assert_equal "Boss", @next.name
   end
 
   test "a form that is not a form, or has no text box, is a 400 and never empties the list or raises" do

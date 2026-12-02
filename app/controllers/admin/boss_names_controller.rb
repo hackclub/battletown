@@ -62,7 +62,7 @@ module Admin
       removed = BossName.transaction do
         BossName.delete_all.tap { |count| audit_cleared(count) if count.positive? }
       end
-      redirect_to admin_boss_names_path, notice: removed.positive? ? "Removed #{self.class.whole_list(removed)}. New bosses are called \"Boss N\" until you add some." : "The list was already empty.", status: :see_other
+      redirect_to admin_boss_names_path, notice: removed.positive? ? "Removed #{self.class.whole_list(removed)}. New bosses are called \"Boss\" until you add some." : "The list was already empty.", status: :see_other
     end
 
     private
