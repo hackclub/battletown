@@ -35,7 +35,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   grid-template-areas: "hud gear" "top top" "arena arena" "next next";
   /* The stage is at least the window: the band is at least a share of the window and grows to hold its card whole (a long project list scrolls inside its own
      box in the card, never the band), the sky and ground take the rest, down to the boss's smallest size. A window too short for all of that scrolls the page. */
-  --arena-min: 12rem; /* the boss shrinks to fit the row, so it can be small */
+  --arena-min: 18rem; /* the boss shrinks to fit the row (plus the room under it for you), never below this: a window too short scrolls */
   --slot-h: clamp(15rem, 34dvh, 26rem); /* the band: a share of the window, never of what is in it */
   grid-template-rows: auto auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto);
   gap: var(--stage-gap);
@@ -568,7 +568,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__next .plan__item { min-width: 0; }
 .stage__next .plan__bottom { flex-wrap: wrap; justify-content: flex-start; }
 /* A short window: the band is a little tighter, so the boss keeps more of the picture. */
-@media (max-height: 50rem) { .stage { --arena-min: 9rem; } .stage__next { padding-block: var(--space-4); gap: var(--space-3); } }
+@media (max-height: 50rem) { .stage__next { padding-block: var(--space-4); gap: var(--space-3); } }
 /* The hint line ("Start coding with Hackatime running...") is the band's own text, centered over the bar. */
 .stage__start { text-align: center; }
 .stage__goal { display: grid; gap: var(--space-2); align-self: start; }
@@ -594,8 +594,10 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 }
 /* The boss fills the arena row whatever its height (never the other way round: the row does not follow the picture). */
 .stage__arena { min-height: 0; height: 100%; contain: size; } /* its size comes from the row, never from the picture: the row takes what the window leaves over */
-.stage__ring { block-size: 100%; min-block-size: 0; }
-.stage__art { max-height: 100%; min-height: 0; width: auto; }
+.stage__ring { block-size: 100%; min-block-size: 0; grid-template-rows: minmax(0, 1fr); }
+/* The picture is as tall as the ring and keeps its proportions (the box follows its width), so the whole boss, feet included, always stands on the ground. */
+.stage__art-box { block-size: 100%; min-block-size: 0; }
+.stage__art { block-size: 100%; max-height: 100%; min-height: 0; width: auto; }
 
 
 /* ==== The next-step slot (dashboard/_next, _next_step) ====
