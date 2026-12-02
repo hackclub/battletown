@@ -27,17 +27,19 @@
       <p class="shop-sheet__description"><%= prize.description %></p>
       <%# The price as one group: the coins you have toward it on the shared .progress bar, and the coding time as one rounded line. -%>
       <% enough = total >= prize.coins %>
-      <% hours = [prize.hours.round, 1].max %>
+      <%# The coding time still needed for the coins you lack; nothing once you have enough. -%>
+      <% hours_left = enough ? nil : Prize.hours_for(prize.coins - total) %>
+      <% hours_left_text = hours_left && (hours_left < 1 ? "under an hour left" : "about #{hours_left.round} #{'hour'.pluralize(hours_left.round)} left") %>
       <div class="<%= class_names("progress shop-sheet__price", "shop-sheet__price--done": enough) %>">
         <div class="progress__head">
           <span class="shop-sheet__coins">
             <%= image_tag "design/battlecoin.svg", alt: "", class: "shop-sheet__coin", width: 818, height: 905 %>
             <% if enough %>Enough<% else %><%= number_with_delimiter(total) %> / <%= number_with_delimiter(prize.coins) %><% end %>
           </span>
-          <span class="progress__text" id="shop-item-<%= prize.key %>-hours">about <%= hours %> <%= "hour".pluralize(hours) %> of coding</span>
+          <% if hours_left_text %><span class="progress__text" id="shop-item-<%= prize.key %>-hours"><%= hours_left_text %></span><% end %>
         </div>
         <label for="shop-item-<%= prize.key %>-progress" class="visually-hidden">Coins toward <%= prize.name %></label>
-        <progress id="shop-item-<%= prize.key %>-progress" class="progress__bar" aria-describedby="shop-item-<%= prize.key %>-hours" max="<%= prize.coins %>" value="<%= [total, prize.coins].min %>"><%= coins_text(total) %> of <%= coins_text(prize.coins) %></progress>
+        <progress id="shop-item-<%= prize.key %>-progress" class="progress__bar"<% if hours_left_text %> aria-describedby="shop-item-<%= prize.key %>-hours"<% end %> max="<%= prize.coins %>" value="<%= [total, prize.coins].min %>"><%= coins_text(total) %> of <%= coins_text(prize.coins) %></progress>
       </div>
       <div class="shop-sheet__actions">
         <%= render "shop/item_action", prize: prize, total: total, goal_key: goal_key, swap: swap %>

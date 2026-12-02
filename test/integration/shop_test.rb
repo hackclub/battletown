@@ -97,10 +97,23 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select ".shop-sheet__description", text: /Hall effect controller/
       assert_select ".item-tag__price", text: /\A\s*30\s*coins\s*\z/
       assert_select ".shop-sheet__price progress.progress__bar[value='30'][max='30']"
-      assert_select ".shop-sheet__price", text: /Enough.*about \d+ hours? of coding/m
+      assert_select ".shop-sheet__price", text: /Enough/
+      assert_select ".shop-sheet__price", text: /left/, count: 0
+      assert_select ".shop-sheet__price progress[aria-describedby]", 0
       assert_select ".shop-sheet__delivery", text: "Posted to you"
       assert_select "a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Purchase"
       assert_select "button[data-action='modal#close'][aria-label='Close']"
+    end
+  end
+
+  test "the pop-up says the coding time still needed for the coins you lack" do
+    give_coins(@user, 10)
+    sign_in_as @user
+    get shop_path
+    left = [ Prize.hours_for(Prize.find("tshirt").coins - 10).round, 1 ].max
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__price" do
+      assert_select ".progress__text#shop-item-tshirt-hours", text: "about #{left} #{'hour'.pluralize(left)} left"
+      assert_select "progress[aria-describedby='shop-item-tshirt-hours']", 1
     end
   end
 
