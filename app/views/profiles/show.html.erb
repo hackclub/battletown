@@ -16,11 +16,11 @@
     <h2 id="profile-stats-heading">Boss damage</h2>
     <dl class="profile__stats">
       <div class="profile__stat">
-        <dt>This boss week<%= " (#{@profile.boss_name})" if @profile.boss_name %></dt>
-        <dd><%= ship_hours(@profile.week_damage_seconds) %></dd>
+        <dt>Damage to <%= @profile.boss_name || "the boss" %></dt>
+        <dd><%= number_with_delimiter(@profile.boss_damage_hp) %> HP</dd>
       </div>
       <div class="profile__stat">
-        <dt>All-time</dt>
+        <dt>Hours shipped, all time</dt>
         <dd><%= ship_hours(@profile.all_time_damage_seconds) %></dd>
       </div>
       <div class="profile__stat">

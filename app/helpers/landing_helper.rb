@@ -55,33 +55,34 @@ module LandingHelper
 
   # The boss health bar on the "Fight together" map for a signed-out visitor. Aggregate only: the boss's health left
   # and nothing about any person or about the visitor. Returns plain values (cached for a minute):
-  # { live:, percent:, text:, label: }. text is the full sentence (the progress bar's content); label is the short form
-  # written on the plate under the bar (Figma "150/300 hours"). With no boss standing this week it is a full bar saying
-  # the next boss is on its way (live is false).
+  # { live:, percent:, text:, label:, name:, art: }. name is the boss's own (copied) name and art is { path:, width:, height:, alt: } of its own
+  # picture, nil for a boss with none (the page then keeps the painting's static boss) and for an empty database. text is the full sentence (the progress bar's content) and label is the short form
+  # written on the plate under the bar; both say the HP left ("312 of 500 HP left"). A boss is always standing once the chain has
+  # started, so the one other case is an empty database (a fresh environment before the first boss is seeded): a full bar, live false.
   def landing_boss
     @landing_boss ||= Rails.cache.fetch(BOSS_CACHE_KEY, expires_in: 1.minute) { build_landing_boss }
   end
 
   private
 
+  # Reads the live boss and its damage directly rather than through Bosses::Presenter, which is built for the stage (a viewer, circles, a
+  # week of facts); the landing needs two numbers.
   def build_landing_boss
-    today = Hours::Days.today("UTC")
-    live = Bosses::Current.at(Time.current) # the boss live now (a fallen one until the next spawns); no afterglow on the landing page
-    boss = live unless live == :none
-    if boss
-      facts = Bosses::Presenter::Facts.new(today: today, boss: boss, damage: Bosses::Damage.for(boss), user_seconds: 0,
-                                           fighters: Bosses::Fighters::NOBODY, upcoming_on: nil, previous_escaped_name: nil)
-      presenter = Bosses::Presenter.new(facts: facts)
-      case presenter.state
-      when :in_progress
-        left = presenter.remaining_seconds / 3600
-        total = number_with_delimiter(boss.hp_hours)
-        text = left.zero? ? "Less than an hour left" : "#{number_with_delimiter(left)} of #{total} hours left"
-        return { live: true, percent: presenter.health_percent, text: text, label: text }
-      when :defeated
-        return { live: true, percent: 0, text: "Defeated! The next boss is on its way", label: "Defeated!" }
-      end
-    end
-    { live: false, percent: 100, text: "Full health. The next boss is on its way", label: "Next boss on its way" }
+    boss = Bosses::Current.live
+    return { live: false, percent: 100, text: "Full health", label: "Full health", name: nil, art: nil } unless boss
+
+    damage = Bosses::Damage.for(boss)
+    left = Bosses::BossMath.to_hp(Bosses::BossMath.remaining(damage, boss.hp_seconds))
+    text = left.zero? ? "Less than 1 HP left" : "#{number_with_delimiter(left)} of #{number_with_delimiter(boss.hp)} HP left"
+    { live: true, percent: 100 - Bosses::BossMath.percent(damage, boss.hp_seconds), text: text, label: text, name: boss.name, art: landing_art(boss) }
+  end
+
+  # The boss's own library picture with its staff-written alt text, as plain values (the hash is cached). A boss with no picture of its own has
+  # only the 480 px built-in placeholder, too small for the big arena, so it gets nil and the page keeps the painting's high resolution boss.
+  def landing_art(boss)
+    return unless boss.art?
+
+    width, height = boss.art_dimensions
+    { path: boss.art_path, width: width, height: height, alt: boss.art_alt_text }
   end
 end

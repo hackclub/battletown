@@ -17,7 +17,8 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <%= render "shop/item_tag", prize: prize, name_tag: :h2, name_id: title_id %>
+    <%# The dashboard's copy (swap) is the goal prize as it always was; only the Armoury says "from" where a choice costs more. -%>
+    <%= render "shop/item_tag", prize: prize, name_tag: :h2, name_id: title_id, from: !swap && prize.price_varies? %>
     <div class="card shop-sheet">
       <% if prize.tier != "shop" %><p class="shop-item__meta shop-sheet__meta"><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span></p><% end %>
       <p class="shop-sheet__description"><%= prize.description %></p>

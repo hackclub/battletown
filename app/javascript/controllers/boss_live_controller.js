@@ -82,7 +82,7 @@ export default class extends Controller {
     return {
       ...message,
       damage_text: damageText,
-      arena_text: [message.community_text, damageText, message.outcome_text].filter(Boolean).join(" "),
+      arena_text: [message.community_text, damageText].filter(Boolean).join(" "),
       fighters: message.fighters.map((fighter) => (own && fighter.key === own ? this.asYou(fighter) : fighter))
     }
   }

@@ -323,7 +323,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       bodies = [ shop_path, dashboard_path, ship_path(ship) ].map do |path|
         get path
-        response.body
+        # The head lists every Stimulus controller by file name (address_card_controller), which is not page text a player reads.
+        response.body.sub(%r{<head>.*?</head>}m, "")
       end
       place_order
       order_alert = flash[:alert]

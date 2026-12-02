@@ -22,6 +22,16 @@ module ActiveSupport
     include AnalyticsHelper
     include StubMethod
 
+    # A ship submitted on an empty chain starts it (Bosses::Assign), and a test that cannot run inside a rolled-back transaction commits that
+    # first boss, its settings row and the week figure. Left behind they would be the live boss of every test after it on this worker, and
+    # `bosses_one_live` would refuse the next `make_boss`. The test's own teardown has already removed its users (and so its ships).
+    teardown do
+      unless use_transactional_tests
+        Ship.where.not(boss_id: nil).update_all(boss_id: nil)
+        [ Boss, BossSetting, BossName, WeekActivity ].each(&:delete_all)
+      end
+    end
+
     # Add more helper methods to be used by all tests here...
   end
 end

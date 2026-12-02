@@ -6,10 +6,12 @@ class MerchTrack::ProgressTest < ActiveSupport::TestCase
 
   setup do
     @user = build_user(created_on: Date.new(2026, 11, 1))
-    @boss = make_boss
+    @week = week_number(1)
   end
 
-  def progress(now: AFTER_WEEK, user: @user, boss: @boss, **changes) = MerchTrack::Progress.for(user, boss, now: now, config: config(**changes))
+  def week_number(number) = Game::Weeks.for(WEEK_START + (7 * (number - 1)))
+
+  def progress(now: AFTER_WEEK, user: @user, week: @week, **changes) = MerchTrack::Progress.for(user, week, now: now, config: config(**changes))
 
   def states(progress) = progress.days.map(&:state)
 
@@ -62,16 +64,18 @@ class MerchTrack::ProgressTest < ActiveSupport::TestCase
     assert_equal :met, result.days.first.state
   end
 
-  test "a boss week that crosses the autumn clock change is still seven dates and today flips at local midnight" do
+  # Friday 30 October to Thursday 5 November is before the event (it has no item), but Progress only needs the week's dates, which is what
+  # the clock change (Sunday 1 November in New York) tests.
+  test "a week that crosses the autumn clock change is still seven dates and today flips at local midnight" do
     new_york = build_user(time_zone: "America/New_York", created_on: Date.new(2026, 10, 20))
-    boss = make_boss(starts_on: Date.new(2026, 10, 30))
-    first_day = progress(user: new_york, boss: boss, now: Time.utc(2026, 11, 2, 4, 59))
+    week = Game::Weeks.for(Date.new(2026, 10, 30))
+    first_day = progress(user: new_york, week: week, now: Time.utc(2026, 11, 2, 4, 59))
     assert_equal 7, first_day.days.size
     assert_equal Date.new(2026, 11, 1), first_day.days.find(&:today).date, "23:59 on the 25-hour day is still 1 November"
-    assert_equal Date.new(2026, 11, 2), progress(user: new_york, boss: boss, now: Time.utc(2026, 11, 2, 5, 0)).days.find(&:today).date
+    assert_equal Date.new(2026, 11, 2), progress(user: new_york, week: week, now: Time.utc(2026, 11, 2, 5, 0)).days.find(&:today).date
     # Both 01:30s of the repeated hour are the same local date.
     [ Time.utc(2026, 11, 1, 5, 30), Time.utc(2026, 11, 1, 6, 30) ].each do |instant|
-      assert_equal Date.new(2026, 11, 1), progress(user: new_york, boss: boss, now: instant).days.find(&:today).date
+      assert_equal Date.new(2026, 11, 1), progress(user: new_york, week: week, now: instant).days.find(&:today).date
     end
   end
 
@@ -132,13 +136,16 @@ class MerchTrack::ProgressTest < ActiveSupport::TestCase
     assert_not result.earned?
   end
 
-  test "the item is the Nth boss week's item and nil past the end of the list" do
+  test "the item is the Nth week's item and nil past the end of the list" do
     assert_equal "week_1_sticker", progress.item.key
-    second = make_boss(starts_on: WEEK_START + 7)
-    assert_equal "week_2_item", progress(boss: second).item.key
-    (2..4).each { |n| make_boss(starts_on: WEEK_START + 7 * n) }
-    fifth = Boss.chronological.last
-    assert_nil progress(boss: fifth).item
-    assert_equal "week_4_item", progress(boss: fifth, after_last_week: "repeat_last").item.key
+    assert_equal "week_2_item", progress(week: week_number(2)).item.key
+    assert_nil progress(week: week_number(5)).item
+    assert_equal "week_4_item", progress(week: week_number(5), after_last_week: "repeat_last").item.key
+  end
+
+  test "the week is the event's calendar week, whatever bosses exist" do
+    make_boss
+    assert_equal @week, progress.week
+    assert_equal (WEEK_START..WEEK_END).to_a, progress.days.map(&:date)
   end
 end

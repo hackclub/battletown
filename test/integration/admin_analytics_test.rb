@@ -205,6 +205,23 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the per-day boss column is hours shipped before the multiplier, named so, and a multiplier does not change it" do
+    travel_to Time.utc(2026, 11, 26, 12) do
+      teen = users(:new_user)
+      teen.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4, created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1))
+      code(teen, Date.new(2026, 11, 8), 2 * HOUR)
+      ship = submit_ship(make_project(teen))
+      ship.update_columns(damage_multiplier_milli: 14_000) # 2 hours at x14 is 28 HP, still 2 hours shipped
+      as_admin(@admin)
+
+      get "/admin/analytics", params: { report: "daily", range: "7" }
+      assert_response :success
+      assert_includes response.body, "Hours shipped (boss damage before the multiplier)"
+      assert_not_includes response.body, "Boss damage (hours of submitted ships)"
+      assert_equal 2.0, rows_of("daily", range: "7").find { |row| row["day"] == "2026-11-26" }["boss_damage_hours"]
+    end
+  end
+
   test "referral and source breakdowns hide cells under five, and the percentage with them, in the page and both downloads" do
     5.times { |index| visit_with([ "landing_viewed" ] + (index < 2 ? [ "signed_up" ] : []), slug: "haven", device_class: "mobile") }
     4.times { |index| visit_with([ "landing_viewed" ] + (index.zero? ? [ "signed_up" ] : []), slug: "terra", referrer_kind: "social") }

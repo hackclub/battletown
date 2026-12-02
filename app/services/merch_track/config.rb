@@ -50,7 +50,7 @@ module MerchTrack
     end
     private_class_method :build_items
 
-    # The item for the Nth boss week (0 is the first), or nil when the week is past the list and `after_last_week` is none.
+    # The item for the Nth event week (0 is the first), or nil when the week is past the list and `after_last_week` is none.
     def item_for(index)
       return nil if index.negative?
       return items[index] if index < items.size

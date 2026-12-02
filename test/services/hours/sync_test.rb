@@ -168,7 +168,7 @@ class Hours::SyncTest < ActiveSupport::TestCase
   end
 
   test "a sync never touches a boss: coding alone does not damage it" do
-    boss = Boss.create!(name: "Sync boss", art_key: "placeholder", starts_on: DAY - 5, ends_on: DAY + 1, hp_seconds: 3_600)
+    boss = Boss.create!(name: "Sync boss", number: 1, hp: 1, hp_per_hour_milli: 1_000, spawned_at: Time.utc(2026, 11, 6))
     sync(row(1_200, project: "a"), row(1_200, project: "b"), row(1_200, project: "a", date: DAY - 1))
     assert_equal 3, HourEntry.where(user: @user).count
     assert_equal 0, Bosses::Damage.for(boss)

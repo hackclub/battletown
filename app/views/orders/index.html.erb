@@ -23,6 +23,7 @@
               <h2 class="shop-order__name"><%= link_to order.display_name, order_path(order), "aria-label": "#{order.display_name}: see this order" %></h2>
               <span class="badge shop-status <%= order_status_class(order) %> <%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
             </div>
+            <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
             <p class="shop-order__meta">
               <%= price_text(order.coins) %> &middot; ordered <%= order_date(order.created_at) %>
               <% if order.shipped? && order.shipped_at %>&middot; shipped <%= order_date(order.shipped_at) %><% end %>

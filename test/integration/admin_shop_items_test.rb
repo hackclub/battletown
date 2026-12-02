@@ -155,7 +155,9 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     admin!
     delete "/admin/shop/tshirt"
     assert_response :not_found
-    assert_equal 0, Rails.application.routes.routes.count { |route| route.verb.to_s.include?("DELETE") && route.path.spec.to_s.start_with?("/admin/shop") }
+    # The only DELETEs under /admin/shop remove an unused option group or choice (never an item): they live under .../options/groups/.
+    deletes = Rails.application.routes.routes.select { |route| route.verb.to_s.include?("DELETE") && route.path.spec.to_s.start_with?("/admin/shop") }
+    assert deletes.all? { |route| route.path.spec.to_s.include?("/options/groups/") }
     assert ShopItem.exists?(key: "tshirt")
   end
 

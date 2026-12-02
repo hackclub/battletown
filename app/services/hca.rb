@@ -6,7 +6,7 @@ module Hca
   # Why a lookup failed, as a code a page can turn into a friendly sentence (Hca::Me::STATES). The message holds the code
   # only: never a body, a token or a status line from the provider.
   #   :not_available  Hack Club Auth refused or does not offer addresses to this app (403, 404, or the grant lacks `address`)
-  #   :unauthorized   Hack Club Auth did not accept the one-time token (401)
+  #   :unauthorized   Hack Club Auth did not accept the token (401)
   #   :unavailable    slow, down, rate limited or unreachable (timeouts, 429, 5xx, network)
   #   :bad_response   it answered with something unusable (too large, not JSON, an unexpected redirect or status)
   class LookupError < StandardError

@@ -9,8 +9,6 @@ class Rack::Attack
   # right-most X-Forwarded-For address that is not a trusted proxy, so a client-supplied header value cannot
   # be used to dodge these limits. Private ranges are always trusted; list a public CDN or load balancer
   # in the TRUSTED_PROXIES env var, otherwise all visitors share the proxy's address.
-  # The address lookup at checkout (POST /auth/hack_club_address) has its own per-person limit below: counting it here too would let
-  # a classroom behind one address block each other from ordering.
   # The path as the router and OmniAuth will read it: percent-escapes decoded (Rails routes /admin/bosses/%31 to id 1), lower case
   # (OmniAuth matches its paths case-insensitively), repeated slashes squeezed. A throttle that matches the raw path is walked
   # around by changing the case, adding a slash or escaping a character.
@@ -23,7 +21,7 @@ class Rack::Attack
   # room signs in within the same minute, so the limit is per-room sized, not per-person sized.
   throttle("auth/ip", limit: 60, period: 1.minute) do |req|
     path = path_of(req)
-    req.ip if req.post? && ((path.start_with?("/auth/") && !path.match?(%r{\A/auth/hack_club_address(?:\.\w+)?/?\z})) || path == "/dev_login")
+    req.ip if req.post? && (path.start_with?("/auth/") || path == "/dev_login")
   end
 
   # Hackatime linking: the callback is a GET (the POST that starts it is covered by auth/ip above), and connect /
@@ -115,7 +113,10 @@ class Rack::Attack
     req.ip if path_of(req).match?(ADMIN_SHOP_PATH) && !req.get? && !req.head?
   end
 
-  # Boss pictures (/admin/bosses, config/game.yml `boss_art:`): the same early size check and per-address write limit as the shop.
+  # Boss pictures (/admin/bosses/images, config/game.yml `boss_art:`): the same early size check and per-address write limit as the shop, for
+  # EVERY path under /admin/bosses (the chain page, the library, the name list, the settings), so a new route there is covered without a rule.
+  # The size cap is the whole request, sized for a full upload (`max_files_per_upload` pictures of `max_upload_bytes` each); the names and
+  # settings forms are urlencoded, so the multipart check never applies to them, only the write limit does.
   ADMIN_BOSS_PATH = %r{\A/{0,3}admin/bosses(?:/[a-z0-9_]*)*/?\z}
   BOSS_SIZE_RULE = "admin-bosses/size".freeze
 
@@ -140,8 +141,9 @@ class Rack::Attack
       [ 413, { "content-type" => "text/plain; charset=utf-8" },
         [ "That picture is too big. The limit is #{ShopItems::Config.current.max_upload_bytes / 1_000_000.0} MB.\n" ] ]
     elsif request.env["rack.attack.matched"] == BOSS_SIZE_RULE
+      art = Bosses::ArtConfig.current
       [ 413, { "content-type" => "text/plain; charset=utf-8" },
-        [ "That picture is too big. The limit is #{Bosses::ArtConfig.current.max_upload_bytes / 1_000_000.0} MB.\n" ] ]
+        [ "That upload is too big. Each picture can be up to #{art.max_upload_bytes / 1_000_000.0} MB and you can add #{art.max_files_per_upload} at a time.\n" ] ]
     else
       [ 403, { "content-type" => "text/plain; charset=utf-8" }, [ "Forbidden\n" ] ]
     end
@@ -196,6 +198,11 @@ class Rack::Attack
   throttle("orders/user", limit: ->(_req) { Orders::Config.current.orders_per_hour }, period: 1.hour) do |req|
     req.session["user_id"].to_s.presence if req.post? && req.path.match?(%r{\A/{1,3}shop/orders(?:\.\w+)?/?\z})
   end
+  # Changing the choices on an order (colour, size) settles coins through the ledger each time: a per-person limit per hour (config/orders.yml,
+  # `option_changes_per_hour`) keeps a script from flipping an order back and forth.
+  throttle("order-options/user", limit: ->(_req) { Orders::Config.current.option_changes_per_hour }, period: 1.hour) do |req|
+    req.session["user_id"].to_s.presence if !req.get? && !req.head? && path_of(req).match?(%r{\A/shop/orders/\d+/options(?:\.\w+)?/?\z})
+  end
   throttle("admin_orders/ip", limit: ->(_req) { Orders::Config.current.staff_actions_per_minute }, period: 1.minute) do |req|
     req.ip if !req.get? && !req.head? && req.path.match?(%r{\A/{1,3}admin/orders(?:/|\.|\z)}) && !req.path.match?(ORDER_EXPORT_PATH)
   end
@@ -203,16 +210,13 @@ class Rack::Attack
     req.ip if req.post? && req.path.match?(ORDER_EXPORT_PATH)
   end
 
-  # Shipping addresses (config/orders.yml). Starting the Hack Club Auth address round trip is a person clicking a button: a small
-  # limit per person (the session's user id; no session, no throttle here, and the strategy refuses anyone not signed in). The way
-  # back (the callback) costs a token exchange and an API call, so it is limited per address too. Opening a full address as staff
-  # is limited per staff member per hour, on top of the general staff limit per address.
-  throttle("address_lookup/user", limit: ->(_req) { Orders::Config.current.address_lookups_per_10_minutes }, period: 10.minutes) do |req|
-    req.session["user_id"].to_s.presence if req.post? && path_of(req).match?(%r{\A/auth/hack_club_address(?:\.\w+)?/?\z})
+  # Shipping addresses (config/orders.yml). Loading the saved addresses for the checkout (GET /shop/addresses) reads them from Hack Club
+  # Auth with the player's stored token, so it has a limit per person (the session's user id; no session, no throttle here, the endpoint
+  # sends them to sign in).
+  throttle("address_load/user", limit: ->(_req) { Orders::Config.current.address_loads_per_10_minutes }, period: 10.minutes) do |req|
+    req.session["user_id"].to_s.presence if (req.get? || req.head?) && path_of(req).match?(%r{\A/shop/addresses(?:\.\w+)?/?\z})
   end
-  throttle("address_callback/ip", limit: 20, period: 1.minute) do |req|
-    req.ip if path_of(req).match?(%r{\A/auth/hack_club_address/callback(?:\.\w+)?/?\z})
-  end
+  # Opening a full address as staff is limited per staff member per hour, on top of the general staff limit per address.
   throttle("admin_address_reveals/user", limit: ->(_req) { Orders::Config.current.address_reveals_per_hour }, period: 1.hour) do |req|
     req.session["user_id"].to_s.presence if req.post? && req.path.match?(%r{\A/{1,3}admin/orders/\d+/address/reveal(?:\.\w+)?/?\z})
   end
@@ -248,9 +252,17 @@ class Rack::Attack
       if json?(request)
         body = { error: "rate_limited", message: "Too many requests. Please wait #{wait_words(wait)} and try again.", retry_after: wait }.to_json
         [ 429, HEADERS.merge("content-type" => "application/json; charset=utf-8", "retry-after" => wait.to_s), [ body ] ]
+      elsif request.env["rack.attack.matched"] == "address_load/user"
+        [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ address_card(wait) ] ]
       else
         [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ page ] ]
       end
+    end
+
+    # The address card loads into a turbo-frame, which only shows a response that holds a frame of the same id (else it says "Content
+    # missing"): so the limit on GET /shop/addresses answers with that frame and one line, not the full page.
+    def self.address_card(wait)
+      %(<turbo-frame id="address-card" class="address-step__card"><p id="address-throttled">Too many tries. Please wait #{wait_words(wait)} and try again.</p></turbo-frame>)
     end
 
     def self.retry_after(request)

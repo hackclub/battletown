@@ -36,6 +36,26 @@ class AdminShopLimitsTest < ActionDispatch::IntegrationTest
     assert_not_equal 429, response.status
   end
 
+  test "every options path (groups and choices, archive, restore, delete) falls under the same write limit" do
+    paths = %w[/admin/shop/tshirt/options/groups /admin/shop/tshirt/options/groups/colour /admin/shop/tshirt/options/groups/colour/archive
+               /admin/shop/tshirt/options/groups/colour/options /admin/shop/tshirt/options/groups/colour/options/black
+               /admin/shop/tshirt/options/groups/colour/options/black/archive /admin/shop/tshirt/options/groups/colour/options/black/restore]
+    paths.each { |path| assert_match Rack::Attack::ADMIN_SHOP_PATH, path }
+    60.times { patch "/admin/shop/tshirt/options/groups/colour/options/black/archive", headers: { "REMOTE_ADDR" => "203.0.113.60" } }
+    assert_not_equal 429, response.status
+    delete "/admin/shop/tshirt/options/groups/colour", headers: { "REMOTE_ADDR" => "203.0.113.60" }
+    assert_response :too_many_requests
+    get "/admin/shop/tshirt/options", headers: { "REMOTE_ADDR" => "203.0.113.60" }
+    assert_not_equal 429, response.status, "reading the options page is not limited"
+  end
+
+  test "a body bigger than the picture limit is refused on an options path too" do
+    limit = ShopItems::Config.current.max_request_bytes
+    post "/admin/shop/tshirt/options/groups", headers: { "REMOTE_ADDR" => "203.0.113.61", "CONTENT_TYPE" => "multipart/form-data; boundary=x", "CONTENT_LENGTH" => (limit + 10).to_s },
+                                               params: "--x--\r\n"
+    assert_response :content_too_large
+  end
+
   test "a picture upload bigger than the limit is refused with a 413 before Rails reads it" do
     limit = ShopItems::Config.current.max_request_bytes
     big = upload_file("RIFF".b + ("a".b * (limit + 10)), name: "big.png")

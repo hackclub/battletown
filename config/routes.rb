@@ -42,6 +42,8 @@ Rails.application.routes.draw do
   get "shop", to: "shop#index"
   patch "shop/goal", to: "shop#goal", as: :shop_goal, format: false
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
+  # The address card of a checkout, loaded into a lazy turbo-frame (the frame's content only; no-store, behind sign-in; ShopAddressesController).
+  get "shop/addresses", to: "shop_addresses#show", as: :shop_addresses, format: false
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
@@ -55,6 +57,9 @@ Rails.application.routes.draw do
         # The delivery address of a physical order: pick one of the Hack Club Auth addresses just loaded (GET), and save it (PATCH).
         get :address
         patch "address", action: :update_address, as: :update_address
+        # The choices (colour, size) on an order that has not been sent: the form (GET) and the change (PATCH).
+        get :options
+        patch "options", action: :update_options, as: :update_options
       end
     end
   end
@@ -91,10 +96,11 @@ Rails.application.routes.draw do
   # The player's picture (the re-encoded Slack picture, SlackProfiles): signed in only, and one plain 404 for everything that is not a player with a picture.
   get "players/:slug/avatar", to: "player_avatars#show", as: :player_avatar, format: false, constraints: { slug: %r{[^/]{1,64}} }
 
-  # The weekly merch track (flag `merch_track`): the routes exist only while it is on, otherwise a plain 404.
+  # The weekly merch track (flag `merch_track`): the routes exist only while it is on, otherwise a plain 404. A week is named by its Friday
+  # (an ISO date), so a stale tab that posts an old numeric boss id gets a 404 and never claims a different week.
   constraints Features::Constraint.new(:merch_track) do
     get "merch", to: "merch#index", as: :merch
-    post "merch/weeks/:boss_id/claim", to: "merch_claims#create", as: :merch_claim, constraints: { boss_id: /\d+/ }
+    post "merch/weeks/:starts_on/claim", to: "merch_claims#create", as: :merch_claim, constraints: { starts_on: /\d{4}-\d{2}-\d{2}/ }
   end
 
   # The NPS survey page (flag `nps`: the routes do not exist while it is off). PUBLIC BY DESIGN: someone clicking the Slack link
@@ -149,8 +155,6 @@ Rails.application.routes.draw do
   get "auth/:provider/callback", to: "sessions#create", constraints: { provider: "hack_club" }
   # Hackatime account linking, additive to sign-in: the callback never signs anyone in (HackatimeConnectionsController).
   get "auth/hackatime/callback", to: "hackatime_connections#create"
-  # The shipping-address lookup at checkout, also additive to sign-in: the callback never signs anyone in (AddressCallbacksController).
-  get "auth/hack_club_address/callback", to: "address_callbacks#create"
   get "auth/failure", to: "sessions#failure"
   # Straight after Hack Club sign-in, when there is no working Hackatime link yet: posts itself on to Hackatime's OAuth.
   get "sign-in/hackatime", to: "sessions#hackatime_step", as: :sign_in_hackatime
@@ -206,8 +210,16 @@ Rails.application.routes.draw do
     constraints Features::Constraint.new(:email) do
       resource :email, only: :show, controller: "email_notifications"
     end
-    # Weekly bosses: list, add (a Friday week and an optional picture upload), edit. Dates never change; no delete.
-    resources :bosses, only: %i[index new create edit update], format: false
+    # The boss chain: the chain page and its history, and "Start the chain" (POST, only when no boss is live). A boss row is frozen once it has
+    # spawned, so there is no edit and no delete. Everything below stays under /admin/bosses so the one Rack::Attack rule for that prefix
+    # (its size cap and write throttle) covers it; the literal paths come before any :id and every id is digits only.
+    resources :bosses, only: %i[index create], format: false
+    # The picture library: several files in one upload, a thumbnail for staff, a description and an on/off switch for each, delete while unused.
+    resources :boss_images, path: "bosses/images", only: %i[index show create update destroy], format: false, constraints: { id: /\d+/ }
+    # The list of silly names: one text box, one name a line, saved all at once. DELETE is the separate, confirmed "Remove all names".
+    resource :boss_names, path: "bosses/names", only: %i[show update destroy], format: false
+    # What the next boss gets: its health and its base rate.
+    resource :boss_settings, path: "bosses/settings", only: :update, format: false
     constraints Features::Constraint.new(:nps) do
       get "nps", to: "nps#index", as: :nps
       post "nps/:id/reveal", to: "nps#reveal", as: :nps_reveal, constraints: { id: /\d+/ }
@@ -218,8 +230,12 @@ Rails.application.routes.draw do
     end
     # Orders: the queue, one order's page and its writes (each an Orders::* service). The CSV export is a POST (CSRF, audited).
     resources :orders, only: %i[index show] do
-      collection { post :export }
+      collection do
+        post :export
+        get :pick_list # counts per combination of choices for one item: a packing aid, no names
+      end
       member do
+        patch :options # change the choices on an unsent order (settles the price difference through the coin ledger)
         patch :hold
         patch :release
         patch :ship
@@ -258,6 +274,26 @@ Rails.application.routes.draw do
       patch "archive", to: "shop_items#archive", as: :archive_shop_item
       patch "restore", to: "shop_items#restore", as: :restore_shop_item
       patch "move", to: "shop_items#move", as: :move_shop_item
+      # Colour, size and the like for this item (plans/shop-options.md, section 7). Every segment is lowercase letters, digits and underscores,
+      # so the one Rack::Attack rule for /admin/shop (its write throttle) covers every path here. Archive and restore, never delete, once an order used one.
+      get "options", to: "shop_option_groups#index", as: :shop_item_options
+      scope "options/groups" do
+        post "", to: "shop_option_groups#create", as: :shop_option_groups
+        scope ":group_key", constraints: { group_key: /[a-z0-9_]{1,40}/ } do
+          patch "", to: "shop_option_groups#update", as: :shop_option_group
+          delete "", to: "shop_option_groups#destroy", as: :delete_shop_option_group
+          patch "archive", to: "shop_option_groups#archive", as: :archive_shop_option_group
+          patch "restore", to: "shop_option_groups#restore", as: :restore_shop_option_group
+          post "options", to: "shop_options#create", as: :shop_options
+          scope "options/:option_key", constraints: { option_key: /[a-z0-9_]{1,40}/ } do
+            patch "", to: "shop_options#update", as: :shop_option
+            delete "", to: "shop_options#destroy", as: :delete_shop_option
+            patch "archive", to: "shop_options#archive", as: :archive_shop_option
+            patch "restore", to: "shop_options#restore", as: :restore_shop_option
+            patch "move", to: "shop_options#move", as: :move_shop_option
+          end
+        end
+      end
     end
     # Short links (/<slug> redirects with utm_* tags): list, add, edit. Never deleted: switch one off instead (it then 404s).
     resources :short_links, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ }
@@ -266,6 +302,7 @@ Rails.application.routes.draw do
       get "merch", to: "merch_claims#index", as: :merch_claims
       patch "merch/:id/fulfill", to: "merch_claims#fulfill", as: :fulfill_merch_claim, constraints: { id: /\d+/ }
       patch "merch/:id/cancel", to: "merch_claims#cancel", as: :cancel_merch_claim, constraints: { id: /\d+/ }
+      patch "merch/:id/resolve_week", to: "merch_claims#resolve_week", as: :resolve_week_merch_claim, constraints: { id: /\d+/ }
     end
     constraints Features::Constraint.new(:ship_screenshots) do
       delete "ships/:ship_id/images/:position", to: "ship_images#destroy", as: :ship_image, format: false,

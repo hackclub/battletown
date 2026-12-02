@@ -49,7 +49,7 @@
 
   <section class="admin-metrics__section" aria-labelledby="metrics-weekly">
     <h2 id="metrics-weekly">Weekly</h2>
-    <p class="admin-metrics__definition">Different people active on at least one day of the week. Weeks run Friday to Thursday, like the weekly boss. Last <%= AdminMetrics::WEEKS %> weeks, newest first; the current week is not over yet.</p>
+    <p class="admin-metrics__definition">Different people active on at least one day of the week. Weeks run Friday to Thursday. Last <%= AdminMetrics::WEEKS %> weeks, newest first; the current week is not over yet.</p>
     <% top_weekly = [ @metrics.weekly.map(&:active_users).max.to_i, 1 ].max %>
     <%= table_region("Weekly active people (last #{AdminMetrics::WEEKS} weeks)") do %>
     <table class="table table--zebra admin-table admin-metrics__table">

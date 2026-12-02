@@ -1,30 +1,23 @@
 module MerchTrack
-  # What the dashboard card shows: this week's Status (the live boss's week, or the week that just ended while no newer
-  # boss has started, for `afterglow_days` like the boss card), plus how many OTHER weeks have an earned reward still
-  # waiting to be claimed. nil when there is no week with an item to show. Only the person's own numbers.
+  # What the dashboard card shows: this week's Status (the event week holding today), plus how many OTHER weeks have an earned reward still
+  # waiting to be claimed. nil before the event starts or when this week has no item. Only the person's own numbers.
   class Panel
     attr_reader :status, :waiting
 
     def self.for(user, today:, now: Time.current, config: Config.current)
-      boss = shown_boss(today)
-      return unless boss && Track.item_for(boss, config: config)
+      week = Game::Weeks.current(today)
+      return unless Track.item_for(week, config: config) # nil before week 1 and past the list
 
-      new(Status.for(user, boss, now: now, config: config), waiting_count(user, today, boss, now, config))
+      new(Status.for(user, week, now: now, config: config), waiting_count(user, today, week, now, config))
     end
-
-    def self.shown_boss(today)
-      Boss.without_art_content.covering(today).first ||
-        Boss.without_art_content.where(ends_on: (today - Bosses::Config.current.afterglow_days)...today).chronological.last
-    end
-    private_class_method :shown_boss
 
     # Weeks already started (other than the one shown) that are earned and not claimed yet.
     def self.waiting_count(user, today, shown, now, config)
-      bosses = Track.weeks(config: config).filter_map(&:boss).select { |boss| boss.starts_on <= today && boss.id != shown.id }
-      return 0 if bosses.empty?
+      weeks = Track.weeks(config: config, today: today).map(&:week).select { |week| week.starts_on <= today && week.starts_on != shown.starts_on }
+      return 0 if weeks.empty?
 
-      claimed = MerchClaim.where(user_id: user.id, boss_id: bosses.map(&:id)).pluck(:boss_id)
-      bosses.count { |boss| claimed.exclude?(boss.id) && Progress.for(user, boss, now: now, config: config).earned? }
+      claimed = MerchClaim.where(user_id: user.id, week_starts_on: weeks.map(&:starts_on)).pluck(:week_starts_on)
+      weeks.count { |week| claimed.exclude?(week.starts_on) && Progress.for(user, week, now: now, config: config).earned? }
     end
     private_class_method :waiting_count
 

@@ -7,6 +7,68 @@
       <p class="admin-dashboard__note">Requested claims come first. Contact the person on Slack to arrange delivery, then mark the claim fulfilled. No coins are involved. Names and Slack ids are personal data: use them only to deliver the reward.</p>
     </header>
 
+    <section class="card card--tight admin-weekless" aria-labelledby="weekless-title" id="weekless">
+      <h2 id="weekless-title">Claims without a week (boss chain cleanup)</h2>
+      <% if @weekless.empty? %>
+        <p class="admin-dashboard__note">None. Every claim has a week, so this no longer blocks release 2.</p>
+      <% else %>
+        <p class="admin-dashboard__note">
+          An old server wrote these claims for a boss, not a week, around the boss chain cutover. Each one blocks release 2 until it is resolved.
+          If the person already holds that week with another claim, the claim with the furthest progress is kept (fulfilled, then requested, then
+          cancelled; a tie keeps the newer one) and the other is deleted. A fulfilled claim is never deleted: if that would be needed, the
+          resolve is refused and the two are sorted out by hand. Otherwise the claim takes the week its boss started. Each resolve is recorded in the audit trail.
+        </p>
+        <p class="admin-count"><strong id="weekless-count"><%= @weekless_count %></strong> <%= @weekless_count == 1 ? "claim has" : "claims have" %> no week.<% if @weekless_count > @weekless.size %> Showing the first <%= @weekless.size %>.<% end %></p>
+        <%= table_region("Merch claims without a week") do %>
+          <table class="table admin-table">
+            <caption>Claims without a week, and the claim that already holds the same week (if any)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Claim</th>
+                <th scope="col">Person</th>
+                <th scope="col">Week it would take</th>
+                <th scope="col">Clash with</th>
+                <th scope="col">Resolve</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @weekless.each do |row| %>
+                <% claim = row.claim %>
+                <% person = claim.user.display_name.presence || "this person" %>
+                <tr id="weekless-claim-<%= claim.id %>">
+                  <th scope="row">Claim <%= claim.id %><br><small><%= claim.item_name %>, <%= claim.status %>, claimed <%= claim.claimed_at.utc.strftime("%-d %b %Y %H:%M") %> UTC</small></th>
+                  <td><%= claim.user.display_name.presence || "No name" %><br><small>User <%= claim.user_id %></small></td>
+                  <td><%= row.week ? merch_week_range(Game::Weeks.for(row.week)) : "No boss with a Friday start, so no week" %></td>
+                  <td>
+                    <% if row.partner %>
+                      Claim <%= row.partner.id %><br><small><%= row.partner.item_name %>, <%= row.partner.status %>, claimed <%= row.partner.claimed_at.utc.strftime("%-d %b %Y %H:%M") %> UTC</small>
+                    <% else %>
+                      None
+                    <% end %>
+                  </td>
+                  <td>
+                    <% if row.week %>
+                      <%= form_with url: admin_resolve_week_merch_claim_path(claim, status: @status), method: :patch, class: "admin-actions",
+                                    data: { turbo_confirm: (row.partner ? "Keep the claim with the furthest progress and delete the other one?" : "Give claim #{claim.id} its week?") } do %>
+                        <label class="option" for="confirm-week-<%= claim.id %>">
+                          <%= check_box_tag :confirm, "1", false, id: "confirm-week-#{claim.id}", required: true %>
+                          <%= row.partner ? "Keep the best of the two, delete the other" : "Set the week" %>
+                        </label>
+                        <%= button_tag (row.partner ? "Resolve clash" : "Set week"), type: "submit", name: nil, class: "btn btn--sm",
+                                       "aria-label": "#{row.partner ? 'Resolve the clash for' : 'Set the week of'} claim #{claim.id} (#{person})" %>
+                      <% end %>
+                    <% else %>
+                      <small>Set by hand</small>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      <% end %>
+    </section>
+
     <p class="admin-count"><strong id="requested-count"><%= @requested_count %></strong> <%= @requested_count == 1 ? "claim is" : "claims are" %> waiting.</p>
 
     <%= form_with url: admin_merch_claims_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
@@ -43,7 +105,7 @@
                   <small>Slack: <%= claim.user.slack_id.presence || "not set" %></small><br>
                   <small>Identity: <%= verification_label(claim.user) %></small>
                 </td>
-                <td><%= merch_week_range(claim.boss) %></td>
+                <td><%= claim.week_starts_on ? merch_week_range(Game::Weeks.for(claim.week_starts_on)) : "Week not set" %></td>
                 <td>
                   <%= admin_badge(claim.status.capitalize, AdminHelper::ORDER_BADGES.fetch(claim.status)) %>
                   <% if claim.fulfilled? %><br><small><%= claim.fulfilled_at.utc.strftime("%-d %b %H:%M") %></small><% end %>

@@ -22,6 +22,9 @@ class ShopItem < ApplicationRecord
 
   attr_readonly :key, :kind
 
+  # Colour, size and the like (plans/shop-options.md). Never deleted with the item (items are never deleted); the free sticker has none.
+  has_many :option_groups, -> { order(:position, :id) }, class_name: "ShopOptionGroup", dependent: nil, inverse_of: :shop_item
+
   before_validation :normalize_text
 
   validates :key, format: { with: KEY_FORMAT, message: "can only use lowercase letters, numbers and underscores (up to 60)" },

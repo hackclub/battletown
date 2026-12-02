@@ -66,10 +66,10 @@ module Dashboard
     # "Tuesday 11 November"
     def date_text = today_date.strftime("%A %-d %B")
 
-    # --- the weekly boss (render with the bosses/card partial) ---
+    # --- the boss (what the stage draws) ---
 
-    # The boss is picked by the UTC date, not the user's local one: a ship lands in the boss week of its UTC instant (Bosses::Damage).
-    def boss = @boss ||= Bosses::Presenter.new(user: user, today: Hours::Days.today("UTC", now: now), now: now)
+    # There is one live boss for everybody (Bosses::Current.live): no date picks it, and a ship lands on whichever boss was live when it was submitted.
+    def boss = @boss ||= Bosses::Presenter.new(user: user, now: now)
 
     # --- today ---
 
@@ -386,7 +386,7 @@ module Dashboard
     end
 
     # "2 hours 5 minutes", "less than a minute".
-    def duration_text(seconds) = Bosses::Presenter.human_duration([ seconds, 0 ].max)
+    def duration_text(seconds) = Dashboard::Duration.human([ seconds, 0 ].max)
 
     # "1 hour", "1.5 hours", "0.25 hours".
     def hours_text(seconds)

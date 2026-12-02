@@ -1,8 +1,10 @@
 require "test_helper"
 require_relative "../support/ships_test_support"
+require_relative "../support/bosses_helper"
 
 class ShipTest < ActiveSupport::TestCase
   include ShipsTestSupport
+  include BossesHelper
 
   setup do
     @user = users(:onboarded)
@@ -169,5 +171,101 @@ class ShipTest < ActiveSupport::TestCase
     older = Ship.create!(user: @user, project: third, status: "submitted", description: "d", repo_url: REPO, coded_seconds: 3600,
                          window_start_date: Date.new(2026, 11, 9), window_end_date: Date.new(2026, 11, 9), daily_seconds: { "2026-11-09" => 3600 }, submitted_at: 3.days.ago)
     assert_equal [ older, newer, done ], Ship.review_order.to_a
+  end
+
+  # --- the boss and the damage multiplier (the boss chain) -------------------------------------------------------------------------
+
+  def draft_ship = build_ship(status: "draft", submitted_at: nil).tap(&:save!)
+
+  test "a ship has no boss and the multiplier x1 until it is submitted" do
+    draft = draft_ship
+    assert_nil draft.boss_id
+    assert_equal 1000, draft.damage_multiplier_milli
+  end
+
+  test "a draft takes its boss and multiplier on the way to submitted" do
+    boss = make_boss
+    draft = draft_ship
+    draft.assign_attributes(status: "submitted", submitted_at: Time.current, boss_id: boss.id, damage_multiplier_milli: 11_000)
+    assert draft.save, draft.errors.full_messages.to_sentence
+    assert_equal [ boss, 11_000 ], [ draft.reload.boss, draft.damage_multiplier_milli ]
+  end
+
+  test "a draft cannot be submitted without a boss" do
+    draft = draft_ship
+    draft.assign_attributes(status: "submitted", submitted_at: Time.current)
+    assert_not draft.save
+    assert_includes draft.errors[:boss], "must be set when a ship is submitted"
+    assert_equal "draft", draft.reload.status
+  end
+
+  test "a caller that sends a ship for review can insist on a boss, even for a new row" do
+    ship = build_ship(boss_required: true)
+    assert_not ship.valid?
+    assert_includes ship.errors[:boss], "must be set when a ship is submitted"
+    ship.boss_id = make_boss.id
+    assert ship.valid?
+    assert build_ship.valid?, "without the flag a directly built ship (old data, tests) needs no boss"
+  end
+
+  test "the boss and the multiplier are frozen once the ship is submitted" do
+    boss = make_boss(ended_at: Time.current)
+    other = make_boss
+    ship = build_ship(boss_id: boss.id, damage_multiplier_milli: 11_000).tap(&:save!)
+
+    ship.boss_id = other.id
+    assert_not ship.valid?
+    assert_includes ship.errors[:base], "A submitted ship's hours, boss and tutorial answer cannot change"
+    ship.reload.damage_multiplier_milli = 1000
+    assert_not ship.valid?
+    ship.reload.boss_id = nil
+    assert_not ship.valid?
+    assert_equal [ boss.id, 11_000 ], ship.reload.then { |saved| [ saved.boss_id, saved.damage_multiplier_milli ] }
+  end
+
+  test "a ship from before the chain has no boss and can still be approved, rejected or withdrawn" do
+    legacy = build_ship.tap(&:save!)
+    assert_nil legacy.boss_id
+    assert legacy.update(status: "approved", approved_seconds: 1800, reviewed_at: Time.current), legacy.errors.full_messages.to_sentence
+    assert_equal 1000, legacy.reload.damage_multiplier_milli
+
+    other = Ship.create!(user: @user, project: make_project(@user, name: "B", hackatime: "b"), status: "submitted", description: "d", repo_url: REPO, coded_seconds: 3600,
+                         window_start_date: Date.new(2026, 11, 9), window_end_date: Date.new(2026, 11, 9), daily_seconds: { "2026-11-09" => 3600 }, submitted_at: Time.current)
+    assert other.update(status: "rejected", rejection_reason: "Not yet", reviewed_at: Time.current)
+  end
+
+  test "a withdrawn or rejected ship keeps its boss for history" do
+    boss = make_boss
+    ship = build_ship(boss_id: boss.id, damage_multiplier_milli: 12_000).tap(&:save!)
+    assert ship.update(status: "withdrawn")
+    assert_equal [ boss.id, 12_000 ], ship.reload.then { |saved| [ saved.boss_id, saved.damage_multiplier_milli ] }
+  end
+
+  test "the multiplier is a whole number from 1 to 101,000,000 thousandths, in the model and the database" do
+    top = Ship::MULTIPLIER_MILLI_RANGE.max
+    assert_equal 101_000_000, top
+    [ 0, -1, top + 1, nil ].each { |bad| assert_not build_ship(damage_multiplier_milli: bad).valid?, bad.inspect }
+    assert build_ship(damage_multiplier_milli: 1).valid?
+    assert build_ship(damage_multiplier_milli: top).valid?
+    assert_raises(ActiveRecord::StatementInvalid) { Ship.transaction(requires_new: true) { build_ship(damage_multiplier_milli: 0).save!(validate: false) } }
+    assert_raises(ActiveRecord::StatementInvalid) { Ship.transaction(requires_new: true) { build_ship(damage_multiplier_milli: top + 1).save!(validate: false) } }
+    build_ship(damage_multiplier_milli: top).save!(validate: false)
+  end
+
+  test "no multiplier the game can compute is refused: the biggest base with the biggest bonus game.yml accepts, and the default bonus on any base" do
+    biggest_bonus = Bosses::Config::MAX_BONUS_PERCENT * 10
+    assert_operator Boss::HP_PER_HOUR_MILLI_RANGE.max * (1000 + biggest_bonus) / 1000, :<=, Ship::MULTIPLIER_MILLI_RANGE.max
+    default = Bosses::Config.current.multiplier.max_bonus_milli
+    assert Ship::MULTIPLIER_MILLI_RANGE.cover?(Boss::HP_PER_HOUR_MILLI_RANGE.max * (1000 + default) / 1000), "a 1000 HP an hour boss in the busiest week"
+    ship = build_ship(damage_multiplier_milli: 2_000_000).tap(&:save!) # what a base of 1000 HP an hour gets with the default +100%
+    assert_equal 2_000_000, ship.reload.damage_multiplier_milli
+  end
+
+  test "a user's data goes with them but a ship never takes a boss along" do
+    boss = make_boss
+    build_ship(boss_id: boss.id).save!
+    @user.delete
+    assert_equal 0, Ship.where(user_id: @user.id).count
+    assert Boss.exists?(boss.id), "deleting a person's ships never deletes the boss"
   end
 end

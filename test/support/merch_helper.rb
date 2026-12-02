@@ -2,14 +2,14 @@ require "test_helper"
 require_relative "coins_helper"
 require_relative "bosses_helper"
 
-# Builders for the weekly merch track tests. The boss week is the one BossesHelper uses (Friday 13 to Thursday 19 November
+# Builders for the weekly merch track tests. Week 1 is the one BossesHelper uses (Friday 13 to Thursday 19 November
 # 2026), so nothing depends on the clock.
 module MerchHelper
   include CoinsHelper
   include BossesHelper
 
-  WEEK_START = BossesHelper::FRIDAY
-  WEEK_END = BossesHelper::THURSDAY
+  WEEK_START = BossesHelper::EVENT_START
+  WEEK_END = WEEK_START + 6
   # Noon UTC the day after the week: every day of the week is settled for a user in UTC.
   AFTER_WEEK = Time.utc(2026, 11, 20, 12)
 

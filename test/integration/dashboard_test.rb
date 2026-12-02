@@ -51,7 +51,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   def fill_in_everything(user)
     (1..3).each { |back| add_hours(user, @today - back, 1500) }
     add_hours(user, @today, 1000)
-    make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 100 * HOUR)
+    make_boss(hp: 100, hp_per_hour_milli: 1_000) unless Boss.live.exists?
     give_coins(user, 30)
     project = make_project(user)
     code(user, @today - 1, 3600)
@@ -146,7 +146,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__goal #dash-today-progress", 1
   end
   test "the health bar is a health bar: the bar, with the boss's name and what is left written on it" do
-    make_boss(starts_on: @today.beginning_of_week(:friday), name: "Grimlord")
+    make_boss(name: "Grimlord")
     dashboard
     assert_select ".stage__health progress#stage-boss-health", 1
     assert_select ".stage__plates[aria-hidden='true'] .stage__plate--name", "Grimlord"
@@ -158,7 +158,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "before the commit mark the stage says the time until the next commit (for assistive tech) and shows no Ship button and no time text" do
     make_project(@user)
-    make_boss(starts_on: @today.beginning_of_week(:friday))
+    make_boss
     add_hours(@user, @today, 600)
     dashboard
     assert_select "h2#stage-title", "You have about 20 minutes until your next commit. What are you going to do?"
@@ -407,16 +407,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "a boss with its own picture shows it on the stage with its own alt text" do
-    boss = make_boss(starts_on: @today.beginning_of_week(:friday))
-    boss.attach_art(ShipImages::Processor.call(upload_file(png_bytes(64, 32)), config: Bosses::ArtConfig.current))
-    boss.art_alt = "A boss in a very big hat"
-    boss.save!
+    boss = make_boss(boss_image: make_boss_image(alt: "A boss in a very big hat", width: 64, height: 32))
     dashboard
     assert_select "img.stage__art[src=?][alt=?]", boss.art_path, "A boss in a very big hat", 1
   end
 
   test "at most twelve fighters are drawn however many people coded" do
-    make_boss(starts_on: @today.beginning_of_week(:friday))
+    make_boss
     15.times { add_hours(build_user(created_on: @today - 30), @today, 1200) }
     dashboard
     assert_select ".stage__fan:not(.stage__fan--you)", 12
@@ -431,13 +428,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "h2#stage-title", 1
   end
 
-  test "a defeated boss still renders the whole stage, greyed, and says so in words" do
-    boss = make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 3600)
-    Bosses::CheckDefeat.for_ship(ship_damage(@user, 4000, on: @today)) # a ship, not coding, is what hurts the boss
+  test "a boss that is brought down is replaced at once: the stage shows its full-health successor, never a greyed fallen boss" do
+    boss = make_boss(hp: 1, hp_per_hour_milli: 1_000)
+    ship = ship_damage(@user, 2 * HOUR, on: @today) # a ship, not coding, is what hurts the boss
+    assert Bosses::Assign.settle(ship).defeated?
     assert boss.reload.defeated?
     dashboard
-    assert_select ".stage--defeated .stage__art"
-    assert_includes response.body, "Boss defeated."
+    assert_select ".stage--defeated", 0
+    assert_select ".stage--in-progress[data-boss-id='#{Boss.live.first.id}'] .stage__art"
+    assert_select "progress#stage-boss-health[value='100']"
+    assert_no_match(/Boss defeated\./, response.body)
+  end
+
+  test "the stage health bar says the HP left in words for assistive tech, and the plate says the percent" do
+    make_boss(hp: 100, hp_per_hour_milli: 1_000)
+    ship_damage(@user, 25 * HOUR, multiplier_milli: 1_000)
+    dashboard
+    assert_select "#stage-boss-summary", text: "Boss at 75% health, 75 of 100 HP left."
+    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "75% left"
   end
 
   # --- the prize check ---

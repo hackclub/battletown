@@ -18,7 +18,7 @@
     <div class="event-simulator__live">
       <p class="event-simulator__status" role="status" aria-live="polite" data-event-simulator-target="message">live values</p>
       <dl class="event-simulator__numbers">
-        <% { "boss" => "boss", "damage" => "damage dealt", "health" => "boss health", "togo" => "to go", "players" => "simulated players", "queue" => "bosses queued", "coded" => "coded, last 24 h", "shipped" => "shipped, last 24 h" }.each do |key, label| %>
+        <% { "boss" => "boss", "damage" => "damage dealt", "health" => "boss health", "hp" => "HP left", "multiplier" => "damage multiplier", "players" => "simulated players", "coded" => "coded, last 24 h", "shipped" => "shipped, last 24 h" }.each do |key, label| %>
           <div><dt><%= label %></dt><dd data-event-simulator-target="stat" data-stat="<%= key %>">-</dd></div>
         <% end %>
       </dl>
@@ -60,7 +60,7 @@
       </div>
       <div class="event-simulator__actions">
         <button type="button" class="event-simulator__button" data-event-simulator-target="action" data-action="event-simulator#defeat"
-                title="One simulated player ships exactly the health that is left. The next queued boss spawns.">defeat this boss</button>
+                title="One simulated player ships exactly the health that is left. The next boss appears at once.">defeat this boss</button>
       </div>
       <div class="event-simulator__field event-simulator__field--row">
         <input id="simulator-auto" type="checkbox" name="auto" autocomplete="off" data-event-simulator-target="auto" data-action="change->event-simulator#toggleAuto">
@@ -72,7 +72,7 @@
       </div>
       <div class="event-simulator__field event-simulator__field--row">
         <input id="simulator-clear" type="checkbox" name="clear_defeat" autocomplete="off" data-event-simulator-target="clearDefeat">
-        <label for="simulator-clear">on remove, also let this week's boss fall again</label>
+        <label for="simulator-clear">on remove, also undo the latest boss defeat</label>
       </div>
       <div class="event-simulator__actions">
         <button type="button" class="event-simulator__button event-simulator__button--danger" data-event-simulator-target="action" data-action="event-simulator#reset">remove simulated players</button>

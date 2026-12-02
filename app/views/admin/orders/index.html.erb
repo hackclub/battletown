@@ -9,7 +9,7 @@
       <p class="admin-dashboard__note">Requested orders come first, then on hold, then shipped. Open an order to hold it, ship it with tracking, mark it fulfilled, cancel it or refund it. Names and Slack ids are personal data: use them only to deliver the order.</p>
     </header>
 
-    <p class="admin-count"><strong id="requested-count"><%= @waiting_count %></strong> <%= @waiting_count == 1 ? "order is" : "orders are" %> waiting<% if @on_hold_count.positive? %> and <strong id="on-hold-count"><%= @on_hold_count %></strong> on hold<% end %>.</p>
+    <p class="admin-count"><strong id="requested-count"><%= @waiting_count %></strong> <%= @waiting_count == 1 ? "order is" : "orders are" %> waiting<% if @on_hold_count.positive? %> and <strong id="on-hold-count"><%= @on_hold_count %></strong> on hold<% end %>. <%= link_to "Pick list: how many of each choice to pack", pick_list_admin_orders_path %></p>
 
     <nav class="admin-filters" aria-label="Filter by status">
       <%= link_to "All (#{@counts.values.sum})", admin_orders_path(kind: filters[:kind], q: filters[:q]),
@@ -24,7 +24,7 @@
     <%= form_with url: admin_orders_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
       <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>
       <div class="field">
-        <%= label_tag :q, "Search item name or order number" %>
+        <%= label_tag :q, "Item, order number or choices (for example Black / XL)" %>
         <%= search_field_tag :q, filters[:q], class: "input", maxlength: Admin::OrdersController::SEARCH_MAX, autocomplete: "off" %>
       </div>
       <div class="field">
@@ -56,7 +56,7 @@
             <% @orders.each do |order| %>
               <% person = order.user.display_name.presence || "this person" %>
               <tr id="order-<%= order.id %>">
-                <th scope="row"><%= order.display_name %><br><small>#<%= order.id %> &middot; <%= order.kind.tr("_", " ") %><% if order.address %> &middot; ships to <%= order.address.country %><% end %></small>
+                <th scope="row"><%= order.display_name %><% if order.options_text %><br><small class="admin-order-choices">Choices: <%= order.options_text %></small><% end %><br><small>#<%= order.id %> &middot; <%= order.kind.tr("_", " ") %><% if order.address %> &middot; ships to <%= order.address.country %><% end %></small>
                   <% if order.address_needed? %><br><span class="badge badge--warning" title="This order is posted but has no shipping address yet">Address needed</span><% end %></th>
                 <td>
                   <%= order.user.display_name.presence || "No name" %><br>
@@ -86,7 +86,7 @@
 
     <section class="card card--tight admin-panel" aria-labelledby="export-title">
       <h2 id="export-title" class="card__title">Export to CSV</h2>
-      <p class="small">Exports the orders in the current filter (at most <%= config.export_max_rows %> rows): order id, date, status, item, coins, kind, tracking carrier and age. Every export is written to the audit trail with how many rows left.</p>
+      <p class="small">Exports the orders in the current filter (at most <%= config.export_max_rows %> rows): order id, date, status, item, coins, kind, tracking carrier and age, and last the choices on the order (for example Colour: Black; Size: M). Every export is written to the audit trail with how many rows left.</p>
       <%= form_with url: export_admin_orders_path, method: :post, class: "admin-form", data: { turbo: false } do %>
         <%= hidden_field_tag :status, filters[:status], id: nil if filters[:status] %>
         <%= hidden_field_tag :kind, filters[:kind], id: nil if filters[:kind] %>

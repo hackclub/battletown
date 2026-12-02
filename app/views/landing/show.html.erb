@@ -1,5 +1,5 @@
-<% content_for :meta_description, "Battletown is a free Hack Club You Ship We Ship program for teens aged 13 to 18. Build projects, take down a weekly boss with the community and earn prizes." %>
-<% content_for :share_title, "Battletown: build projects, fight the weekly boss, earn prizes" %>
+<% content_for :meta_description, "Battletown is a free Hack Club You Ship We Ship program for teens aged 13 to 18. Build projects, take down the boss with the community and earn prizes." %>
+<% content_for :share_title, "Battletown: build projects, fight the boss, earn prizes" %>
 <% content_for :body_class, "page--landing" %>
 <% boss = landing_boss %>
 
@@ -66,7 +66,7 @@
     <div class="slab"><div class="in">
       <div class="fight__text">
         <h2 id="boss-title">Fight together</h2>
-        <p>Each boss has a health bar measured in hours of coding. Every time someone ships a project, its hours hit the boss, so ship together to defeat it</p>
+        <p>Each boss has a health bar. Every time someone ships a project, its hours hit the boss, so ship together to defeat it. A new boss appears the moment one falls.</p>
         <span class="fight__post fight__post--l" aria-hidden="true"></span><span class="fight__post fight__post--r" aria-hidden="true"></span>
       </div>
       <div class="arena">
@@ -75,10 +75,17 @@
             minute). A native progress bar: no inline style is needed for the fill. -%>
         <div class="fight__health">
           <progress class="progress__bar fight__bar" max="100" value="<%= boss[:percent] %>" aria-labelledby="landing-boss-health" aria-describedby="landing-boss-label"><%= boss[:text] %></progress>
-          <span class="visually-hidden" id="landing-boss-health">Boss health</span>
+          <span class="visually-hidden" id="landing-boss-health"><%= boss[:name] ? "#{boss[:name]}, boss health" : "Boss health" %></span>
           <p class="fight__label" id="landing-boss-label"><span><%= boss[:label] %></span></p>
         </div>
-        <%= image_tag "landing/boss.webp", alt: Boss::ARTS.fetch("placeholder"), class: "fight__boss", width: 1500, height: 1453, loading: "lazy", decoding: "async" %>
+        <%# The standing boss's own picture and alt text (what the stage shows), or the painting's boss while it has none of its own. -%>
+        <% if (art = boss[:art]) %>
+          <%= image_tag art[:path], alt: art[:alt], class: "fight__boss fight__boss--own", width: art[:width], height: art[:height], loading: "lazy", decoding: "async" %>
+        <% else %>
+          <%= image_tag "landing/boss.webp", alt: "A tall armoured boss in a white cat-eared helmet, holding a huge spiked blade", class: "fight__boss", width: 1500, height: 1453, loading: "lazy", decoding: "async" %>
+        <% end %>
+        <%# Its name on a plate under its feet, where a long one has room to wrap (the sign board above is sized to its text and sits right over the bar). -%>
+        <% if boss[:name] %><p class="fight__name"><span><%= boss[:name] %></span></p><% end %>
       </div>
     </div></div>
   </section>
@@ -129,7 +136,7 @@
           </details>
           <details name="landing-faq">
             <summary>How do I earn prizes?</summary>
-            <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the weekly boss. Keeping a daily streak earns you bonuses.</p>
+            <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the boss. Keeping a daily streak earns you bonuses.</p>
           </details>
           <details name="landing-faq">
             <summary>Is it free?</summary>

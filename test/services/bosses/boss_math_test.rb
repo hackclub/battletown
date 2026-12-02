@@ -1,5 +1,6 @@
 require "test_helper"
 
+# Everything is in HP-seconds: a boss of 500 HP has 500 * 3600 of them.
 class Bosses::BossMathTest < ActiveSupport::TestCase
   M = Bosses::BossMath
   HP = 500 * 3600
@@ -18,7 +19,7 @@ class Bosses::BossMathTest < ActiveSupport::TestCase
     assert_equal 0, M.overkill(HP, HP)
   end
 
-  test "one second short is not defeated and shows 99%" do
+  test "one HP-second short is not defeated and shows 99%" do
     assert_not M.defeated?(HP - 1, HP)
     assert_equal 99, M.percent(HP - 1, HP)
     assert_equal 1, M.remaining(HP - 1, HP)
@@ -35,7 +36,7 @@ class Bosses::BossMathTest < ActiveSupport::TestCase
     assert_equal 0, M.remaining(HP + 5_400, HP)
   end
 
-  test "36 seconds and a whole hour on 500 hours are both 0%" do
+  test "36 HP-seconds and a whole HP on 500 HP are both 0%" do
     assert_equal 0, M.percent(36, HP)
     assert_equal 0, M.percent(3_600, HP)
     assert_equal 0, M.percent(3_600 * 4 + 3_599, HP)
@@ -55,6 +56,15 @@ class Bosses::BossMathTest < ActiveSupport::TestCase
     assert_equal 1.0, M.ratio(1, 1)
     assert_equal 0, M.remaining(1, 1)
     assert_equal 4, M.overkill(5, 1)
+  end
+
+  test "to_hp turns HP-seconds into whole HP, rounding down, never negative" do
+    assert_equal 0, M.to_hp(0)
+    assert_equal 0, M.to_hp(3_599)
+    assert_equal 1, M.to_hp(3_600)
+    assert_equal 312, M.to_hp((312 * 3_600) + 3_599)
+    assert_equal 500, M.to_hp(HP)
+    assert_equal 0, M.to_hp(-10)
   end
 
   test "nothing is dealt yet" do

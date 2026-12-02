@@ -1,17 +1,16 @@
 require_relative "bosses_helper"
 
-# Helpers for the quest tests. The week is the first launch boss week (Friday 2026-11-13 to Thursday 2026-11-19); tests
+# Helpers for the quest tests. The week is the first week of the event (Friday 2026-11-13 to Thursday 2026-11-19); tests
 # that create quests freeze the clock inside it with `travel_to QuestsHelper::NOW` so nothing depends on the real date.
 module QuestsHelper
   include BossesHelper
 
-  WEEK_START = BossesHelper::FRIDAY
-  WEEK_END = BossesHelper::THURSDAY
+  WEEK_START = BossesHelper::EVENT_START
+  WEEK_END = WEEK_START + 6
   NOW = Time.utc(2026, 11, 16, 12)
 
-  # A quest for the week starting `starts_on` (its boss is made when missing).
+  # A quest for the week starting `starts_on` (a Friday of the event).
   def make_quest(starts_on: WEEK_START, goal_key: "code_days", target: 3, reward_coins: 15)
-    Boss.find_by(starts_on: starts_on) || make_boss(starts_on: starts_on)
     quest = Quest.new(starts_on: starts_on, goal_key: goal_key, reward_coins: reward_coins)
     quest.target = target if target
     quest.save!

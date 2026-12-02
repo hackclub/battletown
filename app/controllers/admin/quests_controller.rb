@@ -1,6 +1,6 @@
 module Admin
   # The weekly quests (flag `quests`; a 404 while it is off, like every admin route for non-admins). Staff pick one goal
-  # from the fixed menu, its number and the reward for a boss week. A quest can be changed until its week starts (the
+  # from the fixed menu, its number and the reward for a week. A quest can be changed until its week starts (the
   # Quest model refuses it afterwards whatever the form says), and its week is fixed. The list shows aggregates only:
   # how many people finished each quest and how many coins it has paid, never who.
   class QuestsController < BaseController

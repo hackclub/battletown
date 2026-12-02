@@ -1,16 +1,15 @@
 class ParticipantFunnel
-  # Sign-up weeks (Friday to Thursday, like the weekly boss) with how many came back the day after and a week after signing up. "Came back on day N" means
+  # Sign-up weeks (Friday to Thursday, the event weeks of Game::Weeks, not clipped to the event start) with how many came back the day after and a week after signing up. "Came back on day N" means
   # a day of presence (insights.site_days) or counted hours on the local date N days after sign-up. Only people whose day N has already passed are in
   # that column's denominator. A count under MIN_CELL is "<5" (zero included: a zero in a small week would say that nobody came back).
   module Cohorts
-    WEEK_START_WDAY = 5
     RETURN_DAYS = [ 1, 7 ].freeze
 
     class << self
       def call(today:, since:, upto:)
         lower, upper = ParticipantFunnel.bounds(since, upto)
         clauses = [ "TRUE" ]
-        binds = { today: today.to_date, week_start: WEEK_START_WDAY }
+        binds = { today: today.to_date }
         (clauses << "facts.signed_up_on >= :lower"; binds[:lower] = lower) if lower
         (clauses << "facts.signed_up_on < :upper"; binds[:upper] = upper) if upper
         rows = ParticipantFunnel.connection.select_all(ParticipantFunnel.sanitize([ sql(clauses.join(" AND ")), binds ]), "ParticipantFunnel::Cohorts")
@@ -52,7 +51,7 @@ class ParticipantFunnel
           SELECT week_starts_on, COUNT(*) AS people, #{columns.join(', ')}
           FROM (
             SELECT facts.signed_up_on,
-                   facts.signed_up_on - CAST((EXTRACT(DOW FROM facts.signed_up_on)::integer - :week_start + 7) % 7 AS integer) AS week_starts_on,
+                   #{Game::Weeks.sql_week_start('facts.signed_up_on')} AS week_starts_on,
                    #{returns.join(', ')}
             FROM insights.funnel_facts facts WHERE #{where}
           ) per_person

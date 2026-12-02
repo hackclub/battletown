@@ -57,6 +57,15 @@ class AnalyticsEventsTest < ActiveSupport::TestCase
     bad.each { |name, props| assert_raises(Analytics::Events::Invalid, "#{name} #{props}") { Analytics::Events.clean(name, props) } }
   end
 
+  test "boss_number is accepted on a defeat and a spawn, is a bounded whole number, and boss_hit has no such property" do
+    assert_equal({ "boss_id" => 4, "boss_number" => 3 }, Analytics::Events.clean(:boss_defeated, boss_id: 4, boss_number: 3))
+    assert_equal({ "boss_id" => 5, "boss_number" => 4 }, Analytics::Events.clean(:boss_spawned, boss_id: 5, boss_number: 4))
+    assert_equal({ "boss_id" => 4 }, Analytics::Events.clean(:boss_defeated, boss_id: 4), "old events without it are still valid")
+    [ 0, 100_001, "3", nil.to_s ].each { |bad| assert_raises(Analytics::Events::Invalid, bad.inspect) { Analytics::Events.clean(:boss_defeated, boss_id: 4, boss_number: bad) } }
+    assert_raises(Analytics::Events::Invalid) { Analytics::Events.clean(:boss_hit, boss_id: 4, boss_number: 3) }
+    assert_raises(Analytics::Events::Invalid) { Analytics::Events.clean(:boss_spawned, boss_id: 5, boss_name: "Sir Segfault") }
+  end
+
   test "a referral slug must be one of config/referrals.yml" do
     assert_equal({ "slug" => "haven" }, Analytics::Events.clean(:referral_link_hit, slug: "haven"))
   end

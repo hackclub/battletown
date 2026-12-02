@@ -6,7 +6,7 @@ class BossStageChannelTest < ActionCable::Channel::TestCase
 
   setup do
     @user = users(:onboarded)
-    @boss = make_boss(starts_on: friday_on_or_before(Time.current.utc.to_date))
+    @boss = make_boss
     stub_connection current_user_id: @user.id
   end
 
@@ -24,7 +24,15 @@ class BossStageChannelTest < ActionCable::Channel::TestCase
     end
   end
 
-  test "it is turned away when there is no boss to follow" do
+  test "it follows the same stream after a boss falls and the next one is live" do
+    @boss.update!(ended_at: Time.utc(2026, 11, 15), defeated_at: Time.utc(2026, 11, 15))
+    successor = make_boss(spawned_at: Time.utc(2026, 11, 15))
+    subscribe
+    assert subscription.confirmed?
+    assert_has_stream Bosses::Live.stream_for(successor)
+  end
+
+  test "it is turned away when there is no live boss to follow" do
     @boss.destroy!
     subscribe
     assert subscription.rejected?

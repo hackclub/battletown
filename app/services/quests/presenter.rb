@@ -61,7 +61,7 @@ module Quests
       return unless state == :in_progress
 
       left = (quest.ends_on - today).to_i + 1
-      "#{left} #{'day'.pluralize(left)} left (this boss week ends #{quest.ends_on.strftime('%A')})"
+      "#{left} #{'day'.pluralize(left)} left (this week ends #{quest.ends_on.strftime('%A')})"
     end
 
     def today = @today ||= Hours::Days.today(user, now: now)

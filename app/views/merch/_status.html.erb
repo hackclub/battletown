@@ -1,5 +1,5 @@
 <%# locals: (status:, from: "merch") -%>
-<%# One boss week for the signed-in person: seven day dots (each with a text alternative), "N of 5 days", the week's item,
+<%# One week for the signed-in person: seven day dots (each with a text alternative), "N of 5 days", the week's item,
     and either the claim button or the reason it is locked. Used by the dashboard card and every row of /merch. -%>
 <% progress = status.progress %>
 <% item = status.item %>
@@ -33,7 +33,7 @@
   <% end %>
 
   <% if status.can_claim? %>
-    <%= button_to "Claim this reward", merch_claim_path(boss_id: status.boss.id, from: from), method: :post, class: "btn btn--primary",
+    <%= button_to "Claim this reward", merch_claim_path(starts_on: status.week.starts_on.iso8601, from: from), method: :post, class: "btn btn--primary",
                   "aria-label": "Claim this reward: #{item.name}" %>
   <% end %>
 </div>

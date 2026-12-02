@@ -15,7 +15,9 @@ module Analytics
   #   people.total, people.active, people.site_day, signups, hours.coded_seconds
   #   ships.<status>, ships.pending_review, ships.oldest_wait_hours, orders.<status>
   #   coins.issued.<kind>, coins.spent.<kind>               coins over the day
-  #   boss.damage_seconds                                   damage on the boss(es) live today (two on the day one fell and the next spawned)
+  #   boss.damage_seconds                                   RAW shipped seconds on the boss(es) live today (two on the day one fell and the next
+  #                                                         one spawned), before any multiplier
+  #   boss.damage_hp                                        the same ships as the bosses count them: HP dealt, each ship times its own multiplier
   #   visits.total, visits.signed_up                        sessions that began today, and those whose person signed up in them
   #   notifications.<channel>.<kind>.<status>               rows due today
   #   hackatime.healthy, .needs_reconnect, .never_synced
@@ -107,15 +109,20 @@ module Analytics
       rows.each { |kind, credit, sum| total("coins.#{credit ? 'issued' : 'spent'}.#{kind}", sum) }
     end
 
-    # The damage dealt to the bosses live on this UTC day, summed: one boss on an ordinary day, and on the day a boss fell and the next one
-    # spawned both of them (the fallen boss's final total and the new boss's so far), so the day's number never drops the first.
+    # The damage dealt to the bosses live on this UTC day, summed: one boss on an ordinary day, and on the day a boss fell and its successor
+    # spawned both of them (the fallen boss's final total and the new boss's so far), so the day's number never drops the first. A boss is live
+    # on the day when it spawned before the day ended and had not ended before it began (spawned_at and ended_at; a boss with no end is live).
+    # `damage_seconds` stays the raw shipped seconds (what it always was, so the history lines up); `damage_hp` is the same ships times the
+    # multiplier each was stamped with, floored to a whole HP, which is what the boss's health bar counts.
     def boss
       day_start = @day.in_time_zone("UTC")
-      bosses = Boss.without_art_content.where("#{Boss::WINDOW_START_SQL} < ? AND #{Boss::WINDOW_END_SQL} > ?", day_start + 1.day, day_start).to_a
+      bosses = Boss.where("#{Boss::WINDOW_START_SQL} < ? AND #{Boss::WINDOW_END_SQL} > ?", day_start + 1.day, day_start).to_a
       return if bosses.empty?
 
-      seconds = bosses.sum { |boss| Bosses::Damage.ships_in(boss).where(user_id: measured).sum(Arel.sql(Bosses::Damage::SECONDS)) }
-      total("boss.damage_seconds", Bosses::BossMath.damage(seconds))
+      ships = Ship.where(boss_id: bosses.map(&:id), status: Ship::WINDOW_STATUSES, user_id: measured)
+      total("boss.damage_seconds", Bosses::BossMath.damage(ships.sum(Arel.sql(Bosses::Damage::SECONDS)).to_i))
+      # Floored per boss, then added, so the day's number is the sum of the HP the bars showed (floor of a sum could be an HP more).
+      total("boss.damage_hp", ships.group(:boss_id).sum(Arel.sql(Bosses::Damage::WEIGHTED)).values.sum { |weighted| Bosses::BossMath.to_hp(weighted.to_i / 1000) })
     end
 
     def visits

@@ -1,7 +1,7 @@
 module ApplicationHelper
   TITLE_BRAND = "Battletown".freeze
 
-  DEFAULT_META_DESCRIPTION = "Battletown is a Hack Club program for teens aged 13 to 18. Build projects, take down a weekly boss with the community and earn prizes.".freeze
+  DEFAULT_META_DESCRIPTION = "Battletown is a Hack Club program for teens aged 13 to 18. Build projects, take down the boss with the community and earn prizes.".freeze
 
   def default_meta_description = DEFAULT_META_DESCRIPTION
 

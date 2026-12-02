@@ -25,9 +25,13 @@ module Ships
   # (`based_on_tutorial`, `tutorial_url`, saved with the other details) so the player is not asked twice; each ship keeps a snapshot. A draft may
   # leave it open. Nothing here can tell whether a project really is a tutorial: staff read the answer and reject a tutorial followed as written.
   #
-  # Emits `ship_submitted.battletown` (ship_id only) after the ship is saved as submitted, and then checks whether the hours
-  # just shipped brought down the weekly boss (Bosses::CheckDefeat.for_ship: shipping is what damages the boss). Last of all it pushes the new
-  # state of the boss stage to every open dashboard (Bosses::Live), once the transaction is behind it.
+  # A ship that is sent for review is put on the boss that is live at that moment and given the damage multiplier it deals (Bosses::Assign.attach),
+  # and in the same transaction, under the boss chain lock, the boss is checked for defeat (Bosses::Assign.settle: shipping is what damages the
+  # boss, and a boss that falls gets its successor at once). The chain lock comes last in the lock order (user, project, ship, chain). When the
+  # lock is not free in time the whole submit is rolled back and Busy is raised: nothing is half saved.
+  #
+  # Once the transaction has committed it emits `ship_submitted.battletown` (ship_id only), tells analytics about a defeat and a spawn, and last of
+  # all pushes the new state of the boss stage to every open dashboard (Bosses::Live).
   class Submit
     class Refused < StandardError; end
     class NoHackatimeLink < Refused; end
@@ -42,6 +46,10 @@ module Ships
       end
     end
     class NotEditable < Refused; end
+    # The boss chain lock was not free in time (a defeat is being recorded): nothing was saved, try again in a moment.
+    class Busy < Refused
+      def initialize(message = "busy, try again in a moment") = super
+    end
 
     def self.call(**args) = new(**args).call
 
@@ -65,6 +73,7 @@ module Ships
     def call
       saved = false
       refusal = nil
+      outcome = nil
       Ship.transaction do
         # The owner's row first: coverage is per Hackatime project across all their projects, so two of their
         # projects must not read the same uncovered hours at once (a link can move between them meanwhile).
@@ -83,20 +92,24 @@ module Ships
         next if refusal # the details (if any) are kept; the ship is not written
 
         apply(ship, window)
+        Bosses::Assign.attach(ship) if @submit
         saved = ship.save
         @after_save&.call(ship) if saved
+        outcome = Bosses::Assign.settle(ship) if saved && @submit
         @ship = ship
       end
       raise refusal if refusal
       if saved && @submit
         instrument
-        defeated = Bosses::CheckDefeat.for_ship(@ship)
+        announce(outcome)
         # After the transaction has committed, and it never fails the ship: Bosses::Live logs and swallows whatever goes wrong.
-        Bosses::Live.ship_submitted(@ship, defeated: defeated)
+        Bosses::Live.ship_submitted(@ship, defeated: outcome.defeated?)
       end
       @ship
     rescue ActiveRecord::RecordNotUnique
       raise AlreadyOpen, @project.ships.open_now.first
+    rescue Bosses::Chain::Busy
+      raise Busy
     end
 
     private
@@ -142,6 +155,7 @@ module Ships
 
       apply(ship, window)
       ship.valid?
+      ship.errors.delete(:boss) # the boss is stamped only when the ship is really written (Bosses::Assign), not while the form is checked
     end
 
     def apply(ship, window)
@@ -168,6 +182,15 @@ module Ships
 
     def instrument
       ActiveSupport::Notifications.instrument("ship_submitted.battletown", ship_id: @ship.id)
+    end
+
+    # What the boss chain did with this ship, told to analytics once the transaction is behind it: the ship that brought a boss down is credited
+    # with the defeat and with the successor that took over (the analytics events need a person, and the boss row is the record of every spawn).
+    def announce(outcome)
+      return unless outcome.defeated?
+
+      Analytics::Product.boss_defeated(outcome.boss, @ship)
+      Analytics::Product.boss_spawned(outcome.successor, @ship) if outcome.successor
     end
   end
 end

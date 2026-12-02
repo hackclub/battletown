@@ -1,11 +1,13 @@
 require "test_helper"
 require_relative "../support/fighters_helper"
 require_relative "../support/profiles_helper"
+require_relative "../support/unshipped_hours_helper"
 
 # GET /boss/fighters: the live stage's JSON (boss_fighters_controller.js polls it).
 class BossFightersEndpointTest < ActionDispatch::IntegrationTest
   include FightersHelper
   include ProfilesHelper
+  include UnshippedHoursHelper
 
   # Throttle keys are Time.now.to_i / period: freeze time at the start of a window so the 13 requests share one.
   WINDOW_START = Time.utc(2030, 1, 1, 12, 0, 0)
@@ -14,7 +16,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     @user = users(:onboarded)
     @today = Time.current.utc.to_date
     @user.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30)
-    @boss = make_boss(starts_on: friday_on_or_before(@today), hp_seconds: 100 * HOUR)
+    @boss = make_boss(hp: 100, hp_per_hour_milli: 1_000) # 100 HP at x1: a shipped hour is 1%
   end
 
   teardown { reset_omniauth }
@@ -55,8 +57,9 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "application/json", response.media_type
     assert_includes response.headers["Cache-Control"], "private"
-    assert_equal %w[arena_text art boss_id boss_name damage_text ends_text fighters health_percent health_text next_boss_text own_key shippers state summary total], json.keys.sort
+    assert_equal %w[arena_text art boss_id boss_name community_text damage_percent damage_text fighters health_percent health_text hp_left hp_per_hour hp_text hp_total own_key preview preview_text shippers state summary total], json.keys.sort
     assert_equal [ "in_progress", @boss.name, 90, "90% left", 2, 1 ], json.values_at("state", "boss_name", "health_percent", "health_text", "total", "shippers")
+    assert_equal [ 100, 90, "1", "90 of 100 HP left", 10 ], json.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text", "damage_percent")
     assert_match(/2 people coded in the last day\. 1 of them shipped\./, json["arena_text"])
     assert_match(/Boss at 90% health/, json["summary"])
     assert_equal "Ship a project to land your first hit.", json["damage_text"]
@@ -93,8 +96,10 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get boss_fighters_path
 
+    # `hp_per_hour` is a display string ("1"), which would look like the id of the first user created in a fresh database.
+    body = response.body.sub(/"hp_per_hour":"[^"]*"/, "")
     [ "private.example.org", "Real Name", "ident!", ada.hca_uid, ada.email, "\"#{ada.id}\"", "\"#{other.id}\"" ].each do |secret|
-      assert_not_includes response.body, secret
+      assert_not_includes body, secret
     end
     # Exact minutes as whole numbers only: a random key or address can contain "31" or "121" inside its letters and digits.
     # A fighter's own display name may be a random nickname such as "Brave Wren 31", so leave the names (and labels that quote them) out of the scan.
@@ -124,13 +129,38 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_match(/\ANobody has coded in the last day\. Be the first to hit it\./, json["arena_text"])
   end
 
-  test "between bosses it still answers, with state none" do
+  test "on an empty database it still answers, with state none" do
     @boss.destroy
     sign_in_as @user
     get boss_fighters_path
 
     assert_response :success
-    assert_equal "none", json["state"]
+    assert_equal [ "none", nil, nil ], json.values_at("state", "boss_id", "hp_text")
+  end
+
+  test "after a defeat the very next poll serves the successor at full health, with the viewer's own key and sentence for it" do
+    BossName.create!(name: "Next Wyrm")
+    ship_damage(users(:new_user), 100 * HOUR)
+    assert Bosses::CheckDefeat.call(@boss)
+    sign_in_as @user
+    get boss_fighters_path
+
+    successor = Boss.live.first
+    assert_equal [ successor.id, "Next Wyrm", "in_progress", 100, "Full health" ], json.values_at("boss_id", "boss_name", "state", "health_percent", "health_text")
+    assert_equal Bosses::Fighters.key_for(@user.id, successor), json["own_key"]
+    assert_equal "Ship a project to land your first hit.", json["damage_text"]
+    assert_match %r{\A/assets/}, json["art"]["url"]
+  end
+
+  test "the damage sentence is your own HP: what you dealt, never anyone else's" do
+    ship_damage(@user, 2 * HOUR, multiplier_milli: 10_000)
+    ship_damage(users(:new_user), 3 * HOUR, multiplier_milli: 10_000)
+    sign_in_as @user
+    get boss_fighters_path
+
+    assert_equal "You've dealt 20 HP.", json["damage_text"]
+    assert_equal [ 50, 50, 50, "50 of 100 HP left" ], json.values_at("damage_percent", "health_percent", "hp_left", "hp_text")
+    assert_not_includes response.body, "30 HP"
   end
 
   test "an unchanged answer is a bodyless 304 by ETag, a changed one is a new 200" do
@@ -149,6 +179,72 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_not_equal etag, response.headers["ETag"]
     assert_equal 2, json["total"]
+  end
+
+  test "a hit on the boss changes the ETag: a different HP left is a new answer, not a 304" do
+    sign_in_as @user
+    get boss_fighters_path
+    etag = response.headers["ETag"]
+    ship_damage(users(:new_user), HOUR)
+
+    get boss_fighters_path, headers: { "If-None-Match" => etag }
+    assert_response :success
+    assert_not_equal etag, response.headers["ETag"]
+    assert_equal 99, json["hp_left"]
+  end
+
+  test "the lighter segment is in the poll: present with three projects, null without, and the old keys are untouched" do
+    sign_in_as @user
+    get boss_fighters_path
+    assert json.key?("preview")
+    assert_nil json["preview"]
+    assert_nil json["preview_text"]
+    plain = json.except("preview", "preview_text")
+
+    unshipped_projects(3) # 6 hours at 1 HP an hour on a 100 HP boss
+    get boss_fighters_path
+    assert_equal({ "percent" => 6, "hp" => 6, "would_defeat" => false }, json["preview"])
+    assert_match(/about 6 more HP, 6% of its health\./, json["preview_text"])
+    assert_equal plain, json.except("preview", "preview_text", "summary").merge("summary" => plain["summary"]), "nothing else moved"
+    assert_not_includes response.body, "private.example.org"
+  end
+
+  test "the segment is capped at what is left of the boss" do
+    unshipped_projects(3, seconds: 12 * HOUR) # 36 hours: far more than the 10 HP left
+    ship_damage(users(:new_user), 90 * HOUR)
+    sign_in_as @user
+    get boss_fighters_path
+
+    assert_equal({ "percent" => 10, "hp" => 10, "would_defeat" => true }, json["preview"])
+    assert_equal 100, json["damage_percent"] + json["preview"]["percent"]
+  end
+
+  test "a change in the segment alone is a new answer, not a 304" do
+    unshipped_projects(3)
+    sign_in_as @user
+    get boss_fighters_path
+    etag = response.headers["ETag"]
+    get boss_fighters_path, headers: { "If-None-Match" => etag }
+    assert_response :not_modified
+
+    unshipped_project("fourth", seconds: 4 * HOUR) # the boss has taken no hit and nobody new is fighting: only the segment moved
+    get boss_fighters_path, headers: { "If-None-Match" => etag }
+    assert_response :success
+    assert_not_equal etag, response.headers["ETag"]
+    assert_equal 10, json["preview"]["percent"]
+  end
+
+  test "fifty polls cost one aggregate query between them" do
+    unshipped_projects(3)
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    sign_in_as @user
+    count = 0
+    counter = ->(*, payload) { count += 1 if payload[:sql].include?("per_project") }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { 50.times { get boss_fighters_path } }
+    assert_equal 1, count
+  ensure
+    Rails.cache = original
   end
 
   test "the answer is per person: another player has another ETag" do

@@ -76,13 +76,39 @@ shared:
     # one decimal; test/services/game/bonus_ramp_test.rb recomputes them. A missed day resets the streak to 0.
     ramp_percent: [ 5.0, 7.0, 8.1, 9.2, 10.3, 11.3, 12.4, 13.5, 14.6, 15.7, 16.8, 17.8, 18.9, 20.0 ]
 
-  # The weekly boss (app/services/bosses/**).
+  # The boss chain (app/services/bosses/**): exactly one boss is live at a time and the next one appears the moment it is defeated.
+  # Which picture and name a boss gets, and the health and base rate of the NEXT boss, are set by staff at /admin/bosses (the keys below
+  # only say where those start).
   boss:
-    # Seconds on one's own submitted or approved ships (submitted in the boss week, UTC dates) that earn the "Boss slayer" badge when
-    # the boss falls (15 minutes, which any real ship passes: a ship needs ships.min_hours). Coding that is not shipped does not count.
+    # Seconds on one's own submitted or approved ships on a boss that earn the "Boss slayer" badge when it falls (15 minutes, which any
+    # real ship passes: a ship needs ships.min_hours). Raw ship seconds, never multiplied. Coding that is not shipped does not count.
     slayer_seconds: 900
-    # How many days after a boss ends the card keeps showing it (defeated or escaped) when no newer boss has started.
-    afterglow_days: 7
+    # Health of the first boss, in HP, and the first value of the "next boss" setting. Once the settings row exists, /admin/bosses owns it.
+    start_hp: 500
+    # The base damage of one shipped hour on the first boss (HP per hour; decimals are fine, down to 0.1). 500 HP at 10 HP an hour takes
+    # about 50 shipped hours. Same rule as start_hp: only the starting value.
+    start_hp_per_hour: 10
+    # The damage multiplier of a ship is the boss's base rate times (1 + a bonus). The bonus only ever raises it and grows with the
+    # hours shipped by everyone in the PREVIOUS calendar week (Friday to Thursday, UTC), a number fixed for the whole current week.
+    multiplier:
+      # Every full this-many hours shipped in the previous week add one step of bonus.
+      step_hours: 50
+      # Percent added to the base per step (a whole number; 10 means +10% a step).
+      bonus_percent_per_step: 10
+      # The bonus never goes above this many percent (100 means at most double the base).
+      max_bonus_percent: 100
+    # The health bar's lighter segment: the damage everyone's unshipped hours would deal if they were all shipped right now.
+    preview:
+      # How long the one shared total is reused for everyone watching, in seconds.
+      cache_seconds: 60
+      # The segment stays hidden unless at least this many projects contribute, so it can never reveal one person's hours.
+      min_projects: 3
+
+  # The event calendar (Game::Weeks). Weeks run Friday to Thursday and are plain dates, independent of any boss.
+  weeks:
+    # The first Friday of the event; week 1 starts here. Must be a Friday. Weeks before it still exist (numbered 0 and below) so reports
+    # and cohorts of early testers keep their Friday buckets, but quests and the merch track start here.
+    starts_on: "2026-11-13"
 
   # The ship flow and staff review (app/services/ships/**), read through Ships::Config.
   ships:
@@ -115,7 +141,7 @@ shared:
       - *tutorial_rejection_reason
 
   # Weekly quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default).
-  # One admin-set quest per boss week, chosen from a fixed menu of goals the code checks by itself; the flat reward is
+  # One admin-set quest per event week, chosen from a fixed menu of goals the code checks by itself; the flat reward is
   # paid with the person's next approved ship (ledger kind quest_reward), never at completion.
   quests:
     # What the admin form pre-fills, and the most an admin may set. Coins only (1 coin is a small slice of one approved hour).
@@ -130,37 +156,37 @@ shared:
     goals:
       code_days:
         title: "Code on %{target} different days"
-        description: "Code for at least %{minutes} minutes on %{target} different days this boss week."
+        description: "Code for at least %{minutes} minutes on %{target} different days this week."
         unit: day
         target: { min: 1, max: 7, default: 3 }
       streak_days:
         title: "Code %{target} days in a row"
-        description: "Code for at least %{minutes} minutes a day, %{target} days in a row, inside this boss week."
+        description: "Code for at least %{minutes} minutes a day, %{target} days in a row, inside this week."
         unit: day
         target: { min: 2, max: 7, default: 3 }
       ship_project:
         title: "Ship a project"
-        description: "Send a ship in for review this boss week."
+        description: "Send a ship in for review this week."
       link_hackatime:
         title: "Link a Hackatime project"
-        description: "Link one of your Hackatime projects to a project this boss week."
+        description: "Link one of your Hackatime projects to a project this week."
       add_project:
         title: "Add a project"
-        description: "Add a project to Battletown this boss week."
+        description: "Add a project to Battletown this week."
 
   # The weekly merch track (app/services/merch_track/**), behind the Flipper flag `merch_track`. Hit the daily goal
-  # (streaks.goal_minutes) on this many days of a boss week to earn that week's item. No coins are involved; the team
+  # (streaks.goal_minutes) on this many days of an event week to earn that week's item. No coins are involved; the team
   # arranges delivery with the person on Slack. The items are placeholders until the designer replaces them. No prices
   # belong in this file (a test checks).
   merch_track:
-    # Settled daily-goal days (local dates inside the boss's week, from the day the account was created) needed to earn
+    # Settled daily-goal days (local dates inside the week, from the day the account was created) needed to earn
     # the week's item. A day the freeze covered is not a goal day. 1 to 7.
     days_required: 5
     # Claiming also needs at least one approved ship (ever), on top of identity verification with Hack Club.
     claim_requires_ship: true
-    # What a boss week beyond the list below earns: none (no reward) or repeat_last (the last item again).
+    # What a week beyond the list below earns: none (no reward) or repeat_last (the last item again).
     after_last_week: none
-    # One item per boss week, in order: the first boss earns the first item, and so on. key: lowercase letters, digits
+    # One item per event week, in order: week 1 earns the first item, and so on. key: lowercase letters, digits
     # and underscores, unique. name: up to 60 characters. description: up to 160. emoji: shown beside the name.
     week_items:
       - key: week_1_sticker
@@ -306,12 +332,13 @@ shared:
     # WebP quality of the stored copy (1 to 100).
     webp_quality: 85
 
-  # Weekly boss pictures (app/services/bosses/art_config.rb), read through Bosses::ArtConfig. Staff upload them at /admin/bosses; they
-  # go through the same safe re-encode as ship screenshots (ShipImages::Processor). A boss picture is a transparent cut-out that
-  # stands on the map, so it is kept larger than a shop picture and keeps its transparency.
+  # Boss pictures (app/services/bosses/art_config.rb), read through Bosses::ArtConfig. Staff upload them at /admin/bosses/images into a
+  # library and each new boss gets a random enabled one; they go through the same safe re-encode as ship screenshots
+  # (ShipImages::Processor). A boss picture is a transparent cut-out that stands on the map, so it is kept larger than a shop picture
+  # and keeps its transparency.
   boss_art:
     # The biggest picture upload accepted, in bytes (5 MB). Checked before the file is read; at most 5,000,000, the database's own
-    # ceiling for a stored image. A whole admin request is capped at this plus a small allowance.
+    # ceiling for a stored image. A whole admin request is capped at max_files_per_upload of these plus a small allowance.
     max_upload_bytes: 5000000
     # Decompression-bomb guard: the most megapixels a picture may have, read from its header before any pixel is decoded.
     max_megapixels: 16
@@ -319,6 +346,10 @@ shared:
     max_edge_px: 1600
     # WebP quality of the stored copy (1 to 100).
     webp_quality: 85
+    # Pictures accepted in one upload (staff pick several files at once).
+    max_files_per_upload: 5
+    # The library never holds more than this many pictures (they live in the database, so this keeps it small).
+    max_library_images: 60
 
 # Production credits live Hackatime time by default (so a missing HOURS_SOURCE variable cannot leave everyone with no hours).
 # Only this key is overridden: config_for(:game) deep-merges this section over `shared`. HOURS_SOURCE=null still switches it off.

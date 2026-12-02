@@ -2,7 +2,9 @@ require "test_helper"
 require_relative "../support/admin_sign_in"
 require_relative "../support/ships_test_support"
 require_relative "../support/shop_helper"
+require_relative "../support/shop_options_helper"
 require_relative "../support/bosses_helper"
+require_relative "../support/weekless_claims_helper"
 
 # Every staff action that changes something writes one row in the audit trail (AdminAudit). This reads the router, so a new
 # staff write route fails here until it is either listed below with the audit action it must write, or listed as NOT_AUDITED
@@ -12,7 +14,9 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   include AdminSignIn
   include ShipsTestSupport
   include ShopTestHelper
+  include ShopOptionsHelper
   include BossesHelper
+  include WeeklessClaimsHelper
 
   WRITE_VERBS = %w[POST PATCH PUT DELETE].freeze
 
@@ -34,9 +38,6 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     @teen.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4, created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1), display_name: "Pat Teen")
     verified!(@teen)
     give_coins(@teen, 500)
-    @boss = Bosses::Seed.call && Boss.chronological.last
-    # The seeded weeks run out as the calendar moves on, and the quest rows need two future boss weeks: add them after the last one.
-    2.times { make_boss(starts_on: [ Boss.chronological.last.ends_on + 1, friday_on_or_before(Date.current) + 7 ].max) if Boss.where(starts_on: Date.current.next_day..).count < 2 }
     as_admin(@admin)
   end
 
@@ -62,12 +63,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   # route key => [audit action, a lambda that makes the request]. Records are made when the lambda runs.
   def table
     order = nil
-    weeks = Boss.chronological.map(&:starts_on).select { |day| day > Date.current }
-    while weeks.size < 2 # the quest rows need a boss week each: make the missing weeks, so the test does not depend on today's date
-      from = weeks.last ? weeks.last + 7 : (Date.current + 1).next_occurring(:friday)
-      Boss.create!(name: "Week #{from}", art_key: "placeholder", starts_on: from, hp_seconds: 3600)
-      weeks << from
-    end
+    weeks = Game::Weeks.upcoming(2, from: Date.current + 7).map(&:starts_on) # two weeks that have not started, whatever today's date is
     {
       "POST /admin/users/:user_id/hours" => [ "hours_adjusted", -> { post admin_user_hours_adjustment_path(@teen), params: { direction: "add", date: "2026-11-10", minutes: "30", reason: "Hackatime missed a session", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],
       "POST /admin/users/:user_id/coins" => [ "coins_adjusted", -> { post admin_user_coin_adjustment_path(@teen), params: { direction: "add", coins: "25", reason: "Missing ship payout", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],
@@ -95,24 +91,67 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/ships/:id/approve" => [ "ship_approved", -> { patch approve_admin_ship_path(a_ship(name: "Approve me", hackatime: "approve-me")) } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
       "DELETE /admin/ships/:ship_id/images/:position" => [ "ship_screenshot_removed", -> { delete_screenshot } ],
-      "POST /admin/bosses" => [ "boss_created", -> { post "/admin/bosses", params: { boss: { name: "The Compiler", hp_hours: "200", starts_on: (Boss.chronological.last.ends_on + 1).iso8601 } } } ],
-      "PATCH /admin/bosses/:id" => [ "boss_updated", -> { patch admin_boss_path(future_boss), params: { boss: { name: "The Linter", art_key: "placeholder" } } } ],
+      "POST /admin/bosses" => [ "boss_started", -> { Boss.live.update_all(ended_at: Time.current); post "/admin/bosses" } ], # a ship made above may already have started the chain: end that boss first
+      "POST /admin/bosses/images" => [ "boss_image_added", -> { post "/admin/bosses/images", params: { boss_image: { files: [ upload_file(png_bytes(30, 30), name: "castle.png") ], alt: "A castle" } } } ],
+      "PATCH /admin/bosses/images/:id" => [ "boss_image_updated", -> { image = make_boss_image; patch "/admin/bosses/images/#{image.id}", params: { boss_image: { alt: "A better description", enabled: "1", lock_version: image.lock_version } } } ],
+      "DELETE /admin/bosses/images/:id" => [ "boss_image_removed", -> { delete "/admin/bosses/images/#{make_boss_image.id}" } ],
+      "PATCH /admin/bosses/names" => [ "boss_names_updated", -> { patch "/admin/bosses/names", params: { boss_names: { add: "Kevin the Kernel Panic" } } } ],
+      "DELETE /admin/bosses/names" => [ "boss_names_cleared", -> { BossName.create!(name: "Doomed"); delete "/admin/bosses/names", params: { boss_names: { confirm: "remove" } } } ],
+      "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/short_links" => [ "short_link_created", -> { post "/admin/short_links", params: { short_link: { slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch" } } } ],
       "PATCH /admin/short_links/:id" => [ "short_link_updated", -> { patch "/admin/short_links/#{ShortLink.find_by!(slug: 'poster').id}", params: { short_link: { active: "0" } } } ],
       "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: weeks.first.iso8601, goal_key: "code_days", target: "3", reward_coins: "20" } } } ],
       "PATCH /admin/quests/:id" => [ "quest_updated", -> { patch "/admin/quests/#{Quest.create!(starts_on: weeks.second, goal_key: "code_days", target: 3, reward_coins: 20).id}", params: { quest: { reward_coins: "25" } } } ],
       "DELETE /admin/teams/:id" => [ "crew_dissolved", -> { delete "/admin/teams/#{Team.create!(name: "Crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).id}" } ],
       "PATCH /admin/merch/:id/fulfill" => [ "merch_claim_fulfilled", -> { patch "/admin/merch/#{a_claim.id}/fulfill" } ],
-      "PATCH /admin/merch/:id/cancel" => [ "merch_claim_cancelled", -> { patch "/admin/merch/#{a_claim.id}/cancel" } ]
+      "PATCH /admin/merch/:id/cancel" => [ "merch_claim_cancelled", -> { patch "/admin/merch/#{a_claim.id}/cancel" } ],
+      "PATCH /admin/merch/:id/resolve_week" => [ "merch_claim_week_resolved", -> { patch "/admin/merch/#{raw_claim(@teen, boss_id: legacy_boss(ended: true))}/resolve_week", params: { confirm: "1" } } ]
+    }.merge(shop_option_routes)
+  end
+
+  # Colour, size and the like (plans/shop-options.md, 7.3): ten writes on the options page and one on an order. An item holds at most six groups, and
+  # these use five of them plus `opts` (made when first needed), so each request makes the record it acts on.
+  def shop_option_routes
+    group_path = ->(group, tail = "") { "/admin/shop/tshirt/options/groups/#{group.key}#{tail}" }
+    option_path = ->(option, tail = "") { group_path.call(option.group, "/options/#{option.key}#{tail}") }
+    opts = -> { @opts_group ||= make_group!("tshirt", key: "opts", label: "Opts") }
+    {
+      "POST /admin/shop/:key/options/groups" => [ "shop_option_group_created", -> { post "/admin/shop/tshirt/options/groups", params: { shop_option_group: { key: "colour", label: "Colour", required: "1" } } } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key" => [ "shop_option_group_updated", -> { group = make_group!("tshirt", key: "upd"); patch group_path.call(group), params: { shop_option_group: { label: "Renamed", required: "1", lock_version: group.lock_version } } } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key/archive" => [ "shop_option_group_archived", -> { patch group_path.call(make_group!("tshirt", key: "arch"), "/archive") } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key/restore" => [ "shop_option_group_restored", -> { patch group_path.call(make_group!("tshirt", key: "rest", active: false), "/restore") } ],
+      "DELETE /admin/shop/:key/options/groups/:group_key" => [ "shop_option_group_deleted", -> { delete group_path.call(make_group!("tshirt", key: "del")) } ],
+      "POST /admin/shop/:key/options/groups/:group_key/options" => [ "shop_option_created", -> { post group_path.call(opts.call, "/options"), params: { shop_option: { key: "black", label: "Black", coins_delta: "0" } } } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key/options/:option_key" => [ "shop_option_updated", -> { option = make_option!(opts.call, key: "upd"); patch option_path.call(option), params: { shop_option: { label: "Renamed", coins_delta: "7", lock_version: option.lock_version } } } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key/options/:option_key/archive" => [ "shop_option_archived", -> { patch option_path.call(make_option!(opts.call, key: "arch"), "/archive") } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key/options/:option_key/restore" => [ "shop_option_restored", -> { patch option_path.call(make_option!(opts.call, key: "rest", active: false), "/restore") } ],
+      "PATCH /admin/shop/:key/options/groups/:group_key/options/:option_key/move" => [ "shop_option_updated", -> { two = [ make_option!(opts.call, key: "one"), make_option!(opts.call, key: "two", position: 1) ]; patch option_path.call(two.last, "/move"), params: { direction: "up", lock_version: two.last.lock_version, neighbour_key: "one", neighbour_lock_version: two.first.lock_version } } ],
+      "DELETE /admin/shop/:key/options/groups/:group_key/options/:option_key" => [ "shop_option_deleted", -> { delete option_path.call(make_option!(opts.call, key: "del")) } ],
+      "PATCH /admin/orders/:id/options" => [ "order_options_changed", -> { an_order_with_options_changed } ]
     }
   end
 
+  # A sticker order with Colour on it, changed to Red by staff (+5 coins, so the extra is confirmed).
+  def an_order_with_options_changed
+    Flipper.enable(:shop_options)
+    shop = make_options_shop!("custom_sticker")
+    order = an_order("custom_sticker")
+    select!(order, shop.black)
+    patch "/admin/orders/#{order.id}/options", params: { options: { colour: "red" }, expected_revision: "0", confirm_extra: "1" }
+  end
+
   # The PUT twins of PATCH routes share the action.
-  PUT_TWINS = { "PUT /admin/bosses/:id" => "PATCH /admin/bosses/:id", "PUT /admin/quests/:id" => "PATCH /admin/quests/:id", "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id" }.freeze
+  PUT_TWINS = {
+    "PUT /admin/bosses/images/:id" => "PATCH /admin/bosses/images/:id", "PUT /admin/bosses/names" => "PATCH /admin/bosses/names",
+    "PUT /admin/bosses/settings" => "PATCH /admin/bosses/settings", "PUT /admin/quests/:id" => "PATCH /admin/quests/:id",
+    "PUT /admin/short_links/:id" => "PATCH /admin/short_links/:id"
+  }.freeze
 
-  def future_boss = Boss.chronological.reject { |boss| boss.starts_on <= Date.current }.first || Boss.create!(name: "Later boss", art_key: "placeholder", starts_on: (Date.current + 30).next_occurring(:friday), hp_seconds: 3600)
-
-  def a_claim = MerchClaim.create!(user: @teen, boss: Boss.chronological.to_a[(@claims = @claims.to_i + 1)], item_key: "k#{SecureRandom.hex(3)}", item_name: "Sticker", claimed_at: Time.current)
+  # A claim on a different week of the event each time (one claim per person per week).
+  def a_claim
+    week = Game::Weeks.upcoming(8, from: Game::Weeks.event_start)[@claims = @claims.to_i + 1]
+    MerchClaim.create!(user: @teen, week_starts_on: week.starts_on, item_key: "k#{SecureRandom.hex(3)}", item_name: "Sticker", claimed_at: Time.current)
+  end
 
   def delete_screenshot
     ship = a_ship(name: "Has picture", hackatime: "has-picture")

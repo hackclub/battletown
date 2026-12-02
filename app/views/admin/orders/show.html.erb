@@ -20,7 +20,10 @@
         <h2 id="order-facts" class="card__title">Order and person</h2>
         <dl class="dl dl--key-10">
           <dt>Item</dt><dd><%= order.display_name %> (<%= order.kind.tr("_", " ") %>)</dd>
-          <dt>Coins paid</dt><dd><%= order.coins %></dd>
+          <dt>Coins paid</dt><dd><%= order.coins %><%= " (item #{order.base_price} + choices #{order.options_total})" if order.options_total.positive? %></dd>
+          <% if order.options? %>
+            <dt>Choices</dt><dd><%= order.options_labeled %></dd>
+          <% end %>
           <dt>Person</dt><dd><%= order.user.display_name.presence || "No name" %></dd>
           <dt>Slack</dt><dd><%= order.user.slack_id.presence || "not set" %></dd>
           <dt>Identity</dt><dd><%= staff_identity_text(order.user) %></dd>
@@ -42,16 +45,27 @@
                 <%= event.created_at.utc.strftime("%-d %b %Y %H:%M UTC") %>
                 &middot; <%= { "buyer" => "the buyer", "system" => "the system" }.fetch(event.actor_kind) { event.actor&.display_name.presence || "a former staff member" } %>
               </small>
+              <% if event.action == "options_changed" %>
+                <ul class="admin-history__changes" role="list">
+                  <% @option_history.changes_for(event.options_revision).each do |change| %><li><%= change.text %></li><% end %>
+                  <li><%= Orders::OptionHistory.coins_text(event.coins_change) %></li>
+                </ul>
+              <% end %>
               <% if event.reason_code %><br><small>Reason: <%= config.reason_label(event.reason_code) || event.reason_code.tr("_", " ") %></small><% end %>
               <% if event.note %><p class="admin-text"><%= event.note %></p><% end %>
             </li>
           <% end %>
-          <li><strong>Ordered</strong> <small><%= order.created_at.utc.strftime("%-d %b %Y %H:%M UTC") %> &middot; the buyer</small></li>
+          <li><strong>Ordered</strong> <small><%= order.created_at.utc.strftime("%-d %b %Y %H:%M UTC") %> &middot; the buyer</small>
+            <% if @option_history.ordered_text %><br><small>Choices when ordered: <%= @option_history.ordered_text %></small><% end %></li>
         </ol>
       </section>
     </div>
 
     <%= render "admin/orders/ship_to", order: order, revealed: @revealed %>
+
+    <% if @show_options %>
+      <%= render "admin/orders/options", order: order, form: @options_form, changeable: @options_changeable, history: @option_history %>
+    <% end %>
 
     <% if @actions.empty? %>
       <p class="alert">This order is <%= staff_order_status_text(order).downcase %>, so no status change is possible. You can still add a note.</p>

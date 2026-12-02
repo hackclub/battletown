@@ -14,7 +14,7 @@ class Game::SignupDateFrozenTest < ActiveSupport::TestCase
   SIGNUP = Date.new(2026, 11, 14)
   AFTER = Date.new(2026, 11, 15)
 
-  setup { @boss = make_boss }
+  setup { @boss = make_boss(hp: 100, hp_per_hour_milli: 1_000) } # 1 HP an hour: one shipped second is one HP-second
 
   def onboarded_user(created_at, time_zone: "UTC")
     User.create!(hca_uid: "ident!frozen-#{SecureRandom.hex(6)}", time_zone: time_zone, created_at: created_at,
@@ -25,7 +25,7 @@ class Game::SignupDateFrozenTest < ActiveSupport::TestCase
     { first: Hours::Days.first_counted_date(user.reload), window: Ships::Window.call(project).seconds }
   end
 
-  # Ships the project's window in the boss week. The ship carries the window, so this is what the boss takes.
+  # Ships the project's window in the event's first week. The ship carries the window, so this is what the boss takes.
   def ship_window(project)
     Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: Time.utc(2026, 11, 16, 12))
   end

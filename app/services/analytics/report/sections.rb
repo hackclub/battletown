@@ -106,9 +106,9 @@ module Analytics
         columns = [ text("day", "Day (UTC)"), count("visits", "Visits"), count("signups", "Sign-ups"), count("site_people", "Signed-in people who visited"),
                     count("active_players", "Active players (15+ min coded)"), hours_column("hours_coded", "Hours coded"),
                     count("ships_submitted", "Ships submitted"), count("ships_approved", "Ships approved"), count("purchases", "Purchases"),
-                    hours_column("boss_damage_hours", "Boss damage (hours of submitted ships)") ]
+                    hours_column("boss_damage_hours", "Hours shipped (boss damage before the multiplier)") ]
         table(:daily, "Per day", "Days are UTC dates, except active players and hours coded, which use each player's own local date. Purchases are shop purchases " \
-                                 "that were not cancelled (the free sticker is not one). Boss damage is the coded hours of ships submitted that day, as the boss counts it.",
+                                 "that were not cancelled (the free sticker is not one). Hours shipped are the coded hours of ships submitted that day, before the boss damage multiplier, so they are hours and not HP.",
               columns, rows)
       end
 

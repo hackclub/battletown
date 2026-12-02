@@ -1,18 +1,18 @@
 module MerchTrack
-  # Claims a boss week's item: creates the MerchClaim (status requested). Needs the flag on, an item on the track for
+  # Claims an event week's item: creates the MerchClaim (status requested). Needs the flag on, an item on the track for
   # that week, `earned?`, a verified identity and (when configured) an approved ship; see MerchTrack::Eligibility.
   #
   # Idempotent per person and week: claiming again returns the existing claim (`created` false) whatever its status,
   # so a double click, a reload or two tabs make exactly one row (the person's row lock serialises them, and the unique
-  # index on (user_id, boss_id) backs it up). Nothing about an address is stored: the team messages the person on Slack.
+  # index on (user_id, week_starts_on) backs it up). Nothing about an address is stored: the team messages the person on Slack.
   class Claim
     Result = Data.define(:claim, :created)
 
     def self.call(...) = new(...).call
 
-    def initialize(user:, boss:, now: Time.current, config: Config.current)
+    def initialize(user:, week:, now: Time.current, config: Config.current)
       @user = user
-      @boss = boss
+      @week = week
       @now = now
       @config = config
     end
@@ -20,24 +20,24 @@ module MerchTrack
     def call
       raise Unavailable unless Features.enabled?(:merch_track)
 
-      item = Track.item_for(@boss, config: @config) or raise NoReward
+      item = Track.item_for(@week, config: @config) or raise NoReward
       settle
       @user.with_lock do
-        existing = MerchClaim.find_by(user_id: @user.id, boss_id: @boss.id)
+        existing = MerchClaim.find_by(user_id: @user.id, week_starts_on: @week.starts_on)
         next Result.new(claim: existing, created: false) if existing
 
         check_rules!
-        claim = MerchClaim.create!(user: @user, boss: @boss, item_key: item.key, item_name: item.name, status: "requested", claimed_at: @now)
+        claim = MerchClaim.create!(user: @user, week_starts_on: @week.starts_on, item_key: item.key, item_name: item.name, status: "requested", claimed_at: @now)
         Result.new(claim: claim, created: true)
       end
     rescue ActiveRecord::RecordNotUnique
-      Result.new(claim: MerchClaim.find_by!(user_id: @user.id, boss_id: @boss.id), created: false)
+      Result.new(claim: MerchClaim.find_by!(user_id: @user.id, week_starts_on: @week.starts_on), created: false)
     end
 
     private
 
     def check_rules!
-      case Eligibility.blocker(@user, Progress.for(@user, @boss, now: @now, config: @config), config: @config)
+      case Eligibility.blocker(@user, Progress.for(@user, @week, now: @now, config: @config), config: @config)
       when :not_earned then raise NotEarned
       when :not_verified then raise NotVerified
       when :not_eligible then raise NotEligible

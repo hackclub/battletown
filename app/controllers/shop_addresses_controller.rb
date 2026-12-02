@@ -1,0 +1,49 @@
+# GET /shop/addresses: the address card of a checkout (the item page, the free sticker page, the buyer's "change address" page). Those pages
+# only hold an empty lazy turbo-frame; this is what fills it, so Hack Club Auth is never called while a page is rendered (Turbo also
+# prefetches item pages on hover). It returns the frame's content only, never a page, and never anything a cache may keep.
+#
+# What loads, and what each state says, is Orders::AddressOffers. The browser is shown address ids and text for its own person only; it
+# posts an id back, which Orders::AttachAddress looks up in the offer stored here.
+class ShopAddressesController < ApplicationController
+  before_action :require_login, :require_onboarded
+  before_action :no_store
+
+  # The form each purpose's dropdown belongs to (its `form=` attribute): the select lives inside the frame, the form outside it.
+  FORMS = { "checkout" => "order-form", "sticker" => "sticker-form", "change" => "address-form" }.freeze
+
+  def show
+    result = Orders::AddressOffers.call(user: current_user, params: params, refresh: params[:refresh] == "1")
+    return head(:not_found) if result.state == :invalid
+
+    context = result.context
+    @state = result.state
+    @addresses = result.addresses
+    @skipped = result.skipped
+    @select_form = FORMS.fetch(context.purpose)
+    @refreshed = params[:refresh] == "1"
+    @again = frame_params(context).merge(refresh: 1)
+    @return_to = return_path(context)
+    # Always the HTML fragment, whatever Accept says (a fetch asking for JSON would otherwise be a missing-template 500).
+    render formats: :html, layout: false
+  end
+
+  private
+
+  def frame_params(context)
+    { purpose: context.purpose, item: (context.item_key if context.purpose == "checkout"), draft: (context.draft_key if context.purpose == "checkout"),
+      order_id: context.order_id }.compact
+  end
+
+  # The page the player was on, for "Sign in again" to bring them back to (SignInReturn allows a plain path under /shop, no query).
+  def return_path(context)
+    case context.purpose
+    when "checkout" then shop_item_path(context.item_key)
+    when "sticker" then new_shop_sticker_path
+    else address_order_path(context.order_id)
+    end
+  end
+
+  def no_store
+    response.headers["Cache-Control"] = "no-store"
+  end
+end

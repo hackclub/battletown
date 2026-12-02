@@ -81,21 +81,36 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_equal [ "1", false ], events(:ship_submitted).first.props.values_at("nth", "after_rejection")
   end
 
-  test "a submitted ship is one hit on the boss of its week" do
-    boss = make_boss(hp_seconds: 500 * HOUR)
-    submit_ship(shippable_project(from: 12))
+  test "a submitted ship is one hit on the boss it was stamped with" do
+    boss = make_boss(hp: 500)
+    ship = submit_ship(shippable_project(from: 12))
 
+    assert_equal boss.id, ship.boss_id
     assert_equal({ "boss_id" => boss.id, "hours_bucket" => "2-5" }, only(:boss_hit).props)
     assert_not_tracked :boss_defeated
   end
 
-  test "no boss that week means no hit" do
-    submit_ship(shippable_project)
+  test "the first ship starts the chain and hits that first boss, and no spawn is recorded for it (it has no defeat to credit)" do
+    assert_equal 0, Boss.count
+    ship = submit_ship(shippable_project)
+
+    first = Boss.sole
+    assert_equal first.id, only(:boss_hit).props["boss_id"]
+    assert_equal first.id, ship.boss_id
+    assert_not_tracked :boss_spawned
+  end
+
+  test "a ship with no boss, from before the chain, is no hit" do
+    ship = submit_ship(shippable_project)
+    events(:boss_hit).delete_all
+    ship.update_columns(boss_id: nil)
+
+    Analytics::Product.ship_submitted(Ship.find(ship.id))
     assert_not_tracked :boss_hit
   end
 
-  test "the ship that brings the boss down records boss_defeated once, for its owner" do
-    boss = make_boss(hp_seconds: 2 * HOUR)
+  test "the ship that brings the boss down records boss_defeated once, for its owner, with the boss's place in the chain" do
+    boss = make_boss(hp: 2, hp_per_hour_milli: 1000)
     other = build_user(created_on: D[1])
     submit_ship(shippable_project(other, hours: 1, from: 12)) # not enough on its own
     assert_not_tracked :boss_defeated
@@ -103,47 +118,49 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     ship = submit_ship(shippable_project(from: 12))
     assert boss.reload.defeated?
     event = only(:boss_defeated)
-    assert_equal [ @user.id, { "boss_id" => boss.id } ], [ event.user_id, event.props ]
+    assert_equal [ @user.id, { "boss_id" => boss.id, "boss_number" => 1 } ], [ event.user_id, event.props ]
 
-    Bosses::CheckDefeat.for_ship(ship) # defeat is final: nothing more
+    Analytics::Product.boss_defeated(boss, ship) # a repeat of the same defeat records nothing more
     assert_equal 1, events(:boss_defeated).count
   end
 
-  test "the ship that brings the boss down spawns the next one and records boss_spawned once, for the owner of that ship" do
-    boss = make_boss(hp_seconds: 2 * HOUR)
-    upcoming = make_boss(starts_on: FRIDAY + 7, hp_seconds: 100 * HOUR)
+  test "the ship that brings the boss down records boss_spawned for the successor, once, for the owner of that ship" do
+    boss = make_boss(hp: 2, hp_per_hour_milli: 1000)
     submit_ship(shippable_project(build_user(created_on: D[1]), hours: 1, from: 12))
     assert_not_tracked :boss_spawned
 
     ship = submit_ship(shippable_project(from: 12))
-    assert boss.reload.defeated?
-    assert_not_nil upcoming.reload.spawned_at, "the next boss spawned"
+    successor = Boss.live.sole
+    assert_not_equal boss.id, successor.id
+    assert_equal 2, successor.number
     event = only(:boss_spawned)
-    assert_equal [ @user.id, { "boss_id" => upcoming.id } ], [ event.user_id, event.props ]
+    assert_equal [ @user.id, { "boss_id" => successor.id, "boss_number" => 2 } ], [ event.user_id, event.props ]
 
-    Bosses::CheckDefeat.for_ship(ship) # a repeat changes nothing
+    Analytics::Product.boss_spawned(successor, ship)
     assert_equal 1, events(:boss_spawned).count
   end
 
-  test "a defeat with nobody queued records boss_defeated and no boss_spawned, and a boss added later records nothing (it has no person)" do
-    boss = make_boss(hp_seconds: 1 * HOUR)
-    submit_ship(shippable_project(from: 12))
-    assert boss.reload.defeated?
+  test "a spawn nobody's ship caused (the hourly safety net) records nothing, because an event needs a person" do
+    make_boss(hp: 1, hp_per_hour_milli: 1000, defeated_at: Time.utc(2026, 11, 15)) # a chain that ended with no successor
+
+    spawned = Bosses::Spawn.ensure_live(now: NOW)
+    assert_equal 2, spawned.number
     assert_not_tracked :boss_spawned
-    added = make_boss(starts_on: FRIDAY + 7)
-    assert_equal added, Bosses::Spawn.fill_vacancy
-    assert_not_tracked :boss_spawned
+    assert_not_tracked :boss_defeated
   end
 
-  test "a boss hit belongs to the boss whose window holds the ship, early spawn included" do
-    first = make_boss(hp_seconds: 2 * HOUR)
-    second = make_boss(starts_on: FRIDAY + 7, hp_seconds: 100 * HOUR)
+  test "a boss hit belongs to the boss the ship was stamped with: the killing ship hits the fallen boss, the next one the successor" do
+    first = make_boss(hp: 2, hp_per_hour_milli: 1000)
     submit_ship(shippable_project(build_user(created_on: D[1]), hours: 1, from: 12))
-    submit_ship(shippable_project(from: 12)) # brings the first down; the second spawns
+    killer = submit_ship(shippable_project(from: 12)) # brings the first down in the same transaction; the successor spawns
+    assert_equal first.id, killer.boss_id
     assert_equal [ first.id ], events(:boss_hit).map { |event| event.props["boss_id"] }.uniq
-    later = shippable_project(build_user(created_on: D[2]), hours: 1, from: 12)
-    travel_to(NOW + 1.hour) { submit_ship(later) }
-    assert_equal second.id, events(:boss_hit).order(:id).last.props["boss_id"]
+
+    later = submit_ship(shippable_project(build_user(created_on: D[2]), hours: 1, from: 12))
+    successor = Boss.live.sole
+    assert_equal successor.id, later.boss_id
+    assert_equal successor.id, events(:boss_hit).order(:id).last.props["boss_id"]
+    assert_equal [ first.id, first.id, successor.id ], events(:boss_hit).order(:id).map { |event| event.props["boss_id"] }
   end
 
   test "approving records ship_approved once with the approved hours bucket and how long it waited" do
@@ -190,6 +207,12 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_raises(Ships::Submit::NoHours) { submit_ship(make_project(@user, name: "Empty", hackatime: "empty")) }
     assert_not_tracked :ship_submitted
     assert_not_tracked :boss_hit
+  end
+
+  test "a boss event carrying a property that is not declared is refused" do
+    boss = make_boss
+    assert_raises(Analytics::Events::Invalid) { Analytics.track(:boss_defeated, user: @user, boss_id: boss.id, boss_number: 1, boss_name: "Sir Segfault") }
+    assert_raises(Analytics::Events::Invalid) { Analytics.track(:boss_hit, user: @user, boss_id: boss.id, boss_number: 1) }
   end
 
   # ---- the armoury ----

@@ -22,13 +22,14 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     returning: [],
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
     ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position] ],
-    merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:boss_id/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
-                   %w[PATCH /admin/merch/:id/cancel] ],
+    merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
+                   %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
     nps: [ %w[GET /feedback/:token], %w[POST /feedback/:token], %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal] ],
     eligibility_gate: [],
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
-    live_updates_paused: [] # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
+    live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
+    shop_options: [] # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
   }.freeze
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.
@@ -136,7 +137,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     @teen = users(:onboarded)
     @today = Hours::Days.today(@teen)
     @teen.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30, slack_id: "U0TEEN0001")
-    make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 100 * HOUR)
+    make_boss(hp: 100, hp_per_hour_milli: 1000)
     @project = make_project(@teen)
     (1..4).each { |back| code(@teen, @today - back, 3600) }
     @ship = submit_ship(@project)

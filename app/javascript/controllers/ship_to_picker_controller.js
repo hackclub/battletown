@@ -9,6 +9,16 @@ export default class extends Controller {
     this.choose()
   }
 
+  // The dropdown is loaded into a lazy frame after this controller connects, and "Check again" replaces it: each time the select
+  // comes or goes the button and the reason line are put back in step with it (no select: disabled, with the reason shown).
+  selectTargetConnected() {
+    this.choose()
+  }
+
+  selectTargetDisconnected() {
+    this.choose()
+  }
+
   choose() {
     const id = this.hasSelectTarget ? this.selectTarget.value : ""
     this.previewTargets.forEach((preview) => {
@@ -17,10 +27,18 @@ export default class extends Controller {
     const ready = id !== ""
     if (this.hasSubmitTarget) {
       this.submitTarget.disabled = !ready
-      // The reason it is disabled only describes the button while it is disabled.
-      if (ready) this.submitTarget.removeAttribute("aria-describedby")
-      else if (this.hasReasonTarget) this.submitTarget.setAttribute("aria-describedby", this.reasonTarget.id)
+      // The reason it is disabled only describes the button while it is disabled. Only that one id is added or taken away: the page may keep
+      // others there (the availability notice, the shortage line of the option picker).
+      if (this.hasReasonTarget) this.describe(this.submitTarget, this.reasonTarget.id, !ready)
     }
-    if (this.hasReasonTarget) this.reasonTarget.hidden = ready
+    // With no submit target (a locked page: the button stays disabled whatever is chosen) the reason keeps standing.
+    if (this.hasReasonTarget) this.reasonTarget.hidden = ready && this.hasSubmitTarget
+  }
+
+  describe(element, id, on) {
+    const ids = (element.getAttribute("aria-describedby") || "").split(/\s+/).filter((token) => token && token !== id)
+    if (on) ids.push(id)
+    if (ids.length) element.setAttribute("aria-describedby", ids.join(" "))
+    else element.removeAttribute("aria-describedby")
   }
 }

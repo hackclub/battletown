@@ -1,0 +1,172 @@
+module Bosses
+  # The lighter segment on the boss's health bar: the damage everybody's UNSHIPPED hours would deal if they were all shipped right now, at the
+  # multiplier a ship gets right now, capped at what the boss has left. A glimpse of what the community is holding back, not a promise.
+  #
+  #   Bosses::Preview.call(boss, now: now)   # => Result(hp_seconds:, percent:, projects:, would_defeat:), or nil when there is nothing to show
+  #   Bosses::Preview.forget(boss)           # a ship just moved hours onto a boss: the next broadcast must not count them twice
+  #
+  # WHICH HOURS: what pressing Ship would put on a ship, project by project, so the bar and the button agree (it mirrors Ships::Window and
+  # Ships::Submit; the parity test in preview_test.rb keeps the SQL honest). Hours coded and not yet on a submitted or approved ship: for each
+  # Hackatime name linked to the project, the owner's ledger entries from the later of their first counted date and `ships.project_time_from`, and only
+  # dates AFTER the last window end of any counting ship that covers that name (a legacy ship with no names covers the names linked to its own
+  # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count.
+  # Only projects that could be shipped now: active, linked to Hackatime, at least `ships.min_hours` of net time, no ship waiting for review
+  # (a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
+  # Anything below the minimum, on an archived project or on one waiting for review is ignored, never summed.
+  #
+  # PRIVACY: one aggregate (seconds, a project count and a player count) over everybody, never a row per person, and hidden unless at least
+  # `boss.preview.min_projects` DIFFERENT PLAYERS own the projects it is made of (the key says projects, but one player may hold up to ten, so
+  # counting projects would let one person's hours be read off the bar). The cached value is those three integers.
+  #
+  # DEVELOPMENT DEMO: the event simulator's players are never counted above, so the bar could not be shown while developing. In development, against a
+  # database on this machine only (`simulated_counted?`), the minutes a simulated player coded today (DevSimulator::Players writes them with no Hackatime
+  # name) are added as that player's one unshipped project. Everything else is the same: the same floor of players, the same cache, the same query
+  # for real people, which is untouched. In production, and in development against a remote database, simulated players stay excluded.
+  #
+  # COST: one SQL query, shared by every viewer and cached for `boss.preview.cache_seconds` under a key per boss (never per viewer), with
+  # `race_condition_ttl` so a stampede recomputes once. Nothing here may fail a page or a broadcast: an error (or a query that runs past
+  # QUERY_TIMEOUT) is logged by class and gives nil.
+  module Preview
+    Result = Data.define(:hp_seconds, :percent, :projects, :would_defeat)
+
+    # How long a recompute may keep serving the old figure to everyone else while it runs.
+    RACE_TTL = 10.seconds
+
+    # The longest the aggregate may run; the bar is a nicety, so a slow database gets no segment rather than a slow page.
+    QUERY_TIMEOUT = "3s".freeze
+
+    # Where the "measured people only" condition goes (after the binds, so a uid is never read as a bind name; same trick as AdminMetrics).
+    MEASURED = "/*measured*/".freeze
+
+    # `links` is every Hackatime name of an active project that could take a ship, with its owner's first counted date. `covered` is the last
+    # date of a counting ship per name. `daily` is the net seconds per project and date after those cutoffs, positive days only (as Window
+    # sums them). `per_project` keeps the projects with at least the minimum.
+    SQL = <<~SQL.squish.freeze
+      WITH links AS (
+        SELECT hackatime_links.project_id, projects.user_id, hackatime_links.hackatime_project AS name,
+               GREATEST(users.signed_up_on - CAST(:days_before AS integer), CAST(:project_time_from AS date)) AS first_date
+        FROM hackatime_links
+        JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
+        JOIN users ON users.id = projects.user_id
+        WHERE #{MEASURED}
+          AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
+      ),
+      covered AS (
+        SELECT links.project_id, links.name, MAX(ships.window_end_date) AS until_date
+        FROM links
+        JOIN ships ON ships.user_id = links.user_id AND ships.status IN ('submitted', 'approved')
+                  AND (links.name = ANY (ships.hackatime_projects)
+                       OR (cardinality(ships.hackatime_projects) = 0 AND ships.project_id = links.project_id))
+        GROUP BY links.project_id, links.name
+      ),
+      daily AS (
+        SELECT links.project_id, links.user_id, hour_entries.local_date, SUM(hour_entries.seconds) AS seconds
+        FROM links
+        JOIN hour_entries ON hour_entries.user_id = links.user_id AND hour_entries.hackatime_project = links.name
+                         AND hour_entries.local_date >= links.first_date
+        LEFT JOIN covered ON covered.project_id = links.project_id AND covered.name = links.name
+        WHERE covered.until_date IS NULL OR hour_entries.local_date > covered.until_date
+        GROUP BY links.project_id, links.user_id, hour_entries.local_date
+        HAVING SUM(hour_entries.seconds) > 0
+      ),
+      per_project AS (
+        SELECT project_id, user_id, SUM(seconds) AS seconds FROM daily GROUP BY project_id, user_id HAVING SUM(seconds) >= :min_seconds
+      )
+      SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS projects, COUNT(DISTINCT user_id)::bigint AS people FROM per_project
+    SQL
+
+    # Development demo only (see above): a simulated player's minutes of the last two days with no Hackatime name, per player.
+    SIMULATED_SQL = <<~SQL.squish.freeze
+      SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS players FROM (
+        SELECT SUM(hour_entries.seconds) AS seconds FROM hour_entries JOIN users ON users.id = hour_entries.user_id
+        WHERE users.hca_uid LIKE :prefix AND hour_entries.hackatime_project IS NULL AND hour_entries.local_date >= CURRENT_DATE - 1
+        GROUP BY hour_entries.user_id HAVING SUM(hour_entries.seconds) >= :min_seconds
+      ) per_player
+    SQL
+
+    module_function
+
+    # What the bar shows for `boss` at `now`, or nil: nothing to show, too few players to hide anybody, or an error. `damage` (HP-seconds
+    # already dealt) and `multiplier_milli` are what the caller already has (the presenter reads both anyway); they are looked up when left out.
+    def call(boss, now: Time.current, damage: nil, multiplier_milli: nil, config: Config.current)
+      seconds, projects, people = totals(boss, config)
+      return if people < config.preview.min_projects || seconds <= 0
+
+      damage ||= Damage.for(boss)
+      multiplier_milli ||= Multiplier.for(boss, at: now)
+      result(boss, seconds, projects, damage: damage, multiplier_milli: multiplier_milli)
+    rescue StandardError => error
+      Rails.logger.error("bosses.preview failed error=#{error.class}")
+      nil
+    end
+
+    # [net unshipped seconds, projects they are spread over, players who own those]: the one aggregate query, cached for everybody. A failure is
+    # not cached.
+    def totals(boss, config = Config.current)
+      Rails.cache.fetch(cache_key(boss), expires_in: config.preview.cache_seconds.seconds, race_condition_ttl: RACE_TTL) { query }
+    end
+
+    # Forgets the shared figure (a boss or a boss id): the next reader recomputes. Never raises.
+    def forget(boss)
+      Rails.cache.delete(cache_key(boss))
+    rescue StandardError => error
+      Rails.logger.error("bosses.preview forget failed error=#{error.class}")
+      nil
+    end
+
+    def cache_key(boss) = "bosses/preview/#{boss.respond_to?(:id) ? boss.id : boss}"
+
+    # The aggregate, straight from the database (public so the parity test can run it without the cache): [seconds, projects, players], integers.
+    # In development against a local database it also holds the simulated players' minutes (see DEVELOPMENT DEMO above); nowhere else.
+    def query
+      seconds, projects, people = real_totals
+      return [ seconds, projects, people ] unless simulated_counted?
+
+      extra_seconds, extra_people = simulated_totals
+      [ seconds + extra_seconds, projects + extra_people, people + extra_people ]
+    end
+
+    # Whether the simulator's players count: development only, and only for a database on this machine (the simulator refuses any other).
+    def simulated_counted? = Rails.env.development? && DevSimulator.local_database?
+
+    # What the real people hold: the aggregate query, as [seconds, projects, players]. Runs under a statement timeout of its own (put back afterwards,
+    # so the caller's transaction, if any, is not left with it).
+    def real_totals
+      connection = ApplicationRecord.connection
+      sql = sql_for(Ships::Config.current, Hours::Config.current)
+      row = ApplicationRecord.transaction(requires_new: true) do
+        previous = connection.select_value("SHOW statement_timeout")
+        connection.execute("SET LOCAL statement_timeout = #{connection.quote(QUERY_TIMEOUT)}")
+        connection.select_one(sql).tap { connection.execute("SET LOCAL statement_timeout = #{connection.quote(previous)}") }
+      end
+      [ row.fetch("total_seconds").to_i, row.fetch("projects").to_i, row.fetch("people").to_i ]
+    end
+
+    # The simulated players' coded-today minutes, one project each: [seconds, players]. Only players at or above the minimum a ship needs.
+    def simulated_totals
+      sql = ApplicationRecord.sanitize_sql_array([ SIMULATED_SQL, { min_seconds: Ships::Config.current.min_seconds, prefix: "#{DevSimulator::UID_PREFIX}%" } ])
+      row = ApplicationRecord.connection.select_one(sql)
+      [ row.fetch("total_seconds").to_i, row.fetch("players").to_i ]
+    end
+
+    def sql_for(ships_config, hours_config)
+      bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
+                                                            min_seconds: ships_config.min_seconds } ])
+      bound.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
+    end
+
+    # The unshipped hours as damage: times the multiplier, floored, then capped at the health left. The percent is the difference of two floors,
+    # so the bar never claims progress it has not made and the two segments never add up to more than 100.
+    def result(boss, seconds, projects, damage:, multiplier_milli:)
+      remaining = BossMath.remaining(damage, boss.hp_seconds)
+      weighted = seconds * multiplier_milli / 1000
+      capped = [ weighted, remaining ].min
+      would_defeat = weighted >= remaining
+      return if capped <= 0 || (!would_defeat && BossMath.to_hp(capped).zero?)
+
+      percent = BossMath.percent(damage + capped, boss.hp_seconds) - BossMath.percent(damage, boss.hp_seconds)
+      Result.new(hp_seconds: capped, percent: percent, projects: projects, would_defeat: would_defeat)
+    end
+    private_class_method :result, :sql_for, :real_totals, :simulated_totals
+  end
+end

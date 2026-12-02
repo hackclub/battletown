@@ -1,0 +1,91 @@
+require "application_system_test_case"
+require_relative "../support/unshipped_hours_helper"
+
+# The boss's health bar in a real browser at the widths that broke it: the note that a boss fell never lands on the bar, a 60-letter name wraps
+# above the bar on a phone instead of bursting out of it, and the lighter segment is lighter than the health it lies over.
+class BossStageLayoutSystemTest < ApplicationSystemTestCase
+  include UnshippedHoursHelper
+
+  LONG_NAME = "Supercalifragilisticexpialidocious the Garbage Collector".first(Boss::NAME_LENGTH.max)
+
+  setup do
+    OmniAuth.config.test_mode = true
+    @user = users(:onboarded)
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
+    first = make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    ship = ship_damage(users(:new_user), 100 * HOUR, on: Time.current, boss: first)
+    assert Bosses::Assign.settle(ship).defeated?
+    Boss.live.first.update_columns(name: LONG_NAME) # a successor with the longest name staff may give it, and the "has appeared" note that comes with it
+    unshipped_projects(3)
+    visit root_path
+    page.execute_script(<<~JS)
+      const form = document.createElement("form")
+      form.method = "post"
+      form.action = "/auth/hack_club"
+      const token = document.createElement("input")
+      token.type = "hidden"
+      token.name = "authenticity_token"
+      token.value = document.querySelector("meta[name=csrf-token]")?.content || ""
+      form.append(token)
+      document.body.append(form)
+      form.submit()
+    JS
+    assert_current_path dashboard_path
+  end
+
+  teardown do
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:hack_club] = nil
+  end
+
+  def layout
+    page.evaluate_script(<<~JS)
+      (() => {
+        const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
+        return {
+          bar: box(".stage__bar"), name: box(".stage__plate--name"), plate: box(".stage__plate:not(.stage__plate--name)"), note: box(".stage__announce"),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        }
+      })()
+    JS
+  end
+
+  [ 320, 390 ].each do |width|
+    test "at #{width}px wide the note is under the bar, a 60-letter name is above it, and nothing is wider than the screen" do
+      page.driver.browser.manage.window.resize_to(width, 900)
+      assert_selector "p.stage__announce", text: /has appeared/
+      box = layout
+
+      assert_operator box["note"]["top"], :>=, box["bar"]["bottom"] - 1, "the note starts under the bar"
+      assert_operator box["name"]["bottom"], :<=, box["bar"]["top"] + 1, "the whole name is above the bar"
+      assert_operator box["plate"]["top"], :>=, box["bar"]["top"] - 1, "the HP text is on the bar"
+      assert_operator box["plate"]["bottom"], :<=, box["bar"]["bottom"] + 1
+      assert_operator box["name"]["left"], :>=, 0
+      assert_operator box["name"]["right"], :<=, width
+      assert_operator box["overflow"], :<=, 0, "no sideways scrolling"
+      assert_equal LONG_NAME, page.evaluate_script("document.querySelector('.stage__plate--name .stage__plate-text').textContent")
+    end
+  end
+
+  test "on a wide screen the name and the HP text sit on the bar and the note is under it" do
+    page.driver.browser.manage.window.resize_to(1440, 900)
+    assert_selector "p.stage__announce", text: /has appeared/
+    box = layout
+
+    [ "name", "plate" ].each do |key|
+      assert_operator box[key]["top"], :>=, box["bar"]["top"] - 1, key
+      assert_operator box[key]["bottom"], :<=, box["bar"]["bottom"] + 1, key
+    end
+    assert_operator box["name"]["right"], :<=, box["plate"]["left"], "the name gives way to the HP text"
+    assert_operator box["note"]["top"], :>=, box["bar"]["bottom"] - 1
+  end
+
+  test "the lighter segment is lighter than the health fill under it" do
+    page.driver.browser.manage.window.resize_to(1440, 900)
+    assert_selector ".stage__preview:not([hidden])", visible: :all
+    stripes = page.evaluate_script("getComputedStyle(document.querySelector('.stage__preview')).backgroundImage")
+    assert_match(/linear-gradient/, stripes)
+    assert_no_match(/rgb\(134, 13, 65\)/, stripes, "no dark deep pink in the stripes: they are cream washes over the pink")
+    assert_match(/rgba\(255, 254, 245, 0\.\d+\)|color\(srgb 1 0\.996\d* 0\.96\d* \/ 0\.\d+\)/, stripes, "see-through cream")
+  end
+end

@@ -108,7 +108,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     # (A table whose only key to users is a nulling one, the staff access log, loses no rows when a person is deleted.)
     referencing = app_tables.select { |table| user_foreign_keys(table).any? { |fk| fk.on_delete == :cascade } }
     through_projects = %w[link_suggestions project_reviews] # a crew with no members left is swept by Privacy::Deleter
-    through_orders = %w[order_events] # the history of an order goes with the order (ON DELETE CASCADE); order_addresses also has its own user_id key
+    through_orders = %w[order_events order_option_selections] # the history and the chosen options of an order go with the order (ON DELETE CASCADE); order_addresses also has its own user_id key
     swept = %w[teams]
     through_subject = %w[admin_audit_events] # no foreign key: Privacy::Deleter removes the audit rows whose subject is the person
     assert_equal (referencing + through_projects + through_orders + swept + through_subject + [ "users" ]).sort, deleted.keys.sort,

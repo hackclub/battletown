@@ -44,23 +44,42 @@ class ProfilesPresenterTest < ActiveSupport::TestCase
     assert_equal "/players/#{@viewer.public_slug}/avatar?v=#{'a' * 10}", profile.avatar_url
   end
 
-  test "damage numbers are Bosses::Damage's" do
-    ship_for(make_project(@owner, "A"), seconds: 5400, on: Date.new(2026, 11, 15))
-    ship_for(make_project(@owner, "B"), seconds: 600, on: Date.new(2026, 11, 2), status: "approved")
+  test "damage to the live boss is Bosses::Damage's, in whole HP; all-time stays raw hours" do
+    ship_for(make_project(@owner, "A"), seconds: 5400)
+    ship_for(make_project(@owner, "B"), seconds: 600, status: "approved")
     profile = presenter
     assert_equal @boss.name, profile.boss_name
-    assert_equal Bosses::Damage.for_user(@boss, @owner), profile.week_damage_seconds
-    assert_equal 5400, profile.week_damage_seconds
+    assert_equal Bosses::BossMath.to_hp(Bosses::Damage.for_user(@boss, @owner)), profile.boss_damage_hp
+    assert_equal 1, profile.boss_damage_hp, "6000 seconds at x1 is 1.67 HP, floored"
     assert_equal Bosses::Damage.all_time_for_user(@owner), profile.all_time_damage_seconds
     assert_equal 6000, profile.all_time_damage_seconds
   end
 
-  test "between bosses the week damage is zero but all-time still counts" do
-    ship_for(make_project(@owner, "A"), seconds: 600, on: Date.new(2026, 11, 15))
-    @boss.destroy!
+  test "the multiplier each ship was stamped with counts in the HP, and the hours shipped stay unmultiplied" do
+    ship_damage(@owner, 3600, multiplier_milli: 11_000)
+    ship_damage(@owner, 7200, multiplier_milli: 1_000)
+    profile = presenter
+    assert_equal 13, profile.boss_damage_hp
+    assert_equal 10_800, profile.all_time_damage_seconds
+  end
+
+  test "a successor starts at zero for everyone while all-time keeps counting the hours shipped to the fallen boss" do
+    ship_for(make_project(@owner, "A"), seconds: 3 * 3600)
+    @boss.update!(defeated_at: NOW, ended_at: NOW)
+    successor = make_boss(spawned_at: NOW)
+    profile = presenter
+    assert_equal successor.name, profile.boss_name
+    assert_equal 0, profile.boss_damage_hp
+    assert_equal 3 * 3600, profile.all_time_damage_seconds
+  end
+
+  test "on an empty database there is no boss, no damage, and all-time still counts" do
+    ship_for(make_project(@owner, "A"), seconds: 600)
+    Ship.update_all(boss_id: nil)
+    Boss.delete_all
     profile = presenter
     assert_nil profile.boss_name
-    assert_equal 0, profile.week_damage_seconds
+    assert_equal 0, profile.boss_damage_hp
     assert_equal 600, profile.all_time_damage_seconds
   end
 
@@ -68,7 +87,7 @@ class ProfilesPresenterTest < ActiveSupport::TestCase
     make_project(@owner, "A", repo_url: "https://github.com/octo/a")
     ship_for(make_project(@owner, "B"), on: Date.new(2026, 11, 15))
     profile = presenter(viewer: @owner)
-    values = [ profile.name, profile.initial, profile.slug, profile.tone, profile.since_text, profile.week_damage_seconds, profile.all_time_damage_seconds,
+    values = [ profile.name, profile.initial, profile.slug, profile.tone, profile.since_text, profile.boss_damage_hp, profile.all_time_damage_seconds,
                profile.bosses_slain, profile.streak_days, *profile.projects, *profile.ships ]
     values.each { |value| assert_not_kind_of ActiveRecord::Base, value }
     assert_kind_of Data, profile.projects.first
@@ -89,9 +108,9 @@ class ProfilesPresenterTest < ActiveSupport::TestCase
 
   test "queries do not grow with the number of projects and ships" do
     make_project(@owner, "First")
-    baseline = count_queries { fresh = presenter(viewer: @owner); fresh.projects; fresh.ships; fresh.week_damage_seconds; fresh.all_time_damage_seconds; fresh.bosses_slain; fresh.streak_days }
+    baseline = count_queries { fresh = presenter(viewer: @owner); fresh.projects; fresh.ships; fresh.boss_damage_hp; fresh.all_time_damage_seconds; fresh.bosses_slain; fresh.streak_days }
     8.times { |i| ship_for(make_project(@owner, "Q#{i}"), on: Date.new(2026, 11, 13 + (i % 4)), status: "approved") }
-    more = count_queries { fresh = presenter(viewer: @owner); fresh.projects; fresh.ships; fresh.week_damage_seconds; fresh.all_time_damage_seconds; fresh.bosses_slain; fresh.streak_days }
+    more = count_queries { fresh = presenter(viewer: @owner); fresh.projects; fresh.ships; fresh.boss_damage_hp; fresh.all_time_damage_seconds; fresh.bosses_slain; fresh.streak_days }
     assert_equal baseline, more
     assert_operator more, :<=, 20
   end

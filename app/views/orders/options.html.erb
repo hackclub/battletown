@@ -1,0 +1,42 @@
+<% content_for :title, "Change choices: #{@order.display_name}" %>
+<%# The same fieldsets as the item page, with what the order holds preselected. option_picker_controller.js shows what the change would cost; the server
+    decides it again (Orders::ChangeOptions), and the revision and total this form was made from are what make a stale form refuse instead of charge. -%>
+<% short = @form.difference.positive? ? @form.difference - @spendable : 0 %>
+<%= tag.section class: "container container--narrow shop stack",
+                data: option_picker_data(@form, balance: @spendable, current: @order.coins) do %>
+  <p class="shop-back"><%= link_to "Back to your order", order_path(@order), class: "btn btn--ghost btn--sm" %></p>
+  <header class="page-header">
+    <p class="eyebrow">Order #<%= @order.id %></p>
+    <h1>Change your choices for <%= @order.display_name %></h1>
+    <p class="lead">You can change these until the team sends the order. A dearer choice costs the difference; a cheaper one gives it back.</p>
+  </header>
+
+  <section class="card shop-options-card" aria-labelledby="options-heading">
+    <h2 id="options-heading" class="card__title">Your choices</h2>
+    <%= render "shop/option_fields", form: @form, form_id: "options-form", ask_required: false %>
+  </section>
+
+  <div class="card shop-confirm-sums">
+    <h2 class="card__title">What it costs</h2>
+    <dl class="shop-sums">
+      <div><dt>Now</dt><dd><%= coins_text(@order.coins) %></dd></div>
+      <div><dt>After this change</dt><%= tag.dd coins_text(@form.total), data: { option_picker_target: "price" } %></div>
+      <div class="shop-sums__after"><dt>Difference</dt>
+        <%= tag.dd (@form.difference.positive? ? "#{coins_text(@form.difference)} more" : @form.difference.negative? ? "#{coins_text(-@form.difference)} back" : "No change"),
+                   data: { option_picker_target: "difference" } %></div>
+    </dl>
+    <p class="shop-note shop-options__status" role="status" aria-live="polite"><output id="option-total" data-option-picker-target="total">Total <%= coins_text(@form.total) %></output> <span id="option-short" class="shop-options__short" data-option-picker-target="short"><%= "You don't have enough coins for this. You need #{coins_text(short)} more." if short.positive? %></span></p>
+  </div>
+
+  <%= render "shop/availability_notice" %>
+
+  <%= form_with url: update_options_order_path(@order), method: :patch, id: "options-form", class: "shop-confirm__form",
+                data: { action: "submit->option-picker#guard" } do %>
+    <%= hidden_field_tag :expected_revision, @form.revision, id: nil %>
+    <%= hidden_field_tag :expected_coins, @form.total, id: nil, data: { option_picker_target: "expectedCoins" } %>
+    <%= button_tag "Save choices", type: "submit", class: "btn btn--primary btn--lg",
+                   aria: { describedby: [ "availability-notice", ("option-short" if short.positive?) ].compact.join(" "), disabled: (true if short.positive?) },
+                   data: { option_picker_target: "submit", turbo_submits_with: "Saving..." } %>
+    <%= link_to "Keep them as they are", order_path(@order), class: "btn" %>
+  <% end %>
+<% end %>

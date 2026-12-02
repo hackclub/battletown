@@ -2,181 +2,258 @@ require "test_helper"
 require_relative "../../support/bosses_helper"
 require_relative "../../support/ships_test_support"
 
+# CheckDefeat records a defeat and its successor together; Assign stamps a ship with its boss and settles the kill under the chain lock.
 class Bosses::CheckDefeatTest < ActiveSupport::TestCase
   include BossesHelper
   include ShipsTestSupport
 
+  AT = Time.utc(2026, 11, 16, 12)
+
   setup do
     @user = users(:onboarded)
-    @boss = make_boss(hp_seconds: 3_600)
+    @other = users(:new_user)
+    @boss = make_boss(hp: 1, hp_per_hour_milli: 1000) # 1 HP at x1: one shipped hour
   end
 
-  # A real submission at a fixed time inside the boss week: coded time on the ledger, then Ships::Submit.
-  def submit_real_ship(user, seconds, at: Time.utc(2026, 11, 16, 12), project: nil)
+  # A real submission at a fixed time: coded time on the ledger, then Ships::Submit (which attaches and settles).
+  def submit_real_ship(user, seconds, at: AT, project: nil)
     project ||= make_project(user, name: "Real #{SecureRandom.hex(3)}", hackatime: "real-#{SecureRandom.hex(3)}")
     hackatime = project.hackatime_links.first.hackatime_project
     code(user, at.to_date, seconds, hackatime: hackatime)
     travel_to(at) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: at) }
   end
 
-  test "one second short is not defeated, exact HP is" do
-    ship_damage(@user, 3_599)
+  # ---- CheckDefeat ----
+
+  test "one HP-second short is not defeated, exact health is" do
+    ship_damage(@user, HOUR - 1)
     assert_not Bosses::CheckDefeat.call(@boss)
     assert_nil @boss.reload.defeated_at
+    assert_equal 1, Boss.count
 
-    ship_damage(@user, 1)
+    ship_damage(@other, 1)
     assert Bosses::CheckDefeat.call(@boss)
-    assert @boss.reload.defeated?
+    assert_predicate @boss.reload, :defeated?
   end
 
-  test "the defeat is recorded without reading the picture bytes, and the caller's boss shows it" do
-    ship_damage(@user, 4_000)
-    reads = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| reads << payload[:sql] if payload[:sql].match?(/SELECT.*"art_content"|SELECT "bosses"\.\*/) }
-    assert Bosses::CheckDefeat.call(@boss)
-    ActiveSupport::Notifications.unsubscribe(subscriber)
-    assert_empty reads
+  test "the defeat and the successor are one step: same instant, one new live boss at full health" do
+    ship_damage(@user, 2 * HOUR)
+    check = Bosses::CheckDefeat.new(@boss)
+    assert check.call(at: AT)
+
+    @boss.reload
+    assert_equal [ AT, AT ], [ @boss.defeated_at, @boss.ended_at ]
+    successor = check.spawned
+    assert_equal [ 2, AT ], [ successor.number, successor.spawned_at ]
+    assert_equal [ successor ], Boss.live.to_a
+    assert_equal 0, Bosses::Damage.for(successor), "the overkill is not carried over"
+    assert_equal 2 * HOUR, Bosses::Damage.for(@boss), "the overkill stays on the boss that fell"
+  end
+
+  test "the caller's boss shows the defeat without a reload" do
+    ship_damage(@user, HOUR)
+    Bosses::CheckDefeat.call(@boss)
     assert_predicate @boss, :defeated?
+    assert_not_nil @boss.ended_at
     assert_not_predicate @boss, :changed?
   end
 
-  test "call returns true only the first time" do
-    ship_damage(@user, 4_000)
-    assert Bosses::CheckDefeat.call(@boss)
-    first = @boss.reload.defeated_at
-    assert_not_nil first
-    assert_not Bosses::CheckDefeat.call(@boss)
-    assert_equal first, @boss.reload.defeated_at
+  test "call returns true only the first time, and the instant never moves" do
+    ship_damage(@user, 2 * HOUR)
+    assert Bosses::CheckDefeat.call(@boss, at: AT)
+    assert_not Bosses::CheckDefeat.call(@boss, at: AT + 1.hour)
+    assert_equal AT, @boss.reload.defeated_at
+    assert_equal 2, Boss.count, "one defeat, one successor"
+  end
+
+  test "the instant is never before the boss spawned" do
+    ship_damage(@user, HOUR)
+    Bosses::CheckDefeat.call(@boss, at: @boss.spawned_at - 1.day)
+    assert_equal @boss.spawned_at, @boss.reload.ended_at
   end
 
   test "coding alone never defeats the boss, however much" do
-    add_hours(@user, FRIDAY, 20 * HOUR)
-    add_hours(users(:new_user), FRIDAY + 1, 20 * HOUR)
-    assert_not Bosses::CheckDefeat.call(@boss)
-    assert_nil @boss.reload.defeated_at
-  end
-
-  test "submitting a ship big enough to cover the health defeats the boss, once" do
-    submit_real_ship(@user, 3_600)
-    assert @boss.reload.defeated?, "Ships::Submit checks the boss after it commits"
-    first = @boss.defeated_at
-
-    other = users(:new_user)
-    submit_real_ship(other, 7_200)
-    assert_equal first, @boss.reload.defeated_at, "later ships do not move it"
-  end
-
-  test "a ship that is too small leaves the boss standing" do
-    big = make_boss(starts_on: FRIDAY + 7, hp_seconds: 10 * HOUR)
-    submit_real_ship(@user, 2 * HOUR, at: Time.utc(2026, 11, 21, 12))
-    assert_equal 2 * HOUR, Bosses::Damage.for(big)
-    assert_nil big.reload.defeated_at
-  end
-
-  test "a ship submitted outside the boss week does not touch it" do
-    ship_damage(@user, 9_999, on: FRIDAY - 1)
-    ship_damage(@user, 9_999, on: THURSDAY + 1)
+    add_hours(@user, EVENT_START, 20 * HOUR)
+    add_hours(@other, EVENT_START + 1, 20 * HOUR)
     assert_not Bosses::CheckDefeat.call(@boss)
     assert_nil @boss.reload.defeated_at
   end
 
   test "ships from different people all feed the same boss" do
-    ship_damage(@user, 2_000)
-    assert_not Bosses::CheckDefeat.call(@boss)
-    ship_damage(users(:new_user), 1_600, on: FRIDAY + 1)
-    assert Bosses::CheckDefeat.call(@boss)
+    big = Boss.find(@boss.id)
+    big.update_columns(hp: 2)
+    ship_damage(@user, HOUR)
+    assert_not Bosses::CheckDefeat.call(big)
+    ship_damage(@other, HOUR)
+    assert Bosses::CheckDefeat.call(big)
   end
 
   test "a withdrawn, rejected or draft ship is not damage" do
-    ship_damage(@user, 5_000, status: "withdrawn")
-    ship_damage(@user, 5_000, status: "rejected")
-    ship_damage(@user, 5_000, status: "draft")
+    ship_damage(@user, 5 * HOUR, status: "withdrawn")
+    ship_damage(@user, 5 * HOUR, status: "rejected")
+    ship_damage(@user, 5 * HOUR, status: "draft")
     assert_not Bosses::CheckDefeat.call(@boss)
   end
 
-  test "a rejected ship that is shipped again is counted once, not twice" do
-    boss = make_boss(starts_on: FRIDAY + 7, hp_seconds: 5_000) # one hour is under it, the same hour twice would be over it
-    project = make_project(@user)
-    at = Time.utc(2026, 11, 21, 12)
-    code(@user, at.to_date, 3_600)
-    ship = travel_to(at) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: at) }
-    assert_equal 3_600, Bosses::Damage.for(boss)
-    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "Add a demo link")
-    assert_equal 0, Bosses::Damage.for(boss), "a rejected ship gives its hours back"
-
-    again = travel_to(at) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: at) }
-    assert_equal 3_600, again.coded_seconds, "the same window"
-    assert_equal 3_600, Bosses::Damage.for(boss)
-    assert_nil boss.reload.defeated_at
-  end
-
-  test "defeated_at is never cleared when a withdrawn ship lowers the damage" do
-    ship = ship_damage(@user, 5_000)
-    assert Bosses::CheckDefeat.call(@boss)
-    at = @boss.reload.defeated_at
+  test "a defeat is never undone when a withdrawn ship lowers the damage" do
+    ship = ship_damage(@user, 5 * HOUR)
+    assert Bosses::CheckDefeat.call(@boss, at: AT)
 
     ship.update!(status: "withdrawn")
     assert_equal 0, Bosses::Damage.for(@boss)
     assert_not Bosses::CheckDefeat.call(@boss)
-    assert_equal at, @boss.reload.defeated_at
+    assert_equal AT, @boss.reload.defeated_at
+    assert_equal 2, Boss.count, "and the successor stays"
   end
 
-  test "an already defeated boss is not moved by later ships" do
-    ship_damage(@user, 5_000)
-    Bosses::CheckDefeat.call(@boss)
-    at = @boss.reload.defeated_at
-    ship_damage(@user, 5_000)
-    Bosses::CheckDefeat.call(@boss)
-    assert_equal at, @boss.reload.defeated_at
+  test "it does not touch a boss that is not live any more" do
+    ship_damage(@user, 2 * HOUR)
+    Bosses::CheckDefeat.call(@boss, at: AT)
+    stale = Boss.find(@boss.id)
+    assert_not Bosses::CheckDefeat.call(stale)
+    assert_equal 2, Boss.count
   end
 
-  test "for_ship checks the boss of the week the ship was submitted in, by UTC date" do
-    next_week = make_boss(starts_on: FRIDAY + 7, hp_seconds: 100)
-    ship = ship_damage(@user, 5_000, on: Time.utc(2026, 11, 19, 23, 59, 59))
-    Bosses::CheckDefeat.for_ship(ship)
-    assert @boss.reload.defeated?
-    assert_nil next_week.reload.defeated_at
-
-    late = ship_damage(@user, 5_000, on: Time.utc(2026, 11, 20, 0, 0, 0))
-    Bosses::CheckDefeat.for_ship(late)
-    assert next_week.reload.defeated?
-  end
-
-  test "for_ship does nothing for a ship outside every boss week or without a submission time" do
-    draft = ship_damage(@user, 5_000, status: "draft")
-    assert_nothing_raised { Bosses::CheckDefeat.for_ship(draft) }
-    outside = ship_damage(@user, 5_000, on: FRIDAY - 30)
-    assert_nothing_raised { Bosses::CheckDefeat.for_ship(outside) }
-    assert_nil @boss.reload.defeated_at
-  end
-
-  test "a failure in the check never fails the ship" do
-    project = make_project(@user)
-    at = Time.utc(2026, 11, 16, 12)
-    code(@user, at.to_date, 7_200)
-    original = Bosses::CheckDefeat.instance_method(:call)
-    Bosses::CheckDefeat.define_method(:call) { raise "boom" }
-    ship = begin
-      assert_difference "Ship.count", 1 do
-        travel_to(at) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: at) }
-      end
-    ensure
-      Bosses::CheckDefeat.define_method(:call, original)
+  test "a failure anywhere, the spawn included, takes the half-written defeat with it" do
+    ship_damage(@user, 2 * HOUR)
+    stub_method(Bosses::Spawn, :after, ->(*, **) { raise "boom" }) do
+      assert_raises(RuntimeError) { Bosses::CheckDefeat.call(@boss, at: AT) }
     end
-    assert ship.status_submitted?
-    assert_nil @boss.reload.defeated_at
-    assert Bosses::CheckDefeat.call(@boss), "the next check catches up"
+    @boss.reload
+    assert_nil @boss.defeated_at
+    assert_nil @boss.ended_at
+    assert_equal 1, Boss.count
   end
 
-  test "approving a ship at fewer hours and withdrawing one both re-check without failing" do
-    project = make_project(@user)
-    at = Time.utc(2026, 11, 16, 12)
-    code(@user, at.to_date, 7_200)
-    ship = travel_to(at) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: at) }
-    assert @boss.reload.defeated?
+  # ---- Assign.attach ----
 
-    Ships::Approve.call(ship: ship, reviewer: users(:new_user), approved_seconds: 3_600, now: at)
-    assert_equal 3_600, Bosses::Damage.for(@boss), "the approved hours are the damage now"
-    assert @boss.reload.defeated?
+  test "attach puts a submitted ship on the live boss with the multiplier it gets" do
+    ship = Ship.new(user: @user, submitted_at: AT)
+    boss = Bosses::Assign.attach(ship)
+    assert_equal [ @boss, @boss.id, 1000 ], [ boss, ship.boss_id, ship.damage_multiplier_milli ]
+  end
+
+  test "attach stamps the boss's own base times last week's bonus" do
+    @boss.update_columns(hp: 500, hp_per_hour_milli: 10_000)
+    ship_damage(@other, 100 * HOUR, on: Time.utc(2026, 11, 17, 12), multiplier_milli: 1000)
+    ship = Ship.new(user: @user, submitted_at: Time.utc(2026, 11, 24, 12))
+    travel_to(Time.utc(2026, 11, 24, 12)) { Bosses::Assign.attach(ship) }
+    assert_equal 12_000, ship.damage_multiplier_milli # 100 h last week is +20%
+  end
+
+  test "attach starts the chain when there is no boss, so a ship is never without one" do
+    Boss.delete_all
+    ship = Ship.new(user: @user, submitted_at: AT)
+    boss = nil
+    assert_difference "Boss.count", 1 do
+      boss = Bosses::Assign.attach(ship)
+    end
+    assert_equal [ boss.id, 1 ], [ ship.boss_id, boss.number ]
+  end
+
+  # ---- Assign.settle ----
+
+  test "settle defeats the boss for the ship that crosses its health and creates the successor" do
+    ship = ship_damage(@user, HOUR)
+    outcome = Bosses::Assign.settle(ship, now: AT)
+    assert_predicate outcome, :defeated?
+    assert_not_predicate outcome, :failed?
+    assert_equal [ @boss.id, 2 ], [ outcome.boss.id, outcome.successor.number ]
+    assert_equal AT, @boss.reload.ended_at
+  end
+
+  test "settle leaves a boss that is still standing" do
+    boss = Boss.find(@boss.id)
+    boss.update_columns(hp: 3)
+    outcome = Bosses::Assign.settle(ship_damage(@user, HOUR), now: AT)
+    assert_not_predicate outcome, :defeated?
+    assert_nil outcome.successor
+    assert_equal 1, Boss.count
+  end
+
+  test "a failed defeat is logged by class name, leaves the ship attached and the boss undefeated, and the safety net heals it once" do
+    ship = ship_damage(@user, 2 * HOUR)
+    logged = []
+    outcome = nil
+    stub_method(Bosses::Spawn, :after, ->(*, **) { raise "secret detail" }) do
+      stub_method(Rails.logger, :error, ->(message) { logged << message }) do
+        outcome = Bosses::Assign.settle(ship, now: AT)
+      end
+    end
+
+    assert_predicate outcome, :failed?
+    assert_not_predicate outcome, :defeated?
+    assert_equal @boss.id, ship.reload.boss_id
+    assert_equal [ nil, nil, 1 ], [ @boss.reload.defeated_at, @boss.ended_at, Boss.count ]
+    assert_equal [ "bosses.defeat failed error=RuntimeError" ], logged, "the class name only, never the message"
+
+    healed = Bosses::Spawn.ensure_live(now: AT)
+    assert_equal [ 2, true ], [ healed.number, @boss.reload.defeated? ]
+    assert_nil Bosses::Spawn.ensure_live(now: AT)
+    assert_equal 2, Boss.count
+  end
+
+  # ---- real submits ----
+
+  test "submitting a ship big enough to cover the health defeats the boss in the same transaction, once" do
+    ship = submit_real_ship(@user, HOUR)
+    assert_predicate @boss.reload, :defeated?
+    assert_equal @boss.id, ship.boss_id
+    first = @boss.defeated_at
+
+    other = submit_real_ship(@other, 2 * HOUR, at: AT + 1.day)
+    assert_equal first, @boss.reload.defeated_at, "later ships do not move it"
+    assert_equal Boss.live.first.id, other.boss_id, "the next ship lands on the successor"
+    assert_equal [ 2 * HOUR, 20 ], [ Bosses::Damage.raw_seconds(Boss.live.first), Bosses::BossMath.to_hp(Bosses::Damage.for(Boss.live.first)) ],
+                 "the successor's first rate is 10 HP an hour from the settings: 2 hours are 20 HP"
+  end
+
+  test "a ship that is too small leaves the boss standing" do
+    big = Boss.find(@boss.id)
+    big.update_columns(hp: 10)
+    submit_real_ship(@user, 2 * HOUR)
+    assert_equal 2 * HOUR, Bosses::Damage.for(big)
+    assert_nil big.reload.defeated_at
+  end
+
+  test "a rejected ship gives its hours back and the same hours shipped again are a NEW ship on the then-live boss, counted once" do
+    big = Boss.find(@boss.id)
+    big.update_columns(hp: 3)
+    project = make_project(@user)
+    code(@user, AT.to_date, 2 * HOUR)
+    first = travel_to(AT) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: AT) }
+    assert_equal 2 * HOUR, Bosses::Damage.for(big)
+    Ships::Reject.call(ship: first, reviewer: @other, reason: "Add a demo link")
+    assert_equal 0, Bosses::Damage.for(big), "a rejected ship gives its hours back"
+
+    # Meanwhile somebody else's ship brings the boss down.
+    submit_real_ship(@other, 3 * HOUR, at: AT + 1.hour)
+    successor = Boss.live.first
+    assert_not_equal big.id, successor.id
+
+    again = travel_to(AT + 2.hours) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: AT + 2.hours) }
+    assert_not_equal first.id, again.id
+    assert_equal successor.id, again.boss_id, "stamped with the boss live at ITS submit"
+    assert_equal big.id, first.reload.boss_id, "the rejected ship keeps its boss for history"
+    assert_equal 2 * HOUR, Bosses::Damage.raw_seconds(successor)
+    assert_equal 3 * HOUR, Bosses::Damage.raw_seconds(big), "only the ship that really counted is on the old boss"
+  end
+
+  test "approving at fewer hours lowers the damage and never un-defeats the boss" do
+    big = Boss.find(@boss.id)
+    big.update_columns(hp: 2)
+    ship = submit_real_ship(@user, 2 * HOUR)
+    assert_predicate big.reload, :defeated?
+
+    Ships::Approve.call(ship: ship, reviewer: @other, approved_seconds: HOUR, now: AT)
+    assert_equal HOUR, Bosses::Damage.for(big), "the approved hours are the damage now"
+    assert_predicate big.reload, :defeated?
+    assert_equal 2, Boss.count, "and no successor is removed"
+  end
+
+  test "an old ship with no boss can still be approved" do
+    legacy = ship_damage(@user, HOUR, boss: nil)
+    assert_nothing_raised { Ships::Approve.call(ship: legacy, reviewer: @other, approved_seconds: HOUR, now: AT) }
+    assert_nil legacy.reload.boss_id
   end
 end

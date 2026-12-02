@@ -8,7 +8,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
   include ShopTestHelper
   include HackatimeHelper
 
-  TODAY = Date.new(2026, 11, 12) # a Thursday: the last day of the boss week that started Friday 6 November
+  TODAY = Date.new(2026, 11, 12) # a Thursday: the last day of the week that started Friday 6 November, before the event (Game::Weeks still buckets it)
   MINUTE = 60
 
   setup do
@@ -74,7 +74,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert_equal 0, metrics.daily.sum(&:seconds)
   end
 
-  test "weekly runs Friday to Thursday, like the boss, with the current week last" do
+  test "weekly runs Friday to Thursday, like Game::Weeks, with the current week last" do
     weeks = metrics.weekly
     assert_equal 8, weeks.size
     assert weeks.all? { |week| week.starts_on.friday? && week.ends_on == week.starts_on + 6 }

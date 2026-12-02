@@ -34,14 +34,11 @@ module Battletown
     # Hack Club Auth (see config/initializers/omniauth.rb).
     config.x.hca.issuer = ENV.fetch("HCA_ISSUER", "https://auth.hackclub.com")
     config.x.hca.redirect_uri = "#{ENV.fetch("APP_URL", "http://localhost:3000")}/auth/hack_club/callback"
-    # The Hack Club Auth app's credentials (also used by the address lookup, which revokes its one-time token).
+    # The Hack Club Auth app's credentials (also used to revoke the stored sign-in token, Hca::TokenRevoker).
     config.x.hca.client_id = ENV["HCA_CLIENT_ID"].presence
     config.x.hca.client_secret = ENV["HCA_CLIENT_SECRET"].presence
-    # Shipping-address lookup at checkout (projects/battletown/specs/contract.md, "Shipping addresses"): a second sign-in provider with only the
-    # `openid address` scopes, its own callback (register this exact URI on the Hack Club Auth app), and the page where a
-    # person adds or edits the addresses saved in Hack Club Auth.
-    config.x.hca.address_redirect_uri = "#{ENV.fetch("APP_URL", "http://localhost:3000")}/auth/hack_club_address/callback"
-    config.x.hca.address_scopes = %i[openid address]
+    # Shipping addresses at checkout (projects/battletown/plans/address-flow.md): read with the sign-in access token (HcaCredential), so
+    # there is no second sign-in. This is the page where a person adds or edits the addresses saved in Hack Club Auth.
     config.x.hca.address_portal_url = ENV.fetch("HCA_ADDRESS_PORTAL_URL", "#{ENV.fetch("HCA_ISSUER", "https://auth.hackclub.com")}/portal/address")
 
     # Hackatime account linking (config/initializers/omniauth.rb, projects/battletown/specs/hackatime.md). The redirect URI must match

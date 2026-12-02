@@ -4,14 +4,11 @@ require_relative "../support/quests_helper"
 class QuestTest < ActiveSupport::TestCase
   include QuestsHelper
 
-  setup do
-    travel_to QuestsHelper::NOW
-    @boss = make_boss(starts_on: WEEK_START)
-  end
+  setup { travel_to QuestsHelper::NOW }
 
   def build(**attrs) = Quest.new({ starts_on: WEEK_START, goal_key: "code_days", reward_coins: 15, goal_params: { "target" => 3 } }.merge(attrs))
 
-  test "a valid quest takes its last day from the boss week and gives its copy from the goal" do
+  test "a valid quest takes its last day from the week and gives its copy from the goal" do
     quest = build
     assert quest.save, quest.errors.full_messages.to_sentence
     assert_equal WEEK_END, quest.ends_on
@@ -20,11 +17,15 @@ class QuestTest < ActiveSupport::TestCase
     assert_match(/at least 15 minutes on 3 different days/, quest.description)
   end
 
-  test "the week must be the first day of a boss week" do
+  test "the week must be a Friday on or after the event's first day, with no boss needed" do
     assert_not build(starts_on: WEEK_START + 1).valid?
-    assert_includes build(starts_on: WEEK_START + 1).tap(&:valid?).errors[:starts_on].to_sentence, "first day of a boss week"
+    assert_includes build(starts_on: WEEK_START + 1).tap(&:valid?).errors[:starts_on].to_sentence, "first day (a Friday) of a week of the event"
     assert_not build(starts_on: nil).valid?
-    assert_not build(starts_on: Date.new(2026, 12, 4)).valid?, "no boss starts that day"
+    assert_not build(starts_on: WEEK_START - 7).valid?, "a Friday before the event is not a week of it"
+    assert_equal 0, Boss.count, "no boss exists in this test"
+    later = build(starts_on: Date.new(2026, 12, 4))
+    assert later.save, later.errors.full_messages.to_sentence
+    assert_equal Date.new(2026, 12, 10), later.ends_on
   end
 
   test "there is one quest per week" do
@@ -36,10 +37,11 @@ class QuestTest < ActiveSupport::TestCase
   end
 
   test "a week that is already over cannot be given a quest" do
-    old = make_boss(starts_on: WEEK_START - 14)
-    quest = build(starts_on: old.starts_on)
+    travel_to Time.utc(2026, 11, 25, 12) # week 2; week 1 ended last Thursday
+    quest = build(starts_on: WEEK_START)
     assert_not quest.valid?
     assert_includes quest.errors[:starts_on].to_sentence, "already over"
+    assert build(starts_on: WEEK_START + 7).valid?, "the current week is still open"
   end
 
   test "the goal must be on the code's menu and on the config menu" do
@@ -109,18 +111,34 @@ class QuestTest < ActiveSupport::TestCase
 
   test "the week cannot be moved" do
     quest = build.tap(&:save!)
-    other = make_boss(starts_on: WEEK_START + 7)
-    assert_not quest.update(starts_on: other.starts_on)
+    assert_not quest.update(starts_on: WEEK_START + 7)
     assert_includes quest.errors[:base], "A quest's week can't be changed"
   end
 
-  test "open_weeks lists boss weeks that are not over and have no quest" do
-    later = make_boss(starts_on: WEEK_START + 7)
-    old = make_boss(starts_on: WEEK_START - 14)
-    assert_equal [ @boss.id, later.id ], Quest.open_weeks.pluck(:id)
+  test "open_weeks lists the weeks from the current one to the one the program ends in, without a quest" do
+    # The program ends on Thursday 31 December 2026 (game.yml), the last day of week 7.
+    assert_equal [ 1, 2, 3, 4, 5, 6, 7 ], Quest.open_weeks.map(&:number)
+    assert_equal [ WEEK_START, WEEK_START + 7 ], Quest.open_weeks.first(2).map(&:starts_on)
     build.save!
-    assert_equal [ later.id ], Quest.open_weeks.pluck(:id)
-    assert_not_includes Quest.open_weeks.pluck(:id), old.id
+    assert_equal [ 2, 3, 4, 5, 6, 7 ], Quest.open_weeks.map(&:number)
+    build(starts_on: WEEK_START + 21).save!
+    assert_equal [ 2, 3, 5, 6, 7 ], Quest.open_weeks.map(&:number)
+  end
+
+  test "open_weeks skips weeks that are over, and shows eight weeks when the program has no end date" do
+    travel_to Time.utc(2026, 11, 25, 12)
+    assert_equal [ 2, 3, 4, 5, 6, 7 ], Quest.open_weeks.map(&:number), "week 1 is over"
+    stub_method(Onboarding::DailyTime, :ends_on, -> { nil }) do
+      assert_equal (2..9).to_a, Quest.open_weeks.map(&:number)
+    end
+  end
+
+  test "open_weeks is never empty and never before the event even when the program end has passed" do
+    travel_to Time.utc(2027, 1, 20, 12)
+    assert_equal 1, Quest.open_weeks.size
+    assert_equal Game::Weeks.for(Date.new(2027, 1, 20)).number, Quest.open_weeks.first.number
+    travel_to Time.utc(2026, 11, 1, 12) # before the event: the list starts at week 1
+    assert_equal [ 1, 2, 3, 4, 5, 6, 7 ], Quest.open_weeks.map(&:number)
   end
 
   test "stats are counts and coins over everyone, per quest" do
@@ -134,7 +152,7 @@ class QuestTest < ActiveSupport::TestCase
     assert_equal({ completed: 0, paid: 0, coins: 0 }, Quest.stats([ quest ])[quest.id + 1000])
   end
 
-  test "for_date and covering find the quest for a boss week day" do
+  test "for_date and covering find the quest for a day of its week" do
     quest = build.tap(&:save!)
     assert_equal quest, Quest.for_date(WEEK_START)
     assert_equal quest, Quest.for_date(WEEK_END)

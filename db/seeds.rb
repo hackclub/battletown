@@ -8,7 +8,9 @@
 #     MovieGenre.find_or_create_by!(name: genre_name)
 #   end
 
-# The launch bosses (idempotent; see Bosses::Seed).
+# The boss chain's settings row, the default silly boss names (once: a name staff delete never comes back) and, when there is no boss yet, the
+# first one through the same spawn as every other (idempotent; see Bosses::Seed). Pictures are uploaded at /admin/bosses/images; with none, bosses
+# use the built-in art.
 Bosses::Seed.call
 
 # The default shop catalogue from config/prizes.yml (idempotent: adds missing items, never overwrites an edited one).

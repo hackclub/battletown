@@ -1,6 +1,6 @@
 require_relative "bosses_helper"
 
-# Shared setup for the event simulator tests: a boss for this week, and the database counted as local whatever the
+# Shared setup for the event simulator tests: a live boss, and the database counted as local whatever the
 # machine's own settings say (CI may reach Postgres by a host name).
 module DevSimulatorTestSupport
   include BossesHelper
@@ -20,13 +20,11 @@ module DevSimulatorTestSupport
     DevSimulator.define_singleton_method(:effective_service, @original_service) if @original_service
   end
 
-  # The date a ship made now lands on (boss weeks are UTC dates).
+  # The date a ship made now lands on (UTC).
   def utc_today = Time.current.utc.to_date
 
-  # A boss whose week covers today (and the week before it, so a user whose own day is a day away still has one).
-  def make_current_boss(hp_seconds: 500 * HOUR)
-    friday = friday_on_or_before(utc_today)
-    make_boss(starts_on: friday - 7, hp_seconds: hp_seconds)
-    make_boss(starts_on: friday, hp_seconds: hp_seconds)
+  # The live boss, spawned a week ago so everything the simulator does happens while it is alive.
+  def make_current_boss(hp: 500, hp_per_hour_milli: 10_000)
+    make_boss(hp: hp, hp_per_hour_milli: hp_per_hour_milli, spawned_at: Time.current - 7.days)
   end
 end
