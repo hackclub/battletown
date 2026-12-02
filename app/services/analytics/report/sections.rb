@@ -19,7 +19,8 @@ module Analytics
 
       STATUS_TEXT = {
         "ok" => "Ran fine", "failed" => "Last run failed", "running" => "Running now", "stale" => "Stale", "never_run" => "Never run",
-        "off" => "Switched off by its flag", "unscheduled" => "Not in the schedule"
+        "off" => "Switched off by its flag", "unscheduled" => "Not in the schedule",
+        "drop_1" => "Biggest drop-off", "drop_2" => "2nd biggest drop-off", "drop_3" => "3rd biggest drop-off"
       }.freeze
 
       def initialize(window)
@@ -39,6 +40,24 @@ module Analytics
               funnel_columns("Visits", lost: false), rows)
       rescue ActiveRecord::StatementInvalid => error
         insights_missing(:visits, "Visitor funnel (visits)", error)
+      end
+
+      # Onboarding drop-off: one row per screen of Onboarding::Flow (ParticipantFunnel::DropOff), who reached it, who got past it and where the rest went,
+      # before sign-up over browser visits (or the person they became) and after it over people; the finish and the player-funnel tail follow.
+      def onboarding
+        result = ParticipantFunnel::DropOff.run(since: @window.first_day, until: until_date)
+        columns = [ text(:step, "Step"), count(:viewed, "Reached it"), count(:completed, "Got past it"),
+                    Column.new(key: :completed_percent, label: "Got past it %", kind: :percent), count(:dropped, "Left here"), Column.new(key: :dropped_percent, label: "Left here %", kind: :percent),
+                    Column.new(key: :flag, label: "Biggest drop-offs", kind: :status),
+                    Column.new(key: :retention_percent, label: "Still here, of the first step", kind: :percent_bar),
+                    Column.new(key: :change_percent, label: "Change from the step before", kind: :percent),
+                    text(:about, "About this row") ]
+        table(:onboarding, "Onboarding drop-off", "Each row counts a person or visit once however often they opened the screen; \"Reached it\" also counts anyone who got past it. " \
+              "Each step's rates use its own viewers, so a step only some people see (marked in its row) still reads right, and its change from the step before is left blank. " \
+              "Counts journeys that started onboarding #{during}, followed to the end; people who send Do Not Track or Global Privacy Control are not in it.",
+              columns, result.fetch(:rows), onboarding_note(result))
+      rescue ActiveRecord::StatementInvalid => error
+        insights_missing(:onboarding, "Onboarding drop-off", error)
       end
 
       # The participant funnel (after sign-up): people who signed up in the period, nested (each step only people who passed every earlier step) with the
@@ -195,6 +214,17 @@ module Analytics
       def insights_missing(key, title, error)
         Rails.logger.error("Analytics::Report #{key}: #{error.class}")
         table(key, title, "", [ text(:step, "Step") ], [], "Could not be computed: the insights views are not loaded (rake insights:rebuild).")
+      end
+
+      def during = @window.days ? "in the #{@window.label}" : "at any time"
+
+      def onboarding_note(result)
+        since = result[:first_event_at]
+        return "No onboarding events have been recorded yet, so every count is zero. Events exist only from the day collection began (there is no back-fill)." unless since
+
+        hidden = result[:filtered] ? %( A count of one to four is shown as "<5", and the rates it would give away are hidden.) : ""
+        "Onboarding events exist only since #{since.strftime('%-d %b %Y')} (UTC): there is no back-fill, and a stretch while analytics was paused (Flipper analytics_paused) has none. " \
+          "#{result[:units]} #{result[:units] == 1 ? 'journey' : 'journeys'} started #{during}.#{hidden}"
       end
 
       def text(key, label) = Column.new(key: key, label: label, kind: :text)

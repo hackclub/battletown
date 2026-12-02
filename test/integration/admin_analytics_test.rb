@@ -42,7 +42,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = "someone-else"
     [ nil, @admin ].each do |visitor|
       sign_in_as(visitor) if visitor
-      [ "/admin/analytics", "/admin/analytics.csv?report=daily", "/admin/analytics.json?report=daily" ].each do |path|
+      [ "/admin/analytics", "/admin/analytics.csv?report=daily", "/admin/analytics.json?report=daily", "/admin/analytics?report=onboarding", "/admin/analytics.csv?report=onboarding" ].each do |path|
         get path
         assert_response :not_found, "GET #{path} for #{visitor ? 'a non-admin' : 'a signed-out visitor'}"
         assert_equal missing, response.body if path == "/admin/analytics"
@@ -123,6 +123,77 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_equal 3, steps.fetch("Pressed sign up")["count"]
     assert_equal [ 2, 66.7, 20.0 ], steps.fetch("Signed up").values_at("count", "percent_of_previous", "percent_of_first")
     assert_equal 1, steps.fetch("Left: not a teen (answered the age question)")["count"]
+  end
+
+  test "the onboarding drop-off: a row per flow step with its own rates, the units named by dividers, the worst steps badged, the coverage note, in the page and the downloads" do
+    7.times { visit_with(onboarding("age") + [ [ "onboarding_step_completed", { "step" => "age" } ] ] + onboarding("prize")) }
+    3.times { visit_with(onboarding("age")) }
+    visit_with(onboarding("age") + [ "onboarding_ineligible" ])
+    zed = person
+    visit_with(onboarding("age") + [ [ "onboarding_step_completed", { "step" => "age" } ], "signed_up" ] + onboarding("account", "celebrate") + [ "onboarding_completed" ], user: zed)
+    as_admin(@admin)
+
+    rows = rows_of("onboarding", range: "all")
+    steps = rows.reject { |row| row["step"].to_s.match?(/\A(Before|After|Finished|Player funnel)/) }.index_by { |row| row["step"] }
+    flow = rows.map { |row| Onboarding::Flow::KEYS.find { |key| ParticipantFunnel::DropOff::LABELS[key] == row["step"] } }.compact
+    assert_equal Onboarding::Flow::KEYS, flow, "every screen, in flow order"
+    assert_equal [ 12, 8, 4, 66.7, 33.3, 100.0 ], steps.fetch("Age").values_at("viewed", "completed", "dropped", "completed_percent", "dropped_percent", "retention_percent")
+    assert_equal [ 7, 0, 7, "drop_1" ], steps.fetch("Prize").values_at("viewed", "completed", "dropped", "flag")
+    assert_nil steps.fetch("Age")["flag"], "four lost is not a headline"
+    assert_equal [ 1, 1, 0 ], steps.fetch("Celebrate").values_at("viewed", "completed", "dropped")
+    assert_equal 1, steps.fetch("Exit: told us they are not a teen")["dropped"]
+    assert_equal 1, rows.find { |row| row["step"] == "Finished onboarding" }["completed"]
+
+    get "/admin/analytics", params: { report: "onboarding", range: "all" }
+    assert_response :success
+    assert_select "nav[aria-label=Reports] a", text: "Onboarding drop-off"
+    assert_select "section#onboarding h2", text: "Onboarding drop-off"
+    assert_select "section#onboarding .alert", text: /Onboarding events exist only since \d+ \w+ \d{4}.*no back-fill.*analytics_paused/m
+    assert_select "section#onboarding tr.admin-metrics__divider th", text: /Before sign-up.*browser visit/
+    assert_select "section#onboarding tr.admin-metrics__divider th", text: /After sign-up.*one person/
+    assert_select "section#onboarding .badge--danger", text: /drop-off/
+    assert_select "section#onboarding progress[aria-hidden=true][max='100']", minimum: 1
+    assert_select "section#onboarding th[scope=row]", text: "Age"
+    assert_select "section#onboarding script", false
+    assert_no_match(/\sstyle=|\sonclick=/, response.body)
+
+    get "/admin/analytics.csv", params: { report: "onboarding", range: "all" }
+    csv = CSV.parse(response.body, headers: true)
+    assert_equal %w[step viewed completed completed_percent dropped dropped_percent flag retention_percent change_percent about], csv.headers
+    assert_equal "12", csv.find { |row| row["step"] == "Age" }["viewed"]
+    assert(csv.any? { |row| row["step"].start_with?("Before sign-up") })
+  end
+
+  test "the onboarding drop-off in a period hides a count of one to four and the rates that would give it away, and says so" do
+    3.times { visit_with(onboarding("age") + [ [ "onboarding_step_completed", { "step" => "age" } ] ]) }
+    as_admin(@admin)
+    age = rows_of("onboarding", range: "7").find { |row| row["step"] == "Age" }
+    assert_equal [ "<5", "<5", 0, nil ], age.values_at("viewed", "completed", "dropped", "completed_percent")
+    get "/admin/analytics", params: { report: "onboarding", range: "7" }
+    assert_select "section#onboarding .alert", text: /"<5"/
+    assert_select "section#onboarding td", text: "<5"
+    assert_equal 3, rows_of("onboarding", range: "all").find { |row| row["step"] == "Age" }["viewed"]
+  end
+
+  test "the onboarding drop-off with no events says there is no data yet, shows zeros and divides by nothing" do
+    as_admin(@admin)
+    get "/admin/analytics", params: { report: "onboarding", range: "all" }
+    assert_response :success
+    assert_select "section#onboarding .alert", text: /No onboarding events have been recorded yet/
+    assert_select "section#onboarding th[scope=row]", text: "Age"
+    assert(rows_of("onboarding", range: "all").select { |row| row["step"] == "Age" }.all? { |row| row.values_at("viewed", "completed", "dropped") == [ 0, 0, 0 ] })
+  end
+
+  test "the onboarding drop-off leaves staff, simulated players and listed testers out of every number" do
+    visit_with(onboarding("age"))
+    sim = person("sim!od")
+    tester = person("tester-#{SecureRandom.hex(3)}")
+    tester.update_columns(analytics_excluded: true)
+    [ sim, tester, @admin ].each { |excluded| visit_with(onboarding("age", "prize"), user: excluded) }
+    as_admin(@admin)
+    steps = rows_of("onboarding", range: "all").index_by { |row| row["step"] }
+    assert_equal [ 1, 0 ], steps.fetch("Age").values_at("viewed", "completed")
+    assert_equal 0, steps.fetch("Prize")["viewed"]
   end
 
   test "the participant funnel shows what ParticipantFunnel returns: conversion from the step before and the first, hidden cells, steps counted on their own" do
