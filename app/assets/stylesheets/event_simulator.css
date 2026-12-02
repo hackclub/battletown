@@ -23,7 +23,7 @@
   font-size: var(--text-sm);
 }
 /* Closed, it shrinks to its label. */
-.event-simulator:not([open]) { width: auto; }
+.event-simulator:not([open]) { width: auto; bottom: calc((3rem - var(--summary-h)) / 2); max-width: calc(100vw - 11rem); } /* closed, it sits in the dev strip under the page */
 /* dvh follows the visible area on a phone (100vh above is the fallback); never so short that the panel is unusable. */
 @supports (height: 100dvh) {
   .event-simulator { --panel-max: min(34rem, calc(100dvh - 14rem)); }

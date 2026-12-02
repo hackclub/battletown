@@ -48,4 +48,6 @@
   <% unless stage.cta.in?(%i[link ship continue view]) || stage.cta == :guide %>
     <%= render "dashboard/goal", d: d %>
   <% end %>
+  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
+  <%= render "dashboard/slack_toast", d: d %>
 </section>
