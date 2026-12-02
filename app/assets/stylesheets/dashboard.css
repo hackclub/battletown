@@ -78,19 +78,20 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 }
 /* The bar, the lighter segment and the plates share one cell of this box, so the plates sit over the bar and only the bar: the "has appeared" note is a sibling of
    the whole health block, below it. On a phone the box has a row above the bar, where the boss's name goes (see the narrow rules just below). */
-.stage__bar-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
-.stage__bar-wrap > .stage__bar { grid-area: bar; }
+.stage__bar-wrap { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
+.stage__bar-wrap > .stage__bar { grid-area: bar; position: relative; z-index: 0; }
 .stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
-/* The bar (clip-path) and the preview lane (positioned) each make a layer that paints over anything not positioned, so the plates, the name and
-   what is left, must be positioned and raised above both or the banner shows as an empty pink strip. On a phone the plates are display: contents,
-   so the raise is on each plate. */
+/* STACKING, in layers inside the box (isolation above keeps them from reaching anything outside it): the bar is clipped to its slanted shape, and a clip-path makes
+   it a stacking context that paints ABOVE any plain in-flow sibling, so the plates (static, no z-index) were painted under the pink and the banner read as empty.
+   The bar is the floor, the lighter segment lies on it, and each plate (a positioned box of its own, so this holds when .stage__plates is display: contents on a
+   phone) sits on top of both. test/integration/boss_preview_markup_test.rb pins this. */
 .stage__bar-wrap .stage__plate { position: relative; z-index: 2; }
 /* The lighter segment: what everybody's unshipped hours would deal if they were all shipped now (Bosses::Preview). It lies over the right end of the pink health
    left, inside the same slanted shape as the bar (the lane clips it like the bar), as a see-through cream wash with soft stripes and a slow shimmer, so the pink
    shows through: LIGHTER than the health it is made of, and far from the dark empty track beside it. Two data attributes carry the numbers (the CSP has no style
    attributes); boss_fighters_controller.js turns them into --left (the health left, in percent) and --preview (the segment's share, never more than --left).
    Not by colour alone: the stripes and the dashed edge say it too, with or without motion. Hidden until there is a value. */
-.stage__preview-lane { position: relative; grid-area: bar; align-self: start; block-size: var(--bar-h); clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); pointer-events: none; }
+.stage__preview-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: var(--bar-h); clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); pointer-events: none; }
 .stage__preview {
   --left: 0;
   --preview: 0;

@@ -193,6 +193,43 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/background:\s*var\(--color-hp-outline\)/, narrow)
   end
 
+  # ---- the layers: what was missing in the owner's screenshot (an empty pink trapezoid) ----
+
+  # The bar is clipped to a slanted shape, and a clip-path makes it a stacking context that paints ABOVE any plain in-flow sibling. The plates, static with no
+  # z-index, were painted under it: all the markup was there and nothing showed. Only a browser really paints, so this pins the things that make the order right
+  # (found by hand in Chrome at 1786px, 1440px and 390px).
+  test "the plates come after the bar and the lighter segment in the markup, and are placed above both by z-index" do
+    stage
+
+    assert_select ".stage__bar-wrap > progress.stage__bar ~ .stage__preview-lane ~ .stage__plates .stage__plate-text", 2
+    assert_select ".stage__bar-wrap > .stage__plates .stage__plate-text[data-boss-fighters-target=name]", text: @boss.name
+    assert_select ".stage__bar-wrap > .stage__plates .stage__plate-text[data-boss-fighters-target=plate]", text: "Full health"
+
+    layer = ->(selector) { rule(selector)[/z-index:\s*(\d+)/, 1].to_i }
+    assert_match(/clip-path:\s*polygon/, rule(".stage .stage__bar"), "the bar is clipped, which is why it is a stacking context above plain siblings")
+    assert_operator layer.(".stage__preview-lane"), :>, layer.(".stage__bar-wrap > .stage__bar"), "the segment lies on the bar"
+    assert_operator layer.(".stage__bar-wrap .stage__plate"), :>, layer.(".stage__preview-lane"), "the plates lie on both"
+    assert_match(/position:\s*(relative|absolute)/, rule(".stage__bar-wrap .stage__plate"), "z-index only counts on a positioned box (or a grid item), and a plate is placed on its own on a phone")
+    assert_match(/isolation:\s*isolate/, rule(".stage__bar-wrap"), "the layers stay inside the box")
+  end
+
+  test "no rule hides the plates' words: they are the cream colour, not hidden, not clipped away, not transparent" do
+    plate = CSS.scan(/^\.stage__plate\s*\{([^}]*)\}/m).flatten.join(" ") # every rule for it, not only the last
+    assert_match(/color:\s*var\(--color-primary-contrast\)/, plate)
+    assert_no_match(/(display:\s*none|visibility:\s*hidden|opacity:\s*0|color:\s*transparent|font-size:\s*0)/, plate)
+    assert_no_match(/(display:\s*none|visibility:\s*hidden|opacity:\s*0|clip-path|overflow:\s*hidden)/, rule(".stage__plates"))
+  end
+
+  test "a boss left by the migration before the cutover (a plain name, no picture, 1 HP an hour) has a name and an HP plate like any other" do
+    @boss.update_columns(name: "Boss 1", hp: 168, hp_per_hour_milli: 1_000, boss_image_id: nil)
+    ship_damage(users(:new_user), 5 * HOUR)
+    stage
+
+    assert_select ".stage__plate-text[data-boss-fighters-target=name]", text: "Boss 1"
+    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: /\A\d+% left\z/
+    assert_select ".stage__plate-text:empty", 0
+  end
+
   test "on a wide screen a name cut short keeps its whole text in the tooltip" do
     boss = Bosses::Current.live
     boss.update_columns(name: "Gary the Garbage Collector of the Eternal Stack Overflow")
