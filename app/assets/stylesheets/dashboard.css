@@ -25,7 +25,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --world-floor: #483e87;
   --band: color-mix(in srgb, var(--world-floor) 72%, #1f1d7a); /* the bottom band: the landing's dark floor */
   --band-end: color-mix(in srgb, var(--world-stone-deep) 78%, #1f1d7a); /* where the next-step band ends; the notice row under it carries on in this color */
-  --face-top: 30%; /* where the hill's top edge starts, as a share of the arena's height (46% from 64rem) */
+  --face-top: 26%; /* where the hill's top edge starts, as a share of the arena's height (46% from 64rem) */
   --prize-w: 7rem; /* the prize's fixed box: every picture is scaled to fit it, so the scene never depends on the picture */
   --prize-h: 6rem;
   position: relative;
@@ -36,7 +36,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   /* The stage is at least the window: the band is at least a share of the window and grows to hold its card whole (a long project list scrolls inside its own
      box in the card, never the band), the sky and ground take the rest, down to the boss's smallest size. A window too short for all of that scrolls the page. */
   --arena-min: 18rem; /* the boss shrinks to fit the row (plus the room under it for you), never below this: a window too short scrolls */
-  --slot-h: clamp(15rem, 34dvh, 26rem); /* the band: a share of the window, never of what is in it */
+  --slot-h: clamp(12rem, 25dvh, 20rem); /* the band: a share of the window, never of what is in it; what is in it is centered in it */
   grid-template-rows: auto auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto);
   gap: var(--stage-gap);
   min-height: max(100dvh, 30rem);
@@ -185,6 +185,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* With no boss there is no hill: the prize stands in the flow under the message, in the same box. */
 .stage__prize-flow { display: grid; justify-items: center; }
 .stage__prize-flow .stage__prize { position: relative; inset: auto; -webkit-mask: none; mask: none; }
+/* A phone: the boss's picture takes the middle (14rem), so the prize is only as wide as the strip left beside it and never stands over the boss's arm. */
+@media (max-width: 47.99rem) { .stage { --prize-w: 4rem; --prize-h: 4rem; } }
 @media (min-width: 48rem) { .stage { --prize-w: 12rem; --prize-h: 10rem; --prize-hill: 0.28; } }
 /* From 64rem the prize is as wide as the coin tag above it (about a fifth of the page) and tall: its top is just under the tag and its foot low on the hill's left slope. */
 @media (min-width: 64rem) { .stage { --prize-w: clamp(14rem, 20vw, 22rem); --prize-h: calc(var(--prize-w) * 1.3); --prize-hill: 0.62; } }
@@ -197,8 +199,13 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__arena > * { pointer-events: auto; }
 .stage__arena {
   pointer-events: none; /* the arena's box lies over the prize at the left: only what is in it takes the pointer */
-  --size-max: 3.1rem;
-  --ring: 2.7rem;
+  /* --u is one circle's biggest diameter AND the step the crowd is laid out in: it follows the arena's height (a short window gets smaller circles, so the
+     people always have room), up to --u-max. Every size and every place below is a multiple of it, so no two circles can ever overlap whatever the window. */
+  --u-max: 3.1rem;
+  --u: clamp(1.9rem, 15cqh, var(--u-max));
+  --size-max: var(--u);
+  --ring: var(--u);
+  container-type: size;
   position: relative;
   grid-area: arena;
   display: grid;
@@ -206,7 +213,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   align-items: end;
   padding: var(--space-2) 0 calc(var(--space-6) + 1.5rem); /* the room under the boss for you, standing in front of its feet */
 }
-@media (min-width: 48rem) { .stage__arena { --size-max: 4.4rem; --ring: 3.7rem; padding-bottom: calc(var(--space-8) + 2.5rem); } }
+@media (min-width: 48rem) { .stage__arena { --u-max: 4.4rem; padding-bottom: calc(var(--space-8) + 2.5rem); } }
 /* The ground is one slab that runs edge to edge: this is its top face (a teal hill-shaped surface the boss and the players stand on), the bottom band below is its
    front face. Same edges, no gap between them; the sky is only above it. */
 .stage__arena::before { content: ""; position: absolute; z-index: -1; inset: var(--face-top, 30%) calc(var(--edge) * -1) 0; background: linear-gradient(var(--world-teal-top), var(--world-teal) 90%);
@@ -256,7 +263,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the arrow covers: never all of it, so
      it stops at the boss's edge and not past the picture (0.7 to 0.945). */
   --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
-  --reach: calc(0.7 + var(--la) * 0.035);
+  --reach: 1; /* the arrow flies the whole way: the page's script sets --gap to the real distance to the boss, so it ends on contact */
   --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
   inset-inline-start: calc(var(--x) + var(--nx) * var(--ring));
@@ -276,36 +283,44 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__crowd:has(.stage__fan:nth-child(4)) { --boost: 1.35; }
 .stage__crowd:has(.stage__fan:nth-child(5)) { --boost: 1.15; }
 .stage__crowd:has(.stage__fan:nth-child(6)) { --boost: 1; }
-.stage__fan--s1 { --size: 1.9rem; }
-.stage__fan--s2 { --size: 2.2rem; }
-.stage__fan--s3 { --size: 2.5rem; }
-.stage__fan--s4 { --size: 2.8rem; }
-.stage__fan--s5 { --size: 3.1rem; }
-@media (min-width: 48rem) {
-  .stage__fan--s1 { --size: 2.6rem; }
-  .stage__fan--s2 { --size: 3rem; }
-  .stage__fan--s3 { --size: 3.4rem; }
-  .stage__fan--s4 { --size: 3.8rem; }
-  .stage__fan--s5 { --size: 4.2rem; }
-}
+.stage__fan--s1 { --size: calc(var(--u) * 0.7); }
+.stage__fan--s2 { --size: calc(var(--u) * 0.78); }
+.stage__fan--s3 { --size: calc(var(--u) * 0.86); }
+.stage__fan--s4 { --size: calc(var(--u) * 0.93); }
+.stage__fan--s5 { --size: var(--u); }
 
-/* The places. Odd ones are the left cluster, even ones the right, each two staggered columns of three (the inner column is nearer the boss), filled
-   in this order: inner middle, outer low, inner low, outer high, inner high, outer lowest. They all sit at the boss's feet (--y 78%). --nd is how far
-   an arrow flies (in rings from the box), --tx and --ty the way it shoots, --qx and --qy a sideways direction (kept for the tests). Place 0 is you. */
-.stage__fan--p0  { --x: 50%; --y: 98%; --nx: 0; --ny: 0; --nd: 2.2; --tx: 0; --ty: -1; --qx: 1; --qy: 0; --boost: 1; --size: 4.2rem; --size-max: 4.4rem; z-index: 4; }
-.stage__fan--p1  { --x: 12%; --y: 78%; --nx: -0.8; --ny: 0; --nd: 1.5; --tx: 1; --ty: -0.25; --qx: 0; --qy: 1; }
-.stage__fan--p2  { --x: 88%; --y: 78%; --nx: 0.8; --ny: 0.05; --nd: 1.5; --tx: -1; --ty: -0.25; --qx: 0; --qy: 1; }
-.stage__fan--p3  { --x: 12%; --y: 78%; --nx: -1.65; --ny: 0.5; --nd: 2.3; --tx: 1; --ty: -0.35; --qx: 0; --qy: 1; }
-.stage__fan--p4  { --x: 88%; --y: 78%; --nx: 1.65; --ny: -0.45; --nd: 2.3; --tx: -1; --ty: -0.15; --qx: 0; --qy: 1; }
-.stage__fan--p5  { --x: 12%; --y: 78%; --nx: -0.85; --ny: 0.98; --nd: 1.5; --tx: 1; --ty: -0.5; --qx: 0; --qy: 1; }
-.stage__fan--p6  { --x: 88%; --y: 78%; --nx: 0.85; --ny: -0.95; --nd: 1.5; --tx: -1; --ty: 0; --qx: 0; --qy: 1; }
-.stage__fan--p7  { --x: 12%; --y: 78%; --nx: -1.6; --ny: -0.45; --nd: 2.3; --tx: 1; --ty: -0.1; --qx: 0; --qy: 1; }
-.stage__fan--p8  { --x: 88%; --y: 78%; --nx: 1.6; --ny: 0.5; --nd: 2.3; --tx: -1; --ty: -0.4; --qx: 0; --qy: 1; }
-.stage__fan--p9  { --x: 12%; --y: 78%; --nx: -0.75; --ny: -0.95; --nd: 1.5; --tx: 1; --ty: 0.1; --qx: 0; --qy: 1; }
-.stage__fan--p10 { --x: 88%; --y: 78%; --nx: 0.8; --ny: 1; --nd: 1.5; --tx: -1; --ty: -0.5; --qx: 0; --qy: 1; }
-.stage__fan--p11 { --x: 12%; --y: 78%; --nx: -1.7; --ny: 1.4; --nd: 2.3; --tx: 1; --ty: -0.6; --qx: 0; --qy: 1; }
-.stage__fan--p12 { --x: 88%; --y: 78%; --nx: 1.7; --ny: -1.4; --nd: 2.3; --tx: -1; --ty: 0.1; --qx: 0; --qy: 1; }
-@media (min-width: 48rem) { .stage__fan--p0 { --size: 6.5rem; --size-max: 6.6rem; } }
+/* The places: a crowd standing on the grass in front of the boss's feet, half on each side of you (odd places left, even right), spread along the ground.
+   Every place is a point on the ring's bottom edge (--x, --y) moved by whole steps of --u (--nx right, --ny down; negative is left and up), the steps being
+   larger than a circle can be, so nothing overlaps and a small gap is always left. A phone has two columns of three rows each side; from 48rem three columns of two
+   rows, the rows staggered half a step. --nd is how far an arrow flies in steps (the page's script measures the real distance to the boss and replaces it, and
+   the direction --tx, --ty, so this is only the fallback). Place 0 is you. */
+.stage__fan--p0  { --x: 50%; --y: 98%; --nx: 0; --ny: 0; --nd: 2.2; --tx: 0; --ty: -1; --boost: 1; --size: calc(var(--u) * 1.45); --size-max: calc(var(--u) * 1.5); z-index: 4; }
+.stage__fan--p1 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -0.1; --nd: 1.2; --tx: 1; --ty: -0.25; }
+.stage__fan--p3 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -1.4; --nd: 1.2; --tx: 1; --ty: -0.25; }
+.stage__fan--p5 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -2.7; --nd: 1.2; --tx: 1; --ty: -0.25; }
+.stage__fan--p7 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: -1.1; --ny: -0.75; --nd: 2.19; --tx: 1; --ty: -0.25; }
+.stage__fan--p9 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: -1.1; --ny: -2.05; --nd: 2.19; --tx: 1; --ty: -0.25; }
+.stage__fan--p11 { --x: 10%; --y: calc(100% + var(--u) * 0.4); --nx: -1.1; --ny: -3.35; --nd: 2.19; --tx: 1; --ty: -0.25; }
+.stage__fan--p2 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -0.1; --nd: 1.2; --tx: -1; --ty: -0.25; }
+.stage__fan--p4 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -1.4; --nd: 1.2; --tx: -1; --ty: -0.25; }
+.stage__fan--p6 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 0; --ny: -2.7; --nd: 1.2; --tx: -1; --ty: -0.25; }
+.stage__fan--p8 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 1.1; --ny: -0.75; --nd: 2.19; --tx: -1; --ty: -0.25; }
+.stage__fan--p10 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 1.1; --ny: -2.05; --nd: 2.19; --tx: -1; --ty: -0.25; }
+.stage__fan--p12 { --x: 90%; --y: calc(100% + var(--u) * 0.4); --nx: 1.1; --ny: -3.35; --nd: 2.19; --tx: -1; --ty: -0.25; }
+@media (min-width: 48rem) {
+  .stage__fan--p1 { --x: 10%; --y: 100%; --nx: 0; --ny: -0.1; --nd: 1.2; --tx: 1; --ty: -0.25; }
+  .stage__fan--p3 { --x: 10%; --y: 100%; --nx: -0.58; --ny: -1.4; --nd: 1.72; --tx: 1; --ty: -0.25; }
+  .stage__fan--p5 { --x: 10%; --y: 100%; --nx: -1.15; --ny: -0.1; --nd: 2.23; --tx: 1; --ty: -0.25; }
+  .stage__fan--p7 { --x: 10%; --y: 100%; --nx: -1.73; --ny: -1.4; --nd: 2.76; --tx: 1; --ty: -0.25; }
+  .stage__fan--p9 { --x: 10%; --y: 100%; --nx: -2.3; --ny: -0.1; --nd: 3.27; --tx: 1; --ty: -0.25; }
+  .stage__fan--p11 { --x: 10%; --y: 100%; --nx: -2.88; --ny: -1.4; --nd: 3.79; --tx: 1; --ty: -0.25; }
+  .stage__fan--p2 { --x: 90%; --y: 100%; --nx: 0; --ny: -0.1; --nd: 1.2; --tx: -1; --ty: -0.25; }
+  .stage__fan--p4 { --x: 90%; --y: 100%; --nx: 0.58; --ny: -1.4; --nd: 1.72; --tx: -1; --ty: -0.25; }
+  .stage__fan--p6 { --x: 90%; --y: 100%; --nx: 1.15; --ny: -0.1; --nd: 2.23; --tx: -1; --ty: -0.25; }
+  .stage__fan--p8 { --x: 90%; --y: 100%; --nx: 1.73; --ny: -1.4; --nd: 2.76; --tx: -1; --ty: -0.25; }
+  .stage__fan--p10 { --x: 90%; --y: 100%; --nx: 2.3; --ny: -0.1; --nd: 3.27; --tx: -1; --ty: -0.25; }
+  .stage__fan--p12 { --x: 90%; --y: 100%; --nx: 2.88; --ny: -1.4; --nd: 3.79; --tx: -1; --ty: -0.25; }
+}
 
 /* The steps of each person's rhythm (Bosses::FighterMotion::STEPS: how many of each). */
 .stage__fan--da0 { --da: 0; } .stage__fan--da1 { --da: 1; } .stage__fan--da2 { --da: 2; } .stage__fan--da3 { --da: 3; } .stage__fan--da4 { --da: 4; } .stage__fan--da5 { --da: 5; } .stage__fan--da6 { --da: 6; } .stage__fan--da7 { --da: 7; }
@@ -531,9 +546,8 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
     animation-delay: var(--delay);
   }
   /* Held still under a pointer or keyboard focus, so the link and its card never run away from a tap or a click (WCAG 2.2.2). */
-  .stage .stage__fan:hover, .stage .stage__fan:has(.stage__fighter:focus-visible),
-  .stage .stage__fan:hover::before, .stage .stage__fan:has(.stage__fighter:focus-visible)::before,
-  .stage .stage__fan:hover::after, .stage .stage__fan:has(.stage__fighter:focus-visible)::after { animation-play-state: paused; }
+  .stage .stage__fan:hover, .stage .stage__fan:has(.stage__fighter:focus-visible) { animation-play-state: paused; }
+  /* Only the circle holds still: its arrow (::after) and the spark where it lands (::before) keep flying. */
   /* A circle arriving pops in, one leaving shrinks away (after the rules above, so they win over the bob). */
   .stage .stage__fan--entering { animation: stage-pop 0.5s ease-out both; }
   .stage .stage__fan--leaving { animation: stage-leave 0.4s ease-in both; pointer-events: none; }
@@ -622,7 +636,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   grid-area: next;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
+  align-content: center; /* the one next step sits in the middle of the band, with the same room above and below (a tall card grows the band instead, see --slot-h) */
   justify-items: stretch;
   gap: var(--space-4);
   margin: calc(var(--stage-gap) * -1) calc(var(--edge) * -1) 0; /* touches the top face: no gap between them; runs to the window's sides */
@@ -650,7 +664,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 /* From 64rem the coin tag and the prize stand in the left column (the prize big, under the tag), the banner is at the top center, the gear at the
    top right, and the boss has the middle. */
 @media (min-width: 64rem) {
-  .stage { --face-top: 46%; }
+  .stage { --face-top: 40%; }
   .stage {
     grid-template-columns: minmax(0, 16rem) minmax(0, 1fr) minmax(0, 16rem);
     grid-template-areas: "hud top gear" "arena arena arena" "next next next";
@@ -663,7 +677,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   .stage { grid-template-rows: auto minmax(var(--arena-min), 1fr) minmax(var(--slot-h), auto); } /* the banner and tag share the first row from here */
 }
 /* The boss fills the arena row whatever its height (never the other way round: the row does not follow the picture). */
-.stage__arena { min-height: 0; height: 100%; contain: size; } /* its size comes from the row, never from the picture: the row takes what the window leaves over */
+.stage__arena { min-height: 0; height: 100%; } /* its size comes from the row, never from the picture: the row takes what the window leaves over */
 .stage__ring { block-size: 100%; min-block-size: 0; grid-template-rows: minmax(0, 1fr); }
 /* The picture is as tall as the ring and keeps its proportions (the box follows its width), so the whole boss, feet included, always stands on the ground. */
 .stage__art-box { block-size: 100%; min-block-size: 0; }

@@ -67,7 +67,61 @@ export default class extends Controller {
     window.addEventListener("boss:refresh", this.onRefresh)
     if (this.hasCrowdTarget) ["pointerover", "focusin"].forEach((name) => this.crowdTarget.addEventListener(name, this.onPoint))
     this.drawPreview(this.previewFromPage())
+    this.startAiming()
     this.schedule()
+  }
+
+  // Every arrow flies from its person to the boss's body and ends on contact: the direction (--tx, --ty, a unit vector) and the distance (--gap, from the
+  // circle's edge to where the arrow lands, in px) are measured from the real boxes whenever the crowd, the picture or the window changes, and set through the
+  // CSSOM (the CSP has no style attributes). Before this runs, or without a picture, the stylesheet's fixed fallback applies.
+  startAiming() {
+    if (!this.hasCrowdTarget || !this.hasArtTarget) return
+    this.aimNow = () => { this.aimFrame = null; this.aim() }
+    this.scheduleAim = () => { this.aimFrame ||= requestAnimationFrame(this.aimNow) }
+    this.resizeObserver = new ResizeObserver(this.scheduleAim)
+    this.resizeObserver.observe(this.artTarget)
+    if (this.hasRingTarget) this.resizeObserver.observe(this.ringTarget)
+    this.mutationObserver = new MutationObserver(this.scheduleAim)
+    this.mutationObserver.observe(this.crowdTarget, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] })
+    this.crowdTarget.addEventListener("transitionend", this.scheduleAim) // circles glide to a new size, so measure again when they arrive
+    this.artTarget.addEventListener("load", this.scheduleAim)
+    window.addEventListener("resize", this.scheduleAim)
+    this.scheduleAim()
+  }
+
+  stopAiming() {
+    this.resizeObserver?.disconnect()
+    this.mutationObserver?.disconnect()
+    cancelAnimationFrame(this.aimFrame)
+    this.crowdTarget?.removeEventListener("transitionend", this.scheduleAim)
+    this.artTarget?.removeEventListener("load", this.scheduleAim)
+    window.removeEventListener("resize", this.scheduleAim)
+  }
+
+  aim() {
+    const art = this.artTarget.getBoundingClientRect()
+    if (!art.width || !art.height) return
+    // The picture's box has empty margins, so the target is its middle part: the nearest point of the box pulled in from the sides and the top.
+    const left = art.left + art.width * 0.12
+    const right = art.right - art.width * 0.3
+    const top = art.top + art.height * 0.3
+    const bottom = art.bottom - art.height * 0.06
+    this.crowdTarget.querySelectorAll(".stage__fan").forEach((fan) => {
+      if (fan.classList.contains("stage__fan--leaving")) return
+      const box = fan.getBoundingClientRect()
+      if (!box.width) return
+      const cx = box.left + box.width / 2
+      const cy = box.top + box.height / 2
+      const dx = Math.min(Math.max(cx, left), right) - cx
+      const dy = Math.min(Math.max(cy, top), bottom) - cy
+      const distance = Math.hypot(dx, dy)
+      if (distance < 1) return
+      const arrow = box.width * (fan.classList.contains("stage__fan--hit-ship") ? 1.1 : fan.classList.contains("stage__fan--hit-code") ? 0.8 : 0.9)
+      const gap = Math.max(distance - box.width / 2 - arrow * 0.3, 0)
+      fan.style.setProperty("--tx", (dx / distance).toFixed(3))
+      fan.style.setProperty("--ty", (dy / distance).toFixed(3))
+      fan.style.setProperty("--gap", `${gap.toFixed(1)}px`)
+    })
   }
 
   disconnect() {
@@ -86,6 +140,7 @@ export default class extends Controller {
     this.element.removeEventListener("boss-live:draw", this.onLiveDraw)
     this.element.removeEventListener("boss-live:state", this.onLiveState)
     clearTimeout(this.hitTimer)
+    this.stopAiming()
     if (this.hasBarTarget) this.barTarget.classList.remove("stage__bar--hit")
     if (this.hasCrowdTarget) {
       this.crowdTarget.querySelectorAll(".stage__fan--leaving").forEach((element) => element.remove())
