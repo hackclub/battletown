@@ -190,6 +190,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
   test "the free sticker stays open to everyone whatever their eligibility (a decision for the owner)" do
     with_feature(:eligibility_gate) do
       in_state :not_eligible
+      unlock_sticker!(@user)
       get dashboard_path # the offer is a pop-up on the dashboard
       assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
       assert_select "dialog.modal--sticker", text: /don't have to be verified/, count: 0

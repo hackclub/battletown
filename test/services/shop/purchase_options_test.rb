@@ -108,7 +108,7 @@ class Shop::PurchaseOptionsTest < ActiveSupport::TestCase
 
   test "the free sticker is refused before any option is read, and a sticker order has no choices" do
     assert_raises(Shop::FreeItem) { Shop::Purchase.call(user: @user, prize_key: "signup_sticker", idempotency_key: "f1", options: { "colour" => "red" }) }
-    sticker = Shop::ClaimSticker.call(user: @user)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@user))
     assert_equal 0, sticker.coins
     assert_equal 0, sticker.option_selections.count
     assert_nil sticker.options_text

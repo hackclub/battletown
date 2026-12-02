@@ -316,6 +316,14 @@ shared:
     # Uploads (ship form posts that carry files) one address can make in ten minutes.
     uploads_per_10_minutes: 12
 
+  # The free signup sticker (app/services/shop/sticker_unlock.rb), read through Shop::StickerUnlock::Config.
+  stickers:
+    # How many coded minutes a player needs before the free sticker is shown to them and can be claimed: the 15 minutes of coding that counts
+    # toward the game (all days since sign-up added together, the same counting as boss damage and streaks, see hours.days_before_signup_counted),
+    # not a single day. Until then the dashboard shows a "Free sticker" progress bar instead of the pop-up, and the claim page and the claim
+    # itself are refused. A whole number from 1 to 1440.
+    unlock_minutes: 15
+
   # Shop item pictures (app/services/shop_items/**), read through ShopItems::Config. Staff upload them at /admin/shop; they go
   # through the same safe re-encode as ship screenshots (ShipImages::Processor): type by magic bytes, pixel limit read from the
   # header, metadata stripped, saved as WebP.

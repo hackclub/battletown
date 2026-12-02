@@ -116,7 +116,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     verified!(@vet)
     give_coins(@vet, 1000)
     buy(@vet, "keychain")
-    Shop::ClaimSticker.call(user: @teen)
+    Shop::ClaimSticker.call(user: unlock_sticker!(@teen))
     verified!(third)
     give_coins(third, 1000)
     Orders::Cancel.call(order: buy(third, "keychain"), by: third)

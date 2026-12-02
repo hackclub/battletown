@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 require_relative "../../support/notifications_helper"
 require_relative "../../support/email_helper"
@@ -6,6 +7,7 @@ require_relative "../../support/email_helper"
 # The buyer's order messages (order_shipped, order_fulfilled, order_cancelled, order_refunded): when a row is queued, what the
 # text says, and everything that stops it. Nothing real is sent (a fake adapter), and no text ever holds a tracking number.
 class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
   include NotificationsHelper
   include EmailHelper
@@ -167,7 +169,7 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
   end
 
   test "a free sticker order's message does not promise coins back" do
-    sticker = Shop::ClaimSticker.call(user: @buyer)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@buyer))
     Orders::Cancel.call(order: sticker, by: @staff, as: :staff, reason_code: "other")
     text = text_for(rows("order_cancelled").sole)
     assert_no_match(/coins/, text)

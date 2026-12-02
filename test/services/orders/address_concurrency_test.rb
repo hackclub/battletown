@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 
 # Real threads on real connections: two clicks on "Place order" for the same checkout, and the buyer changing the address while
 # staff cancel. Each test deletes its own users (and their rows, by cascade) at the end.
 class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
 
   self.use_transactional_tests = false
@@ -53,6 +55,7 @@ class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "two threads claiming the sticker make one order with one address" do
+    unlock_sticker!(@buyer)
     offer_addresses!(@buyer, "sticker", [ hca_address("addr_stick") ])
     claim = -> { Shop::ClaimSticker.call(user: User.find(@buyer.id), address_id: "addr_stick", address_required: true) }
     outcomes = race(claim, claim)

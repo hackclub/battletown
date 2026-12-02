@@ -109,6 +109,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
     assert_select ".address-preview[hidden]", 2
 
+    unlock_sticker!(@buyer)
     get new_shop_sticker_path
     assert_equal shop_addresses_path(purpose: "sticker"), frame_src
     assert_select "form#sticker-form", 1
@@ -257,6 +258,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   # --- the free sticker ---
 
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
+    unlock_sticker!(@buyer)
     get dashboard_path
     assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
     get shop_path
@@ -283,6 +285,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   test "a sticker that is not posted is claimed with no address step" do
     ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false)
+    unlock_sticker!(@buyer)
     get new_shop_sticker_path
     assert_select ".address-step", 0
     post shop_sticker_path

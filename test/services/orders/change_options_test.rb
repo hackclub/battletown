@@ -1,10 +1,12 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/orders_helper"
 require_relative "../../support/shop_options_helper"
 
 # Changing the choices on an unsent order and settling the price difference through the ledger (plans/shop-options.md, 4 and 11.3). Item "tshirt"
 # costs 50: Colour Black +0 / Red +5, Size S +0 / M +0 / L +10.
 class Orders::ChangeOptionsTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include OrdersTestHelper
   include ShopOptionsHelper
 
@@ -286,7 +288,7 @@ class Orders::ChangeOptionsTest < ActiveSupport::TestCase
   end
 
   test "21: the free sticker has nothing to change" do
-    sticker = Shop::ClaimSticker.call(user: @buyer)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@buyer))
     assert_raises(Orders::NotAllowed) { change(sticker, {}) }
     assert_raises(Orders::NotAllowed) { staff_change(sticker, { "colour" => "red" }) }
   end

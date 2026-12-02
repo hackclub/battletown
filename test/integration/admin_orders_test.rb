@@ -1,10 +1,12 @@
 require "test_helper"
+require_relative "../support/sticker_helper"
 require_relative "../support/orders_helper"
 require_relative "../support/admin_sign_in"
 require "csv"
 
 # The staff queue, one order's page and every staff write, as a signed-in admin sees them.
 class AdminOrdersTest < ActionDispatch::IntegrationTest
+  include StickerTestHelper
   include OrdersTestHelper
   include AdminSignIn
 
@@ -12,7 +14,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     setup_orders_world(coins: 1000)
     @buyer.update_columns(created_at: Time.utc(2026, 11, 1, 12))
     @waiting = order_for(@buyer, prize: "tshirt", address: true)
-    @sticker = Shop::ClaimSticker.call(user: @other)
+    @sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@other))
     @done = order_for(@buyer, prize: "custom_sticker")
     Orders::Fulfil.call(order: @done, by: @staff, as: :staff)
   end

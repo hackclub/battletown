@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "../../support/sticker_helper"
 require_relative "../../support/coins_helper"
 require_relative "../../support/ships_test_support"
 require_relative "../../support/bosses_helper"
@@ -9,6 +10,7 @@ require_relative "../../support/quests_helper"
 # The product events (plans/analytics.md): each fires exactly once on the real service path, is idempotent on retries, is never recorded for
 # staff or simulated players, and a failure inside analytics never breaks the action it measures. Nothing here reads a name, text or id of a person.
 class AnalyticsProductEventsTest < ActiveSupport::TestCase
+  include StickerTestHelper
   include CoinsHelper
   include ShipsTestSupport
   include BossesHelper
@@ -230,11 +232,11 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
   end
 
   test "claiming the free sticker records order_placed as a signup sticker" do
-    Shop::ClaimSticker.call(user: @user)
+    Shop::ClaimSticker.call(user: unlock_sticker!(@user))
 
     props = only(:order_placed).props
     assert_equal [ 0, "signup_sticker" ], props.values_at("coins", "kind")
-    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: @user) }
+    assert_raises(Shop::AlreadyClaimed) { Shop::ClaimSticker.call(user: unlock_sticker!(@user)) }
     assert_equal 1, events(:order_placed).count
   end
 
@@ -450,7 +452,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
       person.update!(pace_minutes: 30)
       ship = submit_ship(shippable_project(person))
       Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "no", now: NOW)
-      Shop::ClaimSticker.call(user: person)
+      Shop::ClaimSticker.call(user: unlock_sticker!(person))
       Hours::Credit.call(user: person, seconds: 3600, source: "hackatime", idempotency_key: "h-#{person.id}", local_date: D[16])
       Game::Settle.call(person, through: Time.utc(2026, 11, 8, 12), source: StubHoursSource.new({ D[1] => 900 }))
     end

@@ -1,9 +1,11 @@
 require "test_helper"
+require_relative "../support/sticker_helper"
 require_relative "../support/orders_helper"
 require_relative "../support/admin_sign_in"
 
 # The buyer's own order page (/shop/orders/:id) and the orders list: who sees what, in plain words.
 class OrderPageTest < ActionDispatch::IntegrationTest
+  include StickerTestHelper
   include OrdersTestHelper
   include AdminSignIn
 
@@ -198,7 +200,7 @@ class OrderPageTest < ActionDispatch::IntegrationTest
   end
 
   test "the signup sticker order has no cancel button for its owner" do
-    sticker = Shop::ClaimSticker.call(user: @other)
+    sticker = Shop::ClaimSticker.call(user: unlock_sticker!(@other))
     sign_in_as @other
     get order_path(sticker)
     assert_select ".shop-status", text: "Requested"
