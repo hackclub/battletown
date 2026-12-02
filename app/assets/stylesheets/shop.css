@@ -196,7 +196,26 @@ dialog.modal.modal--item { border: 0 !important; background: transparent !import
 .shop-sheet__price .progress__text { font-size: var(--text-sm); }
 .shop-sheet__coin { display: inline-block; inline-size: 1.25rem; block-size: auto; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
 .shop-sheet__price--done { --progress-fill: var(--color-success); }
-.shop-sheet__actions { display: grid; }
+.shop-sheet__actions { display: grid; gap: var(--space-3); }
+/* Redeem: the hold button in the pop-up (hold_redeem_controller.js). The pink button charges with a darker pink fill (its own edge shade) growing from the left, clipped to
+   the button's rounded shape; the controller shakes the button, the photo and the sheet with the translate/rotate/scale properties, so nothing here fights a transform. */
+.redeem { display: grid; gap: var(--space-2); }
+.redeem__form { margin: 0; }
+.redeem .address-step--compact { gap: var(--space-2); }
+.redeem .address-preview { display: none; } /* the dropdown line already names the street and city; the full block would push the button below the fold */
+.redeem__button { --hold: 0; position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.redeem__clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.redeem__fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--hold, 0)); background: var(--color-pink-edge); }
+.redeem__label { position: relative; }
+.redeem__hint { margin: 0; min-block-size: 1.25em; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* Reduced motion: no shake and no burst; going off is a quick yellow flash across the button. */
+@keyframes redeem-flash { from { background: var(--color-yellow); } to { background: var(--color-pink-edge); } }
+@media (prefers-reduced-motion: reduce) { .redeem__button.is-fired .redeem__fill { animation: redeem-flash 240ms ease-out both; } }
+/* The burst: shards and a flash, placed on the dialog at the button's center and left to fly past the pop-up (the dialog does not clip). */
+.redeem-burst { position: absolute; z-index: 10; inline-size: 0; block-size: 0; pointer-events: none; }
+.redeem-burst__flash { position: absolute; inset: -9rem auto auto -9rem; inline-size: 18rem; block-size: 18rem; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, var(--color-bg), var(--color-yellow) 38%, var(--color-pink) 66%, transparent); }
+.redeem-burst__shard { position: absolute; inset: 0 auto auto 0; clip-path: polygon(50% 0, 100% 100%, 0 78%); }
 .shop-sheet__goal { margin: 0; }
 html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {

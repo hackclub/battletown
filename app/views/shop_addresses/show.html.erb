@@ -5,16 +5,16 @@
     element of a frame it renders, so the answer to the press is where focus goes (not on the first load, which must not take focus). -%>
 <% focus = @refreshed ? { autofocus: true, tabindex: -1 } : {} %>
 <% again = link_to("Check again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false }) %>
-<%= turbo_frame_tag "address-card", class: "address-step__card" do %>
+<%= turbo_frame_tag @frame_id, class: "address-step__card" do %>
   <% skipped_line = (tag.p("#{pluralize(@skipped, "address")} in Hack Club Auth can't be posted to (it needs a name, a street, a city and a country).", class: "small", id: "address-skipped") if @skipped.positive?) %>
   <% if @state == :ok %>
     <div class="field">
-      <label for="address-choice">Choose an address</label>
-      <select id="address-choice" name="address_id" form="<%= @select_form %>" class="select" required <%= "autofocus" if @refreshed %>
+      <label for="<%= @frame_id.sub("address-card", "address-choice") %>">Choose an address</label>
+      <select id="<%= @frame_id.sub("address-card", "address-choice") %>" name="address_id" form="<%= @select_form %>" class="select" required <%= "autofocus" if @refreshed %>
               data-ship-to-picker-target="select" data-action="ship-to-picker#choose">
         <option value="">Select an address</option>
         <% @addresses.each do |address| %>
-          <option value="<%= address.id %>"><%= address.option_text %></option>
+          <option value="<%= address.id %>"<%= " selected" if @redeem && address == @addresses.first %>><%= address.option_text %></option>
         <% end %>
       </select>
     </div>

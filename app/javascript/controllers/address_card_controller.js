@@ -26,7 +26,7 @@ export default class extends Controller {
   }
 
   get frame() {
-    return this.element.querySelector("turbo-frame#address-card")
+    return this.element.querySelector("turbo-frame[id^='address-card']") // one per pop-up in the Armoury, "address-card" on the item page
   }
 
   // Focus on the loading line: start the load now rather than when the frame scrolls into view. Not while a request is under way or done
