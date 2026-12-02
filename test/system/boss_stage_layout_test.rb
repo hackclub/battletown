@@ -80,6 +80,32 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
     assert_operator box["note"]["top"], :>=, box["bar"]["bottom"] - 1
   end
 
+  # The bar (clip-path) and the preview lane (positioned) paint over anything that is not positioned, which once left the banner an empty pink strip
+  # with the text only in the page's source. The plates take no clicks (pointer-events: none), so the probe lets them take one, then asks which
+  # element is on top at the middle of each plate: it must be the plate's own text, not the bar or the lane.
+  [ [ 1440, 900 ], [ 1280, 720 ], [ 390, 844 ] ].each do |width, height|
+    test "at #{width}px wide the boss's name and health are painted on top of the banner" do
+      page.driver.browser.manage.window.resize_to(width, height)
+      assert_selector "p.stage__announce", text: /has appeared/
+      painted = page.evaluate_script(<<~JS)
+        (() => {
+          document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close()) // the free sticker's pop-up opens over the page by itself
+          document.querySelectorAll(".stage__plates, .stage__plate").forEach((el) => { el.style.pointerEvents = "auto" })
+          return [".stage__plate--name .stage__plate-text", ".stage__plate:not(.stage__plate--name) .stage__plate-text"].map((selector) => {
+            const text = document.querySelector(selector)
+            const r = text.getBoundingClientRect()
+            const top = document.elementFromPoint(r.left + Math.min(r.width, 40) / 2, r.top + r.height / 2)
+            return { selector, shown: r.width > 0 && r.height > 0, onTop: top === text || text.contains(top) }
+          })
+        })()
+      JS
+      painted.each do |item|
+        assert item["shown"], "#{item["selector"]} has a size"
+        assert item["onTop"], "#{item["selector"]} is painted over by something else"
+      end
+    end
+  end
+
   test "the lighter segment is lighter than the health fill under it" do
     page.driver.browser.manage.window.resize_to(1440, 900)
     assert_selector ".stage__preview:not([hidden])", visible: :all

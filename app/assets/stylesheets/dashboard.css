@@ -81,6 +81,10 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__bar-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
 .stage__bar-wrap > .stage__bar { grid-area: bar; }
 .stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
+/* The bar (clip-path) and the preview lane (positioned) each make a layer that paints over anything not positioned, so the plates, the name and
+   what is left, must be positioned and raised above both or the banner shows as an empty pink strip. On a phone the plates are display: contents,
+   so the raise is on each plate. */
+.stage__bar-wrap .stage__plate { position: relative; z-index: 2; }
 /* The lighter segment: what everybody's unshipped hours would deal if they were all shipped now (Bosses::Preview). It lies over the right end of the pink health
    left, inside the same slanted shape as the bar (the lane clips it like the bar), as a see-through cream wash with soft stripes and a slow shimmer, so the pink
    shows through: LIGHTER than the health it is made of, and far from the dark empty track beside it. Two data attributes carry the numbers (the CSP has no style
