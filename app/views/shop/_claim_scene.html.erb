@@ -1,0 +1,16 @@
+<%# locals: (banner:, name:, coins:, prize: nil, emoji: nil, tag_id: "claim-prize-name", from: false, caption: nil) -%>
+<%# The top half of every page about one prize (the claim page, one order, its address, its choices): the pink slanted banner with one short line on it, the prize
+    standing on its blue panel in the Armoury pop-up's own scene, the coin tag across its foot (name and coins), and under it one optional line of words (`caption`).
+    The tag is the Armoury's (shop/_item_tag); it is written out here only because an order keeps its own name and price, whatever the catalogue says now. -%>
+<section class="world__scene" aria-labelledby="<%= tag_id %>">
+  <div class="stage__health world-banner"><span class="world-banner__face"><span class="stage__plate stage__plate--name"><span class="stage__plate-text"><%= banner %></span></span></span></div>
+  <div class="claim-scene">
+    <div class="item-sheet__stage">
+      <span class="item-sheet__panel" aria-hidden="true"></span>
+      <span class="item-sheet__glow" aria-hidden="true"></span>
+      <%= render "shared/prize_art", image: prize&.cutout_image.presence || prize&.image, emoji: emoji || prize&.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji" %>
+    </div>
+    <span class="item-tag"><%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 818, height: 905 %><span class="item-tag__text"><h2 class="item-tag__name" id="<%= tag_id %>"><%= name %></h2><span class="item-tag__price"><%= content_tag :span, "from ", class: "item-tag__from" if from %><%= number_with_delimiter(coins) %><span class="visually-hidden"> <%= "coin".pluralize(coins) %></span></span></span></span>
+    <%= caption %>
+  </div>
+</section>

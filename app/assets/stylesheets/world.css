@@ -26,7 +26,7 @@
 /* The prize in the Armoury pop-up's own scene: the stage, the tag across its foot, a line of words under it. */
 .claim-scene { --coin: clamp(3.5rem, 18cqw, 5.5rem); container-type: inline-size; display: grid; inline-size: min(100%, 30rem); }
 .claim-scene > .item-tag { margin-block: calc(var(--space-6) * -1) 0; }
-.claim-scene__description { margin: var(--space-3) 0 0; padding-inline: 6cqw; color: var(--color-ink-blue); font-weight: 700; text-align: center; text-wrap: balance; }
+.claim-scene__line { margin: var(--space-3) 0 0; padding-inline: 6cqw; color: var(--color-ink-blue); font-weight: 700; text-align: center; text-wrap: balance; }
 .claim-scene .item-sheet__stage { filter: drop-shadow(0 0.3rem 0.35rem rgb(6 16 46 / 0.25)); }
 
 /* The stone slab: the front face of the ground, as the dashboard's next step. What is left of the order sits on it. */
@@ -39,18 +39,40 @@
   min-block-size: 16rem;
 }
 .world__slab > * { min-width: 0; margin: 0; }
-/* A button that cannot be pressed yet stays readable: the pink's deep shade with cream words, not a washed-out fill. */
-.world__slab .btn:disabled { --btn-bg: var(--color-pink-deep); --btn-fg: var(--color-bg); --btn-edge: transparent; opacity: 1; }
 /* The notes and the legal line are the slab's own text (cream on stone), never a second card. */
-.world__slab > .shop-note, .world__slab .shop-confirm__reason { color: var(--color-bg); }
+.world__slab > .shop-note, .world__slab .shop-confirm__reason { color: var(--color-bg); text-align: center; }
 .world__slab .alert.shop-note { color: var(--alert-ink); }
 .world__slab .shop-confirm__form { gap: var(--space-4); }
 .world__slab .shop-confirm__form .btn--primary { flex: 1 1 100%; justify-content: center; }
 .world__slab .shop-confirm__form .btn:not(.btn--primary) { --btn-bg: transparent; --btn-fg: var(--color-bg); --btn-edge: transparent; margin-inline: auto; }
-.world__slab .availability-notice, .world__slab #availability-notice { color: var(--color-bg); font-size: var(--text-sm); }
+.world__slab .shop-notice { color: var(--color-bg); font-size: var(--text-xs, 0.8125rem); text-align: center; max-inline-size: none; } /* the legal line: small, muted, under the button */
 
 /* Your orders: the Armoury's shelf, each tile with the small card of where it is. The sky is the page's own and the shelf stands on teal. */
 .world--loot { background: linear-gradient(var(--world-sky-top), var(--world-sky-bottom) 9rem, var(--world-teal-top) 9rem, var(--world-teal) 40rem); padding-block-end: var(--space-16, 4rem); min-block-size: 70dvh; }
+.claim-scene__line--muted { font-weight: 500; font-size: var(--text-sm); }
+.claim-scene__track { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-3); margin: var(--space-3) 0 0; color: var(--color-ink-blue); }
+.claim-scene__track .btn { flex: none; }
+.claim-scene > .claim-scene__line + .claim-scene__line { margin-block-start: var(--space-1); }
+
+/* The price and what is left (or the change), as one line instead of a table. */
+.claim-cost { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-3); color: var(--color-bg); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.claim-cost output { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; }
+.claim-cost .shop-options__short { flex: 1 1 100%; color: var(--color-bg); }
+.claim-fine { margin: 0; color: var(--color-bg); font-size: var(--text-sm); text-align: center; }
+
+/* Where an order is: a dot for each step, a filled one with a tick when it is done, a line running through them. */
+.order-steps-card { padding-block: var(--space-4); }
+.order-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.order-step { position: relative; display: grid; justify-items: center; gap: var(--space-1); min-width: 0; text-align: center; }
+.order-step + .order-step::before { content: ""; position: absolute; inset: 0.8rem auto auto -50%; inline-size: 100%; block-size: 0.25rem; border-radius: var(--radius-full); background: var(--color-border); }
+.order-step.is-done + .order-step.is-done::before { background: var(--color-pink); }
+.order-step__dot { position: relative; z-index: 1; display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; background: var(--color-surface); border: 0.25rem solid var(--color-border); color: var(--color-primary-contrast); font-size: var(--text-sm); font-weight: 700; line-height: 1; }
+.order-step.is-done .order-step__dot { background: var(--color-pink); border-color: var(--color-pink-edge); }
+.order-step, .order-step__label, .order-step__when { overflow-wrap: normal; }
+.order-step__label { display: block; font-family: var(--font-display); font-size: var(--text-base); line-height: 1.2; }
+.order-step:not(.is-done) .order-step__label { color: var(--color-text-muted); }
+.order-step__when { min-block-size: 1.2em; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
 .world--loot > .container { padding-block-start: var(--space-6); }
 .loot { align-items: start; }
 .loot-item .shelf-item__stage { cursor: pointer; }
@@ -61,3 +83,7 @@
 .loot-plate .shop-order__actions { margin-block-start: var(--space-1); }
 .loot-plate form { margin: 0; }
 .world--loot .empty { margin-inline: auto; max-inline-size: 30rem; }
+
+/* The whole tile is one click target: the tile's link stretches over its card, and the one button on the card sits above it. */
+.loot-item .shelf-item__open::after { content: ""; position: absolute; inset: 0; z-index: 3; }
+.loot-plate .btn, .loot-plate form { position: relative; z-index: 4; }

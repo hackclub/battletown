@@ -1,75 +1,81 @@
 <% content_for :title, "Order: #{@order.display_name}" %>
 <% content_for :account_menu_in_page, true %>
-<%# One order, set in the same world as the claim page that made it: the Armoury's top row, the pink banner (here it says where the order is), the prize on its blue
-    panel with its tag, and the stone slab with the facts, the address and what happened. Nothing was removed: the same cards, links and buttons as before. -%>
+<%# One order, set in the same world as the claim page that made it: the Armoury's top row, the pink banner (it says where the order is), the prize on its blue panel
+    with its tag (the price is on it), one line under it with the key fact, and the stone slab with where it goes and the steps so far. -%>
 <% prize = @order.prize %>
+<% sent_at = @order.shipped_at || @events.find { |event| event.action == "shipped" }&.created_at %>
+<% fact =
+     if @order.fulfilled? then "Handed over #{order_date(@order.fulfilled_at)}"
+     elsif @order.cancelled? then "Cancelled #{order_date(@order.cancelled_at)}"
+     elsif @order.refunded? then "Refunded #{order_date(@order.refunded_at)}"
+     elsif @order.shipped? && sent_at then "Shipped #{order_date(sent_at)}"
+     else "Ordered #{order_date(@order.created_at)}" end %>
+<% tracking = Orders::TrackingLink.for(@order) if @order.tracking? && (@order.shipped? || @order.fulfilled?) %>
+<%# The steps: ordered, then sent, then delivered (an item with nothing to post goes ordered, then sent). A cancelled or refunded order has just its two. -%>
+<% steps =
+     if @order.cancelled? || @order.refunded?
+       [ [ "Ordered", @order.created_at, true ], [ (@order.cancelled? ? "Cancelled" : "Refunded"), (@order.cancelled_at || @order.refunded_at), true ] ]
+     elsif @order.requires_shipping?
+       [ [ "Ordered", @order.created_at, true ], [ "Shipped", sent_at, sent_at.present? ], [ "Delivered", @order.fulfilled_at, @order.fulfilled? ] ]
+     else
+       [ [ "Ordered", @order.created_at, true ], [ "Sent", @order.fulfilled_at, @order.fulfilled? ] ]
+     end %>
+<% caption = capture do %>
+  <p class="claim-scene__line"><%= fact %></p>
+  <%# What the order chose, as it was written down when it was made or last changed: renaming a choice later never rewrites it. -%>
+  <% if @order.options? %><p class="claim-scene__line claim-scene__line--muted"><%= @order.option_lines.map { |line| "#{line.group_label}: #{line.option_label}" }.join(" · ") %></p><% end %>
+  <% if tracking %>
+    <p class="claim-scene__track">
+      <% if tracking.linked? %>
+        <%= link_to "Track parcel", tracking.url, class: "btn btn--primary btn--sm", target: "_blank", rel: TrackingLinkHelper::TRACKING_REL,
+                    "aria-label": "Track this parcel on #{tracking.carrier} (opens in a new tab)" %>
+      <% end %>
+      <span class="shop-tracking claim-scene__line--muted"><strong><%= tracking.carrier %></strong> <span class="shop-tracking__number"><%= tracking.number %></span></span>
+    </p>
+  <% end %>
+<% end %>
 <div class="world world--claim">
-<%= render "shop/hud", title: "Your order", back_path: orders_path, back_label: "Back to your orders", total: Coins::Balance.total(current_user) %>
-  <section class="world__scene" aria-labelledby="order-prize-name">
-    <div class="stage__health world-banner"><span class="world-banner__face"><span class="stage__plate stage__plate--name"><span class="stage__plate-text"><%= order_status_text(@order) %></span></span></span></div>
-    <div class="claim-scene">
-      <div class="item-sheet__stage">
-        <span class="item-sheet__panel" aria-hidden="true"></span>
-        <span class="item-sheet__glow" aria-hidden="true"></span>
-        <%= render "shared/prize_art", image: prize&.cutout_image.presence || prize&.image, emoji: @order.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji" %>
-      </div>
-      <span class="item-tag"><%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 818, height: 905 %><span class="item-tag__text"><h2 class="item-tag__name" id="order-prize-name"><%= @order.display_name %></h2><span class="item-tag__price"><%= number_with_delimiter(@order.coins) %><span class="visually-hidden"> <%= "coin".pluralize(@order.coins) %></span></span></span></span>
-      <p class="claim-scene__description"><%= order_status_explanation(@order) %></p>
-    </div>
-  </section>
+  <%= render "shop/hud", title: "Your order", back_path: orders_path, back_label: "Back to your orders", total: Coins::Balance.total(current_user) %>
+  <%= render "shop/claim_scene", banner: order_status_text(@order), name: @order.display_name, coins: @order.coins, prize: prize, emoji: @order.emoji, tag_id: "order-prize-name", caption: caption %>
   <div class="world__slab on-map stack">
-  <div class="card shop-order-detail">
-    <dl class="shop-sums">
-      <div><dt>Price</dt><dd><%= price_text(@order.coins) %><%= " (includes #{coins_text(@order.options_total)} for choices)" if @order.options_total.positive? %></dd></div>
-      <% if @order.options? %>
-        <%# What the order chose, as it was written down when it was made or last changed: renaming a choice later never rewrites it. -%>
-        <div><dt>Choices</dt><dd>
-          <ul class="shop-choices" role="list">
-            <% @order.option_lines.each do |line| %><li><%= line.group_label %>: <%= line.option_label %></li><% end %>
-          </ul>
-        </dd></div>
-      <% end %>
-      <div><dt>Ordered</dt><dd><%= order_date(@order.created_at) %></dd></div>
-      <% if @order.tracking? && (@order.shipped? || @order.fulfilled?) %>
-        <div><dt>Tracking</dt><dd><%= tracking_summary(@order) %></dd></div>
-      <% end %>
-    </dl>
-  </div>
+    <%# One block for where it is: the steps so far, with a dot each (a filled dot with a tick is done, an empty one is still to come). -%>
+    <section class="card order-steps-card" aria-labelledby="order-steps-title">
+      <h2 id="order-steps-title" class="visually-hidden">Where your order is</h2>
+      <ol class="order-steps" role="list">
+        <% steps.each do |label, at, done| %>
+          <li class="order-step<%= " is-done" if done %>">
+            <span class="order-step__dot" aria-hidden="true"><%= "✓" if done %></span>
+            <span class="order-step__label"><%= label %><span class="visually-hidden"><%= done ? ", done" : ", still to come" %></span></span>
+            <span class="order-step__when"><%= done && at ? order_date(at) : "" %></span>
+          </li>
+        <% end %>
+      </ol>
+    </section>
 
-  <% if @order.requires_shipping? && (@order.address || @order.address_changeable?) %>
-    <%= render "orders/ship_to", order: @order %>
-  <% end %>
+    <% if @order.requires_shipping? && (@order.address || @order.address_changeable?) %>
+      <%= render "orders/ship_to", order: @order %>
+    <% end %>
 
-  <% if (@order.options? || @order.requires_shipping?) && !@order.signup_sticker? %>
-    <%= render "shop/availability_notice" %>
-  <% end %>
+    <%# A held order shows as Requested but has no Change choices or Cancel button: say so in plain words, without naming the hold. -%>
+    <% if @order.on_hold? %>
+      <p class="shop-note" id="order-paused"><%= OrdersController::ORDER_PAUSED %></p>
+    <% end %>
+    <% if buyer_can_change_options?(@order) || (@order.requested? && !@order.signup_sticker?) %>
+      <div class="shop-order__actions">
+        <% if buyer_can_change_options?(@order) %>
+          <%= link_to "Change choices", options_order_path(@order), class: "btn", "aria-label": "Change choices: #{@order.display_name}" %>
+        <% end %>
+        <% if @order.requested? && !@order.signup_sticker? %>
+          <%= button_to "Cancel order", cancel_order_path(@order, from: "order"), method: :patch, class: "btn",
+                        "aria-label": "Cancel order: #{@order.display_name}",
+                        form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(@order.coins)} come back." } } %>
+        <% end %>
+      </div>
+    <% end %>
 
-  <section class="card shop-timeline-card" aria-labelledby="order-timeline">
-    <h2 id="order-timeline" class="card__title">What happened</h2>
-    <ol class="shop-timeline" role="list">
-      <li><span class="shop-timeline__what">Ordered</span> <span class="shop-timeline__when"><%= order_date(@order.created_at) %></span></li>
-      <% @events.each do |event| %>
-        <li><span class="shop-timeline__what"><%= order_event_text(event) %></span> <span class="shop-timeline__when"><%= order_date(event.created_at) %></span></li>
-      <% end %>
-    </ol>
-  </section>
-
-  <% if @order.buyer_status == "requested" %>
-    <p class="shop-note"><%= @order.address ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
-  <% end %>
-  <p class="shop-note">Questions about this order? Ask in <%= Support.where_to_ask %>.</p>
-
-  <%# A held order shows as Requested but has no Change choices or Cancel button: say so in plain words, without naming the hold. -%>
-  <% if @order.on_hold? %>
-    <p class="shop-note" id="order-paused"><%= OrdersController::ORDER_PAUSED %></p>
-  <% end %>
-  <% if buyer_can_change_options?(@order) %>
-    <p><%= link_to "Change choices", options_order_path(@order), class: "btn btn--sm", "aria-label": "Change choices: #{@order.display_name}" %></p>
-  <% end %>
-  <% if @order.requested? && !@order.signup_sticker? %>
-    <%= button_to "Cancel order", cancel_order_path(@order, from: "order"), method: :patch, class: "btn",
-                  "aria-label": "Cancel order: #{@order.display_name}",
-                  form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(@order.coins)} come back." } } %>
-  <% end %>
+    <% if (@order.options? || @order.requires_shipping?) && !@order.signup_sticker? %>
+      <%= render "shop/availability_notice" %>
+    <% end %>
+    <p class="shop-note">Questions about this order? Ask in <%= Support.where_to_ask %>.</p>
   </div>
 </div>

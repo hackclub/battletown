@@ -38,19 +38,16 @@
                 </span>
               </div>
               <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
-              <% if order.cancelled? || order.refunded? %>
-                <p class="shop-note"><%= "Your #{coins_text(order.coins)} are back." if order.coins.positive? %></p>
-              <% elsif order.buyer_status == "requested" %>
-                <p class="shop-note"><%= order.address ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
+              <% if (order.cancelled? || order.refunded?) && order.coins.positive? %>
+                <p class="shop-note">Your <%= coins_text(order.coins) %> are back.</p>
               <% end %>
-              <div class="shop-order__actions">
-                <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}" %>
-                <% if order.requested? && !order.signup_sticker? %>
+              <% if order.requested? && !order.signup_sticker? %>
+                <div class="shop-order__actions">
                   <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn btn--sm",
                                 "aria-label": "Cancel order: #{order.display_name}",
                                 form: { data: { turbo_confirm: "Cancel this order? Your #{coins_text(order.coins)} come back." } } %>
-                <% end %>
-              </div>
+                </div>
+              <% end %>
             </div>
           </li>
         <% end %>
