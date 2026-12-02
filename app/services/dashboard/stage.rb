@@ -9,10 +9,11 @@ module Dashboard
   # With no linked Hackatime project the first step is "Follow a guide or start coding"; once Hackatime has seen a project of
   # theirs it is "Link your Hackatime project" (linking makes the project when there is none).
   #
-  # "Commit" is a pacing mark for now (a nudge to save your work about every half goal); it is not checked against GitHub.
-  # The goal bar's ticks (`ticks`) sit at the quick mark, the commit mark and the goal, which is where the player ships.
+  # "Commit" is a pacing mark for now (a nudge to commit once for every hour of coding); it is not checked against GitHub.
+  # The goal bar's ticks (`ticks`) sit at every full hour below the player's daily goal (a commit each) and at the goal, which is
+  # where the player ships. A goal of an hour or less has one tick at its end, "commit + ship".
   class Stage
-    Tick = Data.define(:key, :percent, :label)
+    Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
     # `cta` is :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
     View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks)
@@ -37,7 +38,13 @@ module Dashboard
 
     def config = Game::Config.current
 
-    def commit_seconds = config.goal_seconds / 2
+    HOUR = 3600
+
+    # The daily goal the bar shows: the pace they chose, else the game's goal (the same number Presenter#build_today uses).
+    def goal_seconds = today.goal_minutes * 60
+
+    # The first commit mark: the first full hour, or the goal itself when the goal is an hour or less.
+    def commit_seconds = [ goal_seconds, HOUR ].min
 
     def seconds = today.seconds
 
@@ -118,13 +125,16 @@ module Dashboard
     end
 
     def ticks
-      goal = config.goal_seconds
-      quick = config.quick_seconds
-      [
-        Tick.new(key: :quick, percent: percent(quick, goal), label: "#{quick / 60} min"),
-        Tick.new(key: :commit, percent: percent(commit_seconds, goal), label: "#{commit_seconds / 60} min, commit"),
-        Tick.new(key: :ship, percent: 100.0, label: "#{goal / 60} min, ship")
-      ]
+      goal = goal_seconds
+      hours = (HOUR...goal).step(HOUR).to_a
+      marks = hours.map do |at|
+        Tick.new(key: :commit, percent: percent(at, goal), label: "#{at / HOUR}h · commit", short_label: "#{at / HOUR}h", done: seconds >= at)
+      end
+      marks << if hours.empty?
+        Tick.new(key: :ship, percent: 100.0, label: "commit + ship", short_label: "ship", done: seconds >= goal)
+      else
+        Tick.new(key: :ship, percent: 100.0, label: "ship", short_label: "ship", done: seconds >= goal)
+      end
     end
 
     def percent(part, whole) = (part * 100.0 / whole).round(2)

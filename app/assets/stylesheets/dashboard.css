@@ -383,7 +383,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* The daily goal, straight on the map: no card, cream text. */
 .goal-card { color: var(--color-bg); }
 .stage .goal-card__title { margin: 0 0 var(--space-3); font-size: var(--text-lg); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
-.goal-card__track { position: relative; padding-block: var(--space-1) var(--space-16); }
+.goal-card__track { --label-room: 1.75rem; position: relative; padding-block: var(--space-1) var(--label-room); }
 .stage .goal-card__bar { height: 2rem; border: 2px solid color-mix(in srgb, var(--color-bg) 70%, var(--color-ink-blue)); } /* a darker shade of its own cream, not the brown ink outline */
 .goal-card__text { margin: 0; color: var(--color-bg); font-size: var(--text-sm); }
 .goal-card__meter--done .goal-card__bar::-webkit-progress-value { background: var(--color-success); }
@@ -392,7 +392,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-tick.is-marked {
   display: block;
   position: absolute;
-  inset-block: 0 var(--space-16);
+  inset-block: 0 var(--label-room);
   inset-inline-start: calc(var(--mark) * 1%);
   inline-size: 0.25rem;
   margin-inline-start: -0.125rem;
@@ -416,8 +416,12 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* The goal tick at the bar's far end stands inside the bar (not half out of it), so the bar, the tick and its label end at the same right margin as the left. */
 .goal-tick--ship.is-marked { margin-inline-start: -0.25rem; }
 .goal-tick--ship .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
-/* The quick and commit labels would collide on a narrow bar: the commit one drops a line. */
-.goal-tick--commit .goal-tick__label { margin-top: var(--space-8); }
+.goal-ticks { list-style: none; margin: 0; padding: 0; }
+/* A mark the bar has passed: its tick sits on the filled part in a darker shade of the ground, and its label is checked. An upcoming one stays cream. */
+.goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
+.goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
+/* Marks every hour can sit close on a short bar, so the labels drop away on a phone and the ticks alone stay. */
+@media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0.25rem; } }
 
 /* Under 64rem the goal card is as wide as the to-do panel, so the two line up in one column. */
 
