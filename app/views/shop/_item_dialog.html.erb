@@ -20,14 +20,25 @@
     <%# The dashboard's copy (swap) is the goal prize as it always was; only the Armoury says "from" where a choice costs more. -%>
     <%= render "shop/item_tag", prize: prize, name_tag: :h2, name_id: title_id, from: !swap && prize.price_varies? %>
     <div class="card shop-sheet">
-      <% if prize.tier != "shop" %><p class="shop-item__meta shop-sheet__meta"><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span></p><% end %>
+      <p class="shop-item__meta shop-sheet__meta">
+        <% if prize.tier != "shop" %><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span><% end %>
+        <span class="badge badge--muted shop-sheet__delivery"><%= prize.requires_shipping? ? "Posted to you" : "Digital" %></span>
+      </p>
       <p class="shop-sheet__description"><%= prize.description %></p>
-      <dl class="shop-sums shop-sheet__facts">
-        <div><dt>Coding time</dt><dd>About <%= prize.hours_text %></dd></div>
-        <div><dt>Delivery</dt><dd><%= prize.requires_shipping? ? "Posted to you" : "Sent digitally" %></dd></div>
-        <div><dt>You have</dt><dd><%= coins_text(total) %></dd></div>
-        <% if total < prize.coins %><div><dt>Still needed</dt><dd><%= coins_text(prize.coins - total) %></dd></div><% end %>
-      </dl>
+      <%# The price as one group: the coins you have toward it on the shared .progress bar, and the coding time as one rounded line. -%>
+      <% enough = total >= prize.coins %>
+      <% hours = [prize.hours.round, 1].max %>
+      <div class="<%= class_names("progress shop-sheet__price", "shop-sheet__price--done": enough) %>">
+        <div class="progress__head">
+          <span class="shop-sheet__coins">
+            <%= image_tag "design/battlecoin.svg", alt: "", class: "shop-sheet__coin", width: 818, height: 905 %>
+            <% if enough %>You have enough<% else %><%= number_with_delimiter(total) %> / <%= number_with_delimiter(prize.coins) %><% end %>
+          </span>
+          <span class="progress__text" id="shop-item-<%= prize.key %>-hours">about <%= hours %> <%= "hour".pluralize(hours) %> of coding</span>
+        </div>
+        <label for="shop-item-<%= prize.key %>-progress" class="visually-hidden">Coins toward <%= prize.name %></label>
+        <progress id="shop-item-<%= prize.key %>-progress" class="progress__bar" aria-describedby="shop-item-<%= prize.key %>-hours" max="<%= prize.coins %>" value="<%= [total, prize.coins].min %>"><%= coins_text(total) %> of <%= coins_text(prize.coins) %></progress>
+      </div>
       <div class="shop-sheet__actions">
         <%= render "shop/item_action", prize: prize, total: total, goal_key: goal_key, swap: swap %>
       </div>

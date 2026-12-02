@@ -53,8 +53,8 @@ class ShopItemPopupSystemTest < ApplicationSystemTestCase
       assert_selector "h2", text: /8BitDo Pro 2/i
       assert_selector ".shop-sheet__actions .btn", count: 1
       assert_button "Set as goal"
-      assert_text "Still needed"
-      assert_text "10 coins"
+      assert_selector ".shop-sheet__price progress.progress__bar"
+      assert_text %r{\d+ / \d+}
     end
   end
 

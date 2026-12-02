@@ -96,9 +96,9 @@ class ShopTest < ActionDispatch::IntegrationTest
       assert_select "h2#shop-item-keychain-title", text: "8BitDo Ultimate 2C"
       assert_select ".shop-sheet__description", text: /Hall effect controller/
       assert_select ".item-tag__price", text: /\A\s*30\s*coins\s*\z/
-      assert_select ".shop-sheet__facts dd", text: /About \d/
-      assert_select ".shop-sheet__facts dd", text: "Posted to you"
-      assert_select ".shop-sheet__facts dd", text: "40 coins"
+      assert_select ".shop-sheet__price progress.progress__bar[value='30'][max='30']"
+      assert_select ".shop-sheet__price", text: /You have enough.*about \d+ hours? of coding/m
+      assert_select ".shop-sheet__delivery", text: "Posted to you"
       assert_select "a.btn--primary[href='#{shop_item_path('keychain')}']", text: "Purchase"
       assert_select "button[data-action='modal#close'][aria-label='Close']"
     end
@@ -112,8 +112,8 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "dialog[aria-labelledby='shop-item-tshirt-title']" do
       assert_select ".shop-sheet__actions .btn", 1
       assert_select ".shop-sheet__actions form[action='#{shop_goal_path}'] button.btn--primary", text: "Set as goal"
-      assert_select ".shop-sheet__facts dt", text: "Still needed"
-      assert_select ".shop-sheet__facts dd", text: "40 coins"
+      assert_select ".shop-sheet__price progress.progress__bar[value='10']"
+      assert_select ".shop-sheet__coins", text: %r{10 / 50}
       assert_select "a.btn--primary", 0
       assert_select "button[disabled]", 0
       assert_no_match(/Need \d+ coins? more|Work toward this/, css_select(".shop-sheet__actions").text)
@@ -384,12 +384,12 @@ class ShopTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "plural-safe copy: one coin short reads as one coin" do
+  test "plural-safe copy: one coin short shows 49 of 50" do
     verified!(@user)
     give_coins(@user, 49)
     sign_in_as @user
     get shop_path
-    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__facts dd", text: "1 coin"
+    assert_select "dialog[aria-labelledby='shop-item-tshirt-title'] .shop-sheet__coins", text: %r{49 / 50}
   end
 
   test "the page has no inline styles or scripts" do
