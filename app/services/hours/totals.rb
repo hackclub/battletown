@@ -4,7 +4,8 @@ module Hours
   # plain date ranges (Date..Date inclusive, Date...Date exclusive, endless and beginless work too).
   #
   # Only COUNTED dates are read: a user's entries dated before `Hours::Days.first_counted_date(user)` (the local date
-  # they signed up on, by default) stay in the ledger but are left out of every total here.
+  # they signed up on, by default) stay in the ledger but are left out of every total here. Also left out: Hackatime time from
+  # projects the player has not linked to a Battletown project (HourEntry.counted_toward_play). Manual credits and adjustments stay.
   module Totals
     module_function
 
@@ -40,13 +41,13 @@ module Hours
 
     # One user's entries on counted dates inside `range` (a Date or a range).
     def counted_for(user, range)
-      HourEntry.where(user_id: user.id, local_date: range).where(local_date: Days.first_counted_date(user)..)
+      HourEntry.counted_toward_play.where(user_id: user.id, local_date: range).where(local_date: Days.first_counted_date(user)..)
     end
 
     # Every user's entries on counted dates: the same rule as Days.first_counted_date, worked out in SQL from the
     # frozen `users.signed_up_on`.
     def counted(config: Config.current)
-      HourEntry.joins(:user)
+      HourEntry.counted_toward_play.joins(:user)
                .where("hour_entries.local_date >= users.signed_up_on - CAST(? AS integer)", config.days_before_signup_counted)
     end
   end
