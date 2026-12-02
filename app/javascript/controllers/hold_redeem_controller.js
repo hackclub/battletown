@@ -14,7 +14,6 @@ import { Controller } from "@hotwired/stimulus"
 // Test hooks (Stimulus values, so a test sets them on the controller's element): `duration` (ms to full charge), `boomDelay` (ms between the burst
 // and the post), `timeScale` (multiplies the burst's animation times, to slow it for a screenshot).
 const COLORS = ["#ff4797", "#ffd000", "#1472d5", "#fffef5", "#d2276e", "#03bdfc"]
-const SHARDS = 28
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 const rand = (min, max) => min + Math.random() * (max - min)
 
@@ -227,44 +226,90 @@ export default class extends Controller {
     this.say("")
   }
 
+  // The explosion is drawn in a layer of its own: a fixed box over the whole screen, appended inside the dialog so it sits in the dialog's top layer (above the
+  // backdrop), with nothing to clip it. It is centered on the button. Hard shapes only: a full-screen flash, a spiked star, two shockwave rings and big shards
+  // that fly well past the pop-up. At the same moment the sheet shakes.
   burst() {
     if (!this.dialog) return
     this.cleanup()
     const scale = this.timeScaleValue
-    const box = this.dialog.getBoundingClientRect()
     const from = this.buttonTarget.getBoundingClientRect()
     const root = document.createElement("div")
     root.className = "redeem-burst"
     root.setAttribute("aria-hidden", "true")
-    root.style.left = `${from.left + from.width / 2 - box.left}px`
-    root.style.top = `${from.top + from.height / 2 - box.top}px`
+    this.dialog.append(root)
+    const origin = root.getBoundingClientRect() // a transformed dialog would make "fixed" relative to it; take the difference back out
+    const cx = from.left + from.width / 2 - origin.left
+    const cy = from.top + from.height / 2 - origin.top
+    const reach = Math.hypot(window.innerWidth, window.innerHeight) // the farthest a shard can need to go to leave the screen
+    const at = (className, size) => {
+      const el = document.createElement("span")
+      el.className = className
+      el.style.left = `${cx}px`
+      el.style.top = `${cy}px`
+      if (size) { el.style.width = `${size}px`; el.style.height = `${size}px` }
+      root.append(el)
+      return el
+    }
+    const play = (el, frames, options) => el.animate(frames, { fill: "forwards", ...options, duration: options.duration * scale, delay: (options.delay || 0) * scale })
+
     const flash = document.createElement("span")
     flash.className = "redeem-burst__flash"
     root.append(flash)
-    for (let i = 0; i < SHARDS; i++) {
-      const shard = document.createElement("span")
-      shard.className = "redeem-burst__shard"
-      const size = rand(7, 16)
-      shard.style.cssText = `width:${size}px;height:${size * rand(1.2, 2)}px;background:${COLORS[i % COLORS.length]}`
-      root.append(shard)
-      const angle = rand(0, Math.PI * 2)
-      const far = rand(90, 300)
+    play(flash, [{ opacity: 0.95 }, { opacity: 0.55, offset: 0.25 }, { opacity: 0 }], { duration: 260, easing: "linear" })
+
+    const star = at("redeem-burst__star", 420)
+    play(star, [
+      { transform: "translate(-50%, -50%) scale(0.1) rotate(0deg)", opacity: 1 },
+      { transform: "translate(-50%, -50%) scale(1.6) rotate(18deg)", opacity: 1, offset: 0.35 },
+      { transform: "translate(-50%, -50%) scale(2.4) rotate(30deg)", opacity: 0 }
+    ], { duration: 520, easing: "cubic-bezier(.1,.8,.3,1)" })
+    const core = at("redeem-burst__core", 200)
+    play(core, [
+      { transform: "translate(-50%, -50%) scale(0.2)", opacity: 1 },
+      { transform: "translate(-50%, -50%) scale(2.2)", opacity: 1, offset: 0.4 },
+      { transform: "translate(-50%, -50%) scale(2.8)", opacity: 0 }
+    ], { duration: 360, easing: "cubic-bezier(.1,.8,.3,1)" })
+
+    ;[["redeem-burst__ring redeem-burst__ring--yellow", 0, 1.2], ["redeem-burst__ring redeem-burst__ring--pink", 90, 1]].forEach(([className, delay, grow]) => {
+      const ring = at(className, 120)
+      play(ring, [
+        { transform: "translate(-50%, -50%) scale(0.2)", opacity: 1 },
+        { transform: `translate(-50%, -50%) scale(${(reach * grow) / 60})`, opacity: 0 }
+      ], { duration: 700, delay, easing: "cubic-bezier(.15,.7,.3,1)" })
+    })
+
+    const count = 56
+    for (let i = 0; i < count; i++) {
+      const size = i % 7 === 0 ? rand(34, 52) : rand(14, 32)
+      const shard = at("redeem-burst__shard")
+      shard.style.width = `${size}px`
+      shard.style.height = `${size * rand(1.3, 2.4)}px`
+      shard.style.background = COLORS[i % COLORS.length]
+      const angle = (i / count) * Math.PI * 2 + rand(-0.12, 0.12)
+      const far = rand(0.3, 0.62) * reach
       const dx = Math.cos(angle) * far
-      const dy = Math.sin(angle) * far + rand(20, 90) // they fall as they fly
-      shard.animate([
-        { transform: "translate(-50%, -50%) rotate(0deg) scale(1)", opacity: 1 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rand(-540, 540)}deg) scale(0.3)`, opacity: 0 }
-      ], { duration: rand(650, 1100) * scale, easing: "cubic-bezier(.1,.75,.3,1)", fill: "forwards" })
+      const dy = Math.sin(angle) * far + rand(30, 140) // they fall as they fly
+      play(shard, [
+        { transform: "translate(-50%, -50%) rotate(0deg) scale(0.4)", opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx * 0.55}px), calc(-50% + ${dy * 0.5}px)) rotate(${rand(-300, 300)}deg) scale(1.1)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rand(-720, 720)}deg) scale(0.5)`, opacity: 0 }
+      ], { duration: rand(750, 1200), easing: "cubic-bezier(.1,.75,.3,1)" })
     }
-    this.dialog.append(root)
+
     this.burstEl = root
-    flash.animate([
-      { transform: "scale(0.1)", opacity: 1 },
-      { transform: "scale(1.5)", opacity: 0 }
-    ], { duration: 560 * scale, easing: "cubic-bezier(.15,.8,.3,1)", fill: "forwards" })
-    this.sheet?.animate([{ scale: 1 }, { scale: 1.04, offset: 0.2 }, { scale: 1 }], { duration: 420 * scale, easing: "ease-out" })
-    this.art?.animate([{ scale: 1 }, { scale: 1.22, offset: 0.25 }, { scale: 1 }], { duration: 560 * scale, easing: "ease-out" })
-    this.cleanupTimer = setTimeout(() => this.cleanup(), 1400 * scale)
+    this.shakeSheet(scale)
+    this.art?.animate([{ scale: 1 }, { scale: 1.3, offset: 0.2 }, { scale: 1 }], { duration: 560 * scale, easing: "ease-out" })
+    this.cleanupTimer = setTimeout(() => this.cleanup(), 1500 * scale)
+  }
+
+  // The whole pop-up jolts at the boom: a few hard jumps that die away.
+  shakeSheet(scale) {
+    const sheet = this.sheet
+    if (!sheet) return
+    const jolt = [[0, 0], [-14, 9], [16, -11], [-12, -7], [10, 8], [-7, 4], [5, -3], [-2, 2], [0, 0]]
+    sheet.animate(jolt.map(([x, y], i) => ({ translate: `${x}px ${y}px`, rotate: `${(x / 14).toFixed(2)}deg`, offset: i / (jolt.length - 1) })), { duration: 460 * scale, easing: "linear" })
+    sheet.animate([{ scale: 1 }, { scale: 1.05, offset: 0.12 }, { scale: 1 }], { duration: 420 * scale, easing: "ease-out" })
   }
 
   cleanup() {
@@ -376,6 +421,7 @@ export default class extends Controller {
     level.gain.value = volume
     source.connect(level).connect(ctx.destination)
     source.start()
+    this.element.dataset.explosionStarted = String(Math.round(performance.now())) // lets a test see the file begin
   }
 
   // The boom: a burst of noise through a low-pass that closes fast, a low sine thump that drops in pitch, and a short crack on top.

@@ -28,7 +28,8 @@
       </div>
     <% end %>
     <%= skipped_line %>
-    <p class="small"><%= link_to "Check again", shop_addresses_path(@again), class: "address-step__again", data: { turbo_prefetch: false } %></p>
+    <%# In the pop-up an address is already chosen and one press orders: no "Check again" under a list that loaded fine (the empty and error states keep theirs). -%>
+    <% unless @redeem %><p class="small"><%= link_to "Check again", shop_addresses_path(@again), class: "address-step__again", data: { turbo_prefetch: false } %></p><% end %>
   <% elsif @state == :empty %>
     <%= tag.p "No address saved. Add one in Hack Club Auth, then check again.", id: "address-empty", **focus %>
     <%= skipped_line %>
