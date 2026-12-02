@@ -15,9 +15,9 @@ module Analytics
   module Report
     RANGES = %w[7 14 30 all].freeze
     DEFAULT_RANGE = "7".freeze
-    KEYS = %w[visits funnel stuck cohorts daily referrals events jobs tables].freeze
+    KEYS = %w[visits onboarding funnel stuck cohorts daily referrals events jobs tables].freeze
     # The report names on the page's menu (each table carries its own longer title).
-    LABELS = { "visits" => "Visitor funnel", "funnel" => "Participant funnel", "stuck" => "Stuck at", "cohorts" => "Cohorts", "daily" => "Per day",
+    LABELS = { "visits" => "Visitor funnel", "onboarding" => "Onboarding drop-off", "funnel" => "Participant funnel", "stuck" => "Stuck at", "cohorts" => "Cohorts", "daily" => "Per day",
                "referrals" => "Referrals", "events" => "Events", "jobs" => "Scheduled jobs", "tables" => "Table sizes" }.freeze
     # One report may run this long (nothing is ever pruned, so "all time" over a large events table can be slow); then it says so instead of tying up the server.
     STATEMENT_TIMEOUT = "20s".freeze
@@ -26,11 +26,11 @@ module Analytics
     CACHE_SECONDS = 5.minutes
     VERSION_KEY = "admin-analytics:version".freeze
 
-    # kind: count, percent, hours, bytes, time (an ISO 8601 UTC string), status (words on a badge) or text.
+    # kind: count, percent, percent_bar (a percent with a decorative bar), hours, bytes, time (an ISO 8601 UTC string), status (words on a badge) or text.
     Column = Data.define(:key, :label, :kind) do
       def initialize(key:, label:, kind:) = super(key: key.to_sym, label: label, kind: kind)
 
-      def numeric? = %i[count percent hours bytes].include?(kind)
+      def numeric? = %i[count percent percent_bar hours bytes].include?(kind)
     end
     Table = Data.define(:key, :title, :description, :columns, :rows, :note)
 

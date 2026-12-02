@@ -49,6 +49,10 @@
             </thead>
             <tbody>
               <% table.rows.each do |row| %>
+                <% if row[:divider] %>
+                  <tr class="admin-metrics__divider"><th scope="rowgroup" colspan="<%= table.columns.size %>"><span class="admin-metrics__divider-text"><%= row[:step] %></span></th></tr>
+                  <% next %>
+                <% end %>
                 <tr>
                   <% table.columns.each_with_index do |column, index| %>
                     <% cell = analytics_cell(column, row[column.key]) %>
