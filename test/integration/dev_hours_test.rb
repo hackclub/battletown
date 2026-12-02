@@ -126,8 +126,8 @@ class DevHoursTest < ActionDispatch::IntegrationTest
     User.find_by!(hca_uid: "dev-user").update_columns(onboarded_at: Time.current, onboarding_step: 6, prize_key: "tshirt")
     in_env("development") do
       get dashboard_path
-      assert_select "form.stage__dev button[name=minutes]", 3
-      assert_select "form.stage__dev input[name=for_active_project]", 1
+      assert_select ".stage__dev form button[name=minutes]", 3
+      assert_select ".stage__dev form input[name=for_active_project]", 1
     end
     get dashboard_path
     assert_select ".stage__dev", 0

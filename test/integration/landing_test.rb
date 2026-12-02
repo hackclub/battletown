@@ -69,7 +69,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
     assert_select ".final a.cta.cta--big[href='#{onboarding_path}']", 1
     assert_select ".landing a.cta", 2 # hero and last call
-    assert_select ".site-header", text: /Sign in/, count: 0
+    assert_select "form[action='/auth/hack_club']", 0
   end
 
   test "the hero has no sign-in line: the one way in is the hero button" do
@@ -85,27 +85,74 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".fight__health progress.fight__bar[max='100'][aria-labelledby='landing-boss-health'][aria-describedby='landing-boss-label']", 1
     assert_select "#landing-boss-health", text: "Boss health"
     assert_select "#landing-boss-label.fight__label"
-    assert_select ".fight__text p", text: /Each boss has a health bar measured in hours of coding\. Every time someone ships a project, its hours hit the boss, so ship together to defeat it/
+    assert_select ".fight__text p", text: "Each boss has a health bar. Every time someone ships a project, its hours hit the boss, so ship together to defeat it. A new boss appears the moment one falls."
     assert_select "#final-title", text: /Ready to join/
   end
 
-  test "with no boss this week the bar is full and says the next boss is coming" do
-    assert_equal 0, Boss.count
+  test "the boss's own name is on a plate under it and in the bar's spoken label, its picture and alt text stand in the arena" do
+    boss = make_boss(hp: 100, name: "Gary the Garbage Collector", boss_image: make_boss_image(alt: "A garbage truck in a crown", width: 60, height: 30))
     get "/"
-    assert_select ".fight progress[value='100']", text: /next boss is on its way/
-    assert_select ".fight__label", text: "Next boss on its way"
+    assert_select ".arena > .fight__name span", text: "Gary the Garbage Collector"
+    assert_select "#landing-boss-health", text: "Gary the Garbage Collector, boss health"
+    assert_select ".arena img.fight__boss.fight__boss--own[alt='A garbage truck in a crown'][width='60'][height='30'][src^='/bosses/#{boss.id}/art']", 1
+    assert_select ".arena img.fight__boss", 1
+    assert_select ".fight__label", text: "100 of 100 HP left"
   end
 
-  test "the boss bar reads the current boss's aggregate health and nothing about people" do
-    today = Hours::Days.today("UTC")
-    make_boss(starts_on: friday_on_or_before(today), hp_seconds: 100 * HOUR)
+  test "a boss with no picture of its own keeps the painting's boss, with its description, and still shows the name" do
+    make_boss(hp: 100, name: "Boss One")
+    get "/"
+    assert_select ".arena img.fight__boss:not(.fight__boss--own)[alt*='armoured boss']", 1
+    assert_select ".arena img.fight__boss[src*='landing/boss']", 1
+    assert_select ".fight__name span", text: "Boss One"
+  end
+
+  test "with no boss there is no name plate" do
+    get "/"
+    assert_select ".fight__name", 0
+    assert_select "#landing-boss-health", text: "Boss health"
+  end
+
+  test "the HP text is painted over the boss's picture (the blade stood on it), and a long name wraps on its plate" do
+    css = Rails.root.join("app/assets/stylesheets/landing.css").read
+    cave = Rails.root.join("app/assets/stylesheets/landing_world_cave.css").read
+    assert_match(/^\.landing \.fight__health \{ z-index: 1; \}/, css, "the bar is above the picture")
+    name = cave[/\.fight \.arena \.fight__name \{([^}]*)\}/m, 1].to_s
+    assert_match(/overflow-wrap: anywhere/, name)
+    # Inside the arena by a skew's width (its corners lean out by about 1.5rem on a phone): at 320px a 100% wide plate touched the screen's edge.
+    assert_match(/max-width: calc\(100% - 1\.5rem\)/, name)
+    assert_match(/\.fight__boss--own \{[^}]*object-fit: contain/, cave, "any shape of picture fits the arena")
+  end
+
+  test "with no boss yet the bar is full and just says full health" do
+    assert_equal 0, Boss.count
+    get "/"
+    assert_response :success
+    assert_select ".fight progress[value='100']", text: "Full health"
+    assert_select ".fight__label", text: "Full health"
+    assert_no_match(/on its way/, css_select(".fight").text)
+  end
+
+  test "the boss bar reads the live boss's aggregate health in HP and nothing about people" do
+    make_boss(hp: 100)
     user = User.create!(hca_uid: "ident!private", display_name: "Private Person")
-    add_hours(user, today, 50 * HOUR) # coding alone does not hurt the boss
-    ship_damage(user, 25 * HOUR, on: Time.current)
+    add_hours(user, Hours::Days.today("UTC"), 50 * HOUR) # coding alone does not hurt the boss
+    ship_damage(user, 2 * HOUR, on: Time.current, multiplier_milli: 12_500) # 25 HP
     get "/"
     assert_select ".fight progress[value='75']"
-    assert_select ".fight__label", text: "75 of 100 hours left"
+    assert_select ".fight progress", text: "75 of 100 HP left"
+    assert_select ".fight__label", text: "75 of 100 HP left"
     assert_no_match(/Private Person|ident!private/, response.body)
+  end
+
+  test "nothing on the landing page says a boss is weekly, and the fight copy says a new one arrives the moment one falls" do
+    get "/"
+    assert_no_match(/weekly boss/i, response.body)
+    assert_no_match(/next boss is on its way/i, response.body)
+    assert_select "meta[name='description']" do |meta|
+      assert_no_match(/weekly/i, meta.first["content"])
+    end
+    assert_select ".faq__list p", text: /those hours also hit the boss\./
   end
 
   test "there is no separate fighter count line: the count lives in the button" do
@@ -244,11 +291,12 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/auth/hack_club']", 0
   end
 
-  test "the header on the landing is only the account control: the logo is part of the hero" do
+  test "the landing has no header, so the hero is the top of the page and nothing signed-in shows" do
     get "/"
-    assert_select ".site-header .site-header__brand .visually-hidden", text: "Battletown" # hidden by landing.css, still the home link
-    assert_select ".site-header__account form[action='/auth/hack_club']", 0
-    assert_select ".site-nav, .site-header__nav", 0
+    assert_select "header.site-header, .site-header", 0
+    assert_select ".hero__logo", 1
+    assert_select "nav[aria-label='Your account']", 0
+    assert_select "form[action='/auth/hack_club']", 0
   end
 
   test "three decorative stickers sit behind the hero button, for visitors and signed-in people alike" do

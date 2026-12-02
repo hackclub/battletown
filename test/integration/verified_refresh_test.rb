@@ -1,11 +1,15 @@
 require "test_helper"
+require_relative "../support/shop_helper"
 
 # "I've verified, refresh": verification is only read at sign-in, so the locked notes carry a button into the normal Hack Club
 # sign-in that comes back to the same page. The page rides along as a `return_to` param, so it is checked (SignInReturn).
 class VerifiedRefreshTest < ActionDispatch::IntegrationTest
+  include ShopTestHelper
+
   setup do
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
+    give_coins(@user, 120) # the confirm page, where the note now lives, only opens for an item you can afford
   end
 
   teardown do
@@ -28,26 +32,30 @@ class VerifiedRefreshTest < ActionDispatch::IntegrationTest
 
   # --- the notes ---
 
-  test "the armoury note offers the refresh button when unverified and when pending, and not when verified" do
+  # The Armoury itself has no verify note any more (Armand, 2026-12-01); the note lives on the item's confirm page, so that is where the
+  # button is and where it comes back to.
+  test "the confirm page's note offers the refresh button when unverified and when pending, and not when verified; the Armoury has no note" do
     sign_in_as @user
     get shop_path
-    assert_refresh_button "#shop-verify-note", "/shop"
+    assert_select "#shop-verify-note", 0
+    get shop_item_path("tshirt")
+    assert_refresh_button "#shop-verify-note", "/shop/items/tshirt"
 
     @user.update_columns(verification_status: "pending")
-    get shop_path
+    get shop_item_path("tshirt")
     assert_select "#shop-verify-note", /Locked while Hack Club checks your identity/
 
     @user.update_columns(verification_status: "verified")
-    get shop_path
+    get shop_item_path("tshirt")
     assert_select ".verify-line", 0
   end
 
-  test "the armoury's re-check button for an old verification also comes back to the armoury" do
+  test "the confirm page's re-check button for an old verification also comes back to the confirm page" do
     sign_in_as @user
     @user.update_columns(verification_status: "verified", ysws_eligible: true, verification_checked_at: 400.days.ago)
     Flipper.enable(:eligibility_gate)
-    get shop_path
-    assert_select "#shop-verify-note form[action='/auth/hack_club'] input[name=return_to][value='/shop']", 1
+    get shop_item_path("tshirt")
+    assert_select "#shop-verify-note form[action='/auth/hack_club'] input[name=return_to][value='/shop/items/tshirt']", 1
     assert_select ".verify-line", 0
   end
 
@@ -61,17 +69,16 @@ class VerifiedRefreshTest < ActionDispatch::IntegrationTest
   test "pressing it signs in again, reads the new verification and lands on the same page, unlocked" do
     @user.update_columns(verification_status: "pending")
     sign_in_as @user
-    get shop_path
+    get shop_item_path("tshirt")
     assert_select "#shop-verify-note"
 
-    sign_in_as @user, return_to: "/shop", raw_info: { verification_status: "verified", ysws_eligible: true }
-    assert_redirected_to shop_path
+    sign_in_as @user, return_to: "/shop/items/tshirt", raw_info: { verification_status: "verified", ysws_eligible: true }
+    assert_redirected_to shop_item_path("tshirt")
     follow_redirect!
     assert_response :success
-    assert_equal shop_path, request.path
+    assert_equal shop_item_path("tshirt"), request.path
     assert @user.reload.verification_verified?
     assert_select "#shop-verify-note", 0
-    assert_select ".shop-balance .badge--success", text: "Verified"
   end
 
   test "the sign-in is still the normal one: the session is reset on the way back" do

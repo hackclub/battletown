@@ -4,7 +4,7 @@ require_relative "../support/dev_simulator_test_support"
 require_relative "../support/fighters_helper"
 
 # The dashboard's event simulator: the panel is in the page only in development (with a local database), and its JSON endpoints
-# are development-only, login-only, CSRF-protected and aggregate-only. Development is faked the way dev_boss_test.rb does.
+# are development-only, login-only, CSRF-protected and aggregate-only. Development is faked by swapping Rails.env around each request.
 class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
   include DevSimulatorTestSupport
   include FightersHelper
@@ -30,7 +30,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     @user = users(:onboarded)
     @user.update_columns(created_at: (utc_today - 30).in_time_zone("UTC"), signed_up_on: utc_today - 30)
-    @boss = make_current_boss(hp_seconds: 100 * HOUR)
+    @boss = make_current_boss(hp: 1000) # 1000 HP at 10 HP an hour: 100 shipped hours
   end
 
   teardown do
@@ -54,6 +54,25 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
   # --- the panel ---
 
+  test "closed, the pill is capped in width and its readout is cut with an ellipsis, so a 60-letter boss name cannot grow it over the page" do
+    css = Rails.root.join("app/assets/stylesheets/event_simulator.css").read
+    closed = css[/^\.event-simulator:not\(\[open\]\) \{([^}]*)\}/, 1].to_s
+    assert_match(/max-width:\s*calc\(100vw - \d+(\.\d+)?rem\)/, closed, "never wider than the screen (it shares the dev strip with the page's other controls)")
+    readout = css[/^\.event-simulator__readout \{([^}]*)\}/, 1].to_s
+    assert_match(/min-width:\s*0/, readout)
+    assert_match(/overflow:\s*hidden/, readout)
+    # Only the NAME is cut; "· 96% left" after it never shrinks, so a long name cannot push the health out of the pill.
+    name = css[/^\.event-simulator__boss \{([^}]*)\}/, 1].to_s
+    assert_match(/text-overflow:\s*ellipsis/, name)
+    assert_match(/overflow:\s*hidden/, name)
+    assert_match(/min-width:\s*0/, name)
+    assert_match(/flex:\s*none/, css[/^\.event-simulator__health \{([^}]*)\}/, 1].to_s, "the health text keeps its whole width")
+    script = Rails.root.join("app/javascript/controllers/event_simulator_controller.js").read
+    assert_match(/event-simulator__boss/, script, "the readout puts the name in its own span")
+    assert_match(/event-simulator__health/, script)
+    assert_match(/white-space:\s*nowrap/, css[/^\.event-simulator__toggle \{([^}]*)\}/, 1].to_s, "one line")
+  end
+
   test "the panel is in the dashboard in development, closed, with its labels and no inline script" do
     sign_in_as @user
     in_env("development") { get dashboard_path }
@@ -65,6 +84,8 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_select "details.event-simulator summary [data-event-simulator-target=readout]", 1
     assert_select "details.event-simulator", text: /Browser only/
     assert_select "details.event-simulator", text: /Writes to your dev database/
+    assert_select "details.event-simulator label", text: "on remove, also undo the latest boss defeat"
+    assert_select "details.event-simulator", text: /queue|this week/i, count: 0
     [ "apply preview", "restore live values", "create players", "everyone ships", "random 30% ship", "defeat this boss", "remove simulated players" ].each do |label|
       assert_select "details.event-simulator button", text: label
     end
@@ -93,7 +114,7 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_select ".event-simulator__body > :first-child.event-simulator__live" do
       assert_select "[role=status][aria-live=polite][data-event-simulator-target=message]", 1
       assert_select "dl.event-simulator__numbers dd[data-event-simulator-target=stat]", 8
-      %w[boss damage health togo players queue coded shipped].each { |key| assert_select "dd[data-stat='#{key}']", 1 }
+      %w[boss damage health hp multiplier players coded shipped].each { |key| assert_select "dd[data-stat='#{key}']", 1 }
     end
     assert_select ".event-simulator__body > form:last-child[aria-labelledby=simulator-preview-title]", 1
   end
@@ -146,8 +167,10 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     status = json["status"]
     assert_equal @boss.name, status.dig("boss", "name")
     assert_equal 0, status["players"]
-    assert_equal 0, status.dig("boss", "damage_seconds")
+    assert_equal [ 1000, 1000, 0 ], status["boss"].values_at("hp", "hp_left", "damage_hp")
+    assert_equal "10 HP an hour", status.dig("boss", "multiplier")
     assert_equal "Full health", status.dig("boss", "health_text")
+    assert_not_includes status.keys, "queued_bosses"
   end
 
   test "create players, ship, and the boss takes damage; each answer carries the numbers to redraw the page" do
@@ -164,11 +187,14 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
     assert_response :success
     assert_equal 6, json.dig("status", "last", "shipped")
-    assert_equal 12 * HOUR, json.dig("status", "boss", "damage_seconds")
-    assert_equal 12 * HOUR, Bosses::Damage.for(@boss)
+    assert_equal 120, json.dig("status", "boss", "damage_hp"), "12 hours at 10 HP an hour"
+    assert_equal 12 * HOUR * 10, Bosses::Damage.for(@boss)
+    assert_equal 880, json.dig("status", "boss", "hp_left")
     assert_equal "88% left", json.dig("status", "boss", "health_text")
     assert_equal 88, json.dig("status", "boss", "health_percent")
-    assert_equal 6, json.dig("status", "simulated_ships_this_week")
+    assert_equal 120, json.dig("status", "last", "hit_hp")
+    assert_match(/6 of 6 shipped\. 120 HP hit the boss\./, json["message"])
+    assert_equal 6, json.dig("status", "simulated_ships_on_boss")
     assert_equal [ 6, 6 ], json["status"].values_at("people_coded", "people_shipped"), "everybody who shipped coded in the last day"
     assert_not_includes response.body, "sim!"
 
@@ -184,8 +210,8 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     in_env("development") { get dashboard_path }
 
     assert_select "progress#stage-boss-health[value='80']", 1
-    assert_select ".stage__fan", 4
-    assert_select ".stage__fan .stage__fighter", 4
+    assert_select ".stage__fan:not(.stage__fan--you)", 4
+    assert_select ".stage__fan:not(.stage__fan--you) .stage__fighter", 4
     assert_select ".stage__fan--hit-ship", 4, "they all shipped"
     assert_match(/Boss at 80% health/, css_select("#stage-boss-summary").text)
   end
@@ -194,11 +220,11 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     swap_cache do
       in_env("development") { get dashboard_path }
-      assert_select ".stage__fan", 0
+      assert_select ".stage__fan:not(.stage__fan--you)", 0
 
       dev_post("/dev/simulator/create_players", { count: 3 })
       in_env("development") { get dashboard_path }
-      assert_select ".stage__fan", 3
+      assert_select ".stage__fan:not(.stage__fan--you)", 3
       get boss_fighters_path
       assert_equal 3, json["total"]
     end
@@ -211,17 +237,25 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_no_match(/people_coded_today|MAX_FANS/, js)
   end
 
-  test "a hit of up to 100 hours per ship is allowed, and the answer says how many hours hit the boss" do
+  test "the panel speaks HP and one boss after another: no queue, no hours-to-go, no defeated or escaped state left in its script" do
+    js = Rails.root.join("app/javascript/controllers/event_simulator_controller.js").read
+    assert_match(/hit_hp/, js)
+    assert_match(/boss\.hp_left/, js)
+    assert_no_match(/queued_bosses|next_boss|hit_seconds|damage_seconds|hours_to_go|togo|escaped|this week/, js)
+  end
+
+  test "a hit of up to 100 hours per ship is allowed, and the answer says how many HP hit the boss" do
     sign_in_as @user
-    @boss.update_columns(hp_seconds: 500 * HOUR)
+    @boss.update_columns(hp: 100_000)
     dev_post("/dev/simulator/create_players", { count: 2 })
 
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 100, hours_max: 100 })
 
     assert_response :success
-    assert_equal 200 * HOUR, json.dig("status", "boss", "damage_seconds")
-    assert_equal 200 * HOUR, json.dig("status", "last", "hit_seconds")
-    assert_match(/2 of 2 shipped\. 200\.0 hours hit the boss\./, json["message"])
+    assert_equal 2000, json.dig("status", "boss", "damage_hp"), "200 hours at 10 HP an hour"
+    assert_equal 2000, json.dig("status", "last", "hit_hp")
+    assert_equal 200 * HOUR, json.dig("status", "last", "seconds"), "the hours the ships hold, before the multiplier"
+    assert_match(/2 of 2 shipped\. 2000 HP hit the boss\./, json["message"])
   end
 
   test "defaults to hours 1 to 8 when the panel sends none" do
@@ -251,26 +285,35 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     assert_equal 0, json.dig("status", "last", "created")
   end
 
-  test "a ship that cannot hurt the boss says why, and floats no damage" do
+  test "a ship that brings the boss down says the next boss has appeared, tells the panel a boss fell, and the next ships hit the new one" do
     sign_in_as @user
-    @boss.update_columns(hp_seconds: 4 * HOUR)
+    @boss.update_columns(hp: 40) # 4 hours at 10 HP an hour
     dev_post("/dev/simulator/create_players", { count: 3 })
-    dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
-    assert_equal "defeated", json.dig("status", "boss", "state")
-    assert_match(/The boss is defeated!/, json["message"])
-    assert_equal 6 * HOUR, json.dig("status", "last", "hit_seconds")
 
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
 
     assert_response :success
-    assert_match(/already defeated, so the bar cannot move/, json["message"])
-    assert_equal 0, json.dig("status", "last", "hit_seconds")
-    assert_equal 3, json.dig("status", "last", "shipped")
+    assert_equal true, json.dig("status", "last", "fell")
+    assert_match(/The boss is defeated and Boss has appeared!/, json["message"])
+    assert_equal [ "Boss", "in_progress", 96 ], json["status"]["boss"].values_at("name", "state", "health_percent")
+    assert_equal [ 500, 480, 20 ], json["status"]["boss"].values_at("hp", "hp_left", "damage_hp"), "default 500 HP, and the third ship (no overflow, a new hit) is its first 20 HP"
+    assert_predicate @boss.reload, :defeated?
 
+    dev_post("/dev/simulator/ship", { mode: "count", count: 1, hours_min: 2, hours_max: 2 })
+    assert_equal false, json.dig("status", "last", "fell")
+    assert_equal 40, json.dig("status", "boss", "damage_hp"), "the next hit is on Boss as well"
+  end
+
+  test "with no boss at all, a ship starts the chain and hits the first boss" do
+    sign_in_as @user
+    dev_post("/dev/simulator/create_players", { count: 1 })
     Boss.delete_all
+
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 1, hours_max: 1 })
-    assert_match(/no boss this week to hit/, json["message"])
-    assert_equal 0, json.dig("status", "last", "hit_seconds")
+
+    assert_response :success
+    assert_equal 1, Boss.count
+    assert_equal [ 500, 10 ], json["status"]["boss"].values_at("hp", "damage_hp")
   end
 
   test "a ship nobody can make says the boss took no damage" do
@@ -287,27 +330,23 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
 
   test "a boss that falls from simulated ships stays down, and remove takes the players away" do
     sign_in_as @user
-    @boss.update_columns(hp_seconds: 10 * HOUR)
+    @boss.update_columns(hp: 100) # 10 hours
     dev_post("/dev/simulator/create_players", { count: 6 })
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
 
-    assert_equal "defeated", json.dig("status", "boss", "state")
     assert_not_nil @boss.reload.defeated_at
+    assert_equal 2, Boss.count
 
     dev_post("/dev/simulator/reset", {})
     assert_response :success
-    assert_match(/Removed 6/, json["message"])
+    assert_match(/Removed 6 simulated players\./, json["message"])
     assert_equal 0, json.dig("status", "players")
     assert_equal 0, DevSimulator.players.count
-    assert_not_nil @boss.reload.defeated_at
-
-    dev_post("/dev/simulator/reset", { clear_defeat: true })
-    assert_nil @boss.reload.defeated_at
+    assert_not_nil @boss.reload.defeated_at, "a reset alone never undoes a defeat"
   end
 
-  test "defeat this boss: one ship for the health that is left, the queued boss spawns, and the answer says so" do
+  test "defeat this boss: one ship for the health that is left, the next boss appears at once, and the answer says so" do
     sign_in_as @user
-    upcoming = make_boss(starts_on: friday_on_or_before(utc_today) + 7, name: "Up next", hp_seconds: 100 * HOUR)
     dev_post("/dev/simulator/defeat")
     assert_response :unprocessable_content
     assert_equal "No players yet: create some first.", json["error"]
@@ -315,35 +354,48 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     dev_post("/dev/simulator/create_players", { count: 2 })
     dev_post("/dev/simulator/defeat")
     assert_response :success
-    assert_equal "#{@boss.name} defeated. Up next spawned at full health.", json["message"]
-    assert_equal [ "Up next", "in_progress", 100 ], json["status"]["boss"].values_at("name", "state", "health_percent")
-    assert_equal [ 0, 1 ], [ json["status"]["queued_bosses"], Boss.where.not(spawned_at: nil).count ]
+    assert_equal "#{@boss.name} defeated. Boss has appeared at full health.", json["message"]
+    assert_equal [ "Boss", "in_progress", 100 ], json["status"]["boss"].values_at("name", "state", "health_percent")
+    assert_equal 1000, json.dig("status", "last", "hit_hp")
+    assert_equal true, json.dig("status", "last", "fell")
     assert_predicate @boss.reload, :defeated?
-    assert_equal upcoming.reload.spawned_at, @boss.closed_at
-    assert_equal 0, Bosses::Damage.for(upcoming)
+    assert_equal @boss.ended_at, Boss.find_by!(number: 2).spawned_at
+    assert_equal 0, Bosses::Damage.for(Boss.find_by!(number: 2))
 
-    dev_post("/dev/simulator/defeat") # the new boss falls too, and nobody is queued
-    assert_match(/Up next defeated\. No boss is queued: add one at \/admin\/bosses\./, json["message"])
-    dev_post("/dev/simulator/defeat")
-    assert_response :unprocessable_content
-    assert_match(/already defeated/, json["error"])
+    dev_post("/dev/simulator/defeat") # the new boss falls too and the next one is already there
+    assert_response :success
+    assert_match(/Boss defeated\. Boss has appeared at full health\./, json["message"])
+    assert_equal 1, Boss.live.count
   end
 
-  test "a ship that kills the boss says the next one spawned, and reset with clear_defeat puts the queue back" do
+  test "reset with clear_defeat undoes the latest defeat, and says so" do
     sign_in_as @user
-    @boss.update_columns(hp_seconds: 10 * HOUR)
-    upcoming = make_boss(starts_on: friday_on_or_before(utc_today) + 7, name: "Up next")
+    @boss.update_columns(hp: 100)
     dev_post("/dev/simulator/create_players", { count: 6 })
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 2, hours_max: 2 })
-    assert_match(/The boss is defeated and the next boss has spawned!/, json["message"])
-    assert_equal "Up next", json.dig("status", "boss", "name")
-    assert_not_nil upcoming.reload.spawned_at
+    assert_match(/The boss is defeated and Boss has appeared!/, json["message"])
 
     dev_post("/dev/simulator/reset", { clear_defeat: true })
+
+    assert_response :success
+    assert_match(/Removed 6 simulated players and undid the latest boss defeat\./, json["message"])
     assert_nil @boss.reload.defeated_at
-    assert_nil @boss.closed_at
-    assert_nil upcoming.reload.spawned_at
-    assert_equal [ @boss.name, 1 ], [ json.dig("status", "boss", "name"), json.dig("status", "queued_bosses") ]
+    assert_nil @boss.ended_at
+    assert_equal [ @boss.name, "in_progress", 1 ], [ json.dig("status", "boss", "name"), json.dig("status", "boss", "state"), Boss.count ]
+    assert_equal 0, json.dig("status", "boss", "damage_hp")
+  end
+
+  test "reset with clear_defeat says why when it cannot undo, and still removes the players" do
+    sign_in_as @user
+    dev_post("/dev/simulator/create_players", { count: 1 })
+    dev_post("/dev/simulator/defeat")
+    ship_damage(users(:onboarded), HOUR, boss: Bosses::Current.live)
+
+    dev_post("/dev/simulator/reset", { clear_defeat: true })
+
+    assert_response :success
+    assert_match(/Removed 1 simulated players\. Boss already has ships/, json["message"])
+    assert_not_nil @boss.reload.defeated_at
   end
 
   test "out-of-range numbers are refused with a clear message and write nothing" do

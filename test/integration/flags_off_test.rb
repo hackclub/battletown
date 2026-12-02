@@ -22,13 +22,14 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     returning: [],
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
     ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position] ],
-    merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:boss_id/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
-                   %w[PATCH /admin/merch/:id/cancel] ],
+    merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
+                   %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
     nps: [ %w[GET /feedback/:token], %w[POST /feedback/:token], %w[GET /admin/nps], %w[POST /admin/nps/:id/reveal] ],
     eligibility_gate: [],
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
-    live_updates_paused: [] # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
+    live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)
+    shop_options: [] # shop item options: no routes of its own, the services and the catalogue read the flag (the admin editor works with it off)
   }.freeze
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.
@@ -136,7 +137,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     @teen = users(:onboarded)
     @today = Hours::Days.today(@teen)
     @teen.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30, slack_id: "U0TEEN0001")
-    make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 100 * HOUR)
+    make_boss(hp: 100, hp_per_hour_milli: 1000)
     @project = make_project(@teen)
     (1..4).each { |back| code(@teen, @today - back, 3600) }
     @ship = submit_ship(@project)
@@ -173,13 +174,11 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "with every flag off the header navigation holds only the three everyday links, and Profile, Settings and Sign out sit in the account menu" do
+  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Armoury, Settings and Sign out" do
     fill_world
     sign_in_as @teen
-    get dashboard_path
-    labels = css_select("nav.site-header__nav a").map { |link| link.text.strip }
-    assert_equal %w[Dashboard Armoury], labels
-    assert_equal %w[Settings Sign\ out], css_select(".account-menu [role=menuitem]").map { |item| item.text.strip }
+    get settings_path # the dashboard and the Armoury have a gear menu instead of the footer links
+    assert_equal %w[Dashboard Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 

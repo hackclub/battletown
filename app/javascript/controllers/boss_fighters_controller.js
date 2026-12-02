@@ -1,7 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 // Keeps the boss stage on the dashboard live (app/views/dashboard/_stage.html.erb). Every 30 seconds, while the tab is visible, it asks
-// GET /boss/fighters (Bosses::Presenter#live_payload) and redraws from the answer:
+// GET /boss/fighters (Bosses::Presenter#live_payload) and redraws from the answer. A payload from a server of another version, or from a page
+// open before a deploy, may miss any key: every read below checks its type first and draws only what is there, so nothing throws:
 //
 // - the FIGHTERS: one circle per person who coded in the last 24 hours (at most 12), found again by their key. A new one pops in, one
 //   that left shrinks away, and a changed one just gets other classes (its size and its hit), so the CSS transitions glide it there.
@@ -9,8 +10,11 @@ import { Controller } from "@hotwired/stimulus"
 //   Each circle also has its own rhythm (start offset, speed, bob, lunge): the payload's `motion` steps become classes (stage__fan--da3,
 //   see Bosses::FighterMotion and dashboard.css; the CSP has no style attributes). They are put on once, when the circle is built, and a
 //   redraw never touches them, so a circle that stays keeps its animation running and nobody falls back into step.
-// - the boss's health bar, its two plates, the visually hidden summary and arena sentence
+// - the boss's health bar, its two plates, the visually hidden summary (health and HP) and arena sentence
 //   (which says so in words when nobody coded; nothing about an empty arena is drawn on screen).
+// - the lighter segment at the right end of the health left (Bosses::Preview): what everybody's unshipped hours would deal if shipped now. The
+//   payload's `preview` is { percent, hp, would_defeat } or null (no segment); a payload without the key leaves it alone. Its place is two custom
+//   properties set through the CSSOM (--left, --preview; the CSP has no style attributes), its sentence goes after the summary.
 //
 // It listens for a window event "boss:refresh" (the development event simulator sends it after every action) and refreshes at once.
 // It pauses while the tab is hidden and refreshes the moment the tab is back; a failed or refused request backs the next one off
@@ -22,7 +26,7 @@ import { Controller } from "@hotwired/stimulus"
 // While the socket is up ("boss-live:state" live) the poll only reconciles every LIVE_POLL_MS (a safety net for a message that never came);
 // when it is down the poll is the 30-second one again, and a reconnect asks once at once.
 //
-// A payload about ANOTHER boss than the page shows (the boss fell and the next one spawned, Bosses::Spawn) swaps the stage to the new boss on
+// A payload about ANOTHER boss than the page shows (the boss fell and the next one spawned in the same moment, Bosses::Assign) swaps the stage to the new boss on
 // the spot, whether it came by push or by the poll: the picture (same-origin address only), its alt text and size, the bar at full health with
 // no hit flash, the crowd cleared at once (the new boss has its own circles and keys), the viewer's own sentence emptied, and then one request
 // for the viewer's own circle key and sentence, which belong to the new boss.
@@ -35,12 +39,12 @@ const MAX_BACKOFF_MS = 300_000
 const SLOTS = 12 // places around the boss (stage__fan--p1 to p12), the most circles the page draws
 const LEAVE_MS = 400
 const ENTER_MS = 500
-const STATES = ["in-progress", "defeated", "escaped", "none"]
+const STATES = ["in-progress", "none"]
 const MOTION_STEPS = { da: 8, db: 12, dc: 6, de: 10, ba: 4, la: 8, lb: 7 } // how many steps each has (Bosses::FighterMotion::STEPS)
 const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
-  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "nextBoss", "art", "ring", "bossLabel", "announce"]
+  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview"]
   static values = { url: String }
 
   connect() {
@@ -62,7 +66,62 @@ export default class extends Controller {
     document.addEventListener("keydown", this.onKeydown)
     window.addEventListener("boss:refresh", this.onRefresh)
     if (this.hasCrowdTarget) ["pointerover", "focusin"].forEach((name) => this.crowdTarget.addEventListener(name, this.onPoint))
+    this.drawPreview(this.previewFromPage())
+    this.startAiming()
     this.schedule()
+  }
+
+  // Every arrow flies from its person to the boss's body and ends on contact: the direction (--tx, --ty, a unit vector) and the distance (--gap, from the
+  // circle's edge to where the arrow lands, in px) are measured from the real boxes whenever the crowd, the picture or the window changes, and set through the
+  // CSSOM (the CSP has no style attributes). Before this runs, or without a picture, the stylesheet's fixed fallback applies.
+  startAiming() {
+    if (!this.hasCrowdTarget || !this.hasArtTarget) return
+    this.aimNow = () => { this.aimFrame = null; this.aim() }
+    this.scheduleAim = () => { this.aimFrame ||= requestAnimationFrame(this.aimNow) }
+    this.resizeObserver = new ResizeObserver(this.scheduleAim)
+    this.resizeObserver.observe(this.artTarget)
+    if (this.hasRingTarget) this.resizeObserver.observe(this.ringTarget)
+    this.mutationObserver = new MutationObserver(this.scheduleAim)
+    this.mutationObserver.observe(this.crowdTarget, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] })
+    this.crowdTarget.addEventListener("transitionend", this.scheduleAim) // circles glide to a new size, so measure again when they arrive
+    this.artTarget.addEventListener("load", this.scheduleAim)
+    window.addEventListener("resize", this.scheduleAim)
+    this.scheduleAim()
+  }
+
+  stopAiming() {
+    this.resizeObserver?.disconnect()
+    this.mutationObserver?.disconnect()
+    cancelAnimationFrame(this.aimFrame)
+    this.crowdTarget?.removeEventListener("transitionend", this.scheduleAim)
+    this.artTarget?.removeEventListener("load", this.scheduleAim)
+    window.removeEventListener("resize", this.scheduleAim)
+  }
+
+  aim() {
+    const art = this.artTarget.getBoundingClientRect()
+    if (!art.width || !art.height) return
+    // The picture's box has empty margins, so the target is its middle part: the nearest point of the box pulled in from the sides and the top.
+    const left = art.left + art.width * 0.12
+    const right = art.right - art.width * 0.3
+    const top = art.top + art.height * 0.3
+    const bottom = art.bottom - art.height * 0.06
+    this.crowdTarget.querySelectorAll(".stage__fan").forEach((fan) => {
+      if (fan.classList.contains("stage__fan--leaving")) return
+      const box = fan.getBoundingClientRect()
+      if (!box.width) return
+      const cx = box.left + box.width / 2
+      const cy = box.top + box.height / 2
+      const dx = Math.min(Math.max(cx, left), right) - cx
+      const dy = Math.min(Math.max(cy, top), bottom) - cy
+      const distance = Math.hypot(dx, dy)
+      if (distance < 1) return
+      const arrow = box.width * (fan.classList.contains("stage__fan--hit-ship") ? 1.1 : fan.classList.contains("stage__fan--hit-code") ? 0.8 : 0.9)
+      const gap = Math.max(distance - box.width / 2 - arrow * 0.3, 0)
+      fan.style.setProperty("--tx", (dx / distance).toFixed(3))
+      fan.style.setProperty("--ty", (dy / distance).toFixed(3))
+      fan.style.setProperty("--gap", `${gap.toFixed(1)}px`)
+    })
   }
 
   disconnect() {
@@ -81,6 +140,7 @@ export default class extends Controller {
     this.element.removeEventListener("boss-live:draw", this.onLiveDraw)
     this.element.removeEventListener("boss-live:state", this.onLiveState)
     clearTimeout(this.hitTimer)
+    this.stopAiming()
     if (this.hasBarTarget) this.barTarget.classList.remove("stage__bar--hit")
     if (this.hasCrowdTarget) {
       this.crowdTarget.querySelectorAll(".stage__fan--leaving").forEach((element) => element.remove())
@@ -173,50 +233,52 @@ export default class extends Controller {
   // ---- drawing ----
 
   draw(data) {
+    if (!data || typeof data !== "object") return
     const previousState = this.currentState()
-    const previousNext = this.hasNextBossTarget ? this.nextBossTarget.textContent : ""
     const previousName = this.hasNameTarget ? this.nameTarget.textContent.trim() : ""
     const swapped = this.swapBoss(data)
     if (typeof data.damage_text === "string") this.element.dataset.damageText = data.damage_text // the viewer's own sentence, kept for live pushes
     // The viewer's own circle key comes only with a poll's answer (a push has nobody marked `you`). Keep it whenever it is there, not only
     // when this answer swapped the boss: after a push-initiated swap the poll that follows is about the same boss and still has to store it.
     if (typeof data.own_key === "string") this.element.dataset.bossLiveOwnKeyValue = data.own_key
-    this.element.classList.remove(...STATES.map((name) => `stage--${name}`))
-    this.element.classList.add(`stage--${String(data.state).replaceAll("_", "-")}`)
+    this.setState(data.state)
     this.setBar(data)
+    this.setPreview(data, swapped)
     this.setText(this.hasHealthTextTarget && this.healthTextTarget, data.health_text)
-    this.setText(this.hasSummaryTarget && this.summaryTarget, data.summary)
+    this.setText(this.hasSummaryTarget && this.summaryTarget, this.summaryWords(data))
     this.setText(this.hasPlateTarget && this.plateTarget, data.health_text)
     this.setText(this.hasNameTarget && this.nameTarget, data.boss_name)
-    if (typeof data.boss_name === "string") this.setText(this.hasBossLabelTarget && this.bossLabelTarget, `${data.boss_name}, weekly boss, health`)
+    if (this.hasNameTarget && typeof data.boss_name === "string") this.nameTarget.title = data.boss_name // the whole name where the bar cuts it short
+    if (typeof data.boss_name === "string") this.setText(this.hasBossLabelTarget && this.bossLabelTarget, `${data.boss_name}, boss, health`)
     this.setText(this.hasArenaTarget && this.arenaTarget, data.arena_text)
-    if (this.hasNextBossTarget && "next_boss_text" in data) this.nextBossTarget.textContent = typeof data.next_boss_text === "string" ? data.next_boss_text : ""
     if (this.hasCrowdTarget) this.drawFighters(Array.isArray(data.fighters) ? data.fighters.slice(0, SLOTS) : [])
-    this.announceChange(data, { swapped, previousState, previousNext, previousName })
+    this.announceChange(data, { swapped, previousState, previousName })
     // A push has nothing about the viewer: ask once for their own circle and sentence on the new boss (a poll's answer already has them).
     if (swapped && !("own_key" in data)) this.refresh()
+  }
+
+  // The stage's state class (stage--in-progress, stage--none). An unknown or missing state leaves the page as it is.
+  setState(state) {
+    const name = typeof state === "string" ? state.replaceAll("_", "-") : ""
+    if (!STATES.includes(name)) return
+    this.element.classList.remove(...STATES.map((known) => `stage--${known}`))
+    this.element.classList.add(`stage--${name}`)
   }
 
   currentState() {
     return STATES.find((name) => this.element.classList.contains(`stage--${name}`))
   }
 
-  // Says in words, on the stage and to screen readers (the polite status line under the health bar), what happens to the boss: the next boss
-  // arrived (and how much health it really has: shipped hours can land on it in the same moment), the boss fell, or the next one is on its
-  // way. Nothing is said for a redraw that changed none of these (health ticking down, people coming and going) and nothing on the first
-  // draw of a page (the server fills the line in for a boss that took over within the last day).
-  announceChange(data, { swapped, previousState, previousNext, previousName }) {
-    if (!this.hasAnnounceTarget) return
-    const nextText = typeof data.next_boss_text === "string" ? data.next_boss_text : ""
-    let message = null
-    if (swapped && typeof data.boss_name === "string") {
-      const fell = (previousState === "in-progress" || previousState === "defeated") && previousName ? `${previousName} was defeated. ` : ""
-      const ends = typeof data.ends_text === "string" && data.ends_text ? ` ${data.ends_text}` : ""
-      message = `${fell}${data.boss_name} has appeared${this.healthWords(data)}.${ends}`
-    }
-    else if (nextText && nextText !== previousNext && typeof data.boss_name === "string") message = `${data.boss_name} was defeated.` // "the next boss is on its way" is already on the stage
-    else if (data.state === "defeated" && previousState === "in-progress" && typeof data.boss_name === "string") message = `${data.boss_name} was defeated.`
-    if (message && this.announceTarget.textContent !== message) this.announceTarget.textContent = message
+  // Says in words, on the stage and to screen readers (the polite status line under the health bar), that the next boss arrived and how
+  // much health it really has (shipped hours can land on it in the same moment). A boss only ever changes because the one on the stage fell,
+  // so the old boss's name leads: "<previous> was defeated. <new> has appeared at full health." Nothing is said for a redraw that changed
+  // nothing of the kind (health ticking down, people coming and going) and nothing on the first draw of a page (the server fills the line in
+  // for a boss that took over within the last day).
+  announceChange(data, { swapped, previousState, previousName }) {
+    if (!this.hasAnnounceTarget || !swapped || typeof data.boss_name !== "string") return
+    const fell = previousState === "in-progress" && previousName ? `${previousName} was defeated. ` : ""
+    const message = `${fell}${data.boss_name} has appeared${this.healthWords(data)}.`
+    if (this.announceTarget.textContent !== message) this.announceTarget.textContent = message
   }
 
   // " at full health", or ", 99% left" when hits have already landed on the boss that just arrived. Nothing when it is not standing.
@@ -235,7 +297,7 @@ export default class extends Controller {
     this.element.dataset.damageText = ""
     this.element.dataset.bossLiveOwnKeyValue = typeof data.own_key === "string" ? data.own_key : ""
     this.setArt(data.art)
-    if (this.hasBarTarget) this.barTarget.value = Math.min(100, Math.max(0, Number(data.health_percent) || 0)) // no flash: it is a new boss, not a hit
+    if (this.hasBarTarget) this.barTarget.value = Math.min(100, Math.max(0, typeof data.health_percent === "number" ? data.health_percent : 100)) // no flash: it is a new boss, not a hit
     if (this.hasCrowdTarget) {
       if (this.crowdTarget.contains(document.activeElement)) this.crowdTarget.focus({ preventScroll: true })
       this.crowdTarget.replaceChildren() // the old boss's circles go at once; the new boss's are drawn right after
@@ -260,13 +322,55 @@ export default class extends Controller {
 
   setBar(data) {
     if (!this.hasBarTarget) return
-    const percent = Number(data.health_percent)
+    const percent = typeof data.health_percent === "number" ? data.health_percent : NaN
     if (Number.isFinite(percent)) {
       const next = Math.min(100, Math.max(0, percent))
       if (next < this.barTarget.value) this.hit()
       this.barTarget.value = next
     }
     if (typeof data.health_text === "string") this.barTarget.textContent = data.health_text
+  }
+
+  // The hidden sentence beside the bar: the summary, then the preview's sentence when there is one (not a live region: it changes every minute).
+  // Not a string when the payload has no summary, and then nothing is touched.
+  summaryWords(data) {
+    if (typeof data.summary !== "string") return undefined
+    return typeof data.preview_text === "string" && data.preview_text ? `${data.summary} ${data.preview_text}` : data.summary
+  }
+
+  // The segment as the page has it (the server rendered the numbers as data attributes): [left, percent], or null when there is none.
+  previewFromPage() {
+    if (!this.hasPreviewTarget || this.previewTarget.hidden) return null
+    return { left: Number(this.previewTarget.dataset.left), percent: Number(this.previewTarget.dataset.percent) }
+  }
+
+  // A payload says what the segment is now: a `preview` object draws it, null removes it, a missing key (a payload from before this existed)
+  // leaves it alone, except on a new boss, whose segment is not the old one's. Never wider than the health left (the bar is a percent of it).
+  setPreview(data, swapped) {
+    if ("preview" in data || swapped) {
+      const preview = data.preview && typeof data.preview === "object" ? data.preview : null
+      const left = Number.isFinite(data.health_percent) ? data.health_percent : Number(this.previewTarget?.dataset.left)
+      this.drawPreview(preview && Number.isFinite(preview.percent) ? { left, percent: preview.percent } : null)
+    } else if (Number.isFinite(data.health_percent) && this.hasPreviewTarget && !this.previewTarget.hidden) {
+      this.drawPreview({ left: data.health_percent, percent: Number(this.previewTarget.dataset.percent) }) // the bar moved, the segment follows it
+    }
+  }
+
+  // Draws the segment, or hides it: without a value, or with under one percent (nothing to see; NaN fails the comparison too).
+  drawPreview(preview) {
+    if (!this.hasPreviewTarget) return
+    const element = this.previewTarget
+    const left = preview ? Math.min(100, Math.max(0, preview.left)) : NaN
+    const percent = preview ? Math.min(left, Math.max(0, preview.percent)) : NaN
+    if (!(percent >= 1)) {
+      element.hidden = true
+      return
+    }
+    element.hidden = false
+    element.dataset.left = String(left)
+    element.dataset.percent = String(percent)
+    element.style.setProperty("--left", String(left)) // CSSOM, not a style attribute: the content security policy allows it
+    element.style.setProperty("--preview", String(percent))
   }
 
   // The boss took damage: a short flash on its bar (motion only; the bar itself glides by its CSS transition).
@@ -286,6 +390,9 @@ export default class extends Controller {
       if (!li.classList.contains("stage__fan--leaving")) present.set(li.dataset.fighterKey, li)
     })
     const wanted = new Set(fighters.map((fighter) => fighter.key))
+    // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
+    const own = this.element.dataset.bossLiveOwnKeyValue
+    if (own) wanted.add(own)
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
     })
@@ -305,7 +412,8 @@ export default class extends Controller {
       } else if (li) {
         this.fill(li, fighter)
       } else {
-        const slot = this.freeSlot(used)
+        // You stand in front of the boss's feet (place 0, as in dashboard/_stage.html.erb); everybody else takes the first free place.
+        const slot = fighter.you ? 0 : this.freeSlot(used)
         used.add(slot)
         const fresh = this.build(fighter, slot)
         this.enter(fresh)
@@ -460,16 +568,5 @@ export default class extends Controller {
       this.setText(line, String(fighter[name] || ""))
       line.hidden = !fighter[name]
     })
-
-    const marker = li.querySelector(".stage__you")
-    if (fighter.you && !marker) {
-      const you = document.createElement("span")
-      you.className = "stage__you"
-      you.setAttribute("aria-hidden", "true")
-      you.textContent = "you"
-      li.insertBefore(you, tip)
-    } else if (!fighter.you && marker) {
-      marker.remove()
-    }
   }
 }

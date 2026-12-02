@@ -11,10 +11,10 @@ import { Controller } from "@hotwired/stimulus"
 //   circles come and go without a reload.
 //
 // After every action that changed something the page shows it where you are looking: the health bar flashes and a number floats
-// up from the boss ("-22.9 h", or "+3 players"). The message and the numbers sit in the panel's sticky "live" header.
+// up from the boss ("-22.9 HP", or "+3 players"). The message and the numbers sit in the panel's sticky "live" header.
 //
 // "auto" makes a few random players ship every N seconds, with a countdown beside it. It stops when the panel goes away
-// (Turbo visit, or the page being cached for the back button), an action fails or the boss is defeated.
+// (Turbo visit, or the page being cached for the back button), an action fails or a boss is defeated (the next one has already appeared).
 const MIN_SECONDS = 2
 const MAX_SECONDS = 120
 const MAX_HOURS = 100 // what the server allows for one ship (DevSimulator::MAX_HOURS); the server refuses more, so a bigger hit is only flagged here
@@ -55,7 +55,7 @@ export default class extends Controller {
     this.damageOutputTarget.textContent = `${damage}%`
     const health = 100 - damage
     const text = damage === 0 ? "Full health" : `${health}% left`
-    const summary = damage === 0 ? "Boss at full health, no hits yet this week." : damage === 100 ? "Boss defeated." : `Boss at ${health}% health.`
+    const summary = damage === 0 ? "Boss at full health, no hits yet." : damage === 100 ? "Boss defeated." : `Boss at ${health}% health.`
     this.paint({ health, text, summary })
     // A slider drag fires this on every step; say it once, not on each one (the message is a live region).
     if (event?.type !== "input" || this.messageTarget.textContent !== PREVIEW_MESSAGE) this.say(PREVIEW_MESSAGE)
@@ -77,7 +77,7 @@ export default class extends Controller {
     this.act(this.shipUrlValue, this.shipBody(mode, percent))
   }
 
-  // One ship for exactly the health that is left: the boss falls and the next queued boss spawns (the stage swaps to it by itself).
+  // One ship for exactly the health that is left: the boss falls and the next boss appears at once (the stage swaps to it by itself).
   defeat() {
     this.stopAuto()
     this.act(this.defeatUrlValue, {})
@@ -93,9 +93,9 @@ export default class extends Controller {
     this.clearTimer()
     if (!this.autoTarget.checked) return
 
-    if (this.live.state === "defeated") {
+    if (this.live.state === "none") {
       this.stopAuto()
-      this.say("The boss is already defeated, so auto has nothing to hit. Remove players with 'let this week's boss fall again' ticked first.")
+      this.say("There is no boss to hit yet. Start the chain at /admin/bosses first.")
       return
     }
 
@@ -185,9 +185,9 @@ export default class extends Controller {
       this.say(data.message)
       this.celebrate(data.status)
       window.dispatchEvent(new CustomEvent("boss:refresh"))
-      if (this.autoTarget.checked && data.status.boss?.state === "defeated") {
+      if (this.autoTarget.checked && data.status.last?.fell) {
         this.stopAuto()
-        this.say(`${data.message} The boss is defeated, so auto is off.`)
+        this.say(`${data.message} A boss fell, so auto is off.`)
       }
     } catch (error) {
       this.stopAuto()
@@ -235,10 +235,10 @@ export default class extends Controller {
   // Flash the bar and float a number, when the action changed anything (a ship that hit nothing only says so in the message).
   celebrate(status) {
     const last = status.last || {}
-    const hit = Number(last.hit_seconds) || 0
+    const hit = Number(last.hit_hp) || 0
     const created = Number(last.created) || 0
     if (hit > 0 || created > 0 || last.removed > 0 || last.cleared_defeat > 0) this.flash()
-    if (hit > 0) this.float(`-${this.hours(hit)}`)
+    if (hit > 0) this.float(`-${hit} HP`)
     else if (created > 0) this.float(created === 1 ? "+1 player" : `+${created} players`)
   }
 
@@ -308,37 +308,45 @@ export default class extends Controller {
 
   currentState() {
     const stage = document.querySelector(".stage")
-    const match = stage && [...stage.classList].find((name) => /^stage--(in-progress|defeated|escaped|none)$/.test(name))
+    const match = stage && [...stage.classList].find((name) => /^stage--(in-progress|none)$/.test(name))
     return match ? match.replace("stage--", "").replaceAll("-", "_") : null
   }
 
   setState(state) {
     const stage = document.querySelector(".stage")
     if (!stage) return
-    stage.classList.remove("stage--in-progress", "stage--defeated", "stage--escaped", "stage--none")
+    stage.classList.remove("stage--in-progress", "stage--none")
     stage.classList.add(`stage--${state.replaceAll("_", "-")}`)
   }
 
   stats(status) {
     const boss = status.boss
     const values = {
-      boss: boss ? boss.name : "no boss today",
-      damage: boss ? this.hours(boss.damage_seconds) : "-",
+      boss: boss ? boss.name : "no boss yet",
+      damage: boss ? `${boss.damage_hp} HP` : "-",
       health: boss ? boss.health_text : "-",
-      togo: boss ? (boss.hours_to_go_text || "-") : "-",
+      hp: boss ? `${boss.hp_left} of ${boss.hp}` : "-",
+      multiplier: boss ? boss.multiplier : "-",
       players: status.players,
-      queue: status.queued_bosses === undefined ? "-" : (status.next_boss ? `${status.queued_bosses} (next: ${status.next_boss})` : status.queued_bosses),
       coded: status.people_coded,
       shipped: status.people_shipped
     }
-    if (this.hasReadoutTarget) this.readoutTarget.textContent = boss ? `${boss.name} · ${boss.health_text}` : "no boss today"
+    if (this.hasReadoutTarget) this.showReadout(boss)
     this.statTargets.forEach((element) => {
       const value = values[element.dataset.stat]
       element.textContent = value === undefined ? "-" : String(value)
     })
   }
 
-  hours(seconds) {
-    return `${(seconds / 3600).toFixed(1)} h`
+  // The collapsed pill's one line: the name in its own span so a long one is cut with an ellipsis while "· 96% left" stays whole.
+  showReadout(boss) {
+    if (!boss) return this.readoutTarget.replaceChildren("no boss yet")
+    const name = document.createElement("span")
+    name.className = "event-simulator__boss"
+    name.textContent = boss.name
+    const health = document.createElement("span")
+    health.className = "event-simulator__health"
+    health.textContent = `\u00a0\u00b7 ${boss.health_text}`
+    this.readoutTarget.replaceChildren(name, health)
   }
 }

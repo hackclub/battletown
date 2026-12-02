@@ -23,6 +23,17 @@
 }
 .landing .fight .arena .fight__shadow { position: absolute; inset: 0; width: 100%; height: 100%; }
 .landing .fight .arena .fight__boss { left: 0; bottom: 0; width: 100%; }
+/* The boss's name, on a plate under its feet, leaning like the bar (-24deg) with the words upright. It may be 60 letters: it wraps, breaking inside a word if it must,
+   and it stays a skew's width inside the arena so the slanted corners never touch the screen's edge on a phone. */
+.landing .fight .arena .fight__name {
+  position: absolute; left: 50%; top: 100%; z-index: 1; box-sizing: border-box; width: max-content; max-width: calc(100% - 1.5rem); margin: 0.4rem 0 0; padding: 0.3em 1.2em;
+  border: 0.2rem solid var(--color-hp-fill); background: var(--color-hp-empty); color: var(--color-primary-contrast);
+  font: 400 clamp(0.8rem, 1.5vw, 1.05rem)/1.2 var(--font-display); text-align: center; overflow-wrap: anywhere;
+  transform: translateX(-50%) skewX(-24deg);
+}
+.landing .fight .arena .fight__name span { display: block; transform: skewX(24deg); }
+/* A boss with a picture of its own (any shape) is fitted into the same box, standing on its bottom edge. */
+.landing .fight .arena .fight__boss--own { height: 100%; object-fit: contain; object-position: 50% 100%; }
 .landing .fight .arena .fight__health { left: 6.8%; right: 3%; top: 4.5%; bottom: auto; }
 @media (max-width: 63.99rem) {
   .landing .fight .arena .fight__health { left: 22%; } /* the bar starts at the head, so it never crosses the path that arrives at the rim just left of the boss */

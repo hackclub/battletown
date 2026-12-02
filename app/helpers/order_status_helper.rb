@@ -39,8 +39,20 @@ module OrderStatusHelper
     days.zero? ? "today" : pluralize(days, "day")
   end
 
-  # The word for a line of the buyer's timeline (only the plain status changes ever reach it).
+  # The word for a line of the buyer's timeline (only the plain status changes and the change of choices ever reach it).
   def order_event_text(event)
+    return options_event_text(event) if event.action == "options_changed"
+
     { "shipped" => "Shipped", "fulfilled" => "Fulfilled", "cancelled" => "Cancelled", "refunded" => "Refunded" }.fetch(event.action)
+  end
+
+  # "Options changed" (by the buyer) or "Options changed by the team", with what it did to the price: "+5 coins" or "5 coins back". The detail of
+  # the choices is not repeated here: the order page above shows what the order holds now.
+  def options_event_text(event)
+    text = event.actor_kind == "staff" ? "Options changed by the team" : "Options changed"
+    change = event.coins_change.to_i
+    return text if change.zero?
+
+    change.positive? ? "#{text} (+#{coins_text(change)})" : "#{text} (#{coins_text(-change)} back)"
   end
 end

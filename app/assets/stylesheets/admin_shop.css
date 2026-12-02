@@ -18,3 +18,38 @@
   .admin-shop-edit { grid-template-columns: minmax(0, 36rem) minmax(16rem, 20rem); }
   .admin-shop-side { position: sticky; top: var(--space-4); }
 }
+
+/* /admin/shop/:key/options: the option groups and their choices. One card per group; each choice row is one small form (its fields use the form attribute). */
+.admin-options__group h3 { margin-block: var(--space-4) var(--space-2); }
+.admin-options__group-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-4); max-width: none; }
+.admin-options__group-form .field { flex: 1 1 10rem; }
+.admin-options__group-actions { margin-top: var(--space-3); }
+.admin-options__row-form { margin: 0; }
+/* "Add a choice": one row of boxes that share a baseline, with the key's hint under the whole row. A grid, so the boxes stay level whatever the hint's length. */
+.admin-options__add { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); align-items: end; gap: var(--space-3) var(--space-4); max-width: none; }
+.admin-options__add .field { min-width: 0; }
+.admin-options__add .btn { justify-self: start; }
+.admin-options__add-hint { grid-column: 1 / -1; margin: 0; }
+.admin-options__table .input { min-width: 6rem; }
+.admin-options__table td.admin-table__num .input { max-width: 7rem; }
+.admin-options__row--archived th, .admin-options__row--archived td { color: var(--color-text-muted); }
+.admin-options__archived > summary { cursor: pointer; font-weight: 700; min-height: var(--tap-size); display: flex; align-items: center; }
+.admin-options__archived .stack { margin-top: var(--space-3); }
+.admin-shop-options-link h2 { margin-top: 0; }
+/* The staff change-choices form on an order (the fieldsets are the buyer's own, shop.css .shop-options*), and the choices line in the queue.
+   `.field` sets display, which would beat the hidden attribute the picker uses to hide the "charge the extra" tick. */
+.admin-order-options [hidden] { display: none; }
+.admin-history__changes { margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.admin-order-choices { display: inline-block; }
+
+/* The choices table on a phone is one card per choice (admin.css .admin-table--cards): the name box full width, then each number beside its label, then the
+   actions in a row that wraps, so Used by, Save, Up, Down, Archive and Delete are all in view. */
+@media (max-width: 40rem) {
+  .admin-options__table.admin-table--cards th[scope=row] { display: grid; gap: var(--space-1); }
+  .admin-options__table.admin-table--cards .input { min-width: 0; inline-size: 100%; }
+  .admin-options__table.admin-table--cards td.admin-table__num .input { inline-size: 7rem; max-inline-size: 7rem; }
+  .admin-options__table.admin-table--cards td.admin-table__num { align-items: center; }
+  .admin-options__table.admin-table--cards .admin-actions { inline-size: 100%; }
+  .admin-options__add { grid-template-columns: minmax(0, 1fr); }
+  .admin-options__add .btn { justify-self: stretch; }
+}

@@ -13,20 +13,43 @@ module Admin
     TABS = Order::STATUSES
     CONFIRM_WORDS = { "cancel" => "cancel", "refund" => "refund" }.freeze
     NOTICES = { hold: "Put on hold. The buyer still sees Requested.", release: "Taken off hold.", ship: "Marked shipped.", fulfil: "Marked fulfilled.",
-                cancel: "Cancelled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved." }.freeze
+                cancel: "Cancelled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved." }.freeze
 
-    before_action :set_order, only: %i[show hold release ship fulfil cancel refund tracking note reveal_address]
+    before_action :set_order, only: %i[show options hold release ship fulfil cancel refund tracking note reveal_address]
 
     def index
       @filters = filters
       @counts = Order.group(:status).count
-      @orders = filtered(Order.all).includes(:user, :address).queue_order.limit(LIMIT).to_a
+      @orders = filtered(Order.all).includes(:user, :address, :current_option_selections).queue_order.limit(LIMIT).to_a
       @waiting_count = @counts.fetch("requested", 0)
       @on_hold_count = @counts.fetch("on_hold", 0)
     end
 
     def show
       load_show
+    end
+
+    # The buyer's choices (colour, size), changed by staff while the order is unsent. A dearer total charges the buyer, so the extra needs the
+    # confirm tick; a cheaper one gives the difference back. The service parses `options`, checks the revision and the price and writes the
+    # order's history and the audit row. A bad or stale form is a message, never a 500.
+    def options
+      act(:options) do |order|
+        Orders::ChangeOptions.call(order: order, by: current_user, as: :staff, options: params[:options], expected_revision: params[:expected_revision],
+                                   expected_coins: params[:expected_coins].presence, confirm_extra: params[:confirm_extra], note: text(:note))
+      end
+    end
+
+    # How many unsent (or, by choice, sent) orders hold each combination of choices for one item: "12 x Black / M". Counts only, no names.
+    def pick_list
+      @items = ShopItem.without_content.in_order.where(id: ShopOptionGroup.select(:shop_item_id)).to_a
+      @status = text(:status).presence_in(Order::STATUSES)
+      return unless params[:item].present?
+
+      @item = ShopItem.without_content.find_by(key: text(:item))
+      return redirect_to(pick_list_admin_orders_path, alert: "That item isn't in the shop list.", status: :see_other) unless @item
+
+      @items << @item unless @items.include?(@item) # an item with no groups (all its orders are "No choices made") still shows as the one chosen
+      @list = Orders::PickList.call(item_key: @item.key, statuses: (@status ? [ @status ] : nil))
     end
 
     def hold = act(:hold) { |order| Orders::Hold.call(**args(order)) }
@@ -81,6 +104,15 @@ module Admin
     def load_show
       @events = @order.events.includes(:actor).newest_first.to_a
       @actions = Orders::StateMachine.actions_for(@order.status, "staff")
+      load_options
+    end
+
+    # The choices panel: what the order holds, how it changed, and the change form while an unsent order can still be changed (and the flag is on).
+    def load_options
+      @option_history = Orders::OptionHistory.new(@order)
+      @options_changeable = @order.options_changeable_by?("staff")
+      @options_form = Shop::Options::Form.for_order(@order) if @options_changeable && Features.enabled?(:shop_options)
+      @show_options = @order.options? || @option_history.any? || @options_form&.offered?
     end
 
     def override_reason = params[:address_override] == "1" ? text(:address_override_reason) : nil
@@ -119,12 +151,8 @@ module Admin
       scope
     end
 
-    # The item name (a substring, case-insensitive) or the order number. Never a person: no name, email or Slack id is searched.
-    def search(scope, term)
-      like = Order.where("prize_name ILIKE ?", "%#{Order.sanitize_sql_like(term)}%")
-      number = term.delete_prefix("#")
-      number.match?(/\A\d{1,12}\z/) ? scope.merge(like.or(Order.where(id: number.to_i))) : scope.merge(like)
-    end
+    # The item name, a choice or group name, or the order number: Orders::Search.
+    def search(scope, term) = Orders::Search.call(scope, term)
 
     def text(name) = params[name].is_a?(String) ? params[name] : ""
   end

@@ -11,8 +11,6 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     travel_to QuestsHelper::NOW
     @admin = users(:onboarded)
-    @boss = make_boss(starts_on: WEEK_START)
-    @next_boss = make_boss(starts_on: WEEK_START + 7)
   end
 
   teardown do
@@ -92,13 +90,16 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an admin creates the quest for a boss week from the menu" do
+  test "an admin creates the quest for a week from the menu" do
     with_feature(:quests) do
       make_admin(@admin)
       sign_in_as @admin
       get "/admin/quests/new"
       assert_response :success
-      assert_select "select[name='quest[starts_on]'] option", 3 # the blank and two weeks
+      weeks = Quest.open_weeks
+      assert_select "select[name='quest[starts_on]'] option", weeks.size + 1 # the blank and every open week
+      assert_select "select[name='quest[starts_on]'] option[value='#{WEEK_START}']", text: "Week 1: Fri 13 Nov to Thu 19 Nov 2026"
+      assert_select "select[name='quest[starts_on]'] option[value='#{WEEK_START + 7}']", text: "Week 2: Fri 20 Nov to Thu 26 Nov 2026"
       assert_select "select[name='quest[goal_key]'] option", Quests::Config.current.allowed_goals.size
       assert_select "input[name='quest[reward_coins]'][value='15']"
 
@@ -112,6 +113,30 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
       get "/admin/quests"
       assert_select "td", "Code 3 days in a row"
       assert_select "a", text: "Edit", count: 1
+    end
+  end
+
+  test "when every upcoming week already has a quest the form says so, and no week is named after a boss" do
+    make_boss(name: "Sir Segfault the Unhandled")
+    Quest.open_weeks.each { |week| make_quest(starts_on: week.starts_on, goal_key: "add_project", target: nil) }
+    with_feature(:quests) do
+      make_admin(@admin)
+      sign_in_as @admin
+      get "/admin/quests/new"
+      assert_response :success
+      assert_select ".alert", "Every upcoming week already has a quest."
+      assert_select "select[name='quest[starts_on]']", 0
+    end
+  end
+
+  test "the week list names the week by its number and dates only, never a boss" do
+    make_boss(name: "Sir Segfault the Unhandled")
+    with_feature(:quests) do
+      make_admin(@admin)
+      sign_in_as @admin
+      get "/admin/quests/new"
+      assert_select "select[name='quest[starts_on]'] option", text: /Segfault/, count: 0
+      assert_select "select[name='quest[starts_on]'] option", text: /\AWeek \d+: \w{3} \d+ \w{3} to \w{3} \d+ \w{3} \d{4}\z/, minimum: 2
     end
   end
 

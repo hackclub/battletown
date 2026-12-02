@@ -4,7 +4,17 @@
     step frame). The `choice*` classes are hooks for scripts and tests only: no stylesheet targets them except the few onboarding additions. Native radios in one group (the browser keeps one pick, restores it on Back and
     moves with the arrow keys); a pick shows only through :checked; with `auto` a pick holds for a beat and sends the form, so there is never a Continue.
     options: [{ value:, label:, id:, checked:, detail: (second line), apart: (the opt-out row), image: (cards), meta:, desc: (cards) }]
-    layout: :rows (text options) or :cards (the prize pictures). %>
+    layout: :rows (text options), :cards (the prize pictures) or :pills (many short answers in a wrapping row, the day picker's pill toggles; options may carry data:). %>
+<% if layout == :pills %>
+<div class="toggle-group choice-grid choice-grid--pills">
+  <% options.each do |option| %>
+    <span class="toggle choice">
+      <%= radio_button_tag(name, option[:value], option[:checked], id: option[:id], class: "toggle__input choice__input", data: input_data.merge(option[:data] || {})) %>
+      <label for="<%= option[:id] %>" class="toggle__label choice__name"><%= option[:label] %></label>
+    </span>
+  <% end %>
+</div>
+<% else %>
 <div class="basecoat choice-wrap">
 <div class="<%= layout == :cards ? "option-cards" : "option-list" %> choice-grid choice-grid--<%= layout %>">
   <% options.each do |option| %>
@@ -25,4 +35,5 @@
   <% end %>
 </div>
 </div>
+<% end %>
 <% if auto && submit %><noscript><div class="onboarding__actions"><input type="submit" class="btn btn--primary btn--lg" value="Continue"></div></noscript><% end %>

@@ -6,12 +6,12 @@
 <div class="container sg">
   <%= dev_tool(:header, class: "stack stack--sm") do %>
     <h1>Battletown style guide</h1>
-    <p>Every token and shared component, as shipped in <code class="sg-code">tokens.css</code>, <code class="sg-code">application.css</code> and <code class="sg-code">components.css</code>. Development only; compare with the Figma frames and read the class reference in <code class="sg-code">projects/battletown/specs/contract.md</code> ("Design system"). The header at the top and the footer at the bottom of this page are the live ones.</p>
+    <p>Every token and shared component, as shipped in <code class="sg-code">tokens.css</code>, <code class="sg-code">application.css</code> and <code class="sg-code">components.css</code>. Development only; compare with the Figma frames and read the class reference in <code class="sg-code">projects/battletown/specs/contract.md</code> ("Design system"). The footer at the bottom of this page is the live one.</p>
   <% end %>
 
   <nav aria-label="Style guide sections">
     <ul class="sg-toc">
-      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts empty layout staff nav assets].each do |id| %>
+      <% %w[colours type spacing links buttons forms cards bands badges progress tables alerts empty layout staff assets].each do |id| %>
         <li><a href="#<%= id %>"><%= id.capitalize %></a></li>
       <% end %>
     </ul>
@@ -59,7 +59,7 @@
     <p class="sg-note">Poetsen One (<code>--font-display</code>) for headings, buttons, signs and big numbers; M PLUS Rounded 1c (<code>--font-body</code>, 500) for everything you read. Only apply <code>--tracking-display</code> (-0.06em) at 24px and up.</p>
     <div class="card">
       <h1>Heading 1: Welcome, Dev User</h1>
-      <h2>Heading 2: Weekly boss</h2>
+      <h2>Heading 2: The boss</h2>
       <h3>Heading 3: Today</h3>
       <h4>Heading 4: Small heading</h4>
       <p class="eyebrow">Eyebrow label</p>
@@ -91,7 +91,7 @@
         <span class="sg-radius sg-radius--<%= token.name.delete_prefix("--radius-") %>"><%= token.name.delete_prefix("--") %><br><%= token.value %></span>
       <% end %>
     </div>
-    <p class="sg-note">The chunky edge: <code>--border-chunky</code> (6px) in <code>--color-cta-edge</code> under every card, panel, header and table wrapper. Pressed buttons shrink their inset edge. Tap targets are at least <code>--tap-size</code> (44px).</p>
+    <p class="sg-note">The chunky edge: <code>--border-chunky</code> (6px) in <code>--color-cta-edge</code> under every card, panel and table wrapper. Pressed buttons shrink their inset edge. Tap targets are at least <code>--tap-size</code> (44px).</p>
   </section>
 
   <%# ------------------------------------------------------------ Links %>
@@ -232,10 +232,9 @@
         <p>Cream text on <code>--color-map</code> (4.7:1). <a href="#bands">A link</a>.</p>
         <div class="card"><p>A card inside the band keeps its own colours. <a href="#bands">Link inside the card</a>.</p></div>
         <div class="progress progress--boss">
-          <div class="progress__head"><span class="progress__label" id="sg-hp-map">Boss health</span><span class="progress__text">150 of 300 hours left</span></div>
-          <progress class="progress__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 hours left</progress>
+          <div class="progress__head"><span class="progress__label" id="sg-hp-map">Boss health</span><span class="progress__text">150 of 300 HP left</span></div>
+          <progress class="progress__bar" max="300" value="150" aria-labelledby="sg-hp-map">150 of 300 HP left</progress>
         </div>
-        <div class="cluster"><%= image_tag "design/map-tree.svg", alt: "", width: 36, height: 59 %><%= image_tag "design/map-house.svg", alt: "", width: 75, height: 36 %></div>
       </div>
     </div>
     <div class="band band--ink sg-map"><p>Ink band (the footer colour): cream text at 14.1:1. <a href="#bands">A link</a>.</p></div>
@@ -271,7 +270,7 @@
       <% end %>
     </div>
     <div class="card stack">
-      <% [ [ 150, "150 of 300 hours left" ], [ 30, "30 of 300 hours left" ], [ 300, "300 of 300 hours left" ] ].each_with_index do |(value, text), index| %>
+      <% [ [ 150, "150 of 300 HP left" ], [ 30, "30 of 300 HP left" ], [ 300, "300 of 300 HP left" ] ].each_with_index do |(value, text), index| %>
         <div class="progress progress--boss">
           <div class="progress__head"><span class="progress__label" id="sg-b<%= index %>">Boss health</span><span class="progress__text"><%= text %></span></div>
           <progress class="progress__bar" max="300" value="<%= value %>" aria-labelledby="sg-b<%= index %>"><%= text %></progress>
@@ -304,12 +303,12 @@
   <%# ------------------------------------------------------------ Alerts %>
   <section class="sg-section" id="alerts" aria-labelledby="h-alerts">
     <h2 id="h-alerts">Alerts and flash messages</h2>
-    <p class="sg-note">The layout renders each Rails flash as <code>&lt;div class="flash flash--notice" role="status"&gt;</code> under the header. <code>.alert</code> is the inline version.</p>
+    <p class="sg-note">The layout renders each Rails flash as a toast (Notyf, top center; <code>controllers/toasts_controller</code>, <code>toasts.css</code>): blue for a notice, pink for an alert, yellow for a warning. Without JavaScript the same messages stay on the page as these cards. <code>.alert</code> is the inline version.</p>
     <div class="sg-flash-stack">
-      <div class="flash flash--notice" role="status">Saved. This is a notice flash.</div>
-      <div class="flash flash--alert" role="status">Something went wrong. This is an alert flash.</div>
-      <div class="flash flash--warning" role="status">Heads up. A warning flash.</div>
-      <div class="flash" role="status">Plain info flash (any other type).</div>
+      <div class="toast toast--notice" role="status">Saved. This is a notice toast.</div>
+      <div class="toast toast--alert" role="status">Something went wrong. This is an alert toast.</div>
+      <div class="toast toast--warning" role="status">Heads up. A warning toast.</div>
+      <div class="toast" role="status">Plain info toast (any other type).</div>
     </div>
     <div class="alert alert--success"><p class="alert__title">Ship approved</p><p>You earned 12 coins. <a href="#alerts">See it</a>.</p></div>
     <div class="alert alert--danger"><p class="alert__title">We could not save that</p><p>Fix the highlighted fields and try again.</p></div>
@@ -322,7 +321,6 @@
   <section class="sg-section" id="empty" aria-labelledby="h-empty">
     <h2 id="h-empty">Empty state and section headings</h2>
     <div class="empty">
-      <%= image_tag "design/map-tree.svg", alt: "", class: "empty__art" %>
       <h3 class="empty__title">No projects yet</h3>
       <p class="empty__text">A project is what you code on and ship. Add your first one to start.</p>
       <div class="empty__actions"><a class="btn btn--primary" href="#empty">Add a project</a><a class="btn btn--ghost" href="#empty">How it works</a></div>
@@ -355,26 +353,12 @@
     </div>
   </section>
 
-  <%# ------------------------------------------------------------ Nav %>
-  <section class="sg-section" id="nav" aria-labelledby="h-nav">
-    <h2 id="h-nav">Header navigation (signed in)</h2>
-    <p class="sg-note">This page is signed out, so the live header shows no Sign in (it only appears on onboarding pages and after a "sign in to continue" redirect). Here is the signed-in header as it looks for onboarded users (<code>layouts/_main_nav</code> and, at the top right, the account menu <code>layouts/_account_menu</code>: the player's picture opens Profile, Settings and Sign out), with the current page marked by <code>aria-current="page"</code>.</p>
-    <div class="sg-demo">
-      <div class="site-header"><div class="container site-header__inner">
-        <a href="#nav" class="site-header__brand"><%= image_tag "design/logo.svg", alt: "", class: "site-header__logo", width: 75, height: 44 %><span class="visually-hidden">Battletown (preview)</span></a>
-        <%= render "layouts/main_nav", label: "Main (preview)" %>
-        <div class="site-header__account"><%= render "layouts/account_menu", player: ProfilesHelper::AccountMenuPlayer.new(name: "Maya", initial: "M", tone: 2, avatar_url: nil, slug: "preview") %></div>
-      </div></div>
-      <nav class="site-header__nav" aria-label="Current page preview"><a href="#nav" aria-current="page">Current page</a><a href="#nav">Other page</a></nav>
-    </div>
-  </section>
-
   <%# ------------------------------------------------------------ Assets %>
   <section class="sg-section" id="assets" aria-labelledby="h-assets">
     <h2 id="h-assets">Design assets</h2>
     <p class="sg-note">From <code>app/assets/images/design/</code> (see its README for origin and use). Use <code>image_tag "design/&lt;file&gt;"</code>; decorative art gets <code>alt=""</code>.</p>
     <ul class="sg-gallery">
-      <% %w[logo.svg signpost-1-yellow.svg signpost-2-blue.svg signpost-3-pink.svg signpost-pole.svg swoosh-sky.svg swoosh-fade.svg map-tree.svg map-house.svg map-band.svg map-river.svg boss-shadow.svg boss-weekly.webp hero-painting.webp hero-character.webp icon-arrow.svg].each do |file| %>
+      <% %w[logo.svg signpost-1-yellow.svg signpost-2-blue.svg signpost-3-pink.svg signpost-pole.svg swoosh-sky.svg swoosh-fade.svg map-band.svg map-river.svg boss-shadow.svg boss-weekly.webp hero-painting.webp hero-character.webp icon-arrow.svg].each do |file| %>
         <li><%= image_tag "design/#{file}", alt: "" %><span><%= file %></span></li>
       <% end %>
     </ul>

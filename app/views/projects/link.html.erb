@@ -3,7 +3,7 @@
   <%= project_modal_frame do %>
   <div class="stack">
   <header class="page-header modal__header">
-    <%= project_modal_heading "Link your Hackatime project" %>
+    <%= project_modal_heading(@linked.present? ? "Change your Hackatime projects" : "Link your Hackatime project") %>
     <p class="lead">Pick the project you code in. Time you log on it counts toward your ship.<%= " Your project takes its name from it." if @project.name.blank? %></p>
   </header>
 
@@ -13,12 +13,12 @@
         <div tabindex="-1" data-controller="focus-errors"><div class="alert alert--danger projects-errors" role="alert"><p class="alert__title"><%= @error %></p></div></div>
       <% end %>
 
-      <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, chosen: @chosen, managed: false, open_list: true, retry_path: (@project.persisted? ? link_project_path(@project) : link_projects_path), back: { back: "link", project_id: @project.id } %>
+      <%= render "projects/hackatime_picker", options: @options, options_ok: @options_ok, linked: @linked, chosen: @chosen, managed: false, open_list: true, retry_path: (@project.persisted? ? link_project_path(@project) : link_projects_path), back: { back: "link", project_id: @project.id } %>
       <%# Nothing to choose from: the reason (with the button that fixes it) is right above, so there is no Link it button to leave faded and unexplained. -%>
       <% nothing_to_pick = hackatime_picker_state(options: @options, options_ok: @options_ok, reason: @options_reason) != :ready %>
 
       <div class="projects-actions">
-        <%= button_tag "Link it", type: "submit", class: "btn btn--primary btn--lg" unless nothing_to_pick %>
+        <%= button_tag (@linked.present? ? "Save" : "Link it"), type: "submit", class: "btn btn--primary btn--lg" unless nothing_to_pick %>
         <%= link_to (nothing_to_pick ? "Close" : "Cancel"), dashboard_path, class: "btn btn--ghost", data: { action: "click->modal#close" } %>
       </div>
     <% end %>

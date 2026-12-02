@@ -18,7 +18,6 @@
 .sg-demo > * { min-width: 0; max-width: 100%; }
 .sg-slab { font: 400 1.625rem/1 var(--font-display); letter-spacing: -0.05em; }
 .sg-slab--blue { --slab-face: var(--color-blue); --slab-base: var(--color-blue-edge); }
-.sg-demo .site-header { border-radius: var(--radius-md); overflow: visible; }
 
 /* Colour swatches */
 .sg-swatches { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); margin: 0; padding: 0; list-style: none; }
@@ -67,7 +66,7 @@
 .sg-gallery img { display: block; width: 100%; max-height: 8rem; object-fit: contain; }
 .sg-card-media { aspect-ratio: 4 / 3; object-fit: contain; padding: var(--space-4); }
 .sg-boxes > * { padding: var(--space-3); border-radius: var(--radius-sm); background: var(--color-bg); }
-.sg-flash-stack { display: grid; gap: 0; overflow: hidden; border-radius: var(--radius-md); }
+.sg-flash-stack { display: grid; justify-items: start; gap: var(--space-4); margin-block-end: var(--space-4); }
 .sg-map { padding-inline: var(--space-6); }
 .sg-section .grid { align-items: start; }
 

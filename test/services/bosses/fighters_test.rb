@@ -4,7 +4,11 @@ require_relative "../../support/fighters_helper"
 class Bosses::FightersTest < ActiveSupport::TestCase
   include FightersHelper
 
-  setup { @boss = make_boss(starts_on: FRIDAY) }
+  # An earlier boss that fell a day before NOW, and the live one that took over from it.
+  setup do
+    @previous = make_boss(spawned_at: NOW - 10.days, defeated_at: NOW - 1.day)
+    @boss = make_boss(spawned_at: NOW - 1.day)
+  end
 
   def circles(now: NOW) = fighters_at(@boss, now: now).circles
 
@@ -118,21 +122,21 @@ class Bosses::FightersTest < ActiveSupport::TestCase
 
   # --- shippers ---
 
-  test "a submitted or approved ship in this boss's week from the last 24 hours makes a shipper; nothing else does" do
+  test "a submitted or approved ship on this boss from the last 24 hours makes a shipper; nothing else does" do
     submitted = fighter("submitted", seconds: 1800)
     approved = fighter("approved", seconds: 1800)
     rejected = fighter("rejected", seconds: 1800)
     withdrawn = fighter("withdrawn", seconds: 1800)
     draft = fighter("draft", seconds: 1800)
     old = fighter("old", seconds: 1800)
-    last_week = fighter("lastweek", seconds: 1800)
+    earlier_boss = fighter("earlierboss", seconds: 1800)
     ship_damage(submitted, 3600, on: NOW - 3.hours)
     ship_damage(approved, 3600, on: NOW - 3.hours, status: "approved")
     ship_damage(rejected, 3600, on: NOW - 3.hours, status: "rejected")
     ship_damage(withdrawn, 3600, on: NOW - 3.hours, status: "withdrawn")
     ship_damage(draft, 3600, on: NOW - 3.hours, status: "draft")
     ship_damage(old, 3600, on: NOW - 25.hours)
-    ship_damage(last_week, 3600, on: FRIDAY.in_time_zone("UTC") - 1.hour)
+    ship_damage(earlier_boss, 3600, on: NOW - 3.hours, boss: @previous) # a recent ship, but it hit the boss before this one
 
     snapshot = fighters_at(@boss)
     assert_equal 7, snapshot.total
@@ -228,14 +232,13 @@ class Bosses::FightersTest < ActiveSupport::TestCase
     assert_not_equal user.id.to_s, circles.first.key
   end
 
-  test "the key is stable inside a boss week and different for another week and another person" do
+  test "the key is stable for a boss and different for another boss and another person" do
     one = fighter("keyone", seconds: 1800)
     two = fighter("keytwo", seconds: 1800)
-    next_week = make_boss(starts_on: FRIDAY + 7)
 
     assert_equal Bosses::Fighters.key_for(one.id, @boss), Bosses::Fighters.key_for(one.id, @boss)
     assert_not_equal Bosses::Fighters.key_for(one.id, @boss), Bosses::Fighters.key_for(two.id, @boss)
-    assert_not_equal Bosses::Fighters.key_for(one.id, @boss), Bosses::Fighters.key_for(one.id, next_week)
+    assert_not_equal Bosses::Fighters.key_for(one.id, @boss), Bosses::Fighters.key_for(one.id, @previous)
   end
 
   test "the circle says it in words, and marks the viewer" do
@@ -251,7 +254,7 @@ class Bosses::FightersTest < ActiveSupport::TestCase
 
     mine = circle.for_viewer(circle.key)
     assert_predicate mine, :you
-    assert_equal "You (Ada)", mine.title
+    assert_equal "You", mine.title
     assert_not circle.for_viewer("someoneelse").you
   end
 
@@ -263,7 +266,7 @@ class Bosses::FightersTest < ActiveSupport::TestCase
     assert_equal "Stella: coded about 1.5 h in the last day.", steady.label
     assert_equal "Wes: coded about 25 min in the last day.", warm.label
     assert_equal "https://hackclub.enterprise.slack.com/team/#{warm_user.slack_id}", warm.path
-    assert_equal "You (Wes)", warm.for_viewer(warm.key).title
+    assert_equal "You", warm.for_viewer(warm.key).title
     assert_equal "https://hackclub.enterprise.slack.com/team/#{steady_user.slack_id}", steady.path
     warm_user.update_columns(slack_id: nil)
     Rails.cache.clear

@@ -2,314 +2,296 @@ require "test_helper"
 require_relative "../../support/bosses_helper"
 require_relative "../../support/ship_images_helper"
 require_relative "../../support/fighters_helper"
+require_relative "../../support/unshipped_hours_helper"
 
 class Bosses::PresenterTest < ActiveSupport::TestCase
   include BossesHelper
   include ShipImagesHelper
   include FightersHelper
+  include UnshippedHoursHelper
 
-  MONDAY = Date.new(2026, 11, 16)
+  # A Wednesday in week 1 (Friday 13 to Thursday 19 November 2026). The week before it is before the event, so the activity bonus is 0 here.
+  WEEK_ONE = Time.utc(2026, 11, 18, 12)
+  # Wednesday of week 2: the week before it is week 1, so ships submitted on 14 November feed the multiplier.
+  WEEK_TWO = Time.utc(2026, 11, 25, 12)
+  X10 = 10_000
+
+  PUBLIC_KEYS = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text].freeze
+  VIEWER_KEYS = %i[damage_text own_key arena_text].freeze
 
   setup do
     @user = users(:onboarded)
     @other = users(:new_user)
-    @boss = make_boss(name: "Boss 1")
+    @boss = make_boss(name: "Sir Segfault")
   end
 
-  # The clock reads midday UTC on `today`, so the last 24 hours before it are what the fighters are counted over.
-  def present(today: MONDAY, user: @user, now: Time.utc(today.year, today.month, today.day, 12)) = Bosses::Presenter.new(user: user, today: today, now: now)
+  def present(user: @user, now: WEEK_ONE) = Bosses::Presenter.new(user: user, now: now)
 
-  test "no boss before the first one, with the arrival date" do
-    presenter = present(today: FRIDAY - 2)
+  # ---- the empty database ----
+
+  test "with no boss at all the state is none and nothing is claimed" do
+    Boss.delete_all
+    presenter = present
+
     assert_equal :none, presenter.state
     assert_not presenter.boss?
     assert_nil presenter.boss_name
     assert_nil presenter.art_path
-    assert_equal FRIDAY, presenter.upcoming_on
-    assert_equal "The next boss arrives Friday 13 November.", presenter.upcoming_text
-    assert_equal "No boss right now.", presenter.summary
-    assert_equal 0, presenter.remaining_seconds
+    assert_nil presenter.art_payload
+    assert_nil presenter.hp_text
+    assert_nil presenter.hp_per_hour
     assert_nil presenter.contributed_text
+    assert_nil presenter.spawn_note
+    assert_equal "No boss right now.", presenter.summary
+    assert_equal [ 0, 0 ], [ presenter.hp_total, presenter.hp_left ]
+    assert_equal "Nobody has coded in the last day.", presenter.community_text
   end
 
-  test "no boss after the last one has been gone for more than the afterglow" do
-    assert_equal :none, present(today: THURSDAY + 9).state
-    assert_nil present(today: THURSDAY + 9).upcoming_text
-  end
+  # ---- health, in percent and in HP ----
 
-  test "in progress: bar, hours to go truncated, days left and end day" do
-    ship_damage(@other, (310 * HOUR), on: FRIDAY)
+  test "a fresh boss is at full health with its HP and the rate of a shipped hour" do
     presenter = present
 
     assert_equal :in_progress, presenter.state
-    assert_equal "Boss 1", presenter.boss_name
-    assert_equal "bosses/placeholder.webp", presenter.art_path
-    assert_predicate presenter.art_alt, :present?
-    assert_equal 62, presenter.damage_percent
-    assert_equal 38, presenter.health_percent
+    assert_equal "Sir Segfault", presenter.boss_name
+    assert_equal [ 100, 0, "Full health" ], [ presenter.health_percent, presenter.damage_percent, presenter.health_text ]
+    assert_equal [ 500, 500, "500 of 500 HP left" ], [ presenter.hp_total, presenter.hp_left, presenter.hp_text ]
+    assert_equal "10", presenter.hp_per_hour
+    assert_equal "Boss at full health, no hits yet, 500 of 500 HP left.", presenter.summary
+  end
+
+  test "ships hit for their hours times their multiplier: 31 hours at x10 is 310 HP, 62% of 500" do
+    ship_damage(@other, 31 * HOUR, multiplier_milli: X10)
+    presenter = present
+
+    assert_equal [ 62, 38 ], [ presenter.damage_percent, presenter.health_percent ]
     assert_in_delta 0.62, presenter.damage_ratio, 0.0001
     assert_in_delta 0.38, presenter.health_ratio, 0.0001
+    assert_equal [ 190, "190 of 500 HP left", "38% left" ], [ presenter.hp_left, presenter.hp_text, presenter.health_text ]
     assert_equal 190 * HOUR, presenter.remaining_seconds
-    assert_equal "about 190 hours to go", presenter.hours_to_go_text
-    assert_equal 4, presenter.days_left
-    assert_equal THURSDAY, presenter.ends_on
-    assert_equal "Thursday", presenter.end_day_name
-    assert_equal "Boss at 38% health, about 190 hours to go. Ends Thursday.", presenter.summary
-    assert_equal "4 days left, ends Thursday", presenter.days_left_text
-    assert_equal 0, presenter.overkill_seconds
-    assert_not presenter.user_slayer?
+    assert_equal "Boss at 38% health, 190 of 500 HP left.", presenter.summary
   end
 
-  test "a boss with its own picture shows it at its own size with its own alt text" do
-    @boss.attach_art(ShipImages::Processor.call(upload_file(png_bytes(64, 32)), config: Bosses::ArtConfig.current))
-    @boss.art_alt = "A boss with a very big hat"
-    @boss.save!
+  test "ships stamped with different multipliers add up each at their own rate" do
+    ship_damage(@other, 10 * HOUR, multiplier_milli: X10) # 100 HP
+    ship_damage(@other, 10 * HOUR, multiplier_milli: 1_500) # 15 HP
+    assert_equal 115, 500 - present.hp_left
+  end
+
+  test "the health text says what happened: Under 1% damage after a scratch, never 100% left once a hit lands" do
+    ship_damage(@other, 36)
+    assert_equal [ "Under 1% damage", 100, 500 ], [ present.health_text, present.health_percent, present.hp_left ]
+    ship_damage(@other, 3 * HOUR, multiplier_milli: X10) # 30 HP: 6%
+    assert_equal [ "94% left", 470 ], [ present.health_text, present.hp_left ]
+  end
+
+  test "HP left is rounded in the boss's favour: damage counts in whole HP, rounded down" do
+    ship_damage(@other, 3_599)
+    assert_equal 500, present.hp_left, "less than one HP of damage"
+    ship_damage(@other, 1)
+    assert_equal 499, present.hp_left
+    ship_damage(@other, 3_599)
+    assert_equal 499, present.hp_left, "1.99 HP of damage is one HP"
+    ship_damage(@other, 1)
+    assert_equal 498, present.hp_left
+  end
+
+  test "one HP-second short of the health is 99% damage; the last second reads 0 HP left and 0% left" do
+    ship_damage(@other, (500 * HOUR) - 1)
+    presenter = present
+    assert_equal [ 1, 1, "1% left" ], [ presenter.health_percent, presenter.hp_left, presenter.health_text ]
+    assert_equal :in_progress, presenter.state
+
+    ship_damage(@other, 1)
+    presenter = present
+    assert_equal [ 0, 0, "0% left", "0 of 500 HP left" ], [ presenter.health_percent, presenter.hp_left, presenter.health_text, presenter.hp_text ]
+  end
+
+  test "a boss that took more than its health and has not been recorded yet still reads 0, never negative, and stays the live boss" do
+    ship_damage(@other, 600 * HOUR)
     presenter = present
 
-    assert_match(%r{\A/bosses/#{@boss.id}/art\?v=\h{12}\z}, presenter.art_path)
-    assert_equal [ presenter.art_path, 64, 32 ], presenter.stage_art
-    assert_equal "A boss with a very big hat", presenter.art_alt
-  end
-
-  test "a boss without a picture keeps the built-in cut-out and its alt text" do
-    presenter = present
-    assert_equal [ "design/boss-weekly.webp", 1000, 965 ], presenter.stage_art
-    assert_equal Boss::ARTS.fetch("placeholder"), presenter.art_alt
-  end
-
-  test "a boss with neither a known built-in picture nor a picture of its own is described by its name" do
-    @boss.update_columns(art_key: "retired")
-    presenter = present
-    assert_equal "The boss, Boss 1", presenter.art_alt
-    assert_equal [ "bosses/retired.webp", 480, 376 ], presenter.stage_art
-  end
-
-  test "the presenter does not read the picture bytes" do
-    statements = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] if payload[:sql].include?("art_content") }
-    present.stage_art
-    ActiveSupport::Notifications.unsubscribe(subscriber)
-    assert_empty statements
-  end
-
-  test "hours to go are truncated, never rounded up" do
-    ship_damage(@other, (310 * HOUR) - 3_599, on: FRIDAY)
-    assert_equal "about 190 hours to go", present.hours_to_go_text, "190 h 59 m 59 s is still 190 hours"
-
-    ship_damage(@other, 3_599 + 1, on: FRIDAY)
-    assert_equal "about 189 hours to go", present.hours_to_go_text
-  end
-
-  test "an hour or less to go" do
-    ship_damage(@other, (500 * HOUR) - 3_600, on: FRIDAY)
-    assert_equal "about 1 hour to go", present.hours_to_go_text
-    ship_damage(@other, 1, on: FRIDAY)
-    assert_equal "less than an hour to go", present.hours_to_go_text
-  end
-
-  test "a bar that has barely moved still reads 100% health" do
-    ship_damage(@other, 36, on: FRIDAY)
-    assert_equal 100, present.health_percent
-    assert_equal 0, present.damage_percent
-    ship_damage(@other, HOUR, on: FRIDAY)
-    assert_equal 100, present.health_percent, "1 hour of 500 is still 0%"
-  end
-
-  test "health text: full health before any hit, never 100% left once a hit lands, 1% left just short of the health" do
-    assert_equal "Full health", present.health_text
-    assert_equal "Boss at full health, no hits yet this week, about 500 hours to go. Ends Thursday.", present.summary
-
-    ship_damage(@other, 1, on: FRIDAY)
-    assert_equal "Under 1% damage", present.health_text
-    assert_equal "Boss has taken under 1% damage, about 499 hours to go. Ends Thursday.", present.summary
-
-    ship_damage(@other, (5 * HOUR) - 2, on: FRIDAY)
-    assert_equal "Under 1% damage", present.health_text, "one second short of 1%"
-    ship_damage(@other, 1, on: FRIDAY)
-    assert_equal "99% left", present.health_text
-
-    ship_damage(@other, (245 * HOUR), on: FRIDAY)
-    assert_equal "50% left", present.health_text
-    assert_equal "Boss at 50% health, about 250 hours to go. Ends Thursday.", present.summary
-
-    ship_damage(@other, (250 * HOUR) - 1, on: FRIDAY)
-    assert_equal "1% left", present.health_text, "one second short of the health is 99% damage, never 0% left"
-    assert_equal :in_progress, present.state
-
-    ship_damage(@other, 1, on: FRIDAY)
-    assert_equal "0% left", present.health_text
-    assert_equal :defeated, present.state
-  end
-
-  test "escaped summary words for no hits and for a scratch" do
-    assert_equal "Boss escaped at full health, about 500 hours to go.", present(today: THURSDAY + 1).summary
-    ship_damage(@other, 60, on: FRIDAY)
-    assert_equal "Boss escaped after under 1% damage, about 499 hours to go.", present(today: THURSDAY + 1).summary
-  end
-
-  test "the last day says it ends today" do
-    presenter = present(today: THURSDAY)
-    assert_equal 1, presenter.days_left
-    assert_equal "Last day, make it count", presenter.days_left_text
-    assert_match(/Ends today\.\z/, presenter.summary)
-  end
-
-  test "defeated: celebration state, overkill shown, bar empty, kept for the rest of the week" do
-    ship_damage(@other, (500 * HOUR) + (2 * HOUR) + (13 * 60), on: FRIDAY)
-    presenter = present
-
-    assert_equal :defeated, presenter.state
-    assert_equal 100, presenter.damage_percent
-    assert_equal 0, presenter.health_percent
-    assert_equal 1.0, presenter.damage_ratio
+    assert_equal :in_progress, presenter.state
+    assert_equal [ 100, 0, 0, "0% left" ], [ presenter.damage_percent, presenter.health_percent, presenter.hp_left, presenter.health_text ]
     assert_equal 0, presenter.remaining_seconds
-    assert_nil presenter.hours_to_go_text
-    assert_equal 2 * HOUR + 13 * 60, presenter.overkill_seconds
-    assert_equal "2 hours 13 minutes", presenter.overkill_text
-    assert_equal "Boss defeated. Overkill: 2 hours 13 minutes.", presenter.summary
-    assert_equal :defeated, present(today: THURSDAY).state
-    assert_equal :defeated, present(today: THURSDAY + 3).state, "and for a few days after the week"
-  end
-
-  test "a defeated boss never invites a first hit: it points at the slayer badge instead, and says nothing once the week is over" do
-    ship_damage(@other, 500 * HOUR, on: FRIDAY)
-    presenter = present
-
-    assert_equal "Ship a project before the week ends to earn the Boss slayer badge.", presenter.contributed_text
-    assert_no_match(/first hit/, presenter.arena_text)
-    assert_nil present(today: THURSDAY + 2).contributed_text
-  end
-
-  test "exact health: defeated, no overkill" do
-    ship_damage(@other, 500 * HOUR, on: FRIDAY)
-    presenter = present
-    assert_equal :defeated, presenter.state
-    assert_nil presenter.overkill_text
-    assert_equal "Boss defeated.", presenter.summary
-  end
-
-  test "a recorded defeat stays defeated when a ship is later withdrawn and the damage drops" do
-    big = ship_damage(@other, 600 * HOUR, on: FRIDAY)
-    Bosses::CheckDefeat.call(@boss)
-    assert @boss.reload.defeated?
-    big.update!(status: "withdrawn")
-
-    presenter = present
-    assert_equal :defeated, presenter.state
-    assert_equal 0, presenter.health_percent
-    assert_equal 0, presenter.overkill_seconds
-  end
-
-  test "escaped: the week is over and the boss still stands, with no penalty" do
-    ship_damage(@other, 100 * HOUR, on: FRIDAY)
-    presenter = present(today: THURSDAY + 1)
-
-    assert_equal :escaped, presenter.state
-    assert_equal 0, presenter.days_left
-    assert_nil presenter.days_left_text
-    assert_equal "Boss escaped with 80% health left, about 400 hours to go.", presenter.summary
-    assert_equal :escaped, present(today: THURSDAY + 7).state
-    assert_equal :none, present(today: THURSDAY + 8).state
-  end
-
-  test "after an escape the next boss shows a gentle note for the first days only" do
-    make_boss(starts_on: FRIDAY + 7, name: "Boss 2")
-    assert_equal "Boss 1", present(today: FRIDAY + 7).previous_escaped_name
-    assert_equal :in_progress, present(today: FRIDAY + 7).state
-    assert_equal "Boss 2", present(today: FRIDAY + 7).boss_name
-    assert_nil present(today: FRIDAY + 10).previous_escaped_name
-
-    ship_damage(@other, 500 * HOUR, on: FRIDAY)
-    assert_nil present(today: FRIDAY + 7).previous_escaped_name, "a boss that fell did not escape"
-  end
-
-  test "slayer needs at least 900 seconds on your own shipped ships in the boss week, while it is defeated" do
-    ship_damage(@other, 500 * HOUR, on: FRIDAY)
-
-    ship_damage(@user, 899, on: FRIDAY)
-    assert_not present.user_slayer?
-    assert present.slayer_still_possible?
-    assert_not present(today: THURSDAY + 1).slayer_still_possible?, "the week is over"
-
-    ship_damage(@user, 1, on: FRIDAY + 3)
-    assert present.user_slayer?
-    assert_not present.slayer_still_possible?
-    assert present(today: THURSDAY + 2).user_slayer?, "the badge stays after the week"
+    assert_equal "Boss at 0% health, 0 of 500 HP left.", presenter.summary
   end
 
   test "coding that is not shipped is not a hit, and neither is a draft, a withdrawn or a rejected ship" do
-    add_hours(@user, FRIDAY, 5 * HOUR)
+    add_hours(@user, Date.new(2026, 11, 18), 5 * HOUR)
     ship_damage(@user, 5_000, status: "draft")
     ship_damage(@user, 5_000, status: "withdrawn")
     ship_damage(@user, 5_000, status: "rejected")
     presenter = present
 
-    assert_equal 0, presenter.contributed_seconds_this_week
+    assert_equal [ 0, "Full health", 500 ], [ presenter.contributed_seconds, presenter.health_text, presenter.hp_left ]
     assert_equal "Ship a project to land your first hit.", presenter.contributed_text
-    assert_equal "Full health", presenter.health_text
-    assert_equal "Boss at full health, no hits yet this week, about 500 hours to go. Ends Thursday.", presenter.summary
   end
 
-  test "an approved ship counts at its approved seconds, for the community and for you" do
-    ship_damage(@user, 2 * HOUR, status: "approved", approved_seconds: HOUR)
-    ship_damage(@other, 3 * HOUR)
+  test "an approved ship counts at its approved seconds" do
+    ship_damage(@user, 2 * HOUR, status: "approved", approved_seconds: HOUR, multiplier_milli: X10)
+    ship_damage(@other, 3 * HOUR, multiplier_milli: X10)
     presenter = present
 
-    assert_equal HOUR, presenter.contributed_seconds_this_week
-    assert_equal "You've dealt 1 hour of damage this week.", presenter.contributed_text
-    assert_equal "about 496 hours to go", presenter.hours_to_go_text, "1 hour approved plus 3 hours submitted"
+    assert_equal 10, presenter.contributed_hp
+    assert_equal 40, 500 - presenter.hp_left
   end
 
-  test "a ship submitted in another boss week is not this week's contribution" do
-    ship_damage(@user, 5_000, on: FRIDAY - 1)
-    ship_damage(@user, 5_000, on: THURSDAY + 1)
-    assert_equal 0, present.contributed_seconds_this_week
+  test "only the ships on this boss count: a ship on the boss before it does not" do
+    @boss.update!(ended_at: Time.utc(2026, 11, 15), defeated_at: Time.utc(2026, 11, 15)) # the first boss falls...
+    ship_damage(@user, 20 * HOUR, on: Time.utc(2026, 11, 14, 12), boss: @boss)
+    successor = make_boss(name: "Mr. Tabs-Not-Spaces", spawned_at: Time.utc(2026, 11, 15)) # ...and the next one is live
+    ship_damage(@user, HOUR, on: Time.utc(2026, 11, 16, 12), multiplier_milli: X10)
+
+    presenter = present
+    assert_equal [ successor.id, 10, 490 ], [ presenter.boss_id, presenter.contributed_hp, presenter.hp_left ]
   end
 
-  test "slayer counts only the boss week, and only when the boss fell" do
-    ship_damage(@user, 5_000, on: FRIDAY - 1)
-    ship_damage(@user, 5_000, on: THURSDAY + 1)
-    ship_damage(@other, 500 * HOUR, on: FRIDAY)
-    assert_not present.user_slayer?
-
-    ship_damage(@user, 5_000, on: FRIDAY)
-    assert present.user_slayer?
-
-    other_boss = make_boss(starts_on: FRIDAY + 7)
-    ship_damage(@user, 5_000, on: FRIDAY + 7)
-    assert_equal :in_progress, present(today: FRIDAY + 7).state
-    assert_not present(today: FRIDAY + 7).user_slayer?, "a standing boss gives no badge (#{other_boss.name})"
+  test "the stage is about the live boss whatever day it is: nothing is picked by date" do
+    assert_equal "Sir Segfault", present(now: Time.utc(2026, 11, 14)).boss_name
+    assert_equal "Sir Segfault", present(now: Time.utc(2027, 3, 1)).boss_name
   end
 
-  test "own contribution is the current user's alone" do
-    ship_damage(@user, 90 * 60, on: FRIDAY)
-    ship_damage(@user, 5 * 60, on: FRIDAY + 2)
-    ship_damage(@other, 40 * HOUR, on: FRIDAY)
+  # ---- the rate ----
 
-    assert_equal 95 * 60, present.contributed_seconds_this_week
-    assert_equal "You've dealt 1 hour 35 minutes of damage this week.", present.contributed_text
-    assert_equal 40 * HOUR, present(user: @other).contributed_seconds_this_week
+  test "the rate is the boss's base rate, written without trailing zeros" do
+    {
+      10_000 => "10", 13_500 => "13.5", 3_666 => "3.666", 500 => "0.5", 100 => "0.1", 1_001 => "1.001", 1_000_000 => "1000", 12_050 => "12.05"
+    }.each { |milli, text| assert_equal text, Bosses::Presenter.rate_text(milli), milli.to_s }
   end
 
-  test "nothing contributed yet invites the first hit" do
-    assert_equal 0, present.contributed_seconds_this_week
+  test "a boss with a fractional base shows it" do
+    @boss.update!(hp_per_hour_milli: 3_333)
+    assert_equal "3.333", present.hp_per_hour
+  end
+
+  test "last week's hours raise the rate in force: 200 hours shipped last week is +40% on a base of 10" do
+    ship_damage(@other, 200 * HOUR, on: Time.utc(2026, 11, 14, 12))
+    assert_equal "10", present(now: WEEK_ONE).hp_per_hour, "week 1 has no week before it"
+    assert_equal "14", present(now: WEEK_TWO).hp_per_hour
+  end
+
+  test "the rate is the one the boss was spawned with, not the current next-boss setting" do
+    BossSetting.current.update!(next_hp_per_hour_milli: 40_000)
+    assert_equal "10", present.hp_per_hour
+  end
+
+  # ---- the viewer's own contribution ----
+
+  test "own contribution is the current user's alone, in whole HP rounded down" do
+    ship_damage(@user, 90 * 60, multiplier_milli: X10) # 15 HP
+    ship_damage(@user, 5 * 60, multiplier_milli: X10) # 0.83 HP
+    ship_damage(@other, 40 * HOUR, multiplier_milli: X10)
+
+    assert_equal 15, present.contributed_hp
+    assert_equal "You've dealt 15 HP.", present.contributed_text
+    assert_equal 400, present(user: @other).contributed_hp
+  end
+
+  test "a hit worth less than one HP says so, and nothing yet invites the first hit" do
     assert_equal "Ship a project to land your first hit.", present.contributed_text
+    ship_damage(@user, 5 * 60)
+    assert_equal "You've dealt less than 1 HP.", present.contributed_text
   end
 
-  test "an ended week talks in the past tense" do
-    ship_damage(@user, 45 * 60, on: FRIDAY)
-    assert_equal "You dealt 45 minutes of damage.", present(today: THURSDAY + 1).contributed_text
+  test "nothing about anyone else's total or name is in the texts" do
+    @other.update!(display_name: "Zebulon Quasar")
+    ship_damage(@other, 40 * HOUR, multiplier_milli: X10)
+    texts = [ present.summary, present.health_text, present.hp_text, present.community_text, present.contributed_text, present.arena_text ].join(" ")
+
+    assert_not_includes texts, "Zebulon"
+    assert_not_includes texts, "400 HP", "another person's own total is never shown"
+    assert_equal 0, present.contributed_seconds
   end
+
+  # ---- the picture ----
+
+  test "a boss without a library picture shows the built-in cut-out with its alt text" do
+    presenter = present
+    assert_equal [ "design/boss-weekly.webp", 1000, 965 ], presenter.stage_art
+    assert_equal "bosses/placeholder.webp", presenter.art_path
+    assert_equal Boss::ARTS.fetch("placeholder"), presenter.art_alt
+    art = presenter.art_payload
+    assert_match %r{\A/assets/design/boss-weekly-[0-9a-f]+\.webp\z}, art[:url]
+    assert_equal [ true, 1000, 965, Boss::ARTS.fetch("placeholder") ], art.values_at(:cutout, :width, :height, :alt)
+  end
+
+  test "a boss with a library picture shows it, at its own size and with the staff's alt text, served by id and version" do
+    image = make_boss_image(alt: "A boss with a very big hat", width: 64, height: 32)
+    @boss.update!(boss_image: image)
+    presenter = present
+
+    assert_match(%r{\A/bosses/#{@boss.id}/art\?v=\h{12}\z}, presenter.art_path)
+    assert_equal [ presenter.art_path, 64, 32 ], presenter.stage_art
+    assert_equal "A boss with a very big hat", presenter.art_alt
+    assert_equal [ presenter.art_path, 64, 32, "A boss with a very big hat", false ], presenter.art_payload.values_at(:url, :width, :height, :alt, :cutout)
+  end
+
+  test "a picture uploaded without alt text still has a description for screen readers" do
+    @boss.update!(boss_image: make_boss_image(alt: nil))
+    assert_equal BossImage::DEFAULT_ALT, present.art_alt
+  end
+
+  test "the presenter never reads the picture bytes: the library row is loaded column by column, without content" do
+    @boss.update!(boss_image: make_boss_image)
+    statements = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] if payload[:sql].match?(/\ASELECT.*FROM "boss_images"/m) }
+    Bosses::Presenter.new(user: @user, now: WEEK_ONE).public_payload
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+
+    assert_not_empty statements, "the picture's row was read (for its version and size)"
+    statements.each do |sql|
+      assert_no_match(/"boss_images"\.\*|"content"/, sql)
+      assert_match(/"sha256"/, sql)
+    end
+  end
+
+  # ---- the boss that took over ----
+
+  test "a boss that took over after a defeat carries a note for the next 24 hours naming both" do
+    fallen_at = Time.utc(2026, 11, 18, 10)
+    @boss.update!(ended_at: fallen_at, defeated_at: fallen_at)
+    make_boss(name: "Gary the Garbage Collector", spawned_at: fallen_at)
+
+    assert_equal "Sir Segfault was defeated. Gary the Garbage Collector has appeared.", present(now: fallen_at + 1.hour).spawn_note
+    assert_nil present(now: fallen_at + 25.hours).spawn_note
+  end
+
+  test "a boss that took over from one that ended without a defeat does not claim a defeat" do
+    handed_over = Time.utc(2026, 11, 18, 10)
+    @boss.update!(ended_at: handed_over) # the chain's first boss replaced a boss from before the chain
+    make_boss(name: "Lady Latency", spawned_at: handed_over)
+
+    assert_equal "Lady Latency has appeared.", present(now: handed_over + 1.hour).spawn_note
+  end
+
+  test "the first boss of a new chain announces itself, and an old boss has no note" do
+    assert_equal "Sir Segfault has appeared.", present(now: @boss.spawned_at + 1.hour).spawn_note
+    assert_nil present(now: @boss.spawned_at + 3.days).spawn_note
+  end
+
+  test "a recorded defeat puts the successor on the stage at full health, never the fallen boss" do
+    ship_damage(@other, 600 * HOUR)
+    assert Bosses::CheckDefeat.call(@boss)
+    successor = Boss.live.first
+    presenter = present(now: Time.current)
+
+    assert_equal [ successor.id, :in_progress, 100, "Full health" ], [ presenter.boss_id, presenter.state, presenter.health_percent, presenter.health_text ]
+    assert_equal [ 0, 0 ], [ presenter.damage_percent, presenter.contributed_seconds ], "no overflow from the boss before it"
+    assert_equal "#{@boss.name} was defeated. #{successor.name} has appeared.", presenter.spawn_note
+  end
+
+  # ---- the people around the boss ----
 
   test "the community counts people with 15 minutes in the last 24 hours (not the UTC date), and only counts" do
     fighter("one", seconds: 900)
     fighter("short", seconds: 899)
     fighter("early", seconds: 3600, ago: 30.hours)
-    assert_equal 1, present(today: NOW.to_date, now: NOW).fighter_count
-    assert_equal "1 person coded in the last day.", present(today: NOW.to_date, now: NOW).community_text
+    assert_equal 1, present(now: NOW).fighter_count
+    assert_equal "1 person coded in the last day.", present(now: NOW).community_text
 
     fighter("two", seconds: 3600)
-    presenter = present(today: NOW.to_date, now: NOW)
+    presenter = present(now: NOW)
     assert_equal 2, presenter.fighter_count
     assert_equal "2 people coded in the last day.", presenter.community_text
     assert_not presenter.quiet?
@@ -318,42 +300,175 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
   test "the community text says how many of them shipped, and nothing about shipping when none did" do
     shipper = fighter("shipper", seconds: 1800)
     fighter("other", seconds: 1800)
-    assert_equal "2 people coded in the last day.", present(today: NOW.to_date, now: NOW).community_text
+    assert_equal "2 people coded in the last day.", present(now: NOW).community_text
 
     ship_damage(shipper, 3600, on: NOW - 2.hours)
-    presenter = present(today: NOW.to_date, now: NOW)
+    presenter = present(now: NOW)
     assert_equal 1, presenter.shipper_count
     assert_equal "2 people coded in the last day. 1 of them shipped.", presenter.community_text
     assert_equal "2 people coded in the last day. 1 of them shipped. Ship a project to land your first hit.", presenter.arena_text, "the viewer shipped nothing themselves"
   end
 
   test "nobody coded: a quiet line, and the arena sentence leaves the headcount to it" do
-    presenter = present(today: NOW.to_date, now: NOW)
+    presenter = present(now: NOW)
     assert_predicate presenter, :quiet?
     assert_equal "Nobody has coded in the last day. Be the first to hit it.", presenter.community_text
     assert_equal "Nobody has coded in the last day. Be the first to hit it. Ship a project to land your first hit.", presenter.arena_text, "the empty arena is said in words, never drawn"
-    assert_equal "Nobody has coded in the last day.", present(today: THURSDAY + 2).community_text, "no 'be the first to hit it' once the week is over"
   end
 
   test "the circles are the fighters, with the viewer's own marked" do
     fighter("other", seconds: 1800, name: "Ada")
     code_ago(@user, 3600)
-    presenter = present(today: NOW.to_date, now: NOW)
+    presenter = present(now: NOW)
 
     assert_equal 2, presenter.fighters.size
     assert_equal [ true ], presenter.fighters.select(&:you).map(&:you)
     assert_equal "Ada", presenter.fighters.find { |circle| !circle.you }.name
     assert_equal Bosses::Fighters.key_for(@user.id, @boss), presenter.fighters.find(&:you).key
+    assert_equal presenter.fighters.find(&:you).key, presenter.own_key
   end
 
-  test "the live payload carries the public bits, the health and the sentences, and nothing that names anyone" do
+  test "people who coded are counted, but coding does not hurt the boss" do
+    fighter("coder", seconds: 900)
+    presenter = present(now: NOW)
+    assert_equal 1, presenter.fighter_count
+    assert_equal [ "Full health", 0 ], [ presenter.health_text, presenter.damage_percent ]
+  end
+
+  # ---- the payloads ----
+
+  test "the public payload is exactly these keys: no stray key, no name, nothing per person" do
+    payload = present(user: nil).public_payload
+    assert_equal PUBLIC_KEYS.sort, payload.keys.sort
+    assert_not_includes payload.keys, :next_boss_text
+    assert_not_includes payload.keys, :ends_text
+  end
+
+  test "the live payload is the public one plus only the viewer's own parts" do
+    live = present.live_payload
+    assert_equal (PUBLIC_KEYS + VIEWER_KEYS).sort, live.keys.sort
+    assert_equal present(user: nil).public_payload, live.except(*VIEWER_KEYS)
+    assert_equal [ "Ship a project to land your first hit.", Bosses::Fighters.key_for(@user.id, @boss) ], live.values_at(:damage_text, :own_key)
+  end
+
+  test "the payload carries the HP numbers of the boss and the rate as a display string" do
+    ship_damage(@other, 31 * HOUR, multiplier_milli: X10)
+    payload = present(user: nil).public_payload
+
+    assert_equal [ :in_progress, @boss.id, "Sir Segfault", 38, 62, "38% left" ], payload.values_at(:state, :boss_id, :boss_name, :health_percent, :damage_percent, :health_text)
+    assert_equal [ 500, 190, "10", "190 of 500 HP left" ], payload.values_at(:hp_total, :hp_left, :hp_per_hour, :hp_text)
+    assert_kind_of String, payload[:hp_per_hour]
+  end
+
+  test "the HP text of a boss with nothing left" do
+    ship_damage(@other, 500 * HOUR)
+    assert_equal "0 of 500 HP left", present(user: nil).public_payload[:hp_text]
+  end
+
+  # ---- the lighter segment ----
+
+  test "with three projects holding unshipped hours the payload has the segment and the sentence, and no number about a person" do
+    unshipped_projects(3) # 6 hours at 10 HP an hour: 60 HP, 12% of a 500 HP boss
+    presenter = present(user: nil)
+    payload = presenter.public_payload
+
+    assert_equal({ percent: 12, hp: 60, would_defeat: false }, payload[:preview])
+    assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 60 more HP, 12% of its health.", payload[:preview_text]
+    assert_equal "Boss at full health, no hits yet, 500 of 500 HP left.", payload[:summary], "the summary itself is unchanged"
+    assert_equal "#{payload[:summary]} #{payload[:preview_text]}", presenter.stage_summary
+    text = payload.to_json
+    assert_no_match(/"projects"|"seconds"|"count"/, JSON.generate(payload[:preview]))
+    User.pluck(:email, :display_name, :hca_uid, :slack_id).flatten.compact.each { |word| assert_not_includes text, word }
+  end
+
+  test "the segment starts where the damage ends and never runs past the bar" do
+    unshipped_projects(3, seconds: 3 * HOUR) # 9 hours: 90 HP
+    ship_damage(@other, 37 * HOUR, multiplier_milli: X10) # 370 HP dealt: 74% damage, 26% left
+    payload = present(user: nil).public_payload
+
+    assert_equal [ 74, 26 ], payload.values_at(:damage_percent, :health_percent)
+    assert_equal 18, payload[:preview][:percent]
+    assert_operator payload[:preview][:percent], :<=, payload[:health_percent]
+  end
+
+  test "when everyone's hours would be enough the segment fills what is left and the sentence says so" do
+    unshipped_projects(3, seconds: 20 * HOUR)
+    ship_damage(@other, 30 * HOUR, multiplier_milli: X10)
+    presenter = present(user: nil)
+
+    assert_equal({ percent: 40, hp: 200, would_defeat: true }, presenter.preview)
+    assert_equal "Everyone's unshipped hours together would be enough to defeat the boss.", presenter.preview_text
+    assert_equal 100, presenter.damage_percent + presenter.preview[:percent]
+  end
+
+  test "a segment under one percent is described in words, not as 0%" do
+    @boss.update!(hp: 5_000, hp_per_hour_milli: 10_000)
+    unshipped_projects(3, seconds: 1 * HOUR) # 30 HP of 5000 HP: 0.6%
+    presenter = present(user: nil)
+
+    assert_equal 0, presenter.preview[:percent]
+    assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 30 more HP, less than 1% of its health.", presenter.preview_text
+  end
+
+  test "one player's unshipped hours are enough for the segment (there is no minimum number of players), and the payload names nobody" do
+    unshipped_project("solo", seconds: 3 * HOUR) # 3 hours at 10 HP an hour: 30 HP, 6% of a 500 HP boss
+    presenter = present(user: nil)
+    payload = presenter.public_payload
+
+    assert_equal({ percent: 6, hp: 30, would_defeat: false }, payload[:preview])
+    assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 30 more HP, 6% of its health.", payload[:preview_text]
+    text = payload.to_json
+    User.pluck(:email, :display_name, :hca_uid, :slack_id, :public_slug).flatten.compact.each { |word| assert_not_includes text, word }
+    assert_equal %i[hp percent would_defeat], payload[:preview].keys.sort, "an aggregate: no player, project or count"
+  end
+
+  test "with no unshipped hours nothing is shown and the summary is just the summary" do
+    unshipped_project("tiny", seconds: 600) # under the minimum a ship needs: ignored
+    presenter = present(user: nil)
+    payload = presenter.public_payload
+
+    assert_nil payload[:preview]
+    assert_nil payload[:preview_text]
+    assert_equal presenter.summary, presenter.stage_summary
+    assert payload.key?(:preview), "the key is always there, null when there is nothing"
+  end
+
+  test "the segment uses the rate the stage shows, activity bonus included" do
+    unshipped_projects(3) # 6 hours
+    ship_damage(@other, 100 * HOUR, on: Time.utc(2026, 11, 14, 12), multiplier_milli: 1000) # 100 shipped hours in week 1: +20% in week 2
+    presenter = present(user: nil, now: WEEK_TWO)
+
+    assert_equal "12", presenter.hp_per_hour
+    assert_equal 72, presenter.preview[:hp]
+  end
+
+  test "without a boss there is no segment" do
+    Boss.delete_all
+    presenter = present(user: nil)
+    assert_nil presenter.preview
+    assert_nil presenter.preview_text
+    assert_nil presenter.public_payload[:preview]
+  end
+
+  test "the same segment is in the payload for every viewer" do
+    unshipped_projects(3)
+    assert_equal present(user: nil).public_payload.slice(:preview, :preview_text), present.live_payload.slice(:preview, :preview_text)
+  end
+
+  test "the payload of an empty database is still well formed" do
+    Boss.delete_all
+    payload = present(user: nil).public_payload
+    assert_equal PUBLIC_KEYS.sort, payload.keys.sort
+    assert_equal [ :none, nil, nil, nil ], payload.values_at(:state, :boss_id, :art, :hp_text)
+  end
+
+  test "the live payload carries the public bits, and nothing that names anyone" do
     ada = fighter("ada", seconds: 7200, name: "Ada")
     ship_damage(ada, 3600, on: NOW - 2.hours)
     closed = fighter("closed", seconds: 1800)
-    payload = present(today: NOW.to_date, now: NOW).live_payload
+    payload = present(now: NOW).live_payload
 
-    assert_equal %i[state boss_id boss_name art health_percent health_text summary damage_text next_boss_text ends_text own_key arena_text total shippers fighters].sort, payload.keys.sort
-    assert_equal [ :in_progress, "Boss 1", 100, 2, 1 ], [ payload[:state].to_sym, payload[:boss_name], payload[:health_percent], payload[:total], payload[:shippers] ]
+    assert_equal [ :in_progress, "Sir Segfault", 2, 1 ], [ payload[:state], payload[:boss_name], payload[:total], payload[:shippers] ]
     assert_equal %i[key name title initial tone size tier path avatar_url you label detail status hint motion].sort, payload[:fighters].first.keys.sort
     named, other = payload[:fighters]
     assert_equal [ "Ada", "Ada", "A", "ship", "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", 4 ], named.values_at(:name, :title, :initial, :tier, :path, :size)
@@ -364,64 +479,25 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_not_includes text, "\"#{ada.public_slug}\"", "the profile address is not in the payload at all"
   end
 
-  test "people who coded are counted, but coding does not hurt the boss" do
-    fighter("coder", seconds: 900)
-    presenter = present(today: NOW.to_date, now: NOW)
-    assert_equal 1, presenter.fighter_count
-    assert_equal "Full health", presenter.health_text
-    assert_equal 0, presenter.damage_percent
+  test "a push has nobody marked you, while the viewer's own answer has them" do
+    code_ago(@user, 3600)
+    assert(present(user: @user, now: NOW).live_payload[:fighters].one? { |circle| circle[:you] })
+    assert_not(present(user: nil, now: NOW).public_payload[:fighters].any? { |circle| circle[:you] })
   end
 
-  test "no names leak: the card text carries only counts and the viewer's own total" do
-    @other.update!(display_name: "Zebulon Quasar")
-    ship_damage(@other, 40 * HOUR)
-    presenter = present
-    texts = [ presenter.summary, presenter.health_text, presenter.community_text, presenter.contributed_text, presenter.hours_to_go_text ].join(" ")
-    assert_not_includes texts, "Zebulon"
-    assert_not_includes texts, "40 hours", "another person's own total is never shown"
-    assert_equal 0, presenter.contributed_seconds_this_week
+  test "a bounded number of queries however many people coded" do
+    present(now: NOW).live_payload
+    baseline = count_queries { present(now: NOW).live_payload }
+    Rails.cache.clear
+    20.times { |index| fighter("many#{index}", seconds: 1800 + index) }
+    more = count_queries { present(now: NOW).live_payload }
+    assert_operator more, :<=, baseline + 2, "baseline #{baseline}, with 20 people #{more}"
   end
 
-  test "the default today is the UTC date, whatever the user's zone" do
-    @user.update!(time_zone: "Pacific Time (US & Canada)")
-    travel_to Time.utc(2026, 11, 16, 12) do
-      assert_equal :in_progress, Bosses::Presenter.new(user: @user).state
-    end
-    travel_to Time.utc(2026, 11, 12, 12) do
-      assert_equal :none, Bosses::Presenter.new(user: @user).state
-    end
-  end
-
-  test "a ship shortly before the user's local midnight hits the boss their card shows" do
-    # Thursday 19 Nov 17:00 in UTC-8 is Friday 20 Nov 01:00 UTC: the shipper's card and the damage agree on the next boss.
-    @user.update!(time_zone: "Pacific Time (US & Canada)")
-    next_boss = make_boss(starts_on: FRIDAY + 7, hp_seconds: 100 * HOUR)
-    at = Time.utc(2026, 11, 20, 1)
-    ship_damage(@user, 3 * HOUR, on: at)
-
-    travel_to at do
-      card = Bosses::Presenter.new(user: @user)
-      assert_equal next_boss.name, card.boss_name
-      assert_equal 3 * HOUR, card.contributed_seconds_this_week
-      assert_equal 0, Bosses::Presenter.new(user: @user, today: THURSDAY).contributed_seconds_this_week
-    end
-  end
-
-  test "human_duration" do
-    assert_equal "less than a minute", Bosses::Presenter.human_duration(59)
-    assert_equal "1 minute", Bosses::Presenter.human_duration(60)
-    assert_equal "1 hour", Bosses::Presenter.human_duration(3_600)
-    assert_equal "3 hours 1 minute", Bosses::Presenter.human_duration(3 * 3_600 + 61)
-  end
-
-  test "preview builds every state without touching the database" do
-    %i[in_progress defeated escaped none].each do |state|
-      presenter = Bosses::Presenter.preview(state: state, health_percent: 62, today: MONDAY)
-      assert_equal state, presenter.state, state.to_s
-    end
-    assert_equal 62, Bosses::Presenter.preview(state: :in_progress, health_percent: 62, today: MONDAY).health_percent
-    assert_equal 100, Bosses::Presenter.preview(state: :in_progress, health_percent: 100, today: MONDAY).health_percent
-    assert_equal :defeated, Bosses::Presenter.preview(state: :in_progress, health_percent: 0, today: MONDAY).state
-    assert_equal 1, Boss.count, "preview wrote nothing"
+  def count_queries
+    count = 0
+    counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:sql].match?(/\A\s*(BEGIN|COMMIT|SAVEPOINT|RELEASE)/i) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+    count
   end
 end

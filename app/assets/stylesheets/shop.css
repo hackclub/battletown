@@ -1,45 +1,32 @@
 /* Shop, confirmation and order history. Built from the shared design system (.page-header, .card--chunky, .badge,
    .alert, .empty, .btn); this file only holds what those classes cannot do. Tokens only. */
 .shop.container--narrow { --narrow-width: 40rem; } /* the shop's narrow pages stay 40rem; the others are 48rem (a width ruling is pending) */
-.shop-sticker { color: var(--color-ink-blue); } /* the sign's text keeps the ink blue it had; the callout default is the page text color (a color ruling is pending) */
 .shop-back { margin: 0; }
 /* A quiet button at the start of a line lines its label up with the text under it. */
 .shop-back .btn, .shop .page-header .btn--ghost { margin-inline-start: max(-1.25em, calc(var(--space-4) * -1)); } /* never further out than the page's own padding: no sideways scroll on a phone */
 .shop-note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
 .alert.shop-note { color: var(--alert-ink); font-size: var(--text-base); }
 
-/* Balance banner: the map-blue band with the spendable coins big. Locked is written out and dashed, never colour alone. */
-.shop-balance {
-  position: relative;
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  border-bottom: var(--border-chunky) solid var(--color-card-blue);
-  border-radius: var(--radius-xl);
-  background: var(--color-map);
-}
-.shop-balance--locked { border: 3px solid transparent; border-bottom: var(--border-chunky) solid var(--color-card-blue); }
-.shop-balance > * { position: relative; margin: 0; }
-.shop-balance__art { display: none; position: absolute; right: var(--space-8); bottom: var(--space-4); width: 9rem; height: auto; }
-.shop-balance__title { font-size: var(--text-lg); }
-.shop-balance__figures { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); margin: 0; }
-.shop-balance__figures dt { font-size: var(--text-sm); font-weight: 700; }
-.shop-balance__figures dd { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
-.shop-balance__main dd { font-size: var(--text-2xl); letter-spacing: var(--tracking-display); }
-.shop-balance .shop-note { color: var(--color-bg); font-size: var(--text-base); }
 .shop-lock { display: grid; gap: var(--space-2); max-width: 34rem; }
 .shop-lock p { margin: 0; }
 .shop-lock__icon { flex: none; }
-.shop-dev { align-self: start; justify-self: start; }
-.shop-dev form { margin: 0; }
-@media (min-width: 64rem) { .shop-balance__art { display: block; } .shop-lock, .shop-balance .shop-note { max-width: 34rem; } }
+@media (min-width: 64rem) { .shop-lock { max-width: 34rem; } }
 
-/* Free sticker: a yellow sign (Figma sign yellow, ink blue on it is 5.8:1). */
-.shop-sticker__art { display: grid; place-items: center; flex: none; width: 5rem; height: 5rem; border-radius: var(--radius-full); background: var(--color-bg); font-size: var(--text-2xl); line-height: 1; }
-.shop-sticker__body { flex: 1 1 16rem; min-width: 0; }
-.shop-sticker__body h2 { margin: 0 0 var(--space-1); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
-.shop-sticker__body p { margin: 0; font-weight: 700; }
-.shop-sticker form { margin: 0; }
+/* The Armoury's top row, the dashboard's own: the coin tag at the left (same place, same size: .stage__coins), the settings gear at the right. The page keeps
+   only its name under it. */
+.shop-hud { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left gear" "title title"; align-items: center; gap: var(--space-3) var(--space-4); margin-block: calc(var(--space-8) * -1) 0; padding: var(--space-4) var(--space-4) 0; } /* takes back the page's own top padding, as the dashboard does */
+.shop-hud__gear { grid-area: gear; justify-self: end; position: relative; z-index: 6; }
+.shop-hud__left { grid-area: left; justify-self: start; display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; }
+/* The back button: the same round tint as the gear on the right (account_menu.css), with its arrow centered in it. */
+.shop-hud__back { flex: none; display: grid; place-items: center; inline-size: var(--tap-size); block-size: var(--tap-size); border-radius: 50%; background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); transition: background-color 0.15s ease; }
+.shop-hud__back:hover { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
+.shop-hud__back:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.shop-hud__back-icon { display: block; }
+/* The title is centered on the page, over the middle of the grid, whatever is at its sides: the two side columns are equal (1fr) from 48rem, and on a phone it drops under
+   the row (it would run into the coin tag) and stays centered. */
+.shop-hud__title { grid-area: title; justify-self: center; margin: 0; text-align: center; font-size: var(--text-xl); white-space: nowrap; }
+.shop-hud + .shop { margin-block-start: var(--space-6); }
+@media (min-width: 48rem) { .shop-hud { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "left title gear"; margin-block: calc(var(--space-12) * -1) 0; padding: var(--space-6) var(--space-8) 0; } .shop-hud__title { font-size: var(--text-3xl); } }
 
 /* Prize cards: the chunky blue card is still the face of the item pop-up, the confirmation and the admin preview (.shop-item*). The Armoury grid itself is the shelf below. */
 .shop-item { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-4); }
@@ -104,11 +91,15 @@
 .shop-tracking__number { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .shop-tracking__link { margin-inline-start: var(--space-2); }
 
-/* The address step (physical items): the notice, the dropdown, the preview of the chosen address. Nothing here is colour-only. */
+/* The address step (physical items): the dropdown, the preview of the chosen address. Nothing here is colour-only. */
 .address-step { gap: var(--space-3); }
-.address-step__notice { margin: 0; color: var(--color-text-muted); }
+/* The lazy frame the addresses load into: a plain block, so what it holds spaces out like the rest of the card. */
+.address-step__card { display: grid; gap: var(--space-3); }
+.address-step__card p { margin: 0; }
 .address-step form { margin: 0; }
 .address-step select { max-width: 100%; }
+/* "Check again" under the dropdown: a plain link flush with the select (the empty state, with nothing to line up with, has a button), kept tall enough to hit. */
+.address-step__again { display: inline-block; padding-block: var(--space-1); }
 .address-preview { padding: var(--space-3) var(--space-4); border: 2px dashed var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
 .address-preview__title { margin: 0 0 var(--space-1); font-weight: 700; }
 .address-preview__lines { margin: 0; font-style: normal; overflow-wrap: anywhere; }
@@ -134,7 +125,7 @@
 .shelf-item__panel { position: absolute; inset: 0; background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); clip-path: polygon(0 0, 100% 9%, 93% 100%, 0 100%); transition: filter 0.15s; }
 .shelf-item:nth-child(3n + 2) .shelf-item__panel { background: linear-gradient(68deg, var(--color-shelf-panel-light) 0 30%, var(--color-shelf-panel) 30%); clip-path: polygon(7% 22%, 100% 0, 100% 100%, 0 100%, 2% 62%); }
 .shelf-item:nth-child(3n) .shelf-item__panel { clip-path: polygon(3% 5%, 62% 0, 100% 14%, 96% 100%, 4% 100%); }
-.shelf-item__open:hover .shelf-item__panel, .shelf-item__open:focus-visible .shelf-item__panel { filter: brightness(1.1); }
+.shelf-item__open:hover .shelf-item__panel, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__panel { filter: brightness(1.1); }
 /* The photo stands on the shelf: centered, as large as fits, its foot a little over the band's top edge. */
 .shelf-item__image, .shelf-item__emoji { position: absolute; inset-inline: 0; bottom: -0.35rem; margin-inline: auto; }
 .shelf-item__image { inline-size: 92%; block-size: 94%; object-fit: contain; object-position: center bottom; transform-origin: 50% 100%; }
@@ -157,6 +148,7 @@
 .item-tag__text { display: grid; gap: 0.1em; min-inline-size: 0; font-family: var(--font-condensed); font-weight: 700; font-synthesis-weight: none; line-height: 1; color: var(--color-maroon-ink); }
 .item-tag__name { margin: 0; font-family: inherit; font-size: clamp(1.3rem, 6.2cqw, 2rem); font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: lowercase; text-wrap: balance; overflow-wrap: anywhere; }
 .item-tag__price { font-size: clamp(1.6rem, 8cqw, 2.5rem); font-variant-numeric: tabular-nums; }
+.item-tag__from { font-size: var(--text-sm); font-weight: 500; }
 @media (min-width: 40rem) {
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Where a row starts and ends: the band ends slanted there and runs on through the gap elsewhere. */
@@ -176,12 +168,15 @@
 
 /* The item pop-up: the site's .modal dialog, see-through, with three parts stacked: a blue stage in perspective with the photo standing on it, the white
    tag across the seam, and the site's normal card below. The photo breaks out above the stage's top edge in a soft purple glow. */
-.modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; border: 0; background: transparent; box-shadow: none; }
+/* The see-through part is !important on a two-class selector so a page recolorer such as the Dark Reader extension, which paints the generic .modal rule
+   and the browser's own dialog background in dark colors, cannot put a card back behind the stage (it did, and the stage floated on a dark slab). */
+.modal--item { inline-size: min(30rem, calc(100vw - var(--space-4) * 2)); max-block-size: none; overflow: visible; }
+dialog.modal.modal--item { border: 0 !important; background: transparent !important; box-shadow: none !important; }
 .modal--item::backdrop { background: rgb(6 16 46 / 0.78); }
 .item-sheet { position: relative; display: grid; grid-template-columns: 100%; align-content: start; max-block-size: calc(100dvh - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .item-sheet__stage { position: relative; flex: none; aspect-ratio: 10 / 6.8; }
 .item-sheet__panel { position: absolute; inset: auto 0 0; block-size: 58%; background: linear-gradient(to bottom, var(--color-blue-edge), #7fb0ff); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
-.item-sheet__glow { position: absolute; inset: 0 8% 18%; border-radius: 50%; background: radial-gradient(closest-side, rgb(165 135 255 / 0.7), rgb(165 135 255 / 0.25) 60%, transparent); filter: blur(0.5rem); }
+.item-sheet__glow { position: absolute; inset: 0 8% 18%; border-radius: 50%; background: radial-gradient(closest-side, rgb(165 135 255 / 0.7), rgb(165 135 255 / 0.25) 60%, transparent); filter: blur(0.5rem); pointer-events: none; }
 .item-sheet__image, .item-sheet__emoji { position: absolute; inset-inline: 0; bottom: 14%; margin-inline: auto; transform-origin: 50% 100%; }
 .item-sheet__image { inline-size: 74%; block-size: 78%; object-fit: contain; object-position: center bottom; }
 .item-sheet__emoji { display: block; inline-size: fit-content; font-size: 28cqw; line-height: 1; text-align: center; }
@@ -192,8 +187,35 @@
 .item-sheet > .shop-sheet { grid-row: 2; grid-column: 1; }
 .shop-sheet { display: flex; flex-direction: column; gap: var(--space-3); padding-top: 6rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .shop-sheet__description, .shop-sheet__meta { margin: 0; }
-.shop-sheet__meta { justify-content: flex-start; }
-.shop-sheet__actions { display: grid; }
+.shop-sheet__meta { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); }
+/* The price group: the shared .progress bar, coins toward the price over the coding time. Full and green once you can afford it. */
+.shop-sheet__price { gap: var(--space-2); --progress-track: var(--color-border); } /* the cream's darker shade, so the empty bar reads on the white card */
+/* The coins label is inline text (the coin sits on its baseline) so it shares one baseline with the hours text next to it, in every state. */
+.shop-sheet__coins { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; }
+.shop-sheet__price .progress__head { column-gap: var(--space-2); } /* the coins and the hours share one row in every state, wrapping only when a long balance truly cannot fit */
+.shop-sheet__price .progress__text { font-size: var(--text-sm); }
+.shop-sheet__coin { display: inline-block; inline-size: 1.25rem; block-size: auto; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
+.shop-sheet__price--done { --progress-fill: var(--color-success); }
+.shop-sheet__actions { display: grid; gap: var(--space-3); }
+/* Redeem: the hold button in the pop-up (hold_redeem_controller.js). The pink button charges with a darker pink fill (its own edge shade) growing from the left, clipped to
+   the button's rounded shape; the controller shakes the button, the photo and the sheet with the translate/rotate/scale properties, so nothing here fights a transform. */
+.redeem { display: grid; gap: var(--space-2); }
+.redeem__form { margin: 0; }
+.redeem .address-step--compact { gap: var(--space-2); }
+.redeem .address-preview { display: none; } /* the dropdown line already names the street and city; the full block would push the button below the fold */
+.redeem__button { --hold: 0; position: relative; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.redeem__clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.redeem__fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--hold, 0)); background: var(--color-pink-edge); }
+.redeem__label { position: relative; }
+.redeem__hint { margin: 0; min-block-size: 1.25em; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* Reduced motion: no shake and no burst; going off is a quick yellow flash across the button. */
+@keyframes redeem-flash { from { background: var(--color-yellow); } to { background: var(--color-pink-edge); } }
+@media (prefers-reduced-motion: reduce) { .redeem__button.is-fired .redeem__fill { animation: redeem-flash 240ms ease-out both; } }
+/* The burst: shards and a flash, placed on the dialog at the button's center and left to fly past the pop-up (the dialog does not clip). */
+.redeem-burst { position: absolute; z-index: 10; inline-size: 0; block-size: 0; pointer-events: none; }
+.redeem-burst__flash { position: absolute; inset: -9rem auto auto -9rem; inline-size: 18rem; block-size: 18rem; border-radius: 50%; opacity: 0;
+  background: radial-gradient(closest-side, var(--color-bg), var(--color-yellow) 38%, var(--color-pink) 66%, transparent); }
+.redeem-burst__shard { position: absolute; inset: 0 auto auto 0; clip-path: polygon(50% 0, 100% 100%, 0 78%); }
 .shop-sheet__goal { margin: 0; }
 html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {
@@ -211,11 +233,11 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
   .item-tag__coin { transform: rotate(var(--tilt, 0deg)) scale(var(--grow, 1)); }
   .shelf-item__shelf::after { transform: scale(var(--grow, 1)); }
   .shelf-item__image, .shelf-item__emoji, .item-tag, .item-tag__coin { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .shelf-item__open:hover .shelf-item__image, .shelf-item__open:focus-visible .shelf-item__image,
-  .shelf-item__open:hover .shelf-item__emoji, .shelf-item__open:focus-visible .shelf-item__emoji { --lift: -0.6rem; --tilt: -2.5deg; --grow: 1.04; }
-  .shelf-item__open:hover .shelf-item__shelf::after, .shelf-item__open:focus-visible .shelf-item__shelf::after { --grow: 0.8; opacity: 0.6; }
-  .shelf-item__open:hover .item-tag, .shelf-item__open:focus-visible .item-tag { --lift: -0.15rem; --tilt: 1.2deg; }
-  .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
+  .shelf-item__open:hover .shelf-item__image, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__image,
+  .shelf-item__open:hover .shelf-item__emoji, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__emoji { --lift: -0.6rem; --tilt: -2.5deg; --grow: 1.04; }
+  .shelf-item__open:hover .shelf-item__shelf::after, .shelf-item__open:focus-visible:not([data-pointer-focus]) .shelf-item__shelf::after { --grow: 0.8; opacity: 0.6; }
+  .shelf-item__open:hover .item-tag, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag { --lift: -0.15rem; --tilt: 1.2deg; }
+  .shelf-item__open:hover .item-tag__coin, .shelf-item__open:focus-visible:not([data-pointer-focus]) .item-tag__coin { --tilt: -14deg; --grow: 1.08; }
   .shelf-item__open:active .shelf-item__image { --lift: 0; --tilt: 0deg; --grow: 0.97; }
 
   .modal--item[open] { animation: sheet-in 0.2s ease-out; }
@@ -229,4 +251,28 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
   @keyframes tag-drop { from { opacity: 0; transform: translateY(-1rem) rotate(-5deg); } }
   @keyframes coin-spin { from { transform: rotateY(-540deg) scale(0.6); } }
   @keyframes glow-breathe { 50% { opacity: 0.7; transform: scale(1.05); } }
+}
+/* Choices on an item or an order (colour, size): one fieldset per group, plain labels, the price in the label's words. Nothing is colour-only. */
+.shop-notice { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); max-inline-size: 40rem; }
+/* The two sentences under the armoury's shelf read as one paragraph, not a narrow column of three short lines. */
+.shop-notice--intro { max-inline-size: 64rem; text-wrap: pretty; }
+.shop-options-card { gap: var(--space-4); }
+.shop-options { display: grid; gap: var(--space-6); }
+.shop-options__group { display: grid; gap: var(--space-1); }
+.shop-options__need { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+/* Each row is the tap target, at least 44px tall and the full width of the card. */
+.shop-options__choice { align-items: center; padding-inline: var(--space-3); border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
+.shop-options__choice:has(input:checked) { border-color: var(--color-primary); background: var(--color-surface); }
+.shop-options__choice:has(input:focus-visible) { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.shop-options__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.shop-options__price { margin-inline-start: var(--space-2); color: var(--color-text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.shop-options__retired { color: var(--color-text-muted); font-weight: 500; }
+.shop-options__status { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-3); }
+.shop-options__status output { color: var(--color-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.shop-options__short { color: var(--color-danger-ink); font-weight: 700; }
+.shop-choices { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; text-align: end; }
+.shop-order__choices { margin: 0 0 var(--space-1); color: var(--color-text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+/* On a phone the total line stays at the bottom of the screen while the choices above it are scrolled through (inside its own card, so it lets go at the card's end). */
+@media (max-width: 520px) {
+  .shop-options-card + .shop-confirm-sums .shop-options__status { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-2); background: var(--color-surface); }
 }

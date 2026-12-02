@@ -1,0 +1,78 @@
+<% content_for :title, "Options for #{@item.name}" %>
+<% invalid = @invalid %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page admin-options") do %>
+    <p class="admin-back"><%= link_to "Back to #{@item.name}", admin_edit_shop_item_path(@item.key) %></p>
+    <header class="page-header">
+      <h1>Options for <%= @item.name %></h1>
+      <p class="admin-dashboard__note">
+        Choices a player makes when ordering, such as Colour or Size. Each group is single choice: the player picks one choice or none. Choices can add coins to the price
+        (never take them off). Orders already made keep the words and price they were made with. Once an order used a group or a choice it can only be archived, never deleted.
+        You source the stock yourself: there is no stock count, so archive a choice you can't supply.
+      </p>
+    </header>
+
+    <% unless @flag_on %>
+      <p class="alert alert--warning" role="status">Players do not see choices until the <code>shop_options</code> flag is turned on. You can set everything up now.</p>
+    <% end %>
+
+    <% if invalid && invalid.errors.any? %>
+      <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: invalid.errors.full_messages.map { |message| [ message, nil ] } %>
+    <% end %>
+
+    <p class="admin-count">
+      <strong><%= @groups.size %></strong> <%= @groups.size == 1 ? "group" : "groups" %> of <%= ShopOptionGroup::MAX_PER_ITEM %> allowed,
+      <strong><%= @groups.sum { |group| group.options.size } %></strong> choices,
+      <strong><%= @orders_with_choices %></strong> <%= @orders_with_choices == 1 ? "order has" : "orders have" %> used them.
+      <%= link_to "Pick list for this item", pick_list_admin_orders_path(item: @item.key) %>
+    </p>
+
+    <% if @groups.empty? %>
+      <p class="alert">No groups yet. Add one below, for example Size, then add its choices.</p>
+    <% end %>
+
+    <% @active_groups.each do |group| %>
+      <%= render "admin/shop_option_groups/group", group: group %>
+    <% end %>
+
+    <% if @archived_groups.any? %>
+      <details class="admin-options__archived" <%= "open" if invalid.is_a?(ShopOption) && @archived_groups.include?(@invalid_group) %>>
+        <summary>Archived groups (<%= @archived_groups.size %>)</summary>
+        <div class="stack">
+          <% @archived_groups.each do |group| %>
+            <%= render "admin/shop_option_groups/group", group: group %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+
+    <section class="card admin-form-card" aria-labelledby="add-group-title">
+      <h2 id="add-group-title">Add a group</h2>
+      <% if @groups.size >= ShopOptionGroup::MAX_PER_ITEM %>
+        <p class="small">An item can have at most <%= ShopOptionGroup::MAX_PER_ITEM %> groups, archived ones included. Reuse one you no longer need.</p>
+      <% else %>
+        <%= form_with model: @new_group, scope: :shop_option_group, url: admin_shop_option_groups_path(@item.key), method: :post, class: "admin-form stack" do |form| %>
+          <div class="field">
+            <%= form.label :key, "Key", for: "new-group-key" %>
+            <%= form.text_field :key, id: "new-group-key", class: "input", maxlength: ShopOptionGroup::KEY_MAX, required: true, pattern: "[a-z0-9_]{1,#{ShopOptionGroup::KEY_MAX}}",
+                                autocapitalize: "none", autocomplete: "off", spellcheck: false, "aria-describedby": "new-group-key-hint" %>
+            <span id="new-group-key-hint" class="field__hint admin-form__hint">Lowercase letters, numbers and underscores, up to <%= ShopOptionGroup::KEY_MAX %>. Orders remember it, so it can never be changed. Example: <code>size</code>.</span>
+          </div>
+          <div class="field">
+            <%= form.label :label, "Name players see (up to #{ShopOptionGroup::LABEL_MAX} characters)", for: "new-group-label" %>
+            <%= form.text_field :label, id: "new-group-label", class: "input", maxlength: ShopOptionGroup::LABEL_MAX, required: true, autocomplete: "off" %>
+          </div>
+          <div class="field">
+            <label class="option"><%= form.check_box :required, id: "new-group-required", "aria-describedby": "new-group-required-hint" %> Players must choose one</label>
+            <span id="new-group-required-hint" class="field__hint admin-form__hint">Leave it unticked and the group is optional: players can choose nothing.</span>
+          </div>
+          <div class="field">
+            <%= form.label :position, "Position (lower comes first)", for: "new-group-position" %>
+            <%= form.number_field :position, id: "new-group-position", class: "input", min: 0, max: ShopOptionGroup::POSITION_MAX, step: 1 %>
+          </div>
+          <div><%= form.submit "Add group", class: "btn btn--primary" %></div>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

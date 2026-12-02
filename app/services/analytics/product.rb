@@ -22,7 +22,8 @@ module Analytics
       "Shop::NotVerified" => "eligibility", "Shop::NotEligible" => "eligibility", "Shop::NeedsRecheck" => "eligibility",
       "Orders::AddressError" => "address_missing", "Orders::NeedsAddress" => "address_missing",
       "Shop::ItemUnavailable" => "out_of_stock",
-      "Orders::TooManyOpen" => "limit"
+      "Orders::TooManyOpen" => "limit",
+      "Shop::OptionsError" => "options"
     }.freeze
 
     module_function
@@ -94,24 +95,30 @@ module Analytics
       end
     end
 
-    # Shipping is what damages the weekly boss, so a submitted ship is one hit on the boss whose window it falls in (the instant, as Bosses::Damage reads it).
+    # Shipping is what damages the boss, so a submitted ship is one hit on the boss it was stamped with when it was submitted (`ship.boss_id`,
+    # fixed under the chain lock). Reading the id instead of a time window means a ship submitted a microsecond before a defeat still counts for
+    # the boss it hit. A ship with no boss (from before the chain) is no hit.
     def boss_hit(ship)
-      boss = Boss.without_art_content.live_at(ship.submitted_at).first
-      return unless boss
+      return unless ship.boss_id
 
-      Analytics.track(:boss_hit, user: ship.user, once: "boss_hit:#{ship.id}", boss_id: boss.id, hours_bucket: Buckets.hours(ship.coded_seconds))
+      Analytics.track(:boss_hit, user: ship.user, once: "boss_hit:#{ship.id}", boss_id: ship.boss_id, hours_bucket: Buckets.hours(ship.coded_seconds))
     end
 
-    # The ship whose hours brought the boss down: its owner is the person (Bosses::CheckDefeat records the defeat once).
+    # The ship whose hours brought the boss down: its owner is the person (Bosses::Assign records the defeat once). `boss_number` is the boss's
+    # place in the chain (the id is never reused, the number is what a reader of the report knows the boss by).
     def boss_defeated(boss, ship)
-      guard("boss_defeated") { Analytics.track(:boss_defeated, user: ship.user, once: "boss_defeated:#{boss.id}", boss_id: boss.id) }
+      guard("boss_defeated") do
+        Analytics.track(:boss_defeated, user: ship.user, once: "boss_defeated:#{boss.id}", boss_id: boss.id, boss_number: boss.number)
+      end
     end
 
-    # The boss that took over when the one above fell (Bosses::Spawn). Like boss_defeated, the person is the owner of the ship that brought the
-    # fallen boss down. Only that spawn is recorded: a boss that spawns because staff added one while the last boss waited has no person, and
-    # an event needs one (bosses.spawned_at is the record of every spawn).
+    # The boss that took over the moment the one above fell (Bosses::Assign). Like boss_defeated, the person is the owner of the ship that
+    # brought the fallen boss down. Only that spawn is recorded: the first boss of an empty chain and a boss started by the hourly safety net or
+    # by staff have no person, and an event needs one (bosses.spawned_at is the system of record for every spawn).
     def boss_spawned(boss, ship)
-      guard("boss_spawned") { Analytics.track(:boss_spawned, user: ship.user, once: "boss_spawned:#{boss.id}", boss_id: boss.id) }
+      guard("boss_spawned") do
+        Analytics.track(:boss_spawned, user: ship.user, once: "boss_spawned:#{boss.id}", boss_id: boss.id, boss_number: boss.number)
+      end
     end
 
     # ---- The armoury ----
@@ -129,6 +136,16 @@ module Analytics
         reason = PURCHASE_REFUSALS.find { |klass, _| error.is_a?(klass.constantize) }&.last || "other"
         item = Prize.find(prize_key.to_s)&.key
         Analytics.track(:purchase_refused, user: user, reason: reason, item_key: item)
+      end
+    end
+
+    # The choices on an unsent order were changed (Orders::ChangeOptions, after it commits). The actor is a kind, never a person; the direction is
+    # where the total went. Never the options themselves. One event per revision, so a retry records nothing more.
+    def order_options_changed(order, actor_kind, coins_change)
+      guard("order_options_changed") do
+        kind = ACTOR_KINDS.include?(actor_kind.to_s) ? actor_kind.to_s : "system"
+        direction = coins_change.positive? ? "up" : (coins_change.negative? ? "down" : "same")
+        Analytics.track(:order_options_changed, user: order.user, once: "order_options_changed:#{order.id}:#{order.options_revision}", actor_kind: kind, direction: direction)
       end
     end
 

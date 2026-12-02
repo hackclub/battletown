@@ -1,6 +1,5 @@
 require "test_helper"
 require_relative "../support/orders_helper"
-require_relative "../support/hca_address_helper"
 require_relative "../support/privacy_helper"
 require_relative "../support/notifications_helper"
 require_relative "../support/email_helper"

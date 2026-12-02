@@ -1,8 +1,10 @@
 require "test_helper"
 require_relative "../../support/ships_test_support"
+require_relative "../../support/bosses_helper"
 
 class Ships::SubmitTest < ActiveSupport::TestCase
   include ShipsTestSupport
+  include BossesHelper
 
   D = ->(day) { Date.new(2026, 11, day) }
 
@@ -231,5 +233,110 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     ship = submit_ship(@project)
     assert_equal REPO, ship.repo_url
     assert_equal "https://github.com/octo/project-own", @project.reload.repo_url
+  end
+
+  # ---- the boss chain ----
+
+  test "a submitted ship is stamped with the live boss and the multiplier it gets; a draft has neither" do
+    boss = make_boss(hp: 500, hp_per_hour_milli: 10_000)
+    code(@user, D[9], 2 * HOUR)
+    draft = submit_ship(@project, submit: false)
+    assert_nil draft.boss_id
+    assert_equal 1000, draft.damage_multiplier_milli
+
+    ship = Ships::Submit.call(project: @project, ship: draft, attributes: ship_attrs, submit: true)
+    assert_equal draft.id, ship.id
+    assert_equal [ boss.id, 10_000 ], [ ship.reload.boss_id, ship.damage_multiplier_milli ]
+    assert_equal 2 * 10 * HOUR, Bosses::Damage.for(boss), "two hours at 10 HP an hour"
+  end
+
+  test "the multiplier is the boss's base times last week's bonus, fixed on the ship" do
+    boss = make_boss(hp: 500, hp_per_hour_milli: 10_000)
+    ship_damage(users(:new_user), 100 * HOUR, on: Time.utc(2026, 11, 17, 12), boss: nil) # last week: 100 h shipped, +20%
+    code(@user, D[23], HOUR)
+    at = Time.utc(2026, 11, 24, 12)
+    ship = travel_to(at) { Ships::Submit.call(project: @project, attributes: ship_attrs, submit: true, now: at) }
+
+    assert_equal 12_000, ship.damage_multiplier_milli
+    assert_equal boss.id, ship.boss_id
+    Ship.where(id: ship.id).update_all(approved_seconds: nil) # nothing a later change does moves the stamp
+    assert_equal 12_000, ship.reload.damage_multiplier_milli
+  end
+
+  test "submitting on an empty chain starts it, in the same transaction, so a ship is never without a boss" do
+    assert_equal 0, Boss.count
+    code(@user, D[9], HOUR)
+    ship = nil
+    assert_difference "Boss.count", 1 do
+      ship = submit_ship(@project)
+    end
+    assert_equal Boss.live.first.id, ship.boss_id
+  end
+
+  test "a ship the form refuses is not stamped, and its errors do not mention the boss" do
+    make_boss
+    code(@user, D[9], HOUR)
+    ship = Ships::Submit.call(project: @project, attributes: ship_attrs(description: ""), submit: true)
+    assert_not ship.persisted?
+    assert_empty ship.errors[:boss]
+    assert_includes ship.errors.attribute_names, :description
+  end
+
+  test "a refused project (too few hours) takes no chain lock and writes no boss" do
+    make_boss
+    code(@user, D[9], 60)
+    assert_raises(Ships::Submit::TooFewHours) { submit_ship(@project) }
+    assert_equal 0, Ship.count
+  end
+
+  test "the ship that brings the boss down is credited with the defeat and the successor, and the stage is told" do
+    boss = make_boss(hp: 1, hp_per_hour_milli: 1000)
+    code(@user, D[9], HOUR)
+    pushed = []
+    stub_method(Bosses::Live, :ship_submitted, ->(ship, defeated: false) { pushed << [ ship.id, defeated ] }) do
+      @ship = submit_ship(@project)
+    end
+
+    assert_equal [ [ @ship.id, true ] ], pushed
+    assert_predicate boss.reload, :defeated?
+    successor = Boss.live.first
+    assert_tracked :boss_defeated, boss_id: boss.id
+    assert_tracked :boss_spawned, boss_id: successor.id
+  end
+
+  test "a ship that does not kill reports no defeat" do
+    make_boss(hp: 500)
+    code(@user, D[9], HOUR)
+    pushed = []
+    stub_method(Bosses::Live, :ship_submitted, ->(ship, defeated: false) { pushed << defeated }) { submit_ship(@project) }
+    assert_equal [ false ], pushed
+    assert_not_tracked :boss_defeated
+    assert_not_tracked :boss_spawned
+  end
+
+  test "a defeat that fails to record never fails the ship: it stays submitted and attached to the boss" do
+    boss = make_boss(hp: 1, hp_per_hour_milli: 1000)
+    code(@user, D[9], HOUR)
+    ship = stub_method(Bosses::Spawn, :after, ->(*, **) { raise "boom" }) { submit_ship(@project) }.then { Ship.find_by!(project_id: @project.id) }
+
+    assert_equal [ "submitted", boss.id ], [ ship.status, ship.boss_id ]
+    assert_nil boss.reload.defeated_at
+    assert_equal 1, Boss.count
+  end
+
+  test "approving, rejecting and withdrawing a submitted ship take no chain lock (so they can never be part of a lock cycle)" do
+    make_boss
+    ships = %w[one two three].map do |name|
+      project = make_project(@user, name: "Lock #{name}", hackatime: "lock-#{name}")
+      code(@user, D[9], HOUR, hackatime: "lock-#{name}")
+      submit_ship(project)
+    end
+    locked = []
+    stub_method(Bosses::Chain, :lock!, -> { locked << true }) do
+      Ships::Approve.call(ship: ships[0], reviewer: users(:new_user), approved_seconds: HOUR)
+      Ships::Reject.call(ship: ships[1], reviewer: users(:new_user), reason: "No")
+      Ships::Withdraw.call(ship: ships[2])
+    end
+    assert_empty locked
   end
 end

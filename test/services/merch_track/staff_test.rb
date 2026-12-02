@@ -9,9 +9,9 @@ class MerchTrack::StaffTest < ActiveSupport::TestCase
     @admin = users(:new_user)
     @admin.update_columns(hca_uid: "ident!merch-admin")
     ENV["ADMIN_HCA_UIDS"] = "ident!merch-admin"
-    @boss = make_boss
+    @week = Game::Weeks.starting(WEEK_START)
     @user = claimant
-    @claim = with_feature(:merch_track) { MerchTrack::Claim.call(user: @user, boss: @boss, now: AFTER_WEEK).claim }
+    @claim = with_feature(:merch_track) { MerchTrack::Claim.call(user: @user, week: @week, now: AFTER_WEEK).claim }
   end
 
   teardown { @original_env.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_env }
@@ -41,9 +41,9 @@ class MerchTrack::StaffTest < ActiveSupport::TestCase
   test "a cancelled claim cannot be fulfilled and a fulfilled claim cannot be cancelled" do
     cancel
     assert_raises(MerchTrack::NotFulfillable) { fulfill }
-    other_boss = make_boss(starts_on: WEEK_START + 7)
-    goal_days(@user, 5, from: other_boss.starts_on)
-    second = with_feature(:merch_track) { MerchTrack::Claim.call(user: @user, boss: other_boss, now: Time.utc(2026, 11, 27)).claim }
+    other_week = Game::Weeks.starting(WEEK_START + 7)
+    goal_days(@user, 5, from: other_week.starts_on)
+    second = with_feature(:merch_track) { MerchTrack::Claim.call(user: @user, week: other_week, now: Time.utc(2026, 11, 27)).claim }
     with_feature(:merch_track) { MerchTrack::Fulfill.call(claim: second, by: @admin) }
     assert_raises(MerchTrack::NotCancellable) { with_feature(:merch_track) { MerchTrack::Cancel.call(claim: second, by: @admin) } }
   end

@@ -9,7 +9,6 @@
 
   <% if @orders.empty? %>
     <div class="empty">
-      <%= image_tag "design/map-tree.svg", alt: "", class: "empty__art", width: 73, height: 119 %>
       <h2 class="empty__title">No orders yet</h2>
       <p class="empty__text">When you get something from the armoury, it shows up here.</p>
       <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary" %></div>
@@ -24,6 +23,7 @@
               <h2 class="shop-order__name"><%= link_to order.display_name, order_path(order), "aria-label": "#{order.display_name}: see this order" %></h2>
               <span class="badge shop-status <%= order_status_class(order) %> <%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
             </div>
+            <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
             <p class="shop-order__meta">
               <%= price_text(order.coins) %> &middot; ordered <%= order_date(order.created_at) %>
               <% if order.shipped? && order.shipped_at %>&middot; shipped <%= order_date(order.shipped_at) %><% end %>

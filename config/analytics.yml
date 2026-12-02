@@ -54,7 +54,7 @@ shared:
     onboarding_ineligible: {}
     signup_started: {}
     auth_failed:
-      strategy: { enum: [ hack_club, hackatime, hack_club_address ] }
+      strategy: { enum: [ hack_club, hackatime ] }
       reason: { enum: [ access_denied, other ] }
     signed_up:
       had_draft: bool
@@ -109,10 +109,13 @@ shared:
     boss_hit:
       boss_id: { int: { min: 1, max: 1000000 } }
       hours_bucket: { enum: *hours_bucket }
+    # boss_number is the boss's place in the chain (1 for the first); boss_id is never reused or renumbered, so it stays valid for old events.
     boss_defeated:
       boss_id: { int: { min: 1, max: 1000000 } }
+      boss_number: { int: { min: 1, max: 100000 } }
     boss_spawned:
       boss_id: { int: { min: 1, max: 1000000 } }
+      boss_number: { int: { min: 1, max: 100000 } }
     ship_approved:
       hours_bucket: { enum: *hours_bucket }
       nth: { enum: *nth }
@@ -130,7 +133,7 @@ shared:
       coins: { int: { min: 0, max: 100000 } }
       kind: { enum: [ purchase, signup_sticker ] }
     purchase_refused:
-      reason: { enum: [ insufficient_coins, eligibility, address_missing, out_of_stock, limit, other ] }
+      reason: { enum: [ insufficient_coins, eligibility, address_missing, out_of_stock, limit, options, other ] }
       item_key: { key: true }
     order_shipped:
       actor_kind: { enum: &actor_kind [ staff, buyer, system ] }
@@ -140,10 +143,16 @@ shared:
       actor_kind: { enum: *actor_kind }
     order_refunded:
       actor_kind: { enum: *actor_kind }
+    # The choices (colour, size) on an unsent order were changed by the buyer or by staff. `direction` is whether the total went up, down or stayed.
+    order_options_changed:
+      actor_kind: { enum: *actor_kind }
+      direction: { enum: [ up, down, same ] }
     merch_claimed:
       item_key: { key: true }
-    address_lookup_started: {}
-    address_lookup_completed: {}
+    # One read of the player's saved addresses from Hack Club Auth for the checkout (Orders::AddressOffers; a reused live list makes no
+    # call and no event). The outcome only: never an address, a count of them or a token.
+    address_loaded:
+      outcome: { enum: [ ok, empty, unavailable, reauth, not_available ] }
 
     # Engagement, messages, other
     notification_sent:

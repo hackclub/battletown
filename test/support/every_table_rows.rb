@@ -16,6 +16,9 @@ module EveryTableRows
     CoinTransaction.create!(user: user, amount: 5, kind: "refund", idempotency_key: "guard-#{user.id}")
     guard_order = Order.create!(user: user, prize_key: "sticker_pack", prize_name: "Sticker pack", coins: 20, kind: "purchase", idempotency_key: "guard-#{user.id}")
     OrderEvent.create!(order: guard_order, actor_kind: "staff", action: "note_added", from_status: "requested", to_status: "requested", note: "guard")
+    # What the order chose (the options themselves are catalogue, not personal: they stay when the person goes).
+    guard_option = ShopOption.create!(group: ShopOptionGroup.create!(shop_item: ShopItem.find_by!(key: "sticker_pack"), key: "guard", label: "Guard"), key: "guard", label: "Guard")
+    OrderOptionSelection.snapshot_of(guard_option, order: guard_order).save!
     OrderAddress.create!(order: guard_order, user: user, recipient_name: "Guard Person", line_1: "1 Example Street", city: "Exampleville", country: "US")
     AddressOffer.create!(user: user, draft_key: "guard-#{user.id}", payload: "[]", expires_at: 10.minutes.from_now)
     HourEntry.create!(user: user, local_date: Date.new(2026, 11, 9), seconds: 3600, source: "manual", note: "guard", hackatime_project: "guard-project", idempotency_key: "guard-ship-#{user.id}")
@@ -28,10 +31,11 @@ module EveryTableRows
                         streak_15: 0, goal_streak: 0, freeze_available: true)
     WelcomeBackWindow.create!(user: user, starts_on: Date.new(2026, 11, 8), ends_on: Date.new(2026, 11, 10), idle_days: 7)
     HackatimeConnection.create!(user: user, hackatime_uid: "1", access_token: "guard-token", scopes: "profile read", connected_at: Time.current)
+    HcaCredential.create!(user: user, access_token: "guard-hca-token", scopes: "openid address", expires_at: 1.day.from_now, connected_at: Time.current)
     HackatimeDayWindow.create!(user: user, local_date: Date.new(2026, 11, 9), starts_at: Time.utc(2026, 11, 9), ends_at: Time.utc(2026, 11, 10), hackatime_uid: "1")
-    guard_boss = Boss.create!(name: "Guard boss", art_key: "placeholder", starts_on: Date.new(2099, 1, 2), ends_on: Date.new(2099, 1, 8), hp_seconds: 3600)
-    MerchClaim.create!(user: user, boss: guard_boss, item_key: "guard_item", item_name: "Guard item", claimed_at: Time.current)
-    guard_quest = Quest.create!(starts_on: guard_boss.starts_on, goal_key: "add_project", reward_coins: 15)
+    guard_week = Date.new(2099, 1, 2) # a Friday far after the event: a week nobody has reached
+    MerchClaim.create!(user: user, week_starts_on: guard_week, item_key: "guard_item", item_name: "Guard item", claimed_at: Time.current)
+    guard_quest = Quest.create!(starts_on: guard_week, goal_key: "add_project", reward_coins: 15)
     QuestCompletion.create!(user: user, quest: guard_quest, completed_at: Time.current, coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
     PlinkoDrop.create!(user: user, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "guard-drop-#{user.id}")
     PlinkoPlayer.create!(user: user, nickname: "Guard Otter #{user.id}", leaderboard_opt_in: true)

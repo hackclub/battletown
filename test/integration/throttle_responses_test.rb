@@ -32,9 +32,9 @@ class ThrottleResponsesTest < ActionDispatch::IntegrationTest
     limits = Rack::Attack.throttles.transform_values { |t| t.limit.respond_to?(:call) ? :configured : t.limit }
     {
       "admin_project_reviews/ip" => 30, "admin_users_write/ip" => 30, "admin_users_read/ip" => 120, "admin-shop/ip" => 60,
-      "admin-bosses/ip" => 60, "admin_writes/ip" => 120, "privacy/ip" => 120, "hackatime/ip" => 20, "address_callback/ip" => 20,
+      "admin-bosses/ip" => 60, "admin_writes/ip" => 120, "privacy/ip" => 120, "hackatime/ip" => 20,
       "email_unsubscribe/ip" => 20, "team/ip" => 30, "ship-images/ip" => :configured, "orders/user" => :configured,
-      "address_lookup/user" => :configured, "admin_address_reveals/user" => :configured
+      "address_load/user" => :configured, "admin_address_reveals/user" => :configured
     }.each { |name, limit| assert_equal limit, limits[name], name }
   end
 

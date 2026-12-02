@@ -115,15 +115,15 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_project_ship_path(@project), 0
   end
 
-  test "the header has no Ships link on any signed-in page" do
+  test "the footer account links have no Ships link on any signed-in page" do
     three_hours
     ship = submit_ship(@project)
     sign_in_as @user
     [ dashboard_path, projects_path, shop_path, ship_path(ship) ].each do |path|
       get path
       assert_response :success
-      assert_select "nav[aria-label=Main] a", { text: "Ships", count: 0 }, path
-      assert_select "nav[aria-label=Main] a[href='/ships']", 0, path
+      assert_select "nav[aria-label='Your account'] a", { text: "Ships", count: 0 }, path
+      assert_select "nav a[href='/ships']", 0, path
     end
   end
 

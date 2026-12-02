@@ -10,8 +10,8 @@ module Profiles
   #
   #   always       the name (PublicProfile.name_for: the display name they chose, else their Slack name, else a generated handle), an
   #                avatar (their Slack picture from this app's own copy when they use it, else their initial on a colour taken from
-  #                the opaque address), "fighting since <month year>", damage to the boss this boss week and all-time, bosses
-  #                slain, the 15-minute streak, and up to 20 live projects (name, kind, how many ships, latest ship status, repo
+  #                the opaque address), "fighting since <month year>", damage to the live boss (in HP) and hours shipped
+  #                all-time, bosses slain, the 15-minute streak, and up to 20 live projects (name, kind, how many ships, latest ship status, repo
   #                and demo links when they are https).
   #   own page     also the ships (with status and a link) and the settings link.
   #
@@ -61,21 +61,22 @@ module Profiles
 
     def since_text = "Fighting since #{user.signed_up_on.strftime('%B %Y')}"
 
-    # --- damage (seconds; the view words them) ---
+    # --- damage (HP for the live boss, seconds for all-time; the view words them) ---
 
-    # The boss that is live today (UTC date, as Bosses::Damage puts ships in weeks) or nil between bosses.
+    # The boss taking hits now (there is always one once the chain has started), or nil on an empty database.
     def boss
       return @boss if defined?(@boss)
 
-      current = Bosses::Current.at(now)
-      @boss = current == :none ? nil : current
+      @boss = Bosses::Current.live
     end
 
     def boss_name = boss&.name
 
-    # The coded hours on their submitted and approved ships in this boss week (Bosses::Damage.for_user), 0 when no boss is on.
-    def week_damage_seconds = @week_damage_seconds ||= boss ? Bosses::Damage.for_user(boss, user) : 0
+    # What they have dealt to the live boss, in whole HP (Bosses::Damage.for_user: the hours on their submitted and approved ships on it,
+    # times the multiplier each ship got), 0 when no boss is on. A new boss starts at 0 for everyone, however much they dealt to the last.
+    def boss_damage_hp = @boss_damage_hp ||= boss ? Bosses::BossMath.to_hp(Bosses::Damage.for_user(boss, user)) : 0
 
+    # Raw hours shipped over every boss, in seconds. Not HP: what an hour is worth depends on the multiplier of the week it was shipped in.
     def all_time_damage_seconds = @all_time_damage_seconds ||= Bosses::Damage.all_time_for_user(user)
 
     # The number of fallen bosses they earned the Boss slayer badge on.

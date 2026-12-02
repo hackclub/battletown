@@ -8,8 +8,7 @@
 <% index = position - 1 %>
 <% editing = current_user&.onboarded? %>
 <% content_for :title, title || copy[:title] %>
-<%# The progress strip (bar, logo, sign in) is the top of the page: no site header and no footer. %>
-<% content_for :hide_site_header, true %>
+<%# The progress strip (bar, logo, sign in) is the top of the page, and there is no footer. %>
 <% content_for :hide_footer, true %>
 <% content_for :flash_in_page, true %>
 <%# The component library (Basecoat, themed in app/assets/tailwind/battletown_theme.css) supplies the option rows and picture cards; it loads only here. %>
@@ -23,6 +22,9 @@
 <section class="container onboarding-page" data-controller="onboarding-step<%= " onboarding-transition" if @transition %>"
          <% if @transition %>data-action="keydown@window->onboarding-transition#skip turbo:before-cache@document->onboarding-transition#skip"<% end %>>
   <%= render "onboardings/transition", kind: @transition if @transition %>
+
+  <%# The painted world behind the steps (a pale sky and the waves at the foot of the window). Kept by Turbo between steps. %>
+  <%= render "onboardings/scene" %>
 
   <%# The picked prize, docked at the top left on every step after the pick. Kept by Turbo like the strip; when the pick changes, the prize-dock controller swaps the picture and flies it in from the card. The name is the picture's alt text and tooltip. %>
   <% if index.positive? && index < total - 1 && (prize = onboarding_saved_prize) && prize.image.present? %>

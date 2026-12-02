@@ -9,7 +9,7 @@ class StaffUiTest < ActionDispatch::IntegrationTest
     Rails.env = original
   end
 
-  test "landing page shows exactly one Dev login in development, in the header, as a green dev-only chip with a CSRF form" do
+  test "landing page shows exactly one Dev login in development, in the footer, as a green dev-only chip with a CSRF form" do
     original = ActionController::Base.allow_forgery_protection
     ActionController::Base.allow_forgery_protection = true
     in_env("development") { get "/" }
@@ -17,7 +17,7 @@ class StaffUiTest < ActionDispatch::IntegrationTest
 
     assert_select "button", text: "Dev login", count: 1
     assert_select "form[action='/dev_login']", 1
-    assert_select ".site-header .dev-only form[action='/dev_login'][method='post'][data-turbo='false']", 1 do
+    assert_select "footer .dev-only form[action='/dev_login'][method='post'][data-turbo='false']", 1 do
       assert_select "input[name='authenticity_token'][type='hidden']", 1 do |tokens|
         assert tokens.first["value"].present?
       end
@@ -37,9 +37,9 @@ class StaffUiTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Dev login", count: 0
   end
 
-  test "Dev login is in the header of every page, so other pages show it once too" do
+  test "Dev login is in the footer of every page, so other pages show it once too" do
     in_env("development") do
-      get "/auth/failure" # sessions#failure redirects, with a notice, to the page that renders the header
+      get "/auth/failure" # sessions#failure redirects, with a notice, to the page that renders the footer
       follow_redirect!
       assert_response :success
       assert_select "button", text: "Dev login", count: 1

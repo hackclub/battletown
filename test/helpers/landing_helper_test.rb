@@ -1,6 +1,9 @@
 require "test_helper"
+require_relative "../support/bosses_helper"
 
 class LandingHelperTest < ActionView::TestCase
+  include BossesHelper
+
   test "the call to action says join the fight with no count" do
     assert_equal "Join the fight", join_cta_label(nil)
     assert_equal "Join the fight", join_cta_label
@@ -15,8 +18,63 @@ class LandingHelperTest < ActionView::TestCase
     assert_equal 51, LandingHelper::FIGHTER_COUNT_THRESHOLD
   end
 
-  test "landing boss is a full decorative bar when there is no boss" do
-    assert_equal({ live: false, percent: 100, text: "Full health. The next boss is on its way", label: "Next boss on its way" }, landing_boss)
+  test "landing boss is a full bar that just says full health when the database has no boss yet" do
+    assert_equal 0, Boss.count
+    assert_equal({ live: false, percent: 100, text: "Full health", label: "Full health", name: nil, art: nil }, landing_boss)
+  end
+
+  test "landing boss says the HP left of the total, and the bar is the percent still standing" do
+    make_boss(hp: 500, name: "Gary the Garbage Collector")
+    assert_equal({ live: true, percent: 100, text: "500 of 500 HP left", label: "500 of 500 HP left", name: "Gary the Garbage Collector", art: nil }, landing_boss)
+  end
+
+  test "landing boss counts each ship at its own multiplier, in whole HP" do
+    boss = make_boss(hp: 500)
+    user = User.create!(hca_uid: "ident!lh", display_name: "Lh")
+    ship_damage(user, 10 * 3600, boss: boss, multiplier_milli: 10_000) # 100 HP
+    ship_damage(user, 1800, boss: boss, multiplier_milli: 11_000)      # 5.5 HP of damage
+    # 105.5 HP of damage: 394.5 left, shown rounded down, and the bar floors the damage percent (21%)
+    assert_equal({ live: true, percent: 79, text: "394 of 500 HP left", label: "394 of 500 HP left", name: "Boss 1", art: nil }, landing_boss)
+  end
+
+  test "landing boss is the live boss: once one falls the bar is the successor at full health, with no 'on its way' wording" do
+    first = make_boss(hp: 100)
+    user = User.create!(hca_uid: "ident!lh2", display_name: "Lh2")
+    ship_damage(user, 10 * 3600, boss: first, multiplier_milli: 10_000)
+    first.update!(defeated_at: Time.utc(2026, 11, 14, 13), ended_at: Time.utc(2026, 11, 14, 13))
+    make_boss(hp: 800, spawned_at: Time.utc(2026, 11, 14, 13))
+    result = landing_boss
+    assert_equal({ live: true, percent: 100, text: "800 of 800 HP left", label: "800 of 800 HP left", name: "Boss 2", art: nil }, result)
+    assert_no_match(/on its way|defeated/i, result.values.join(" "))
+  end
+
+  test "a live boss whose damage already reaches its health (a defeat not recorded yet) reads as nearly down, never negative" do
+    boss = make_boss(hp: 100)
+    user = User.create!(hca_uid: "ident!lh3", display_name: "Lh3")
+    ship_damage(user, 20 * 3600, boss: boss, multiplier_milli: 10_000)
+    assert_equal({ live: true, percent: 0, text: "Less than 1 HP left", label: "Less than 1 HP left", name: "Boss 1", art: nil }, landing_boss)
+  end
+
+  test "a boss with under one HP left but not yet down says less than 1 HP, while the bar still shows the sliver of health" do
+    boss = make_boss(hp: 100)
+    user = User.create!(hca_uid: "ident!lh4", display_name: "Lh4")
+    ship_damage(user, (100 * 3600) - 1800, boss: boss, multiplier_milli: 1_000) # half an HP left: a 99 percent floor, not zero
+    assert_equal({ live: true, percent: 1, text: "Less than 1 HP left", label: "Less than 1 HP left", name: "Boss 1", art: nil }, landing_boss)
+  end
+
+  test "landing boss carries its own picture, size and alt text as plain values, and nothing for a boss with no picture of its own" do
+    image = make_boss_image(alt: "A pumpkin with a keyboard", width: 60, height: 30)
+    boss = make_boss(hp: 100, boss_image: image)
+    assert_equal({ path: boss.art_path, width: 60, height: 30, alt: "A pumpkin with a keyboard" }, landing_boss[:art])
+    assert_match(%r{\A/bosses/#{boss.id}/art}, landing_boss[:art][:path])
+    assert_equal [ Symbol ] * 4, landing_boss[:art].keys.map(&:class), "plain values: it is cached"
+  end
+
+  test "landing boss counts rejected and withdrawn ships as nothing, like the stage does" do
+    boss = make_boss(hp: 500)
+    user = User.create!(hca_uid: "ident!lh5", display_name: "Lh5")
+    ship_damage(user, 3600, boss: boss, multiplier_milli: 10_000, status: "rejected")
+    assert_equal "500 of 500 HP left", landing_boss[:text]
   end
 
   test "the hero painting comes in four widths" do

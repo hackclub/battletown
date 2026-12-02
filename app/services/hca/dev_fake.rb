@@ -1,0 +1,36 @@
+module Hca
+  # Development only: lets `/dev_login` (which has no real Hack Club Auth sign-in, so no token) load shipping addresses at checkout
+  # without a Hack Club Auth app. It stores a clearly fake token, and Orders::AddressOffers answers a lookup made with that token
+  # from the example data below instead of calling Hack Club Auth. Every entry point checks Rails.env.development?, so in
+  # production and test the fake token is just a token Hack Club Auth would refuse (a 401, so the row is deleted). Example data only:
+  # nothing here is a real person, street or number.
+  module DevFake
+    TOKEN = "dev-fake-hca-token".freeze
+    ADDRESSES = [
+      { "id" => "addr_dev_home", "first_name" => "Dev", "last_name" => "User", "line_1" => "1 Example Street", "city" => "Exampleville", "state" => "EX",
+        "postal_code" => "00000", "country" => "US", "phone_number" => "+15555550123", "primary" => true },
+      { "id" => "addr_dev_school", "first_name" => "Dev", "last_name" => "User", "line_1" => "2 Sample Road", "line_2" => "Room 4", "city" => "Sampletown",
+        "postal_code" => "AB1 2CD", "country" => "GB", "phone_number" => "+15555550124", "primary" => false }
+    ].freeze
+
+    module_function
+
+    # Is this token the fake one, in an environment where the fake is allowed to answer?
+    def active?(token) = Rails.env.development? && token?(token)
+
+    # Is this the fake token (whatever the environment)? Used to never send it to Hack Club Auth to be revoked.
+    def token?(token) = token == TOKEN
+
+    # Stores the fake credential for a dev login. Returns nil outside development.
+    def connect!(user)
+      return nil unless Rails.env.development?
+
+      HcaCredential.capture!(user, { token: TOKEN, scope: "openid address", expires_in: 1.day.to_i })
+    end
+
+    def addresses
+      list = ADDRESSES.filter_map { |entry| Address.from_hca(entry) }
+      Me::Result.new(addresses: list.sort_by { |address| address.primary ? 0 : 1 }, skipped: 0)
+    end
+  end
+end

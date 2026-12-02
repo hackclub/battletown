@@ -1,0 +1,15 @@
+<%# locals: (label:, url:, post: false, blank: false, note: nil, note_attrs: {}) -%>
+<%# The next-step slot's one row: a short label and an arrow, the size of the progress bar's row. It stands in the bar's place, so the
+    dashboard always shows one next thing. A step that leaves the site opens in a new tab; a POST step (Connect Hackatime) is a button in a form. -%>
+<% arrow = tag.svg(tag.path(d: "M5 12h14m-6-6 6 6-6 6", fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round"), class: "next-step__arrow", viewBox: "0 0 24 24", aria: { hidden: true }) %>
+<% row = safe_join([ tag.span(label, class: "next-step__label"), arrow ]) %>
+<div class="next-step">
+  <% if post %>
+    <%= button_to url, method: :post, class: "btn btn--primary stage__cta next-step__row", form: { class: "next-step__form", data: { turbo: false } } do %><%= row %><% end %>
+  <% else %>
+    <%= link_to url, class: "btn btn--primary stage__cta next-step__row", **(blank ? { target: "_blank", rel: "noopener" } : {}) do %><%= row %><% end %>
+  <% end %>
+  <% if note %>
+    <%= tag.p note, class: "next-step__note", **note_attrs %>
+  <% end %>
+</div>

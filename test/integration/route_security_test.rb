@@ -1,11 +1,13 @@
 require "test_helper"
 require_relative "../support/ships_test_support"
 require_relative "../support/shop_helper"
+require_relative "../support/bosses_helper"
 
 # Table-driven checks that read the router, so a route added later is covered without anyone remembering to list it.
 class RouteSecurityTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
   include ShopTestHelper
+  include BossesHelper
 
   STATE_CHANGING = %w[POST PATCH PUT DELETE].freeze
 
@@ -87,7 +89,9 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     Flipper.enable(:quests)
     Flipper.enable(:team) # routes behind a flag only exist while it is on: test them as they will be in use
     Flipper.enable(:email)
-    boss = Bosses::Seed.call && Boss.chronological.last
+    Bosses::Seed.call
+    boss = Boss.live.first
+    image = make_boss_image
     teen = users(:new_user)
     teen.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4, created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1))
     project = make_project(teen)
@@ -96,7 +100,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     verified!(teen)
     give_coins(teen, 100)
     order = buy(teen, "keychain")
-    ids = { "admin/bosses" => boss.id, "admin/ships" => ship.id, "admin/orders" => order.id, "admin/nps" => 1, "admin/projects" => project.id }
+    ids = { "admin/bosses" => boss.id, "admin/boss_images" => image.id, "admin/ships" => ship.id, "admin/orders" => order.id, "admin/nps" => 1, "admin/projects" => project.id }
 
     routes = app_routes.select { |_verb, path, _controller, _route| path == "/admin" || path.start_with?("/admin/") }
     assert_operator routes.size, :>=, 10, "expected the admin routes to be found in the router"
@@ -114,6 +118,8 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
 
     assert_equal "submitted", ship.reload.status
     assert_equal "requested", order.reload.status
+    assert BossImage.exists?(image.id), "the library picture is untouched"
+    assert_equal [ 500, "A test boss" ], [ Boss.find(boss.id).hp, image.reload.alt ]
 
     # Positive control: the same GET routes are reachable for a real admin, so the 404s above come from the admin check.
     delete logout_path
@@ -254,7 +260,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
                    "a new CSRF exemption needs its own explicit security test"
 
       protected_routes.each do |verb, path, _controller, _route|
-        url = fill(path, step: "prize", provider: "hack_club", key: "keychain", token: "a" * 24)
+        url = fill(path, step: "prize", provider: "hack_club", key: "keychain", token: "a" * 24, starts_on: "2026-11-13")
         process(verb.downcase.to_sym, url)
         assert_response :unprocessable_content, "#{verb} #{url} must reject a missing CSRF token"
       end

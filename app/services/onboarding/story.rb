@@ -1,6 +1,6 @@
 module Onboarding
   # The sentences and sums the quiz builds from a person's answers. Everything here is arithmetic on real numbers (the shop price, the
-  # coin rate, the end date, this week's boss, the ship minimum and reminder hours from config/game.yml) or a plain join of what they picked.
+  # coin rate, the end date, the ship minimum and reminder hours from config/game.yml) or a plain join of what they picked.
   module Story
     NBSP = " ".freeze
 
@@ -114,18 +114,10 @@ module Onboarding
       paces.find { |pace| pace >= needed } || paces.max
     end
 
-    # Hours of coding that fit in the days from today to the boss week's end at a daily pace (today counts).
-    def hours_before(days_left, minutes)
-      return unless days_left.to_i.positive? && minutes.to_i.positive?
-
-      hours = (days_left * minutes) / 60.0
-      hours == hours.to_i ? hours.to_i : hours.round(1)
-    end
-
     def hours_phrase(hours) = "#{hours} #{hours == 1 ? 'hour' : 'hours'}"
 
     # What helps with each thing that stops people finishing: [acknowledgement, a real feature]. Only features that exist get a line:
-    # the ship minimum and reminder hours come from config, the crew bonus only while the crew flag is on, the boss week from Boss.
+    # the ship minimum and reminder hours come from config, the crew bonus only while the crew flag is on.
     def obstacle_lines(picked, team: Features.enabled?(:team)) = obstacle_entries(picked, team: team).map { |_, acknowledgement, feature| [ acknowledgement, feature ] }
 
     # The same lines with the thing that stops them: [[key, acknowledgement, feature]], in the order picked (the key picks the screen's icon).
@@ -136,7 +128,7 @@ module Onboarding
       lines = {
         "time" => [ "Short on time?", "You can ship a project after just #{hours_phrase(min)} of coding." ],
         "stuck" => [ "Getting stuck?", "Ask in Hack Club's Slack and someone will help you get unstuck." ],
-        "lost" => [ "Losing interest?", "A new boss shows up every Friday, so there's always something new to fight." ],
+        "lost" => [ "Losing interest?", "A new boss appears the moment one is defeated, so there's always something new to fight." ],
         "idea" => [ "Not sure what to build?", "Teens share what they're building on Hack Club's Slack every day. Borrow an idea." ]
       }
       # every pick gets an answer (Armand, 2026-11-30: he picked two and saw one); no reminder hours here, they read as a second, different goal

@@ -1,11 +1,19 @@
 <%# The signed-in home page, drawn from the whiteboard sketch: the boss's health bar, your prize with the one progress element under it, the boss in
     the middle with the people who coded in the last day around it, and the one next step. Every number and sentence comes from Dashboard::Presenter
     (@dashboard). Styles: dashboard.css. -%>
+<%# The stage is the whole page, with no footer either. Settings, Admin and Sign out are in the gear menu top right, the Armoury is
+    the coin tag and the prize's pop-up (its "Swap prize" button). -%>
 <% content_for :hide_footer, true %>
-<div class="dashboard">
+<% prize_record = current_user.prize %>
+<%# shop-item opens the prize's pop-up (the Armoury's own: shop/_item_dialog) from the prize picture. -%>
+<div class="dashboard" data-controller="shop-item">
   <h1 class="visually-hidden">Dashboard</h1>
-  <%= render "dashboard/stage", d: @dashboard %>
+  <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record %>
+  <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
+    <%= render "shop/item_dialog", prize: prize_record, total: @dashboard.coin_total, goal_key: prize_record.key, swap: true %>
+  <% end %>
 </div>
 <%= render "dashboard/guide_modal", d: @dashboard if @dashboard.guide_offer? %>
+<%= render "dashboard/sticker_modal", sticker: @sticker, spend_state: current_user.spend_state if @sticker && !turbo_frame_request? %>
 <%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
 <%= render "dashboard/simulator" if dev_simulator? %>

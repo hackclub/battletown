@@ -6,7 +6,7 @@ class BossFightersController < ApplicationController
   before_action :require_login, :require_onboarded
 
   def show
-    payload = Bosses::Presenter.new(user: current_user, today: Hours::Days.today("UTC")).live_payload
+    payload = Bosses::Presenter.new(user: current_user).live_payload
     render json: payload if stale?(etag: payload.to_json, public: false)
   end
 end

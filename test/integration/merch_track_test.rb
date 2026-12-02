@@ -12,7 +12,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
     @original_env = ENV["ADMIN_HCA_UIDS"]
     @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
-    @boss = make_boss
+    @week = Game::Weeks.starting(WEEK_START)
     @user = users(:onboarded)
     @user.update_columns(created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
     @admin = users(:new_user)
@@ -39,6 +39,9 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
 
   def earn_week(user = @user, count: 5) = goal_days(user, count)
 
+  # The claim button's path for an event week: the week is named by its Friday.
+  def claim_path(week = @week) = merch_claim_path(starts_on: week.starts_on.iso8601)
+
   # --- flag off: nothing exists ---
 
   test "with the flag off every merch route is a 404 and nothing is created" do
@@ -49,7 +52,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       get "/merch"
       assert_response :not_found
-      post "/merch/weeks/#{@boss.id}/claim"
+      post claim_path
       assert_response :not_found
       assert_equal 0, MerchClaim.count
 
@@ -88,7 +91,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
     with_feature(:merch_track) do
       get "/merch"
       assert_redirected_to root_path
-      post "/merch/weeks/#{@boss.id}/claim"
+      post claim_path
       assert_redirected_to root_path
       assert_equal 0, MerchClaim.count
     end
@@ -99,7 +102,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       sign_in_as users(:new_user)
       get "/merch"
       assert_redirected_to onboarding_path
-      post "/merch/weeks/#{@boss.id}/claim"
+      post claim_path
       assert_redirected_to onboarding_path
     end
   end
@@ -112,7 +115,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       original = ActionController::Base.allow_forgery_protection
       ActionController::Base.allow_forgery_protection = true
-      travel_to(AFTER_WEEK) { post "/merch/weeks/#{@boss.id}/claim" }
+      travel_to(AFTER_WEEK) { post claim_path }
       assert_response :unprocessable_entity
       assert_equal 0, MerchClaim.count
     ensure
@@ -120,13 +123,24 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the claim route needs a numeric boss id and an unknown boss is a 404" do
+  # A stale tab from before the rekey posts a numeric boss id; it must never claim a different week.
+  test "the claim route needs the Friday that starts a week of the event: anything else is a 404 and claims nothing" do
     with_feature(:merch_track) do
-      sign_in_as @user
-      post "/merch/weeks/abc/claim"
-      assert_response :not_found
-      post "/merch/weeks/#{Boss.maximum(:id) + 100}/claim"
-      assert_response :not_found
+      earn_week
+      verified!(@user)
+      approved_ship!(@user)
+      boss = make_boss
+      travel_to(AFTER_WEEK) do
+        sign_in_as @user
+        [ "abc", boss.id.to_s, "1", "2026-13-45", "2026-11-14", "2026-11-06", "2026-11-13x" ].each do |value|
+          post "/merch/weeks/#{value}/claim"
+          assert_response :not_found, value
+        end
+        assert_equal 0, MerchClaim.count
+        post claim_path
+        assert_redirected_to merch_path
+        assert_equal 1, MerchClaim.count
+      end
     end
   end
 
@@ -166,7 +180,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
         assert_select "#merch-week-1 .merch-status form", 1
         assert_select "#merch-week-1 #merch-verify-note form[action='/auth/hack_club'][method=post] input[name=return_to][value='/merch']", 1
         assert_select "#merch-week-1 #merch-verify-note [data-controller=verify-recheck]", 1, "coming back to the tab re-checks by itself"
-        assert_select "#merch-week-1 form[action='/merch/weeks/1/claim']", 0
+        assert_select "#merch-week-1 form[action^='/merch/weeks/']", 0
         @user.update_columns(verification_status: "pending")
         get merch_path
         assert_select "#merch-week-1 #merch-verify-note", /Locked while Hack Club checks your identity/
@@ -197,20 +211,20 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
           sign_in_as @user
 
           @user.update_columns(ysws_eligible: false, verification_checked_at: Time.current)
-          status = MerchTrack::Status.for(@user, @boss, now: Time.current)
+          status = MerchTrack::Status.for(@user, @week, now: Time.current)
           assert_equal :not_eligible, status.state
           assert_match(/only available to people who qualify for Hack Club YSWS programs/, status.message)
           assert_not status.can_claim?
-          post "/merch/weeks/#{@boss.id}/claim"
+          post claim_path
           assert_equal 0, MerchClaim.count
           assert_match(/qualify for Hack Club YSWS programs/, flash[:alert])
 
           @user.update_columns(ysws_eligible: true, verification_checked_at: 90.days.ago)
-          status = MerchTrack::Status.for(@user, @boss, now: Time.current)
+          status = MerchTrack::Status.for(@user, @week, now: Time.current)
           assert_equal :needs_recheck, status.state
           assert_match(/Sign in again to refresh your verification/, status.message)
           assert_not status.can_claim?
-          post "/merch/weeks/#{@boss.id}/claim"
+          post claim_path
           assert_equal 0, MerchClaim.count
         end
       end
@@ -238,15 +252,15 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       travel_to(AFTER_WEEK) do
         sign_in_as @user
         get merch_path
-        assert_select "#merch-week-1 form[action^='#{merch_claim_path(boss_id: @boss.id)}'] button", /Claim this reward/
-        post merch_claim_path(boss_id: @boss.id)
+        assert_select "#merch-week-1 form[action^='#{claim_path}'] button", /Claim this reward/
+        post claim_path
         assert_redirected_to merch_path
         follow_redirect!
         assert_select ".flash", /Claimed: Week 1 sticker. The team will message you on Slack to arrange delivery./
         assert_select "#merch-week-1 .merch-message", /Claimed. The team will message you on Slack/
         assert_select "#merch-week-1 form", 0
 
-        post merch_claim_path(boss_id: @boss.id)
+        post claim_path
         follow_redirect!
         assert_select ".flash", /already claimed/
         assert_equal 1, MerchClaim.where(user_id: @user.id).count
@@ -259,7 +273,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       earn_week
       travel_to(AFTER_WEEK) do
         sign_in_as @user
-        post merch_claim_path(boss_id: @boss.id)
+        post claim_path
         assert_redirected_to merch_path
         follow_redirect!
         assert_select ".flash--alert", /verify your identity with Hack Club/
@@ -275,7 +289,6 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       earn_week
       verified!(@user)
       approved_ship!(@user)
-      make_boss(starts_on: WEEK_START + 7)
       travel_to(AFTER_WEEK) do
         sign_in_as @user
         get merch_path
@@ -288,10 +301,12 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
         assert_select "#merch-week-2 .badge", "In progress"
         assert_select "#merch-week-3 .badge", "Coming up"
         assert_select "#merch-week-4 .badge", "Coming up"
-        assert_select "#merch-week-3 .merch-message", /starts when the next boss arrives/
+        assert_select "#merch-week-3 .merch-message", "This week hasn't started yet."
+        assert_select "#merch-week-3 .merch-week__dates", "27 Nov to 3 Dec"
+        assert_select "#merch-week-4 .merch-week__dates", "4 Dec to 10 Dec"
         assert_select "title", "Reward track - Battletown"
 
-        post merch_claim_path(boss_id: @boss.id)
+        post claim_path
         assert_redirected_to merch_path
         follow_redirect!
         assert_select "#merch-week-1 .badge", "Claimed"
@@ -302,8 +317,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
   test "the panel counts earlier weeks that are still waiting" do
     with_feature(:merch_track) do
       earn_week
-      second = make_boss(starts_on: WEEK_START + 7)
-      now = second.starts_on.in_time_zone("UTC") + 12.hours
+      now = Time.utc(2026, 11, 20, 12)
       panel = MerchTrack::Panel.for(@user, today: now.to_date, now: now)
       assert_equal 1, panel.waiting
       assert_equal "1 reward is waiting from earlier weeks.", panel.waiting_text
@@ -311,11 +325,22 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the panel shows the calendar week holding today, with no afterglow: the day after a week the new week is shown, bosses or none" do
+    with_feature(:merch_track) do
+      earn_week
+      make_boss(spawned_at: Time.utc(2026, 11, 13))
+      assert_equal "Week 1 sticker", MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 19), now: Time.utc(2026, 11, 19, 12)).status.item.name
+      assert_equal "Week 2 reward", MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 20), now: Time.utc(2026, 11, 20, 12)).status.item.name
+      assert_nil MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 12), now: Time.utc(2026, 11, 12, 12)), "before the event there is no week to show"
+      assert_nil MerchTrack::Panel.for(@user, today: Date.new(2026, 12, 11), now: Time.utc(2026, 12, 11, 12)), "past the list, with after_last_week none"
+    end
+  end
+
   test "nothing about another person leaks: the page shows only the signed-in person's claims and no names" do
     with_feature(:merch_track) do
       other = claimant
       other.update_columns(display_name: "Quentin Zed", slack_id: "U0OTHER999")
-      travel_to(AFTER_WEEK) { MerchTrack::Claim.call(user: other, boss: @boss, now: AFTER_WEEK) }
+      travel_to(AFTER_WEEK) { MerchTrack::Claim.call(user: other, week: @week, now: AFTER_WEEK) }
       earn_week
       travel_to(AFTER_WEEK) do
         sign_in_as @user
@@ -351,7 +376,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
     with_feature(:merch_track) do
       @user.update_columns(slack_id: "U0MERCH123")
       waiting = claim_for(@user)
-      cancelled = claim_for(claimant, boss: make_boss(starts_on: WEEK_START + 7))
+      cancelled = claim_for(claimant, week: Game::Weeks.starting(WEEK_START + 7))
       as_admin
 
       get "/admin/merch"
@@ -361,6 +386,8 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       assert_select "#merch-claim-#{waiting.id}", /Veteran/
       assert_select "#merch-claim-#{waiting.id}", /U0MERCH123/
       assert_select "#merch-claim-#{waiting.id}", /Identity: verified/
+      assert_select "#merch-claim-#{waiting.id} td", "13 Nov to 19 Nov"
+      assert_select "#merch-claim-#{cancelled.id} td", "20 Nov to 26 Nov"
 
       patch "/admin/merch/#{waiting.id}/fulfill"
       assert_redirected_to "/admin/merch"
@@ -377,6 +404,19 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # An old pod writing mid-deploy leaves week_starts_on empty until the cutover's backfill re-run; the staff queue must still render.
+  test "a claim with no week yet (written by an old pod) shows as such in the staff queue instead of breaking the page" do
+    with_feature(:merch_track) do
+      legacy = claim_for(@user)
+      legacy.update_columns(week_starts_on: nil)
+      as_admin
+
+      get "/admin/merch"
+      assert_response :success
+      assert_select "#merch-claim-#{legacy.id} td", "Week not set"
+    end
+  end
+
   test "the admin dashboard links to the queue while the flag is on" do
     with_feature(:merch_track) do
       claim_for(@user)
@@ -389,8 +429,8 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
 
   private
 
-  def claim_for(user, boss: @boss)
+  def claim_for(user, week: @week)
     verified!(user)
-    MerchClaim.create!(user: user, boss: boss, item_key: "week_1_sticker", item_name: "Week 1 sticker", claimed_at: Time.utc(2026, 11, 20))
+    MerchClaim.create!(user: user, week_starts_on: week.starts_on, item_key: "week_1_sticker", item_name: "Week 1 sticker", claimed_at: Time.utc(2026, 11, 20))
   end
 end

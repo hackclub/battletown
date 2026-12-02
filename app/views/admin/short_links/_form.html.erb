@@ -1,0 +1,60 @@
+<%# locals: (link:, url:, creating: false) -%>
+<% targets = { slug: "short_link_slug", utm_source: "short_link_utm_source", utm_medium: "short_link_utm_medium", utm_campaign: "short_link_utm_campaign",
+               utm_content: "short_link_utm_content", utm_term: "short_link_utm_term", destination_path: "short_link_destination_path" } %>
+<% failed = ->(attribute) { link.errors.include?(attribute) ? "true" : nil } %>
+<% if link.errors.any? %>
+  <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors",
+        items: link.errors.map { |error| [ error.full_message, targets.fetch(error.attribute, "short_link_slug") ] } %>
+<% end %>
+
+<div class="card admin-form-card">
+  <%= form_with model: link, url: url, method: (creating ? :post : :patch), class: "admin-form stack" do |form| %>
+    <div class="field">
+      <%= form.label :slug, "Short address (the part after the site's address)" %>
+      <%= form.text_field :slug, class: "input", maxlength: 32, required: true, autocomplete: "off", autocapitalize: "none", spellcheck: false, "aria-describedby": "short-link-slug-hint", "aria-invalid": failed.call(:slug) %>
+      <span id="short-link-slug-hint" class="field__hint admin-form__hint">Lowercase letters, numbers and dashes, up to 32. For example <code>poster</code> gives <code><%= request.base_url %>/poster</code>. Pages the site already has (like shop or admin) can't be used.</span>
+    </div>
+
+    <div class="field">
+      <%= form.label :destination_path, "Goes to (a page on this site)" %>
+      <%= form.text_field :destination_path, class: "input", maxlength: 120, required: true, autocomplete: "off", spellcheck: false, "aria-describedby": "short-link-dest-hint", "aria-invalid": failed.call(:destination_path) %>
+      <span id="short-link-dest-hint" class="field__hint admin-form__hint">The landing page is <code>/</code>. Only a path on this site works, never another website.</span>
+    </div>
+
+    <div class="field">
+      <%= form.label :utm_source, "utm_source (where it is shared, up to 32)" %>
+      <%= form.text_field :utm_source, class: "input", maxlength: 32, required: true, autocomplete: "off", spellcheck: false, "aria-invalid": failed.call(:utm_source) %>
+    </div>
+
+    <div class="field">
+      <%= form.label :utm_medium, "utm_medium (the kind of link, up to 32)" %>
+      <%= form.text_field :utm_medium, class: "input", maxlength: 32, required: true, autocomplete: "off", spellcheck: false, "aria-invalid": failed.call(:utm_medium) %>
+    </div>
+
+    <div class="field">
+      <%= form.label :utm_campaign, "utm_campaign (up to 40)" %>
+      <%= form.text_field :utm_campaign, class: "input", maxlength: 40, required: true, autocomplete: "off", spellcheck: false, "aria-invalid": failed.call(:utm_campaign) %>
+    </div>
+
+    <div class="field">
+      <%= form.label :utm_content, "utm_content (optional, up to 60)" %>
+      <%= form.text_field :utm_content, class: "input", maxlength: 60, autocomplete: "off", spellcheck: false, "aria-invalid": failed.call(:utm_content) %>
+    </div>
+
+    <div class="field">
+      <%= form.label :utm_term, "utm_term (optional, up to 60)" %>
+      <%= form.text_field :utm_term, class: "input", maxlength: 60, autocomplete: "off", spellcheck: false, "aria-describedby": "short-link-utm-hint", "aria-invalid": failed.call(:utm_term) %>
+      <span id="short-link-utm-hint" class="field__hint admin-form__hint">The tags use lowercase letters, numbers, dashes and underscores. The analytics keep source, medium and campaign; content and term ride along in the address only.</span>
+    </div>
+
+    <div class="field">
+      <label class="option"><%= form.check_box :active %> On (the link works)</label>
+      <span class="field__hint admin-form__hint">Switch it off and the address shows the normal 404 page. Clicks so far are kept.</span>
+    </div>
+
+    <div class="cluster">
+      <%= form.submit (creating ? "Add short link" : "Save short link"), class: "btn btn--primary" %>
+      <%= link_to "Cancel", admin_short_links_path, class: "btn btn--ghost" %>
+    </div>
+  <% end %>
+</div>

@@ -507,7 +507,7 @@
 
 /* --------------------------------------------------- Alerts and flash messages */
 @layer components {
-  /* .alert is an inline message; .flash is the same thing as a full-width band under the header (the layout renders one
+  /* .alert is an inline message; .flash is the same thing as a full-width band at the top of the page (the layout renders one
      per Rails flash with role="status"). Meaning is carried by words and the heavy bottom edge, not colour alone. */
   .alert, .flash {
     --alert-bg: var(--color-info-bg);
@@ -549,7 +549,6 @@
     text-align: center;
   }
   .empty > * { margin: 0; }
-  .empty__art { width: 6rem; height: auto; }
   .empty__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
   .empty__text { max-width: 32rem; color: var(--color-text-muted); }
   .empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }

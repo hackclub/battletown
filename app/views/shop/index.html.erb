@@ -1,74 +1,46 @@
 <% content_for :title, "Armoury" %>
-<section class="container shop stack">
-  <header class="page-header">
-    <p class="eyebrow">Spend your coins</p>
-    <h1>Armoury</h1>
-    <p class="lead">Build projects, earn coins, and trade them for real prizes. Everyone pays the same price.</p>
-    <p><%= link_to "Your orders", orders_path, class: "btn" %></p>
-  </header>
-
-  <section class="shop-balance on-map <%= "shop-balance--locked" if @locked %>" aria-labelledby="balance-heading">
-    <%= image_tag "design/map-house.svg", alt: "", class: "shop-balance__art", width: 150, height: 72 %>
-    <h2 id="balance-heading" class="shop-balance__title">Your coins</h2>
-    <dl class="shop-balance__figures">
-      <%# One figure when the two are the same (the usual case); both only when part of the coins cannot be spent yet. -%>
-      <div class="shop-balance__main">
-        <dt>You can spend now</dt>
-        <dd id="coin-spendable"><%= coins_text(@spendable) %></dd>
-      </div>
-      <% if @spendable != @total %>
-        <div>
-          <dt>Total</dt>
-          <dd id="coin-total"><%= coins_text(@total) %></dd>
-        </div>
-      <% end %>
-    </dl>
-    <% if @locked %>
-      <%= render "shop/verify_note", state: @spend_state %>
-    <% else %>
-      <p class="shop-note"><span class="badge badge--success">Verified</span> You're verified, so all of your coins are ready to spend.</p>
+<%# The Armoury has the dashboard's own top row, so the page stays the same place when you come from the
+    dashboard to swap your prize. The coin tag is where it is on the dashboard (here it goes back to the dashboard), the gear is the same menu (with a
+    way back, and "Your orders" once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
+<%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
+<% content_for :account_menu_in_page, true %>
+<div class="shop-hud">
+  <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
+      centered 42-unit box, so the button only has to center the box. The coin tag follows it, so the button never covers the tag. -%>
+  <div class="shop-hud__left">
+    <%= link_to dashboard_path, class: "shop-hud__back", "aria-label": "Back to dashboard", title: "Back to dashboard" do %>
+      <svg class="shop-hud__back-icon" viewBox="0 0 41.778 42" width="20" height="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M37.778 21H4M21 38L4 21L21 4"/></svg>
     <% end %>
-    <%= dev_tool(:div, class: "shop-dev") do %>
-      <%= button_to "Give me 100 test coins", dev_coins_path, class: "btn" %>
-    <% end %>
-  </section>
-
-  <% if @sticker && !@sticker_order %>
-    <section class="callout callout--row shop-sticker" aria-labelledby="sticker-heading">
-      <span class="shop-sticker__art" aria-hidden="true"><%= @sticker.emoji %></span>
-      <div class="shop-sticker__body">
-        <h2 id="sticker-heading">Claim your free sticker</h2>
-        <p><%= @sticker.description %> No coins needed<%= ", and you don't have to be verified yet" if @spend_state == :unverified %>. <%= @sticker.requires_shipping? ? "You'll choose where to send it next." : "The team will message you on Slack to arrange delivery." %></p>
-      </div>
-      <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "btn btn--primary" %>
-    </section>
-  <% end %>
-
-  <section aria-labelledby="things-heading" data-controller="shop-item">
-    <div class="section-head">
-      <h2 id="things-heading">Things to get</h2>
+    <div class="stage__coins shop-hud__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: @total %><span class="visually-hidden">.</span>
     </div>
-    <%# The shelf: each item is its photo (backdrop removed) standing on a maroon shelf band in front of a tilted blue panel, with a white label tag
-        (coin, name, price) over the bottom-left. The whole tile is one link to the item page; with JavaScript it opens the item's pop-up instead
-        (the details, the goal and the order button live there). -%>
-    <ul class="shelf" role="list">
-      <% @prizes.each do |prize| %>
-        <li class="shelf-item">
-          <%= link_to shop_item_path(prize.key), class: "shelf-item__open", data: { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize.key}-dialog" } do %>
-            <span class="shelf-item__stage">
-              <span class="shelf-item__panel" aria-hidden="true"></span>
-              <%= render "shared/prize_art", image: prize.cutout_image.presence || prize.image, emoji: prize.emoji, image_class: "shelf-item__image", emoji_class: "shelf-item__emoji", image_options: { loading: "lazy" } %>
-            </span>
-            <span class="shelf-item__shelf">
-              <%= render "shop/item_tag", prize: prize %>
-            </span>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-    <%# Each item's pop-up, opened by its tile's link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
+  </div>
+  <h1 class="shop-hud__title">Change goal</h1>
+  <div class="shop-hud__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, dashboard: true %></div>
+</div>
+<section class="container shop stack" data-controller="shop-item">
+  <%# The shelf: each item is its photo (backdrop removed) standing on a maroon shelf band in front of a tilted blue panel, with a white label tag
+      (coin, name, price) over the bottom-left. The whole tile is one link to the item page; with JavaScript it opens the item's pop-up instead
+      (the details, the goal and the order button live there). -%>
+  <ul class="shelf" role="list">
     <% @prizes.each do |prize| %>
-      <%= render "shop/item_dialog", prize: prize, total: @total, goal_key: current_user.prize_key %>
+      <li class="shelf-item">
+        <%= link_to shop_item_path(prize.key), class: "shelf-item__open", data: { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize.key}-dialog" } do %>
+          <span class="shelf-item__stage">
+            <span class="shelf-item__panel" aria-hidden="true"></span>
+            <%= render "shared/prize_art", image: prize.cutout_image.presence || prize.image, emoji: prize.emoji, image_class: "shelf-item__image", emoji_class: "shelf-item__emoji", image_options: { loading: "lazy" } %>
+          </span>
+          <span class="shelf-item__shelf">
+            <%= render "shop/item_tag", prize: prize, from: prize.price_varies? %>
+          </span>
+        <% end %>
+      </li>
     <% end %>
-  </section>
+  </ul>
+  <%# The availability promise (Shop::Options::Disclaimer), once, as one paragraph under the shelf; the order page repeats it at the button. -%>
+  <p class="shop-notice shop-notice--intro"><%= Shop::Options::Disclaimer::TEXT %></p>
+  <%# Each item's pop-up, opened by its tile's link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>
+  <% @prizes.each do |prize| %>
+    <%= render "shop/item_dialog", prize: prize, total: @total, goal_key: current_user.prize_key %>
+  <% end %>
 </section>

@@ -11,7 +11,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     @user = users(:onboarded)
     @today = Time.current.utc.to_date
     @user.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30)
-    @boss = make_boss(starts_on: friday_on_or_before(@today), hp_seconds: 100 * HOUR)
+    @boss = make_boss(hp: 100, hp_per_hour_milli: 1_000)
   end
 
   teardown { reset_omniauth }
@@ -30,7 +30,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     live("shipper", seconds: 900).tap { |shipper| ship_damage(shipper, 3600, on: Time.current) }
     stage
 
-    assert_select ".stage__crowd > li.stage__fan", 12
+    assert_select ".stage__crowd > li.stage__fan:not(.stage__fan--you)", 12
     assert_select ".stage__arena p.visually-hidden", /16 people coded in the last day\. 1 of them shipped\./
     assert_select "li.stage__fan--p1.stage__fan--hit-ship", 1, "the shipper is first"
     (1..12).each { |slot| assert_select "li.stage__fan--p#{slot}", 1 }
@@ -47,7 +47,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
 
     assert_select "li.stage__fan--s4.stage__fan--hit-ship", 1
     assert_select "li.stage__fan--s3.stage__fan--hit-code", 1
-    assert_select "li.stage__fan--s1:not(.stage__fan--hit-ship):not(.stage__fan--hit-code)", 2, "under the daily goal: no hit"
+    assert_select "li.stage__fan--s1:not(.stage__fan--hit-ship):not(.stage__fan--hit-code):not(.stage__fan--you)", 2, "under the daily goal: no hit"
     assert_select "li.stage__fan--s5.stage__fan--hit-code", 1
     assert_select "li.stage__fan--s1.stage__fan--hit-ship, li.stage__fan--s1.stage__fan--hit-code", 0
   end
@@ -57,7 +57,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     plain = live("plainone", seconds: 1800)
     stage
 
-    assert_select ".stage__crowd .stage__fighter", 2
+    assert_select ".stage__crowd .stage__fan:not(.stage__fan--you) .stage__fighter", 2
     assert_select ".stage__crowd a.stage__fighter.avatar[href=?][target=_blank][rel=noopener]", "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", text: "A"
     assert_select ".stage__crowd a.avatar--tone-#{Profiles::Presenter.tone_for(ada.public_slug)}[href=?]", "https://hackclub.enterprise.slack.com/team/#{ada.slack_id}", 1
     handle = PublicProfile.handle_for(plain.public_slug)
@@ -67,7 +67,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     plain.update_columns(slack_id: nil)
     Rails.cache.clear
     stage
-    assert_select ".stage__crowd span.stage__fighter--anonymous", 1, "no Slack account: not a link"
+    assert_select ".stage__crowd .stage__fan:not(.stage__fan--you) span.stage__fighter--anonymous", 1, "no Slack account: not a link"
   end
 
   test "the aria-label is the words of the hover and focus card (a name and what they coded), and the card is hidden from assistive tech so nothing is said twice" do
@@ -78,7 +78,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
 
     assert_select "a.stage__fighter[aria-label=?]", "Ada: coded about 2 h in the last day."
     assert_select "a.stage__fighter[aria-label=?]", "#{PublicProfile.handle_for(other.public_slug)}: coded about 1 h in the last day."
-    css_select(".stage__fan").each do |fan|
+    css_select(".stage__fan:not(.stage__fan--you)").each do |fan|
       circle = fan.at_css(".stage__fighter")
       tip = fan.at_css(".stage__tip")
       assert_nil circle["aria-describedby"], "the label already says it"
@@ -90,22 +90,31 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_no_match(/warming up|Click to see/, response.body)
   end
 
-  test "your own circle gets the ring and the label, and says it is you" do
+  test "your own circle says it is you only in its label for assistive tech: no visible 'you' and no ring" do
     @user.update!(profile_name: "Me")
     code_ago(@user, 1800, now: Time.current)
     live("other", seconds: 1800, name: "Zed")
     stage
 
     assert_select "li.stage__fan--you", 1
-    assert_select "li.stage__fan--you .stage__you", "you"
-    assert_select "li.stage__fan--you [aria-label^=?]", "You (Me): coded about 30 min"
-    assert_select "li:not(.stage__fan--you) .stage__you", 0
+    assert_select ".stage__you", 0, "no visible 'you' label"
+    assert_no_match(/stage__fan--you \.stage__fighter\s*\{/, Rails.root.join("app/assets/stylesheets/dashboard.css").read, "no ring on your circle")
+    assert_select "li.stage__fan--you [aria-label^=?]", "You: coded about 30 min"
+  end
+
+  test "you are always on the stage in front of the boss's feet, even when you have not coded in the last day" do
+    live("other", seconds: 1800, name: "Zed")
+    stage
+
+    assert_select "li.stage__fan--you.stage__fan--p0", 1
+    assert_select "li.stage__fan--you [aria-label=?]", "You: haven't coded in the last day yet."
+    assert_select ".stage__fan:not(.stage__fan--you)", 1
   end
 
   test "nobody coded in the last day: no circles and no visible text, only the hidden sentence for assistive tech" do
     stage
 
-    assert_select ".stage__crowd .stage__fan", 0
+    assert_select ".stage__crowd .stage__fan:not(.stage__fan--you)", 0
     assert_select ".stage__quiet", 0
     assert_select ".stage__arena p:not(.visually-hidden)", 0, "nothing printed over the boss"
     assert_select ".stage__arena p.visually-hidden[data-boss-fighters-target='arena']", text: /\ANobody has coded in the last day\. Be the first to hit it\./, count: 1
@@ -115,18 +124,30 @@ class BossStageTest < ActionDispatch::IntegrationTest
     live("stale", seconds: 1800, ago: 25.hours)
     stage
 
-    assert_select ".stage__crowd .stage__fan", 0
+    assert_select ".stage__crowd .stage__fan:not(.stage__fan--you)", 0
     assert_select ".stage__quiet", 0
     assert_select ".stage__arena p.visually-hidden", text: /Nobody has coded in the last day/, count: 1
   end
 
-  test "a defeated boss gets no 'be the first to hit it'" do
-    @boss.update_columns(defeated_at: Time.current)
+  test "a boss that has taken all its damage but whose defeat is not recorded yet still renders the stage, at 0% left" do
+    ship_damage(users(:new_user), 100 * HOUR)
     stage
 
-    assert_select ".stage__quiet", 0
-    assert_select ".stage__arena p.visually-hidden", text: /\ANobody has coded in the last day\. .*Boss defeated\./, count: 1
-    assert_select ".stage__arena p.visually-hidden", text: /be the first/i, count: 0
+    assert_select ".stage.stage--in-progress[data-boss-id='#{@boss.id}']"
+    assert_select "progress#stage-boss-health[value='0']", text: "0% left"
+    assert_select ".stage__plate-text", text: "0% left"
+    assert_select "#stage-boss-summary", text: "Boss at 0% health, 0 of 100 HP left."
+    assert_select ".stage__art", 1
+  end
+
+  test "the health bar is named by the boss, and the summary says the HP left and nothing about weeks, days or a schedule" do
+    ship_damage(users(:new_user), 10 * HOUR)
+    stage
+
+    assert_select "label[for=stage-boss-health]", text: "#{@boss.name}, boss, health"
+    assert_select "#stage-boss-summary", text: "Boss at 90% health, 90 of 100 HP left."
+    assert_no_match(/weekly|this week|Ends |days left|next boss is on its way/i, css_select(".stage").text)
+    assert_select ".stage__next-boss", 0
   end
 
   test "the stage is wired to the live controller and carries no inline script or style" do
@@ -148,7 +169,7 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_includes response.body, PublicProfile.handle_for(closed.public_slug)
   end
 
-  def motion_classes = css_select(".stage__crowd > li.stage__fan").to_h { |fan| [ fan["data-fighter-key"], fan["class"].split.grep(/\Astage__fan--(da|db|dc|de|ba|la|lb)\d+\z/).sort ] }
+  def motion_classes = css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").to_h { |fan| [ fan["data-fighter-key"], fan["class"].split.grep(/\Astage__fan--(da|db|dc|de|ba|la|lb)\d+\z/).sort ] }
 
   test "every circle has its own rhythm, and the same person has the same one on every render" do
     10.times { |index| live("walker#{index}", seconds: 1800 + index) }
@@ -163,8 +184,8 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_equal first, second, "same person, same rhythm"
     assert_equal 11, first.values.uniq.size, "no two circles move alike"
     first.each { |key, classes| assert_equal Bosses::FighterMotion.classes(Bosses::FighterMotion.for_key(key)).sort, classes }
-    assert_operator css_select(".stage__crowd > li.stage__fan").map { |fan| fan["class"].split.grep(/\Astage__fan--da\d+\z/) }.uniq.size, :>, 3, "offsets differ"
-    assert_operator css_select(".stage__crowd > li.stage__fan").map { |fan| fan["class"].split.grep(/\Astage__fan--dc\d+\z/) }.uniq.size, :>, 2, "speeds differ"
+    assert_operator css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").map { |fan| fan["class"].split.grep(/\Astage__fan--da\d+\z/) }.uniq.size, :>, 3, "offsets differ"
+    assert_operator css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").map { |fan| fan["class"].split.grep(/\Astage__fan--dc\d+\z/) }.uniq.size, :>, 2, "speeds differ"
   end
 
   test "the live controller never writes data as HTML, and every stage animation sits behind prefers-reduced-motion" do

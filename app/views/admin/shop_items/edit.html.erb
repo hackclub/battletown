@@ -28,6 +28,17 @@
 
     <%= render "form", item: @item, url: admin_shop_item_path(@item.key), creating: false %>
 
+    <% unless @item.free_signup? %>
+      <section class="card admin-form-card admin-shop-options-link" aria-labelledby="options-heading">
+        <h2 id="options-heading">Options</h2>
+        <p>Colour, size and the like. <%= pluralize(@option_counts[:groups], "group") %>, <%= pluralize(@option_counts[:options], "choice") %>, <%= pluralize(@option_counts[:orders], "order") %> with choices.</p>
+        <p>
+          <%= link_to "Edit the options for #{@item.name_was}", admin_shop_item_options_path(@item.key), class: "btn" %>
+          <%= link_to "Pick list", pick_list_admin_orders_path(item: @item.key), class: "btn btn--ghost" %>
+        </p>
+      </section>
+    <% end %>
+
     <section class="card admin-form-card admin-shop-archive" aria-labelledby="archive-heading">
       <% if @item.active_was %>
         <h2 id="archive-heading">Take it out of the shop</h2>

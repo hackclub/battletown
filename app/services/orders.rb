@@ -23,17 +23,17 @@ module Orders
 
   # A physical item was ordered without choosing where to send it.
   class AddressRequired < AddressError
-    def initialize(msg = "Choose where to send it first: get your addresses from Hack Club Auth and pick one.") = super
+    def initialize(msg = "Choose where to send it first: pick one of your addresses from Hack Club Auth.") = super
   end
 
   # The list of addresses was already used or timed out (15 minutes), so it was forgotten to keep it safe.
   class AddressOfferExpired < AddressError
-    def initialize(msg = "That took a while, so we forgot your addresses to keep them safe. Press the button to load them again.") = super
+    def initialize(msg = "That took a while, so we forgot your addresses to keep them safe. Check again for your addresses and pick one.") = super
   end
 
   # The address id is not one in the person's own current list (a stale page, or a tampered form).
   class AddressNotOffered < AddressError
-    def initialize(msg = "That address isn't one we loaded for you just now. Load your addresses again and pick one.") = super
+    def initialize(msg = "That address isn't one we loaded for you just now. Check again for your addresses and pick one.") = super
   end
 
   # Staff tried to mark a physical order shipped when there is no address to send it to.

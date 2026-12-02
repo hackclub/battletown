@@ -17,6 +17,7 @@ module Admin
       @empty = everything.empty?
       @orders = Order.group(:prize_key, :status).count
       @picks = User.where.not(prize_key: nil).group(:prize_key).count
+      @option_groups = ShopOptionGroup.group(:shop_item_id).count # for the "Options" badge; counts only
     end
 
     def new
@@ -143,6 +144,14 @@ module Admin
     def load_stats
       @picks = User.where(prize_key: @item.key).count
       @orders = Order.where(prize_key: @item.key).group(:status).count
+      load_option_counts
+    end
+
+    # For the link to the options page: how many groups and choices, and how many orders ever held one. Counts only.
+    def load_option_counts
+      groups = ShopOptionGroup.where(shop_item_id: @item.id)
+      @option_counts = { groups: groups.count, options: ShopOption.where(shop_option_group_id: groups.select(:id)).count,
+                         orders: OrderOptionSelection.where(shop_option_group_id: groups.select(:id)).distinct.count(:order_id) }
     end
 
     # Saves the item and runs the block (which writes the audit row) in one transaction, so the change and its trail commit or

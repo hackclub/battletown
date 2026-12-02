@@ -10,22 +10,23 @@ import { Controller } from "@hotwired/stimulus"
 // button that opened it. This controller adds: a click on the backdrop closes it (not a drag that began inside the form), the frame is
 // emptied on close so the next open starts fresh, the dialog is closed and emptied before Turbo caches the page (so the back button never
 // shows a stale open modal), and a successful save (which redirects to a page with no such frame) becomes a normal full visit.
-// Two more kindnesses: opening it clears the page's green/red flash banner (an old "Space Slug added." behind a new form reads as if something
+// Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
 const FRAME_ID = "new_project"
+const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .item-tag, .shop-sheet, .shop-sheet__close"
 
 export default class extends Controller {
-  static values = { autoOpen: Boolean }
+  static values = { autoOpen: Boolean, remember: String, seeThrough: Boolean }
   static targets = [ "dismiss" ]
 
   connect() {
     this.frame = this.element.querySelector(`turbo-frame#${FRAME_ID}`)
     this.placeholder = this.frame?.innerHTML
     this.chosen = false
-    if (this.autoOpenValue && !this.element.open) this.element.showModal()
+    if (this.autoOpenValue && !this.element.open && !this.putAway()) this.element.showModal()
     this.pressedOnBackdrop = false
-    this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = event.target === this.element })
+    this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = this.onBackdrop(event.target) })
   }
 
   // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
@@ -33,14 +34,22 @@ export default class extends Controller {
     const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${FRAME_ID}"]`) : null
     if (!this.frame || !link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (this.element.open) return
-    document.querySelectorAll(".flash").forEach((flash) => flash.remove())
+    window.dispatchEvent(new CustomEvent("toasts:dismiss")) // the page's toast (see toasts_controller)
     this.element.showModal()
   }
 
   // A click that lands on the <dialog> itself is a click on its backdrop (the form fills the rest of the dialog).
   backdrop(event) {
-    if (event.target === this.element && this.pressedOnBackdrop && this.confirmDiscard()) this.element.close()
+    if (this.onBackdrop(event.target) && this.pressedOnBackdrop && this.confirmDiscard()) this.element.close()
     this.pressedOnBackdrop = false
+  }
+
+  // The item pop-up is see-through (data-modal-see-through-value): its wrappers fill the dialog, so a click on empty space beside or above the
+  // visible parts lands on them, not on the dialog. Only the parts listed in SOLID (photo, stage panel, tag, card, close button) count as the pop-up.
+  onBackdrop(target) {
+    if (target === this.element) return true
+    if (!this.seeThroughValue || !(target instanceof Element)) return false
+    return !target.closest(SOLID)
   }
 
   // The dialog's own "cancel" (Escape, or the browser's light dismiss): stays open when the person says they want to keep what they typed.
@@ -79,7 +88,14 @@ export default class extends Controller {
     this.chosen = true
   }
 
+  // An offer that is only a nudge (the free sticker) is put away for the rest of this browser session once it is closed (data-modal-remember-value).
+  putAway() {
+    if (!this.rememberValue) return false
+    try { return window.sessionStorage.getItem(`modal-put-away:${this.rememberValue}`) === "1" } catch { return false }
+  }
+
   closed() {
+    if (this.rememberValue && !this.leaving) { try { window.sessionStorage.setItem(`modal-put-away:${this.rememberValue}`, "1") } catch { /* private mode: it just comes back */ } }
     this.empty()
     // The guide pop-up closed without a choice (Escape, a click outside): that is "No, I'll do it myself".
     if (this.hasDismissTarget && !this.chosen) {
@@ -91,6 +107,7 @@ export default class extends Controller {
   // turbo:before-cache: never let Turbo snapshot an open modal.
   reset() {
     this.chosen = true
+    this.leaving = true
     if (this.element.open) this.element.close()
     this.empty()
   }

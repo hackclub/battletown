@@ -12,7 +12,7 @@ class PlayerAvatarsTest < ActionDispatch::IntegrationTest
     @today = Time.current.utc.to_date
     @viewer = users(:onboarded)
     @viewer.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30)
-    @boss = make_boss(starts_on: friday_on_or_before(@today), hp_seconds: 100 * HOUR)
+    @boss = make_boss(hp: 100)
     @owner = make_player("grace", name: "Gracie")
     @picture = picture_bytes(:webp, size: 128)
     @sha = Digest::SHA256.hexdigest(@picture)

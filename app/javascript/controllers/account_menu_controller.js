@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The header's account menu (layouts/_account_menu): a <details> that already opens and closes without JavaScript. This adds
+// The gear menu on the dashboard and the Armoury (layouts/_account_menu): a <details> that already opens and closes without JavaScript. This adds
 //   - aria-expanded on the button, kept in step with the open state,
 //   - Enter or Space on the button opens it and puts focus on the first item (a mouse click leaves focus where it is);
 //     ArrowDown does the same, ArrowUp lands on the last item,
@@ -50,6 +50,9 @@ export default class extends Controller {
   // Focus left the menu for somewhere else (Tab past the last item, Shift+Tab off the button). relatedTarget is where it went; it is
   // empty when it went to nothing focusable, so look again once the move has settled. A click on the page is clickOutside's job.
   focusout(event) {
+    // A press on the panel (an item, or the gap around one) is not the person leaving. Safari does not focus a link or an empty spot on
+    // mousedown, so focus goes to <main> and the menu would close under the pointer before the click: Admin and Settings did nothing there.
+    if (this.pressing) return
     if (event.relatedTarget) {
       if (!this.element.contains(event.relatedTarget)) this.close()
       return
@@ -87,7 +90,17 @@ export default class extends Controller {
   }
 
   // A pointer press on the button is not a keyboard open, even if a key was pressed a moment before.
-  pointerdown() { this.focusOnOpen = null }
+  pointerdown() {
+    this.focusOnOpen = null
+    this.pressing = true
+    const release = () => {
+      document.removeEventListener("pointerup", release, true)
+      document.removeEventListener("pointercancel", release, true)
+      setTimeout(() => { this.pressing = false }, 0)
+    }
+    document.addEventListener("pointerup", release, true)
+    document.addEventListener("pointercancel", release, true)
+  }
 
   focusItem(which) {
     const items = this.menuItems

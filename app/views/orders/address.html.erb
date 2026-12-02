@@ -8,8 +8,7 @@
   </header>
 
   <div data-controller="ship-to-picker" class="stack">
-    <%= render "shop/address_step", lookup: @lookup, offer: @address_offer, expired: @address_offer_expired, select_form: "address-form",
-               heading: "Pick a new address", again: "Load my addresses again" %>
+    <%= render "shop/address_step", lookup: @lookup %>
 
     <%= form_with url: update_address_order_path(@order), method: :patch, id: "address-form", class: "shop-confirm__form" do %>
       <%= button_tag "Use this address", type: "submit", class: "btn btn--primary btn--lg",

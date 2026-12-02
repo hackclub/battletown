@@ -10,6 +10,9 @@ module Orders
   #
   # Actors: the buyer (only cancels, only while `requested`) and staff (everything else; re-checked as an admin by the
   # service). A staff cancel or refund must give a reason code. Cancel and refund are the two moves that give coins back.
+  #
+  # Changing the choices (colour, size) of an order is not a move between statuses, so it is not in the table above: it is allowed
+  # only while the order is unsent (`OPTIONS_CHANGEABLE`), by the buyer while `requested` and by staff while `requested` or `on_hold`.
   module StateMachine
     Rule = Data.define(:action, :from, :to, :actor)
 
@@ -39,6 +42,9 @@ module Orders
     # Staff must pick a reason code for these (the buyer's own cancel needs none).
     REASON_REQUIRED = %w[cancel refund].freeze
 
+    # Who may still change the choices of an order, and while it is in which status.
+    OPTIONS_CHANGEABLE = { "buyer" => %w[requested], "staff" => %w[requested on_hold] }.freeze
+
     module_function
 
     def allowed?(action, from, actor) = RULES.any? { |rule| rule.action == action.to_s && rule.from == from.to_s && rule.actor == actor.to_s }
@@ -60,5 +66,7 @@ module Orders
     def refunds?(action) = REFUNDING.include?(action.to_s)
 
     def reason_required?(action, actor) = actor.to_s == "staff" && REASON_REQUIRED.include?(action.to_s)
+
+    def options_changeable?(status, actor) = OPTIONS_CHANGEABLE.fetch(actor.to_s, []).include?(status.to_s)
   end
 end

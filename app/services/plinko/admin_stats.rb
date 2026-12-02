@@ -38,11 +38,9 @@ module Plinko
     end
 
     def weekly
-      this_week = Plinko::Week.range(@today)
-      (0...WEEKS).map { |back| this_week.begin - (7 * back) }.reverse.map do |starts_on|
-        range = starts_on..(starts_on + 6)
-        drops, players, points = PlinkoDrop.where(local_date: range).pluck(*AGGREGATES).first
-        WeekRow.new(starts_on: starts_on, ends_on: range.end, drops: drops, players: players, points: points, partial: range.cover?(@today))
+      Game::Weeks.recent(WEEKS, today: @today).map do |week|
+        drops, players, points = PlinkoDrop.where(local_date: week.range).pluck(*AGGREGATES).first
+        WeekRow.new(starts_on: week.starts_on, ends_on: week.ends_on, drops: drops, players: players, points: points, partial: week.include?(@today))
       end
     end
   end

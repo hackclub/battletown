@@ -42,10 +42,17 @@ module DevSimulator
         Looks.apply(player, counter, entries: @entries) unless Looks.current?(player, counter, entries: @entries)
         credited += 1 if credit_today(player, counter)
       end
+      forget_preview
       Result.new(created: missing, existing: known.size, credited: credited, total: DevSimulator.players.count)
     end
 
     private
+
+    # The health bar's lighter segment counts these players' minutes in development (Bosses::Preview, simulated_counted?): drop the shared figure so it shows at once.
+    def forget_preview
+      boss = Bosses::Current.live
+      Bosses::Preview.forget(boss) if boss
+    end
 
     def uid(counter) = "#{UID_PREFIX}#{counter}"
 

@@ -10,7 +10,6 @@
   <% else %>
     <span class="stage__fighter stage__fighter--anonymous avatar avatar--tone-<%= circle.tone %>" tabindex="0" role="img" aria-label="<%= circle.label %>"><%= face %></span>
   <% end %>
-  <% if circle.you %><span class="stage__you" aria-hidden="true">you</span><% end %>
   <span class="stage__tip" id="<%= tip %>" aria-hidden="true">
     <strong class="stage__tip-title"><%= circle.title %></strong>
     <span data-line="detail"><%= circle.detail %></span>

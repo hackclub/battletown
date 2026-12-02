@@ -1,0 +1,49 @@
+<%# The content of the address card's frame (see shop/_address_step), one state of Orders::AddressOffers. The browser posts back an address id
+    only, never address text. "Check again" and "Try again" are links that reload this frame with refresh=1; they are kept out of Turbo's
+    hover prefetch, because each one is a real call to Hack Club Auth. -%>
+<%# After "Check again" / "Try again" the link that was pressed is gone, so focus would fall to the top of the page: Turbo focuses an autofocus
+    element of a frame it renders, so the answer to the press is where focus goes (not on the first load, which must not take focus). -%>
+<% focus = @refreshed ? { autofocus: true, tabindex: -1 } : {} %>
+<% again = link_to("Check again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false }) %>
+<%= turbo_frame_tag @frame_id, class: "address-step__card" do %>
+  <% skipped_line = (tag.p("#{pluralize(@skipped, "address")} in Hack Club Auth can't be posted to (it needs a name, a street, a city and a country).", class: "small", id: "address-skipped") if @skipped.positive?) %>
+  <% if @state == :ok %>
+    <div class="field">
+      <label for="<%= @frame_id.sub("address-card", "address-choice") %>">Choose an address</label>
+      <select id="<%= @frame_id.sub("address-card", "address-choice") %>" name="address_id" form="<%= @select_form %>" class="select" required <%= "autofocus" if @refreshed %>
+              data-ship-to-picker-target="select" data-action="ship-to-picker#choose">
+        <option value="">Select an address</option>
+        <% @addresses.each do |address| %>
+          <option value="<%= address.id %>"<%= " selected" if @redeem && address == @addresses.first %>><%= address.option_text %></option>
+        <% end %>
+      </select>
+    </div>
+    <% @addresses.each do |address| %>
+      <div class="address-preview" data-ship-to-picker-target="preview" data-address-id="<%= address.id %>" hidden>
+        <p class="address-preview__title">We'll post it to</p>
+        <address class="address-preview__lines">
+          <% address.lines.each do |line| %><%= line %><br><% end %>
+          <% if address.masked_phone %><span class="address-preview__phone">Phone <%= address.masked_phone %></span><% end %>
+        </address>
+      </div>
+    <% end %>
+    <%= skipped_line %>
+    <p class="small"><%= link_to "Check again", shop_addresses_path(@again), class: "address-step__again", data: { turbo_prefetch: false } %></p>
+  <% elsif @state == :empty %>
+    <%= tag.p "No address saved. Add one in Hack Club Auth, then check again.", id: "address-empty", **focus %>
+    <%= skipped_line %>
+    <div class="cluster">
+      <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
+      <%= again %>
+    </div>
+  <% elsif @state == :unavailable %>
+    <%= tag.p "We couldn't reach Hack Club Auth. Try again in a minute.", id: "address-unavailable", **focus %>
+    <div><%= link_to "Try again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false } %></div>
+  <% elsif @state == :not_available %>
+    <%= tag.p "Addresses aren't available yet. Please message the team on Slack.", id: "address-not-available", **focus %>
+  <% else %>
+    <%# :reauth: no usable token, so a button that starts the normal sign-in and brings the player back to this page. %>
+    <%= tag.p "Sign in again to load your addresses.", id: "address-reauth", **focus %>
+    <%= render "shared/signup_button", label: "Sign in again", css: "btn btn--primary", return_to: @return_to %>
+  <% end %>
+<% end %>

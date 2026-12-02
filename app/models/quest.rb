@@ -1,10 +1,10 @@
-# The weekly quest: one per boss week (`starts_on` is a boss's first day, `ends_on` its last), a goal from the fixed
+# The weekly quest: one per event week (`starts_on` is the week's Friday, `ends_on` the Thursday after; see Game::Weeks), a goal from the fixed
 # code-defined menu (Quests::Goals), the goal's number in `goal_params` (`{ "target" => 3 }` for goals that count days)
 # and a flat reward in coins, paid with the user's next approved ship (Quests::Payout). It names no user and holds no
 # free text: the words shown are config copy for the goal key (config/game.yml, `quests:`).
 #
 # Set by an admin (Admin::QuestsController). It can be changed until its week has started (`started?`, the same rule
-# as a boss's health: the first day has begun in the earliest time zone on Earth); after that nothing about it may
+# as the earliest time zone on Earth has begun its first day, Game::Weeks.started?); after that nothing about it may
 # change, because people are already working toward it. Dates are fixed once saved.
 class Quest < ApplicationRecord
   GOAL_KEYS = Quests::Goals::KEYS
@@ -15,13 +15,13 @@ class Quest < ApplicationRecord
 
   has_many :completions, class_name: "QuestCompletion", dependent: nil, inverse_of: :quest
 
-  before_validation :take_ends_on_from_boss
+  before_validation :take_ends_on_from_week
 
   validates :starts_on, :ends_on, presence: true
   validates :starts_on, uniqueness: { message: "already has a quest" }
   validates :goal_key, inclusion: { in: GOAL_KEYS }
   validates :reward_coins, numericality: { only_integer: true, greater_than: 0 }
-  validate :aligned_with_a_boss_week
+  validate :aligned_with_a_week
   validate :goal_is_on_the_menu, on: :create
   validate :target_fits_goal
   validate :week_not_over, on: :create
@@ -35,9 +35,18 @@ class Quest < ApplicationRecord
 
   def self.for_date(date) = covering(date).first
 
-  # Boss weeks that can still be given a quest: not over yet and without one. What the admin form offers.
-  def self.open_weeks
-    Boss.without_art_content.where(ends_on: Time.current.in_time_zone(LATEST_ZONE).to_date..).where.not(starts_on: select(:starts_on)).chronological
+  # How far ahead the admin form offers weeks when the program has no end date (Onboarding::DailyTime.ends_on).
+  OPEN_WEEKS_AHEAD = 8
+
+  # The weeks that can still be given a quest: not over yet and without one, oldest first (a Game::Weeks::Week each). From the current week
+  # on, through the week the program ends in, or OPEN_WEEKS_AHEAD weeks when it has no end date.
+  def self.open_weeks(today: Time.current.in_time_zone(LATEST_ZONE).to_date)
+    program_end = Onboarding::DailyTime.ends_on
+    first = Game::Weeks.upcoming(1, from: today).first
+    count = program_end ? [ ((Game::Weeks.for(program_end).starts_on - first.starts_on).to_i / 7) + 1, 1 ].max : OPEN_WEEKS_AHEAD
+    weeks = Game::Weeks.upcoming(count, from: today)
+    taken = where(starts_on: weeks.map(&:starts_on)).pluck(:starts_on)
+    weeks.reject { |week| taken.include?(week.starts_on) }
   end
 
   # { quest id => { completed:, paid:, coins: } } for the admin list: counts and a coin total over everyone, never who.
@@ -63,7 +72,7 @@ class Quest < ApplicationRecord
   def started?(now: Time.current)
     return false if starts_on.nil?
 
-    now.in_time_zone(Boss::EARLIEST_ZONE).to_date >= starts_on
+    Game::Weeks.started?(self, now: now)
   end
 
   # The admin form sends the goal's number as `target`; it lives in `goal_params`.
@@ -79,18 +88,18 @@ class Quest < ApplicationRecord
 
   private
 
-  # Quests belong to a boss week: the date must be the first day of a boss, and the quest takes that boss's last day.
-  def aligned_with_a_boss_week
+  # Quests belong to an event week: the date must be the Friday that starts one, and the quest takes that week's last day.
+  def aligned_with_a_week
     return if starts_on.nil?
 
     errors.delete(:ends_on)
-    errors.add(:starts_on, "must be the first day of a boss week (pick a week from the list)") unless boss_week
+    errors.add(:starts_on, "must be the first day (a Friday) of a week of the event (pick a week from the list)") unless week
   end
 
-  def boss_week = Boss.without_art_content.find_by(starts_on: starts_on)
+  def week = Game::Weeks.starting(starts_on)
 
-  def take_ends_on_from_boss
-    self.ends_on = boss_week&.ends_on if starts_on
+  def take_ends_on_from_week
+    self.ends_on = week&.ends_on if starts_on
   end
 
   def goal_is_on_the_menu

@@ -1,12 +1,14 @@
 require "test_helper"
 require "rake"
 require_relative "../../support/hackatime_helper"
+require_relative "../../support/bosses_helper"
 
 # The live source plugged into the hours ledger: source selection, Hours::Sync end to end against the local fake
 # provider, and the hackatime:sync rake task.
 module Hackatime
   class HoursWiringTest < ActiveSupport::TestCase
     include HackatimeHelper
+    include BossesHelper
 
     NOW = Time.utc(2026, 11, 11, 12, 0, 0)
     PROJECTS = "/api/v1/authenticated/projects".freeze
@@ -118,33 +120,67 @@ module Hackatime
       assert_empty @fake.requests_for("GET", PROJECTS)
     end
 
-    test "the hourly sync is also the safety net for the next boss: a fallen boss with a queued successor hands over" do
+    test "the hourly sync is also the safety net for the chain: with no boss at all it starts it, and once is enough" do
       connect_hackatime(@user)
       serve({})
-      first = Boss.create!(name: "Fallen", art_key: "placeholder", starts_on: Date.new(2026, 11, 6), ends_on: Date.new(2026, 11, 12), hp_seconds: 3600, defeated_at: Time.utc(2026, 11, 10))
-      upcoming = Boss.create!(name: "Waiting", art_key: "placeholder", starts_on: Date.new(2026, 11, 13), ends_on: Date.new(2026, 11, 19), hp_seconds: 3600)
+      assert_equal 0, Boss.count
 
       output = run_task("all")
 
       assert_match(/boss_spawned=1/, output)
-      assert_equal NOW, upcoming.reload.spawned_at
-      assert_equal NOW, first.reload.closed_at
+      boss = Boss.sole
+      assert_equal [ 1, NOW, nil ], [ boss.number, boss.spawned_at, boss.ended_at ]
       assert_match(/^hackatime:sync users=1/, output)
-      assert_no_match(/boss_spawned/, run_task("all"), "once is enough")
+      assert_no_match(/boss_spawned/, run_task("all"), "a healthy chain is left alone")
+      assert_equal 1, Boss.count
     end
 
-    test "bosses:fill_vacancy spawns the waiting boss and says so" do
-      Rails.application.load_tasks unless Rake::Task.task_defined?("bosses:fill_vacancy")
-      Boss.create!(name: "Fallen", art_key: "placeholder", starts_on: Date.new(2026, 11, 6), ends_on: Date.new(2026, 11, 12), hp_seconds: 3600, defeated_at: Time.utc(2026, 11, 10))
-      upcoming = Boss.create!(name: "Waiting", art_key: "placeholder", starts_on: Date.new(2026, 11, 13), ends_on: Date.new(2026, 11, 19), hp_seconds: 3600)
-      task = Rake::Task["bosses:fill_vacancy"]
-      stub_method(ActionCable.server.pubsub, :shutdown, -> { }) do
+    test "the hourly sync heals a defeat nobody recorded: the boss falls and its successor appears, once" do
+      connect_hackatime(@user)
+      serve({})
+      boss = make_boss(hp: 1, spawned_at: NOW - 1.day) # 1 HP at 10 HP an hour: six minutes of shipped time
+      ship_damage(@user, HOUR, on: NOW - 1.hour, boss: boss) # the ship's own defeat check failed, so the boss sits at full damage, still live
+      assert_nil boss.reload.defeated_at
+
+      output = run_task("all")
+
+      assert_match(/boss_spawned=1/, output)
+      assert_equal [ NOW, NOW ], [ boss.reload.defeated_at, boss.ended_at ]
+      successor = Boss.live.sole
+      assert_equal [ 2, NOW ], [ successor.number, successor.spawned_at ]
+      assert_no_match(/boss_spawned/, run_task("all"), "once is enough")
+      assert_equal 2, Boss.count
+    end
+
+    test "the hourly sync gives a boss that ended without a successor one, and never ends a healthy live boss" do
+      connect_hackatime(@user)
+      serve({})
+      ended = make_boss(spawned_at: NOW - 3.days, ended_at: NOW - 1.day)
+
+      assert_match(/boss_spawned=1/, run_task("all"))
+      assert_equal [ ended.id ], Boss.where.not(ended_at: nil).pluck(:id)
+      live = Boss.live.sole
+      assert_equal 2, live.number
+
+      assert_no_match(/boss_spawned/, run_task("all"))
+      assert_equal [ live.id ], Boss.live.pluck(:id)
+    end
+
+    test "a failing boss spawn never fails the sync: it warns by class name and the sync's own line is still printed" do
+      connect_hackatime(@user)
+      serve({})
+
+      captured = nil
+      stub_method(Bosses::Spawn, :ensure_live, ->(**) { raise "boom with a secret name" }) do
+        task = Rake::Task["hackatime:sync"]
         task.reenable
-        assert_equal "bosses:fill_vacancy spawned=1\n", capture_io { task.invoke }.first
-        task.reenable
-        assert_equal "bosses:fill_vacancy spawned=0\n", capture_io { task.invoke }.first
+        with_env("HOURS_SOURCE", "http") { captured = capture_io { task.invoke("all") } }
       end
-      assert_equal NOW, upcoming.reload.spawned_at
+      output, error = captured
+
+      assert_match(/^hackatime:sync users=1/, output)
+      assert_match(/boss spawn failed error=RuntimeError/, error)
+      assert_no_match(/secret/, error)
     end
 
     test "hackatime:sync needs a target" do

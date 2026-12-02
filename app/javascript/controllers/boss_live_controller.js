@@ -82,15 +82,16 @@ export default class extends Controller {
     return {
       ...message,
       damage_text: damageText,
-      arena_text: [message.community_text, damageText, message.outcome_text].filter(Boolean).join(" "),
+      arena_text: [message.community_text, damageText].filter(Boolean).join(" "),
       fighters: message.fighters.map((fighter) => (own && fighter.key === own ? this.asYou(fighter) : fighter))
     }
   }
 
-  // The viewer's own circle: the same words as Bosses::Fighters::Circle (title "You (name)", the label, the profile hint).
+  // The viewer's own circle: the same words as Bosses::Fighters::Circle (title "You", second-person detail, the label, the profile hint).
   asYou(fighter) {
-    const title = fighter.title === "A player" ? "You" : `You (${fighter.title})`
+    const title = "You"
+    const detail = fighter.detail.replace(/^has not coded/, "haven't coded")
     const hint = fighter.path ? "Click to see your profile" : null
-    return { ...fighter, you: true, title, hint, label: `${title}: ${fighter.detail}, ${fighter.status}.${hint ? ` ${hint}.` : ""}` }
+    return { ...fighter, you: true, title, detail, hint, label: `${title}: ${detail}, ${fighter.status}.${hint ? ` ${hint}.` : ""}` }
   }
 }

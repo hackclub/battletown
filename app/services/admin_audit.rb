@@ -33,6 +33,16 @@ module AdminAudit
     shop_item_archived
     shop_item_restored
     shop_item_reordered
+    shop_option_group_created
+    shop_option_group_updated
+    shop_option_group_archived
+    shop_option_group_restored
+    shop_option_group_deleted
+    shop_option_created
+    shop_option_updated
+    shop_option_archived
+    shop_option_restored
+    shop_option_deleted
   ].freeze
   # Project and ship review adds its actions here.
   REVIEW_ACTIONS = %w[
@@ -55,9 +65,23 @@ module AdminAudit
     order_exported
     order_address_revealed
     order_address_purged
+    order_options_changed
   ].freeze
 
-  # Everything else staff can change: ship decisions (they pay coins), screenshot removal, the weekly bosses and quests, crews,
+  # The boss chain at /admin/bosses: the picture library, the name list, the next-boss settings and "Start the chain". Ids, counts and field
+  # names only: never a boss name, a description or a file name. `boss_created` and `boss_updated` are from the weekly bosses; they stay
+  # in the allowlist (in OTHER_ACTIONS) so old rows still validate and filter.
+  BOSS_ACTIONS = %w[
+    boss_image_added
+    boss_image_updated
+    boss_image_removed
+    boss_names_updated
+    boss_names_cleared
+    boss_settings_updated
+    boss_started
+  ].freeze
+
+  # Everything else staff can change: ship decisions (they pay coins), screenshot removal, the old weekly bosses and quests, crews,
   # merch-track claims and the feature-flag console. Ids, amounts and codes only (the reason a teen is shown stays on the ship).
   OTHER_ACTIONS = %w[
     ship_approved
@@ -65,15 +89,18 @@ module AdminAudit
     ship_screenshot_removed
     boss_created
     boss_updated
+    short_link_created
+    short_link_updated
     quest_created
     quest_updated
     crew_dissolved
     merch_claim_fulfilled
     merch_claim_cancelled
+    merch_claim_week_resolved
     feature_flag_changed
   ].freeze
 
-  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + ORDER_ACTIONS + OTHER_ACTIONS).freeze
+  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
 
   module_function
 

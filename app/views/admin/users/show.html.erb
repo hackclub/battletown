@@ -196,7 +196,7 @@
             <tbody>
               <% profile.orders.each do |order| %>
                 <tr>
-                  <th scope="row"><%= order.prize_name %></th>
+                  <th scope="row"><%= order.prize_name %><% if order.options_text %><span class="small"> (<%= order.options_text %>)</span><% end %></th>
                   <td class="num admin-table__num"><%= order.coins %></td>
                   <td><%= admin_order_badge(order, order_status_text(order)) %></td>
                   <td><%= order.created_at.utc.strftime("%-d %b %Y %H:%M") %></td>

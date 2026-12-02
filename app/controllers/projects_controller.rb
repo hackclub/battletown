@@ -36,13 +36,19 @@ class ProjectsController < ApplicationController
   # project, and the project takes its name from the Hackatime project.
   def link
     @project.name = project_fields[:name].to_s.first(Project::NAME_RANGE.max) if project_fields[:name].present? # the name typed before "Try again"
-    load_picker
+    load_picker(@project)
+    @chosen = @linked if @project.persisted? # Change from the dashboard: the project's current links start ticked
   end
 
   def save_link
     chosen = params.dig(:hackatime_link, :hackatime_projects)
     names = (chosen.is_a?(Array) ? chosen : Array(params.dig(:hackatime_link, :hackatime_project))).map { |name| name.to_s.strip }.reject(&:empty?) # the old typed field is still accepted from an old form
-    result = if @project.persisted?
+    result = if @project.persisted? && names.any?
+      # The saved set equals what is ticked: ticking links, unticking unlinks (only the link, never time or ships).
+      saved = Projects::SaveDetails.call(project: @project, user: current_user, hackatime_names: names)
+      @link_change = saved
+      Projects::LinkHackatime::Result.new(ok: saved.ok?, error: saved.project.errors.full_messages.to_sentence.presence, links: saved.added.map { |name| HackatimeLink.new(hackatime_project: name) })
+    elsif @project.persisted?
       Projects::LinkHackatime.call(project: @project, user: current_user, project_name: nil, hackatime_names: names)
     else
       made = names.empty? ? nil : Projects::Create.call(user: current_user, attributes: {}, hackatime_names: names)
@@ -56,11 +62,11 @@ class ProjectsController < ApplicationController
       end
     end
     if result.ok?
-      redirect_to dashboard_path, notice: "Linked #{result.links.map(&:hackatime_project).to_sentence}.", status: :see_other
+      redirect_to dashboard_path, notice: link_notice(result), status: :see_other
     else
       @error = result.error
       @chosen = names.map { |name| name.to_s.strip }
-      load_picker
+      load_picker(@project)
       render :link, status: :unprocessable_content
     end
   end
@@ -93,6 +99,17 @@ class ProjectsController < ApplicationController
   end
 
   private
+
+  # The toast after saving the Hackatime projects: what was linked and what was unlinked.
+  def link_notice(result)
+    removed = @link_change&.removed || []
+    return "Linked #{result.links.map(&:hackatime_project).to_sentence}." if removed.empty? && result.links.any?
+
+    parts = []
+    parts << "Linked #{result.links.map(&:hackatime_project).to_sentence}" if result.links.any?
+    parts << "Unlinked #{removed.to_sentence}" if removed.any?
+    parts.any? ? "#{parts.join(". ")}." : "Your Hackatime projects are saved."
+  end
 
   # Each project's ships, newest first, for the "Ships" part of its card: { project_id => [ship, ...] }. One query for all the
   # cards, and only the columns the card shows (so the description, the daily snapshot and the screenshots are not read).

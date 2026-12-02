@@ -3,13 +3,14 @@ module DevSimulator
   # 24 hours), never a name or an id. `last` is the counts of the action that just ran (merged in by the controller), nil for a
   # plain refresh.
   #
-  # The boss numbers come from the same presenter as the dashboard card, so the page and the panel always say the same thing.
+  # The boss numbers (the health words, HP left, the damage multiplier in force right now) and the headcounts come from the same presenter as
+  # the dashboard stage, so the page and the panel always say the same thing. `damage_hp` is what the ships dealt, each at the multiplier it
+  # was stamped with.
   class Status
     def self.call(**args) = new(**args).call
 
-    def initialize(user:, today: Hours::Days.today("UTC"), last: nil, now: Time.current)
+    def initialize(user:, last: nil, now: Time.current)
       @user = user
-      @today = today
       @last = last
       @now = now
     end
@@ -22,9 +23,7 @@ module DevSimulator
         people_coded: presenter.fighter_count,
         people_shipped: presenter.shipper_count,
         simulated_minutes_24h: HourEntry.where(user_id: sim_ids).where("recorded_at > ?", @now - Bosses::Fighters::WINDOW).sum(:seconds) / 60,
-        simulated_ships_this_week: boss ? Bosses::Damage.ships_in(boss).where(user_id: sim_ids).count : 0,
-        queued_bosses: Boss.queued(@now).count,
-        next_boss: Boss.queued(@now).pick(:name),
+        simulated_ships_on_boss: boss ? Bosses::Damage.ships_in(boss).where(user_id: sim_ids).count : 0,
         last: @last
       }
     end
@@ -33,18 +32,17 @@ module DevSimulator
 
     def sim_ids = DevSimulator.players.select(:id)
 
-    def presenter = @presenter ||= Bosses::Presenter.new(user: @user, today: @today, now: @now)
+    def presenter = @presenter ||= Bosses::Presenter.new(user: @user, now: @now)
 
-    # The boss on the stage now (what the damage is counted for): the live one, a fallen one while the next has not spawned; nil between bosses.
-    def boss = @boss ||= Bosses::Current.stage_boss(today: @today, now: @now)
+    # The boss taking hits now (what the damage is counted for); nil only before the chain has started.
+    def boss = @boss ||= Bosses::Current.live
 
     def boss_numbers
       return unless presenter.boss?
 
-      state = presenter.state
-      { name: presenter.boss_name, state: state.to_s, damage_seconds: boss ? Bosses::Damage.for(boss) : 0,
-        health_percent: presenter.health_percent, health_text: presenter.health_text, hours_to_go_text: presenter.hours_to_go_text,
-        summary: presenter.summary, community_text: presenter.community_text, next_boss_text: presenter.next_boss_text }
+      { name: presenter.boss_name, state: presenter.state.to_s, hp: presenter.hp_total, hp_left: presenter.hp_left,
+        damage_hp: Bosses::BossMath.to_hp(Bosses::Damage.for(boss)), multiplier: "#{presenter.hp_per_hour} HP an hour",
+        health_percent: presenter.health_percent, health_text: presenter.health_text, summary: presenter.summary, community_text: presenter.community_text }
     end
   end
 end

@@ -1,5 +1,10 @@
 <% content_for :title, "Confirm your order" %>
-<section class="container container--narrow shop stack">
+<%# With choices the whole page is one option picker (option_picker_controller.js): the total follows the radios. Without them nothing changes. -%>
+<%# The availability promise is shown for anything that ships or has choices, and the place order button points at it. -%>
+<% picker = @options_form %>
+<% promise = @prize.requires_shipping? || picker %>
+<% short = @order_total - @spendable %>
+<%= tag.section class: "container container--narrow shop stack", data: (option_picker_data(picker, balance: @spendable, label: "Place order for") if picker) do %>
   <p class="shop-back"><%= link_to "Back to the armoury", shop_path, class: "btn btn--ghost btn--sm" %></p>
   <header class="page-header">
     <p class="eyebrow">Almost yours</p>
@@ -14,54 +19,72 @@
     <p class="shop-confirm__description"><%= @prize.description %></p>
   </div>
 
+  <% if picker %>
+    <section class="card shop-options-card" aria-labelledby="options-heading">
+      <h2 id="options-heading" class="card__title">Choose your options</h2>
+      <%= render "shop/option_fields", form: picker, form_id: "order-form" %>
+    </section>
+  <% end %>
+
   <div class="card shop-confirm-sums">
     <h2 class="card__title">Your coins</h2>
     <dl class="shop-sums">
-      <div><dt>Price</dt><dd id="confirm-price"><%= coins_text(@prize.coins) %></dd></div>
+      <% if picker %>
+        <%# "from X coins" until every group has a pick, then the total: the same sum the order will be charged (Shop::Options::Form#total). -%>
+        <div><dt>Price</dt><dd id="confirm-price"><span data-option-picker-target="from"<%= " hidden" unless option_price_from?(picker) %>>from </span><span data-option-picker-target="price"><%= coins_text(option_price_floor(picker)) %></span></dd></div>
+      <% else %>
+        <div><dt>Price</dt><dd id="confirm-price"><%= coins_text(@prize.coins) %></dd></div>
+      <% end %>
       <div><dt>You have</dt><dd><%= coins_text(@spendable) %></dd></div>
-      <div class="shop-sums__after<%= " shop-sums__after--low" if @balance_after.zero? %>"><dt>Left after this</dt><dd id="confirm-after"><%= coins_text(@balance_after) %></dd></div>
+      <div class="shop-sums__after<%= " shop-sums__after--low" if @balance_after <= 0 %>"><dt>Left after this</dt><%= tag.dd (@balance_after.negative? ? "Short by #{coins_text(-@balance_after)}" : coins_text(@balance_after)), id: "confirm-after", data: { option_picker_target: ("after" if picker) } %></div>
     </dl>
+    <% if picker %>
+      <%# The one live region: the total is read out when a pick changes it. aria-live is on this line only, not on the whole form. -%>
+      <p class="shop-note shop-options__status" role="status" aria-live="polite"><output id="option-total" data-option-picker-target="total">Total <%= coins_text(picker.total) %></output> <span id="option-short" class="shop-options__short" data-option-picker-target="short"><%= "You don't have enough coins for this. You need #{coins_text(short)} more." if short.positive? %></span></p>
+    <% end %>
   </div>
 
   <% if @prize.requires_shipping? %>
     <div data-controller="ship-to-picker" class="stack">
-      <%= render "shop/address_step", lookup: @lookup, offer: @address_offer, expired: @address_offer_expired, select_form: "order-form" %>
+      <%= render "shop/address_step", lookup: @lookup %>
 
       <%= render "shop/verify_note", state: @spend_state if @locked %>
       <p class="alert shop-note">This sends an order request. Changed your mind? You can cancel the order from your orders page until the team sends it, and your coins come straight back.</p>
+      <%= render "shop/availability_notice" if promise %>
 
-      <%= form_with url: orders_path, method: :post, id: "order-form", class: "shop-confirm__form" do %>
+      <%= form_with url: orders_path, method: :post, id: "order-form", class: "shop-confirm__form", data: ({ action: "submit->option-picker#guard" } if picker) do %>
         <%= hidden_field_tag :prize_key, @prize.key, id: nil %>
         <%= hidden_field_tag :idempotency_key, @idempotency_key, id: nil %>
-        <%= hidden_field_tag :expected_coins, @prize.coins, id: nil %>
+        <%= hidden_field_tag :expected_coins, @order_total, id: nil, data: ({ option_picker_target: "expectedCoins" } if picker) %>
         <%# Disabled until an address is chosen: the reason is said just above the button (the script hides this once one is chosen). -%>
         <p id="order-reason" class="shop-note shop-confirm__reason" data-ship-to-picker-target="reason">
           <% if @locked %>
             Verify first, then you can place this order.
-          <% elsif @address_offer.nil? %>
-            Load your addresses first, then choose where to send it.
-          <% elsif @address_offer.addresses.empty? %>
-            Add an address in Hack Club Auth first, then load your addresses again.
           <% else %>
             Choose an address under &ldquo;Ship to&rdquo; first.
           <% end %>
         </p>
-        <%= button_tag "Place order for #{coins_text(@prize.coins)}", type: "submit", class: "btn btn--primary btn--lg",
-                       disabled: true, aria: { describedby: "order-reason" },
-                       data: { ship_to_picker_target: ("submit" unless @locked), turbo_submits_with: "Placing order..." } %>
+        <%= button_tag "Place order for #{coins_text(@order_total)}", type: "submit", class: "btn btn--primary btn--lg",
+                       disabled: true, aria: { describedby: [ "order-reason", ("availability-notice" if promise), ("option-short" if picker && short.positive?) ].compact.join(" "),
+                                               disabled: (true if picker && short.positive?) },
+                       data: { ship_to_picker_target: ("submit" unless @locked), option_picker_target: ("submit" if picker), turbo_submits_with: "Placing order..." } %>
         <%= link_to "Not now", shop_path, class: "btn" %>
       <% end %>
     </div>
   <% else %>
     <%= render "shop/verify_note", state: @spend_state if @locked %>
     <p class="alert shop-note">This sends an order request. The team will message you on Slack to arrange delivery. Changed your mind? You can cancel the order from your orders page until it's fulfilled, and your coins come straight back.</p>
+    <%= render "shop/availability_notice" if promise %>
 
-    <%= form_with url: orders_path, method: :post, class: "shop-confirm__form" do %>
+    <%= form_with url: orders_path, method: :post, id: "order-form", class: "shop-confirm__form", data: ({ action: "submit->option-picker#guard" } if picker) do %>
       <%= hidden_field_tag :prize_key, @prize.key, id: nil %>
       <%= hidden_field_tag :idempotency_key, @idempotency_key, id: nil %>
-      <%= hidden_field_tag :expected_coins, @prize.coins, id: nil %>
-      <%= button_tag "Place order for #{coins_text(@prize.coins)}", type: "submit", class: "btn btn--primary btn--lg", disabled: @locked, data: { turbo_submits_with: "Placing order..." } %>
+      <%= hidden_field_tag :expected_coins, @order_total, id: nil, data: ({ option_picker_target: "expectedCoins" } if picker) %>
+      <%= button_tag "Place order for #{coins_text(@order_total)}", type: "submit", class: "btn btn--primary btn--lg", disabled: @locked,
+                     aria: { describedby: [ ("availability-notice" if promise), ("option-short" if picker && short.positive?) ].compact.join(" ").presence,
+                             disabled: (true if picker && short.positive?) },
+                     data: { option_picker_target: ("submit" if picker), turbo_submits_with: "Placing order..." } %>
       <%= link_to "Not now", shop_path, class: "btn" %>
     <% end %>
   <% end %>
-</section>
+<% end %>

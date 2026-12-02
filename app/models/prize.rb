@@ -13,6 +13,10 @@
 # fallback), nil when there is none. `cutout_image` is the same picture without its backdrop (the landing page uses it), nil when
 # there is no uploaded picture.
 #
+# Options (colour, size and the like, plans/shop-options.md) are NOT members: `option_groups` and friends read them lazily from the same
+# catalogue, for rendering only, and `coins` stays the BASE price everywhere (landing, onboarding, dashboard, the shop grid). What a
+# purchase costs is decided from fresh rows by Shop::Options::Resolver, never from this copy.
+#
 # The catalogue is read once per request (ShopItems::Catalogue) so a page adds one query however many times it asks, and
 # it is dropped whenever an item changes. While the table is missing (boot, assets:precompile, before the migration) or
 # empty (a fresh database nobody seeded), it falls back to config/prizes.yml, the default seed.
@@ -56,6 +60,20 @@ Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :f
   end
 
   def hours = self.class.hours_for(coins)
+
+  # Every option group of this item, archived ones too, in staff order, each with all its options (PrizeOptionGroup). Empty while the
+  # `shop_options` flag is off, for an item that came from the YAML fallback, and for the free sticker.
+  def option_groups = ShopItems::Catalogue.option_groups_for(key)
+
+  # What a player is offered: active groups with at least one active option, each holding only its active options.
+  def active_option_groups
+    option_groups.select(&:offered?).map { |group| group.with(options: group.active_options) }.freeze
+  end
+
+  def options? = active_option_groups.any?
+
+  # Some offered choice costs extra, so the base price is only a "from" price.
+  def price_varies? = active_option_groups.any? { |group| group.options.any? { |option| option.coins_delta.positive? } }
 
   def hours_text = self.class.hours_text_for(coins)
 end

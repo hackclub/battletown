@@ -8,7 +8,7 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
   include CoinsHelper
   include BossesHelper
 
-  DAY = Date.new(2026, 11, 16) # a Monday inside the FRIDAY (2026-11-13) boss week
+  DAY = Date.new(2026, 11, 16) # a Monday inside week 1 of the event (starts Friday 2026-11-13)
   NOON = Time.utc(2026, 11, 16, 12)
 
   setup { travel_to(NOON) }
@@ -96,30 +96,94 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
     assert_equal 5, value("ships.pending_review")
     assert_operator value("ships.oldest_wait_hours"), :>=, 24
     assert_equal 5 * 3600 + 3600, value("boss.damage_seconds")
+    assert_equal 6, value("boss.damage_hp"), "at x1 an hour is an HP"
   end
 
-  test "on the day a boss fell and the next spawned the gauge sums both, so the fallen boss's damage is not erased" do
-    first = make_boss(hp_seconds: 3 * 3600)
-    second = make_boss(starts_on: FRIDAY + 7, hp_seconds: 500 * 3600)
+  test "the boss damage keeps raw seconds and adds HP: a multiplier raises the HP, never the seconds" do
+    make_boss
+    person = build_user
+    ship_damage(person, 2 * 3600, on: DAY - 1, multiplier_milli: 14_000) # 2 hours at x14 is 28 HP
+    ship_damage(build_user, 3600, on: DAY - 1) # 1 hour at x1 is 1 HP
+
+    snapshot
+    assert_equal 3 * 3600, value("boss.damage_seconds")
+    assert_equal 29, value("boss.damage_hp")
+  end
+
+  test "ships that do not count (drafts, withdrawn, rejected), staff and simulated players add no damage" do
+    make_boss
+    staff = User.create!(hca_uid: "ident!staff-snap", display_name: "Staff")
+    original = ENV["ADMIN_HCA_UIDS"]
+    ENV["ADMIN_HCA_UIDS"] = staff.hca_uid
+    simulated = User.create!(hca_uid: "sim!snap-damage", display_name: "Sim")
+    ship_damage(build_user, 3600, on: DAY - 1)
+    ship_damage(build_user, 3600, on: DAY - 1, status: "withdrawn")
+    ship_damage(build_user, 3600, on: DAY - 1, status: "rejected")
+    ship_damage(build_user, 3600, status: "draft")
+    ship_damage(staff, 3600, on: DAY - 1)
+    ship_damage(simulated, 3600, on: DAY - 1)
+
+    snapshot
+    assert_equal [ 3600, 1 ], [ value("boss.damage_seconds"), value("boss.damage_hp") ]
+  ensure
+    original.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = original
+  end
+
+  test "on the day a boss fell and its successor spawned the gauge sums both, so the fallen boss's damage is not erased" do
+    first = make_boss(hp: 3, hp_per_hour_milli: 1000, spawned_at: Time.utc(2026, 11, 13))
     people = Array.new(5) { build_user }
     people.first(3).each { |person| ship_damage(person, 3600, on: Time.utc(2026, 11, 16, 9)) } # kills the first boss
-    travel_to(Time.utc(2026, 11, 16, 9, 0, 1)) { Bosses::CheckDefeat.for_ship(Ship.order(:id).last) }
-    assert_not_nil second.reload.spawned_at
-    ship_damage(people.fourth, 7200, on: Time.utc(2026, 11, 16, 11)) # hits the new boss
+    travel_to(Time.utc(2026, 11, 16, 9, 0, 1)) { Bosses::CheckDefeat.call(first) }
+    second = Boss.live.sole
+    assert_equal 2, second.number
+    ship_damage(people.fourth, 7200, on: Time.utc(2026, 11, 16, 11), multiplier_milli: 10_000) # hits the new boss: 2 hours at x10
 
     snapshot
     assert_equal 3 * 3600 + 7200, value("boss.damage_seconds")
+    assert_equal 3 + 20, value("boss.damage_hp")
     assert_equal 3 * 3600, Bosses::Damage.for(first.reload)
-    assert_equal 7200, Bosses::Damage.for(second)
     # The next day only the new boss is live.
-    snapshot(DAY + 1)
-    assert_equal 7200, value("boss.damage_seconds", DAY + 1)
+    travel_to(NOON + 1.day) { snapshot(DAY + 1) }
+    assert_equal [ 7200, 20 ], [ value("boss.damage_seconds", DAY + 1), value("boss.damage_hp", DAY + 1) ]
+  end
+
+  test "a boss that ended before the day began is not counted on it" do
+    old = make_boss(hp: 2, hp_per_hour_milli: 1000, spawned_at: Time.utc(2026, 11, 13), defeated_at: Time.utc(2026, 11, 15, 8))
+    make_boss(spawned_at: Time.utc(2026, 11, 15, 8))
+    ship_damage(build_user, 3 * 3600, on: Time.utc(2026, 11, 14, 9), boss: old)
+    ship_damage(build_user, 3600, on: Time.utc(2026, 11, 16, 9))
+
+    snapshot
+    assert_equal 3600, value("boss.damage_seconds"), "only the boss live on the 16th"
+  end
+
+  test "on a fall day the HP is floored per boss and then added, so it matches the two bars (not one more HP from the fractions)" do
+    old = make_boss(hp: 1, hp_per_hour_milli: 1000, spawned_at: Time.utc(2026, 11, 13), defeated_at: Time.utc(2026, 11, 16, 8))
+    make_boss(spawned_at: Time.utc(2026, 11, 16, 8))
+    ship_damage(build_user, 3600, on: Time.utc(2026, 11, 16, 7), boss: old, multiplier_milli: 1500) # 1.5 HP, the bar says 1
+    ship_damage(build_user, 3600, on: Time.utc(2026, 11, 16, 9), multiplier_milli: 1500)            # 1.5 HP on the new boss, the bar says 1
+
+    snapshot
+    assert_equal 1, Bosses::BossMath.to_hp(Bosses::Damage.for(old))
+    assert_equal 7200, value("boss.damage_seconds")
+    assert_equal 2, value("boss.damage_hp")
+  end
+
+  test "a reviewer lowering approved hours lowers both numbers, and a ship from before the chain (no boss) is in neither" do
+    make_boss
+    ship_damage(build_user, 4 * 3600, on: DAY - 1, status: "approved", approved_seconds: 3600, multiplier_milli: 10_000)
+    legacy = ship_damage(build_user, 5 * 3600, on: DAY - 1)
+    legacy.update_columns(boss_id: nil)
+
+    snapshot
+    assert_equal [ 3600, 10 ], [ value("boss.damage_seconds"), value("boss.damage_hp") ]
   end
 
   test "no boss key without a boss for the day" do
     snapshot
 
     assert_nil value("boss.damage_seconds")
+    assert_nil value("boss.damage_hp")
   end
 
   test "coins, notifications and hackatime breakdowns are keyed by kind, channel and state" do

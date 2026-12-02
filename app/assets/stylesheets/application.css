@@ -1,5 +1,5 @@
 /*
- * Base styles, page layout and the site chrome (header, nav, footer). Components (buttons, forms, cards, badges,
+ * Base styles, page layout and the site chrome (the footer). Components (buttons, forms, cards, badges,
  * progress, tables, alerts) are in components.css; tokens in tokens.css. Everything here and in components.css lives in
  * cascade layers, so any page stylesheet (landing.css, dashboard.css, ...) and staff.css, which are not layered, win
  * over the foundation whatever order the files load in. Pages only need to write what differs.
@@ -119,105 +119,9 @@
   }
 }
 
-/* Site chrome. The header is a cream bar with the chunky cream edge of the Figma CTA; the footer is an ink-blue band.
-   Header: logo, three plain links (Dashboard, Projects, Armoury) and the round account button (account_menu.css) on ONE row
-   from 24rem (384px) up; on the very narrowest phones the links drop to a second row. The links need no JavaScript. */
+/* Site chrome: the footer, an ink-blue band. There is no header: every page is its own top, and the signed-in links are in the footer
+   (layouts/_footer_account). */
 @layer components {
-  .site-header {
-    background: var(--color-bg);
-    border-bottom: var(--border-chunky) solid var(--color-cta-edge);
-  }
-
-  .site-header__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-4);
-    padding-block: var(--space-2);
-  }
-
-  .site-header__brand {
-    order: 1;
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap-size);
-    color: var(--color-ink-blue);
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    text-decoration: none;
-  }
-  .site-header__logo { display: block; width: auto; height: 2.75rem; }
-
-  .site-header__account {
-    order: 2;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-inline-start: auto;
-  }
-  .site-header__account form { margin: 0; }
-  .site-header__account .btn { white-space: nowrap; }
-  .site-header__account > a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap-size);
-    padding-inline: var(--space-3);
-    font-weight: 700;
-  }
-
-  .site-header__nav {
-    order: 3;
-    flex-basis: 100%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  /* One pill shape for every header link. The current page is solid ink blue (and carries
-     aria-current), so it is never marked by colour alone: it is also bold on a filled pill. */
-  .site-header__nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap-size);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-full);
-    color: var(--color-ink-blue);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .site-header__nav a:hover { background: var(--color-surface-raised); color: var(--color-ink-blue); }
-  .site-header__nav a[aria-current="page"], .site-header__nav a.is-current {
-    background: var(--color-ink-blue);
-    color: var(--color-bg);
-  }
-
-  /* One row from 24rem (384px): logo, three links, picture. On phones (up to 30rem) the logo, the link text and the link padding
-     are a little smaller so all of it fits at 390px. */
-  @media (min-width: 24rem) {
-    .site-header__inner { flex-wrap: nowrap; gap: var(--space-1) var(--space-2); }
-    .site-header__brand { flex: none; }
-    .site-header__nav { order: 2; flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; margin-inline-start: auto; justify-content: flex-end; gap: 0; }
-    .site-header__nav a { padding-inline: 0.375rem; font-size: 0.9375rem; white-space: nowrap; }
-    .site-header__logo { height: 2rem; }
-    .site-header__account { order: 3; margin-inline-start: 0; }
-  }
-  @media (min-width: 30rem) {
-    .site-header__nav { gap: var(--space-1); }
-    .site-header__nav a { padding-inline: var(--space-3); font-size: inherit; }
-    .site-header__logo { height: 2.75rem; }
-  }
-  @media (min-width: 48rem) {
-    .site-header__inner { gap: var(--space-1) var(--space-4); }
-  }
-  /* An admin's extra "Admin" link does not fit on the first row of a phone: the links drop to a row of their own (the old layout). */
-  @media (min-width: 24rem) and (max-width: 47.99rem) {
-    .site-header__inner:has(.admin-only) { flex-wrap: wrap; }
-    .site-header__inner:has(.admin-only) .site-header__account { order: 2; margin-inline-start: auto; }
-    .site-header__inner:has(.admin-only) .site-header__nav { order: 3; flex: 1 1 100%; margin-inline-start: 0; justify-content: flex-start; }
-  }
-
   .site-footer {
     background: var(--color-ink-blue);
     color: var(--color-bg);
@@ -242,10 +146,27 @@
     text-underline-offset: 0.2em;
   }
   .site-footer a:hover { color: var(--color-bg); }
+  /* Sign out is a button (it is a DELETE), drawn as one of the links. The staff chips (Admin, Dev login) keep their own tint, not the link yellow. */
+  .site-footer__form { margin: 0; }
+  .site-footer__signout {
+    min-height: var(--tap-size);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-highlight);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .site-footer__signout:hover { color: var(--color-bg); }
+  .site-footer .admin-only { padding-inline: var(--space-3); }
+  .site-footer .admin-only a { color: inherit; }
   .site-footer nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-2); }
   /* On the narrowest phones the links wrap, so the dots go (a dot left at a line's end looks like a mistake) and the gap separates them. */
   @media (max-width: 30rem) {
-    .site-footer nav > span { display: none; }
+    .site-footer nav > span[aria-hidden] { display: none; }
     .site-footer nav { column-gap: var(--space-6); }
   }
   .site-footer__credit { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 0.3em; color: color-mix(in srgb, var(--color-bg) 86%, var(--color-ink-blue)); }
@@ -260,3 +181,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* A pop-up that a mouse or touch opened hands focus back to its opener when it closes (shop_item_controller). The browser would then draw the
+   keyboard ring around something the person only clicked, so the controller marks the opener until the next key press or blur. Unlayered and
+   one element name more specific than the components' own :focus-visible rings, so it wins without !important. */
+a[data-pointer-focus]:focus-visible, button[data-pointer-focus]:focus-visible { outline: none; }

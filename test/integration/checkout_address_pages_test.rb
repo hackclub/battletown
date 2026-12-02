@@ -1,10 +1,13 @@
 require "test_helper"
 require_relative "../support/orders_helper"
+require_relative "../support/hca_address_helper"
 
-# The address step on the confirm page, placing the order with the chosen address, the free sticker, and the buyer's own order page
-# (ship-to, change address). The Hack Club Auth round trip itself is tested in address_lookup_*; here the offer is stored directly.
+# The address step on the confirm page (a lazy frame, with the dropdown it loads), placing the order with the chosen address, the free
+# sticker, and the buyer's own order page (ship-to, change address). Every state of the card itself is tested in shop_addresses_test; here
+# the offer is stored directly, as the endpoint would have stored it.
 class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   include OrdersTestHelper
+  include HcaAddressHelper # the fake Hack Club Auth, to show a page never calls it
 
   setup do
     setup_orders_world(coins: 500)
@@ -31,45 +34,88 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     offer_addresses!(@buyer, draft, addresses)
   end
 
+  # The address the page's lazy frame loads from. (assert_select reads a "?" in a selector as a placeholder, so it is read out instead.)
+  def frame_src = css_select("turbo-frame#address-card").first["src"]
+
   # --- the confirm page ---
 
-  test "before any lookup the page offers the button, shows the notice from config, and the order button is off" do
+  test "the page holds a lazy frame for the addresses, the heading is Ship to, the old copy is gone, and the order button is off" do
     get shop_item_path("tshirt", draft: @draft)
     assert_response :success
-    assert_select "#address-heading", "Where should we send it?"
-    assert_select ".address-step__notice", text: "We only use your address to post your prize. We keep it for 30 days after it ships, then delete it. You can see and change it until it ships."
-    assert_select "form[action='/auth/hack_club_address'][method=post][data-turbo=false]" do
-      assert_select "input[name=purpose][value=checkout]"
-      assert_select "input[name=item][value=tshirt]"
-      assert_select "input[name=draft][value='#{@draft}']"
-      assert_select "button", text: "Get my addresses from Hack Club Auth"
-    end
-    assert_select "select#address-choice", 0
+    assert_select "#address-heading", "Ship to"
+    assert_select "turbo-frame#address-card[loading=lazy][aria-live=polite]", 1
+    assert_equal shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft), frame_src
+    assert_select ".address-step__notice", 0
+    assert_select ".address-step", text: /We only use your address|doesn't keep your address|Get my addresses|Load my addresses/, count: 0
+    assert_select "form[action='/auth/hack_club_address']", 0
+    assert_select "select#address-choice", 0, "the dropdown arrives with the frame, not with the page"
     assert_select "button[disabled]", text: /Place order for 50 coins/
-    assert_select "input[name=idempotency_key][value='#{@draft}']", 1, "the page and the lookup share one draft key"
+    assert_select "input[name=idempotency_key][value='#{@draft}']", 1, "the page and the frame share one draft key"
+    assert_equal "no-store", response.headers["Cache-Control"]
+    assert_select "meta[name=turbo-cache-control][content=no-cache]", 1
   end
 
-  test "the disabled order button names what is missing: load, add or choose an address" do
+  test "the lazy frame stays lazy but can be reached by keyboard: its loading line is a labelled tab stop that starts the load, ahead of the order button" do
     get shop_item_path("tshirt", draft: @draft)
-    assert_select "button[disabled][aria-describedby=order-reason]", text: /Place order/
-    assert_select "#order-reason", text: /Load your addresses first/
+    assert_select "turbo-frame#address-card[loading=lazy]", 1, "eager would call Hack Club Auth on every item page view"
+    assert_select "turbo-frame#address-card[loading=eager]", 0
+    assert_select "turbo-frame#address-card [data-address-card-loading][tabindex='0'][aria-label='Addresses, loading'][data-action='focus->address-card#load']", 1
+    # Tab order is document order: the stop is in the card, which sits before the order form's button (the select it loads is tied to that form
+    # by its form attribute, not by where it sits), so a forward Tab from above the card reaches it instead of skipping to the button.
+    document = response.body
+    assert_operator document.index("data-address-card-loading"), :<, document.index("data-ship-to-picker-target=\"submit\"")
+  end
 
-    offer(@draft, [])
+  test "the card shows one failure message with a Try again button when the frame gets nothing it can show, and keeps its live region" do
     get shop_item_path("tshirt", draft: @draft)
-    assert_select "button[disabled][aria-describedby=order-reason]", text: /Place order/
-    assert_select "#order-reason", text: /Add an address in Hack Club Auth first/
+    assert_select "section#address-step[data-controller=address-card]" do |section|
+      actions = section.first["data-action"]
+      %w[turbo:fetch-request-error turbo:frame-missing turbo:before-fetch-request turbo:frame-load].each do |event|
+        assert_includes actions, "#{event}->address-card#", "the card listens for #{event}"
+      end
+      assert_select "template[data-address-card-target=failure]" do
+        assert_select "p", text: /We couldn't load your addresses\. Reload the page\./
+        assert_select "button[type=button][data-action='address-card#retry']", text: "Try again"
+      end
+      assert_select "turbo-frame#address-card[aria-live=polite]", 1
+    end
+  end
 
+  test "the page renders and never calls Hack Club Auth, so it works (order button off) with Hack Club Auth down or no token at all" do
+    start_fake_hca(@buyer)
+    @fake_hca.me = [ 503, "" ]
+    HcaCredential.capture!(@buyer, { token: FakeHca::ACCESS_TOKEN, scope: "openid address", expires_in: 3600 })
+    get shop_item_path("tshirt", draft: @draft)
+    assert_response :success
+    assert_select "turbo-frame#address-card[src]", 1
+    assert_select "button[disabled][aria-describedby~=order-reason]", text: /Place order/
+    assert_select "#order-reason[data-ship-to-picker-target=reason]", text: /Choose an address under .Ship to. first/
+    assert_empty @fake_hca.requests, "rendering the page makes no request"
+    assert_equal 0, AddressOffer.count
+  ensure
+    stop_fake_hca
+  end
+
+  test "no-JS markup contract: the dropdown the frame loads belongs to the order form through its form attribute, as do the sticker's and the change page's" do
     offer
     get shop_item_path("tshirt", draft: @draft)
-    assert_select "button[disabled][aria-describedby=order-reason]", text: /Place order/
-    assert_select "#order-reason[data-ship-to-picker-target=reason]", text: /Choose an address under .Ship to. first/
-  end
+    assert_select "form#order-form", 1
+    assert_select "[data-controller=ship-to-picker] form#order-form button[data-ship-to-picker-target=submit][disabled]", text: /Place order/
+    assert_select "[data-controller=ship-to-picker] turbo-frame#address-card", 1
 
-  test "the notice follows the configured retention period" do
-    with_orders_config(address_retention_days: 14) do
-      get shop_item_path("tshirt", draft: @draft)
-      assert_select ".address-step__notice", /for 14 days after it ships/
-    end
+    get shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft)
+    assert_select "select#address-choice[name=address_id][form=order-form][required]"
+    assert_select "form#order-form select", 0, "the select is not inside the form: only the attribute ties it"
+    assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
+    assert_select ".address-preview[hidden]", 2
+
+    get new_shop_sticker_path
+    assert_equal shop_addresses_path(purpose: "sticker"), frame_src
+    assert_select "form#sticker-form", 1
+    order = placed_order
+    get address_order_path(order)
+    assert_equal shop_addresses_path(purpose: "change", order_id: order.id), frame_src
+    assert_select "form#address-form", 1
   end
 
   test "a draft key that is not well formed is replaced, so a link cannot choose the key" do
@@ -78,12 +124,12 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_match(/\A[0-9a-f]{32}\z/, key)
   end
 
-  test "with a loaded list the page shows a labelled dropdown, primary marked, a preview per address and an off button" do
+  test "with a stored list the card is a labelled dropdown, primary marked, a preview per address, nothing preselected" do
     offer
-    get shop_item_path("tshirt", draft: @draft)
-    assert_select "label[for=address-choice]", "Ship to"
+    get shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft)
+    assert_response :success
+    assert_select "label[for=address-choice]", "Choose an address"
     assert_select "select#address-choice[name=address_id][form=order-form][required]" do
-      assert_select "option[value='']", text: "Choose an address"
       assert_select "option[value=addr_home]", text: "Home Example Street, Exampleville, US (primary)"
       assert_select "option[value=addr_school]", text: "School Example Street, Exampleville, GB"
       assert_select "option[selected]", 0
@@ -92,25 +138,21 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "[data-address-id=addr_school] address", /Pat Example/
     assert_select "[data-address-id=addr_school] address", /Exampleville, EX, 00000/
     assert_select "[data-address-id=addr_school] address", /Phone ends in 0123/
-    assert_select "form#order-form button[disabled]", text: /Place order/
-    assert_select "[data-controller=ship-to-picker]", 1
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select "meta[name=turbo-cache-control][content=no-cache]", 1
   end
 
-  test "an expired list says so and offers the button again" do
+  test "an expired list is not shown again: with no token to load a new one the card says to sign in again" do
     offer
     travel 20.minutes do
-      get shop_item_path("tshirt", draft: @draft)
-      assert_select ".address-step", /That took a while, so we forgot your addresses to keep them safe/
-      assert_select "button", text: "Get my addresses from Hack Club Auth"
+      get shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft)
       assert_select "select#address-choice", 0
+      assert_select "#address-reauth", "Sign in again to load your addresses."
     end
   end
 
   test "someone else's list is never shown" do
     offer_addresses!(@other, @draft, [ hca_address("addr_theirs") ])
-    get shop_item_path("tshirt", draft: @draft)
+    get shop_addresses_path(purpose: "checkout", item: "tshirt", draft: @draft)
     assert_select "option[value=addr_theirs]", 0
     assert_no_match(/Theirs Example/, response.body)
   end
@@ -119,7 +161,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     ShopItem.find_by!(key: "keychain").update!(requires_shipping: false)
     get shop_item_path("keychain")
     assert_select ".address-step", 0
-    assert_select "form[action='/auth/hack_club_address']", 0
+    assert_select "turbo-frame#address-card", 0
     assert_select "button[disabled]", 0
     assert_select ".shop-note", /message you on Slack to arrange delivery/
     key = css_select("input[name=idempotency_key]").first["value"]
@@ -149,7 +191,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select ".shop-ship-to address", /Phone ends in 0123/
     assert_no_match(/\+15555550123/, response.body, "the full number is not shown")
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select ".shop-ship-to button", text: "Change address"
+    assert_select ".shop-ship-to a", text: "Change address"
     assert_equal 450, Coins::Balance.total(@buyer)
   end
 
@@ -174,10 +216,20 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
       post orders_path, params: { prize_key: "tshirt", idempotency_key: @draft, address_id: "addr_home" }
       follow_redirect!
       assert_select ".flash--alert", /That took a while/
-      assert_select "button", text: "Get my addresses from Hack Club Auth"
+      assert_select "turbo-frame#address-card[src]", 1, "the page loads the card again"
     end
     assert_equal 0, Order.count
     assert_equal 500, Coins::Balance.total(@buyer)
+  end
+
+  test "an address id from someone else's list is refused, whoever's it was" do
+    offer
+    offer_addresses!(@other, SecureRandom.hex(16), [ hca_address("addr_theirs") ])
+    post orders_path, params: { prize_key: "tshirt", idempotency_key: @draft, address_id: "addr_theirs" }
+    assert_redirected_to shop_item_path("tshirt", draft: @draft)
+    follow_redirect!
+    assert_select ".flash--alert", /isn't one we loaded for you/
+    assert_equal 0, Order.count
   end
 
   test "pressing Place order twice, refreshing the POST, or going back and forward all land on the one order" do
@@ -204,13 +256,15 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   # --- the free sticker ---
 
-  test "the shop's sticker card leads to a page with the address step, and claiming needs an offered address" do
+  test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
+    get dashboard_path
+    assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
     get shop_path
-    assert_select ".shop-sticker a[href='/shop/sticker']", text: "Claim your free sticker"
-    assert_select ".shop-sticker", /choose where to send it/
+    assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path
-    assert_select "#address-heading", "Where should we send it?"
-    assert_select "form[action='/auth/hack_club_address'] input[name=purpose][value=sticker]"
+    assert_select "#address-heading", "Ship to"
+    assert_select "turbo-frame#address-card[loading=lazy]"
+    assert_equal shop_addresses_path(purpose: "sticker"), frame_src
     assert_select "#sticker-form button[disabled]", text: "Claim your free sticker"
 
     post shop_sticker_path
@@ -218,7 +272,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_equal 0, Order.count
 
     offer_addresses!(@buyer, "sticker", [ hca_address("addr_stick") ])
-    get new_shop_sticker_path
+    get shop_addresses_path(purpose: "sticker")
     assert_select "select#address-choice[form=sticker-form] option[value=addr_stick]"
     post shop_sticker_path, params: { address_id: "addr_stick" }
     assert_redirected_to orders_path
@@ -240,20 +294,22 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   def placed_order(prize: "tshirt") = order_for(@buyer, prize: prize, address: true)
 
-  test "a waiting order shows its address, a Change address button and the notice; an order with none offers to add one" do
+  test "a waiting order shows its address, a Change address link and the notice; an order with none offers to add one" do
     order = placed_order
     get order_path(order)
     assert_select ".shop-ship-to address", /1 Example Street/
-    assert_select ".shop-ship-to form[action='/auth/hack_club_address'][data-turbo=false]" do
-      assert_select "input[name=purpose][value=change]"
-      assert_select "input[name=order_id][value='#{order.id}']"
+    assert_select ".shop-ship-to a.btn[href='#{address_order_path(order)}']", text: "Change address"
+    assert_select ".shop-ship-to form", 0, "no round trip: a plain link to the change page"
+    assert_select ".shop-ship-to", /You can change this until the team sends the order. We only use your address to post your prize. We keep it for 30 days after it ships, then delete it./
+    with_orders_config(address_retention_days: 14) do
+      get order_path(order)
+      assert_select ".shop-ship-to", /for 14 days after it ships/
     end
-    assert_select ".shop-ship-to", /You can change this until the team sends the order/
 
     bare = order_for(@buyer, prize: "keychain")
     get order_path(bare)
     assert_select ".shop-ship-to", /No address yet/
-    assert_select ".shop-ship-to button", text: "Add an address"
+    assert_select ".shop-ship-to a[href='#{address_order_path(bare)}']", text: "Add an address"
   end
 
   test "the change-address page lists the loaded addresses and saving replaces the stored one without changing the status" do
@@ -262,8 +318,10 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     get address_order_path(order)
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select "select#address-choice[form=address-form] option[value=addr_new]"
+    assert_select "#address-heading", "Ship to"
     assert_select "#address-form button[disabled]", text: "Use this address"
+    get shop_addresses_path(purpose: "change", order_id: order.id)
+    assert_select "select#address-choice[form=address-form] option[value=addr_new]"
 
     patch update_address_order_path(order), params: { address_id: "addr_new" }
     assert_redirected_to order_path(order)
@@ -278,13 +336,45 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_empty AddressOffer.find_by!(user: @buyer, draft_key: "order-#{order.id}").addresses
   end
 
-  test "an order on hold can change its address too; the buyer is not told it is on hold" do
+  # The page says a held order "can't be changed or cancelled right now" (OrdersController::ORDER_PAUSED), so it must not also offer to change the address.
+  test "an order on hold shows no Change address link, and the change page and a stale form refuse with the same explanation" do
     order = placed_order
     staff_do("Hold", order)
     offer_addresses!(@buyer, "order-#{order.id}", [ hca_address("addr_new") ])
+    address_before = order.address.hca_address_id
+
+    get order_path(order)
+    assert_select "#order-paused", text: OrdersController::ORDER_PAUSED
+    assert_select ".shop-ship-to address", /1 Example Street/, "the address is still shown"
+    assert_select ".shop-ship-to a", 0
+    assert_select ".shop-ship-to", text: /You can change this/, count: 0
+    assert_select ".shop-status", text: "Requested"
+    assert_no_match(/\bhold\b/i, css_select("main").to_s, "the buyer is never told it is a hold")
+
+    get address_order_path(order)
+    assert_redirected_to order_path(order)
+    follow_redirect!
+    assert_select ".flash", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
+
     patch update_address_order_path(order), params: { address_id: "addr_new" }
-    assert_equal "addr_new", order.reload.address.hca_address_id
+    assert_redirected_to order_path(order)
+    follow_redirect!
+    assert_select ".flash", text: /#{Regexp.escape(OrdersController::ORDER_PAUSED)}/
+    assert_equal address_before, order.reload.address.hca_address_id
+    assert_equal 0, order.events.where(action: "address_changed").count
     assert_predicate order, :on_hold?
+  end
+
+  test "a held order with no address offers no way to add one either, and the same page works again once the hold is lifted" do
+    bare = order_for(@buyer, prize: "keychain")
+    staff_do("Hold", bare)
+    get order_path(bare)
+    assert_select ".shop-ship-to a", 0
+    assert_select ".shop-ship-to", /We'll be in touch/
+
+    staff_do("Release", bare)
+    get order_path(bare)
+    assert_select ".shop-ship-to a[href='#{address_order_path(bare)}']", text: "Add an address"
   end
 
   test "once an order is shipped, fulfilled, cancelled or refunded its address cannot be changed" do
@@ -299,7 +389,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
       assert_equal address_before.to_s, OrderAddress.find_by(order_id: order.id)&.hca_address_id.to_s, status
       assert_equal 0, order.events.where(action: "address_changed").count, status
       get order_path(order)
-      assert_select ".shop-ship-to button", 0
+      assert_select ".shop-ship-to a", 0
     end
   end
 
@@ -323,11 +413,13 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_equal "addr_test", order.reload.address.hca_address_id
   end
 
-  test "another person's order address page, change and lookup are a 404 or refused, and change nothing" do
+  test "another person's order address page, card, change and order page are a 404 or refused, and change nothing" do
     order = placed_order
     sign_in_as @other
     offer_addresses!(@other, "order-#{order.id}", [ hca_address("addr_new") ])
     get address_order_path(order)
+    assert_response :not_found
+    get shop_addresses_path(purpose: "change", order_id: order.id)
     assert_response :not_found
     patch update_address_order_path(order), params: { address_id: "addr_new" }
     assert_response :not_found
@@ -339,7 +431,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   test "signed-out visitors are sent away from every address page" do
     delete logout_path
     order = placed_order
-    [ [ :get, new_shop_sticker_path ], [ :get, address_order_path(order) ], [ :patch, update_address_order_path(order) ], [ :get, "/auth/hack_club_address/callback" ] ].each do |verb, path|
+    [ [ :get, new_shop_sticker_path ], [ :get, address_order_path(order) ], [ :patch, update_address_order_path(order) ], [ :get, shop_addresses_path(checkout_params) ] ].each do |verb, path|
       process(verb, path)
       assert_response :redirect, "#{verb} #{path}"
       assert_redirected_to root_path

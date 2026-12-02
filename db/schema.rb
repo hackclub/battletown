@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -92,12 +92,49 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "referrer_kind::text = ANY (ARRAY['direct'::character varying::text, 'search'::character varying::text, 'social'::character varying::text, 'hack_club'::character varying::text, 'other'::character varying::text])", name: "analytics_visits_referrer_kind_check"
   end
 
+  create_table "boss_images", force: :cascade do |t|
+    t.binary "content", null: false
+    t.integer "width", null: false
+    t.integer "height", null: false
+    t.integer "byte_size", null: false
+    t.string "sha256", limit: 64, null: false
+    t.string "alt", limit: 200
+    t.boolean "enabled", default: true, null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["sha256"], name: "index_boss_images_on_sha256", unique: true
+    t.check_constraint "NOT enabled OR COALESCE(char_length(btrim(alt::text)), 0) >= 1", name: "boss_images_enabled_alt_check"
+    t.check_constraint "alt IS NULL OR char_length(alt::text) <= 200", name: "boss_images_alt_check"
+    t.check_constraint "width > 0 AND height > 0 AND byte_size >= 1 AND byte_size <= 5000000 AND octet_length(content) = byte_size AND sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "boss_images_content_check"
+  end
+
+  create_table "boss_names", force: :cascade do |t|
+    t.string "name", limit: 60, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((name)::text)", name: "index_boss_names_on_lower_name", unique: true
+    t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "boss_names_name_check"
+  end
+
+  create_table "boss_settings", force: :cascade do |t|
+    t.integer "next_hp", null: false
+    t.integer "next_hp_per_hour_milli", null: false
+    t.datetime "names_seeded_at"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.check_constraint "id = 1", name: "boss_settings_singleton_check"
+    t.check_constraint "next_hp >= 1 AND next_hp <= 100000", name: "boss_settings_next_hp_check"
+    t.check_constraint "next_hp_per_hour_milli >= 100 AND next_hp_per_hour_milli <= 1000000", name: "boss_settings_next_rate_check"
+  end
+
   create_table "bosses", force: :cascade do |t|
     t.string "name", limit: 60, null: false
-    t.string "art_key", limit: 40, null: false
-    t.date "starts_on", null: false
-    t.date "ends_on", null: false
-    t.integer "hp_seconds", null: false
+    t.string "art_key", limit: 40
+    t.date "starts_on"
+    t.date "ends_on"
+    t.integer "hp_seconds"
     t.datetime "defeated_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -110,18 +147,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "spawned_at"
     t.datetime "closed_at"
+    t.integer "hp", null: false
+    t.integer "hp_per_hour_milli", null: false
+    t.integer "number", null: false
+    t.datetime "ended_at"
+    t.bigint "boss_image_id"
+    t.index "(true)", name: "bosses_one_live", unique: true, where: "(ended_at IS NULL)"
+    t.index ["boss_image_id"], name: "index_bosses_on_boss_image_id"
+    t.index ["number"], name: "index_bosses_on_number", unique: true
     t.index ["starts_on"], name: "index_bosses_on_starts_on", unique: true
-    t.check_constraint "COALESCE(spawned_at, starts_on::timestamp without time zone) < COALESCE(closed_at, (ends_on + 1)::timestamp without time zone)", name: "bosses_window_check"
     t.check_constraint "art_alt IS NULL OR char_length(art_alt::text) <= 200", name: "bosses_art_alt_check"
     t.check_constraint "art_content IS NULL AND art_width IS NULL AND art_height IS NULL AND art_byte_size IS NULL AND art_sha256 IS NULL OR art_content IS NOT NULL AND art_width > 0 AND art_height > 0 AND art_byte_size >= 1 AND art_byte_size <= 5000000 AND octet_length(art_content) = art_byte_size AND art_sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(art_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(art_content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "bosses_art_check"
-    t.check_constraint "art_key::text ~ '^[a-z0-9_-]{1,40}$'::text", name: "bosses_art_key_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "bosses_name_check"
-    t.check_constraint "closed_at IS NULL OR defeated_at IS NOT NULL AND closed_at >= defeated_at AND closed_at <= (ends_on + 1)::timestamp without time zone", name: "bosses_closed_check"
-    t.check_constraint "ends_on >= starts_on", name: "bosses_dates_check"
-    t.check_constraint "hp_seconds >= 1 AND hp_seconds <= 360000000", name: "bosses_hp_seconds_check"
-    t.check_constraint "spawned_at IS NULL OR spawned_at <= starts_on::timestamp without time zone", name: "bosses_spawned_early_check"
-    t.exclusion_constraint "daterange(starts_on, ends_on, '[]'::text) WITH &&", using: :gist, name: "bosses_no_overlap"
-    t.exclusion_constraint "tsrange(COALESCE(spawned_at, (starts_on)::timestamp without time zone), COALESCE(closed_at, ((ends_on + 1))::timestamp without time zone), '[)'::text) WITH &&", using: :gist, name: "bosses_windows_no_overlap"
+    t.check_constraint "defeated_at IS NULL OR ended_at IS NOT NULL", name: "bosses_defeat_ends_check"
+    t.check_constraint "ended_at IS NULL OR spawned_at IS NULL OR ended_at >= spawned_at", name: "bosses_ended_after_spawned_check"
+    t.check_constraint "hp >= 1 AND hp <= 100000", name: "bosses_hp_range_check"
+    t.check_constraint "hp_per_hour_milli >= 100 AND hp_per_hour_milli <= 1000000", name: "bosses_hp_per_hour_range_check"
   end
 
   create_table "coin_transactions", force: :cascade do |t|
@@ -235,6 +276,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "link_method::text = ANY (ARRAY['manual'::character varying::text, 'auto_repo'::character varying::text, 'confirmed'::character varying::text])", name: "hackatime_links_method_check"
   end
 
+  create_table "hca_credentials", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.text "access_token", null: false
+    t.string "scopes", default: "", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "connected_at", null: false
+    t.datetime "last_used_at"
+    t.boolean "needs_reauth", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_hca_credentials_on_user_id", unique: true
+    t.check_constraint "char_length(access_token) <= 4000", name: "hca_credentials_access_token_length_check"
+    t.check_constraint "char_length(scopes::text) <= 300", name: "hca_credentials_scopes_length_check"
+  end
+
   create_table "hour_entries", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "local_date", null: false
@@ -283,7 +339,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
 
   create_table "merch_claims", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.bigint "boss_id", null: false
+    t.bigint "boss_id"
     t.string "item_key", limit: 60, null: false
     t.string "item_name", limit: 100, null: false
     t.string "status", default: "requested", null: false
@@ -292,13 +348,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.datetime "cancelled_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.date "week_starts_on"
     t.index ["boss_id"], name: "index_merch_claims_on_boss_id"
     t.index ["status", "claimed_at"], name: "index_merch_claims_on_status_and_claimed_at"
     t.index ["user_id", "boss_id"], name: "index_merch_claims_on_user_id_and_boss_id", unique: true
+    t.index ["user_id", "week_starts_on"], name: "index_merch_claims_on_user_id_and_week_starts_on", unique: true
     t.check_constraint "(status::text = 'cancelled'::text) = (cancelled_at IS NOT NULL)", name: "merch_claims_cancelled_at_check"
     t.check_constraint "(status::text = 'fulfilled'::text) = (fulfilled_at IS NOT NULL)", name: "merch_claims_fulfilled_at_check"
     t.check_constraint "char_length(item_key::text) >= 1 AND char_length(item_name::text) >= 1", name: "merch_claims_item_check"
     t.check_constraint "status::text = ANY (ARRAY['requested'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text])", name: "merch_claims_status_check"
+    t.check_constraint "week_starts_on IS NULL OR EXTRACT(dow FROM week_starts_on) = 5::numeric", name: "merch_claims_week_friday_check"
   end
 
   create_table "notification_preferences", force: :cascade do |t|
@@ -385,15 +444,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.string "reason_code", limit: 30
     t.string "note", limit: 300
     t.datetime "created_at", null: false
+    t.integer "options_revision"
+    t.integer "coins_change"
     t.index ["actor_id"], name: "index_order_events_on_actor_id", where: "(actor_id IS NOT NULL)"
     t.index ["order_id", "created_at"], name: "index_order_events_on_order_id_and_created_at"
-    t.check_constraint "action::text = ANY (ARRAY['held'::character varying::text, 'released'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text, 'tracking_updated'::character varying::text, 'note_added'::character varying::text, 'address_changed'::character varying::text, 'address_revealed'::character varying::text, 'address_purged'::character varying::text])", name: "order_events_action_check"
+    t.check_constraint "(action::text = 'options_changed'::text) = (options_revision IS NOT NULL)", name: "order_events_options_revision_check"
+    t.check_constraint "action::text = ANY (ARRAY['held'::character varying::text, 'released'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text, 'tracking_updated'::character varying::text, 'note_added'::character varying::text, 'address_changed'::character varying::text, 'address_revealed'::character varying::text, 'address_purged'::character varying::text, 'options_changed'::character varying::text])", name: "order_events_action_check"
     t.check_constraint "actor_kind::text = 'staff'::text OR actor_id IS NULL", name: "order_events_actor_check"
     t.check_constraint "actor_kind::text = ANY (ARRAY['buyer'::character varying::text, 'staff'::character varying::text, 'system'::character varying::text])", name: "order_events_actor_kind_check"
+    t.check_constraint "coins_change IS NULL OR action::text = 'options_changed'::text", name: "order_events_coins_change_check"
     t.check_constraint "from_status IS NULL OR (from_status::text = ANY (ARRAY['requested'::character varying::text, 'on_hold'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text]))", name: "order_events_from_status_check"
     t.check_constraint "note IS NULL OR char_length(note::text) >= 1 AND char_length(note::text) <= 300 AND note::text !~ '[[:cntrl:]]'::text", name: "order_events_note_check"
+    t.check_constraint "options_revision IS NULL OR options_revision >= 1", name: "order_events_options_revision_positive_check"
     t.check_constraint "reason_code IS NULL OR reason_code::text ~ '^[a-z_]{2,30}$'::text", name: "order_events_reason_code_check"
     t.check_constraint "to_status IS NULL OR (to_status::text = ANY (ARRAY['requested'::character varying::text, 'on_hold'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text]))", name: "order_events_to_status_check"
+  end
+
+  create_table "order_option_selections", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "shop_option_group_id", null: false
+    t.bigint "shop_option_id", null: false
+    t.string "group_key", limit: 40, null: false
+    t.string "option_key", limit: 40, null: false
+    t.string "group_label", limit: 40, null: false
+    t.string "option_label", limit: 40, null: false
+    t.integer "group_position", default: 0, null: false
+    t.integer "coins_delta", null: false
+    t.integer "revision", default: 0, null: false
+    t.integer "superseded_at_revision"
+    t.datetime "created_at", null: false
+    t.index ["order_id", "shop_option_group_id", "revision"], name: "index_order_option_selections_on_order_group_revision", unique: true
+    t.index ["order_id", "shop_option_group_id"], name: "index_order_option_selections_one_current_per_group", unique: true, where: "(superseded_at_revision IS NULL)"
+    t.index ["shop_option_group_id"], name: "index_order_option_selections_on_shop_option_group_id"
+    t.index ["shop_option_id"], name: "index_order_option_selections_current_option", where: "(superseded_at_revision IS NULL)"
+    t.index ["shop_option_id"], name: "index_order_option_selections_on_shop_option_id"
+    t.check_constraint "char_length(btrim(group_label::text)) >= 1 AND char_length(btrim(group_label::text)) <= 40 AND group_label::text !~ '[[:cntrl:]]'::text AND char_length(btrim(option_label::text)) >= 1 AND char_length(btrim(option_label::text)) <= 40 AND option_label::text !~ '[[:cntrl:]]'::text", name: "order_option_selections_label_check"
+    t.check_constraint "coins_delta >= 0", name: "order_option_selections_coins_delta_check"
+    t.check_constraint "group_key::text ~ '^[a-z0-9_]{1,40}$'::text AND option_key::text ~ '^[a-z0-9_]{1,40}$'::text", name: "order_option_selections_key_check"
+    t.check_constraint "group_position >= 0 AND group_position <= 100000", name: "order_option_selections_group_position_check"
+    t.check_constraint "revision >= 0", name: "order_option_selections_revision_check"
+    t.check_constraint "superseded_at_revision IS NULL OR superseded_at_revision > revision", name: "order_option_selections_superseded_check"
   end
 
   create_table "orders", force: :cascade do |t|
@@ -413,6 +503,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.string "tracking_carrier", limit: 20
     t.string "tracking_number", limit: 60
     t.string "tracking_label", limit: 40
+    t.integer "base_coins"
+    t.integer "options_revision", default: 0, null: false
     t.index "(\nCASE status\n    WHEN 'requested'::text THEN 0\n    WHEN 'on_hold'::text THEN 1\n    WHEN 'shipped'::text THEN 2\n    ELSE 3\nEND), created_at DESC, id DESC", name: "index_orders_on_queue_order"
     t.index ["status", "created_at"], name: "index_orders_on_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
@@ -422,11 +514,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "(status::text = 'cancelled'::text) = (cancelled_at IS NOT NULL)", name: "orders_cancelled_at_check"
     t.check_constraint "(status::text = 'refunded'::text) = (refunded_at IS NOT NULL)", name: "orders_refunded_at_check"
     t.check_constraint "(tracking_carrier IS NULL) = (tracking_number IS NULL)", name: "orders_tracking_pair_check"
+    t.check_constraint "base_coins IS NULL OR base_coins > 0 AND base_coins <= coins", name: "orders_base_coins_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 100", name: "orders_idempotency_key_check"
     t.check_constraint "char_length(prize_key::text) >= 1 AND char_length(prize_name::text) >= 1", name: "orders_prize_check"
     t.check_constraint "coins >= 0", name: "orders_coins_check"
     t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"
+    t.check_constraint "options_revision >= 0", name: "orders_options_revision_check"
     t.check_constraint "shipped_at IS NULL OR (status::text = ANY (ARRAY['shipped'::character varying::text, 'fulfilled'::character varying::text, 'refunded'::character varying::text]))", name: "orders_shipped_at_status_check"
     t.check_constraint "status::text <> 'shipped'::text OR shipped_at IS NOT NULL", name: "orders_shipped_at_check"
     t.check_constraint "status::text = ANY (ARRAY['requested'::character varying::text, 'on_hold'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text])", name: "orders_status_check"
@@ -597,6 +691,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.boolean "tutorial_based"
     t.text "made_it_own"
     t.string "tutorial_url"
+    t.bigint "boss_id"
+    t.integer "damage_multiplier_milli", default: 1000, null: false
+    t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY ((ARRAY['submitted'::character varying, 'approved'::character varying])::text[]))"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text]))"
     t.index ["reviewer_id"], name: "index_ships_on_reviewer_id"
@@ -607,6 +704,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "(status::text = 'rejected'::text) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
     t.check_constraint "approved_seconds IS NULL OR approved_seconds > 0 AND approved_seconds <= coded_seconds", name: "ships_approved_seconds_range_check"
     t.check_constraint "coded_seconds > 0", name: "ships_coded_seconds_check"
+    t.check_constraint "damage_multiplier_milli >= 1 AND damage_multiplier_milli <= 101000000", name: "ships_damage_multiplier_check"
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_demo_url_check"
     t.check_constraint "description IS NULL OR char_length(description) <= 1000", name: "ships_description_length_check"
     t.check_constraint "jsonb_typeof(daily_seconds) = 'object'::text", name: "ships_daily_seconds_check"
@@ -644,6 +742,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.datetime "updated_at", null: false
     t.boolean "requires_shipping", default: true, null: false
     t.index ["active", "position"], name: "index_shop_items_on_active_and_position"
+    t.index ["id", "kind"], name: "index_shop_items_on_id_and_kind", unique: true
     t.index ["key"], name: "index_shop_items_on_key", unique: true
     t.index ["kind"], name: "index_shop_items_one_free_signup", unique: true, where: "((kind)::text = 'free_signup'::text)"
     t.check_constraint "\"position\" >= 0", name: "shop_items_position_check"
@@ -656,6 +755,62 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
+  end
+
+  create_table "shop_option_groups", force: :cascade do |t|
+    t.bigint "shop_item_id", null: false
+    t.string "shop_item_kind", default: "regular", null: false
+    t.string "key", limit: 40, null: false
+    t.string "label", limit: 40, null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "required", default: false, null: false
+    t.boolean "active", default: true, null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "shop_item_id, lower((label)::text)", name: "index_shop_option_groups_active_label", unique: true, where: "active"
+    t.index ["shop_item_id", "active", "position"], name: "index_shop_option_groups_on_item_active_position"
+    t.index ["shop_item_id", "key"], name: "index_shop_option_groups_on_shop_item_id_and_key", unique: true
+    t.check_constraint "\"position\" >= 0 AND \"position\" <= 100000", name: "shop_option_groups_position_check"
+    t.check_constraint "char_length(btrim(label::text)) >= 1 AND char_length(btrim(label::text)) <= 40 AND label::text !~ '[[:cntrl:]]'::text", name: "shop_option_groups_label_check"
+    t.check_constraint "key::text ~ '^[a-z0-9_]{1,40}$'::text", name: "shop_option_groups_key_check"
+    t.check_constraint "shop_item_kind::text = 'regular'::text", name: "shop_option_groups_regular_item_check"
+  end
+
+  create_table "shop_options", force: :cascade do |t|
+    t.bigint "shop_option_group_id", null: false
+    t.string "key", limit: 40, null: false
+    t.string "label", limit: 40, null: false
+    t.integer "coins_delta", default: 0, null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "shop_option_group_id, lower((label)::text)", name: "index_shop_options_active_label", unique: true, where: "active"
+    t.index ["id", "shop_option_group_id"], name: "index_shop_options_on_id_and_shop_option_group_id", unique: true
+    t.index ["shop_option_group_id", "active", "position"], name: "index_shop_options_on_group_active_position"
+    t.index ["shop_option_group_id", "key"], name: "index_shop_options_on_shop_option_group_id_and_key", unique: true
+    t.check_constraint "\"position\" >= 0 AND \"position\" <= 100000", name: "shop_options_position_check"
+    t.check_constraint "char_length(btrim(label::text)) >= 1 AND char_length(btrim(label::text)) <= 40 AND label::text !~ '[[:cntrl:]]'::text", name: "shop_options_label_check"
+    t.check_constraint "coins_delta >= 0 AND coins_delta <= 1000000", name: "shop_options_coins_delta_check"
+    t.check_constraint "key::text ~ '^[a-z0-9_]{1,40}$'::text", name: "shop_options_key_check"
+  end
+
+  create_table "short_links", force: :cascade do |t|
+    t.string "slug", limit: 32, null: false
+    t.string "utm_source", limit: 32, null: false
+    t.string "utm_medium", limit: 32, null: false
+    t.string "utm_campaign", limit: 40, null: false
+    t.string "utm_content", limit: 60
+    t.string "utm_term", limit: 60
+    t.string "destination_path", limit: 120, default: "/", null: false
+    t.boolean "active", default: true, null: false
+    t.integer "clicks_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["slug"], name: "index_short_links_on_slug", unique: true
+    t.check_constraint "slug::text ~ '^[a-z0-9][a-z0-9-]{0,31}$'::text", name: "short_links_slug_check"
   end
 
   create_table "slack_profiles", force: :cascade do |t|
@@ -776,6 +931,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
     t.check_constraint "verification_status::text = ANY (ARRAY['needs_submission'::character varying::text, 'pending'::character varying::text, 'verified'::character varying::text, 'ineligible'::character varying::text])", name: "users_verification_status_check"
   end
 
+  create_table "week_activities", primary_key: "week_starts_on", id: :date, force: :cascade do |t|
+    t.bigint "shipped_seconds", null: false
+    t.datetime "created_at", null: false
+    t.check_constraint "EXTRACT(dow FROM week_starts_on) = 5::numeric AND shipped_seconds >= 0", name: "week_activities_check"
+  end
+
   create_table "welcome_back_windows", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "starts_on", null: false
@@ -795,12 +956,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
   add_foreign_key "analytics_events", "users", on_delete: :cascade
   add_foreign_key "analytics_site_days", "users", on_delete: :cascade
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
+  add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade
   add_foreign_key "hackatime_links", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "hackatime_links", "users", on_delete: :cascade
+  add_foreign_key "hca_credentials", "users", on_delete: :cascade
   add_foreign_key "hour_entries", "users", on_delete: :cascade
   add_foreign_key "link_suggestions", "projects", on_delete: :cascade
   add_foreign_key "merch_claims", "bosses", on_delete: :cascade
@@ -812,6 +975,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
   add_foreign_key "order_addresses", "users", on_delete: :cascade
   add_foreign_key "order_events", "orders", on_delete: :cascade
   add_foreign_key "order_events", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "order_option_selections", "orders", on_delete: :cascade
+  add_foreign_key "order_option_selections", "shop_option_groups", on_delete: :restrict
+  add_foreign_key "order_option_selections", "shop_options", column: ["shop_option_id", "shop_option_group_id"], primary_key: ["id", "shop_option_group_id"], on_delete: :restrict
   add_foreign_key "orders", "users", on_delete: :cascade
   add_foreign_key "plinko_drops", "users", on_delete: :cascade
   add_foreign_key "plinko_players", "users", on_delete: :cascade
@@ -823,9 +989,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_000000) do
   add_foreign_key "quest_completions", "users", on_delete: :cascade
   add_foreign_key "ship_images", "ships", on_delete: :cascade
   add_foreign_key "ship_images", "users", on_delete: :cascade
+  add_foreign_key "ships", "bosses", on_delete: :restrict
   add_foreign_key "ships", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "ships", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "users", on_delete: :cascade
+  add_foreign_key "shop_option_groups", "shop_items", column: ["shop_item_id", "shop_item_kind"], primary_key: ["id", "kind"], on_delete: :restrict
+  add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
   add_foreign_key "slack_profiles", "users", on_delete: :cascade
   add_foreign_key "team_cooldowns", "users", on_delete: :cascade
   add_foreign_key "team_memberships", "teams", on_delete: :cascade

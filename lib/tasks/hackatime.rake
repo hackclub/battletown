@@ -30,10 +30,10 @@ namespace :hackatime do
         counts[:retry_later] += 1
       end
 
-      # A safety net for the next boss: if the last boss fell with nobody queued, or a boss was added by a path that skipped the spawn (the
-      # console, the seeds), it takes over now. Never fails the sync.
+      # A safety net for the boss chain: it heals "the last ship's defeat check failed" (the boss sits at full damage unrecorded) and "there is no
+      # live boss" (an empty database, a boss that ended without a successor). Never fails the sync.
       begin
-        spawned = Bosses::Spawn.fill_vacancy
+        spawned = Bosses::Spawn.ensure_live
         Bosses::Live.spawned(spawned) if spawned
         puts "hackatime:sync boss_spawned=1" if spawned
       rescue StandardError => error

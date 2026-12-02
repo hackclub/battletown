@@ -1,18 +1,22 @@
 require "test_helper"
 require_relative "../../support/fighters_helper"
 require_relative "../../support/ships_test_support"
+require_relative "../../support/unshipped_hours_helper"
 
 class Bosses::LiveTest < ActiveSupport::TestCase
   include FightersHelper
   include ShipsTestSupport
+  include UnshippedHoursHelper
   include ActiveJob::TestHelper
 
   # Fields that must never be in what goes to every open dashboard.
   PRIVATE = %w[email hca_uid slack_id display_name real_name user_id damage_text seconds minutes].freeze
+  # The whole of a push, pinned: a stray key (above all a name or a per-person number) fails the test that uses it.
+  PUSH_KEYS = %w[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text at].freeze
 
   setup do
     @today = Time.current.utc.to_date
-    @boss = make_boss(starts_on: friday_on_or_before(@today), hp_seconds: 7_200)
+    @boss = make_boss(hp: 2, hp_per_hour_milli: 1_000) # two shipped hours at x1 bring it down
     @stream = Bosses::Live.stream_for(@boss)
     @pubsub = ActionCable.server.pubsub
     @pubsub.clear
@@ -48,6 +52,8 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     assert_equal @boss.id, payload["boss_id"]
     assert_equal 100, payload["health_percent"]
     assert_equal "in_progress", payload["state"]
+    assert_equal PUSH_KEYS.sort, payload.keys.sort, "a stray key, a name or a per-person number, fails here"
+    assert_equal [ 2, 2, "1", "2 of 2 HP left" ], payload.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text")
     assert_equal 2, payload["fighters"].size
     assert payload["at"].is_a?(Integer)
     assert_not payload["fighters"].any? { |fighter| fighter["you"] }, "nobody is marked `you` in a push"
@@ -67,13 +73,44 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     poll = Bosses::Presenter.new(user: @user).live_payload
     assert_equal poll[:fighters].map { |fighter| fighter.except(:you, :title, :label, :hint) },
                  live[:fighters].map { |fighter| fighter.except(:you, :title, :label, :hint) }
-    assert_equal poll.slice(:state, :boss_name, :health_percent, :health_text, :summary, :total, :shippers),
-                 live.slice(:state, :boss_name, :health_percent, :health_text, :summary, :total, :shippers)
+    shared = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers preview preview_text]
+    assert_equal poll.slice(*shared), live.slice(*shared)
+  end
+
+  test "the push carries the lighter segment, the same as the poll, and null when there is none" do
+    Bosses::Live.publish(@boss)
+    assert_nil sent.last["preview"], "nothing is unshipped"
+    assert sent.last.key?("preview") && sent.last.key?("preview_text")
+
+    @pubsub.clear
+    Rails.cache.clear
+    @boss.update!(hp: 20)
+    unshipped_projects(3, seconds: HOUR) # three hours at 1 HP an hour on a 20 HP boss: 3 HP, 15%
+    Rails.cache.clear
+    @pubsub.clear
+    Bosses::Live.publish(@boss)
+    push = sent.last
+    assert_equal({ "percent" => 15, "hp" => 3, "would_defeat" => false }, push["preview"])
+    assert_equal Bosses::Presenter.new(user: @user).live_payload.slice(:preview, :preview_text).deep_stringify_keys, push.slice("preview", "preview_text")
+  end
+
+  test "a ship drops the shared figure first, so its hours are never counted as damage and as unshipped in one broadcast" do
+    projects = unshipped_projects(4, seconds: HOUR)
+    Rails.cache.clear # writing the hours broadcast (and took the window) already
+    Bosses::Preview.call(@boss) # caches the figure of the four projects
+    @pubsub.clear
+    ship = Ships::Submit.call(project: projects.first, attributes: ship_attrs, submit: true, now: Time.current)
+
+    push = sent.last
+    assert_equal 50, push["health_percent"], "one hour of two is on the boss now"
+    assert_equal [ 3 * HOUR, 3 ], Rails.cache.read("bosses/preview/#{@boss.id}"), "recomputed from the three that are left"
+    assert_equal({ "percent" => 50, "hp" => 1, "would_defeat" => true }, push["preview"])
+    assert ship.persisted?
   end
 
   test "the arena sentence of a push is the shared parts of the personal one" do
     presenter = Bosses::Presenter.new(user: nil)
-    assert_equal presenter.arena_text, [ presenter.community_text, presenter.contributed_text, presenter.outcome_text ].compact.join(" ")
+    assert_equal presenter.arena_text, [ presenter.community_text, presenter.contributed_text ].compact.join(" ")
   end
 
   # ---- throttle ----
@@ -99,7 +136,7 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     assert_equal 2, sent.size
   end
 
-  test "nothing happens between bosses" do
+  test "nothing happens on an empty database" do
     @boss.destroy!
     assert_nothing_raised { Bosses::Live.hours_changed }
     assert_empty @pubsub.broadcasts(@stream)
@@ -156,18 +193,63 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     assert_equal 50, sent.first["health_percent"]
   end
 
-  test "a defeating ship broadcasts at once, even inside the window, and the push says defeated" do
+  test "the rate the stage shows is the rate the next ship is stamped with, and a late change to last week does not move it" do
+    @boss.update!(hp: 5_000, hp_per_hour_milli: 10_000)
+    last_week = Time.utc(2026, 11, 14, 12)
+    this_week = Time.utc(2026, 11, 25, 12)
+    ship_damage(users(:new_user), 200 * HOUR, on: last_week, boss: @boss) # +40% on a base of 10: 14 HP an hour
+
+    shown = Bosses::Presenter.new(user: nil, now: this_week).hp_per_hour
+    ship = submit_real_ship(@user, HOUR, at: this_week)
+    assert_equal "14", shown
+    assert_equal shown, Bosses::Presenter.rate_text(ship.damage_multiplier_milli), "what the stage promises is what the ship got"
+
+    ship_damage(users(:new_user), 300 * HOUR, on: last_week + 1.hour, boss: @boss) # approved late: the week's figure was frozen by the ship above
+    assert_equal shown, Bosses::Presenter.new(user: nil, now: this_week).hp_per_hour
+  end
+
+  test "a defeating ship broadcasts at once, even inside the window, and the one push is about the successor at full health" do
     Rails.cache.write("bosses/live/lock/#{@boss.id}", 1, expires_in: 5.seconds)
+    Rails.cache.write(LandingHelper::BOSS_CACHE_KEY, { live: true, percent: 50, text: "old", label: "old" })
     project = make_project(@user, name: "Big", hackatime: "big")
     code(@user, @today, 7_400, hackatime: "big")
     @pubsub.clear
     Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: Time.current)
 
+    successor = Boss.live.first
     assert_predicate @boss.reload, :defeated?
+    assert_not_equal @boss.id, successor.id
     assert_equal 1, sent.size
-    assert_equal "defeated", sent.first["state"]
-    assert_equal 0, sent.first["health_percent"]
-    assert_includes sent.first["outcome_text"], "Boss defeated."
+    message = sent.first
+    assert_equal [ successor.id, successor.name, "in_progress", 100, "Full health" ], message.values_at("boss_id", "boss_name", "state", "health_percent", "health_text")
+    assert_equal [ successor.hp, successor.hp ], message.values_at("hp_total", "hp_left"), "its own HP, with nothing carried over from the boss before it"
+    assert_equal [], message["fighters"].select { |fighter| fighter["tier"] == "ship" }, "everybody is a non-shipper for the new boss"
+    assert_nil Rails.cache.read(LandingHelper::BOSS_CACHE_KEY), "the landing page's bar follows the new boss"
+  end
+
+  test "the trailing job scheduled for a boss that fell before it ran publishes the current boss, not the dead one" do
+    recent_fighter("a")
+    2.times { Bosses::Live.hours_changed } # the second one is inside the window: marked, with a trailing job for the boss that is live now
+    assert_enqueued_jobs 1, only: BroadcastBossStageJob
+    assert_equal 1, sent.size
+
+    successor = nil
+    Boss.transaction do
+      assert Bosses::Chain.record_defeat(@boss)
+      successor = Bosses::Spawn.after(@boss.reload, at: Time.current)
+    end
+    @pubsub.clear
+    perform_enqueued_jobs
+
+    assert_equal [ successor.id ], sent.map { |message| message["boss_id"] }
+    assert_nil Rails.cache.read("bosses/live/dirty/#{@boss.id}"), "the dead boss's mark is cleared too"
+    Bosses::Live.hours_changed
+    assert_equal 1, sent.size, "and the window it opened throttles again"
+  end
+
+  test "flush with the id of a boss that no longer exists still sends the live one" do
+    Bosses::Live.flush(@boss.id + 10_000)
+    assert_equal [ @boss.id ], sent.map { |message| message["boss_id"] }
   end
 
   test "a broadcast error does not break the ship" do

@@ -1,0 +1,65 @@
+/*
+ * The world behind the onboarding steps (Amber, 2026-12-01: "onboarding feels too corporate and has lost personality"). A pale sky gradient and the waves at the
+ * foot of the window (the site's design/wave-top.svg mask in the logo blue, a paler hill behind it). Markup: onboardings/_scene.html.erb. Armand (2026-12-01)
+ * took out the clouds, trees, signpost, hero and coin: the waves stay, nothing else decorates the scene.
+ *
+ * It sits under the steps and never takes a click. Readability first: the sky only gets lighter toward the ground, so navy text on it stays above 9:1
+ * (navy #10285a on #d4e6fc 11:1, on #eaf3ff 13:1); the ground is one low band the page reserves room for (padding under the step), so no control sits on it.
+ * Loaded after onboarding_world.css (alphabetical), which sets the flat ground color behind it. The step entrance motion below is under no-preference only.
+ */
+.onboarding-page { --ob-ground: clamp(3.25rem, 10vh, 6.5rem); }
+@media (max-width: 39.99rem) { .onboarding-page { --ob-ground: clamp(3rem, 8vh, 4rem); } }
+
+/* the room the ground takes: the step is centered in what is left above it */
+.onboarding-page { padding-bottom: calc(var(--ob-pad, 0.5rem) + var(--ob-ground)); }
+.onboarding-page__content { position: relative; z-index: 1; }
+
+.ob-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-cool-ground) 0%, color-mix(in srgb, var(--color-cool-ground) 55%, #fff) 82%);
+}
+.ob-scene * { pointer-events: none; }
+
+/* ---- Ground: a wavy band (the site's wave mask) in the logo blue, a paler hill behind it ---- */
+.ob-scene__ground { position: absolute; inset: auto 0 0 0; height: var(--ob-ground); }
+.ob-scene__ground::before, .ob-scene__hills {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  -webkit-mask: url("design/wave-top.svg") center bottom / 100% 100% no-repeat;
+  mask: url("design/wave-top.svg") center bottom / 100% 100% no-repeat;
+}
+.ob-scene__hills { height: 135%; background: color-mix(in srgb, var(--color-blue) 38%, var(--color-cool-ground)); scale: -1 1; }
+.ob-scene__ground::before { height: 100%; background: var(--color-blue); z-index: 1; }
+/* ---- The pledge's terms line is fixed to the foot of the page: keep it above the ground ---- */
+.onboarding-page .pledge__terms { bottom: calc(var(--ob-ground) + var(--space-4)); }
+.onboarding-page .pledge { padding-bottom: 2.5rem; }
+
+/* ---- Step entrance: the heading drops in, then the choices rise one after another; a pick pops. The leaving step's cross-fade and the welcome
+   splash (the choices wait until it is nearly gone) are unchanged. Under reduced motion none of it runs. ---- */
+.onboarding-page { --ob-base: 0s; }
+.onboarding-page:has(.transition-enter) { --ob-base: calc(var(--len, 4.5s) - 0.3s); }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ob-drop { from { opacity: 0; translate: 0 -0.6rem; } }
+  @keyframes ob-rise { from { opacity: 0; translate: 0 0.9rem; } }
+  @keyframes ob-pop { 0% { scale: 1; } 45% { scale: 1.04 1.1; } 100% { scale: 1; } }
+  .onboarding__header { animation: ob-drop 380ms cubic-bezier(0.2, 0.9, 0.3, 1) var(--ob-base) backwards; }
+  .onboarding-page :is(.option-row, .option-card) { animation: ob-rise 380ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--ob-base) + 70ms + var(--i, 0) * 55ms); }
+  .onboarding-page :is(.option-row, .option-card):nth-child(1) { --i: 0; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(2) { --i: 1; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(3) { --i: 2; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(4) { --i: 3; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(5) { --i: 4; }
+  .onboarding-page :is(.option-row, .option-card):nth-child(n + 6) { --i: 5; }
+  /* The pick pops: a blue copy of the row's face, behind its words, swells a little and settles. It lives on a pseudo-element so the row's own entrance never replays. */
+  .onboarding-page :is(.option-row, .option-card) { isolation: isolate; }
+  .onboarding-page :is(.option-row, .option-card):has(> input:checked)::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--color-blue); animation: ob-pop 280ms ease-out 1;
+  }
+  .onboarding__panel.is-settled :is(.onboarding__header, .option-row, .option-card) { animation: none; }
+  .ob-ghost :is(.onboarding__header, .option-row, .option-card) { animation: none !important; }
+}

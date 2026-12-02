@@ -13,8 +13,6 @@ class AdminMetrics
   DAYS = 28
   WEEKS = 8
   DROPOUT_DAYS = 14
-  # Weeks run Friday to Thursday, like the weekly boss (Date#wday: Friday = 5).
-  WEEK_START_WDAY = 5
 
   Day = Data.define(:date, :active_users, :seconds)
   Week = Data.define(:starts_on, :ends_on, :active_users, :partial)
@@ -47,6 +45,12 @@ class AdminMetrics
     new(today: today, minimum_seconds: minimum_seconds).call
   end
 
+  # Just the last `days` local dates of `daily` (one query, nothing else): for the /admin landing page, which must not run the funnel
+  # and dropout queries that `call` does.
+  def self.daily_active(days:, today: Time.current.utc.to_date, minimum_seconds: Game::Config.current.quick_seconds)
+    new(today: today, minimum_seconds: minimum_seconds).daily(days)
+  end
+
   def initialize(today:, minimum_seconds:)
     @today = today
     @minimum = Integer(minimum_seconds)
@@ -57,10 +61,10 @@ class AdminMetrics
     Metrics.new(today: @today, minimum_seconds: @minimum, daily: daily, weekly: weekly, funnel: funnel, dropout: dropout)
   end
 
-  # The last DAYS local dates, oldest first, zero-filled: active users and the sum of each user's net seconds that
-  # day (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
-  def daily
-    first = @today - (DAYS - 1)
+  # The last `days` (DAYS by default) local dates, oldest first, zero-filled: active users and the sum of each user's net
+  # seconds that day (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
+  def daily(days = DAYS)
+    first = @today - (days - 1)
     rows = select(<<~SQL, first: first, last: @today, minimum: @minimum)
       SELECT day::date AS day,
              COUNT(per_day.user_id) FILTER (WHERE per_day.seconds >= :minimum) AS active_users,
@@ -78,11 +82,12 @@ class AdminMetrics
     rows.map { |row| Day.new(date: row["day"].to_date, active_users: row["active_users"].to_i, seconds: row["seconds"].to_i) }
   end
 
-  # The last WEEKS Friday-to-Thursday weeks, oldest first (the newest is the current, partial week): distinct users
+  # The last WEEKS event weeks (Friday to Thursday, Game::Weeks), oldest first (the newest is the current, partial week): distinct users
   # active on at least one local date in the week.
   def weekly
-    last_start = @today - ((@today.wday - WEEK_START_WDAY) % 7)
-    first_start = last_start - (7 * (WEEKS - 1))
+    weeks = Game::Weeks.recent(WEEKS, today: @today)
+    first_start = weeks.first.starts_on
+    last_start = weeks.last.starts_on
     rows = select(<<~SQL, first: first_start, last: last_start, today: @today, minimum: @minimum)
       SELECT week_start::date AS week_start, COUNT(DISTINCT active.user_id) AS active_users
       FROM generate_series(CAST(:first AS date), CAST(:last AS date), interval '7 days') AS week_start

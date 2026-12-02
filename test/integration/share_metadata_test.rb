@@ -29,9 +29,10 @@ class ShareMetadataTest < ActionDispatch::IntegrationTest
     assert_match(/free Hack Club .*program for teens/, meta("meta[name=description]"))
     assert_equal meta("meta[name=description]"), meta("meta[property='og:description']")
     assert_equal meta("meta[name=description]"), meta("meta[name='twitter:description']")
-    assert_equal "Battletown: build projects, fight the weekly boss, earn prizes", meta("meta[property='og:title']")
+    assert_equal "Battletown: build projects, fight the boss, earn prizes", meta("meta[property='og:title']")
     assert_equal "website", meta("meta[property='og:type']")
     assert_equal "Battletown", meta("meta[property='og:site_name']")
+    assert_no_match(/weekly/i, meta("meta[name=description]"))
     assert_equal "#{APP_URL}/", meta("meta[property='og:url']"), "the trailing slash on APP_URL is dropped, the path added"
     assert_equal "#{APP_URL}/og-image.png", meta("meta[property='og:image']")
     assert_equal "#{APP_URL}/og-image.png", meta("meta[name='twitter:image']")
@@ -96,6 +97,7 @@ class ShareMetadataTest < ActionDispatch::IntegrationTest
     manifest = JSON.parse(response.body)
     assert_equal "Battletown", manifest["name"]
     assert_equal "Battletown", manifest["short_name"]
+    assert_equal "Battletown is a Hack Club program for teens. Build projects, take down the boss and earn prizes.", manifest["description"]
     assert_equal "#1472d5", manifest["theme_color"]
     assert_equal "#b1dcfe", manifest["background_color"]
     assert_operator manifest["icons"].size, :>=, 2

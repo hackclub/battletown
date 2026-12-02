@@ -51,7 +51,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   def fill_in_everything(user)
     (1..3).each { |back| add_hours(user, @today - back, 1500) }
     add_hours(user, @today, 1000)
-    make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 100 * HOUR)
+    make_boss(hp: 100, hp_per_hour_milli: 1_000) unless Boss.live.exists?
     give_coins(user, 30)
     project = make_project(user)
     code(user, @today - 1, 3600)
@@ -77,7 +77,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "h1.visually-hidden", count: 1, text: "Dashboard"
     assert_equal [ "stage" ], css_select("main .dashboard > section").map { |node| node["class"].to_s.split.first }
-    assert_equal [ "h1", "section" ], css_select("main .dashboard > *").map(&:name)
+    assert_equal [ "h1", "section", "dialog" ], css_select("main .dashboard > *").map(&:name), "the prize's pop-up is the only thing beside the stage"
     assert_select "footer", 0
     %w[dash-today dash-project dash-coins dash-hackatime dash-prize dash-team dash-streak dash-returning dash-firstrun boss-card].each do |old|
       assert_select ".#{old}", 0, "the old #{old} section is gone"
@@ -86,13 +86,14 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_no_match(/coming soon/i, response.body)
   end
 
-  test "the stage's parts are in reading order: boss health, prize with the one progress element, the boss, then the one next step" do
+  test "the stage's parts are in reading order: the gear, boss health, the coin tag and prize, the boss, then the one next step" do
     fill_in_everything(@user)
     dashboard
     parts = css_select(".stage > *").map { |node| node["class"].to_s.split.first }
-    assert_equal %w[stage__top stage__prize-area stage__arena stage__next], parts.first(4)
+    assert_equal %w[stage__gear stage__top stage__prize-area stage__arena stage__next], parts.first(5)
     assert_select "section.stage.on-map[aria-labelledby='stage-title'] h2#stage-title", 1
-    assert_select ".stage > .stage__prize-area a.stage__prize[href='#{shop_path}']"
+    assert_select ".stage > .stage__prize-area div.stage__coins"
+    assert_select ".stage__arena > a.stage__prize[href='#{shop_path}'][data-action='shop-item#open']"
     assert_select ".stage__prize-area #dash-goal", 0, "the progress bar moved down to where the button would be"
     assert_select ".progress.progress--boss progress#stage-boss-health", 1
   end
@@ -124,17 +125,40 @@ class DashboardTest < ActionDispatch::IntegrationTest
   # --- the goal card ---
 
   test "the goal bar never reads more than the goal and cheers a day past it; it has no tick labels" do
+    make_project(@user)
     add_hours(@user, @today, 420 * 60)
     dashboard
     assert_select "progress#dash-today-progress[max='3600'][value='3600']"
     assert_select "#dash-today-text", /Goal smashed! 420 min today/
     assert_select ".goal-card__meter--done"
-    assert_select ".goal-tick", 0, "the daily goal is said once: one title, one bar, one count"
+    assert_select ".goal-tick", 1, "a one-hour goal has one mark, at the bar's end"
     assert_select "#dash-goal h2.visually-hidden", "Daily goal"
   end
-  test "the daily goal is always on the page; the plan box only once there is a project" do
+  test "the goal bar puts a commit mark at every full hour below the goal and a ship mark at the goal" do
+    make_project(@user)
+    @user.update_columns(pace_minutes: 240)
+    add_hours(@user, @today, 90 * 60)
     dashboard
-    assert_select "#dash-goal:not([hidden])", 1
+    assert_select ".goal-tick--commit", 3
+    assert_select ".goal-tick--ship", 1
+    assert_select ".goal-tick--commit .goal-tick__label", /1h · commit/
+    assert_select ".goal-tick--commit .goal-tick__label", /3h · commit/
+    assert_select ".goal-tick--commit[data-goal-mark-percent-value='25.0']", 1
+    assert_select ".goal-tick--commit[data-goal-mark-percent-value='75.0']", 1
+    assert_select ".goal-tick--ship[data-goal-mark-percent-value='100.0']", 1
+    assert_select ".goal-tick.is-done", 1, "only the one-hour commit mark is behind them at 90 minutes"
+  end
+  test "a goal of an hour or less has one mark at the end, for the commit and the ship together" do
+    make_project(@user)
+    @user.update_columns(pace_minutes: 30)
+    dashboard
+    assert_select ".goal-tick", 1
+    assert_select ".goal-tick--ship .goal-tick__label", /commit \+ ship/
+    assert_select ".goal-tick.is-done", 0
+  end
+  test "the daily goal bar stands in the next-step slot once a project is linked; the plan box only then too" do
+    dashboard
+    assert_select "#dash-goal", 0, "nothing linked yet: the slot holds the next step, not the bar"
     assert_select "#dash-plan", 0
     assert_no_match(/What are you working on today|Start your project/, response.body)
     make_project(@user)
@@ -144,7 +168,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__goal #dash-today-progress", 1
   end
   test "the health bar is a health bar: the bar, with the boss's name and what is left written on it" do
-    make_boss(starts_on: @today.beginning_of_week(:friday), name: "Grimlord")
+    make_boss(name: "Grimlord")
     dashboard
     assert_select ".stage__health progress#stage-boss-health", 1
     assert_select ".stage__plates[aria-hidden='true'] .stage__plate--name", "Grimlord"
@@ -156,10 +180,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "before the commit mark the stage says the time until the next commit (for assistive tech) and shows no Ship button and no time text" do
     make_project(@user)
-    make_boss(starts_on: @today.beginning_of_week(:friday))
+    make_boss
     add_hours(@user, @today, 600)
     dashboard
-    assert_select "h2#stage-title", "You have about 20 minutes until your next commit. What are you going to do?"
+    assert_select "h2#stage-title", "You have about 50 minutes until your next commit. What are you going to do?"
     assert_select "h2#stage-title.visually-hidden", 1, "the sentence is for screen readers: nobody else sees it"
     assert_select ".stage__progress, .stage__headline, .stage__hint", 0, "no headline under the boss"
     assert_select ".stage__cta", 0, "no Ship button while hours are short"
@@ -183,7 +207,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "past the commit mark the sentence is about shipping, and the button is a link once it can ship" do
     project = make_project(@user)
     code(@user, @today - 1, 1800)
-    add_hours(@user, @today, 2000)
+    add_hours(@user, @today, 3700)
     dashboard
     assert_select "h2#stage-title", /until you can ship/
     assert_select ".stage a.stage__cta", 0
@@ -205,10 +229,27 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "aside.stage__toast", 0
   end
+  test "connected to Hackatime but nothing seen yet: the one action is setting it up in the editor, and the page rechecks by itself" do
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__start[data-controller='hackatime-watch']"
+    assert_select ".stage__start .next-step a.btn--primary.next-step__row[href='https://hackatime.hackclub.com/setup'][target=_blank] .next-step__label", "Set up Hackatime in your editor"
+    assert_select ".stage__start .next-step__note", 0
+    assert_no_match(/check on our own/, response.body)
+    assert_select ".stage__next[data-step='guide-code']"
+    assert_select ".stage__start a[href='#{dashboard_path}']", 0, "no Check now link: the page rechecks by itself"
+    assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime has seen something"
+    assert_select ".stage__start form[action='/auth/hackatime']", 0
+  end
+
   test "the next step follows the project: start coding, pick from Hackatime right there, view a ship" do
     dashboard
     assert_select "h2#stage-title", "Follow a guide or start coding."
-    assert_select ".stage__start", /Start coding with Hackatime running/
+    assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
+    assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
     assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
 
     project = make_project(@user, name: "", hackatime: nil)
@@ -222,6 +263,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "h2#stage-title", "Link your Hackatime project to count toward a ship."
     assert_select "form[action='#{link_project_path(project)}'] input[value='space-farm']"
+    assert_select ".stage__link .next-step__title", "Pick your project"
+    assert_select ".stage__link .multi--inline label.multi__option input[type=checkbox][name='hackatime_link[hackatime_projects][]']", 2
+    assert_select ".stage__link details, .stage__link summary, .stage__link .multi__label, .stage__link .field__hint", 0, "an open list, with no dropdown, label or hint"
+    assert_no_match(/Choose projects|Hackatime projects|before you joined/, css_select(".stage__link").text)
     project.destroy
     get dashboard_path
     assert_select "form[action='#{link_projects_path}'] input[value='space-farm']"
@@ -232,6 +277,64 @@ class DashboardTest < ActionDispatch::IntegrationTest
     ship = submit_ship(project)
     get dashboard_path
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
+  end
+
+  test "the to-do card names the active project with a Change link to its picker, and shows neither without a project" do
+    project = make_project(@user, name: "Space Farm")
+    dashboard
+    assert_select ".plan .plan__project .plan__project-name", "Space Farm"
+    assert_select ".plan .plan__project a[href='#{link_project_path(project)}']", "Change"
+    @user.projects.destroy_all
+    get dashboard_path
+    assert_select ".plan__project", 0
+  end
+
+  test "a long Hackatime list shows the 5 with the most time, then Show N more, and a very long one gets a scrolling filtered rest" do
+    make_project(@user, name: "", hackatime: nil)
+    fake = start_fake_hackatime
+    projects = (1..30).map { |n| { "name" => format("proj-%02d", n), "total_seconds" => n * 100 } }
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => projects.shuffle } ] }
+    connect_hackatime(@user)
+    dashboard
+    boxes = css_select(".stage__link .multi--inline input[type=checkbox][name='hackatime_link[hackatime_projects][]']")
+    assert_equal 30, boxes.size, "every project is a box in the form, shown or not"
+    assert_equal %w[proj-30 proj-29 proj-28 proj-27 proj-26 proj-25], boxes.first(6).map { |box| box["value"] }, "most time first"
+    assert_select ".stage__link fieldset > label.multi__option", 5
+    assert_select ".stage__link details.multi__more:not([open]) > summary", text: /Show 25 more/
+    assert_select ".stage__link details.multi__more label.multi__option", 25
+    assert_select ".stage__link .multi__more-list--scroll", 1
+    assert_select ".stage__link input[type=search][hidden][data-project-filter-target=filter]", 1, "the filter shows once JavaScript runs"
+  end
+
+  test "six Hackatime projects show all six, seven show five and Show 2 more, and the filter is there for any list over five" do
+    make_project(@user, name: "", hackatime: nil)
+    fake = start_fake_hackatime
+    count = 6
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..count).map { |n| { "name" => "p#{n}" } } } ] }
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__link label.multi__option", 6
+    assert_select ".stage__link details", 0, "one row more would be a Show 1 more row: just show it"
+    assert_select ".stage__link input[type=search]", 1, "six is over five: the filter is there too"
+    count = 7
+    get dashboard_path
+    assert_select ".stage__link fieldset > label.multi__option", 5
+    assert_select ".stage__link details.multi__more > summary", text: /Show 2 more/
+    assert_select ".stage__link .multi__more-list--scroll", 0
+    assert_select ".stage__link input[type=search][hidden][data-project-filter-target=filter]", 1, "more than five: the filter is at the top"
+  end
+
+  test "a ticked project in the folded part keeps the list open" do
+    project = make_project(@user, name: "", hackatime: nil)
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => (1..9).map { |n| { "name" => "p#{n}", "total_seconds" => 1000 - n } } } ] }
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__link details.multi__more:not([open])"
+    names = css_select(".stage__link input[name='hackatime_link[hackatime_projects][]']").map { |box| box["value"] }
+    patch link_project_path(project), params: { hackatime_link: { hackatime_projects: [ names.last ] } }
+    assert_response :redirect
+    assert_equal [ names.last ], project.reload.hackatime_links.pluck(:hackatime_project)
   end
 
   test "with exactly one Hackatime project and no project the dashboard links it by itself" do
@@ -275,9 +378,40 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--guide", 0, "chosen once, it never comes back"
   end
 
+  test "the free sticker is offered in a pop-up until it is claimed: a link to the sticker page and a Not now button" do
+    dashboard
+    assert_select "dialog.modal--sticker", 1
+    assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
+    assert_select "dialog.modal--sticker h2", "Claim your free sticker"
+    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it", count: 1
+    assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
+
+    claim_sticker_as @user
+    get dashboard_path
+    assert_response :success
+    assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+  end
+
+  test "the sticker pop-up is not shown over a new coder's guide question, and comes once they have chosen" do
+    @user.update_columns(coding_experience: "never")
+    dashboard
+    assert_select "dialog.modal--guide", 1
+    assert_select "dialog.modal--sticker", 0
+    post dashboard_guide_path, params: { choice: "own" }
+    get dashboard_path
+    assert_select "dialog.modal--guide", 0
+    assert_select "dialog.modal--sticker", 1
+  end
+
+  test "with the free sticker archived the dashboard offers nothing" do
+    ShopItem.find_by!(key: "signup_sticker").update!(active: false)
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+  end
+
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
     project = make_project(@user, name: "A tool that automates something…")
-    add_hours(@user, @today, 2000) # past the commit mark, with nothing coded on the linked Hackatime project yet
+    add_hours(@user, @today, 3700) # past the commit mark, with nothing coded on the linked Hackatime project yet
     dashboard
     assert_select "h2#stage-title", "Code on A tool that automates something… to start toward your next ship."
 
@@ -305,19 +439,16 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "a boss with its own picture shows it on the stage with its own alt text" do
-    boss = make_boss(starts_on: @today.beginning_of_week(:friday))
-    boss.attach_art(ShipImages::Processor.call(upload_file(png_bytes(64, 32)), config: Bosses::ArtConfig.current))
-    boss.art_alt = "A boss in a very big hat"
-    boss.save!
+    boss = make_boss(boss_image: make_boss_image(alt: "A boss in a very big hat", width: 64, height: 32))
     dashboard
     assert_select "img.stage__art[src=?][alt=?]", boss.art_path, "A boss in a very big hat", 1
   end
 
   test "at most twelve fighters are drawn however many people coded" do
-    make_boss(starts_on: @today.beginning_of_week(:friday))
+    make_boss
     15.times { add_hours(build_user(created_on: @today - 30), @today, 1200) }
     dashboard
-    assert_select ".stage__fan", 12
+    assert_select ".stage__fan:not(.stage__fan--you)", 12
     assert_includes response.body, "15 people coded in the last day"
   end
 
@@ -329,13 +460,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "h2#stage-title", 1
   end
 
-  test "a defeated boss still renders the whole stage, greyed, and says so in words" do
-    boss = make_boss(starts_on: @today.beginning_of_week(:friday), hp_seconds: 3600)
-    Bosses::CheckDefeat.for_ship(ship_damage(@user, 4000, on: @today)) # a ship, not coding, is what hurts the boss
+  test "a boss that is brought down is replaced at once: the stage shows its full-health successor, never a greyed fallen boss" do
+    boss = make_boss(hp: 1, hp_per_hour_milli: 1_000)
+    ship = ship_damage(@user, 2 * HOUR, on: @today) # a ship, not coding, is what hurts the boss
+    assert Bosses::Assign.settle(ship).defeated?
     assert boss.reload.defeated?
     dashboard
-    assert_select ".stage--defeated .stage__art"
-    assert_includes response.body, "Boss defeated."
+    assert_select ".stage--defeated", 0
+    assert_select ".stage--in-progress[data-boss-id='#{Boss.live.first.id}'] .stage__art"
+    assert_select "progress#stage-boss-health[value='100']"
+    assert_no_match(/Boss defeated\./, response.body)
+  end
+
+  test "the stage health bar says the HP left in words for assistive tech, and the plate says the percent" do
+    make_boss(hp: 100, hp_per_hour_milli: 1_000)
+    ship_damage(@user, 25 * HOUR, multiplier_milli: 1_000)
+    dashboard
+    assert_select "#stage-boss-summary", text: "Boss at 75% health, 75 of 100 HP left."
+    assert_select ".stage__plate-text[data-boss-fighters-target=plate]", text: "75% left"
   end
 
   # --- the prize check ---
@@ -377,65 +519,77 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the coin balance shows under the prize and links to the armoury" do
     fill_in_everything(@user) # 30 coins, a prize chosen
     dashboard
-    assert_select ".stage__prize-area a.stage__coins[href='#{shop_path}']", count: 1
-    assert_select "a.stage__coins .stage__coins-text", /30 coins/
-    assert_select "a.stage__coins .visually-hidden", /Open the armoury/
-    assert_select "a.stage__coins .stage__coins-disc[aria-hidden='true']"
-    # prize box first, then the coins
+    assert_select ".stage__prize-area div.stage__coins", count: 1
+    assert_select ".stage__coins a", 0 # information, not a control
+    assert_select ".stage__coins", /30 coins/
+    assert_select ".stage__coins .visually-hidden", /You have/
+    assert_select ".stage__coins .item-tag .item-tag__coin[alt='']"
+    # the coin tag first, the prize propped up under it
     html = response.body
-    assert_operator html.index("stage__prize-box"), :<, html.index("stage__coins-text")
+    assert_operator html.index("item-tag"), :<, html.index("stage__prize-box")
   end
 
-  test "the coin balance says it is the player's own: a visible 'You have' caption, read aloud as one sentence" do
+  test "the coin balance is a coin and a number on the tag, and says it is the player's own when read aloud, as one sentence" do
     fill_in_everything(@user)
     dashboard
-    assert_select "a.stage__coins .stage__coins-label:not(.visually-hidden)", text: "You have"
-    assert_select "a.stage__coins .stage__coins-amount", text: "30 coins"
-    text = css_select("a.stage__coins .stage__coins-text").first.text.squish
-    assert_equal "You have 30 coins. Open the armoury.", text
+    assert_select ".stage__coins .item-tag__price", text: /\A30\b/
+    text = css_select(".stage__coins").first.text.squish.sub(" .", ".") # the tag's own markup puts a space before the full stop; read aloud it is the same
+    assert_equal "You have 30 coins.", text
   end
 
-  test "the prize's name and price are in plain sight under the tile, so the balance has something to be compared with" do
+  test "the prize is a picture that opens its pop-up, and says its name and progress in words for assistive tech" do
     fill_in_everything(@user) # prize: the T-shirt, 50 coins
     dashboard
-    assert_select "a.stage__prize .stage__prize-info[aria-hidden='true']", text: Prize.find("tshirt").name
-    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("tshirt").name)}, .*Open the armoury\./, count: 1
-    html = response.body
-    assert_operator html.index("stage__prize-box"), :<, html.index("stage__prize-info")
-    assert_operator html.index("stage__prize-info"), :<, html.index("stage__coins-text")
+    name = Prize.find("tshirt").name
+    assert_select "a.stage__prize[data-action='shop-item#open'][data-shop-item-dialog-param='shop-item-tshirt-dialog']", 1
+    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(name)}, .*Open its details\./, count: 1
+    assert_select ".stage__prize-info", 0, "the name and price are in the pop-up, not under the picture"
   end
 
-  test "the free prize says Free under the tile" do
+  test "the prize's pop-up is the Armoury's own, with one button: Swap prize, which goes to the Armoury" do
+    fill_in_everything(@user)
+    dashboard
+    assert_select ".dashboard[data-controller='shop-item'] > dialog#shop-item-tshirt-dialog.modal--item", 1
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions > *", 1
+    assert_select "dialog#shop-item-tshirt-dialog .shop-sheet__actions a[href='#{shop_path}']", text: "Swap prize"
+    assert_select "dialog#shop-item-tshirt-dialog button[type=submit]", 0, "no Set as goal on your own goal"
+    assert_select "dialog#shop-item-tshirt-dialog .item-tag__name", text: Prize.find("tshirt").name
+  end
+
+  test "the free prize has no pop-up: its picture goes to the Armoury" do
     fill_in_everything(@user)
     @user.update_columns(prize_key: "signup_sticker")
     dashboard
-    assert_select ".stage__prize .stage__prize-info", text: Prize.find("signup_sticker").name
+    assert_select "a.stage__prize[href='#{shop_path}']", 1
+    assert_select "a.stage__prize[data-action]", 0
+    assert_select "dialog.modal--item", 0, "no prize pop-up (the free sticker's own offer pop-up is a different dialog)"
+    assert_select "a.stage__prize .visually-hidden", text: /#{Regexp.escape(Prize.find("signup_sticker").name)}, free\. Open the armoury\./
   end
 
-  test "the prize name under the tile is escaped" do
+  test "the prize name is escaped" do
     fill_in_everything(@user)
     ShopItem.find_by!(key: "tshirt").update_columns(name: "<img src=x onerror=alert(1)> & Co")
     Prize.reload!
     dashboard
-    assert_select ".stage__prize-info", text: "<img src=x onerror=alert(1)> & Co"
-    assert_select ".stage__prize-info img", 0
+    assert_select "a.stage__prize .visually-hidden", text: /<img src=x onerror=alert\(1\)> & Co/
+    assert_select "a.stage__prize img[src='x']", 0
     assert_not_includes response.body, "<img src=x"
   end
 
   test "a brand-new player sees 0 coins, with no prize chosen too" do
     @user.update_columns(prize_key: nil)
     dashboard
-    assert_select "a.stage__coins .stage__coins-text", /\A\s*(You have )?0 coins/
+    assert_select ".stage__coins", /\A\s*(You have )?0 coins/
     assert_select ".stage__prize", 0
   end
 
   test "one coin is singular and thousands are delimited" do
     give_coins(@user, 1)
     dashboard
-    assert_select "a.stage__coins .stage__coins-text", /1 coin\b(?!s)/
+    assert_select ".stage__coins", /1 coin\b(?!s)/
     give_coins(@user, 1239)
     get dashboard_path
-    assert_select "a.stage__coins .stage__coins-text", /1,240 coins/
+    assert_select ".stage__coins", /1,240 coins/
   end
 
   test "the coin balance shows with no boss too, and never someone else's" do
@@ -443,8 +597,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     give_coins(other, 4321)
     give_coins(@user, 55)
     dashboard
-    assert_select ".stage a.stage__coins", count: 1
-    assert_select "a.stage__coins .stage__coins-text", /55 coins/
+    assert_select ".stage .stage__coins", count: 1
+    assert_select ".stage__coins", /55 coins/
     assert_not_includes response.body, "4,321"
   end
 

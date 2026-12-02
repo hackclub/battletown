@@ -1,0 +1,30 @@
+<%# locals: (group:, used:) -%>
+<% anchor = "group-#{group.key}" %>
+<%= form_with model: group, scope: :shop_option_group, url: admin_shop_option_group_path(@item.key, group.key), method: :patch, class: "admin-form admin-options__group-form" do |form| %>
+  <%= form.hidden_field :lock_version, id: "#{anchor}-lock" %>
+  <div class="field">
+    <%= form.label :label, "Name players see", for: "#{anchor}-label" %>
+    <%= form.text_field :label, id: "#{anchor}-label", class: "input", maxlength: ShopOptionGroup::LABEL_MAX, required: true, autocomplete: "off" %>
+  </div>
+  <div class="field">
+    <%= form.label :position, "Position (lower comes first)", for: "#{anchor}-position" %>
+    <%= form.number_field :position, id: "#{anchor}-position", class: "input", min: 0, max: ShopOptionGroup::POSITION_MAX, step: 1 %>
+  </div>
+  <div class="field">
+    <label class="option"><%= form.check_box :required, id: "#{anchor}-required" %> Players must choose one</label>
+  </div>
+  <%= form.submit "Save group", class: "btn btn--primary" %>
+<% end %>
+<div class="admin-actions admin-options__group-actions">
+  <% if group.active %>
+    <%= button_to "Archive group", admin_archive_shop_option_group_path(@item.key, group.key), method: :patch, params: { lock_version: group.lock_version }, class: "btn",
+                  form: { data: { turbo_confirm: "Archive #{group.label}? Players stop seeing it. Orders that already chose from it keep their choices." } } %>
+  <% else %>
+    <%= button_to "Restore group", admin_restore_shop_option_group_path(@item.key, group.key), method: :patch, params: { lock_version: group.lock_version }, class: "btn",
+                  form: { data: { turbo_confirm: "Restore #{group.label}? Players see it again with its active choices." } } %>
+  <% end %>
+  <% if used.zero? %>
+    <%= button_to "Delete group", admin_delete_shop_option_group_path(@item.key, group.key), method: :delete, class: "btn",
+                  form: { data: { turbo_confirm: "Delete #{group.label} and all #{pluralize(group.options.size, 'choice')} in it? No order has used it. This can't be undone." } } %>
+  <% end %>
+</div>

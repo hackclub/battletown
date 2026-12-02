@@ -5,7 +5,7 @@ module Quests
   #   Quests::Goals.check(user, quest)  # => Progress(current:, target:, completed_at:)
   #
   # `current` is how far the user is (capped at `target`), `completed_at` is the FIRST MOMENT the goal held, worked out
-  # from the ledger (never the time somebody looked), or nil while it does not. A quest week is a boss week: whole
+  # from the ledger (never the time somebody looked), or nil while it does not. A quest week is an event week (Game::Weeks): whole
   # LOCAL dates `starts_on..ends_on` in the user's time zone (hours are already stored on their frozen local dates, and
   # hours dated before the user signed up count for nothing: Hours::Totals). Goals read what the data shows now, so a
   # correction that takes time away can lower `current`; a completion that was already recorded is never undone.

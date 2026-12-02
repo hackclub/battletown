@@ -13,6 +13,34 @@ module ShopHelper
     time.in_time_zone(zone).strftime("%-d %b %Y")
   end
 
+  # A group with more choices than this is a dropdown instead of radios, so the form stays short on a phone.
+  OPTION_RADIOS_UP_TO = 6
+
+  # Choices (colour, size: plans/shop-options.md, 8). The page's numbers come from the one Shop::Options::Form, so what it shows and what it
+  # sends are the same; the Stimulus controller (option_picker_controller.js) only re-adds the same integers when a radio changes.
+
+  # What the group costs at least when nothing is chosen in it: the cheapest choice of a required group, nothing for an optional one.
+  def option_group_floor(group) = group.required? ? group.options.map(&:coins_delta).min.to_i : 0
+
+  # Does any choice shown add coins? Then the price on the item page reads "from X coins" until every group has a pick.
+  def option_price_varies?(form) = form.groups.any? { |group| group.options.any? { |option| option.coins_delta.positive? } }
+
+  # The lowest the item can cost with what is chosen now (a group nobody has picked in yet counts at its cheapest).
+  def option_price_floor(form) = form.total + form.groups.select { |group| group.selected_key.blank? }.sum { |group| option_group_floor(group) }
+
+  def option_price_from?(form) = option_price_varies?(form) && form.groups.any? { |group| group.selected_key.blank? }
+
+  # The price before any group's pick is added: the base plus what the order keeps in groups that are no longer offered. The controller adds
+  # the checked inputs' `data-delta` to this one number.
+  def option_picker_base(form) = form.total - form.groups.sum { |group| group.options.find(&:selected?)&.coins_delta.to_i }
+
+  # The data attributes that turn a page section into one option picker. `current` is what an order holds now (0 on the item page), `balance` the
+  # coins the person can use, `label` the button's words before the amount ("Place order for"; none: the button text is left alone).
+  def option_picker_data(form, balance:, current: 0, label: nil)
+    { controller: "option-picker", option_picker_base_value: option_picker_base(form), option_picker_current_value: current,
+      option_picker_balance_value: balance, option_picker_label_value: label.to_s, option_picker_varies_value: option_price_varies?(form) }
+  end
+
   def verification_label(user) = user.verification_status.tr("_", " ")
 
   # The eligibility gate's two extra states (flag `eligibility_gate`): the same words wherever they show. The reason a

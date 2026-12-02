@@ -66,16 +66,18 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     give_coins(@user, 120)
     with_feature(:eligibility_gate) do
       in_state :not_eligible
-      get shop_path
+      get shop_path # the Armoury itself no longer shows a balance or a note: those are on the confirm page
       assert_response :success
-      assert_select "#coin-total", text: "120 coins"
-      assert_select "#coin-spendable", text: "0 coins"
+      assert_select ".shop-balance, #coin-total, #coin-spendable, #shop-verify-note", 0
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      get shop_item_path("tshirt")
+      assert_response :success
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
+      assert_select "button[type=submit][disabled]", text: /Place order/
       assert_select "#shop-verify-note", text: /#{Regexp.escape(NOT_ELIGIBLE)} #{Regexp.escape(HELP)}/
       assert_select "#shop-verify-note .badge", text: /Locked for now/
       assert_select "#shop-verify-note a", count: 0
       assert_select "#shop-verify-note form", count: 0
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
-      assert_select ".shop-balance .badge--success", count: 0
       assert_no_match(/Locked until you verify/, response.body)
     end
   end
@@ -85,9 +87,10 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :unverified
       get shop_path
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      get shop_item_path("tshirt")
       assert_select "#shop-verify-note .verify-line", /Coins locked until you verify your identity/
       assert_select "#shop-verify-note a[href='https://auth.hackclub.com']", 1
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
       assert_select "#shop-verify-note", text: /qualify/, count: 0
     end
   end
@@ -97,10 +100,10 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :ready
       get shop_path
+      assert_select "dialog button.redeem__button", text: "Redeem", minimum: 1 # ready to spend: the hold button
+      get shop_item_path("tshirt")
       assert_select "#shop-verify-note", 0
-      assert_select "#coin-spendable", text: "120 coins"
-      assert_select ".shop-balance .badge--success", text: "Verified"
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
     end
   end
 
@@ -109,11 +112,12 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
     with_feature(:eligibility_gate) do
       in_state :stale
       get shop_path
-      assert_select "#coin-total", text: "120 coins"
-      assert_select "#coin-spendable", text: "0 coins"
+      assert_select "dialog a.btn--primary", text: "Redeem", minimum: 1
+      get shop_item_path("tshirt")
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1 # the whole balance: the lock only bites when the order is placed
+      assert_select "button[type=submit][disabled]", text: /Place order/
       assert_select "#shop-verify-note", text: /#{Regexp.escape(RECHECK)}/
       assert_select "#shop-verify-note form[action='/auth/hack_club'][method=post] button", text: "Sign in again"
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
     end
   end
 
@@ -123,10 +127,11 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       sign_in_as @user, eligible: false, checked_at: 400.days.ago
       get shop_path
       assert_select "#shop-verify-note", 0
-      assert_select "#coin-spendable", text: "120 coins"
-      assert_select "dialog a.btn--primary", text: "Purchase", minimum: 1
+      assert_select "dialog button.redeem__button", text: "Redeem", minimum: 1
       get shop_item_path("tshirt")
       assert_response :success
+      assert_select "#shop-verify-note", 0
+      assert_select ".shop-sums div:nth-child(2) dd", text: "120 coins", count: 1
       assert_difference "Order.count", 1 do
         place_order
       end
@@ -185,9 +190,9 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
   test "the free sticker stays open to everyone whatever their eligibility (a decision for the owner)" do
     with_feature(:eligibility_gate) do
       in_state :not_eligible
-      get shop_path
-      assert_select ".shop-sticker", text: /No coins needed\./
-      assert_select ".shop-sticker", text: /don't have to be verified/, count: 0
+      get dashboard_path # the offer is a pop-up on the dashboard
+      assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
+      assert_select "dialog.modal--sticker", text: /don't have to be verified/, count: 0
       assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
         claim_sticker_as @user
       end
@@ -318,7 +323,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       bodies = [ shop_path, dashboard_path, ship_path(ship) ].map do |path|
         get path
-        response.body
+        # The head lists every Stimulus controller by file name (address_card_controller), which is not page text a player reads.
+        response.body.sub(%r{<head>.*?</head>}m, "")
       end
       place_order
       order_alert = flash[:alert]

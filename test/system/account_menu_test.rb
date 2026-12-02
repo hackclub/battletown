@@ -1,16 +1,17 @@
 require "application_system_test_case"
 
-# The header's account menu (the round picture at the top right) in a real browser: open and close with the mouse and the keyboard,
-# what the screen reader is told, and Sign out. The markup is covered by test/integration/header_nav_test.rb.
+# The settings gear menu (top right of the dashboard, and of the Armoury) in a real browser: open and close with the mouse and the keyboard,
+# what the screen reader is told, and Sign out. The markup is covered by test/integration/site_nav_test.rb.
 class AccountMenuSystemTest < ApplicationSystemTestCase
   setup do
     @user = users(:onboarded)
     @user.update!(profile_name: "Maya")
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
-    visit dashboard_path # signed out: sent home with a "sign in to continue" notice and a Sign in button in the header
+    visit dashboard_path # signed out: sent home with a "sign in to continue" alert that carries a Sign in button
     click_button "Sign in"
-    assert_current_path dashboard_path
+    assert_current_path dashboard_path # the gear is in the corner of the dashboard
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())") # the welcome pop-ups open over it
   end
 
   teardown do
@@ -18,7 +19,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  def button = find("summary[aria-label='Your account menu']")
+  def button = find("summary[aria-label='Settings and account menu']")
 
   def menu_open? = page.evaluate_script("document.querySelector('.account-menu').open")
 
@@ -33,13 +34,13 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
   def press(key) = page.driver.browser.action.send_keys(key).perform
 
-  test "the button is a round picture at the top right, named for what it is, and starts closed" do
+  test "the button is a round gear at the top right of the stage, named for what it is, and starts closed" do
     assert_equal "false", button["aria-expanded"]
     assert_equal "menu", button["aria-haspopup"]
     assert_not menu_open?
     assert_no_selector ".account-menu__panel", visible: :visible
-    box = page.evaluate_script("(() => { const r = document.querySelector('.account-menu__button').getBoundingClientRect(); const c = document.querySelector('.site-header__inner').getBoundingClientRect(); return [r.right, r.width, r.height, c.right]; })()")
-    assert_in_delta box[0], box[3], 20, "at the right end of the header"
+    box = page.evaluate_script("(() => { const r = document.querySelector('.account-menu__button').getBoundingClientRect(); const c = document.querySelector('.stage').getBoundingClientRect(); return [r.right, r.width, r.height, c.right]; })()")
+    assert_in_delta box[0], box[3], 40, "at the right end of the stage"
     assert_in_delta box[1], box[2], 0.5, "square, so round"
   end
 
@@ -54,6 +55,24 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     button.click
     assert_no_selector ".account-menu__panel", visible: :visible
     assert_equal "false", button["aria-expanded"]
+  end
+
+  test "an admin clicks Admin in the menu and lands on the admin dashboard" do
+    original = ENV["ADMIN_HCA_UIDS"]
+    ENV["ADMIN_HCA_UIDS"] = @user.hca_uid
+    begin
+      visit dashboard_path
+      page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+      # Safari does not focus a link on mousedown: focus goes to <main> (the nearest focusable parent) and the menu used to close under
+      # the pointer before the click. Chrome focuses the link, so do what Safari does here.
+      page.execute_script("document.addEventListener('mousedown', (event) => { if (event.target.closest('.account-menu__panel')) { event.preventDefault(); document.getElementById('main').focus() } }, true)")
+      button.click
+      within(".account-menu__panel") { click_link "Admin" }
+      assert_current_path admin_root_path
+      assert_selector "h1", text: /admin/i
+    ensure
+      original.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = original
+    end
   end
 
   test "a click outside closes it" do
@@ -136,22 +155,14 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_focus "Sign out"
   end
 
-  test "the button carries a down-arrow badge that says it is a menu, and the page behind is dimmed while it is open" do
-    badge = "(() => { const s = getComputedStyle(document.querySelector('.account-menu__button'), '::after'); return [s.content, s.width, s.backgroundColor]; })()"
-    content, width, = page.evaluate_script(badge)
-    assert_equal '""', content
-    assert_operator width.to_f, :>=, 16
+  test "the page behind is not dimmed while the gear menu is open (the menu lives inside the page)" do
     opacity = "parseFloat(getComputedStyle(document.querySelector('main')).opacity)"
-    assert_equal 1.0, page.evaluate_script(opacity)
     button.click
     assert_selector ".account-menu__panel", visible: :visible
-    assert_operator page.evaluate_script(opacity), :<, 0.6, "the page is dimmed behind the open menu"
-    button.click
-    assert_no_selector ".account-menu__panel", visible: :visible
     assert_equal 1.0, page.evaluate_script(opacity)
   end
 
-  test "Sign out ends the session and the header goes back to the signed-out one" do
+  test "Sign out ends the session and the page goes back to the signed-out one" do
     button.click
     click_button "Sign out"
     assert_no_selector ".account-menu"
@@ -159,17 +170,16 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     assert_current_path root_path
   end
 
-  test "the menu stays on screen at a phone's width, and the picture stays at the right of the one header row" do
+  test "the menu stays on screen at a phone's width, with no sideways scroll" do
     page.driver.browser.manage.window.resize_to(390, 800)
     visit dashboard_path
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
     button.click
     assert_selector ".account-menu__panel", visible: :visible
     rect = page.evaluate_script("(() => { const p = document.querySelector('.account-menu__panel').getBoundingClientRect(); return [p.left, p.right, innerWidth, document.documentElement.scrollWidth]; })()")
     assert_operator rect[0], :>=, 0
     assert_operator rect[1], :<=, rect[2]
     assert_operator rect[3], :<=, rect[2], "no sideways scroll"
-    tops = page.evaluate_script("['.site-header__brand', '.site-header__nav a:first-child', '.site-header__nav a:last-child', '.account-menu__button'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top))")
-    assert_equal 1, tops.map { |top| top / 12 }.uniq.size, "brand, links and picture share one row: #{tops}"
   ensure
     page.driver.browser.manage.window.resize_to(1400, 1400)
   end

@@ -81,6 +81,28 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select ".flash", /Linked space-farm and space-farm-api/
   end
 
+  test "changing the link opens the picker with the project's current Hackatime links ticked" do
+    @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
+    serve_projects([ "space-farm", "space-farm-api", "other" ])
+    get link_project_path(@project)
+    assert_response :success
+    assert_select "input[name='hackatime_link[hackatime_projects][]'][checked]", 1
+    assert_select "input[name='hackatime_link[hackatime_projects][]'][value='space-farm'][checked]", 1
+    assert_select "input[name='hackatime_link[hackatime_projects][]'][value='other'][checked]", 0
+  end
+
+  test "saving replaces the set: unticking unlinks, ticking links, and the toast says both" do
+    @project.hackatime_links.create!(user_id: @user.id, hackatime_project: "space-farm", link_method: "manual")
+    code(@user, Date.current, 600)
+    serve_projects([ "space-farm", "space-farm-api", "other" ])
+    patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [ "space-farm-api" ] } }
+    assert_redirected_to dashboard_path
+    assert_equal [ "space-farm-api" ], @project.hackatime_links.pluck(:hackatime_project)
+    assert_equal 1, HourEntry.where(user: @user).count, "time is never deleted"
+    follow_redirect!
+    assert_select ".flash", /Linked space-farm-api\. Unlinked space-farm\./
+  end
+
   test "choosing none says so and links nothing" do
     serve_projects([ "space-farm" ])
     patch link_project_path(@project), params: { hackatime_link: { hackatime_projects: [] } }

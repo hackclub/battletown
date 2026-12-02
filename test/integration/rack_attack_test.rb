@@ -81,12 +81,11 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     post "/admin/projects/5/ok", headers: ip
     assert_response :too_many_requests, "30 review POSTs in any spelling use up the minute"
 
-    limit = Orders::Config.current.address_lookups_per_10_minutes
-    session_ip = { "REMOTE_ADDR" => "203.0.113.61" }
-    paths = %w[/auth/hack_club_address /Auth/Hack_Club_Address /auth/hack_club_address.json //auth/hack_club_address/]
-    (limit + 2).times { |i| post paths[i % paths.size], headers: session_ip }
-    # Signed out there is no per-person bucket (the strategy refuses anyone not signed in), so check the callback, which is per address.
-    21.times { |i| get [ "/auth/hack_club_address/callback", "/Auth/Hack_Club_Address/Callback", "/auth/hack_club_address/callback.json" ][i % 3], headers: { "REMOTE_ADDR" => "203.0.113.62" } }
+    # Sign-in starts share one per-address bucket (the old address round trip, which had its own rules, no longer exists).
+    sign_in_ip = { "REMOTE_ADDR" => "203.0.113.61" }
+    paths = %w[/auth/hack_club /Auth/Hack_Club /auth/hack_club.json //auth/hack_club/]
+    60.times { |i| post paths[i % paths.size], headers: sign_in_ip }
+    post "/auth/hack_club", headers: sign_in_ip
     assert_response :too_many_requests
   end
 
