@@ -169,7 +169,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 
 /* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
 .stage__prize-area { grid-area: hud; display: flex; align-items: flex-start; align-self: start; justify-self: start; position: relative; z-index: 3; }
-/* The coin balance: the painted battlecoin (taller than wide, so it keeps its ratio) on a pale slanted tag. The coin carries no meaning, the number does. */
+/* The coin balance: the painted battlecoin (a small stack, wider than tall, so it keeps its ratio) on a pale slanted tag. The coin carries no meaning, the number does. */
 /* The coin balance is the Armoury's own tag (shop/_item_tag, styled in shop.css) with a number in place of an item: here only its size and where it hangs. */
 .stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; } /* information, not a control: no link, no hover, press or focus state */
 .stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */

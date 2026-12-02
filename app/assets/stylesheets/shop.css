@@ -194,7 +194,7 @@ dialog.modal.modal--item, dialog.modal.modal--sticker { border: 0 !important; ba
 .shop-sheet__coins { display: inline-block; font-weight: 700; font-variant-numeric: tabular-nums; line-height: inherit; }
 .shop-sheet__price .progress__head { column-gap: var(--space-2); } /* the coins and the hours share one row in every state, wrapping only when a long balance truly cannot fit */
 .shop-sheet__price .progress__text { font-size: var(--text-sm); }
-.shop-sheet__coin { display: inline-block; inline-size: 1.25rem; block-size: auto; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
+.shop-sheet__coin { display: inline-block; inline-size: auto; block-size: 1.25rem; vertical-align: -0.3em; margin-inline-end: var(--space-2); }
 .shop-sheet__price--done { --progress-fill: var(--color-success); }
 .shop-sheet__actions { display: grid; gap: var(--space-3); }
 /* Redeem: the hold button in the pop-up (hold_redeem_controller.js). The pink button charges with a darker pink fill (its own edge shade) growing from the left, clipped to
