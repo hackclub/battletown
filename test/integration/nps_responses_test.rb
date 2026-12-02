@@ -157,6 +157,13 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_equal [ 8, "The bosses.", "More prizes." ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
   end
 
+  test "Send with both questions left empty (blank or only spaces, as a plain form post sends them) stores the score alone" do
+    sign_in_as @user
+    post nps_responses_path, params: { window: Nps::WindowToken.generate(@user, window), nps: { score: "6", doing_well: "", improve: "  " }, source: "orpheus" }, headers: JSON_HEADERS
+    assert_response :created
+    assert_equal [ 6, nil, nil ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
+  end
+
   test "sending twice (a double click, Escape after Send, a second tab) stores one score and the second is 200 already" do
     sign_in_as @user
     token = Nps::WindowToken.generate(@user, window)

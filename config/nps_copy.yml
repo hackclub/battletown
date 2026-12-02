@@ -30,7 +30,6 @@ default: &default
   optional_label: "optional"
   disclosure: "Please don't include personal details. Your answers go to the Hack Club team."
   send_label: "Send"
-  score_only_label: "Just send my score"
   close_label: "Close and send my score only"
 
 development:

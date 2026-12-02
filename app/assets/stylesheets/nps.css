@@ -168,16 +168,16 @@
 .nps-ask--thanks .nps-orpheus__art { animation: none; }
 
 /* ---- The pop-up: a real modal, the Settings pop-up's and the Armoury item sheet's family. A blue header panel with the paper-cut facet carries the cream
-   display-font title and the round close button; the white card under it holds the score, the two optional questions and the buttons. Full screen on a
-   phone, a centred sheet from 40rem. Only the card scrolls, so the title and the close button never leave. ---- */
+   display-font title and the round close button; the white card under it holds the score, the two optional questions and the buttons. A sheet hanging from the top, edge to edge, on a
+   phone (as tall as its content), a centred sheet from 40rem. Only the card scrolls, so the title and the close button never leave. ---- */
 .modal.nps-sheet {
   inline-size: 100vw;
   max-inline-size: none;
-  block-size: 100dvh;
-  max-block-size: none;
-  margin: 0;
+  block-size: fit-content; /* a phone sheet hangs from the top and is as tall as its content (the backdrop shows below it), never a mostly blank full screen */
+  max-block-size: 100dvh;
+  margin: 0 0 auto;
   border: 0;
-  border-radius: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--color-surface);
   box-shadow: none;
   overflow: hidden;
@@ -242,7 +242,7 @@
   .modal.nps-sheet { inline-size: min(34rem, calc(100vw - var(--space-8))); block-size: fit-content; max-block-size: min(44rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
   .nps-sheet__head { padding-inline: var(--space-8) var(--space-4); }
   .nps-sheet__body { padding: var(--space-6) var(--space-8) var(--space-8); }
-  .nps-sheet__actions { grid-template-columns: auto auto; justify-content: start; }
+  .nps-sheet__actions { grid-template-columns: auto; justify-content: start; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .nps-sheet[open] { animation: nps-sheet-in 0.2s ease-out; }

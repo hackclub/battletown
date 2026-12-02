@@ -4,7 +4,7 @@
     The speech bubble IS the question: ten numbered boxes, 1 to 10. Picking one opens a real modal <dialog> (showModal) for the two optional
     questions; everything before that is non-blocking: the bubble never takes focus on its own, never traps it, and Escape in it does nothing.
     Hidden until the script runs (it needs it to answer). On a phone (40rem and under) it is a compact strip along the bottom with a small
-    Orpheus head and the same boxes, and the pop-up is a full-screen sheet. Everything that moves is animated through classes (the content
+    Orpheus head and the same boxes, and the pop-up is a sheet hanging from the top, edge to edge. Everything that moves is animated through classes (the content
     security policy has no style attributes). Only art: landing/orpheus.webp. -%>
 <% question = Nps::Copy::QUESTION %>
 <%= tag.div class: class_names("nps-ask", "nps-ask--lifted": avoid.present?), hidden: true,
@@ -64,7 +64,6 @@
         <p class="nps-sheet__note"><%= copy["disclosure"] %></p>
         <div class="nps-sheet__actions">
           <%= button_tag copy["send_label"], type: "submit", class: "btn btn--primary", data: { nps_orpheus_target: "send" } %>
-          <button type="button" class="btn" data-nps-orpheus-target="scoreOnly" data-action="nps-orpheus#sendScore"><%= copy["score_only_label"] %></button>
         </div>
       <% end %>
     </div>

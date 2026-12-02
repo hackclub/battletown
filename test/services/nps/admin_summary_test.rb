@@ -95,7 +95,7 @@ class Nps::AdminSummaryTest < ActiveSupport::TestCase
   end
 
   test "a missing token is reported, with the push switched on" do
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_TOKEN")
     result = with_push_flags { Nps::AdminSummary.airtable(now: NOW, config: @config) }
     assert_equal [ false, :no_token ], [ result.token, result.halt_reason ]
     assert_predicate result, :attention?
@@ -105,7 +105,7 @@ class Nps::AdminSummaryTest < ActiveSupport::TestCase
     assert_not Nps::AdminSummary.airtable_attention?
     queued_answer
     assert_not Nps::AdminSummary.airtable_attention?, "waiting rows are normal"
-    with_push_flags { ENV.delete("AIRTABLE_NPS_TOKEN"); assert Nps::AdminSummary.airtable_attention?, "no token while the push is on" }
+    with_push_flags { ENV.delete("AIRTABLE_TOKEN"); assert Nps::AdminSummary.airtable_attention?, "no token while the push is on" }
     queued_answer(status: "failed", last_error_code: "invalid_value")
     assert Nps::AdminSummary.airtable_attention?
   end

@@ -82,7 +82,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
 
   test "with no token the run does nothing, says so, and leaves every row pending" do
     queued_answer
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_TOKEN")
     log = capture_log { assert_nothing_raised { push_run(client: nil) } }
 
     assert_empty @fake.requests
@@ -94,7 +94,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
 
   test "the halt is logged at most once an hour, not every minute the cron comes round" do
     queued_answer
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_TOKEN")
     log = capture_log { 3.times { |minute| push_run(client: nil, now: NOW + minute.minutes) } }
     assert_equal 1, log.scan("halted reason=no_token").size
 
@@ -110,17 +110,17 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
 
   test "once the token is set the no_token halt is gone at once, not a day later" do
     queued_answer
-    token = ENV.delete("AIRTABLE_NPS_TOKEN")
+    token = ENV.delete("AIRTABLE_TOKEN")
     push_run(client: nil)
     assert_equal :no_token, Nps::AirtablePush.health.reason
 
-    ENV["AIRTABLE_NPS_TOKEN"] = token
+    ENV["AIRTABLE_TOKEN"] = token
     assert_nil Nps::AirtablePush.health, "the token check is live, so the remembered halt must not outlive the fix"
   end
 
   test "health is clear when all is well" do
     assert_nil Nps::AirtablePush.health
-    without_feature(:nps_airtable) { ENV.delete("AIRTABLE_NPS_TOKEN"); assert_nil Nps::AirtablePush.health, "off is not broken" }
+    without_feature(:nps_airtable) { ENV.delete("AIRTABLE_TOKEN"); assert_nil Nps::AirtablePush.health, "off is not broken" }
   end
 
   # --- rate limits and refusals ---
@@ -438,7 +438,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_equal "nps:backfill_airtable dry run (APPLY=1 to write) to_create=1 created=0 excluded_staff_and_test=0\n", out
     assert_equal 0, NpsAirtablePush.count
 
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_TOKEN")
     exited = nil
     out, = capture_io do
       Rake::Task["nps:push_airtable"].tap(&:reenable).invoke

@@ -13,7 +13,7 @@ namespace :nps do
     puts "nps:backfill_states #{result.applied ? 'applied' : 'dry run (APPLY=1 to write)'} to_create=#{result.to_create} to_update=#{result.to_update} unchanged=#{result.unchanged}"
   end
 
-  desc "Push waiting NPS answers to Airtable (create only: new rows in the NPS table, nothing else is ever written). Run every 5 minutes from cron; does nothing while the nps_airtable flag is off, and with no AIRTABLE_NPS_TOKEN it leaves the rows pending."
+  desc "Push waiting NPS answers to Airtable (create only: new rows in the NPS table, nothing else is ever written). Run every 5 minutes from cron; does nothing while the nps_airtable flag is off, and with no AIRTABLE_TOKEN it leaves the rows pending."
   task push_airtable: :environment do
     JobRun.record("nps:push_airtable") do |run|
       result = Nps::AirtablePush.run

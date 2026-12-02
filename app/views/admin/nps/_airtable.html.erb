@@ -1,7 +1,7 @@
 <%# Counts and ids only (Nps::AdminSummary#airtable): no person, no email, no answer text, never the token. Nothing here talks to Airtable. %>
 <% sync = summary %>
 <% halt_notes = {
-     no_token: "There is no token, so nothing is being sent and answers are waiting. Set AIRTABLE_NPS_TOKEN on Orchard.",
+     no_token: "There is no token, so nothing is being sent and answers are waiting. Set AIRTABLE_TOKEN on Orchard.",
      unauthorized: "Airtable refused the token. Check that it is current and has the records read and write scopes for the base.",
      schema_drift: "A field this push uses is missing or was renamed in the NPS table. Update config/airtable.yml (we never add or change fields in Airtable).",
      not_found: "Airtable could not find the base or the table. Check the ids in config/airtable.yml."

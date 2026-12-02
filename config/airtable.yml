@@ -1,5 +1,5 @@
 # Where the NPS survey's answers go in Airtable (app/services/nps/airtable_push.rb). Ids and tunables only: no secrets. The token is the
-# environment variable AIRTABLE_NPS_TOKEN (AIRTABLE_API_KEY as a fallback), read at call time and never written anywhere.
+# environment variable AIRTABLE_TOKEN (the only name it is read from; it is shared with other uses, and this app only ever creates rows in the NPS table), read at call time and never written anywhere.
 #
 # THE BASE IS SHARED AND READ-ONLY EXCEPT FOR ONE THING. The Unified YSWS Projects DB belongs to other programs too, so the push only ever
 # CREATES new rows in the NPS table, using fields that already exist. Nothing here adds, renames, edits or deletes a field or a row, and

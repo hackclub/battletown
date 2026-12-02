@@ -94,33 +94,34 @@ class Airtable::ClientTest < ActiveSupport::TestCase
   end
 
   test "with no token nothing is sent at all" do
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_TOKEN")
 
     assert_raises(Airtable::Error::NoToken) { Airtable::Client.new(config: @config, pacer: @pacer).create_records([ row ]) }
     assert_raises(Airtable::Error::NoToken) { Airtable::Client.new(config: @config, pacer: @pacer).find_by_marker("bt-nps-abc") }
     assert_empty @fake.requests
   end
 
-  test "AIRTABLE_API_KEY is the fallback name for the token" do
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+  test "AIRTABLE_TOKEN is the only name the token is read from: the old names are ignored" do
+    ENV.delete("AIRTABLE_TOKEN")
+    ENV["AIRTABLE_NPS_TOKEN"] = FakeAirtable::TOKEN
     ENV["AIRTABLE_API_KEY"] = FakeAirtable::TOKEN
 
-    assert_equal 1, client.create_records([ row ]).size
+    assert_not Airtable::Client.token?
+    assert_raises(Airtable::Error::NoToken) { client.create_records([ row ]) }
+  ensure
+    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_API_KEY")
   end
 
   test "a token pasted with a trailing newline or spaces still works, and is never sent with them" do
-    ENV["AIRTABLE_NPS_TOKEN"] = "  #{FakeAirtable::TOKEN}\n"
+    ENV["AIRTABLE_TOKEN"] = "  #{FakeAirtable::TOKEN}\n"
 
     assert_equal 1, client.create_records([ row ]).size
     assert_equal "Bearer #{FakeAirtable::TOKEN}", @fake.creates.last.headers["authorization"]
   end
 
-  test "a blank token counts as no token, and falls back to the other name" do
-    ENV["AIRTABLE_NPS_TOKEN"] = " \n"
-    ENV["AIRTABLE_API_KEY"] = FakeAirtable::TOKEN
-    assert_equal FakeAirtable::TOKEN, Airtable::Client.env_token
-
-    ENV.delete("AIRTABLE_API_KEY")
+  test "a blank token counts as no token" do
+    ENV["AIRTABLE_TOKEN"] = " \n"
     assert_not Airtable::Client.token?
   end
 

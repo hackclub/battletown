@@ -13,9 +13,8 @@ module AirtableStubHelper
       @config = Airtable::Config.current.with(base_url: @fake.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1, settle_seconds: 120)
       @was_cache = Rails.cache
       Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      @was_env = ENV.values_at("AIRTABLE_NPS_TOKEN", "AIRTABLE_API_KEY")
-      ENV["AIRTABLE_NPS_TOKEN"] = FakeAirtable::TOKEN
-      ENV.delete("AIRTABLE_API_KEY")
+      @was_env = ENV["AIRTABLE_TOKEN"]
+      ENV["AIRTABLE_TOKEN"] = FakeAirtable::TOKEN
       @pacer = Airtable::Pacer.new(0.0)
     end
 
@@ -23,7 +22,7 @@ module AirtableStubHelper
       violations = @fake.violations
       @fake.stop
       Rails.cache = @was_cache
-      ENV["AIRTABLE_NPS_TOKEN"], ENV["AIRTABLE_API_KEY"] = @was_env
+      ENV["AIRTABLE_TOKEN"] = @was_env
       assert_empty violations.map { |request| "#{request.verb} #{request.path}" }, "the push may only POST or GET the NPS records path"
     end
   end

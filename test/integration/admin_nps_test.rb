@@ -303,7 +303,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
   end
 
   test "with no token the page says so and the pending count stays visible" do
-    ENV.delete("AIRTABLE_NPS_TOKEN")
+    ENV.delete("AIRTABLE_TOKEN")
     queued_answer
     sync_page
     assert_select ".admin-nps__panel .badge", text: "Token: no"

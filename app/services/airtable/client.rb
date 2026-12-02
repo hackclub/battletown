@@ -11,7 +11,10 @@ module Airtable
   #   client.create_records([ { "fldScore" => 9 } ])   # => [ "recXXXXXXXXXXXXXX" ] (ids, in the order sent)
   #   client.find_by_marker("bt-nps-3f9a1c2b7d4e8a60") # => "recXXXXXXXXXXXXXX" or nil
   #
-  # The token comes from ENV["AIRTABLE_NPS_TOKEN"] (AIRTABLE_API_KEY as a fallback) at construction, goes only into the Authorization header, and
+  # This app only ever CREATES rows in the NPS table (plus the read-only look-up of its own marker) and never uses the token for anything else:
+  # the token is shared with other uses outside this app (ENV["AIRTABLE_TOKEN"], the one and only name it is read from).
+  #
+  # The token comes from ENV["AIRTABLE_TOKEN"] at construction, goes only into the Authorization header, and
   # is never logged, returned, or put in an error: this class logs nothing, errors are Airtable::Error with a short code, and `inspect` hides it.
   # Calls pace themselves (Airtable::Pacer). Nothing is retried here: the caller knows whether a retry is safe (see Nps::AirtablePush).
   class Client
@@ -28,7 +31,7 @@ module Airtable
 
     # Stripped: a token pasted into an env var with a trailing newline would make Net::HTTP refuse the header on every run (an ArgumentError,
     # not an Airtable::Error), leaving the claimed rows in flight forever.
-    def self.env_token = (ENV["AIRTABLE_NPS_TOKEN"].to_s.strip.presence || ENV["AIRTABLE_API_KEY"].to_s.strip.presence)
+    def self.env_token = ENV["AIRTABLE_TOKEN"].to_s.strip.presence
 
     def self.token? = env_token.present?
 

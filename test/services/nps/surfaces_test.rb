@@ -17,15 +17,16 @@ class Nps::SurfacesTest < ActiveSupport::TestCase
   NEVER = %w[onboardings sessions hackatime_connections landing referrals short_links email_unsubscribes orders shop_addresses sticker_claims ships
              admin/nps admin/orders admin/dashboard admin/users dev/hours dev/simulator api/privacy].freeze
   # Ordinary signed-in pages.
-  NORMAL = %w[dashboard projects shop settings profiles merch plinko teams settings/notifications hackatime_links link_suggestions].freeze
+  NORMAL = %w[dashboard projects settings profiles merch plinko teams settings/notifications hackatime_links link_suggestions].freeze
 
   test "pages that must not show Orpheus never do, whatever the action" do
     NEVER.each { |controller| %w[index show new create edit].each { |action| assert_not allowed?(controller, action), "#{controller}##{action}" } }
   end
 
-  test "the shop confirm page is out, the shop grid is in" do
+  test "the Armoury (the prize grid) and the shop confirm page are out; the dashboard is in" do
     assert_not allowed?("shop", "show")
-    assert allowed?("shop", "index")
+    assert_not allowed?("shop", "index")
+    assert allowed?("dashboard", "show")
   end
 
   test "ordinary signed-in pages show it" do
@@ -51,7 +52,7 @@ class Nps::SurfacesTest < ActiveSupport::TestCase
     assert_empty %w[onboardings orders shop_addresses sticker_claims ships sessions] & shown_controllers
     assert_empty shown_controllers.grep(%r{\A(admin|dev|api)/})
     assert_includes shown, %w[dashboard show]
-    assert_includes shown, %w[shop index]
+    assert_includes excluded, %w[shop index]
     assert_includes excluded, %w[shop show]
   end
 end

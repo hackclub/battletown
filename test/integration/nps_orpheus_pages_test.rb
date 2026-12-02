@@ -23,9 +23,9 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
 
   # --- where it shows ---
 
-  test "it shows on the dashboard, the Armoury and settings once a prompt is due" do
+  test "it shows on the dashboard, projects and settings once a prompt is due" do
     sign_in_as @user
-    [ dashboard_path, shop_path, settings_path ].each do |path|
+    [ dashboard_path, projects_path, settings_path ].each do |path|
       get path
       assert_response :success, path
       assert_select ".nps-ask[data-controller=nps-orpheus]", 1, "#{path} should carry exactly one Orpheus"
@@ -42,11 +42,20 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get dashboard_path
     assert_select ".nps-ask.nps-ask--lifted[data-nps-orpheus-avoid-value='.stage__next']"
-    get shop_path
+    get projects_path
     assert_select ".nps-ask:not(.nps-ask--lifted)"
   end
 
   # --- where it never shows ---
+
+  test "it never shows on the Armoury (the bubble covered a prize tile) while the page itself loads fine" do
+    sign_in_as @user
+    get shop_path
+    assert_response :success
+    assert_empty orpheus, "the Armoury must not carry Orpheus"
+    get dashboard_path
+    assert_select ".nps-ask[data-controller=nps-orpheus]", 1
+  end
 
   test "it never shows on the shop confirm page, orders, the address step, the sticker form or staff pages" do
     @user.update_columns(verification_status: "verified", ysws_eligible: true, verification_checked_at: Time.current)
@@ -174,7 +183,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_match(/\.focus\(\{ preventScroll: true \}\)/, js)
   end
 
-  test "the pop-up shows the chosen score with a Change control, two optional questions with counters, the disclosure and the two buttons" do
+  test "the pop-up shows the chosen score with a Change control, two optional questions with counters, the disclosure and Send as the only button" do
     sign_in_as @user
     get dashboard_path
     assert_select ".nps-sheet form[action='#{nps_responses_path}'][method=post]" do
@@ -189,7 +198,8 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
       assert_select ".nps-sheet__note", "Please don't include personal details. Your answers go to the Hack Club team."
     assert_no_match(/e-?mail/i, css_select(".nps-ask").text, "no copy in the prompt mentions an email address (the Airtable push still reads it, but the player is not told it is asked for)")
       assert_select "button[type=submit][data-nps-orpheus-target=send]", "Send"
-      assert_select "button[type=button][data-action='nps-orpheus#sendScore']", "Just send my score"
+      assert_select "button[type=submit]", 1, "Send is the only submit button"
+      assert_select ".nps-sheet__actions button", 1, "and the only button in the action row"
       assert_select "p[role=alert][hidden]"
       assert_select "input[type=radio]", 0, "the score is not a form field the person can edit: it was picked on the bubble"
       assert_select "textarea[required]", 0, "both questions are optional"
@@ -214,7 +224,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
 
   test "Orpheus adds no duplicate ids to the page, and every id its labels and descriptions point at exists" do
     sign_in_as @user
-    [ dashboard_path, shop_path, settings_path ].each do |path|
+    [ dashboard_path, projects_path, settings_path ].each do |path|
       get path
       ids = css_select("[id]").pluck("id")
       assert_empty ids.tally.select { |_, count| count > 1 }.keys, "#{path} repeats an id"
@@ -263,7 +273,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
   test "showing Orpheus is one analytics event per prompt however many pages carry it" do
     sign_in_as @user
     get dashboard_path
-    get shop_path
+    get projects_path
     get settings_path
     shown = AnalyticsEvent.where(name: "nps_prompt_shown", user_id: @user.id)
     assert_equal 1, shown.count
@@ -283,6 +293,22 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_no_match(/#[0-9a-fA-F]{3,8}\b/, css)
     assert_no_match(/!important/, css)
     assert_no_match(/@import|url\(/, css)
+  end
+
+  test "there is no score-only button anywhere: not in the markup, the script, the styles or the copy" do
+    files = %w[app/views/nps/_orpheus.html.erb app/javascript/controllers/nps_orpheus_controller.js app/assets/stylesheets/nps.css config/nps_copy.yml
+               app/services/nps/copy.rb]
+    files.select { |file| Rails.root.join(file).exist? }.each do |file|
+      text = File.read(Rails.root.join(file))
+      assert_no_match(/just send my score|score_only|scoreOnly|sendScore\b/i, text, file)
+    end
+    assert_no_match(/just send my score/i, Dir[Rails.root.join("app/views/nps/**/*")].select { |f| File.file?(f) }.map { |f| File.read(f) }.join)
+  end
+
+  test "the script sends only the answers that were typed, so Send with both fields empty posts the score alone" do
+    js = File.read(Rails.root.join("app/javascript/controllers/nps_orpheus_controller.js"))
+    assert_match(/if \(text\.value\.trim\(\)\) body\.set\(text\.name, text\.value\)/, js)
+    assert_match(/send\(event\) \{\s*event\.preventDefault\(\)\s*this\.post\(\{ withText: true \}\)/, js)
   end
 
   test "the scripts never write markup or inline styles" do

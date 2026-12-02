@@ -16,7 +16,7 @@ Rails.application.config.filter_parameters += [
   :note, :idempotency_key, :description, :reason, :comment,
   # The NPS survey's two optional answers (free text from a teen, in params and in the SQL bind values) and the signed window of Orpheus's form.
   /\Adoing_well\z/, /\Aimprove\z/, /\Awindow\z/,
-  # The Airtable push's token (AIRTABLE_NPS_TOKEN, AIRTABLE_API_KEY) and any param or key that names it: never in a log line.
+  # The Airtable push's token (AIRTABLE_TOKEN) and any param or key that names it: never in a log line.
   :airtable,
   # Staff-written text stored with an audit event (`metadata`, a JSON object with the reason) and in a private staff note (`body`): keep both out of the SQL log's bind values.
   :metadata, /\Abody\z/,

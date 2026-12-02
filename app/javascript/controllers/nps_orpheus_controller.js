@@ -7,8 +7,8 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Picking a number opens a real modal <dialog> (showModal: the page behind is inert, focus stays inside and goes back to the number on close)
 // for the two optional questions. The click was an answer, so:
-//   - "Send" sends the score and what was typed; "Just send my score" sends the score alone;
-//   - closing the pop-up any other way (the X, Escape, a click outside) also sends the score alone, and asks nothing more;
+//   - "Send" (the only button) sends the score and whatever was typed; both questions are optional, so Send with both empty sends the score alone;
+//   - closing the pop-up any other way (the X, Escape, a click outside) sends the score alone, and asks nothing more;
 //   - "Change" is the one way out that sends nothing: it closes the pop-up and goes back to the boxes.
 // The score is never sent twice: one request at a time (the buttons are disabled while it is out) and the server keeps one answer per
 // prompt, so a repeat is a no-op there too. A failed send keeps the pop-up open with a message; nothing typed is lost. After a send Orpheus
@@ -23,7 +23,7 @@ const GONE_FOR = 1750 // ms "Aww. Next round, then." stays before Orpheus leaves
 const PHONE = "(max-width: 40rem)"
 
 export default class extends Controller {
-  static targets = ["mascot", "bubble", "ask", "thanks", "box", "skip", "dialog", "title", "form", "chip", "change", "error", "send", "scoreOnly", "count", "text", "live"]
+  static targets = ["mascot", "bubble", "ask", "thanks", "box", "skip", "dialog", "title", "form", "chip", "change", "error", "send", "count", "text", "live"]
   static values = { url: String, dismissUrl: String, store: String, copy: Object, avoid: String }
 
   connect() {
@@ -161,12 +161,12 @@ export default class extends Controller {
 
   // Closing the pop-up (the X, Escape, a click outside) sends the score alone.
   close() {
-    this.sendScore()
+    this.sendAlone()
   }
 
   cancel(event) { // Escape
     event.preventDefault()
-    this.sendScore()
+    this.sendAlone()
   }
 
   // A click on the backdrop lands on the dialog element itself (its sheet fills the dialog), but only count a press that started there too, so
@@ -176,7 +176,7 @@ export default class extends Controller {
   }
 
   backdrop(event) {
-    if (event.target === this.dialogTarget && this.downOnBackdrop) this.sendScore()
+    if (event.target === this.dialogTarget && this.downOnBackdrop) this.sendAlone()
     this.downOnBackdrop = false
   }
 
@@ -188,7 +188,7 @@ export default class extends Controller {
     if (how === "change") return this.returnFocus()
     if (how === "sent" || this.finished || this.busy) return
 
-    this.sendScore()
+    this.sendAlone()
   }
 
   returnFocus() {
@@ -222,14 +222,14 @@ export default class extends Controller {
 
   // ---- answering ----
 
-  // "Send": the score and what was typed.
+  // "Send": the score and what was typed (a field left empty, or only spaces, is not sent at all).
   send(event) {
     event.preventDefault()
     this.post({ withText: true })
   }
 
-  // "Just send my score", and every other way of closing the pop-up.
-  sendScore() {
+  // Every way of closing the pop-up but Change: the score alone.
+  sendAlone() {
     this.post({ withText: false })
   }
 
@@ -261,11 +261,11 @@ export default class extends Controller {
   }
 
   setSending(on) {
-    ;[this.sendTarget, this.scoreOnlyTarget, this.changeTarget, ...this.boxTargets].forEach((control) => { control.disabled = on })
+    ;[this.sendTarget, this.changeTarget, ...this.boxTargets].forEach((control) => { control.disabled = on })
     this.formTarget.toggleAttribute("aria-busy", on)
   }
 
-  // The send did not go: the pop-up stays (or comes back) with the message and everything typed, and Send or Just send my score tries again.
+  // The send did not go: the pop-up stays (or comes back) with the message and everything typed, and Send tries again.
   fail(message) {
     this.errorTarget.textContent = message
     this.errorTarget.hidden = false
