@@ -6,11 +6,15 @@ class ParticipantFunnel
     # step key => the event (and, for the page steps, the `step` property) that marks it.
     STEPS = {
       visited: "landing_viewed or any onboarding step",
-      age: "age step viewed", prize: "prize step viewed", project: "project step viewed", schedule: "schedule step viewed", signup: "sign-up step viewed",
+      age: "age step viewed", prize: "prize step viewed", project: "project questions viewed (the screens of the old project step)", schedule: "schedule step viewed", signup: "sign-up step viewed",
       ineligible: "answered the age question as not a teen", signup_started: "pressed sign up (a visit that ended in a returning player's sign-in is left out)",
       signed_up: "became a person"
     }.freeze
     PAGE_STEPS = %i[age prize project schedule signup].freeze
+    # The `step` property values that mark each page step. There is no screen called "project" any more (Onboarding::Flow split it into made, support
+    # and coding_when), so a step is every Flow screen of the matching phase: `phase` is the old step index (age 0, prize 1, project 2, schedule 3, signup 4).
+    PAGE_STEP_PHASES = { age: 0, prize: 1, project: 2, schedule: 3, signup: 4 }.freeze
+    PAGE_STEP_KEYS = PAGE_STEP_PHASES.transform_values { |phase| Onboarding::Flow::STEPS.select { |step| step.phase == phase }.map(&:key).freeze }.freeze
     # Breakdown dimension => the insights.visits column. Values are small enums, allowlisted slugs or "other", never a URL.
     DIMENSIONS = { referral_slug: "referral_slug", referrer_kind: "referrer_kind", device_class: "device_class", utm_source: "utm_source" }.freeze
     EVENTS = %w[landing_viewed onboarding_step_viewed onboarding_ineligible signup_started signed_up signed_in].freeze
@@ -45,7 +49,7 @@ class ParticipantFunnel
         (clauses << "visits.started_at < :upper"; binds[:upper] = upper) if upper
         value = column ? "COALESCE(visits.#{column}, '#{NONE}')" : "CAST(NULL AS text)"
         # (The same button signs returning players in: a visit that ended in the sign-in of an existing account is not a sign-up attempt.)
-        steps = PAGE_STEPS.map { |page| "bool_or(events.name = 'onboarding_step_viewed' AND events.props->>'step' = '#{page}') AS #{page}" }
+        steps = PAGE_STEPS.map { |page| "bool_or(events.name = 'onboarding_step_viewed' AND events.props->>'step' IN (#{PAGE_STEP_KEYS.fetch(page).map { |key| "'#{key}'" }.join(', ')})) AS #{page}" }
         sql = <<~SQL.squish
           SELECT value,
                  COUNT(*) FILTER (WHERE landing OR any_step) AS visited,
