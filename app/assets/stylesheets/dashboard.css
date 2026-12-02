@@ -65,7 +65,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
 .stage__plate { min-width: 0; padding: 0; color: var(--color-primary-contrast); font-family: var(--font-display); font-size: var(--text-md); line-height: 1; text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
 /* Only the boss's name may be cut (it can be long, and gives way); what is left ("Full health", "99% left") keeps its whole width. */
-/* The padding (undone by the matching negative margin, so nothing moves) is room inside the clip for the text's dark outline and its shadow, which paint outside the letters: without it the cut for the ellipsis slices them flat. */
+/* The padding (undone by the matching negative margin, so nothing moves) is room inside the clip for the text's dark outline and its shadow, which paint outside the letters of the glyphs: without it the cut for the ellipsis slices them flat. */
 .stage__plate-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0.25em; margin: -0.25em; }
 .stage__plate--name { flex: 0 1 auto; font-size: var(--text-lg); }
 @media (min-width: 48rem) { .stage__plate--name { font-size: var(--text-xl); } .stage__plate:not(.stage__plate--name) { font-size: var(--text-lg); } } /* the name is the banner's title */
