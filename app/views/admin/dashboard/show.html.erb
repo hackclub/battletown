@@ -9,6 +9,57 @@
       <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Signup days are UTC.</p>
     </header>
 
+    <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days): first thing staff read. %>
+    <% dau_top = [ @dau_days.map(&:active_users).max.to_i, 1 ].max %>
+    <% dau_average = number_with_precision(@dau_average, precision: 1, strip_insignificant_zeros: true) %>
+    <% dau_day = ->(date) { date.strftime("%a %-d %b") } %>
+    <section class="admin-dau" aria-labelledby="admin-dau-title">
+      <h2 id="admin-dau-title" class="admin-sections__title">Daily active people</h2>
+      <dl class="admin-stat grid admin-dau__stats">
+        <div class="card card--tight admin-stat__item">
+          <dt>Today so far (UTC)</dt>
+          <dd><%= number_with_delimiter(@dau_today.active_users) %></dd>
+          <dd class="admin-dau__hint">Still filling in</dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Yesterday</dt>
+          <dd><%= number_with_delimiter(@dau_yesterday.active_users) %></dd>
+          <dd class="admin-dau__hint"><%= dau_day.call(@dau_yesterday.date) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>7-day average</dt>
+          <dd><%= dau_average %></dd>
+          <dd class="admin-dau__hint">The last 7 complete days</dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Last <%= @dau_week_ago.date.strftime("%A") %></dt>
+          <dd><%= number_with_delimiter(@dau_week_ago.active_users) %></dd>
+          <dd class="admin-dau__hint">The same weekday, a week ago</dd>
+        </div>
+      </dl>
+
+      <figure class="admin-dau__trend">
+        <figcaption class="small">Active people per day, last <%= @dau_days.size %> days (UTC), today on the right</figcaption>
+        <ol class="admin-dau__bars">
+          <% @dau_days.each_with_index do |day, index| %>
+            <% today = index == @dau_days.size - 1 %>
+            <% level = day.active_users.zero? ? 0 : [ (day.active_users * 10.0 / dau_top).round, 1 ].max %>
+            <li class="admin-dau__day<%= " admin-dau__day--today" if today %>">
+              <span class="visually-hidden"><%= dau_day.call(day.date) %>: <%= pluralize(day.active_users, "active person") %><%= " (today, so far)" if today %></span>
+              <span class="admin-dau__count" aria-hidden="true"><%= number_with_delimiter(day.active_users) %></span>
+              <span class="admin-dau__bar" data-level="<%= level %>" aria-hidden="true"></span>
+              <span class="admin-dau__label" aria-hidden="true"><%= day.date.strftime("%a") %><br><%= day.date.day %></span>
+            </li>
+          <% end %>
+        </ol>
+      </figure>
+
+      <p class="admin-metrics__definition admin-dau__definition">
+        People who coded at least <%= pluralize(@dau_minimum / 60, "minute") %> on a day (UTC date). Leaves out staff, simulated players and test accounts.
+        <%= link_to "All daily and weekly numbers", admin_metrics_path %>
+      </p>
+    </section>
+
     <nav aria-label="Admin sections" class="admin-sections">
       <%# Grouped by what staff do: decide things people are waiting on, set up the game, read the numbers, switch features. %>
       <h2 class="admin-sections__title">Waiting for you</h2>

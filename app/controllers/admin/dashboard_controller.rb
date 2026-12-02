@@ -1,6 +1,9 @@
 module Admin
   class DashboardController < BaseController
+    DAU_DAYS = 14
+
     def show
+      load_daily_active
       @stats = AdminStats.call
       @pending_ships = Ship.waiting.count
       @project_reviews = Project.group(:review_status).count
@@ -9,6 +12,19 @@ module Admin
       @boss_hp_left = Bosses::BossMath.to_hp(Bosses::BossMath.remaining(Bosses::Damage.for(@live_boss), @live_boss.hp_seconds)) if @live_boss
       @boss_images_enabled = BossImage.eligible.count
       @boss_names_total = BossName.count
+    end
+
+    private
+
+    # Daily active people for the top of the page: one grouped query over the last DAU_DAYS UTC dates (AdminMetrics.daily_active, the
+    # same definition and exclusions as /admin/metrics; not AdminMetrics.call, which also runs the funnel and dropout queries).
+    def load_daily_active
+      @dau_minimum = Game::Config.current.quick_seconds
+      @dau_days = AdminMetrics.daily_active(days: DAU_DAYS, minimum_seconds: @dau_minimum)
+      @dau_today = @dau_days.last
+      @dau_yesterday = @dau_days[-2]
+      @dau_week_ago = @dau_days[-8] # the same weekday last week
+      @dau_average = @dau_days[-8..-2].sum(&:active_users) / 7.0 # the 7 complete days before today
     end
   end
 end

@@ -42,6 +42,40 @@
 .admin-stat__item { display: grid; gap: var(--space-1); margin: 0; }
 .admin-stat dt { font-size: var(--text-sm); font-weight: 700; }
 .admin-stat dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
+/* Daily active people, at the very top: stat tiles, then 14 bars (a row of <li>, each bar one of 11 heights set by data-level, so
+   no inline style). The bars and the printed counts are aria-hidden; each day also has a visually hidden sentence. Tokens only. */
+.admin-dau { display: grid; gap: var(--space-3); }
+.admin-dau > * { margin: 0; }
+.admin-dau .admin-sections__title { margin: 0; }
+.admin-dau__stats { --grid-min: 10rem; }
+.admin-stat dd.admin-dau__hint { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; color: var(--color-text-muted); }
+.admin-dau__trend { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3); border: 2px solid var(--color-admin-border); border-radius: var(--radius-md); background: var(--color-admin-bg); color: var(--color-admin-ink); }
+.admin-dau__trend figcaption { font-weight: 700; }
+.admin-dau__bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.admin-dau__day { position: relative; display: grid; grid-template-rows: auto 4.5rem auto; justify-items: center; gap: var(--space-1); min-width: 0; margin: 0; font-size: var(--text-xs); line-height: 1.2; text-align: center; }
+.admin-dau__count { font-weight: 700; }
+.admin-dau__bar { align-self: end; inline-size: 100%; max-inline-size: 1.75rem; block-size: 2px; background: var(--color-admin); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.admin-dau__day--today .admin-dau__bar { background: repeating-linear-gradient(135deg, var(--color-admin) 0 0.25rem, var(--color-admin-bg) 0 0.5rem); outline: 2px solid var(--color-admin); outline-offset: -2px; }
+.admin-dau__bar[data-level="1"] { block-size: 10%; }
+.admin-dau__bar[data-level="2"] { block-size: 20%; }
+.admin-dau__bar[data-level="3"] { block-size: 30%; }
+.admin-dau__bar[data-level="4"] { block-size: 40%; }
+.admin-dau__bar[data-level="5"] { block-size: 50%; }
+.admin-dau__bar[data-level="6"] { block-size: 60%; }
+.admin-dau__bar[data-level="7"] { block-size: 70%; }
+.admin-dau__bar[data-level="8"] { block-size: 80%; }
+.admin-dau__bar[data-level="9"] { block-size: 90%; }
+.admin-dau__bar[data-level="10"] { block-size: 100%; }
+.admin-dau__definition { max-width: 48rem; font-size: var(--text-sm); }
+@media (max-width: 40rem) {
+  /* Two tiles a row, so the four numbers and the bars fit in about one screen. */
+  .admin-dau__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .admin-dau__stats .admin-stat__item { padding: var(--space-3); }
+  .admin-dau__stats dd { font-size: var(--text-xl); }
+  .admin-dau__trend { padding: var(--space-2); }
+  .admin-dau__bars { gap: 2px; }
+  .admin-dau__day { font-size: 0.625rem; }
+}
 .admin-grid { --grid-min: min(100%, 20rem); align-items: start; }
 .admin-grid > * { min-width: 0; }
 
