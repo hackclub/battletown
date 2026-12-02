@@ -618,8 +618,11 @@ class ShopTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "dialog.modal--sticker h2", text: "Claim your free sticker"
     claim_sticker_as @user
-    assert_redirected_to orders_path
+    assert_redirected_to dashboard_path
+    assert_match(/Sticker claimed/, flash[:notice])
     follow_redirect!
+    assert_select "dialog.modal--sticker", 0
+    get orders_path
     assert_select ".shop-order__name", /sticker/i
     assert_select ".shop-order__meta", /Free/
     assert_select ".shop-order button", count: 0, text: "Cancel order"
