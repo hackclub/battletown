@@ -116,7 +116,7 @@ class ProjectsController < ApplicationController
   # The user is the current user's, so the card never reads `ship.user`.
   def ship_history(projects)
     ships = current_user.ships.where(project_id: projects.map(&:id)).newest_first
-                        .select(:id, :project_id, :status, :coded_seconds, :approved_seconds, :rejection_reason, :submitted_at, :created_at)
+                        .select(:id, :project_id, :status, :coded_seconds, :approved_seconds, :rejection_reason, :hours_spent, :submitted_at, :created_at)
     ships.group_by(&:project_id)
   end
 

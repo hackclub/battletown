@@ -199,6 +199,23 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     assert_equal [ 4 * HOUR, 2 ], totals
   end
 
+  test "a ship rejected after its boss fell keeps its hours spent, so the bar does not count them" do
+    reviewer = users(:onboarded)
+    project = unshipped_project("spent", seconds: 2 * HOUR)
+    ship = submit_ship(project)
+    ship.boss.update_columns(defeated_at: Time.current, ended_at: Time.current)
+    make_boss(hp: 500)
+    kept = unshipped_project("kept", seconds: 2 * HOUR)
+    freed = submit_ship(kept)
+    Ships::Reject.call(ship: freed, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first) # on the live successor: gives its hours back
+
+    Ships::Reject.call(ship: ship, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+
+    assert ship.reload.hours_spent
+    assert_not freed.reload.hours_spent
+    assert_equal [ 2 * HOUR, 1 ], totals
+  end
+
   test "only dates after the last ship's window count, per Hackatime name, and moving a link does not ship the same hours twice" do
     owner = make_coder("mover")
     first = make_project(owner, name: "First", hackatime: "moved-name")

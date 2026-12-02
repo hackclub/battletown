@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -693,6 +693,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
     t.string "tutorial_url"
     t.bigint "boss_id"
     t.integer "damage_multiplier_milli", default: 1000, null: false
+    t.boolean "hours_spent", default: false, null: false
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY ((ARRAY['submitted'::character varying, 'approved'::character varying])::text[]))"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text]))"
@@ -702,6 +703,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
     t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying::text, 'rejected'::character varying::text])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
     t.check_constraint "(status::text = 'approved'::text) = (approved_seconds IS NOT NULL)", name: "ships_approved_seconds_presence_check"
     t.check_constraint "(status::text = 'rejected'::text) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
+    t.check_constraint "NOT hours_spent OR status::text = 'rejected'::text", name: "ships_hours_spent_rejected_check"
     t.check_constraint "approved_seconds IS NULL OR approved_seconds > 0 AND approved_seconds <= coded_seconds", name: "ships_approved_seconds_range_check"
     t.check_constraint "coded_seconds > 0", name: "ships_coded_seconds_check"
     t.check_constraint "damage_multiplier_milli >= 1 AND damage_multiplier_milli <= 101000000", name: "ships_damage_multiplier_check"

@@ -17,6 +17,14 @@
       </div>
     <% end %>
 
+    <%# One hour hits one boss: rejecting a ship whose boss already fell spends its hours for good (Ships::Reject). -%>
+    <% if ship.counts_for_good? %>
+      <div class="alert alert--warning admin-warning" role="note">
+        <p class="alert__title admin-warning__title">This ship's boss has already been defeated</p>
+        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, its hours are spent for good: the player can't ship them again and no coins are paid. The player can't withdraw it either. Approving (even with fewer hours) pays as usual.</p>
+      </div>
+    <% end %>
+
     <%# The tutorial guard: what the player declared, and what a reviewer should check. Nothing is shown for a ship from before the question existed. -%>
     <% if ship.tutorial_based? %>
       <section class="card admin-panel admin-tutorial" aria-labelledby="ship-tutorial">
@@ -115,7 +123,7 @@
         <section class="card admin-panel" aria-labelledby="ship-reject">
           <h2 id="ship-reject" class="card__title">Reject</h2>
           <%= form_with url: reject_admin_ship_path(ship), method: :patch, class: "admin-form stack",
-                        data: { turbo_confirm: "Reject this ship? The teen sees your reason and can ship the same hours again." } do |form| %>
+                        data: { turbo_confirm: (ship.counts_for_good? ? "Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again." : "Reject this ship? The teen sees your reason and can ship the same hours again.") } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick reason" %>
               <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)" }, class: "select" %>
