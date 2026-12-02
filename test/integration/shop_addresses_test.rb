@@ -234,6 +234,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
   # --- the limit ---
 
   test "loading is limited per person (config address_loads_per_10_minutes): the next one is a 429, and someone else is not held up" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_orders_config(address_loads_per_10_minutes: 3) do
@@ -252,6 +253,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
   end
 
   test "the limit holds in any spelling of the path" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_orders_config(address_loads_per_10_minutes: 4) do
@@ -281,6 +283,7 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
   end
 
   test "the limit answers a frame the lazy card can show, not the full page that Turbo would call content missing" do
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     with_orders_config(address_loads_per_10_minutes: 1) do

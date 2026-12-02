@@ -1,8 +1,10 @@
 require "test_helper"
 require_relative "../support/every_table_rows"
+require_relative "../support/token_revocation_double"
 
 # The analytics tables hold no personal data by construction (a reviewed list of columns), cascade from users, and are deleted with the person.
 class AnalyticsSchemaTest < ActiveSupport::TestCase
+  include TokenRevocationDouble
   include EveryTableRows
 
   # The exact columns. A new column fails this test until someone has reviewed it against the privacy rules (no IP, user agent, URL, name,

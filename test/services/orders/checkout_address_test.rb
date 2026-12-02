@@ -1,10 +1,12 @@
 require "test_helper"
 require_relative "../../support/orders_helper"
+require_relative "../../support/ciphertext_helper"
 
 # Placing an order together with its shipping address (Orders::Place + Orders::AttachAddress, and the free sticker): the address is
 # copied from the person's own unexpired offer in the same transaction as the order, or nothing is made at all.
 class Orders::CheckoutAddressTest < ActiveSupport::TestCase
   include OrdersTestHelper
+  include CiphertextHelper
 
   setup do
     setup_orders_world(coins: 500)
@@ -127,8 +129,7 @@ class Orders::CheckoutAddressTest < ActiveSupport::TestCase
     row = ActiveRecord::Base.connection.select_one("SELECT * FROM order_addresses WHERE order_id = #{order.id}")
     { "recipient_name" => "Pat Example", "line_1" => "Two Example Street", "line_2" => "Unit 9", "city" => "Exampleville", "state" => "ON",
       "postal_code" => "00000", "phone_number" => "+15555550123" }.each do |column, plain|
-      assert_not_equal plain, row[column], "#{column} must be encrypted at rest"
-      assert_not_includes row[column].to_s, plain.to_s, "#{column} must not hold the plain text"
+      assert_ciphertext plain, row[column], column
       assert_equal plain, order.address.public_send(column), "#{column} reads back"
     end
     assert_equal "CA", row["country"], "the country is the one plain-text part"

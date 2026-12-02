@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "../support/every_table_rows"
+require_relative "../support/token_revocation_double"
 
 # The read-only `insights` views (db/insights/views.sql.erb, plans/analytics.md section 3): the exact public contract, nothing personal in any
 # column or value, staff and simulated players excluded INSIDE the views, and a deleted person gone from them.
 class InsightsViewsTest < ActiveSupport::TestCase
+  include TokenRevocationDouble
   include EveryTableRows
 
   PUBLIC_VIEWS = %w[coin_transactions daily_results events funnel_facts hour_days notifications nps orders people projects review_actions_daily settings ships

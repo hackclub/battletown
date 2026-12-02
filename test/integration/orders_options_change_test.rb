@@ -394,6 +394,7 @@ class OrdersOptionsChangeTest < ActionDispatch::IntegrationTest
 
   test "changes are limited per person per hour, by configuration, and the limit does not touch placing orders" do
     order = place
+    freeze_throttle_window
     Rack::Attack.enabled = true
     Rack::Attack.cache.store.clear
     assert_equal 30, Orders::Config.current.option_changes_per_hour

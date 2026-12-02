@@ -101,9 +101,15 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     [ "private.example.org", "Real Name", "ident!", ada.hca_uid, ada.email, "\"#{ada.id}\"", "\"#{other.id}\"" ].each do |secret|
       assert_not_includes body, secret
     end
-    # Exact minutes as whole numbers only: a random key or address can contain "31" or "121" inside its letters and digits.
-    # A fighter's own display name may be a random nickname such as "Brave Wren 31", so leave the names (and labels that quote them) out of the scan.
-    scanned = json["fighters"].flat_map { |fighter| [ fighter["name"], fighter["title"] ] }.compact.uniq.reduce(response.body) { |text, name| text.gsub(name, "") }
+    # Exact minutes as whole numbers only: a random key or address can contain "31" or "121" inside its letters and digits. Fields that are
+    # not about anyone's minutes but can be any number are left out of the scan: the boss's id (a counter that reaches 31 in a fresh
+    # database) and name (a date, and "2026-12-31" is one), the picture's size, and each circle's key, tone, size and motion (all
+    # derived from the key). A fighter's own display name may be a random nickname such as "Brave Wren 31", so the names (and labels
+    # that quote them) are left out too.
+    names = json["fighters"].flat_map { |fighter| [ fighter["name"], fighter["title"] ] }.compact.uniq
+    shown = json.except("boss_id", "boss_name", "art", "own_key")
+    shown["fighters"] = shown["fighters"].map { |fighter| fighter.except("key", "name", "title", "tone", "size", "motion") }
+    scanned = names.reduce(JSON.generate(shown)) { |text, name| text.gsub(name, "") }
     %w[7260 121 1860 31].each { |number| assert_no_match(/(?<![\w])#{number}(?![\w])/, scanned, "the number #{number} shows up") }
     assert_not_includes json["fighters"].flat_map(&:values).map(&:to_s), @user.id.to_s
   end

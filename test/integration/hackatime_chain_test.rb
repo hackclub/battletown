@@ -1,9 +1,11 @@
 require "test_helper"
 require_relative "../support/hackatime_helper"
+require_relative "../support/token_revocation_double"
 
 # Straight after Hack Club sign-in, someone with no working Hackatime link is sent on to Hackatime (like Save Point's
 # sign-in chain): a page that posts itself to Hackatime's OAuth, then back to where the person belongs.
 class HackatimeChainTest < ActionDispatch::IntegrationTest
+  include TokenRevocationDouble
   include HackatimeHelper
 
   setup do

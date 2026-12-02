@@ -1,4 +1,5 @@
 require "test_helper"
+require "rake"
 require "tempfile"
 
 class Hours::RakeTest < ActiveSupport::TestCase
