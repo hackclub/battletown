@@ -1,9 +1,8 @@
 <%# The signed-in home page, drawn from the whiteboard sketch: the boss's health bar, your prize with the one progress element under it, the boss in
     the middle with the people who coded in the last day around it, and the one next step. Every number and sentence comes from Dashboard::Presenter
     (@dashboard). Styles: dashboard.css. -%>
-<%# No top navbar here (Armand, 2026-12-01): the stage is the whole page. Settings, Admin and Sign out are in the gear menu top right, the Armoury is
+<%# The stage is the whole page, with no footer either. Settings, Admin and Sign out are in the gear menu top right, the Armoury is
     the coin tag and the prize's pop-up (its "Swap prize" button). -%>
-<% content_for :hide_site_header, true %>
 <% content_for :hide_footer, true %>
 <% prize_record = current_user.prize %>
 <%# shop-item opens the prize's pop-up (the Armoury's own: shop/_item_dialog) from the prize picture. -%>

@@ -7,19 +7,9 @@ module ProfilesHelper
     tag.span(content, class: "avatar avatar--tone-#{tone.to_i % Profiles::Presenter::TONES} avatar--#{size}", "aria-hidden": "true")
   end
 
-  # What the header's account menu shows about the signed-in player: the name everybody sees, the initial and colour of the generated
-  # avatar, and the address of their own copy of their Slack picture (nil without one). One small query, never the picture bytes.
-  AccountMenuPlayer = Data.define(:name, :initial, :tone, :avatar_url, :slug)
-
-  def account_menu_player(user = current_user)
-    @account_menu_player ||= begin
-      row = SlackProfile.for(user)
-      name = user.public_name(row)
-      version = row&.picture_version
-      slug = user.public_slug
-      AccountMenuPlayer.new(name: name, initial: name.first.to_s.upcase, tone: Profiles::Presenter.tone_for(slug),
-                            avatar_url: (player_avatar_path(slug, v: version) if version), slug: slug)
-    end
+  # The name the gear menu (layouts/_account_menu) says you are signed in as: the one everybody sees. One small query, never the picture bytes.
+  def account_menu_name(user = current_user)
+    @account_menu_name ||= user.public_name(SlackProfile.for(user))
   end
 
   # The words and colour for a ship's status (ShipsHelper's labels), by status name: the label is always the words, never colour alone.

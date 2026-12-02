@@ -173,13 +173,11 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "with every flag off the header navigation holds only the three everyday links, and Profile, Settings and Sign out sit in the account menu" do
+  test "with every flag off the footer account links hold only the everyday ones: Dashboard, Armoury, Settings and Sign out" do
     fill_world
     sign_in_as @teen
-    get settings_path # the dashboard and the Armoury have no top bar
-    labels = css_select("nav.site-header__nav a").map { |link| link.text.strip }
-    assert_equal %w[Dashboard Armoury], labels
-    assert_equal %w[Settings Sign\ out], css_select(".account-menu [role=menuitem]").map { |item| item.text.strip }
+    get settings_path # the dashboard and the Armoury have a gear menu instead of the footer links
+    assert_equal %w[Dashboard Armoury Settings Sign\ out], css_select("nav[aria-label='Your account'] a, nav[aria-label='Your account'] button").map { |item| item.text.strip }
     assert_select "nav a[href='/plinko'], nav a[href='/team'], nav a[href='/merch']", 0
   end
 

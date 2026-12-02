@@ -8,8 +8,7 @@
 <% index = position - 1 %>
 <% editing = current_user&.onboarded? %>
 <% content_for :title, title || copy[:title] %>
-<%# The progress strip (bar, logo, sign in) is the top of the page: no site header and no footer. %>
-<% content_for :hide_site_header, true %>
+<%# The progress strip (bar, logo, sign in) is the top of the page, and there is no footer. %>
 <% content_for :hide_footer, true %>
 <% content_for :flash_in_page, true %>
 <%# The component library (Basecoat, themed in app/assets/tailwind/battletown_theme.css) supplies the option rows and picture cards; it loads only here. %>

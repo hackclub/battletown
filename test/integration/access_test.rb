@@ -35,7 +35,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
   end
 
-  test "the header and account-menu pages and their old addresses need a signed-in, onboarded person" do
+  test "the footer and account-menu pages and their old addresses need a signed-in, onboarded person" do
     pages = [ profile_path, settings_path, shop_path, dashboard_path, projects_path, hackatime_path, settings_notifications_path ]
     pages.each do |path|
       get path

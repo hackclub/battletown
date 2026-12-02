@@ -24,7 +24,7 @@
   <% end %>
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
-  <div class="stage__gear"><%= render "layouts/account_menu", player: account_menu_player, gear: true, admin: true %></div>
+  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %></div>
 
   <div class="stage__top">
     <% if boss.state == :none %>
