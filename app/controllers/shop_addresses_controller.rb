@@ -22,7 +22,7 @@ class ShopAddressesController < ApplicationController
     @addresses = result.addresses
     @skipped = result.skipped
     @select_form = FORMS.fetch(context.purpose)
-    @redeem = context.purpose == "checkout" && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
+    @redeem = %w[checkout sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem and the dashboard's sticker pop-up: their own form and frame, first address chosen
     @select_form = params[:form] if @redeem
     @frame_id = @redeem && params[:frame].to_s.match?(REDEEM_FRAME) ? params[:frame] : "address-card"
     @refreshed = params[:refresh] == "1"

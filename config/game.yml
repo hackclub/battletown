@@ -45,6 +45,11 @@ shared:
       - mechanical_keyboard
       - headphones
 
+  # The free signup sticker (app/services/shop/sticker_unlock.rb). It is earned, not given: once the player has this many minutes of coded
+  # time counted in Battletown (the hours ledger, which Hackatime syncs into) the dashboard offers it. Before that it is only a small goal line.
+  sticker:
+    unlock_minutes: 15 # Armand, 2026-12-02: "15 minutes for the free sticker instead of immediately free"
+
   # The coin economy and streaks (app/services/game/**, app/services/coins/**), read through Game::Config.
   coins:
     # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only.

@@ -257,8 +257,11 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   # --- the free sticker ---
 
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
+    @buyer.update_columns(signed_up_on: Date.current - 30)
+    HourEntry.create!(user: @buyer, local_date: Hours::Days.today(@buyer), seconds: 900, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8)) # the sticker is earned at 15 minutes
     get dashboard_path
-    assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
+    assert_select "dialog.modal--sticker form[action='/shop/sticker'] button", text: "Claim it"
+    assert_select "dialog.modal--sticker turbo-frame#address-card-sticker[loading=lazy]", 1, "the pop-up carries the address step itself"
     get shop_path
     assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path

@@ -190,8 +190,9 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
   test "the free sticker stays open to everyone whatever their eligibility (a decision for the owner)" do
     with_feature(:eligibility_gate) do
       in_state :not_eligible
+      HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: 900, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8)) # earned: 15 minutes
       get dashboard_path # the offer is a pop-up on the dashboard
-      assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
+      assert_select "dialog.modal--sticker form[action='/shop/sticker'] button", text: "Claim it"
       assert_select "dialog.modal--sticker", text: /don't have to be verified/, count: 0
       assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
         claim_sticker_as @user
@@ -324,7 +325,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       bodies = [ shop_path, dashboard_path, ship_path(ship) ].map do |path|
         get path
         # The head lists every Stimulus controller by file name (address_card_controller), which is not page text a player reads.
-        response.body.sub(%r{<head>.*?</head>}m, "")
+        # The sticker pop-up's address step (the same one the item pop-up's Redeem shows) says "addresses" in its loading line: not a reason either.
+        response.body.sub(%r{<head>.*?</head>}m, "").gsub(%r{<section class="address-step.*?</section>}m, "")
       end
       place_order
       order_alert = flash[:alert]

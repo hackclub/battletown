@@ -8,8 +8,7 @@ class DashboardController < ApplicationController
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
     link_the_only_hackatime_project
     @dashboard = Dashboard::Presenter.new(user: current_user, new_coder: new_coder?)
-    # The free signup sticker is offered in a pop-up until it is claimed (never over the new coder's guide question).
-    @sticker = Prize.free_signup unless @dashboard.guide_offer? || current_user.orders.exists?(kind: "signup_sticker")
+    offer_sticker
   end
 
   # The new coder's pop-up: "Yes, guide me" (the guide opens) or "No, I'll do it myself" (also what closing it means). Either puts it away for good.
@@ -20,6 +19,17 @@ class DashboardController < ApplicationController
   end
 
   private
+
+  # The free signup sticker is earned by the first 15 minutes of coding (Shop::StickerUnlock): from then it is offered in a pop-up until it is
+  # claimed (never over the new coder's guide question). Before that it is only a small goal line in the next-step slot.
+  def offer_sticker
+    sticker = Prize.free_signup
+    return if sticker.nil? || @dashboard.guide_offer? || current_user.orders.exists?(kind: "signup_sticker")
+
+    if Shop::StickerUnlock.earned?(current_user) then @sticker = sticker
+    else @sticker_goal_minutes = Shop::StickerUnlock.remaining_minutes(current_user)
+    end
+  end
 
   # Nothing for the player to do when there is nothing to choose: someone with no project at all whose Hackatime has seen exactly one project
   # gets it linked (a project is made, named from it). With several they pick on the dashboard. Only ever for someone with no projects, so a

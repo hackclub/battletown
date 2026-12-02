@@ -1,4 +1,4 @@
-<%# locals: (d:, prize_record: nil) -%>
+<%# locals: (d:, prize_record: nil, sticker_goal_minutes: nil) -%>
 <%# Laid out from Armand's sketch (2026-12-01): the coin tag and the prize propped up under it at the left, the boss's health banner at the top
     center, the boss standing on a hill with you in front of its feet and everybody else in two clusters beside it, the settings gear at the top right,
     and a band along the bottom with the day's progress (the one next step). See show.html.erb. -%>
@@ -92,7 +92,7 @@
     </div>
   <% end %>
 
-  <%= render "dashboard/next", d: d %>
+  <%= render "dashboard/next", d: d, sticker_goal_minutes: sticker_goal_minutes %>
   <%# Development only: add coded time to the active project (counts toward a ship) without Hackatime. A small pill in the dev strip under the page; it opens upward. -%>
   <% if Rails.env.development? %>
     <details class="stage__dev">

@@ -17,6 +17,9 @@ module Hours
     # Seconds one user has on one local date (0 when none).
     def seconds_for_date(user, date) = [ counted_for(user, date).sum(:seconds), 0 ].max
 
+    # Everything one user has coded that counts, over all dates (0 when none). The free sticker's unlock reads it (Shop::StickerUnlock).
+    def total_seconds(user) = [ counted_for(user, Days.first_counted_date(user)..).sum(:seconds), 0 ].max
+
     # Seconds across ALL users in a date range. Aggregate only: no user is identifiable from it. No production code calls this
     # (the boss reads shipped hours, Bosses::Damage); the tests keep it to check the all-users SQL cutoff (`counted`) against
     # the per-user Ruby one.

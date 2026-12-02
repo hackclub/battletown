@@ -86,6 +86,18 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='order_id=#{order.id}'][href*='refresh=1']", text: "Check again"
   end
 
+  test "the dashboard's sticker pop-up asks for its own form and frame, with the first address chosen (as the item pop-up's Redeem does)" do
+    get_address_card(purpose: "sticker", form: "shop-redeem-sticker", frame: "address-card-sticker")
+    assert_select "turbo-frame#address-card-sticker"
+    assert_select "select#address-choice-sticker[form=shop-redeem-sticker] option[value=addr_home][selected]"
+    assert_select "select#address-choice-sticker option[value=addr_school]:not([selected])"
+    assert_select "a[href*='purpose=sticker'][href*='refresh=1'][href*='form=shop-redeem-sticker']", text: "Check again"
+    assert_equal %w[addr_home addr_school], AddressOffer.live_for(@user, "sticker").addresses.map(&:id)
+
+    get_address_card(purpose: "sticker", form: "evil-form")
+    assert_select "select#address-choice[form=sticker-form]", 1, "a form id that is not a redeem form is ignored"
+  end
+
   # --- the other states, each with its minimal copy ---
 
   test "no address saved: one line, the link to Hack Club Auth and a check again control" do

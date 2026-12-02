@@ -34,6 +34,11 @@ class DashboardTest < ActionDispatch::IntegrationTest
     follow_redirect!
   end
 
+  def claim_sticker_as_signed_in
+    sign_in_as @user
+    claim_sticker_as @user
+  end
+
   def dashboard
     sign_in_as @user
     get dashboard_path
@@ -378,35 +383,95 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--guide", 0, "chosen once, it never comes back"
   end
 
-  test "the free sticker is offered in a pop-up until it is claimed: a link to the sticker page and a Not now button" do
+  # The free sticker is earned by the first 15 minutes of coded time counted in Battletown (Shop::StickerUnlock, config/game.yml sticker.unlock_minutes).
+  test "under 15 minutes the sticker is a small goal line in the next-step slot, never a pop-up" do
     dashboard
+    assert_select "dialog.modal--sticker", 0
+    assert_select ".stage__next p.stage__sticker-goal", text: "Code 15 minutes to unlock a free sticker."
+
+    add_hours(@user, @today, 9 * 60)
+    get dashboard_path
+    assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", text: "Code more 6 minutes to unlock a free sticker."
+  end
+
+  test "one minute short, the goal line says so, and one second short still offers nothing" do
+    add_hours(@user, @today, 14 * 60 + 1)
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", text: "Code more 1 minute to unlock a free sticker."
+  end
+
+  test "at exactly 15 minutes the pop-up appears once, with Claim it posting the claim from the pop-up itself" do
+    add_hours(@user, @today, 15 * 60)
+    dashboard
+    assert_select "p.stage__sticker-goal", 0
     assert_select "dialog.modal--sticker", 1
-    assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
+    assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true][data-modal-remember-value=sticker-offer]", 1
     assert_select "dialog.modal--sticker h2", "Claim your free sticker"
-    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it", count: 1
+    assert_select "dialog.modal--sticker form#shop-redeem-sticker[action='#{shop_sticker_path}'] button[type=submit][disabled]", text: "Claim it", count: 1
+    assert_select "dialog.modal--sticker turbo-frame#address-card-sticker[src*='purpose=sticker']", 1
     assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
 
     claim_sticker_as @user
     get dashboard_path
     assert_response :success
     assert_select "dialog.modal--sticker", 0, "claimed: the offer never comes back"
+    assert_select "p.stage__sticker-goal", 0, "claimed: no goal line either"
+  end
+
+  test "time from several days adds up, and time before sign-up does not count" do
+    add_hours(@user, @today - 2, 8 * 60)
+    add_hours(@user, @today - 1, 7 * 60)
+    add_hours(@user, @today - 40, 3600) # before the account existed
+    dashboard
+    assert_select "dialog.modal--sticker", 1
+  end
+
+  test "a player who was offered the sticker before, and has under 15 minutes, waits for the threshold" do
+    add_hours(@user, @today, 5 * 60)
+    dashboard
+    assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", text: "Code more 10 minutes to unlock a free sticker."
+    add_hours(@user, @today, 10 * 60)
+    get dashboard_path
+    assert_select "dialog.modal--sticker", 1
+  end
+
+  test "a player who already claimed it is unaffected, with or without coded time" do
+    claim_sticker_as_signed_in
+    get dashboard_path
+    assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", 0
   end
 
   test "the sticker pop-up is not shown over a new coder's guide question, and comes once they have chosen" do
+    add_hours(@user, @today, 15 * 60)
     @user.update_columns(coding_experience: "never")
     dashboard
     assert_select "dialog.modal--guide", 1
     assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", 0
     post dashboard_guide_path, params: { choice: "own" }
     get dashboard_path
     assert_select "dialog.modal--guide", 0
     assert_select "dialog.modal--sticker", 1
   end
 
-  test "with the free sticker archived the dashboard offers nothing" do
+  test "with the free sticker archived the dashboard offers nothing, not even the goal line" do
+    add_hours(@user, @today, 15 * 60)
     ShopItem.find_by!(key: "signup_sticker").update!(active: false)
     dashboard
     assert_select "dialog.modal--sticker", 0
+    assert_select "p.stage__sticker-goal", 0
+  end
+
+  test "a sticker with nothing to post has no address step in the pop-up, and its button is live" do
+    add_hours(@user, @today, 15 * 60)
+    ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false)
+    dashboard
+    assert_select "dialog.modal--sticker turbo-frame#address-card-sticker", 0
+    assert_select "dialog.modal--sticker form#shop-redeem-sticker button[type=submit]:not([disabled])", text: "Claim it"
   end
 
   test "a project name that was cut short with an ellipsis gets no full stop after it" do

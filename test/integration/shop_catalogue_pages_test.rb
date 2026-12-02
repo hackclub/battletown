@@ -1,11 +1,13 @@
 require "test_helper"
 require_relative "../support/shop_helper"
+require_relative "../support/bosses_helper"
 require_relative "../support/ship_images_helper"
 
 # What people see when staff change the catalogue (/admin/shop): archived items disappear from the shop, the landing page and
 # the onboarding picker, but stay valid for stored picks and past orders; and the catalogue costs the pages one query.
 class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   include ShopTestHelper
+  include BossesHelper
   include ShipImagesHelper
 
   setup do
@@ -181,8 +183,10 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   test "the claim flow uses the free signup item as staff edited it" do
     ShopItem.find_by!(key: "signup_sticker").update!(name: "Welcome pin", description: "A pin, on us.", emoji: "📌")
     sign_in_as @user
+    @user.update_columns(signed_up_on: Hours::Days.today(@user) - 30)
+    add_hours(@user, Hours::Days.today(@user), 15 * 60) # the sticker is earned by 15 minutes of coding
     get dashboard_path
-    assert_select "dialog.modal--sticker a[href='/shop/sticker']"
+    assert_select "dialog.modal--sticker form[action='/shop/sticker']"
     claim_sticker_as @user
     order = Order.find_by!(user: @user, kind: "signup_sticker")
     assert_equal [ "signup_sticker", "Welcome pin", 0 ], [ order.prize_key, order.prize_name, order.coins ]

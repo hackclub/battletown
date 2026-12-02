@@ -45,9 +45,17 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
     JS
   end
 
-  test "the free sticker is offered in a pop-up that opens by itself, and Not now puts it away" do
+  test "under 15 minutes of coding the sticker is only a small goal line, with no pop-up" do
+    assert_selector ".stage__sticker-goal", text: "Code 15 minutes to unlock a free sticker."
+    assert_no_selector "dialog.modal--sticker[open]", visible: :all
+  end
+
+  test "at 15 minutes the free sticker is offered in a pop-up that opens by itself, and Not now puts it away" do
+    @user.update_columns(signed_up_on: Date.current - 30)
+    HourEntry.create!(user: @user, local_date: Hours::Days.today(@user), seconds: 900, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8))
+    visit dashboard_path
     assert page.has_selector?("dialog.modal--sticker[open]", text: "Claim your free sticker"), "no sticker pop-up open: #{sticker_state}, session storage when the test began: #{@storage_at_start}"
-    assert_selector "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it"
+    assert_selector "dialog.modal--sticker form#shop-redeem-sticker button", text: "Claim it"
     click_button "Not now"
     assert_no_selector "dialog.modal--sticker[open]"
   end

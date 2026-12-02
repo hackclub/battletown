@@ -608,6 +608,8 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .sticker-offer__title { margin: 0; font-family: var(--font-display); }
 .sticker-offer__actions { display: grid; gap: var(--space-2); inline-size: 100%; margin-block-start: var(--space-2); }
 .sticker-offer__actions .btn { justify-content: center; }
+.sticker-offer .address-step { inline-size: 100%; }
+.sticker-offer .address-preview { display: none; } /* as in the item pop-up (.redeem): the dropdown line names the street and city, and the full block would push the button down */
 
 /* The new coder's guide pop-up (dashboard/_guide_modal): the project modal's dialog, wider, with two equal choices side by side (stacked on a phone). */
 .modal.modal--guide { inline-size: min(44rem, calc(100vw - var(--space-4) * 2)); border: 0; }

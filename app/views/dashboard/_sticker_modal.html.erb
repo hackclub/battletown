@@ -1,11 +1,14 @@
 <%# locals: (sticker:, spend_state:) -%>
 <%# The free signup sticker, offered in a pop-up over the dashboard until it is claimed (it was a banner on the Armoury). The same <dialog> and
     modal controller as the guide question; it opens by itself, and once put away (Not now, Escape, a click outside) it stays away for the rest of
-    this browser session (data-modal-remember-value). Claiming goes to the sticker's own page, where the address is picked. -%>
+    this browser session (data-modal-remember-value). It only appears once the sticker is earned (Shop::StickerUnlock). Claiming is done right here: a
+    posted sticker shows the address step the hold-to-redeem pop-up uses (compact, the first address chosen) and "Claim it" is the submit button; the
+    sticker's own page (shop/sticker) stays as the way in without JavaScript. -%>
+<% shipped = sticker.requires_shipping? %>
 <dialog class="modal modal--sticker" aria-labelledby="sticker-title" closedby="any"
         data-controller="modal" data-modal-auto-open-value="true" data-modal-remember-value="sticker-offer"
         data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset">
-  <div class="modal__body sticker-offer">
+  <div class="modal__body sticker-offer" data-controller="ship-to-picker">
     <%# The welcome stickers themselves (the same three as the landing and the sign-up page), in a small cluster. -%>
     <span class="sticker-offer__art" aria-hidden="true">
       <%= image_tag "landing/sticker-hack-macintosh.svg", alt: "", class: "sticker-offer__img sticker-offer__img--mac", width: 335, height: 432 %>
@@ -13,9 +16,13 @@
       <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "sticker-offer__img sticker-offer__img--black", width: 399, height: 173 %>
     </span>
     <h2 id="sticker-title" class="modal__title sticker-offer__title">Claim your free sticker</h2>
-    <div class="sticker-offer__actions">
-      <%= link_to "Claim it", new_shop_sticker_path, class: "btn btn--primary btn--lg" %>
+    <% if shipped %>
+      <%= render "shop/address_step", lookup: { purpose: "sticker", form: "shop-redeem-sticker", frame: "address-card-sticker" }, frame_id: "address-card-sticker", compact: true %>
+    <% end %>
+    <%= form_with url: shop_sticker_path, method: :post, id: "shop-redeem-sticker", class: "sticker-offer__actions" do %>
+      <%= button_tag "Claim it", type: "submit", class: "btn btn--primary btn--lg", disabled: shipped,
+                     data: { turbo_submits_with: "Claiming...", **(shipped ? { ship_to_picker_target: "submit" } : {}) } %>
       <button type="button" class="btn btn--ghost btn--lg" data-action="modal#close">Not now</button>
-    </div>
+    <% end %>
   </div>
 </dialog>

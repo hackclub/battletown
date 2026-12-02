@@ -1,14 +1,17 @@
 require "test_helper"
 require_relative "../support/shop_helper"
+require_relative "../support/bosses_helper"
 
 class ShopTest < ActionDispatch::IntegrationTest
   include ShopTestHelper
+  include BossesHelper
 
   setup do
     OmniAuth.config.test_mode = true
     @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     @user = users(:onboarded)
+    @user.update_columns(signed_up_on: Hours::Days.today(@user) - 30) # coded time counts from the sign-up date (the free sticker needs some)
   end
 
   teardown do
@@ -381,8 +384,9 @@ class ShopTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_select ".shop-balance, #shop-verify-note", 0
     assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
-    get dashboard_path # the free sticker is a pop-up there, open to someone who is not verified yet
-    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it"
+    add_hours(@user, Hours::Days.today(@user), 15 * 60)
+    get dashboard_path # the free sticker is a pop-up there once earned, open to someone who is not verified yet
+    assert_select "dialog.modal--sticker form[action='#{shop_sticker_path}'] button", text: "Claim it"
   end
 
   test "the shop pages never show a dollar amount" do
@@ -587,6 +591,7 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "the free sticker can be claimed once, unverified, and the card goes away" do
     sign_in_as @user
+    add_hours(@user, Hours::Days.today(@user), 15 * 60)
     get dashboard_path
     assert_select "dialog.modal--sticker h2", text: "Claim your free sticker"
     claim_sticker_as @user
