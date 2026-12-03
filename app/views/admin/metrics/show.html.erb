@@ -94,38 +94,7 @@
     <% end %>
   </section>
 
-  <section class="admin-metrics__section" aria-labelledby="metrics-funnel">
-    <h2 id="metrics-funnel">Funnel</h2>
-    <p class="admin-metrics__definition">
-      Everyone who ever reached each step, all-time, as a share of everyone who signed up. Each step is counted on its
-      own. Connected Hackatime: has a Hackatime connection now or has had time credited from Hackatime. First coded
-      day: at least one day with 15 minutes coded (the streak threshold), on any project. First ship submitted: any ship ever sent for review (even if later withdrawn or
-      rejected). First purchase: a shop order paid in coins that was not cancelled (the free sticker does not count).
-    </p>
-    <%= table_region("Funnel (all-time)") do %>
-    <table class="table table--zebra admin-table admin-metrics__table">
-      <caption>Funnel (all-time)</caption>
-      <thead>
-        <tr>
-          <th scope="col">Step</th>
-          <th scope="col" class="num admin-table__num">People</th>
-          <th scope="col" class="num admin-table__num">Of signed up</th>
-          <th scope="col" class="admin-metrics__bar-cell"><span class="visually-hidden">Share, as a bar</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @metrics.funnel.each do |step| %>
-          <tr>
-            <th scope="row"><%= step.label %></th>
-            <td class="num admin-table__num"><%= number_with_delimiter(step.count) %></td>
-            <td class="num admin-table__num"><%= number_to_percentage(step.percent, precision: 1, strip_insignificant_zeros: true) %></td>
-            <td class="admin-metrics__bar-cell"><progress class="progress__bar progress__bar--admin" max="100" value="<%= step.percent %>" aria-hidden="true"></progress></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-    <% end %>
-  </section>
+  <p class="admin-metrics__definition">Looking for the funnel? It moved to <%= link_to "the onboarding funnel", admin_funnel_path %>: one list from the landing page to the first purchase, by sign-up week.</p>
 
   <section class="admin-metrics__section" aria-labelledby="metrics-dropout">
     <h2 id="metrics-dropout">Last active day</h2>

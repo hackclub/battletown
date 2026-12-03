@@ -13,6 +13,19 @@
 }
 .admin-metrics .table-wrap { max-width: 56rem; }
 
+/* /admin/funnel: the step that loses the biggest share is marked with a danger badge and a danger-tinted row (words and color, never color alone). */
+.admin-funnel__table tbody tr.admin-funnel__biggest > * { background: var(--color-danger-bg); }
+.admin-funnel__table tbody th .badge { margin-inline-start: var(--space-2); }
+.admin-funnel__table tbody th { white-space: normal; }
+.admin-funnel__lost { white-space: nowrap; }
+.admin-funnel__lost-inline { display: none; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* On a phone the Lost column would sit off to the right, so the loss moves under the step's name instead. */
+@media (max-width: 40rem) {
+  .admin-funnel__lost { display: none; }
+  .admin-funnel__lost-inline { display: block; }
+}
+
 /* Onboarding drop-off: a divider row names the unit of the rows under it; the bar under a percentage is decoration (aria-hidden, the number is the value). */
 .admin-metrics__divider th { background: var(--color-admin-bg); font-size: var(--text-sm); text-align: start; white-space: normal; }
 .admin-metrics__divider-text { display: block; white-space: normal; position: sticky; inset-inline-start: var(--space-3); max-inline-size: min(60rem, calc(100vw - 7rem)); }

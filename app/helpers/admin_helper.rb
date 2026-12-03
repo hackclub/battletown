@@ -72,4 +72,21 @@ module AdminHelper
     sentence += " #{picks} #{picks == 1 ? 'person is' : 'people are'} working toward it: their pick and any orders already made keep working." if picks.positive?
     sentence
   end
+
+  # A median from OnboardingFunnel::Median: "3 hours", "2 days", or "No one yet" when nobody got there.
+  def funnel_duration(median)
+    return "No one yet" if median.value.nil?
+    return pluralize(median.value, "day") if median.unit == :days
+
+    seconds = median.value
+    return pluralize(tidy_number(seconds / 86_400.0), "day") if seconds >= 86_400
+    return pluralize(tidy_number(seconds / 3600.0), "hour") if seconds >= 3600
+
+    pluralize((seconds / 60.0).round, "minute")
+  end
+
+  def tidy_number(value)
+    rounded = value.round(1)
+    rounded == rounded.to_i ? rounded.to_i : rounded
+  end
 end
