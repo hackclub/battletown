@@ -241,14 +241,15 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select "aside.stage__toast", 0
   end
-  test "connected to Hackatime but nothing seen yet: the one action is setting it up in the editor, and the page rechecks by itself" do
+  test "connected to Hackatime but nothing seen yet: a plain line says it is linked and to start coding, and the page rechecks by itself" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
     connect_hackatime(@user)
     dashboard
     assert_select ".stage__start[data-controller='hackatime-watch']"
-    assert_select ".stage__start .next-step a.btn--primary.next-step__row[href='https://hackatime.hackclub.com/setup'][target=_blank] .next-step__label", "Set up Hackatime in your editor"
-    assert_select ".stage__start .next-step__note", 0
+    assert_select ".stage__start .next-step__note", "Hackatime is linked. Start coding to connect your projects."
+    assert_select ".stage__start a", 0, "no button or link: just the status line"
+    assert_no_match(/Set up Hackatime in your editor/, response.body)
     assert_no_match(/check on our own/, response.body)
     assert_select ".stage__next[data-step='guide-code']"
     assert_select ".stage__start a[href='#{dashboard_path}']", 0, "no Check now link: the page rechecks by itself"

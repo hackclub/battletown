@@ -30,7 +30,6 @@ module OnboardingsHelper
     "undecided" => { name: "Not sure yet", emoji: "🤔" }
   }.freeze
 
-  HACKATIME_SETUP_URL = "https://hackatime.hackclub.com/setup".freeze
   HACKATIME_EDITOR_GUIDES_URL = "https://hackatime.hackclub.com/docs#editor-guides".freeze
   # The editors Hackatime's own docs give steps for (https://hackatime.hackclub.com/docs/editors/<slug>, read 2026-11-27). Every one
   # starts with the setup page; `steps` are what the docs say to do in the editor after it, `code` is text to copy exactly as the
