@@ -176,7 +176,7 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
   end
 
   [ [ 390, 844 ], [ 1440, 900 ] ].each do |width, height|
-    test "at #{width}x#{height} the streak corner hangs under the gear, clear of the coin tag and the banner" do
+    test "at #{width}x#{height} the streak corner sits by the gear (beside it on a phone, under it on a wide screen), clear of the coin tag and the banner" do
       streak_player!
       page.driver.browser.manage.window.resize_to(width, height)
       visit dashboard_path
@@ -191,7 +191,12 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
       apart = ->(a, b) { a["right"] <= b["left"] + 1 || b["right"] <= a["left"] + 1 || a["bottom"] <= b["top"] + 1 || b["bottom"] <= a["top"] + 1 }
       assert apart.(boxes["corner"], boxes["coins"]), "the corner covers the coin tag: #{boxes.inspect}"
       assert apart.(boxes["corner"], boxes["health"]), "the corner covers the boss's health bar: #{boxes.inspect}"
-      assert_operator boxes["corner"]["top"], :>=, boxes["gear"]["bottom"] - 1, "it hangs under the gear"
+      assert apart.(boxes["corner"], boxes["gear"]), "the corner covers the gear: #{boxes.inspect}"
+      if width >= 1024
+        assert_operator boxes["corner"]["top"], :>=, boxes["gear"]["bottom"] - 1, "on a wide screen it hangs under the gear"
+      else
+        assert_operator boxes["corner"]["right"], :<=, boxes["gear"]["left"] + 1, "on a phone it stands beside the gear, so the top row stays short"
+      end
       assert_operator boxes["corner"]["left"], :>=, 0
       assert_operator boxes["corner"]["right"], :<=, width
       assert_operator boxes["overflow"], :<=, 0, "no sideways scrolling"
