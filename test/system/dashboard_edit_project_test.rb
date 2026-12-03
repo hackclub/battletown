@@ -46,7 +46,7 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
     click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
     assert_no_selector "dialog.modal--sticker[open]"
 
-    find(".stage__project[aria-label='Edit Space Farm']", text: "Space Farm").click
+    find(".stage__edit[aria-label='Edit Space Farm']", text: "Space Farm").click
     assert_current_path edit_project_path(@project, from: "dashboard")
     find("summary.multi__summary").click
     assert_field "alpha", checked: true
