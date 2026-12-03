@@ -206,6 +206,11 @@ Rails.application.routes.draw do
     get "audit", to: "audit#index", as: :audit
     # Image storage in R2: counts only, read-only (nothing to audit).
     get "r2", to: "r2#show", as: :r2, format: false
+    # The push of approved ships to the Unified YSWS Projects DB: counts and ids, shown whatever its flag says. The two POSTs change Battletown's own
+    # outbox only (never Airtable) and write the audit row first.
+    get "unified", to: "unified#show", as: :unified, format: false
+    post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
+    post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
     resources :users, only: %i[index show], constraints: { id: /\d{1,12}/ } do
       scope constraints: { user_id: /\d{1,12}/ } do
         resource :hours_adjustment, path: "hours", only: %i[new create], controller: "user_hours_adjustments" do

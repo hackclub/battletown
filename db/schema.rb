@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -968,6 +968,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
     t.index ["expires_at"], name: "index_throttle_counters_on_expires_at"
   end
 
+  create_table "unified_airtable_pushes", force: :cascade do |t|
+    t.bigint "ship_id", null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_attempt_at", null: false
+    t.datetime "in_flight_at"
+    t.string "airtable_record_id", limit: 20
+    t.string "last_error_code", limit: 40
+    t.datetime "pushed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ship_id"], name: "index_unified_airtable_pushes_on_ship_id", unique: true
+    t.index ["status", "next_attempt_at"], name: "index_unified_airtable_pushes_on_status_and_next_attempt_at"
+    t.check_constraint "(status::text = 'pushed'::text) = (pushed_at IS NOT NULL)", name: "unified_airtable_pushes_pushed_check"
+    t.check_constraint "airtable_record_id IS NULL OR airtable_record_id::text ~ '^rec[A-Za-z0-9]{14}$'::text", name: "unified_airtable_pushes_record_id_check"
+    t.check_constraint "attempts >= 0 AND attempts <= 10", name: "unified_airtable_pushes_attempts_check"
+    t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "unified_airtable_pushes_error_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'pushed'::character varying, 'failed'::character varying, 'skipped'::character varying, 'needs_review'::character varying]::text[])", name: "unified_airtable_pushes_status_check"
+  end
+
   create_table "user_notes", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "author_id"
@@ -1100,6 +1120,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
   add_foreign_key "team_payouts", "ships", on_delete: :cascade
   add_foreign_key "team_payouts", "teams", on_delete: :nullify
   add_foreign_key "team_payouts", "users", on_delete: :cascade
+  add_foreign_key "unified_airtable_pushes", "ships", on_delete: :cascade
   add_foreign_key "user_notes", "users", column: "author_id", on_delete: :nullify
   add_foreign_key "user_notes", "users", on_delete: :cascade
   add_foreign_key "welcome_back_windows", "users", on_delete: :cascade

@@ -97,6 +97,9 @@ module Airtable
     # A marker can be written and looked up only when both its field id and its name are known.
     def marker? = fields.key?(:marker) && marker_field_name.present?
 
-    def records_path = "/v0/#{base_id}/#{table_id}"
+    def records_path = self.class.records_path_for(base_id, table_id)
+
+    # The one place the API's records path is spelled (Airtable::UnifiedConfig uses it too).
+    def self.records_path_for(base_id, table_id) = "/v0/#{base_id}/#{table_id}"
   end
 end

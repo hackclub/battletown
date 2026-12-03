@@ -16,6 +16,8 @@ jobs:
   nps:prune: { interval_minutes: 1440, flag: nps }
   # Every 5 minutes from cron (a job also runs seconds after each answer); flagged on nps_airtable (the nps flag is checked inside the task).
   nps:push_airtable: { interval_minutes: 5, flag: nps_airtable }
+  # Every 5 minutes from cron (a job also runs seconds after each approval); the cron job exists only once unified_airtable is on.
+  unified:push: { interval_minutes: 5, flag: unified_airtable }
   ship_images:prune: { interval_minutes: 1440, flag: ship_screenshots }
   privacy:purge_tokens: { interval_minutes: 1440 }
   orders:purge_address_offers: { interval_minutes: 1440 }

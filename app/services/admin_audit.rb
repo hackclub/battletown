@@ -30,6 +30,12 @@ module AdminAudit
     nps_airtable_retry
     nps_airtable_resolve
   ].freeze
+  # The Unified YSWS push page (/admin/unified): the two ways staff change its outbox (a retry of refused ships, settling one that may have
+  # landed). Ids, counts and the outcome only: never an email, a URL or a token.
+  UNIFIED_ACTIONS = %w[
+    unified_airtable_retry
+    unified_airtable_resolve
+  ].freeze
   # Shop-item management adds its actions here.
   SHOP_ACTIONS = %w[
     shop_item_created
@@ -104,7 +110,7 @@ module AdminAudit
     feature_flag_changed
   ].freeze
 
-  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
+  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
 
   module_function
 

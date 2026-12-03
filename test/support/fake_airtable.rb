@@ -7,7 +7,9 @@ require "uri"
 #
 # It behaves like the NPS table: a POST to the records path creates rows (up to 10, each with only fields the table has), a GET with a
 # FIND(...) filter reads them back, and it answers 401 without the right token. It records every request, and anything that is not a
-# POST or a GET on the NPS records path is a violation (`violations`), which AirtableStubHelper fails the test on.
+# POST or a GET on the NPS records path is a violation (`violations`), which AirtableStubHelper fails the test on. Given an
+# Airtable::UnifiedConfig it behaves like the Approved Projects table instead: the GET is the code URL lookup, and `seed` puts in rows that
+# are already there (another program's).
 #
 #   fake = FakeAirtable.new(config)
 #   fake.on_post { |request, fake| [ 429, { "error" => "RATE_LIMIT_REACHED" }, { "Retry-After" => "7" } ] }
@@ -51,6 +53,16 @@ class FakeAirtable
 
   def violations
     requests.reject { |request| %w[GET POST].include?(request.verb) && request.path == config.records_path }
+  end
+
+  # A row that is already in the table (another program's, say), as a hash of field id => value. Returns its id.
+  def seed(fields)
+    @mutex.synchronize do
+      @counter += 1
+      id = "rec#{@counter.to_s.rjust(14, '0')}"
+      @rows << { id: id, fields: fields }
+      id
+    end
   end
 
   # Stores the rows of a create request, as Airtable would, and returns their ids.
@@ -134,9 +146,21 @@ class FakeAirtable
   end
 
   def lookup(request)
+    return code_url_lookup(request) if config.respond_to?(:code_url_field_name)
+
     wanted = request.query["filterByFormula"].to_s[/FIND\("([^"]+)"/, 1]
     marker_id = config.field(:marker)
     found = @rows.select { |row| row[:fields][marker_id].to_s.include?(wanted.to_s) }.first(1)
     [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => { marker_id => row[:fields][marker_id] } } } } ]
+  end
+
+  # The Approved Projects table: FIND("key", LOWER({Code URL})), at most maxRecords rows, only the fields[] asked for (like the real API).
+  def code_url_lookup(request)
+    wanted = request.query["filterByFormula"].to_s[/FIND\("([^"]+)"/, 1].to_s
+    code_id = config.field(:code_url)
+    asked = Array(request.query["fields"])
+    found = @rows.select { |row| row[:fields][code_id].to_s.downcase.include?(wanted) }
+    found = found.first(request.query["maxRecords"].to_i) if request.query["maxRecords"].to_i.positive?
+    [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => row[:fields].slice(*asked) } } } ]
   end
 end
