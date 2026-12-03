@@ -2,8 +2,8 @@
 # 15) so they can pick one in a dropdown. It is the only place the whole list exists in this app: encrypted (Active Record
 # encryption), one row per person and checkout (`draft_key` is the checkout's idempotency key, or "order-<id>" when changing the
 # address of an order), and gone when the order is placed (the payload is emptied the moment it is used), when it expires, or when
-# the person starts a new lookup (a new offer replaces every older one of theirs). `Orders::PurgeAddresses.purge_offers` deletes the
-# rest; the database deletes them with the person.
+# the person starts a new lookup (a new offer replaces every older one of theirs). `AddressOffer.purge_stale` (rake orders:purge_address_offers)
+# deletes the rest; the database deletes them with the person. This is a short-lived lookup cache, not an order's address: OrderAddress is kept.
 #
 # The browser is only ever shown, and only ever posts back, an address id (Hack Club Auth's, e.g. "addr_..."). The server looks
 # that id up here, in the current person's own unexpired, unused offer; address text from a browser is never read.
@@ -19,6 +19,9 @@ class AddressOffer < ApplicationRecord
 
   scope :live, -> { where(used_at: nil).where("expires_at > ?", Time.current) }
   scope :stale, ->(now = Time.current) { where("expires_at <= ? OR used_at IS NOT NULL", now) }
+
+  # Deletes the expired and used offers (rake orders:purge_address_offers). Returns how many went.
+  def self.purge_stale(now: Time.current) = stale(now).delete_all
 
   # Replaces every offer this person has with one for `draft_key`. Also sweeps the stale ones of everybody (cheap, indexed).
   def self.store!(user:, draft_key:, result:, now: Time.current)

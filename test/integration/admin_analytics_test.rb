@@ -347,8 +347,8 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_match(/Stale: no successful run for about 3 hours \(expected every 60 minutes\)/, rows.fetch("hackatime:sync")["detail"])
     assert_equal "Net::ReadTimeout", rows.fetch("hackatime:sync")["last_error"]
     assert_equal "failed", rows.fetch("notifications:dispatch")["status"]
-    assert_equal "never_run", rows.fetch("orders:purge_addresses")["status"]
-    assert_nil rows.fetch("orders:purge_addresses")["last_run"]
+    assert_equal "never_run", rows.fetch("privacy:purge_tokens")["status"]
+    assert_nil rows.fetch("privacy:purge_tokens")["last_run"]
     assert_equal "off", rows.fetch("quests:evaluate")["status"]
     assert_equal [ "unscheduled", nil ], rows.fetch("extra:thing").values_at("status", "expected_every_minutes")
 
@@ -356,7 +356,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_select "section#jobs tr", text: /hackatime:sync/ do
       assert_select ".badge--danger", text: "Stale"
     end
-    assert_select "section#jobs tr", text: /orders:purge_addresses/ do
+    assert_select "section#jobs tr", text: /privacy:purge_tokens/ do
       assert_select ".badge--danger", text: "Never run"
     end
     assert_select "section#jobs tr", text: /game:settle/ do

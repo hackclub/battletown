@@ -112,13 +112,14 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
     assert_empty me_requests
   end
 
-  test "an expired credential is :reauth, is deleted, and Hack Club Auth is not called" do
+  test "an expired credential is :reauth, is kept (not deleted) but unused, and Hack Club Auth is not called" do
     keep_token!(expires_in: 60)
 
     travel 2.minutes do
       assert_equal :reauth, load_addresses.state
+      assert_equal 1, HcaCredential.count
+      assert_not HcaCredential.first.usable?
     end
-    assert_equal 0, HcaCredential.count
     assert_empty me_requests
   end
 
@@ -128,14 +129,15 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
     travel 31.days do
       assert_equal :reauth, load_addresses.state
     end
-    assert_equal 0, HcaCredential.count
+    assert_equal 1, HcaCredential.count, "past the cap it is never used, but it is not deleted"
     assert_empty me_requests
   end
 
-  test "a credential marked for sign-in again is :reauth" do
+  test "a credential marked for sign-in again is :reauth, and stays" do
     keep_token!.update_columns(needs_reauth: true)
     assert_equal :reauth, load_addresses.state
-    assert_equal 0, HcaCredential.count
+    assert_equal 1, HcaCredential.count
+    assert_empty me_requests
   end
 
   test "a token Hack Club Auth refuses (401) is :reauth and the row is deleted" do
@@ -150,12 +152,12 @@ class Orders::AddressOffersTest < ActiveSupport::TestCase
     assert_equal 1, me_requests.size
   end
 
-  test "a token that cannot be decrypted is :reauth and the row is deleted" do
+  test "a token that cannot be decrypted is :reauth, and the row stays until the next sign-in replaces it" do
     credential = keep_token!
     HcaCredential.connection.execute("UPDATE hca_credentials SET access_token = '{\"p\":\"garbage\",\"h\":{}}' WHERE id = #{credential.id}")
 
     assert_equal :reauth, load_addresses.state
-    assert_equal 0, HcaCredential.count
+    assert_equal 1, HcaCredential.count
   end
 
   test "Hack Club Auth down, rate limited or broken is :unavailable, and the credential stays" do

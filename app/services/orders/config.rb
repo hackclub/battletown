@@ -1,7 +1,7 @@
 module Orders
   # Typed view of config/orders.yml. `Config.current` is memoised; build a variant with `current.with(...)` in tests.
   Config = Data.define(:overdue_days, :max_open_requested, :orders_per_hour, :staff_actions_per_minute, :exports_per_10_minutes,
-                       :export_max_rows, :note_max, :reason_codes, :carriers, :address_retention_days, :address_offer_minutes,
+                       :export_max_rows, :note_max, :reason_codes, :carriers, :address_offer_minutes,
                        :address_reveals_per_hour, :address_loads_per_10_minutes, :option_changes_per_hour) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:orders))
@@ -30,7 +30,6 @@ module Orders
         note_max: hash.fetch(:note_max).to_i.clamp(1, OrderEvent::NOTE_MAX),
         reason_codes: reasons.freeze,
         carriers: carriers.freeze,
-        address_retention_days: hash.fetch(:address_retention_days).to_i.clamp(1, 365),
         address_offer_minutes: hash.fetch(:address_offer_minutes).to_i.clamp(1, 120),
         address_reveals_per_hour: hash.fetch(:address_reveals_per_hour).to_i.clamp(1, 1000),
         address_loads_per_10_minutes: hash.fetch(:address_loads_per_10_minutes).to_i.clamp(1, 1000),

@@ -31,7 +31,6 @@ module Orders
         result = already? ? Result.new(order: @order, event: nil, outcome: :unchanged) : perform
       end
       announce(result)
-      PurgeAddresses.sweep_quietly if result.changed?
       result
     end
 
@@ -73,7 +72,6 @@ module Orders
       event = OrderEvent.create!(order: @order, actor: (@by if staff?), actor_kind: @actor, action: StateMachine.event_action(action), from_status: from,
                                  to_status: @order.status, reason_code: reason, note: note)
       refund_coins if StateMachine.refunds?(action)
-      PurgeAddresses.after_transition(@order, by: (@by if staff?))
       audit(event)
       Result.new(order: @order, event: event, outcome: :done)
     end

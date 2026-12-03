@@ -16,7 +16,6 @@
     <dl class="dl dl--key-10">
       <dt>Country</dt><dd><%= address.country %></dd>
       <dt>City</dt><dd><%= address.city %></dd>
-      <% if address.purge_after %><dt>Deleted on</dt><dd><%= address.purge_after.utc.strftime("%-d %b %Y") %></dd><% end %>
     </dl>
     <%= form_with url: reveal_address_admin_order_path(order), method: :post, class: "admin-form", data: { turbo: false, controller: "confirm",
                   confirm_message_value: "Open this person's full address? This is personal data about a teenager and your opening it is recorded.", action: "submit->confirm#ask" } do %>
@@ -28,6 +27,6 @@
   <% elsif order.address_needed? %>
     <p><span class="badge badge--warning" id="address-needed-chip">Address needed</span> The buyer has not chosen an address yet.</p>
   <% else %>
-    <p>No address on file<%= order.shipped? || order.fulfilled? ? " (it was deleted, or the order was placed before addresses were collected)" : "" %>.</p>
+    <p>No address on file<%= order.shipped? || order.fulfilled? ? " (it was deleted under an earlier rule, or the order was placed before addresses were collected)" : "" %>.</p>
   <% end %>
 </section>

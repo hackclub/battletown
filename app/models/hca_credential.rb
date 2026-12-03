@@ -5,7 +5,9 @@
 #   - Access token only. The refresh token is never stored, so nothing can renew it behind the person's back.
 #   - Never used past MAX_LIFETIME after it was captured, whatever Hack Club Auth says (`expires_at` is the earlier of the two).
 #   - Used only by Orders::AddressOffers, through Hca::Me.addresses, which reads nothing but identity.addresses.
-#   - Deleted on sign-out, when Hack Club Auth answers 401, when it has expired, and with the person (ON DELETE CASCADE).
+#   - Not deleted when it expires: an expired row stays but is never used again (`usable?`). It is replaced by the next sign-in's
+#     token, deleted when Hack Club Auth answers 401 (the token is dead), deleted on sign-out once Hack Club Auth has revoked it (else
+#     marked unusable: Hca::Credentials.sign_out), and deleted with the person (ON DELETE CASCADE; the data-deletion service).
 #   - Never in a cookie, session, log, flash, analytics event or error text. Encrypted attributes stay out of #inspect.
 class HcaCredential < ApplicationRecord
   MAX_LIFETIME = 30.days
@@ -21,8 +23,6 @@ class HcaCredential < ApplicationRecord
   validates :access_token, presence: true, length: { maximum: TOKEN_MAX }
   validates :scopes, length: { maximum: 300 }
   validates :expires_at, :connected_at, presence: true
-
-  scope :expired, ->(now = Time.current) { where(expires_at: ..now) }
 
   # Keeps the token from a sign-in (the OmniAuth `credentials` hash) for this person, replacing any older one. Returns the
   # credential, or nil when there is nothing worth keeping (no access token, a reported scope list without `address`, or an unusable
@@ -63,13 +63,10 @@ class HcaCredential < ApplicationRecord
   def serializable_hash(options = nil) = super.except("access_token")
 
   # The tokens held for these people that can still be read, for the caller to revoke at Hack Club Auth. Read only: the rows are
-  # deleted by the caller (sign-out) or by the database with the person.
+  # handled by the caller (Hca::Credentials.sign_out) or deleted by the database with the person.
   def self.tokens_for(user_ids)
     where(user_id: user_ids).to_a.filter_map(&:token_or_nil)
   end
-
-  # Deletes the credentials that are past their time; run daily (lib/tasks/hca.rake). Nothing to revoke: they are dead already.
-  def self.purge_expired(now: Time.current) = expired(now).delete_all
 
   # The token, or nil when it cannot be decrypted (a rotated key, damaged data): such a row is of no use to anybody.
   def token_or_nil
@@ -78,7 +75,7 @@ class HcaCredential < ApplicationRecord
     nil
   end
 
-  # No longer usable for a lookup: marked for sign-in again, or past its time.
+  # No longer usable for a lookup: marked for sign-in again (signed out), or past its time. Such a row stays; it is just never used.
   def usable?(now: Time.current) = !needs_reauth? && expires_at > now
 
   def touch_used!(now: Time.current) = update_columns(last_used_at: now)

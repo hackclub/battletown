@@ -24,7 +24,7 @@ class Order < ApplicationRecord
   TRACKING_LABEL_MAX = 40
 
   has_many :events, class_name: "OrderEvent", dependent: nil
-  # Deleted by the database (ON DELETE CASCADE) when the order or the person goes, and by Orders::PurgeAddresses on schedule.
+  # Kept with the order whatever its status; deleted by the database (ON DELETE CASCADE) only when the order or the person goes.
   has_one :address, class_name: "OrderAddress", dependent: nil, inverse_of: :order
   has_many :option_selections, class_name: "OrderOptionSelection", dependent: nil, inverse_of: :order
   has_many :current_option_selections, -> { current.in_display_order }, class_name: "OrderOptionSelection", dependent: nil, inverse_of: :order

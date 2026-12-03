@@ -3,7 +3,7 @@ require_relative "../support/orders_helper"
 require_relative "../support/hca_address_helper"
 
 # Players are not promised how long their shipping address or their Hack Club Auth sign-in token is kept, or when either is deleted (the
-# owner, 2026-12-03). The deletion jobs still run (Orders::PurgeAddresses, hca:purge_credentials); the pages just say nothing about it.
+# owner, 2026-12-03). Nothing deletes them on a schedule any more either, and the pages promise neither a deletion nor keeping them.
 # A sentence is flagged only when it names an address or a token AND talks about keeping or deleting it for a time, so ordinary copy
 # ("Last 7 days", "Delete project") is not caught.
 class NoRetentionPromisesTest < ActionDispatch::IntegrationTest

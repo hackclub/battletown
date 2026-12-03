@@ -59,7 +59,7 @@ class SessionsController < ApplicationController
   def destroy
     user = current_user
     reset_session
-    Hca::Credentials.sign_out(user) # the stored Hack Club Auth token: deleted, then revoked (best effort, short, never blocks signing out)
+    Hca::Credentials.sign_out(user) # the stored Hack Club Auth token: marked unusable, revoked, and deleted once revoked (best effort, short, never blocks)
     redirect_to root_path, notice: "Signed out.", status: :see_other
   end
 
