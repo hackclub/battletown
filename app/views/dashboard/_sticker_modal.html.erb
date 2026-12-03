@@ -17,7 +17,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <%= render "shop/item_tag", name: "Claim your free sticker", name_tag: :h2, name_id: "sticker-title", price_text: "no coins" %>
+    <%= render "shop/item_tag", name: "Free sticker", name_tag: :h2, name_id: "sticker-title", price_text: "" %>
     <div class="card shop-sheet sticker-offer">
       <div class="shop-sheet__actions sticker-offer__actions">
         <%= render "shop/redeem", prize: sticker, claim: true %>

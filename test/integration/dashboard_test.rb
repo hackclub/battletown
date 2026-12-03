@@ -449,7 +449,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "dialog.modal--sticker", 1
     assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
-    assert_select "dialog.modal--sticker h2", "Claim your free sticker"
+    assert_select "dialog.modal--sticker h2", "Free sticker"
     assert_select "dialog.modal--sticker#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
     assert_select "dialog.modal--sticker form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
     assert_select "dialog.modal--sticker form#shop-redeem-sticker input[name=prize_key]", 0
@@ -458,8 +458,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--sticker[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
     assert_select "dialog.modal.modal--sticker[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
     assert_select "dialog.modal--sticker .item-sheet .item-sheet__stage .sticker-art img", 3
-    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Claim your free sticker"
-    assert_select "dialog.modal--sticker .item-tag__price", text: /no coins/
+    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Free sticker"
+    assert_select "dialog.modal--sticker .item-tag__price", 0
     assert_select "dialog.modal--sticker .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
 
     claim_sticker_as @user
