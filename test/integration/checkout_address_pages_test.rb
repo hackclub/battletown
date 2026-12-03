@@ -265,7 +265,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
   test "the dashboard's sticker pop-up leads to a page with the address step, and claiming needs an offered address" do
     unlock_sticker!(@buyer)
     get dashboard_path
-    assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
+    assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
     get shop_path
     assert_select ".shop-sticker", 0, "the Armoury no longer carries the sticker callout"
     get new_shop_sticker_path
@@ -275,7 +275,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select "#sticker-form button[disabled]", text: "Claim your free sticker"
 
     post shop_sticker_path
-    assert_redirected_to new_shop_sticker_path
+    assert_redirected_to dashboard_path # no address offered: back to the dashboard pop-up
     assert_equal 0, Order.count
 
     offer_addresses!(@buyer, "sticker", [ hca_address("addr_stick") ])
