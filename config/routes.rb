@@ -182,7 +182,11 @@ Rails.application.routes.draw do
       get "projects", action: :projects
       get "pick", action: :pick
       get "bonus", action: :bonus
-      get "schedule", action: :schedule
+      get "questions", action: :questions
+      get "pledge", action: :pledge
+      post "pledge", action: :sign_pledge, as: :pledge_sign
+      get "account", action: :account
+      post "account", action: :continue_account, as: :account_continue
       get "dashboard", action: :dashboard
       get "past-work", action: :past_work
       get "unmatched", action: :unmatched

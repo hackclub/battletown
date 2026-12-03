@@ -4,7 +4,8 @@
 module Dev
   class CrescentController < ApplicationController
     before_action :require_development!
-    before_action :sign_in_mock_person, except: %i[index landing]
+    before_action :sign_out_mock, only: %i[landing questions pledge]
+    before_action :sign_in_mock_person, except: %i[index landing questions pledge]
     helper_method :subject, :answers, :hackatime_required?, :crescent_ships, :bonus_text, :ysws_name
 
     # One fake person with three Crescent ships, newest first. Titles are derived from the repo name (the base has no title).
@@ -30,13 +31,22 @@ module Dev
       render "landing/show"
     end
 
+    def questions; end
+    def pledge; end
+    def account; end
+
+    # The pledge button posts here: in the real flow this is the Hack Club sign-in, and the Crescent screens start right after it.
+    def sign_pledge = redirect_to(params[:ships] == "1" ? dev_crescent_single_path : dev_crescent_projects_path)
+
+    # The Hackatime step's button stands in for the real one and lands on the dashboard.
+    def continue_account = redirect_to(dev_crescent_dashboard_path)
+
     def projects; end
     def pick; end
     def bonus; end
-    def schedule; end
     def single = (params[:ships] = "1"; render(:projects))
     def past_work; end
-    def unmatched; end
+    def unmatched = (@help = true; render(:account))
     def admin; end
 
     # The real dashboard, signed in as the mock person (their imported project is active), with the welcome toast.
@@ -55,9 +65,15 @@ module Dev
 
     def require_development! = (raise ActionController::RoutingError, "Not Found" unless Rails.env.development?)
 
-    def subject = @subject ||= current_user
+    def subject = @subject ||= (current_user || OnboardingDraft.new(session))
     def answers = @answers ||= Onboarding::Answers.new(session, subject)
     def hackatime_required? = Rails.configuration.x.hackatime.required
+
+    # Before the pledge nobody is signed in (the real flow only learns the email at the pledge).
+    def sign_out_mock
+      session.delete(:user_id)
+      @current_user = nil
+    end
 
     # A made-up signed-in person (development database only), so the real frame, dashboard and menus draw as they would.
     def sign_in_mock_person

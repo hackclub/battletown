@@ -1,14 +1,12 @@
-<%# MOCKUP, step 6: signed in from /crescent but no Crescent ships under this email. Normal onboarding, plus one line. Also where "None of these" lands. -%>
+<%# MOCKUP, step 2: the normal onboarding questions, which all come before the pledge. One stands in for them. -%>
 <% question = Onboarding::Questions.for("made", answers) %>
 <%= render layout: "onboardings/frame", locals: { step: "made", title: question.title, encouragement: question.lead.to_s } do %>
-  <%= form_with url: dev_crescent_schedule_path, method: :get do %>
+  <%= form_with url: dev_crescent_pledge_path, method: :get do %>
+    <%= hidden_field_tag :ships, params[:ships], id: nil if params[:ships].present? %>
     <%= tag.fieldset class: "onboarding__fieldset" do %>
       <legend class="visually-hidden"><%= question.title %></legend>
       <%= render "onboardings/choice_group", name: "answer[value]", layout: question.layout, multi: false, auto: true,
             options: question.options.map { |option| option.merge(id: "answer_made_#{option[:value]}", checked: false) } %>
     <% end %>
-  <% end %>
-  <% unless params[:from] == "skip" %>
-    <p class="crescent-help">Shipped to Crescent with another email? Ask in #battletown.</p>
   <% end %>
 <% end %>

@@ -37,7 +37,7 @@
               <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "hero__sticker-img hero__sticker-img--red", width: 586, height: 311 %>
               <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "hero__sticker-img hero__sticker-img--black", width: 399, height: 173 %>
             </div>
-            <%= render "landing/cta", label: (@crescent ? "Sign in with Hack Club" : "Sign up for free stickers"), href: (@crescent ? dev_crescent_projects_path : nil) %>
+            <%= render "landing/cta", label: "Sign up for free stickers", href: (@crescent ? dev_crescent_questions_path : nil) %>
           </div>
         </div>
       </div>
