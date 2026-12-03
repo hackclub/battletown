@@ -49,7 +49,7 @@
       <%= render "shop/address_step", lookup: @lookup %>
 
       <%= render "shop/verify_note", state: @spend_state if @locked %>
-      <p class="alert shop-note">This sends an order request. Changed your mind? You can cancel the order from your orders page until the team sends it, and your coins come straight back.</p>
+      <p class="alert shop-note">This sends an order request. Changed your mind? You can cancel the order from Your orders on your dashboard until the team sends it, and your coins come straight back.</p>
       <%= render "shop/availability_notice" if promise %>
 
       <%= form_with url: orders_path, method: :post, id: "order-form", class: "shop-confirm__form", data: ({ action: "submit->option-picker#guard" } if picker) do %>
@@ -73,7 +73,7 @@
     </div>
   <% else %>
     <%= render "shop/verify_note", state: @spend_state if @locked %>
-    <p class="alert shop-note">This sends an order request. The team will message you on Slack to arrange delivery. Changed your mind? You can cancel the order from your orders page until it's fulfilled, and your coins come straight back.</p>
+    <p class="alert shop-note">This sends an order request. The team will message you on Slack to arrange delivery. Changed your mind? You can cancel the order from Your orders on your dashboard until it's fulfilled, and your coins come straight back.</p>
     <%= render "shop/availability_notice" if promise %>
 
     <%= form_with url: orders_path, method: :post, id: "order-form", class: "shop-confirm__form", data: ({ action: "submit->option-picker#guard" } if picker) do %>

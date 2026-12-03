@@ -1,17 +1,25 @@
-<% content_for :title, "Your orders" %>
-<section class="container shop stack">
-  <header class="page-header">
-    <p class="eyebrow">Battletown armoury</p>
-    <h1>Your orders</h1>
-    <p class="lead shop-lead">You have <strong><%= coins_text(@total) %></strong>.</p>
-    <p><%= link_to "Back to the armoury", shop_path, class: "btn btn--ghost" %></p>
-  </header>
+<%# The content of the "Your orders" pop-up (orders/_dialog): a Turbo Frame request for "orders" (OrdersController#index, and a cancel made from inside
+    it) gets this and no layout. There is no list page any more: every other request for the list goes to the pop-up on the dashboard. The pop-up's own title
+    and close button are outside the frame. Links to a full page (an order's own page, the Armoury) leave the frame (data-turbo-frame="_top"); the Cancel
+    buttons stay in it, so the list is drawn again with the result at the top. A cancel that went through marks its line data-modal-target="changed": the
+    coins came back, so modal_controller.js refreshes the page behind the pop-up when it closes (the coin tag, the prize's progress, what the Armoury can
+    afford). Only plain status words and dates, never an address or a tracking number. -%>
+<turbo-frame id="orders" class="orders-frame">
+  <% if @notice %>
+    <p class="settings-saved orders-frame__result" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
+      <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <span><%= @notice %></span>
+    </p>
+  <% elsif @alert %>
+    <p class="alert alert--danger orders-frame__result" role="alert" tabindex="-1" data-controller="settings-saved"><%= @alert %></p>
+  <% end %>
+  <p class="lead orders-frame__coins">You have <strong><%= coins_text(@total) %></strong>.</p>
 
   <% if @orders.empty? %>
     <div class="empty">
-      <h2 class="empty__title">No orders yet</h2>
+      <h3 class="empty__title">No orders yet</h3>
       <p class="empty__text">When you get something from the armoury, it shows up here.</p>
-      <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary" %></div>
+      <div class="empty__actions"><%= link_to "Browse the armoury", shop_path, class: "btn btn--primary", data: { turbo_frame: "_top" } %></div>
     </div>
   <% else %>
     <ul class="shop-orders" role="list">
@@ -20,7 +28,7 @@
           <span class="shop-order__art" aria-hidden="true"><%= order.emoji %></span>
           <div class="shop-order__body">
             <div class="shop-order__head">
-              <h2 class="shop-order__name"><%= link_to order.display_name, order_path(order), "aria-label": "#{order.display_name}: see this order" %></h2>
+              <h3 class="shop-order__name"><%= link_to order.display_name, order_path(order), "aria-label": "#{order.display_name}: see this order", data: { turbo_frame: "_top" } %></h3>
               <span class="badge shop-status <%= order_status_class(order) %> <%= order_status_badge(order) %>"><%= order_status_text(order) %></span>
             </div>
             <% if order.options? %><p class="shop-order__choices"><%= order.options_text %></p><% end %>
@@ -35,7 +43,7 @@
               <p class="shop-note"><%= order.address ? "The team will post it to the address you chose." : "The team will message you on Slack to arrange delivery." %></p>
             <% end %>
             <div class="shop-order__actions">
-              <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}" %>
+              <%= link_to "See order", order_path(order), class: "btn btn--sm", "aria-label": "See order: #{order.display_name}", data: { turbo_frame: "_top" } %>
               <% if order.requested? && !order.signup_sticker? %>
                 <%= button_to "Cancel order", cancel_order_path(order), method: :patch, class: "btn btn--sm",
                               "aria-label": "Cancel order: #{order.display_name}",
@@ -47,4 +55,4 @@
       <% end %>
     </ul>
   <% end %>
-</section>
+</turbo-frame>

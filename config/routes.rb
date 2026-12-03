@@ -5,6 +5,9 @@ Rails.application.routes.draw do
   root "landing#show"
 
   get "dashboard", to: "dashboard#show"
+  # "Your orders" is a pop-up on the dashboard (orders/_dialog), not a page: /dashboard?orders=1 opens it (modal_controller.js reads the parameter). Every
+  # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
+  direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   patch "dashboard/todos", to: "dashboard_todos#update", as: :dashboard_todos
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
@@ -50,6 +53,9 @@ Rails.application.routes.draw do
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # A boss's own picture (a staff upload). Public (the landing page and dashboard show the boss), same-origin, cached privately and revalidated by ETag.
   get "bosses/:id/art", to: "boss_arts#show", as: :boss_art, format: false, constraints: { id: /\d+/ }
+  # GET /shop/orders is the "Your orders" pop-up's frame (a Turbo Frame request for "orders"); any other GET of it, and the old /orders addresses,
+  # redirect to the pop-up on the dashboard (/orders/:id to that order's page). Through the controller, so sign-in and onboarding are checked first.
+  get "orders(/*rest)", to: "orders#moved", as: nil, format: false
   scope "shop" do
     resources :orders, only: %i[index show create] do
       member do

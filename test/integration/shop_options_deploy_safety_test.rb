@@ -38,7 +38,7 @@ class ShopOptionsDeploySafetyTest < ActionDispatch::IntegrationTest
 
   test "every page that shows an order renders a legacy order, for the buyer and for staff" do
     sign_in_as @buyer
-    get orders_path
+    get_orders_list
     assert_response :success
     get order_path(@legacy)
     assert_response :success
