@@ -185,8 +185,7 @@ Rails.application.routes.draw do
       get "questions", action: :questions
       get "pledge", action: :pledge
       post "pledge", action: :sign_pledge, as: :pledge_sign
-      get "account", action: :account
-      post "account", action: :continue_account, as: :account_continue
+      get "signing-in", action: :signing_in
       get "dashboard", action: :dashboard
       get "past-work", action: :past_work
       get "unmatched", action: :unmatched

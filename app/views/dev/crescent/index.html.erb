@@ -6,17 +6,17 @@
   <h2>The main path</h2>
   <ol class="stack">
     <li><%= link_to "Start here: the landing page", "/crescent" %>. New: a Crescent version of the landing page, with a "Sign in with Hack Club" button.</li>
+    <li><%= link_to "Signing in", dev_crescent_signing_in_path %>. New stand-in: Hack Club sign-in and Hackatime happen back to back, with no Hackatime screen. It moves on by itself after two seconds.</li>
     <li><%= link_to "Their ships are found", dev_crescent_projects_path %>. New: "Hi! It looks like you're coming from Crescent!" with two cards, continue or start new. <%= link_to "With only one ship", dev_crescent_single_path %> the project is the card itself.</li>
     <li><%= link_to "Which project to continue", dev_crescent_pick_path %>. New: one card per ship, newest first, and a quiet "Nevermind" button below.</li>
     <li><%= link_to "The rules", dev_crescent_pledge_path %>. The normal pledge screen, now shown after the pick because they are already signed in.</li>
     <li><%= link_to "Welcome coins", dev_crescent_bonus_path %>. New: the one-time bonus (+<%= Rails.application.config_for(:game).dig(:crescent, :import_bonus_coins) %> coins) on its own.</li>
-    <li><%= link_to "Hackatime", dev_crescent_account_path %>. The normal Hackatime step, unchanged.</li>
     <li><%= link_to "Dashboard", dev_crescent_dashboard_path %>. The imported project is the active one, with a welcome toast.</li>
   </ol>
 
   <h2>Side paths</h2>
   <ul class="stack">
-    <li><%= link_to "Start something new", dev_crescent_questions_path %>. They get the normal onboarding questions with no bonus, then the rules and Hackatime. "Nevermind" on the pick screen lands here too.</li>
+    <li><%= link_to "Start something new", dev_crescent_questions_path %>. They get the normal onboarding questions with no bonus, then the rules, then the dashboard (Hackatime is already connected). "Nevermind" on the pick screen lands here too.</li>
     <li><%= link_to "No Crescent match", dev_crescent_unmatched_path %>. The normal questions, plus one line: ask in #battletown if you shipped with another email.</li>
     <li><%= link_to "Admin: match by hand", dev_crescent_admin_path(q: "mira@old-school.org") %>. New: staff search a Crescent email and attach the ships to an account.</li>
     <li><%= link_to "Past work", dev_crescent_past_work_path %>. New: the Projects page shows the other Crescent ships under "Past work from Crescent".</li>
