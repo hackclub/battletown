@@ -42,6 +42,7 @@ class StreakCornerSystemTest < ApplicationSystemTestCase
   end
 
   teardown do
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride") if @viewport_overridden
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
@@ -56,11 +57,12 @@ class StreakCornerSystemTest < ApplicationSystemTestCase
     Game::DailyGoals.change(@user, state[:goal]) if state[:goal]
   end
 
-  # The window's size includes the browser's own frame: size it so the page itself (the viewport) is exactly width x height.
+  # The page itself (the viewport) exactly width x height, whatever the browser's own frame takes: Chrome's device metrics override (DevTools), cleared in
+  # teardown. Resizing the window instead leaves the viewport short by the frame, and the second resize is not always applied before it is read.
   def viewport!(width, height)
-    page.driver.browser.manage.window.resize_to(width, height)
-    inner_width, inner_height = page.evaluate_script("[window.innerWidth, window.innerHeight]")
-    page.driver.browser.manage.window.resize_to(width + (width - inner_width), height + (height - inner_height))
+    page.driver.browser.manage.window.resize_to(width, height + 200)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: false)
+    @viewport_overridden = true
     assert_equal [ width, height ], page.evaluate_script("[window.innerWidth, window.innerHeight]"), "the viewport is the phone's"
   end
 
