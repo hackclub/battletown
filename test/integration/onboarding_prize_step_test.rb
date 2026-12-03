@@ -47,12 +47,12 @@ class OnboardingPrizeStepTest < ActionDispatch::IntegrationTest
     assert_select "input[type=radio][value=tshirt][checked]"
   end
 
-  test "a card says the total hours of coding, with or without an end date" do
+  test "a card says about how many hours of coding, with or without an end date" do
     get onboarding_step_path("prize")
-    assert_select ".option-card__note", /\A\d+ hours? of coding\z/
+    assert_select ".option-card__note", /\Aabout \d+ hours? of coding\z/
     ENV["ONBOARDING_PROGRAM_ENDS_ON"] = (Time.zone.today + 29).iso8601
     get onboarding_step_path("prize")
-    assert_select ".option-card__note", /\A\d+ hours? of coding\z/
+    assert_select ".option-card__note", /\Aabout \d+ hours? of coding\z/
   ensure
     ENV.delete("ONBOARDING_PROGRAM_ENDS_ON")
   end
