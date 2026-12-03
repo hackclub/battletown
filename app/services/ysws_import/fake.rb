@@ -17,12 +17,15 @@ module YswsImport
       end
     end
 
+    # Real-looking screenshots (a game, a notes app, a clock) for the sample ships, so the dev screens show pictures the way real ships do.
+    DEV_SCREENSHOTS = Pathname.new(__dir__).join("dev_screenshots")
+
     SAMPLES = [
-      [ "Pixel Garden", "https://github.com/mira-k/pixel-garden", "https://pixel-garden.vercel.app", Date.new(2026, 11, 20), 14.5, [ 120, 190, 120 ],
+      [ "Pixel Garden", "https://github.com/mira-k/pixel-garden", "https://pixel-garden.vercel.app", Date.new(2026, 11, 20), 14.5, "pixel-garden",
         "A cozy browser game where you plant pixel flowers, water them every day and trade seeds with friends. Built with plain JavaScript and canvas, with a save system and 40 flowers to unlock." ],
-      [ "Tide Notes", "https://github.com/mira-k/tide-notes", "https://tide-notes.netlify.app", Date.new(2026, 11, 2), 9.0, [ 110, 160, 220 ],
+      [ "Tide Notes", "https://github.com/mira-k/tide-notes", "https://tide-notes.netlify.app", Date.new(2026, 11, 2), 9.0, "tide-notes",
         "A tiny notes app that groups your thoughts by the tide: morning, noon and night. Syncs to your own GitHub gist so nothing is stored on a server." ],
-      [ "Moon Clock", "https://github.com/mira-k/moon-clock", "https://mira-k.github.io/moon-clock", Date.new(2026, 10, 14), 6.5, [ 60, 50, 110 ],
+      [ "Moon Clock", "https://github.com/mira-k/moon-clock", "https://mira-k.github.io/moon-clock", Date.new(2026, 10, 14), 6.5, "moon-clock",
         "A desk clock for a small screen that shows the time, the moon phase and your next three calendar events. Written in Python for a Raspberry Pi." ]
     ].freeze
 
@@ -49,7 +52,7 @@ module YswsImport
     def screenshot_bytes(ship, timeout: nil)
       return unless ship.screenshot_url.to_s.start_with?("fake:")
 
-      self.class.picture(*SAMPLES.fetch(ship.screenshot_url.delete_prefix("fake:").to_i)[5])
+      File.binread(DEV_SCREENSHOTS.join("#{SAMPLES.fetch(ship.screenshot_url.delete_prefix("fake:").to_i)[5]}.png"))
     end
   end
 end
