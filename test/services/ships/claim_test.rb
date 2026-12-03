@@ -59,15 +59,17 @@ class Ships::ClaimTest < ActiveSupport::TestCase
     assert_not Ships::Claim.live?(decided.tap { |ship| ship.update_columns(claimed_by_id: @ben.id, claimed_at: NOW) }, now: NOW)
   end
 
-  test "a reviewer holds one claim at a time" do
+  test "a reviewer may hold several claims: taking a second ship never drops the first" do
     first, second = a_ship(days: 2), a_ship(days: 1)
     Ships::Claim.acquire(first, @amy, now: NOW)
     Ships::Claim.acquire(second, @amy, now: NOW + 1.minute)
-    assert_nil holder(first)
+    assert_equal @amy.id, holder(first)
     assert_equal @amy.id, holder(second)
+    Ships::Claim.next_for(@amy, now: NOW + 2.minutes)
+    assert_equal @amy.id, holder(first), "Review next does not drop it either"
   end
 
-  test "next gives the oldest waiting ship nobody else holds, not the reviewer's own, not skipped, and claims it" do
+  test "next gives the oldest waiting ship nobody holds (not the reviewer's own, not one they hold, not skipped) and claims it" do
     own = a_ship(days: 9, owner: @amy)
     held = a_ship(days: 8).tap { |ship| Ships::Claim.acquire(ship, @ben, now: NOW) }
     skipped = a_ship(days: 7)
@@ -81,21 +83,25 @@ class Ships::ClaimTest < ActiveSupport::TestCase
     assert_nil holder(own)
     assert_equal @ben.id, holder(held)
 
-    assert_equal held, Ships::Claim.next_for(@amy, skip: [ skipped.id ], now: NOW + 16.minutes), "Ben's claim lapsed, so the older ship comes first"
-    assert_nil holder(oldest_free), "taking the next ship let go of the previous one"
-    assert_equal held, Ships::Claim.next_for(@amy, skip: [ skipped.id ], now: NOW + 17.minutes), "asking again resumes the ship the reviewer has open"
-    held.update_columns(status: "withdrawn")
+    assert_equal newer, Ships::Claim.next_for(@amy, skip: [ skipped.id ], now: NOW + 2.minutes), "never the ship Amy already holds"
+    assert_equal @amy.id, holder(oldest_free), "and she keeps it"
+    assert_equal held, Ships::Claim.next_for(@amy, skip: [ skipped.id ], now: NOW + 16.minutes), "Ben's claim lapsed, so his ship is free"
     assert_equal skipped, Ships::Claim.next_for(@amy, now: NOW + 17.minutes), "without the skip list the skipped ship is offered again"
-    assert newer
   end
 
-  test "next returns nil when nothing is left and says why" do
-    a_ship(days: 3, owner: @amy)
-    held = a_ship(days: 2).tap { |ship| Ships::Claim.acquire(ship, @ben, now: NOW) }
-    skipped = a_ship(days: 1)
-    assert_nil Ships::Claim.next_for(@amy, skip: [ skipped.id ], now: NOW)
-    assert_equal({ waiting: 3, held: 1, skipped: 1, own: 1 }, Ships::Claim.blocked_counts(@amy, skip: [ skipped.id ], now: NOW))
-    assert held
+  test "next returns nil when nothing is left, and the reasons add up to the waiting ships, each ship counted once" do
+    a_ship(days: 5, owner: @amy)
+    held_and_skipped = a_ship(days: 4).tap { |ship| Ships::Claim.acquire(ship, @ben, now: NOW) }
+    mine = a_ship(days: 3).tap { |ship| Ships::Claim.acquire(ship, @amy, now: NOW) }
+    skipped = a_ship(days: 2)
+    lapsed_and_skipped = a_ship(days: 1).tap { |ship| Ships::Claim.acquire(ship, @ben, now: NOW - 20.minutes) }
+    skip = [ held_and_skipped.id, skipped.id, lapsed_and_skipped.id ]
+
+    assert_nil Ships::Claim.next_for(@amy, skip: skip, now: NOW)
+    counts = Ships::Claim.blocked_counts(@amy, skip: skip, now: NOW)
+    assert_equal({ waiting: 5, held: 1, mine: 1, skipped: 2, own: 1 }, counts)
+    assert_equal counts[:waiting], counts.except(:waiting).values.sum
+    assert mine
   end
 
   test "release lets go, and a reviewer can only release their own claim" do

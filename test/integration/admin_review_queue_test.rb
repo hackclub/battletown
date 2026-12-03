@@ -65,7 +65,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
 
   # --- review next ---
 
-  test "Review next opens the oldest waiting ship nobody else has, and claims it" do
+  test "Review next opens the oldest waiting ship nobody holds, and claims it" do
     amy = session_for(@amy)
     travel_to(NOW) { amy.post "/admin/ships/next" }
     assert_equal "/admin/ships/#{@a.id}", URI(amy.response.location).path
@@ -73,18 +73,24 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
 
     ben = session_for(@ben)
     travel_to(NOW + 1.minute) { ben.post "/admin/ships/next" }
-    assert_equal "/admin/ships/#{@b.id}", URI(ben.response.location).path, "Amy has A open, so Ben gets B"
+    assert_equal "/admin/ships/#{@b.id}", URI(ben.response.location).path, "Amy has A, so Ben gets B"
     travel_to(NOW + 1.minute) { ben.follow_redirect! }
     assert_includes ben.response.body, "Ship 2 of 3 waiting."
-    assert_includes ben.response.body, "You have it open"
+    assert_includes ben.response.body, "You are reviewing it"
+    assert_includes ben.response.body, "Keep it 15 more minutes"
   end
 
-  test "Review next never gives a reviewer their own ship" do
+  test "Review next never gives a reviewer their own ship, nor one they already hold" do
     own = a_ship("Amy's own", days: 9, owner: @amy)
     amy = session_for(@amy)
-    travel_to(NOW) { amy.post "/admin/ships/next" }
-    assert_equal "/admin/ships/#{@a.id}", URI(amy.response.location).path
+    travel_to(NOW) do
+      amy.post "/admin/ships/next"
+      assert_equal "/admin/ships/#{@a.id}", URI(amy.response.location).path
+      amy.post "/admin/ships/next"
+      assert_equal "/admin/ships/#{@b.id}", URI(amy.response.location).path
+    end
     assert_nil holder(own)
+    assert_equal @amy.id, holder(@a), "the first stays hers"
   end
 
   test "an empty queue says so, and a queue that is only held, skipped or own ships says why" do
@@ -96,58 +102,105 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_includes amy.response.body, "The queue is empty: no ship is waiting for review."
     assert_includes amy.response.body, "The queue is empty.</strong>"
 
-    held = a_ship("Held", days: 2)
+    held = a_ship("Held", days: 3)
+    skipped = a_ship("Skipped", days: 2)
     a_ship("Own", days: 1, owner: @amy)
     Ships::Claim.acquire(held, @ben, now: NOW)
-    travel_to(NOW + 1.minute) { amy.post "/admin/ships/next" }
-    travel_to(NOW + 1.minute) { amy.follow_redirect! }
-    assert_includes amy.response.body, "Nothing left for you to review: 2 ships waiting (1 being reviewed by someone else and 1 your own)."
+    travel_to(NOW + 1.minute) do
+      amy.post "/admin/ships/#{held.id}/skip" # held by Ben AND skipped: counted once, as Ben's
+      amy.post "/admin/ships/#{skipped.id}/skip"
+      amy.follow_redirect!
+    end
+    assert_includes amy.response.body, "Nothing left for you to review: 3 ships waiting (1 being reviewed by someone else, 1 skipped by you, and 1 your own)."
   end
 
   # --- the claim ---
 
-  test "opening a waiting ship claims it; another admin sees who has it, no decision forms, and can take it over" do
+  test "opening a ship from a link only shows it; Start review claims it" do
     amy = session_for(@amy)
     travel_to(NOW) { amy.get "/admin/ships/#{@a.id}" }
-    assert_equal @amy.id, holder(@a)
+    assert_nil holder(@a), "looking is not claiming"
+    assert_includes amy.response.body, "Start review"
+    assert_includes amy.response.body, "/admin/ships/#{@a.id}/approve", "a ship nobody holds can still be decided"
 
+    travel_to(NOW) { amy.post "/admin/ships/#{@a.id}/claim" }
+    assert_equal @amy.id, holder(@a)
+    travel_to(NOW) { amy.follow_redirect! }
+    assert_includes amy.response.body, "You are reviewing this ship. Others see it as yours for 15 minutes."
+    assert_includes amy.response.body, "Others see it as yours until"
+  end
+
+  test "a second tab never drops the first: Amy keeps ship A while she looks at B, Ben is not given A, and her reject goes through" do
+    amy = session_for(@amy)
+    ben = session_for(@ben)
+    travel_to(NOW) do
+      amy.post "/admin/ships/next" # A
+      amy.get "/admin/ships/#{@b.id}" # comparing in another tab
+      ben.post "/admin/ships/next"
+      assert_equal "/admin/ships/#{@b.id}", URI(ben.response.location).path, "A is still Amy's"
+      amy.patch "/admin/ships/#{@a.id}/reject", params: { reason_note: "Please add a README" }
+    end
+    assert_equal "rejected", @a.reload.status
+    assert_equal "Please add a README", @a.rejection_reason
+  end
+
+  test "Start review on a ship someone else holds does not steal it; Take over does" do
+    Ships::Claim.acquire(@a, @ben, now: NOW)
+    amy = session_for(@amy)
+    travel_to(NOW + 1.minute) { amy.post "/admin/ships/#{@a.id}/claim" }
+    assert_equal @ben.id, holder(@a)
+    travel_to(NOW + 1.minute) { amy.follow_redirect! }
+    assert_includes amy.response.body, "Ben Staff has just started reviewing this ship."
+    travel_to(NOW + 2.minutes) { amy.post "/admin/ships/#{@a.id}/claim", params: { take_over: "1" } }
+    assert_equal @amy.id, holder(@a)
+  end
+
+  test "another admin sees who holds a ship and no decision forms; a decision from a stale page is refused and keeps what was typed" do
+    amy = session_for(@amy)
+    travel_to(NOW) { amy.post "/admin/ships/next" } # A
     ben = session_for(@ben)
     travel_to(NOW + 5.minutes) { ben.get "/admin/ships/#{@a.id}" }
-    assert_equal @amy.id, holder(@a), "opening it did not take it from Amy"
     body = ben.response.body
     assert_includes body, "Being reviewed by Amy Staff"
-    assert_includes body, "They opened it 5 min ago."
+    assert_includes body, "They started 5 min ago."
     assert_not_includes body, "/admin/ships/#{@a.id}/approve"
     assert_not_includes body, "/admin/ships/#{@a.id}/reject"
+    assert_not_includes body, "Start review"
     assert_includes body, "Take over this review"
 
-    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "" } }
-    travel_to(NOW + 6.minutes) { ben.follow_redirect! }
-    assert_includes ben.response.body, "Amy Staff is reviewing this ship right now, so nothing was changed."
+    preset = Ships::Config.current.rejection_reasons.first
+    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/reject", params: { reason_preset: preset, reason_note: "Typed with care" } }
+    assert_equal 422, ben.response.status
     assert_equal "submitted", @a.reload.status
+    assert_equal @amy.id, @a.claimed_by_id
+    body = ben.response.body
+    assert_includes body, "Amy Staff is reviewing this ship right now, so nothing was changed. What you typed is kept below"
+    assert_includes body, "Typed with care</textarea>"
+    assert_match %r{<option selected="selected" value="#{Regexp.escape(ERB::Util.html_escape(preset))}">}, body
+    assert_includes body, "/admin/ships/#{@a.id}/reject?take_over=1"
+    assert_includes body, "Take over and reject"
 
-    travel_to(NOW + 7.minutes) { ben.post "/admin/ships/#{@a.id}/claim" }
-    assert_equal @ben.id, holder(@a)
-    travel_to(NOW + 7.minutes) { amy.patch "/admin/ships/#{@a.id}/reject", params: { reason_note: "Stale page" } }
-    assert_equal "submitted", @a.reload.status, "Amy's stale form does not decide a ship Ben took over"
+    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "1.5" } }
+    assert_equal 422, ben.response.status
+    assert_includes ben.response.body, 'value="1.5"'
+
+    travel_to(NOW + 7.minutes) { ben.patch "/admin/ships/#{@a.id}/reject?take_over=1", params: { reason_preset: preset, reason_note: "Typed with care" } }
+    assert_equal "rejected", @a.reload.status
+    assert_equal "#{preset}: Typed with care", @a.rejection_reason
+    assert_equal @ben.id, @a.reviewer_id
   end
 
-  test "a claim lapses after 15 minutes, so the next admin to open the ship gets it" do
+  test "the holder decides as usual, and a lapsed claim stops nobody" do
     amy = session_for(@amy)
-    travel_to(NOW) { amy.get "/admin/ships/#{@a.id}" }
+    travel_to(NOW) { amy.post "/admin/ships/next" } # A
     ben = session_for(@ben)
-    travel_to(NOW + 16.minutes) { ben.get "/admin/ships/#{@a.id}" }
-    assert_equal @ben.id, holder(@a)
-    assert_includes ben.response.body, "You have it open"
-  end
-
-  test "a link prefetch does not claim" do
-    amy = session_for(@amy)
-    amy.get "/admin/ships/#{@a.id}", headers: { "X-Sec-Purpose" => "prefetch" }
-    assert_equal 200, amy.response.status
-    assert_nil holder(@a)
-    amy.get "/admin/ships/#{@a.id}", headers: { "Sec-Purpose" => "prefetch;prerender" }
-    assert_nil holder(@a)
+    travel_to(NOW + 16.minutes) { ben.patch "/admin/ships/#{@a.id}/reject", params: { reason_note: "Needs a README" } }
+    assert_equal "rejected", @a.reload.status
+    assert_equal @ben.id, holder(@b), "Ben's decision moved him on to B"
+    travel_to(NOW + 16.minutes) { amy.post "/admin/ships/next" }
+    assert_equal "/admin/ships/#{@c.id}", URI(amy.response.location).path
+    travel_to(NOW + 17.minutes) { amy.patch "/admin/ships/#{@c.id}/reject", params: { reason_note: "Needs a README" } }
+    assert_equal "rejected", @c.reload.status, "the holder decides"
   end
 
   test "viewing a decided ship claims nothing and shows no queue bar" do
@@ -156,6 +209,40 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     amy.get "/admin/ships/#{done.id}"
     assert_nil holder(done)
     assert_not_includes amy.response.body, "admin-queue"
+  end
+
+  test "Start again counts only skipped ships still waiting, and drops the others from the session" do
+    amy = session_for(@amy)
+    travel_to(NOW) do
+      amy.post "/admin/ships/#{@a.id}/skip"
+      amy.post "/admin/ships/#{@b.id}/skip"
+    end
+    Ship.where(id: @a.id).update_all(status: "withdrawn")
+    travel_to(NOW) { amy.get "/admin/ships" }
+    assert_includes amy.response.body, "Start again (1 skipped)"
+    assert_equal [ @b.id ], amy.session[:skipped_ships]
+  end
+
+  test "the empty list says no tutorial ships wait when others do, and the queue is empty only when nothing waits" do
+    amy = session_for(@amy)
+    amy.get "/admin/ships", params: { tutorial: "1" }
+    assert_includes amy.response.body, "No tutorial ships are waiting."
+    assert_not_includes amy.response.body, "Nothing is waiting. The queue is empty."
+    Ship.update_all(status: "withdrawn")
+    amy.get "/admin/ships", params: { tutorial: "1" }
+    assert_includes amy.response.body, "Nothing is waiting. The queue is empty."
+  end
+
+  test "every link to a ship page opts out of prefetch" do
+    amy = session_for(@amy)
+    amy.get "/admin/ships"
+    links = amy.css_select("a[href^='/admin/ships/']")
+    assert_not_empty links
+    links.each { |link| assert_equal "false", link["data-turbo-prefetch"], link.to_html }
+    amy.get "/admin/projects/#{@a.project_id}"
+    amy.css_select("a[href^='/admin/ships/']").each { |link| assert_equal "false", link["data-turbo-prefetch"], link.to_html }
+    amy.get "/admin/users/#{@a.user_id}"
+    amy.css_select("a[href^='/admin/ships/']").each { |link| assert_equal "false", link["data-turbo-prefetch"], link.to_html }
   end
 
   # --- after a decision ---
@@ -201,9 +288,9 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
   test "deciding a ship another admin has just decided is the usual no longer waiting, and pays once" do
     amy = session_for(@amy)
     ben = session_for(@ben)
-    travel_to(NOW) { ben.get "/admin/ships/#{@a.id}" }
+    travel_to(NOW) { ben.post "/admin/ships/#{@a.id}/claim" }
     travel_to(NOW + 16.minutes) do
-      amy.get "/admin/ships/#{@a.id}" # Ben's claim lapsed: Amy has it
+      amy.post "/admin/ships/#{@a.id}/claim" # Ben's claim lapsed: Amy has it
       amy.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "" }
       ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "" } # Ben's stale page
       ben.follow_redirect!

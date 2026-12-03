@@ -9,7 +9,7 @@
       <h1>Project: <%= project.display_name %></h1>
       <p class="admin-dashboard__note"><%= admin_review_badge(project) %> <%= admin_badge("Archived", "badge--muted") if project.status_archived? %></p>
       <% if (waiting_ship = @ships.find(&:status_submitted?)) %>
-        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "badge--warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship) %></p>
+        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "badge--warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship), data: { turbo_prefetch: false } %></p>
       <% end %>
     </header>
 
@@ -75,7 +75,7 @@
                   <td><%= admin_ship_badge(ship) %></td>
                   <td class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
                   <td><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
-                  <td><%= link_to "Open", admin_ship_path(ship), class: "btn btn--sm", "aria-label": "Open the ship submitted #{ship.submitted_at.utc.strftime('%b %-d, %Y')}" %></td>
+                  <td><%= link_to "Open", admin_ship_path(ship), class: "btn btn--sm", data: { turbo_prefetch: false }, "aria-label": "Open the ship submitted #{ship.submitted_at.utc.strftime('%b %-d, %Y')}" %></td>
                 </tr>
               <% end %>
             </tbody>

@@ -424,7 +424,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
     Ships::Reject.call(ship: tutorial, reviewer: @admin, reason: "Please add more to the project and ship again")
     get admin_ships_path(tutorial: "1", status: "submitted")
-    assert_select ".alert", text: /Nothing is waiting here/
+    assert_select ".alert", text: "No tutorial ships are waiting." # the other ship still waits, so the queue is not empty
     get admin_ships_path(tutorial: "1", status: "rejected")
     assert_select "tbody tr", 1
     assert_equal "submitted", own.reload.status

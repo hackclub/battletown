@@ -11,19 +11,27 @@
     </header>
 
     <% held = ship.status_submitted? && Ships::Claim.held_by_other?(ship, current_user) %>
+    <% mine = ship.status_submitted? && Ships::Claim.held_by?(ship, current_user) %>
+    <% own = ship.user_id == current_user.id %>
+    <% holder = ship.claimed_by&.display_name.presence || "another reviewer" %>
+    <%# What was typed into a decision that was refused because someone else holds the ship (Admin::ShipsController#refuse_while_held). -%>
+    <% form_values = @form || {} %>
     <% if ship.status_submitted? %>
-      <%# The queue around this ship (oldest first) and the soft lock (Ships::Claim). Previous and Next open a ship, which claims it, so no prefetch. -%>
+      <%# The queue around this ship (oldest first) and the soft lock (Ships::Claim). Looking never claims: Start review does. -%>
       <nav class="card card--tight admin-panel admin-queue" aria-label="Review queue">
         <p class="admin-queue__summary">
           Ship <%= @queue_position %> of <%= @queue_total %> waiting. <%= admin_wait_badge(ship) %> <%= admin_claim_badge(ship, current_user) %>
-          <% if ship.claimed_by_id == current_user.id && (expires = Ships::Claim.expires_at(ship)) %>
-            <span class="small">Others see it as yours until <%= tag.time(expires.utc.strftime("%H:%M UTC"), datetime: expires.iso8601) %>; opening it again keeps it.</span>
+          <% if mine %>
+            <span class="small">Others see it as yours until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %>.</span>
           <% end %>
         </p>
         <div class="admin-queue__actions">
+          <% unless own || held %>
+            <%= button_to(mine ? "Keep it #{Ships::Claim::TTL.in_minutes.to_i} more minutes" : "Start review", claim_admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": !mine), form: { class: "admin-queue__form" }) %>
+          <% end %>
           <%= @queue_previous_id ? link_to("Previous waiting", admin_ship_path(@queue_previous_id), class: "btn btn--sm", data: { turbo_prefetch: false, shortcut: "k" }) : tag.span("Previous waiting", class: "btn btn--sm", "aria-disabled": "true") %>
           <%= @queue_next_id ? link_to("Next waiting", admin_ship_path(@queue_next_id), class: "btn btn--sm", data: { turbo_prefetch: false, shortcut: "j" }) : tag.span("Next waiting", class: "btn btn--sm", "aria-disabled": "true") %>
-          <%= button_to "Skip for now", skip_admin_ship_path(ship), class: "btn btn--sm", form: { class: "admin-queue__form" }, data: { shortcut: "n" } unless ship.user_id == current_user.id %>
+          <%= button_to "Skip for now", skip_admin_ship_path(ship), class: "btn btn--sm", form: { class: "admin-queue__form" }, data: { shortcut: "n" } unless own %>
         </div>
         <p class="small admin-queue__keys">Keys: <kbd>n</kbd> skip, <kbd>j</kbd> next, <kbd>k</kbd> previous, <kbd>a</kbd> approved hours, <kbd>r</kbd> reject reason.</p>
       </nav>
@@ -31,10 +39,12 @@
 
     <% if held %>
       <div class="alert alert--warning admin-warning" role="note">
-        <p class="alert__title admin-warning__title">Being reviewed by <%= ship.claimed_by&.display_name.presence || "another reviewer" %></p>
-        <p>They opened it <%= admin_wait_text(ship.claimed_at) %> ago. It stays theirs until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %> unless they open it again or decide it. Skip to another ship, or take it over if they have stopped.</p>
-        <%= button_to "Take over this review", claim_admin_ship_path(ship), class: "btn",
-                      data: { turbo_confirm: "Take over from #{ship.claimed_by&.display_name.presence || 'the other reviewer'}? They can no longer approve or reject it until they take it back." } %>
+        <p class="alert__title admin-warning__title">Being reviewed by <%= holder %></p>
+        <p>They started <%= admin_wait_text(ship.claimed_at) %> ago. It stays theirs until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %> unless they decide it first. Skip to another ship, or take it over if they have stopped.</p>
+        <% unless @refused %>
+          <%= button_to "Take over this review", claim_admin_ship_path(ship, take_over: 1), class: "btn",
+                        data: { turbo_confirm: "Take over from #{holder}? They can no longer approve or reject it until they take it back." } %>
+        <% end %>
       </div>
     <% end %>
 
@@ -133,35 +143,37 @@
         <p class="alert__title admin-warning__title">This is your own ship</p>
         <p><%= Ships::Approve::OWN_SHIP_MESSAGE %></p>
       </div>
-    <% elsif ship.status_submitted? && !held %>
+    <% elsif ship.status_submitted? && (!held || @refused) %>
+      <%# After a refusal the forms come back with what was typed and take over in the same step. -%>
+      <% take_over = @refused ? { take_over: 1 } : {} %>
       <div class="admin-grid grid grid--2">
         <section class="card admin-panel" aria-labelledby="ship-approve">
           <h2 id="ship-approve" class="card__title">Approve</h2>
-          <%= form_with url: approve_admin_ship_path(ship), method: :patch, class: "admin-form stack",
-                        data: { turbo_confirm: "Approve this ship? Coins are credited once." } do |form| %>
+          <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack",
+                        data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
             <div class="field">
               <%= form.label :approved_hours, "Approved hours (leave empty to approve all #{ship_hours(ship.coded_seconds)})" %>
-              <%= form.number_field :approved_hours, class: "input", data: { shortcut: "a" }, min: config.step_seconds / 3600.0, max: (ship.coded_seconds / 3600.0).floor(2), step: config.step_seconds / 3600.0, placeholder: (ship.coded_seconds / 3600.0).round(2), "aria-describedby": "approve-hint" %>
+              <%= form.number_field :approved_hours, value: form_values[:approved_hours].presence, class: "input", data: { shortcut: "a" }, min: config.step_seconds / 3600.0, max: (ship.coded_seconds / 3600.0).floor(2), step: config.step_seconds / 3600.0, placeholder: (ship.coded_seconds / 3600.0).round(2), "aria-describedby": "approve-hint" %>
               <span id="approve-hint" class="field__hint admin-form__hint">Can only be lowered, in steps of <%= pluralize(format("%g", config.step_seconds / 3600.0), "hour") %>. Approving credits coins once, however many times it is pressed.</span>
             </div>
-            <div><%= form.submit(@unsettled.any? ? "Approve anyway" : "Approve", class: "btn btn--primary") %></div>
+            <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary") %></div>
           <% end %>
         </section>
 
         <section class="card admin-panel" aria-labelledby="ship-reject">
           <h2 id="ship-reject" class="card__title">Reject</h2>
-          <%= form_with url: reject_admin_ship_path(ship), method: :patch, class: "admin-form stack",
-                        data: { turbo_confirm: (ship.counts_for_good? ? "Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again." : "Reject this ship? The teen sees your reason and can ship the same hours again.") } do |form| %>
+          <%= form_with url: reject_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack",
+                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Reject this ship? The teen sees your reason and can ship the same hours again.'}" } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick reason" %>
-              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)" }, class: "select", data: { shortcut: "r" } %>
+              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
             </div>
             <div class="field">
               <%= form.label :reason_note, "Your own words (optional if you picked one)" %>
-              <%= form.text_area :reason_note, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
+              <%= form.text_area :reason_note, value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
               <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>
-            <div><%= form.submit "Reject", class: "btn btn--danger" %></div>
+            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger") %></div>
           <% end %>
         </section>
       </div>
@@ -182,7 +194,7 @@
                 <td class="num admin-table__num"><%= ship_hours(other.coded_seconds) %></td>
                 <td class="num admin-table__num"><%= other.approved_seconds ? ship_hours(other.approved_seconds) : "-" %></td>
                 <td><%= ship_dates_text(other.window_start_date, other.window_end_date) %></td>
-                <td><%= link_to "Open", admin_ship_path(other), class: "btn btn--sm", "aria-label": "Open #{other.project.display_name} ship from #{ship_dates_text(other.window_start_date, other.window_end_date)}" %></td>
+                <td><%= link_to "Open", admin_ship_path(other), class: "btn btn--sm", data: { turbo_prefetch: false }, "aria-label": "Open #{other.project.display_name} ship from #{ship_dates_text(other.window_start_date, other.window_end_date)}" %></td>
               </tr>
             <% end %>
           </tbody>

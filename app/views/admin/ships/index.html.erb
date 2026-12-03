@@ -4,7 +4,7 @@
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Ship review queue</h1>
-      <p class="admin-dashboard__note">Ships sent for review, oldest first. Opening one marks it as yours for <%= pluralize(Ships::Claim::TTL.in_minutes.to_i, "minute") %>, so other reviewers see you have it; after you approve or reject, the next waiting ship opens. Names are shown so you can follow up; there are no emails or ids here. Showing up to <%= Admin::ShipsController::LIMIT %> ships.</p>
+      <p class="admin-dashboard__note">Ships sent for review, oldest first. Review next opens the oldest ship nobody is reviewing and marks it as yours for <%= pluralize(Ships::Claim::TTL.in_minutes.to_i, "minute") %>, so other reviewers see you have it; after you approve or reject, the next waiting ship opens. Opening a ship from the list only shows it (press Start review there to take it). Names are shown so you can follow up; there are no emails or ids here. Showing up to <%= Admin::ShipsController::LIMIT %> ships.</p>
     </header>
 
     <%# The whole queue, live, whatever the filters below. -%>
@@ -42,7 +42,8 @@
     </nav>
 
     <% if @ships.empty? %>
-      <p class="alert"><%= @status == "submitted" ? "Nothing is waiting here. The queue is empty." : "No ships here yet." %></p>
+      <% empty = if @status != "submitted" then "No ships here yet." elsif @waiting.zero? then "Nothing is waiting. The queue is empty." elsif @tutorial then "No tutorial ships are waiting." else "No ships here yet." end %>
+      <p class="alert"><%= empty %></p>
     <% else %>
       <%= table_region("Ships") do %>
         <table class="table table--zebra admin-table admin-table--cards">

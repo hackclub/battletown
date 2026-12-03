@@ -1,11 +1,12 @@
 module Admin
-  # The staff review queue, after Save Point's: the waiting ships, oldest first, with how long each has waited and who has it open; "Review next"
-  # opens the oldest waiting ship nobody else has open (and claims it, Ships::Claim); after a decision the next one opens at once, until the queue
-  # is empty. Skip passes a ship for this session. A ship that is not waiting any more (withdrawn, or decided by another admin) is reported, never
-  # changed, and a ship someone else has open is not decided until the reviewer takes it over. Drafts are the teen's own and are never listed.
+  # The staff review queue, after Save Point's: the waiting ships, oldest first, with how long each has waited and who is reviewing it; "Review
+  # next" (a POST) opens the oldest waiting ship nobody holds and claims it (Ships::Claim); after a decision the next one opens at once, until the
+  # queue is empty. Skip passes a ship for this session. A ship that is not waiting any more (withdrawn, or decided by another admin) is reported,
+  # never changed. Drafts are the teen's own and are never listed.
   #
-  # Opening a waiting ship claims it for the reviewer (a GET that writes the soft lock only: never a decision, hours or coins). Link prefetches
-  # (Turbo on hover, the browser's own) do not claim.
+  # Looking is never claiming: a ship page opened from a link only shows who has it and offers "Start review" (a POST). A decision works for the
+  # holder and on a ship nobody holds; on a ship another reviewer holds it is refused and the page comes back with what was typed, offering to take
+  # over and decide in one step.
   class ShipsController < BaseController
     FILTERS = %w[submitted approved rejected withdrawn].freeze
     ALL = "all".freeze
@@ -13,7 +14,6 @@ module Admin
     # A waiting ship's age badge: muted under a day, a warning from a day, danger from three days.
     LATE = 1.day
     VERY_LATE = 3.days
-    PREFETCH = /prefetch/i
 
     before_action :set_ship, only: %i[show approve reject skip claim]
     before_action :refuse_while_held, only: %i[approve reject]
@@ -36,11 +36,10 @@ module Admin
         Arel.sql("COUNT(*)"), Arel.sql("MIN(ships.submitted_at)"),
         Arel.sql(Ship.sanitize_sql_array([ "COUNT(*) FILTER (WHERE ships.claimed_by_id IS NOT NULL AND ships.claimed_at > ?)", Time.current - Ships::Claim::TTL ]))
       )
-      @skipped = skipped_ids.size
+      @skipped = prune_skipped
     end
 
     def show
-      claim_on_open
       load_context
     end
 
@@ -57,14 +56,17 @@ module Admin
       open_next
     end
 
-    # Take over a ship someone else has open (or claim one nobody has). Never a decision.
+    # Start review (claim a ship nobody holds, or renew your own claim), or with take_over=1 take it over from someone else. Never a decision.
     def claim
+      take_over = params[:take_over].to_s == "1"
       if @ship.user_id == current_user.id
         redirect_to admin_ship_path(@ship), alert: Ships::Approve::OWN_SHIP_MESSAGE, status: :see_other
-      elsif Ships::Claim.acquire(@ship, current_user, force: true)
-        redirect_to admin_ship_path(@ship), notice: "You are reviewing this ship now.", status: :see_other
-      else
+      elsif Ships::Claim.acquire(@ship, current_user, force: take_over)
+        redirect_to admin_ship_path(@ship), notice: take_over ? "You have taken over this review." : "You are reviewing this ship. Others see it as yours for #{helpers.pluralize(Ships::Claim::TTL.in_minutes.to_i, 'minute')}.", status: :see_other
+      elsif !Ship.waiting.exists?(id: @ship.id)
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
+      else
+        redirect_to admin_ship_path(@ship), alert: "#{holder_name(@ship.reload)} has just started reviewing this ship.", status: :see_other
       end
     end
 
@@ -116,20 +118,28 @@ module Admin
 
     def set_ship = @ship = visible.includes(:user, :project, :reviewer, :claimed_by).find(params[:id])
 
-    # Someone else has this ship open: no decision until the reviewer takes it over (a decided ship has no claim, so it still gets the usual
-    # "no longer waiting").
+    # Another reviewer holds this ship: nothing is decided, and the page comes back (422) with the hours, reason and note just typed, and forms
+    # that take over and decide in one step (take_over=1). The holder, and anyone on a ship nobody holds, decides as usual (a decided ship has no
+    # claim, so it still gets the usual "no longer waiting").
     def refuse_while_held
       return unless Ships::Claim.held_by_other?(@ship, current_user)
+      return Ships::Claim.acquire(@ship, current_user, force: true) if params[:take_over].to_s == "1"
 
-      redirect_to admin_ship_path(@ship), alert: "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. Take it over first if you need to decide it.",
-                                          status: :see_other
+      @refused = true
+      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      flash.now[:alert] = "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. What you typed is kept below: take over and decide, or leave it to them."
+      load_context
+      render :show, status: :unprocessable_content
     end
 
-    def claim_on_open
-      return unless @ship.status_submitted?
-      return if [ request.headers["X-Sec-Purpose"], request.headers["Sec-Purpose"], request.headers["Purpose"] ].any? { |value| value.to_s.match?(PREFETCH) }
+    def text(key) = params[key].is_a?(String) ? params[key] : ""
 
-      Ships::Claim.acquire(@ship, current_user)
+    # The ships skipped this session that are still waiting (the others are dropped from the session), for "Start again (N skipped)".
+    def prune_skipped
+      return 0 if skipped_ids.empty?
+
+      session[:skipped_ships] = Ship.waiting.where(id: skipped_ids).pluck(:id)
+      session[:skipped_ships].size
     end
 
     # The next ship for this reviewer, or the queue with a message saying why there is none.
@@ -144,7 +154,8 @@ module Admin
       counts = Ships::Claim.blocked_counts(current_user, skip: skipped_ids)
       return "The queue is empty: no ship is waiting for review." if counts[:waiting].zero?
 
-      reasons = { held: "being reviewed by someone else", skipped: "skipped by you", own: "your own" }.filter_map { |key, words| "#{counts[key]} #{words}" if counts[key].positive? }
+      reasons = { held: "being reviewed by someone else", mine: "already open by you", skipped: "skipped by you", own: "your own" }
+                .filter_map { |key, words| "#{counts[key]} #{words}" if counts[key].positive? }
       "Nothing left for you to review: #{helpers.pluralize(counts[:waiting], 'ship')} waiting (#{reasons.to_sentence})."
     end
 

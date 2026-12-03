@@ -41,10 +41,10 @@ module AdminHelper
     admin_badge("Waiting #{admin_wait_text(ship.submitted_at, now: now)}", variant)
   end
 
-  # "Being reviewed by Sam" while someone else has the waiting ship open, "You have it open" for the viewer; nothing otherwise (Ships::Claim).
+  # "Being reviewed by Sam" while someone else holds the waiting ship, "You are reviewing it" for the holder; nothing otherwise (Ships::Claim).
   def admin_claim_badge(ship, viewer, now: Time.current)
     return unless Ships::Claim.live?(ship, now: now)
-    return admin_badge("You have it open", "badge--success") if ship.claimed_by_id == viewer.id
+    return admin_badge("You are reviewing it", "badge--success") if ship.claimed_by_id == viewer.id
 
     admin_badge("Being reviewed by #{ship.claimed_by&.display_name.presence || 'another reviewer'}", "badge--info")
   end
