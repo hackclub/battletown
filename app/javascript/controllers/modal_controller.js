@@ -25,7 +25,8 @@ import { Controller } from "@hotwired/stimulus"
 // already there, the frame fetches data-modal-src-value in the background, hidden in the closed dialog, AFTER the page has loaded (the window's load
 // event, then a pause and an idle moment: never part of the page's own load), at low priority, once per page view, and again only when the person
 // reaches for the gear (the pointer over the account menu, a click on its button) and the copy is gone (emptied on close) or older than
-// PRELOAD_MAX_AGE. Not on Save-Data or 2G connections, not when the menu has no link to the pop-up, never while the frame is busy. The request is
+// PRELOAD_MAX_AGE. Not on Save-Data or 2G connections, not when the menu has no link to the pop-up, never while the frame is busy, not for
+// PRELOAD_RETRY_AFTER after one failed, and not again in this page view after PRELOAD_MAX_FAILURES (a click still loads it). The request is
 // marked as a prefetch (X-Sec-Purpose, like Turbo's own hover prefetch) and both endpoints only read, so nothing is counted or changed. The copy lives
 // only in the DOM: never in storage, and it is emptied before Turbo caches the page. A click then opens the dialog over the copy (the click is kept
 // from Turbo, so the frame is not fetched again); a copy still on its way arrives in the open dialog; a stale copy is thrown away first, so an
@@ -38,6 +39,8 @@ const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .stic
 const PRELOAD_DELAY = 1500 // after the load event, before asking for an idle moment
 const PRELOAD_MAX_AGE = 60000 // a preloaded copy older than this is fetched again (on the next reach for the gear) or thrown away on open
 const PRELOAD_GIVE_UP = 15000 // a preload still not back after this no longer counts as on its way
+const PRELOAD_RETRY_AFTER = 30000 // after a failed preload, reaching for the gear does not ask again for this long
+const PRELOAD_MAX_FAILURES = 3 // failed preloads in one page view before it stops preloading (a click still loads the frame)
 const ACCOUNT_MENU = "details.account-menu"
 
 export default class extends Controller {
@@ -116,6 +119,7 @@ export default class extends Controller {
   preload() {
     if (!this.frame || !this.element.isConnected || this.element.open || this.leaving || this.stale || this.refreshing) return
     if (this.preloadState() !== "none" || this.frame.hasAttribute("busy") || this.saveData()) return
+    if (this.preloadFailures >= PRELOAD_MAX_FAILURES || Date.now() - (this.preloadFailedAt || 0) < PRELOAD_RETRY_AFTER) return
     if (!document.querySelector(`a[data-turbo-frame="${this.frameValue}"]`)) return
     this.empty() // an old copy goes first, so it can never be what a click shows
     this.preloading = Date.now()
@@ -158,7 +162,24 @@ export default class extends Controller {
 
   // turbo:fetch-request-error on the frame (offline, a dropped connection): the preload is given up, and a click loads the frame as before.
   preloadFailed(event) {
-    if (this.preloading && event.target === this.frame && !this.element.open) this.empty()
+    if (this.preloading && event.target === this.frame && !this.element.open) this.preloadGaveUp()
+  }
+
+  // turbo:before-fetch-response on the frame: an error that is not a page (plain text) loads nothing and fires nothing more, so the preload is counted
+  // as failed here. An error page or a sign-in redirect is counted when Turbo reports the frame missing (visit), so it is left to go on to that.
+  preloadAnswered(event) {
+    const response = event.detail.fetchResponse
+    if (!this.preloading || event.target !== this.frame || this.element.open || response.succeeded || response.isHTML) return
+    this.preloadGaveUp()
+  }
+
+  // A preload that failed (a dropped connection, an error page, a sign-in redirect): the copy is dropped and the failure counted, so a pointer
+  // moving over the menu does not ask again and again: nothing for PRELOAD_RETRY_AFTER, and nothing more this page view after PRELOAD_MAX_FAILURES.
+  // A click on the menu item never preloads: it loads the frame exactly as before, whatever failed here.
+  preloadGaveUp() {
+    this.empty()
+    this.preloadFailures = (this.preloadFailures || 0) + 1
+    this.preloadFailedAt = Date.now()
   }
 
   // turbo:before-prefetch on the document: Turbo's own hover prefetch of the menu item is not needed while the copy is there or on its way.
@@ -346,7 +367,7 @@ export default class extends Controller {
     event.preventDefault()
     // A preload that came back without the frame (signed out meanwhile: a redirect to sign in) never moves the page: it is dropped, and a click loads
     // the frame (and follows that redirect) as before.
-    if (this.preloading && !this.element.open) return this.empty()
+    if (this.preloading && !this.element.open) return this.preloadGaveUp()
     event.detail.visit(event.detail.response.url)
   }
 

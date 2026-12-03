@@ -159,15 +159,45 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 
-  test "a preload is never counted: no visit, no event, no day of presence" do
+  # Every request here looks like a browser (a request with no user agent is a script and is never counted anyway), so the control page does count.
+  test "a page view is counted, a preload is not, and neither is the same frame without the prefetch marker" do
     order_for(@user)
     sign_in_as @user
-    counts = -> { [ AnalyticsVisit.count, AnalyticsEvent.count, AnalyticsSiteDay.count ] }
-    before = counts.call
-    get settings_path, headers: SETTINGS
-    get orders_path, headers: ORDERS
+    counts = -> { { visits: AnalyticsVisit.count, events: AnalyticsEvent.count, days: AnalyticsSiteDay.count } }
+
+    # (a) The control: a full page of the dashboard from a browser records the day of presence (and the visit it belongs to).
+    AnalyticsSiteDay.delete_all
+    get dashboard_path, headers: browser_headers
     assert_response :success
-    assert_equal before, counts.call
+    assert_equal 1, AnalyticsSiteDay.where(user_id: @user.id).count, "a page view counts, so the requests below could count too"
+    assert_operator AnalyticsVisit.count, :>=, 1
+
+    # (b) The preload: a browser, the pop-up's Turbo Frame, and the prefetch marker. Nothing is written.
+    AnalyticsSiteDay.delete_all
+    before = counts.call
+    get settings_path, headers: browser_headers(SETTINGS)
+    assert_response :success
+    get orders_path, headers: browser_headers(ORDERS)
+    assert_response :success
+    assert_equal before, counts.call, "a preload is not a visit, an event or a day of presence"
+
+    # (c) The same frames without the marker (what a click sends): not counted either, because a Turbo Frame request is never a page navigation.
+    get settings_path, headers: browser_headers("Turbo-Frame" => "settings")
+    assert_response :success
+    get orders_path, headers: browser_headers("Turbo-Frame" => "orders")
+    assert_response :success
+    assert_equal before, counts.call, "opening a pop-up is not a page view"
+
+    # Both guards, each on its own, so changing either one fails here: the marker makes a request ignorable, the frame header makes it no navigation.
+    request_with = ->(headers) { Analytics::RequestInfo.new(ActionDispatch::TestRequest.create(headers.transform_keys { |name| "HTTP_#{name.upcase.tr('-', '_')}" })) }
+    preload = request_with.call(browser_headers(SETTINGS))
+    assert preload.prefetch?
+    assert preload.ignorable?
+    assert_not preload.navigation?("settings")
+    click = request_with.call(browser_headers("Turbo-Frame" => "orders"))
+    assert_not click.ignorable?, "a browser's frame request is not a bot or a prefetch"
+    assert_not click.navigation?("orders"), "a Turbo Frame request is never a page navigation"
+    assert request_with.call(browser_headers).navigation?("dashboard"), "the control: a plain browser GET is a navigation"
   end
 
   # --- the controller (source-level: the real browser runs it in the system tests) ---
@@ -220,11 +250,31 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
     assert_match(/if \(!this\.element\.open && !this\.stale\) return void \(this\.preloadedAt = Date\.now\(\)\)/, loaded,
                  "a closed pop-up keeps a preload, but never a cancel's answer (that one refreshes the page behind)")
     visit = js[/^  visit\(event\) \{.*?^  \}/m]
-    assert_match(/if \(this\.preloading && !this\.element\.open\) return this\.empty\(\)/, visit, "a preload sent to sign in never moves the page")
+    assert_match(/if \(this\.preloading && !this\.element\.open\) return this\.preloadGaveUp\(\)/, visit, "a preload sent to sign in never moves the page")
     empty = js[/^  empty\(\) \{.*?^  \}/m]
     assert_match(/this\.preloading = null\n    this\.preloadedAt = null/, empty, "emptied (on close, before Turbo's cache) means no copy")
     shown = js[/^  pageShown\(event\) \{.*?^  \}/m]
     assert_match(/event\.persisted/, shown, "a page back from the back-forward cache does not trust its copy")
+  end
+
+  test "a failed preload is counted and not retried for a while, nor at all after a few, while a click still loads the frame" do
+    js = CONTROLLER.read
+    retry_after = js[/PRELOAD_RETRY_AFTER = (\d+)/, 1].to_i
+    max_failures = js[/PRELOAD_MAX_FAILURES = (\d+)/, 1].to_i
+    assert_operator retry_after, :>=, 30_000
+    assert_includes 1..3, max_failures
+    gave_up = js[/^  preloadGaveUp\(\) \{.*?^  \}/m]
+    assert gave_up, "preloadGaveUp()"
+    assert_match(/this\.empty\(\)\n    this\.preloadFailures = \(this\.preloadFailures \|\| 0\) \+ 1\n    this\.preloadFailedAt = Date\.now\(\)/, gave_up)
+    assert_match(/this\.preloadGaveUp\(\)/, js[/^  preloadFailed\(event\) \{.*?^  \}/m], "a network error counts")
+    assert_match(/this\.preloadGaveUp\(\)/, js[/^  visit\(event\) \{.*?^  \}/m], "an answer without the frame (an error page, a sign-in redirect) counts")
+    answered = js[/^  preloadAnswered\(event\) \{.*?^  \}/m]
+    assert_match(/response\.succeeded \|\| response\.isHTML\) return\n    this\.preloadGaveUp\(\)/, answered, "an error that is not a page (a plain-text 429) counts")
+    preload = js[/^  preload\(\) \{.*?^  \}/m]
+    assert_includes preload, "if (this.preloadFailures >= PRELOAD_MAX_FAILURES || Date.now() - (this.preloadFailedAt || 0) < PRELOAD_RETRY_AFTER) return"
+    use = js[/^  usePreloaded\(event\) \{.*?^  \}/m]
+    assert_no_match(/preloadFail/, use, "the click's own load never looks at the failures")
+    assert_no_match(/preloadFail/, js[/^  open\(event\) \{.*?^  \}/m])
   end
 
   test "both preloading pop-ups wire the same actions, with no inline script or style" do
@@ -235,7 +285,8 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
       dialog = css_select("dialog.modal--#{kind}").first
       actions = dialog["data-action"].split
       %w[click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload
-         turbo:fetch-request-error->modal#preloadFailed turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown].each do |action|
+         turbo:fetch-request-error->modal#preloadFailed turbo:before-fetch-response->modal#preloadAnswered turbo:before-prefetch@document->modal#skipPrefetch
+         pageshow@window->modal#pageShown].each do |action|
         assert_includes actions, action, kind
       end
       assert_operator actions.index("click@document->modal#open"), :<, actions.index("click@document->modal#intent"), "the click opens before it counts as a reach"

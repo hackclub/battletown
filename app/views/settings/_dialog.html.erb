@@ -8,7 +8,7 @@
 <dialog class="modal modal--settings on-light" aria-labelledby="settings-title" closedby="any"
         data-controller="modal" data-modal-frame-value="settings" data-modal-return-focus-value="summary" data-modal-discard-message-value="Close Settings and lose the changes you have not saved?"
         data-modal-preload-value="true" data-modal-src-value="<%= settings_path %>"
-        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload turbo:fetch-request-error->modal#preloadFailed turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown">
+        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload turbo:fetch-request-error->modal#preloadFailed turbo:before-fetch-response->modal#preloadAnswered turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
       <h2 class="settings-sheet__title" id="settings-title">Settings</h2>

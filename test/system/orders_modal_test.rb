@@ -149,6 +149,82 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     end
   end
 
+  # Opens the list straight from the menu item with no pointer over the menu first (a keyboard or touch activation), so nothing refetches the copy
+  # before the click: what the click does with the copy is all there is. Records what the order's line said at the click and every time it changed.
+  OPEN_WITHOUT_POINTER = <<~JS.freeze
+    (() => {
+      const dialog = document.querySelector("dialog.modal--orders")
+      const line = () => dialog.querySelector("#order-%<id>d .shop-status")
+      window.ordersSeen = []
+      new MutationObserver(() => { if (dialog.open && line()) window.ordersSeen.push(line().textContent.trim()) })
+        .observe(dialog, { childList: true, subtree: true, characterData: true, attributes: true })
+      document.querySelector("details.account-menu").open = true
+      document.querySelector('a[data-turbo-frame="orders"]').click()
+      window.ordersSeenAtClick = line() ? line().textContent.trim() : "placeholder"
+    })()
+  JS
+
+  def age_copy!
+    page.execute_script(<<~JS)
+      const dialog = document.querySelector("dialog.modal--orders")
+      window.Stimulus.getControllerForElementAndIdentifier(dialog, "modal").preloadedAt = Date.now() - 61000
+    JS
+  end
+
+  def assert_only_fresh_list_shown
+    within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled" }
+    assert_equal "placeholder", page.evaluate_script("window.ordersSeenAtClick"), "the old copy is gone at the click"
+    assert_not_includes page.evaluate_script("window.ordersSeen"), "Requested", "the cancelled order never showed as active"
+  end
+
+  test "activated with no pointer first, a copy more than a minute old is thrown away at the click and only the fresh list shows" do
+    preloaded!
+    Orders::Cancel.call(order: @order, by: @user, as: :buyer) # in another tab, say
+    age_copy!
+    page.execute_script(format(OPEN_WITHOUT_POINTER, id: @order.id))
+    assert_only_fresh_list_shown
+  end
+
+  test "a page brought back from the back-forward cache does not trust its copy: the click shows only the fresh list" do
+    preloaded!
+    Orders::Cancel.call(order: @order, by: @user, as: :buyer)
+    page.execute_script(%(window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))))
+    page.execute_script(format(OPEN_WITHOUT_POINTER, id: @order.id))
+    assert_only_fresh_list_shown
+  end
+
+  test "a failed preload is not asked again each time the pointer crosses the menu, and a click still loads the list" do
+    preloaded!
+    # Every preload of the list (the request the controller marks as a prefetch) is sent to an address that does not exist: an error page, no frame.
+    page.execute_script(<<~JS)
+      window.brokenPreloads = 0
+      document.addEventListener("turbo:before-fetch-request", (event) => {
+        if (event.target.id !== "orders" || event.detail.fetchOptions.headers["X-Sec-Purpose"] !== "prefetch") return
+        window.brokenPreloads++
+        event.detail.url = new URL("/no-such-page-for-the-preload", window.location.origin)
+      })
+    JS
+    age_copy!
+    gear.hover # reaching for the gear refetches the old copy, and that fails
+    controller = %(window.Stimulus.getControllerForElementAndIdentifier(document.querySelector("dialog.modal--orders"), "modal"))
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    sleep 0.1 until page.evaluate_script("#{controller}.preloadFailures || 0") == 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    assert_equal 1, page.evaluate_script("#{controller}.preloadFailures || 0")
+    assert_current_path dashboard_path # the error page never replaced the dashboard
+
+    3.times do
+      find(".stage__coins").hover
+      gear.hover
+    end
+    sleep 0.5
+    assert_equal 1, page.evaluate_script("window.brokenPreloads"), "no new preload within the cool-down"
+
+    gear.click
+    click_link "Your orders"
+    within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Requested" }
+    assert_equal 1, page.evaluate_script("window.brokenPreloads"), "the click's own load is not a preload"
+  end
+
   test "nothing is fetched in the background for someone signed out" do
     Capybara.reset_sessions!
     visit root_path

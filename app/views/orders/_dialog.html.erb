@@ -17,7 +17,7 @@
 <dialog id="orders-dialog" class="modal modal--orders on-light" aria-labelledby="orders-title" closedby="any"
         data-controller="modal" data-modal-frame-value="orders" data-modal-return-focus-value="summary"
         data-modal-open-param-value="orders" data-modal-src-value="<%= orders_path %>" data-modal-preload-value="true"
-        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload turbo:fetch-request-error->modal#preloadFailed turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown">
+        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload turbo:fetch-request-error->modal#preloadFailed turbo:before-fetch-response->modal#preloadAnswered turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
       <h2 class="settings-sheet__title" id="orders-title">Your orders</h2>
