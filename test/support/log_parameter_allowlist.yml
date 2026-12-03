@@ -77,6 +77,7 @@ hackatime: "a staff filter: yes/no/any"
 shipped: "a staff filter: yes/no"
 linked: "a staff filter: yes/no"
 tutorial: "a staff filter: 1"
+waiting: "a staff filter: yes/no (projects with a ship waiting for review)"
 
 # --- flags and confirmations ---
 refresh: "1 on the address card's check-again button"
