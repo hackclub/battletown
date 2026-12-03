@@ -19,7 +19,7 @@ class StreakCornerSystemTest < ApplicationSystemTestCase
 
   # The corner in each state, with its longest phone line.
   STATES = {
-    "no streak yet" => { past: [], today: 0 },
+    "no streak yet" => { past: [], today: 60 }, # a minute today: with no Hackatime connection and nothing coded the corner shows nothing at all
     "mid-streak, today not reached" => { past: [ 1, 2, 3 ], today: 420 },
     "today reached" => { past: [ 1, 2, 3 ], today: 1260 },
     "after a freeze day (or late, with no freeze left)" => { past: [ 2, 3, 4 ], today: 0 },
