@@ -180,6 +180,7 @@ class ReminderTimeSettingsTest < ActionDispatch::IntegrationTest
       sign_in_as user
       save_time("23:15")
       assert_equal Time.utc(2026, 11, 11, 23, 15), pending_for(user).sole.scheduled_for
+      assert_equal "Saved. Your next daily reminder is on Thursday, November 12 at 7:00 am.", flash[:notice], "the time it really arrives"
     end
 
     adapter = NotificationsHelper::FakeAdapter.new
@@ -191,6 +192,39 @@ class ReminderTimeSettingsTest < ActionDispatch::IntegrationTest
     run_dispatcher(adapter, now: Time.utc(2026, 11, 12, 7, 1))
     assert_equal 1, adapter.calls.size
     assert_equal Time.utc(2026, 11, 12, 23, 15), pending_for(user).sole.scheduled_for, "the next day's reminder is still queued"
+  end
+
+  test "the Saved line names when the reminder really arrives: the end of quiet hours for a time inside them, in the player's zone" do
+    travel_to Time.utc(2026, 11, 11, 17, 0) do # Wednesday noon in New York
+      user = create_user(time_zone: NEW_YORK)
+      sign_in_as user
+
+      save_time("23:15") # Wednesday 23:15 EST is inside quiet hours: it goes out at 07:00 on Thursday
+      assert_equal Time.utc(2026, 11, 12, 4, 15), pending_for(user).sole.scheduled_for, "queued at the chosen time"
+      assert_equal "Saved. Your next daily reminder is on Thursday, November 12 at 7:00 am.", flash[:notice]
+
+      save_time("06:30", headers: FRAME) # Thursday 06:30 EST, held until 07:00 the same morning
+      assert_select "#notifications .settings-saved", text: /Your next daily reminder is on Thursday, November 12 at 7:00 am\./
+
+      save_time("20:00") # outside quiet hours: the chosen time itself
+      assert_equal "Saved. Your next daily reminder is on Wednesday, November 11 at 8:00 pm.", flash[:notice]
+    end
+  end
+
+  test "with the daily reminder switched off a new time is saved but the Saved line promises no reminder" do
+    travel_to Time.utc(2026, 11, 11, 12, 0) do
+      user = create_user
+      Notifications::Scheduler.schedule_next(user)
+      sign_in_as user
+      save_time("23:15", preferences: { daily_reminder: "0" })
+      assert_equal "Saved. Your message settings are up to date.", flash[:notice]
+      assert_equal "23:15", user.reload.coding_time
+      assert_empty pending_for(user)
+
+      save_time("06:30", headers: FRAME)
+      assert_select "#notifications .settings-saved", text: "Saved. Your message settings are up to date."
+      assert_empty pending_for(user)
+    end
   end
 
   test "near midnight in a far zone the next reminder is the next local day's" do

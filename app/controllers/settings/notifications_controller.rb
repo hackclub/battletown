@@ -77,12 +77,14 @@ module Settings
 
     def posted_switches(raw) = raw.to_h.select { |_, value| %w[0 1].include?(value.to_s) }.transform_values { |value| value.to_s == "1" }
 
-    # After a new time, with a reminder queued, the "Saved" line says when it comes (in the player's own zone).
+    # After a new time, with a reminder queued, the "Saved" line says when it really arrives, in the player's own zone: a time
+    # inside quiet hours is held by the dispatcher until they end (Notifications::QuietHours.delivery_time), so that is the day and
+    # time named.
     def saved_message(reminder)
       zone = ActiveSupport::TimeZone[current_user.time_zone.to_s]
       return "Saved. Your message settings are up to date." unless @reminder_time_changed && reminder&.pending? && zone
 
-      local = reminder.scheduled_for.in_time_zone(zone)
+      local = Notifications::QuietHours.delivery_time(reminder.scheduled_for, zone).in_time_zone(zone)
       "Saved. Your next daily reminder is on #{local.strftime('%A, %B %-d')} at #{helpers.coding_time_text(local.strftime('%H:%M'))}."
     end
 
