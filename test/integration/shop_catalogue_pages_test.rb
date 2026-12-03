@@ -183,7 +183,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user)
     sign_in_as @user
     get dashboard_path
-    assert_select "dialog.modal--sticker a[href='/shop/sticker']"
+    assert_select "dialog.modal--sticker .redeem[data-hold-redeem-fallback-url-value='/shop/sticker']"
     claim_sticker_as @user
     order = Order.find_by!(user: @user, kind: "signup_sticker")
     assert_equal [ "signup_sticker", "Welcome pin", 0 ], [ order.prize_key, order.prize_name, order.coins ]

@@ -192,7 +192,7 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       unlock_sticker!(@user)
       get dashboard_path # the offer is a pop-up on the dashboard
-      assert_select "dialog.modal--sticker a[href='/shop/sticker']", text: "Claim it"
+      assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
       assert_select "dialog.modal--sticker", text: /don't have to be verified/, count: 0
       assert_difference "Order.where(kind: 'signup_sticker').count", 1 do
         claim_sticker_as @user
@@ -325,7 +325,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       bodies = [ shop_path, dashboard_path, ship_path(ship) ].map do |path|
         get path
         # The head lists every Stimulus controller by file name (address_card_controller), which is not page text a player reads.
-        response.body.sub(%r{<head>.*?</head>}m, "")
+        # The free sticker's pop-up carries its address step (a "Ship to" lazy frame): plumbing for the claim, not a reason given for eligibility.
+        response.body.sub(%r{<head>.*?</head>}m, "").sub(%r{<dialog id="sticker-offer-dialog".*?</dialog>}m, "")
       end
       place_order
       order_alert = flash[:alert]
