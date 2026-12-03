@@ -7,7 +7,9 @@
 .onboarding-page .option-card.crescent-choice--project .option-card__name { text-align: center; }
 .onboarding-page .option-card.crescent-ship { display: grid; grid-template-columns: 10rem 1fr; grid-template-rows: none; gap: var(--space-4); align-items: center; justify-items: stretch; text-align: start; padding: var(--space-3); border-radius: var(--radius-lg); text-decoration: none; }
 .onboarding-page .option-card.crescent-ship--nevermind { grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 8rem; align-content: center; }
-.onboarding-page .crescent-ship--stacked .crescent-ship__shot { --inset: var(--space-6); }
+.onboarding-page .crescent-ship--stacked .crescent-ship__shot { --inset: var(--space-3); }
+.onboarding-page .option-card.crescent-choice--project { padding: var(--space-3); }
+.onboarding-page .crescent-ship--stacked .crescent-ship__body { padding: 0 var(--space-3) var(--space-3); }
 .onboarding-page .crescent-ship--stacked { display: grid; gap: var(--space-3); text-align: start; }
 .crescent-ship__shot { display: grid; place-items: center; padding: var(--space-2); aspect-ratio: 4 / 3; --inset: var(--space-3); border-radius: max(0px, calc(var(--radius-lg) - var(--inset))); background: var(--color-cool-ground); color: var(--color-muted-on-light); font-size: var(--text-sm); font-weight: 700; text-align: center; }
 .crescent-ship__body { display: grid; gap: var(--space-1); min-width: 0; }
