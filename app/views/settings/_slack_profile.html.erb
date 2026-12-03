@@ -4,7 +4,7 @@
 <% slack_profile = SlackProfile.for(current_user) %>
 <div class="notification-settings__item">
   <%= hidden_field_tag "use_slack", "0", id: nil %>
-  <%= check_box_tag "use_slack", "1", SlackProfiles::Choice.use_slack?(current_user), id: "use_slack", class: "notification-settings__box", aria: { describedby: "use_slack_hint" } %>
+  <%= check_box_tag "use_slack", "1", SlackProfiles::Choice.use_slack?(current_user), id: "use_slack", class: "notification-settings__box settings-switch", role: "switch", aria: { describedby: "use_slack_hint" } %>
   <div class="notification-settings__text">
     <label class="notification-settings__title notification-settings__tap" for="use_slack">Use my Slack name and picture</label>
     <div class="notification-settings__hint" id="use_slack_hint">

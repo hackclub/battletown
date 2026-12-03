@@ -61,11 +61,9 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     assert_page_structure
   end
 
-  test "the settings page: notifications, Hackatime and profile" do
+  test "the settings page: notifications and profile" do
     get settings_path
     assert_page_structure
-    assert_select ".hackatime__status.badge", text: "Not connected"
-    assert_select ".hackatime__share li", minimum: 4
     assert_select "fieldset legend", 2, "the notifications group and the pace slider"
     assert_select ".notification-settings__item label[for]", minimum: 1
   end

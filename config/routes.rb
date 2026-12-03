@@ -79,10 +79,10 @@ Rails.application.routes.draw do
                                            constraints: { ship_id: /\d+/, position: /[1-3]/ }
   end
 
-  # The one Settings page (signed in and onboarded; only the current user's own choices): Notifications (#notifications),
-  # Hackatime (#hackatime) and Profile (#profile). The old pages' addresses still work: GET /settings/notifications and GET /hackatime
-  # redirect here; PATCH /settings/notifications, DELETE /hackatime and the /auth/hackatime/* OAuth routes keep their own addresses
-  # and send people back here.
+  # The one Settings page (signed in and onboarded; only the current user's own choices): Notifications (#notifications) and Profile
+  # (#profile). The old pages' addresses still work: GET /settings/notifications redirects here and GET /hackatime to the dashboard, where
+  # Hackatime is connected (it has no Settings section); PATCH /settings/notifications, DELETE /hackatime and the /auth/hackatime/* OAuth
+  # routes keep their own addresses.
   resource :settings, only: :show, controller: "settings", format: false
   patch "settings/profile", to: "settings#update_profile", as: :settings_profile, format: false
   namespace :settings do

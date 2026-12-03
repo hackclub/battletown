@@ -5,7 +5,6 @@
     Locals: options (names Hackatime offered), options_ok (false: Hackatime could not be asked), linked (names already linked to this project,
     default none), options_reason (why options_ok is false: :not_connected or :unavailable; read from @options_reason when not given), chosen (names to show ticked, default the linked ones), managed (true: the form carries the whole list, so unticking
     unlinks), retry_path (where "Try again" goes: the same form), hint (what the list says while nothing is ticked),
-    back (where Settings sends someone back to after connecting Hackatime: {to: "new"} or {to: "link", project_id: 1}; none: no way back),
     later (true: the project can be saved without Hackatime, so the reason says it can be linked later),
     hide_rules (true: leave out the notes about what counts, as on the dashboard, where the ship page says them),
     inline (true: no dropdown, label or hint: the projects are an open list of tappable rows right in the card, as on the dashboard; the
@@ -18,7 +17,6 @@
 <% cutoff = Ships::Config.current.project_time_from %>
 <% hint = local_assigns[:hint] || "Choose the Hackatime projects you code this in so your time counts." %>
 <% retry_path = local_assigns[:retry_path] && hackatime_retry_path(local_assigns[:retry_path]) %>
-<% back = local_assigns[:back] || {} %>
 <% later = local_assigns[:later] %>
 <%= hidden_field_tag "hackatime_link[managed]", "1", id: nil if managed %>
 
@@ -31,7 +29,7 @@
 <% reason_text = capture do %>
   <% if reason == :not_connected %>
     Hackatime counts the time you spend coding, and it isn't connected yet, so we can't list your projects.<%= " You can add the project now and link Hackatime later." if later %>
-    <span class="multi__action"><%= link_to "Connect Hackatime in Settings", settings_path(back.merge(anchor: "hackatime")), class: "btn btn--sm", data: { turbo_frame: "_top", action: "click->multi-select#carryName" } %></span>
+    <span class="multi__action"><%= link_to "Connect Hackatime on your dashboard", dashboard_path, class: "btn btn--sm", data: { turbo_frame: "_top" } %></span>
   <% elsif reason == :unavailable %>
     <%= params[:retried].present? ? "Hackatime still isn't answering, so we can't list your projects. Wait a minute, then try again." : "Hackatime didn't answer just now, so we can't list your projects." %><%= " You can add the project now and link Hackatime later." if later %>
     <span class="multi__action"><%= link_to "Try again", retry_path, class: "btn btn--sm", data: { action: "click->multi-select#retry" } if retry_path %></span>

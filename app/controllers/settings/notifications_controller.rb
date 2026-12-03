@@ -5,6 +5,8 @@ module Settings
   # (there is no user id in the request). Turning the daily reminder back on queues it again right away. With the Flipper flag `email`
   # on it also saves the email switches (one per emailed kind, and "no email at all"); with it off the email parameters are ignored.
   class NotificationsController < ApplicationController
+    include SettingsPage
+
     before_action :require_login, :require_onboarded
     before_action :no_store
 
@@ -17,7 +19,10 @@ module Settings
       save_email_settings if feature?(:email)
       Notifications::Scheduler.refresh(current_user)
       track_event(:settings_saved, section: "notifications")
-      redirect_to settings_path(anchor: "notifications"), notice: "Saved. Your message settings are up to date.", status: :see_other
+      message = "Saved. Your message settings are up to date."
+      return render_settings_frame(saved: "notifications", message: message) if settings_frame?
+
+      redirect_to settings_path(anchor: "notifications"), notice: message, status: :see_other
     end
 
     private

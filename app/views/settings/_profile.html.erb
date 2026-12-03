@@ -1,7 +1,7 @@
-<h2 id="profile-heading">Name and picture</h2>
+<h2 id="profile-heading"><%= settings_frame? ? "Profile" : "Name and picture" %></h2>
 <p class="lead">Every player has a profile page. Other players can see your name, projects and boss damage. You choose the name and picture.</p>
 
-<%= form_with url: settings_profile_path, method: :patch, class: "card settings__profile-form stack", data: { turbo: false } do %>
+<%= form_with url: settings_profile_path, method: :patch, class: "card settings__profile-form stack", data: settings_form_data do %>
   <% if current_user.errors.any? %>
     <div id="profile-errors" tabindex="-1" data-controller="focus-errors">
       <%= render "projects/errors", record: current_user, title: "Your display name needs a change",
@@ -36,4 +36,5 @@
   <div class="settings__actions">
     <%= submit_tag "Save profile settings", class: "btn btn--primary btn--lg" %>
   </div>
+  <%= render "settings/saved", section: "profile" %>
 <% end %>

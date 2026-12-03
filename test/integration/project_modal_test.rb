@@ -118,9 +118,9 @@ class ProjectModalTest < ActionDispatch::IntegrationTest
     assert_select "#hackatime-projects-hint", /No Hackatime projects to pick yet/
   end
 
-  test "with Hackatime not connected the page links to Settings" do
+  test "with Hackatime not connected the page links to the dashboard" do
     get link_projects_path
-    assert_select "#hackatime-projects-hint a[href=?]", settings_path(back: "link", anchor: "hackatime")
+    assert_select "#hackatime-projects-hint a[href=?]", dashboard_path
   end
 
   test "a Hackatime project already on another of their projects is refused with a plain sentence" do

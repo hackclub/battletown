@@ -14,7 +14,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
   D = ->(day) { Date.new(2026, 11, day) }
 
   STATES = {
-    not_connected: { summary: "Connect Hackatime to choose projects", hint: /isn't connected yet, so we can't list your projects/, action: "Connect Hackatime in Settings" },
+    not_connected: { summary: "Connect Hackatime to choose projects", hint: /isn't connected yet, so we can't list your projects/, action: "Connect Hackatime on your dashboard" },
     unavailable: { summary: "Couldn't load your Hackatime projects", hint: /didn't answer just now/, action: "Try again" },
     empty: { summary: "Nothing to choose yet", hint: "No Hackatime projects to pick yet. Start building something with Hackatime running, then come back." }
   }.freeze
@@ -86,7 +86,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       assert_dropdown_off(state)
       assert_select "input[required]", 0
       assert_select "a.btn[href=?]", link_projects_path(retried: 1), text: "Try again" if state == :unavailable
-      assert_select "a.btn[href=?][data-turbo-frame=_top]", settings_path(back: "link", anchor: "hackatime") if state == :not_connected
+      assert_select "a.btn[href=?][data-turbo-frame=_top]", dashboard_path if state == :not_connected
       get link_projects_path
       assert_dropdown_off(state)
     end
@@ -154,7 +154,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
     assert_dropdown_off(:empty)
   end
 
-  # --- a retry that visibly did something, a button that never wraps, and a way back from Settings ---
+  # --- a retry that visibly did something, a button that never wraps ---
 
   test "the first failure says it did not answer; after Try again it says it still is not answering" do
     hackatime_is(:unavailable)
@@ -174,7 +174,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
     # Hackatime host and passed or failed with whatever that answered: on GitHub's runners it no longer answers with a rejection.)
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 403, {} ] }
     get link_project_path(@project)
-    assert_select "#hackatime-projects-hint .multi__action > a.btn[data-action='click->multi-select#carryName']", text: "Connect Hackatime in Settings"
+    assert_select "#hackatime-projects-hint .multi__action > a.btn", text: "Connect Hackatime on your dashboard"
   end
 
   test "the empty box and its hint do not say the same thing twice" do
@@ -184,31 +184,13 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
     assert_select "#hackatime-projects-hint", /\ANo Hackatime projects to pick yet\./
   end
 
-  test "Settings, reached from the dashboard's link button (no project yet), goes back to that page, also after the connect trip" do
-    get settings_path(back: "link", anchor: "hackatime")
-    assert_select "#hackatime a.btn[href=?]", link_projects_path, text: "Back to linking your project"
-    get settings_path # the connect trip comes back without the parameters
-    assert_select "#hackatime a.btn[href=?]", link_projects_path, text: "Back to linking your project"
-  end
-
-  test "Settings, reached from the link form, goes back to that project's link form, and the button goes once Hackatime is connected" do
-    get settings_path(back: "link", project_id: @project.id, project: { name: "Space Farm 2" })
-    assert_select "#hackatime a.btn[href=?]", link_project_path(@project, project: { name: "Space Farm 2" }), text: "Back to linking your project"
-    connect_hackatime(@user)
-    get settings_path
-    assert_select "#hackatime a.btn", text: "Back to linking your project"
-    get settings_path
-    assert_select "#hackatime a.btn", { text: /Back to/, count: 0 }
-  end
-
-  test "Settings offers no way back for someone else's project, a made-up target, or with no back parameter" do
-    other = make_project(users(:new_user), name: "Not Mine", hackatime: nil)
-    get settings_path(back: "link", project_id: other.id)
-    assert_select "#hackatime a.btn", { text: /Back to/, count: 0 }
-    get settings_path(back: "https://evil.example")
-    assert_select "#hackatime a.btn", { text: /Back to/, count: 0 }
-    get settings_path
-    assert_select "#hackatime a.btn", { text: /Back to/, count: 0 }
+  test "not connected: the button leads to the dashboard, where Hackatime is connected, and Settings is never named" do
+    hackatime_is(:not_connected)
+    [ link_projects_path, link_project_path(@project) ].each do |path|
+      get path
+      assert_select "#hackatime-projects-hint a.btn[href=?][data-turbo-frame=_top]", dashboard_path, text: "Connect Hackatime on your dashboard"
+      assert_no_match(/Settings/, css_select("#hackatime-projects-hint").text)
+    end
   end
 
   # --- the edit page with links already made ---
