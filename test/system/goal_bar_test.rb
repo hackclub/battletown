@@ -46,7 +46,9 @@ class GoalBarSystemTest < ApplicationSystemTestCase
   def streak_state!(state)
     HourEntry.where(user_id: @user.id).delete_all
     DailyResult.where(user_id: @user.id).delete_all
-    state[:past].each { |back| code(@user, @today - back, 1500) }
+    # Past days count for the streak but not toward the project (no Hackatime project on them), so the project stays short of a ship and the band
+    # shows the goal bar rather than the Ship button.
+    state[:past].each { |back| code(@user, @today - back, 1500, hackatime: nil) }
     code(@user, @today, state[:today] * 60) if state[:today].positive?
   end
 
