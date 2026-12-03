@@ -7,6 +7,7 @@
     <header class="page-header">
       <h1>Admin dashboard</h1>
       <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Signup days are UTC.</p>
+      <p class="admin-dashboard__note">The daily active people and the tables at the bottom are worked out at most every <%= pluralize(AdminCache::TTL.in_minutes.to_i, "minute") %> (these at <%= tag.time(@numbers_computed_at.strftime("%H:%M UTC"), datetime: @numbers_computed_at.iso8601) %>). The waiting counts are live.</p>
     </header>
 
     <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days; the headline is 15 minutes of Hackatime time on a linked Battletown project, visits are secondary figures): first thing staff read. %>

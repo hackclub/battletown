@@ -25,6 +25,8 @@ module AdminUsers
       "hours" => "seconds DESC, users.id DESC",
       "last_coded" => "last_coded DESC NULLS LAST, users.id DESC"
     }.freeze
+    # The sorts that need every listed person's totals (the others sort on a users column).
+    TOTAL_SORTS = %w[coins hours last_coded].freeze
     SORT_LABELS = { "newest" => "Newest first", "oldest" => "Oldest first", "name" => "Name A to Z", "coins" => "Most coins",
                     "hours" => "Most hours", "last_coded" => "Coded most recently" }.freeze
 
@@ -134,33 +136,44 @@ module AdminUsers
       Totals.new(*Array(counts || Array.new(5, 0)).map(&:to_i)) # a search that can match nothing (`none`) has no row to pick
     end
 
+    # Sorted by a user column (newest, oldest, name) the page's ids are picked first (a subquery with the limit and offset) and the totals are LATERAL
+    # subqueries for the row's own user, on the per-user indexes, so they are worked out for those 50 rows only instead of summing every ledger row of
+    # every user on each page view. Sorted by coins, hours or last coded every listed person's totals are needed for the sort, so they are summed once
+    # for everyone, grouped by user, and joined (faster there than one lateral per person). The same SQL either way, apart from the user filter.
     def rows_for(scope, query, pager)
-      page = scope.joins(Arel.sql("LEFT JOIN (#{coin_totals_sql}) coin_totals ON coin_totals.user_id = users.id"))
-                  .joins(Arel.sql("LEFT JOIN (#{hour_totals_sql}) hour_totals ON hour_totals.user_id = users.id"))
+      order = Arel.sql(SORTS.fetch(query.sort))
+      per_page = !TOTAL_SORTS.include?(query.sort)
+      scope = scope.where(id: pager.apply(scope.reorder(order).select(:id))) if per_page
+      join = per_page ? "LEFT JOIN LATERAL" : "LEFT JOIN"
+      page = scope.joins(Arel.sql("#{join} (#{coin_totals_sql(per_page)}) coin_totals ON coin_totals.user_id = users.id"))
+                  .joins(Arel.sql("#{join} (#{hour_totals_sql(per_page)}) hour_totals ON hour_totals.user_id = users.id"))
                   .select("users.id", "users.display_name", "users.verification_status", "users.ysws_eligible", "users.onboarded_at",
                           "users.signed_up_on", "COALESCE(coin_totals.coins, 0) AS coins", "COALESCE(hour_totals.seconds, 0) AS seconds",
                           "hour_totals.last_coded AS last_coded",
                           "EXISTS (SELECT 1 FROM hackatime_connections hc WHERE hc.user_id = users.id) AS hackatime")
-                  .reorder(Arel.sql(SORTS.fetch(query.sort)))
-      pager.apply(page).map do |user|
+                  .reorder(order)
+      (per_page ? page : pager.apply(page)).map do |user|
         Row.new(id: user.id, display_name: user.display_name, verification_status: user.verification_status, ysws_eligible: user.ysws_eligible,
                 onboarded: user.onboarded_at.present?, signed_up_on: user.signed_up_on, coins: user[:coins].to_i, seconds: user[:seconds].to_i,
                 last_coded: user[:last_coded], hackatime: user[:hackatime])
       end
     end
 
-    def coin_totals_sql = "SELECT user_id, SUM(amount) AS coins FROM coin_transactions GROUP BY user_id"
+    # Coin balances by user; `one_user` keeps only the row's own user (for the LATERAL join).
+    def coin_totals_sql(one_user)
+      "SELECT ct.user_id, SUM(ct.amount) AS coins FROM coin_transactions ct #{'WHERE ct.user_id = users.id' if one_user} GROUP BY ct.user_id"
+    end
 
     # The same rule as Hours::Totals: only dates the game counts (from the sign-up date), each day's net floored at zero.
-    # last_coded is the latest such date with any time on it.
-    def hour_totals_sql
+    # last_coded is the latest such date with any time on it. `one_user` as in coin_totals_sql.
+    def hour_totals_sql(one_user)
       cutoff = Integer(Hours::Config.current.days_before_signup_counted)
       <<~SQL.squish
         SELECT per_day.user_id, SUM(per_day.day_seconds) AS seconds, MAX(per_day.local_date) FILTER (WHERE per_day.day_seconds > 0) AS last_coded
         FROM (
           SELECT h.user_id, h.local_date, GREATEST(SUM(h.seconds), 0) AS day_seconds
           FROM hour_entries h JOIN users su ON su.id = h.user_id
-          WHERE h.local_date >= su.signed_up_on - #{cutoff}
+          WHERE h.local_date >= su.signed_up_on - #{cutoff} #{'AND h.user_id = users.id' if one_user}
           GROUP BY h.user_id, h.local_date
         ) per_day
         GROUP BY per_day.user_id
