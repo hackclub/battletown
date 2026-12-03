@@ -9,6 +9,8 @@ Rails.application.routes.draw do
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
   direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
+  # The player's own daily goal (the dashboard streak corner's "Change goal" pop-up, dashboard/_goal_dialog; a plain page without JavaScript).
+  resource :daily_goal, only: %i[edit update], format: false
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false
@@ -195,6 +197,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root "dashboard#show"
     resource :metrics, only: :show
+    resource :funnel, only: :show, controller: "funnel"
     # Analytics tables (visitor and participant funnels, per-day numbers, events, jobs, table sizes) and their CSV/JSON (.csv?report=daily).
     # Aggregates only; the POST only drops the cached numbers.
     resource :analytics, only: :show, controller: "analytics"

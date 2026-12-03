@@ -43,7 +43,7 @@ class OnboardingsController < ApplicationController
     @transition = transition_for_step
     return pass_step if passed_without_a_screen?
 
-    track_event(:onboarding_step_viewed, step: @step) unless current_user&.onboarded?
+    track_event(:onboarding_step_viewed, once_per_visit: true, step: @step) unless current_user&.onboarded?
     OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
 

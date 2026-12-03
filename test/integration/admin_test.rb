@@ -56,7 +56,7 @@ class AdminTest < ActionDispatch::IntegrationTest
     make_admin(users(:onboarded))
     sign_in_as users(:onboarded)
     get "/admin"
-    assert_select ".table-wrap[tabindex='0'][role=region][aria-label] > table.admin-table", 6
+    assert_select ".table-wrap[tabindex='0'][role=region][aria-label] > table.admin-table", 5
     assert_select "h1", 1
     assert_select "nav[aria-label='Admin sections'] a", minimum: 6
     assert_select "[style]", 0
@@ -70,9 +70,9 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "title", text: "Admin - Battletown", count: 1
     assert_select "h1", "Admin dashboard"
-    assert_select ".admin-only table.admin-table", 6
+    assert_select ".admin-only table.admin-table", 5
     assert_select "table caption", /Signups per day/
-    assert_select "table caption", /Onboarding funnel/
+    assert_select "a[href=?]", "/admin/funnel"
   end
 
   test "removing the uid from the env takes effect on the next request" do

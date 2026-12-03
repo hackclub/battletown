@@ -67,9 +67,10 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select ".admin-only h1", "Metrics"
-    assert_select ".admin-only table.admin-table", 4
-    assert_select "table caption", 4
-    assert_select "table tbody th[scope=row]", AdminMetrics::DAYS + AdminMetrics::WEEKS + AdminMetrics::FUNNEL_STEPS.size + AdminMetrics::DROPOUT_DAYS + 2
+    assert_select ".admin-only table.admin-table", 3
+    assert_select "table caption", 3
+    assert_select "a[href=?]", "/admin/funnel"
+    assert_select "table tbody th[scope=row]", AdminMetrics::DAYS + AdminMetrics::WEEKS + AdminMetrics::DROPOUT_DAYS + 2
     assert_select "progress[aria-hidden=true]"
     assert_select "p", /active.*on a day when they have at least\s+15 minutes of\s+Hackatime time on a Battletown project.*linked to one of their live Battletown projects/m
     assert_select "p", /Visits, time on Hackatime projects that are not\s+linked, manual credits and staff\s+adjustments do not count/
