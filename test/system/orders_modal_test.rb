@@ -195,22 +195,30 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
 
   test "a failed preload is not asked again each time the pointer crosses the menu, and a click still loads the list" do
     preloaded!
-    # Every preload of the list (the request the controller marks as a prefetch) is sent to an address that does not exist: an error page, no frame.
+    # Every preload of the list (the request the controller marks as a prefetch) is sent to a port nothing listens on: the fetch itself fails, as on
+    # a dropped connection, without any server involved.
     page.execute_script(<<~JS)
       window.brokenPreloads = 0
       document.addEventListener("turbo:before-fetch-request", (event) => {
         if (event.target.id !== "orders" || event.detail.fetchOptions.headers["X-Sec-Purpose"] !== "prefetch") return
         window.brokenPreloads++
-        event.detail.url = new URL("/no-such-page-for-the-preload", window.location.origin)
+        event.detail.url = new URL("http://127.0.0.1:9/preload-goes-nowhere")
       })
     JS
     age_copy!
     gear.hover # reaching for the gear refetches the old copy, and that fails
-    controller = %(window.Stimulus.getControllerForElementAndIdentifier(document.querySelector("dialog.modal--orders"), "modal"))
+    failures = <<~JS
+      (() => {
+        const dialog = document.querySelector("dialog.modal--orders")
+        const controller = dialog && window.Stimulus.getControllerForElementAndIdentifier(dialog, "modal")
+        return controller ? (controller.preloadFailures || 0) : `no controller at ${window.location.href}`
+      })()
+    JS
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
-    sleep 0.1 until page.evaluate_script("#{controller}.preloadFailures || 0") == 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-    assert_equal 1, page.evaluate_script("#{controller}.preloadFailures || 0")
-    assert_current_path dashboard_path # the error page never replaced the dashboard
+    sleep 0.1 until page.evaluate_script(failures) == 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    assert_equal 1, page.evaluate_script(failures)
+    assert_equal 1, page.evaluate_script("window.brokenPreloads")
+    assert_current_path dashboard_path # the failure never moved the page
 
     3.times do
       find(".stage__coins").hover
@@ -223,6 +231,28 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     click_link "Your orders"
     within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Requested" }
     assert_equal 1, page.evaluate_script("window.brokenPreloads"), "the click's own load is not a preload"
+  end
+
+  # The error page here (Rails' own, in tests) asks Turbo for a full page visit (turbo-visit-control: reload): from a click that is what it does, but a
+  # background preload must never take the player off the dashboard.
+  test "a preload answered with an error page never moves the page, and counts as failed" do
+    preloaded!
+    page.execute_script(<<~JS)
+      document.addEventListener("turbo:before-fetch-request", (event) => {
+        if (event.target.id !== "orders" || event.detail.fetchOptions.headers["X-Sec-Purpose"] !== "prefetch") return
+        event.detail.url = new URL("/no-such-page-for-the-preload", window.location.origin)
+      })
+    JS
+    age_copy!
+    gear.hover
+    failures = %(window.Stimulus.getControllerForElementAndIdentifier(document.querySelector("dialog.modal--orders"), "modal")?.preloadFailures || 0)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    sleep 0.1 until page.evaluate_script(failures) == 1 || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    assert_equal 1, page.evaluate_script(failures)
+    sleep 0.5
+    assert_current_path dashboard_path
+    assert_no_text "Routing Error"
+    assert_selector "dialog.modal--orders:not([open]) turbo-frame#orders .modal__loading", visible: :all
   end
 
   test "nothing is fetched in the background for someone signed out" do

@@ -165,11 +165,14 @@ export default class extends Controller {
     if (this.preloading && event.target === this.frame && !this.element.open) this.preloadGaveUp()
   }
 
-  // turbo:before-fetch-response on the frame: an error that is not a page (plain text) loads nothing and fires nothing more, so the preload is counted
-  // as failed here. An error page or a sign-in redirect is counted when Turbo reports the frame missing (visit), so it is left to go on to that.
+  // turbo:before-fetch-response on the frame: a preload answered with an error (a 429, a 500, an error page that asks Turbo for a full page visit) or
+  // a redirect (signed out in another tab: the sign-in page) is not handled by Turbo at all, so a background request can never move the page; it is
+  // counted as failed. The frame's own answer is never a redirect. An open pop-up's load (a click during the preload) goes on as before.
   preloadAnswered(event) {
     const response = event.detail.fetchResponse
-    if (!this.preloading || event.target !== this.frame || this.element.open || response.succeeded || response.isHTML) return
+    if (!this.preloading || event.target !== this.frame || this.element.open) return
+    if (response.succeeded && !response.redirected) return
+    event.preventDefault()
     this.preloadGaveUp()
   }
 

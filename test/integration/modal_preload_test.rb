@@ -269,7 +269,8 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
     assert_match(/this\.preloadGaveUp\(\)/, js[/^  preloadFailed\(event\) \{.*?^  \}/m], "a network error counts")
     assert_match(/this\.preloadGaveUp\(\)/, js[/^  visit\(event\) \{.*?^  \}/m], "an answer without the frame (an error page, a sign-in redirect) counts")
     answered = js[/^  preloadAnswered\(event\) \{.*?^  \}/m]
-    assert_match(/response\.succeeded \|\| response\.isHTML\) return\n    this\.preloadGaveUp\(\)/, answered, "an error that is not a page (a plain-text 429) counts")
+    assert_match(/this\.element\.open\) return\n    if \(response\.succeeded && !response\.redirected\) return\n    event\.preventDefault\(\)\n    this\.preloadGaveUp\(\)/, answered,
+                 "an error or a redirect answering a preload is not handled by Turbo (no full page visit from the background) and counts as failed")
     preload = js[/^  preload\(\) \{.*?^  \}/m]
     assert_includes preload, "if (this.preloadFailures >= PRELOAD_MAX_FAILURES || Date.now() - (this.preloadFailedAt || 0) < PRELOAD_RETRY_AFTER) return"
     use = js[/^  usePreloaded\(event\) \{.*?^  \}/m]
