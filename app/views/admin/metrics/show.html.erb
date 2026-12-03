@@ -20,6 +20,10 @@
     <strong>Active either way</strong> is the older definition: visited, or coded at least <%= min_coded.call(@metrics.either_min_coded_seconds) %> on a linked project.
     Visit data starts Nov 26, and misses people who send Do Not Track or Global Privacy Control and any time analytics is paused.
   </p>
+  <p class="admin-dashboard__note">
+    These numbers are worked out at most every <%= pluralize(AdminCache::TTL.in_minutes.to_i, "minute") %>, so they can be a few minutes behind: these were
+    worked out at <%= tag.time(@computed_at.strftime("%H:%M UTC"), datetime: @computed_at.iso8601) %>.
+  </p>
   </header>
 
   <section class="admin-metrics__section" aria-labelledby="metrics-daily">

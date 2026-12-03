@@ -27,8 +27,10 @@
 # and their pages say so. The per-day "hours coded" figure is every net ledger second on counted dates,
 # including Hackatime projects that are not linked to Battletown (the game credits them), and is labelled that way.
 #
-# Each breakdown is one grouped query (GROUP BY / COUNT DISTINCT / generate_series), so the query count never grows with the number of users.
-# The time series are bounded by their date range; the funnel and the dropout view are all-time by definition.
+# Each breakdown is grouped in SQL (GROUP BY / COUNT DISTINCT / generate_series), so the query count never grows with the number of users.
+# The time series are bounded by their date range; the funnel and the dropout view are all-time by definition. `call` reads each source once:
+# one PERSON_DAYS pass for the daily and the weekly people, one pass over the counted ledger for the hours per day and the last active day, and
+# the funnel: three queries. The staff pages read it through `cached` (AdminCache), so many tabs or reloads work it out once every few minutes.
 class AdminMetrics
   DAYS = 28
   WEEKS = 8
@@ -110,6 +112,14 @@ class AdminMetrics
     new(today: today, minimum_seconds: minimum_seconds, min_coded_seconds: min_coded_seconds, either_min_coded_seconds: either_min_coded_seconds).call
   end
 
+  # `call` for /admin/metrics, kept for AdminCache::TTL: an AdminCache::Entry (the Metrics and when they were worked out). The key is the date and
+  # the three minimums, nothing about a person.
+  def self.cached(today: Time.current.utc.to_date)
+    minimum = Game::Config.current.quick_seconds
+    config = Config.current
+    AdminCache.fetch("admin-metrics/v1/#{today.iso8601}/#{minimum}/#{config.dau_min_coded_seconds}/#{config.dau_either_min_coded_seconds}") { call(today: today) }
+  end
+
   # Just the active people of the last `days` dates (one query, nothing else): for the /admin landing page, which must not run the funnel
   # and dropout queries that `call` does. Each Day has `seconds` nil: the hours are not read.
   def self.daily_active(days:, today: Time.current.utc.to_date, min_coded_seconds: Config.current.dau_min_coded_seconds,
@@ -129,62 +139,38 @@ class AdminMetrics
   end
 
   def call
-    Metrics.new(today: @today, minimum_seconds: @minimum, min_coded_seconds: @min_coded, either_min_coded_seconds: @either_min, daily: daily, weekly: weekly, funnel: funnel, dropout: dropout)
+    first = @today - (DAYS - 1)
+    weeks = Game::Weeks.recent(WEEKS, today: @today)
+    by_day, by_week = people(first, weeks.first.starts_on)
+    seconds, last_active = hours(first, dropout: true)
+    Metrics.new(today: @today, minimum_seconds: @minimum, min_coded_seconds: @min_coded, either_min_coded_seconds: @either_min,
+                daily: day_rows(first, by_day, seconds), weekly: week_rows(weeks, by_week), funnel: funnel, dropout: dropout_rows(last_active))
   end
 
   # The last `days` (DAYS by default) dates, oldest first, zero-filled: active people (the headline, and the two secondary figures above) and the sum of each user's net
   # ledger seconds that day, every project (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
   def daily(days = DAYS)
     first = @today - (days - 1)
-    active = active_by_day(first)
-    rows = select(<<~SQL, first: first, last: @today)
-      SELECT day::date AS day, COALESCE(SUM(GREATEST(per_day.seconds, 0)), 0) AS seconds
-      FROM generate_series(CAST(:first AS date), CAST(:last AS date), interval '1 day') AS day
-      LEFT JOIN (
-        SELECT user_id, local_date, SUM(seconds) AS seconds
-        FROM #{COUNTED_ENTRIES}
-        WHERE local_date BETWEEN :first AND :last
-        GROUP BY user_id, local_date
-      ) AS per_day ON per_day.local_date = day::date
-      GROUP BY day
-      ORDER BY day
-    SQL
-    rows.map do |row|
-      date = row["day"].to_date
-      Day.new(date: date, **active.fetch(date, NONE), seconds: row["seconds"].to_i)
-    end
+    day_rows(first, people(first).first, hours(first).first)
   end
 
   # The same days with the active people only (one query; `seconds` is nil).
   def daily_active(days = DAYS)
     first = @today - (days - 1)
-    active = active_by_day(first)
-    (first..@today).map { |date| Day.new(date: date, **active.fetch(date, NONE), seconds: nil) }
+    day_rows(first, people(first).first, nil)
   end
 
   # The last WEEKS event weeks (Friday to Thursday, Game::Weeks), oldest first (the newest is the current, partial week): distinct people on at least one
   # date in the week, for each of the three figures.
   def weekly
     weeks = Game::Weeks.recent(WEEKS, today: @today)
-    first_start = weeks.first.starts_on
-    last_start = weeks.last.starts_on
-    rows = select(<<~SQL, first: first_start, last: @today, first_week: first_start, last_week: last_start)
-      SELECT week_start::date AS week_start, #{self.class.people_counts('COUNT(DISTINCT person_days.user_id)')}
-      FROM generate_series(CAST(:first_week AS date), CAST(:last_week AS date), interval '7 days') AS week_start
-      LEFT JOIN #{PERSON_DAYS} ON person_days.day >= week_start::date AND person_days.day < week_start::date + 7
-      GROUP BY week_start
-      ORDER BY week_start
-    SQL
-    rows.map do |row|
-      starts_on = row["week_start"].to_date
-      Week.new(starts_on: starts_on, ends_on: starts_on + 6, active_users: row["active_users"].to_i, visited: row["visited"].to_i,
-               active_either: row["active_either"].to_i, partial: starts_on + 6 > @today)
-    end
+    week_rows(weeks, people(nil, weeks.first.starts_on).last)
   end
 
   # How many users ever reached each step (each step on its own, all-time), and the share of everyone who signed up.
   # Correlated EXISTS on the per-user indexes, not `IN (subquery)`: PostgreSQL does not hash an IN list inside an
-  # aggregate FILTER, so with a large ledger it re-read the whole subquery once per user (tens of seconds).
+  # aggregate FILTER, so with a large ledger it re-read the whole subquery once per user (tens of seconds). Each probe stops at the first match,
+  # which measured about three times faster than joining per-step id lists built from the whole ledger.
   def funnel
     row = select(<<~SQL, minimum: @minimum).first
       SELECT COUNT(*) AS signed_up,
@@ -213,36 +199,90 @@ class AdminMetrics
 
   # Users by how many days ago their last active local date was: today, 1..DROPOUT_DAYS, then "more than"
   # (everyone who has ever had an active day is in exactly one bucket). Future local dates are ignored.
-  def dropout
-    rows = select(<<~SQL, today: @today, minimum: @minimum, cap: DROPOUT_DAYS + 1)
-      SELECT LEAST(CAST(:today AS date) - last_day, :cap) AS days_ago, COUNT(*) AS users
-      FROM (
-        SELECT user_id, MAX(local_date) AS last_day
-        FROM (
-          SELECT user_id, local_date
-          FROM #{COUNTED_ENTRIES}
-          WHERE local_date <= :today
-          GROUP BY user_id, local_date
-          HAVING SUM(seconds) >= :minimum
-        ) AS active_days
-        GROUP BY user_id
-      ) AS last_active
-      GROUP BY 1
-    SQL
-    counts = rows.to_h { |row| [ row["days_ago"].to_i, row["users"].to_i ] }
-    (0..DROPOUT_DAYS + 1).map { |days| Bucket.new(label: bucket_label(days), count: counts.fetch(days, 0)) }
-  end
+  def dropout = dropout_rows(hours(nil, dropout: true).last)
 
   private
 
-  # { Date => { active_users:, visited:, active_either: } } from `first` to today: one query.
-  def active_by_day(first)
-    rows = select(<<~SQL, first: first, last: @today)
-      SELECT person_days.day AS day, #{self.class.people_counts('COUNT(*)')}
-      FROM #{PERSON_DAYS}
-      GROUP BY person_days.day
+  # The three people counts per date from `first_day` and per event week from `first_week` (either nil to leave that half out), from ONE PERSON_DAYS pass:
+  # [{ Date => counts }, { week start => counts }], each counts being { active_users:, visited:, active_either: }. A date counts once per person; a
+  # week counts each person once (COUNT DISTINCT). A date's week is found by arithmetic from `first_week` (the weeks are consecutive Fridays), not by
+  # joining every week to every person-day.
+  def people(first_day, first_week = nil)
+    branches = []
+    if first_day
+      branches << <<~SQL
+        SELECT 'day' AS kind, person_days.day AS starts_on, #{self.class.people_counts('COUNT(*)')}
+        FROM person_days WHERE person_days.day >= :first_day GROUP BY person_days.day
+      SQL
+    end
+    if first_week
+      branches << <<~SQL
+        SELECT 'week' AS kind, CAST(:first_week AS date) + 7 * ((person_days.day - CAST(:first_week AS date)) / 7) AS starts_on,
+               #{self.class.people_counts('COUNT(DISTINCT person_days.user_id)')}
+        FROM person_days WHERE person_days.day >= :first_week GROUP BY 2
+      SQL
+    end
+    rows = select(<<~SQL, first: [ first_day, first_week ].compact.min, last: @today, first_day: first_day, first_week: first_week)
+      WITH person_days AS (SELECT * FROM #{PERSON_DAYS})
+      #{branches.join(' UNION ALL ')}
     SQL
-    rows.to_h { |row| [ row["day"].to_date, { active_users: row["active_users"].to_i, visited: row["visited"].to_i, active_either: row["active_either"].to_i } ] }
+    by_kind = rows.group_by { |row| row["kind"] }
+    %w[day week].map do |kind|
+      Array(by_kind[kind]).to_h { |row| [ row["starts_on"].to_date, { active_users: row["active_users"].to_i, visited: row["visited"].to_i, active_either: row["active_either"].to_i } ] }
+    end
+  end
+
+  # Every measured person's net ledger seconds per counted date up to today, read ONCE for: the hours coded on each date from `first_day` (nil leaves
+  # them out; a person-day below zero counts as zero) and, with `dropout`, how many days ago each person's last active date (at least `@minimum`
+  # seconds, the streak rule) was. Returns [{ Date => seconds }, { days ago (capped) => people }].
+  def hours(first_day, dropout: false)
+    branches = []
+    if first_day
+      branches << <<~SQL
+        SELECT 'day' AS kind, day::date AS day, NULL::integer AS days_ago, COALESCE(SUM(GREATEST(per_day.seconds, 0)), 0) AS value
+        FROM generate_series(CAST(:first AS date), CAST(:last AS date), interval '1 day') AS day
+        LEFT JOIN per_day ON per_day.local_date = day::date
+        GROUP BY day
+      SQL
+    end
+    if dropout
+      branches << <<~SQL
+        SELECT 'dropout' AS kind, NULL::date AS day, LEAST(CAST(:last AS date) - last_active.last_day, :cap) AS days_ago, COUNT(*) AS value
+        FROM (SELECT user_id, MAX(local_date) AS last_day FROM per_day WHERE seconds >= :minimum GROUP BY user_id) AS last_active
+        GROUP BY 3
+      SQL
+    end
+    # Only the dates shown when nobody's last active date is needed.
+    since = dropout ? "" : "AND local_date >= :first"
+    rows = select(<<~SQL, first: first_day, last: @today, minimum: @minimum, cap: DROPOUT_DAYS + 1)
+      WITH per_day AS (
+        SELECT user_id, local_date, SUM(seconds) AS seconds
+        FROM #{COUNTED_ENTRIES}
+        WHERE local_date <= :last #{since}
+        GROUP BY user_id, local_date
+      )
+      #{branches.join(' UNION ALL ')}
+    SQL
+    by_kind = rows.group_by { |row| row["kind"] }
+    [ Array(by_kind["day"]).to_h { |row| [ row["day"].to_date, row["value"].to_i ] },
+      Array(by_kind["dropout"]).to_h { |row| [ row["days_ago"].to_i, row["value"].to_i ] } ]
+  end
+
+  # Oldest first, zero-filled. `seconds` nil leaves the hours out (Day#seconds nil).
+  def day_rows(first, by_day, seconds)
+    (first..@today).map { |date| Day.new(date: date, **by_day.fetch(date, NONE), seconds: seconds&.fetch(date, 0)) }
+  end
+
+  def week_rows(weeks, by_week)
+    weeks.map do |week|
+      starts_on = week.starts_on
+      Week.new(starts_on: starts_on, ends_on: starts_on + 6, **by_week.fetch(starts_on, NONE), partial: starts_on + 6 > @today)
+    end
+  end
+
+  # Today, 1..DROPOUT_DAYS, then "more than" (everyone who has ever had an active day is in exactly one bucket).
+  def dropout_rows(counts)
+    (0..DROPOUT_DAYS + 1).map { |days| Bucket.new(label: bucket_label(days), count: counts.fetch(days, 0)) }
   end
 
   def bucket_label(days)

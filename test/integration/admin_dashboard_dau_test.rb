@@ -233,6 +233,46 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
     assert_equal 1, labelled.count("AdminMetrics")
   end
 
+  test "the page is a fixed handful of queries, however many people there are" do
+    as_admin(@admin)
+    get admin_root_path # warm up
+    few = count_queries { get admin_root_path }
+    12.times { |n| code(person("many-#{n}"), TODAY - (n % 9), 20) }
+    assert_equal few, count_queries { get admin_root_path }
+    assert_operator few, :<=, 20
+  end
+
+  test "the numbers are kept for five minutes: a reload runs no AdminMetrics or AdminStats query, but the waiting counts are read again" do
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    code(person("cached"), TODAY - 1, 20)
+    as_admin(@admin)
+    query_names = lambda do
+      names = []
+      ActiveSupport::Notifications.subscribed(->(*, payload) { names << payload[:name] }, "sql.active_record") { get admin_root_path }
+      assert_response :success
+      names
+    end
+
+    first = query_names.call
+    assert_equal 1, first.count("AdminMetrics")
+    assert_equal "1", stat("Yesterday")
+    assert_select "p", /worked out at most every 5 minutes \(these at \d\d:\d\d UTC\)\. The waiting counts are live\./
+
+    code(person("later"), TODAY - 1, 20)
+    second = query_names.call
+    assert_equal 0, second.count("AdminMetrics")
+    assert_equal 0, second.count("User Count"), "the sign-up and onboarding tables come from the cache too"
+    assert_includes second, "Ship Count", "ships waiting for review is read live"
+    assert_equal "1", stat("Yesterday"), "at most five minutes old"
+
+    travel AdminCache::TTL + 1.second
+    query_names.call
+    assert_equal "2", stat("Yesterday")
+  ensure
+    Rails.cache = original
+  end
+
   test "signed-out visitors and non-admins get the 404 and no numbers" do
     code(person("hidden"), TODAY - 1, 20)
     get admin_root_path
