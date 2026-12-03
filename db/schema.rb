@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -195,6 +195,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
+  create_table "daily_goals", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "starts_on", null: false
+    t.integer "minutes", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "starts_on"], name: "index_daily_goals_on_user_id_and_starts_on", unique: true
+    t.check_constraint "minutes >= 1 AND minutes <= 1440", name: "daily_goals_minutes_check"
+  end
+
   create_table "daily_results", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "local_date", null: false
@@ -208,6 +218,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
     t.integer "days_since_freeze", default: 0, null: false
     t.integer "bonus_bps", default: 0, null: false
     t.datetime "created_at", null: false
+    t.integer "personal_goal_minutes"
+    t.integer "personal_goal_streak"
     t.index ["user_id", "local_date"], name: "index_daily_results_on_user_id_and_local_date", unique: true
     t.check_constraint "NOT (bonus_bps > 0 AND NOT quick_met)", name: "daily_results_bonus_needs_quick_check"
     t.check_constraint "NOT (bonus_bps > 0 AND streak_15 = 0)", name: "daily_results_bonus_needs_streak_check"
@@ -216,6 +228,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
     t.check_constraint "NOT (freeze_used AND quick_met)", name: "daily_results_freeze_not_on_met_day_check"
     t.check_constraint "NOT (freeze_used AND streak_15 = 0)", name: "daily_results_freeze_needs_streak_check"
     t.check_constraint "bonus_bps >= 0 AND bonus_bps <= 10000", name: "daily_results_bonus_bps_check"
+    t.check_constraint "personal_goal_minutes IS NULL OR personal_goal_minutes >= 1 AND personal_goal_minutes <= 1440", name: "daily_results_personal_goal_minutes_check"
+    t.check_constraint "personal_goal_streak IS NULL OR personal_goal_streak >= 0", name: "daily_results_personal_goal_streak_check"
     t.check_constraint "raw_seconds >= 0 AND raw_seconds <= 86400", name: "daily_results_raw_seconds_check"
     t.check_constraint "streak_15 >= 0 AND goal_streak >= 0 AND days_since_freeze >= 0", name: "daily_results_counters_check"
   end
@@ -1039,6 +1053,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
+  add_foreign_key "daily_goals", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade

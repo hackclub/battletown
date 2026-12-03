@@ -44,6 +44,9 @@ Rails.application.config.filter_parameters += [
   # `answer[value]` / `answer[values][]` (what is stopping them, how much they have coded: exactly `answer`, which hides the whole hash);
   # `coding_experience`, `project_kind`, `guide_choice` and `pace_minutes` are the same answers once saved, and `age_group` is the age gate.
   :heard_about, /\Aanswers?\z/, :coding_experience, :project_kind, :guide_choice, :pace_minutes, :age_group, :nickname,
+  # The player's own daily goal (PATCH /daily_goal sends `daily_goal_minutes`; the daily_goals table and daily_results.personal_goal_* hold it): a number
+  # they chose, like the pace. As a substring it covers the param and the table's bind values.
+  :daily_goal, :personal_goal,
   # The Hackatime project picker lists the person's own Hackatime project names in hidden fields (`hackatime_link[shown][]`): exactly `shown`.
   /\Ashown\z/,
   # The in-app survey (POST /nps, `nps[score]`, `nps[doing_well]`, `nps[improve]`): an answer given as a named person, so the whole `nps` hash is

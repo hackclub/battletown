@@ -166,4 +166,50 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
       assert_operator boxes.map { |box| box["right"] }.max, :<=, page.evaluate_script("window.innerWidth"), "nobody is cut off at the right edge"
     end
   end
+
+  # The streak corner (dashboard/_corner) once the free sticker is claimed: under the gear, clear of the coin tag and the banner, inside the screen.
+  def streak_player!
+    Order.create!(user: @user, prize_key: "signup_sticker", prize_name: "Free sticker", coins: 0, kind: "signup_sticker", idempotency_key: "sys-claim-#{@user.id}")
+    today = Hours::Days.today(@user)
+    [ today - 1, today ].each { |date| HourEntry.create!(user: @user, local_date: date, seconds: 1200, source: "manual", note: "streak", idempotency_key: "sys-streak-#{date}") }
+  end
+
+  [ [ 390, 844 ], [ 1440, 900 ] ].each do |width, height|
+    test "at #{width}x#{height} the streak corner hangs under the gear, clear of the coin tag and the banner" do
+      streak_player!
+      page.driver.browser.manage.window.resize_to(width, height)
+      visit dashboard_path
+      assert_selector "[data-testid=streak-card] .streak-card__days", text: "2 days"
+      boxes = page.evaluate_script(<<~JS)
+        (() => {
+          const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
+          return { corner: box(".stage__corner"), gear: box(".account-menu__button--gear"), coins: box(".stage__coins"), health: box(".stage__health"),
+                   overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+        })()
+      JS
+      apart = ->(a, b) { a["right"] <= b["left"] + 1 || b["right"] <= a["left"] + 1 || a["bottom"] <= b["top"] + 1 || b["bottom"] <= a["top"] + 1 }
+      assert apart.(boxes["corner"], boxes["coins"]), "the corner covers the coin tag: #{boxes.inspect}"
+      assert apart.(boxes["corner"], boxes["health"]), "the corner covers the boss's health bar: #{boxes.inspect}"
+      assert_operator boxes["corner"]["top"], :>=, boxes["gear"]["bottom"] - 1, "it hangs under the gear"
+      assert_operator boxes["corner"]["left"], :>=, 0
+      assert_operator boxes["corner"]["right"], :<=, width
+      assert_operator boxes["overflow"], :<=, 0, "no sideways scrolling"
+    end
+  end
+
+  test "Change goal opens the pop-up, a quick choice saves it for tomorrow, and closing it brings the corner up to date" do
+    streak_player!
+    page.driver.browser.manage.window.resize_to(1440, 900)
+    visit dashboard_path
+    click_on "Change goal"
+    assert_selector "dialog.modal--goal[open] h2#goal-dialog-title", text: "Your daily goal"
+    within("dialog.modal--goal") do
+      click_on "30 min"
+      assert_selector ".settings-saved", text: "From tomorrow your goal is 30 min a day."
+      assert_selector ".goal-form__lead", text: "Today's goal: 60 min. From tomorrow: 30 min."
+      find("button[aria-label='Close your daily goal']").click
+    end
+    assert_no_selector "dialog.modal--goal[open]"
+    assert_selector "[data-testid=streak-card] .streak-card__note", text: "From tomorrow your goal is 30 min a day."
+  end
 end

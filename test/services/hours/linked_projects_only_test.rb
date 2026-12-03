@@ -67,12 +67,12 @@ class Hours::LinkedProjectsOnlyTest < ActiveSupport::TestCase
     hackatime(14_400, project: "unlinked", date: TODAY)
     presenter = Dashboard::Presenter.new(user: @user, now: zone_now)
     assert_equal 0, presenter.today.minutes
-    assert presenter.today.first_run, "nothing counted yet, so still a first run"
+    assert presenter.first_run?, "nothing counted yet, so still a first run"
 
     hackatime(1_800, project: "linked", date: TODAY)
     presenter = Dashboard::Presenter.new(user: @user, now: zone_now)
     assert_equal 30, presenter.today.minutes
-    refute presenter.today.first_run
+    refute presenter.first_run?
   end
 
   test "streaks and the daily pace read linked time only" do

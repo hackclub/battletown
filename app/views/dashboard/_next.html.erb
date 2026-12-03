@@ -53,7 +53,7 @@
   <%= connect_step if connect && stage.cta != :guide %>
 
   <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
-  <% unless stage.cta.in?(%i[link ship continue view guide]) || connect %>
+  <% if d.goal_bar? %>
     <%= render "dashboard/goal", d: d %>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
