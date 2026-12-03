@@ -307,6 +307,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the arrow covers: never all of it, so
      it stops at the boss's edge and not past the picture (0.7 to 0.945). */
   --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
+  --hit: calc(var(--gap) + var(--fsize) * 0.4); /* from the circle's edge to where the arrow lands (the spark); the page's script measures it */
   --reach: 1; /* the arrow flies the whole way: the page's script sets --gap to the real distance to the boss, so it ends on contact */
   --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
@@ -578,11 +579,12 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
     animation: stage-arrow var(--shot) ease-in infinite;
     animation-delay: var(--delay);
   }
-  .stage--in-progress .stage__fan--hit-ship::before {
+  .stage--in-progress .stage__fan--hit-ship::before, .stage--in-progress .stage__fan--hit-code::before {
     content: "";
     position: absolute;
-    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + var(--gap) * var(--reach)));
-    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + var(--gap) * var(--reach)));
+    z-index: 1; /* over the arrow, so the impact is the last thing seen */
+    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + var(--hit)));
+    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + var(--hit)));
     inline-size: 1.4rem;
     block-size: 1.4rem;
     translate: -50% -50%;
