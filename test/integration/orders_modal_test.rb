@@ -164,6 +164,70 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     assert_select "#order-#{order.id} a.btn[href='#{order_path(order)}'][data-turbo-frame=_top]", text: "See order"
     assert_select "#order-#{order.id} .shop-status", text: "Requested"
     assert_select "dialog", 0, "the frame never carries a pop-up of its own"
+    assert_select "[data-modal-target=changed]", 0, "opening the list changes nothing behind it"
+  end
+
+  test "a cancel inside the pop-up refunds the coins and asks for the page behind to be refreshed on close, which then shows the new balance" do
+    give = ->(amount) { Coins::Ledger.credit(user: @user, amount: amount, kind: "adjustment", idempotency_key: SecureRandom.hex(6)) }
+    @user.update_columns(verification_status: "verified")
+    give.call(80)
+    order = Shop::Purchase.call(user: @user, prize_key: "keychain", idempotency_key: SecureRandom.hex(8))
+    left = Coins::Balance.total(@user)
+    sign_in_as @user
+    get dashboard_path
+    assert_select ".stage__coins", /#{left}/
+    patch cancel_order_path(order), headers: OrdersList::FRAME_HEADERS
+    assert_response :success
+    assert_select "turbo-frame#orders .orders-frame__result[data-modal-target=changed]", /Your coins are back/
+    assert_equal left + order.coins, Coins::Balance.total(@user)
+    get dashboard_path # what modal_controller's refresh on close loads
+    assert_select ".stage__coins", /#{left + order.coins}/
+  end
+
+  test "the pop-up's controller refreshes the page behind after a change, and clears the toasts when it opens from the address" do
+    js = Rails.root.join("app/javascript/controllers/modal_controller.js").read
+    branch = js[/if \(this\.askedForByAddress\(\).*?\n    \}/m]
+    assert branch, "the address-open branch of connect()"
+    assert_includes branch, %(window.dispatchEvent(new CustomEvent("toasts:dismiss"))), "a redirect's toast must not sit behind the pop-up"
+    closed = js[/^  closed\(\) \{.*?^  \}/m]
+    assert_match(/hasChangedTarget && !this\.leaving/, closed)
+    assert_match(/refreshBehind\(\)/, closed)
+    assert_match(/if \(!refresh\) this\.returnFocus\(\)/, closed, "no focus on the old page's gear (it would scroll it to the top before the refresh)")
+    assert_includes js, "target.focus({ preventScroll: true })", "the new page's gear gets focus without moving the kept scroll"
+    assert_match(/Turbo\.visit\(document\.baseURI, \{ action: "replace", shouldCacheSnapshot: false, refresh: \{ scroll: "preserve" \} \}\)/, js)
+  end
+
+  # --- a message the redirect brought ---
+
+  test "the sticker page's already-claimed message lands in the pop-up, focused, not only as a toast behind it" do
+    order_for(@user)
+    Order.create!(user: @user, prize_key: "signup_sticker", prize_name: "Sticker", coins: 0, kind: "signup_sticker", idempotency_key: SecureRandom.hex(8))
+    unlock_sticker!(@user)
+    sign_in_as @user
+    get new_shop_sticker_path
+    assert_redirected_to your_orders_path
+    follow_redirect!
+    assert_response :success
+    assert_select "dialog.modal--orders .settings-sheet__body > p.orders-dialog__note[role=status][tabindex='-1'][autofocus][data-modal-target=note]",
+                  { text: "You already claimed your sticker.", count: 1 }
+    assert_select "dialog.modal--orders p.orders-dialog__note + turbo-frame#orders", 1, "above the list, outside the frame (the frame's content is replaced when it loads)"
+    get your_orders_path
+    assert_select ".orders-dialog__note", 0, "said once"
+  end
+
+  test "an alert brought by the redirect is shown as an alert, and a message on the plain dashboard stays out of the pop-up" do
+    sign_in_as @user
+    patch cancel_order_path(order_for(@user).tap { |o| o.update_columns(status: "fulfilled", fulfilled_at: Time.current) })
+    assert_redirected_to your_orders_path
+    follow_redirect!
+    assert_select "dialog.modal--orders p.orders-dialog__note.alert[role=alert][autofocus]", /can't be cancelled/
+    unlock_sticker!(@user)
+    ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false) # claimed with no address step
+    post shop_sticker_path
+    assert_redirected_to dashboard_path
+    follow_redirect!
+    assert_select ".flash--notice", /Sticker claimed/
+    assert_select ".orders-dialog__note", 0, "no ?orders=1, so the message is only the page's toast"
   end
 
   test "other people's orders are never in the list" do

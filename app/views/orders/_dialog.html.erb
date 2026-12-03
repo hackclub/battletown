@@ -6,8 +6,11 @@
     - /dashboard?orders=1 (your_orders_path), where every other link to the list goes (the footer of other pages, an order's own page, the sticker page) and every old address of the list
       page redirects: modal_controller.js sees the parameter (data-modal-open-param-value), loads data-modal-src-value into the frame and opens the dialog by
       itself. Closing it takes the parameter out of the address again, so a reload does not open it a second time.
-    The frame is emptied when it closes, so the next open shows the orders as they are now. Focus goes back to the gear. -%>
-<dialog class="modal modal--orders on-light" aria-labelledby="orders-title" closedby="any"
+    The frame is emptied when it closes, so the next open shows the orders as they are now. Focus goes back to the gear.
+    A redirect that lands on the pop-up with a message (the sticker page's "You already claimed your sticker.") shows it at the top of the pop-up, where it is
+    seen, not as a toast behind it (the pop-up clears the toasts when it opens): the line takes focus when the pop-up opens, and goes when it closes. -%>
+<% note = { notice: flash[:notice].presence, alert: flash[:alert].presence }.compact.first if @orders_requested -%>
+<dialog id="orders-dialog" class="modal modal--orders on-light" aria-labelledby="orders-title" closedby="any"
         data-controller="modal" data-modal-frame-value="orders" data-modal-return-focus-value="summary"
         data-modal-open-param-value="orders" data-modal-src-value="<%= orders_path %>"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
@@ -19,6 +22,14 @@
       </button>
     </header>
     <div class="settings-sheet__body">
+      <% if note&.first == :notice %>
+        <p class="settings-saved orders-dialog__note" role="status" tabindex="-1" autofocus data-modal-target="note">
+          <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <span><%= note.last %></span>
+        </p>
+      <% elsif note %>
+        <p class="alert alert--danger orders-dialog__note" role="alert" tabindex="-1" autofocus data-modal-target="note"><%= note.last %></p>
+      <% end %>
       <turbo-frame id="orders" class="orders-frame">
         <p class="modal__loading" role="status">Loading...</p>
       </turbo-frame>

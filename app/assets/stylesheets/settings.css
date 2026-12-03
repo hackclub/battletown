@@ -92,4 +92,6 @@ turbo-frame[id^="settings_"] { display: block; }
 .orders-frame > * { margin: 0; }
 .orders-frame__coins { font-size: var(--text-base); }
 .orders-frame .alert { margin: 0; }
-.orders-frame__result:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.orders-frame__result:focus-visible, .orders-dialog__note:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* A message the redirect brought with it (orders/_dialog), above the list. */
+.orders-dialog__note { margin: 0 0 var(--space-6); }

@@ -577,6 +577,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "turbo-frame#orders", 1
     assert_select "turbo-frame#orders .orders-frame__result[role=status][tabindex='-1']", /coins are back/
+    assert_select "turbo-frame#orders .orders-frame__result[data-modal-target=changed]", 1, "marks the page behind as out of date: it is refreshed when the pop-up closes"
     assert_no_match(/coins are back/, flash[:notice].to_s, "no toast for later: the pop-up says it itself")
     assert_select "footer, a.skip-link", 0, "the frame's content only"
     assert_select "#order-#{order.id} .shop-status--cancelled", text: "Cancelled"
@@ -611,6 +612,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     patch cancel_order_path(order), headers: OrdersList::FRAME_HEADERS
     assert_response :unprocessable_content
     assert_select "turbo-frame#orders .orders-frame__result.alert[role=alert]", /can't be cancelled/
+    assert_select "[data-modal-target=changed]", 0, "nothing changed, so the page behind is left alone"
     assert_select "#order-#{order.id} .shop-status--fulfilled", text: "Fulfilled"
     patch cancel_order_path(order)
     assert_redirected_to your_orders_path

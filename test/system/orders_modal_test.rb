@@ -29,6 +29,15 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
 
   def search = page.evaluate_script("window.location.search")
 
+  def focused = page.evaluate_script("[document.activeElement.tagName, document.activeElement.className].join(' ')")
+
+  # Focus moves after a render or an animation frame, so look for a moment rather than once.
+  def assert_focus(pattern, message = nil)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+    sleep 0.05 until focused.match?(pattern) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    assert_match pattern, focused, message
+  end
+
   test "the gear's Your orders item opens the pop-up over the dashboard with the list, and Escape puts focus back on the gear" do
     gear.click
     click_link "Your orders"
@@ -55,8 +64,10 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # emptied for the next open
   end
 
-  test "cancelling an order from inside the pop-up refunds it and draws the list again, with the pop-up still open" do
+  test "cancelling an order from inside the pop-up refunds it, keeps the pop-up open with the message, and closing it shows the new balance behind" do
+    before = Coins::Balance.total(@user)
     visit your_orders_path
+    assert_selector ".stage__coins", text: before.to_s
     within("dialog.modal--orders[open]") do
       accept_confirm { click_button "Cancel order" }
       assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
@@ -65,6 +76,27 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     end
     assert_selector "dialog.modal--orders[open]"
     assert_predicate @order.reload, :cancelled?
+    after = Coins::Balance.total(@user)
+    assert_operator after, :>, before
+
+    find("dialog.modal--orders button[aria-label='Close your orders']").click
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_selector ".stage__coins", text: after.to_s # the page behind was refreshed in place
+    assert_equal "", search, "the refresh keeps ?orders=1 out of the address, so the pop-up does not open again"
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_focus(/\ASUMMARY /, "focus is back on the gear of the refreshed page")
+  end
+
+  test "a redirect's message is shown at the top of the pop-up, not as a toast behind it" do
+    unlock_sticker!(@user)
+    Shop::ClaimSticker.call(user: @user)
+    visit new_shop_sticker_path # already claimed: sent to the pop-up with "You already claimed your sticker."
+    assert_selector "dialog.modal--orders[open] .orders-dialog__note", text: "You already claimed your sticker."
+    assert_no_selector ".notyf__toast"
+    assert_focus(/orders-dialog__note/, "the message takes focus when the pop-up opens")
+    page.driver.browser.action.send_keys(:escape).perform
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_no_selector ".orders-dialog__note", visible: :all
   end
 
   test "See order leaves the pop-up for the order's own page, whose Back link opens the pop-up again" do

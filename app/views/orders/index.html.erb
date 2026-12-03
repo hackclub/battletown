@@ -1,10 +1,12 @@
 <%# The content of the "Your orders" pop-up (orders/_dialog): a Turbo Frame request for "orders" (OrdersController#index, and a cancel made from inside
     it) gets this and no layout. There is no list page any more: every other request for the list goes to the pop-up on the dashboard. The pop-up's own title
     and close button are outside the frame. Links to a full page (an order's own page, the Armoury) leave the frame (data-turbo-frame="_top"); the Cancel
-    buttons stay in it, so the list is drawn again with the result at the top. Only plain status words and dates, never an address or a tracking number. -%>
+    buttons stay in it, so the list is drawn again with the result at the top. A cancel that went through marks its line data-modal-target="changed": the
+    coins came back, so modal_controller.js refreshes the page behind the pop-up when it closes (the coin tag, the prize's progress, what the Armoury can
+    afford). Only plain status words and dates, never an address or a tracking number. -%>
 <turbo-frame id="orders" class="orders-frame">
   <% if @notice %>
-    <p class="settings-saved orders-frame__result" role="status" tabindex="-1" data-controller="settings-saved">
+    <p class="settings-saved orders-frame__result" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
       <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       <span><%= @notice %></span>
     </p>
