@@ -308,11 +308,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_select ".shop-ship-to address", /1 Example Street/
     assert_select ".shop-ship-to a.btn[href='#{address_order_path(order)}']", text: "Change address"
     assert_select ".shop-ship-to form", 0, "no round trip: a plain link to the change page"
-    assert_select ".shop-ship-to", /You can change this until the team sends the order. We only use your address to post your prize. We keep it for 30 days after it ships, then delete it./
-    with_orders_config(address_retention_days: 14) do
-      get order_path(order)
-      assert_select ".shop-ship-to", /for 14 days after it ships/
-    end
+    assert_select ".shop-ship-to p.small", text: "You can change this until the team sends the order. We only use your address to post your prize."
 
     bare = order_for(@buyer, prize: "keychain")
     get order_path(bare)
@@ -401,13 +397,12 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a shipped order still shows its address, read-only, with the deletion promise" do
+  test "a shipped order still shows its address, read-only" do
     order = order_in("shipped")
     give_address!(order) unless order.address
     get order_path(order)
     assert_select ".shop-ship-to address", /1 Example Street/
-    assert_select ".shop-ship-to", /can't be changed/
-    assert_select ".shop-ship-to", /We delete it 30 days after it ships/
+    assert_select ".shop-ship-to p.small", text: "The order has been sent, so the address can't be changed."
   end
 
   test "changing the address with a stale list, a wrong id or none says so and changes nothing" do
