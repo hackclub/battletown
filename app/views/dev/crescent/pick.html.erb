@@ -1,0 +1,14 @@
+<%# MOCKUP, step 2b: which Crescent project to continue. A tap goes straight to the welcome coins; the last card gives up the bonus. -%>
+<%= render layout: "onboardings/frame", locals: { step: "made", title: "Awesome! Which project do you want to continue?", encouragement: "" } do %>
+  <div class="basecoat choice-wrap">
+    <div class="crescent-ships">
+      <% crescent_ships.each do |ship| %>
+        <%= link_to dev_crescent_bonus_path, class: "option-card crescent-ship" do %><%= render "dev/crescent/ship", ship: ship %><% end %>
+      <% end %>
+      <%= link_to dev_crescent_unmatched_path(from: "skip"), class: "option-card crescent-ship crescent-ship--nevermind" do %>
+        <span class="option-card__name choice__name">Nevermind, I want to start something new (no bonus)</span>
+      <% end %>
+    </div>
+  </div>
+  <p class="crescent-note">Your Crescent hours don't carry over. Coding time counts from today.</p>
+<% end %>

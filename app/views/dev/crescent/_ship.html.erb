@@ -1,11 +1,8 @@
-<%# locals: (ship:, id:, checked: false) -%>
-<%# One Crescent ship as a pick card: the shared option card (Basecoat) with a screenshot slot, the derived name, two lines of description and the past facts. -%>
-<label class="option-card crescent-ship choice">
-  <%= radio_button_tag "ship", id, checked, id: "ship_#{id}", class: "choice__input", data: { required_choice_target: "input" } %>
-  <span class="crescent-ship__shot" aria-hidden="true">Crescent screenshot</span>
-  <span class="crescent-ship__body">
-    <span class="crescent-ship__name choice__name"><%= ship.name %></span>
-    <span class="crescent-ship__text"><%= ship.description %></span>
-    <span class="crescent-ship__meta">Approved <%= ship.approved_on.strftime("%b %-d, %Y") %> · <%= ship.hours %> hours on Crescent</span>
-  </span>
-</label>
+<%# locals: (ship:, stacked: false) -%>
+<%# One Crescent ship, the inside of a card: a screenshot slot, the derived name, two lines of description and the past facts. -%>
+<span class="crescent-ship__shot" aria-hidden="true">Crescent screenshot</span>
+<span class="crescent-ship__body">
+  <span class="crescent-ship__name choice__name"><%= ship.name %></span>
+  <span class="crescent-ship__text"><%= ship.description %></span>
+  <span class="crescent-ship__meta">Approved <%= ship.approved_on.strftime("%b %-d, %Y") %> · <%= ship.hours %> hours on Crescent</span>
+</span>

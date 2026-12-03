@@ -1,20 +1,20 @@
-<%# MOCKUP, step 2: right after sign-in, matched by Hack Club email. Stands where "What are you making?" would be. -%>
-<%= render layout: "onboardings/frame", locals: { step: "made", title: "Welcome from Crescent. Here's what you shipped", encouragement: "Pick one to keep building. The rest stay on your profile as past work." } do %>
-  <%= form_with url: dev_crescent_bonus_path, method: :get, data: { controller: "required-choice", action: "change->required-choice#sync submit->required-choice#guard" } do %>
-    <%= tag.fieldset class: "onboarding__fieldset" do %>
-      <legend class="visually-hidden">Your Crescent projects</legend>
-      <div class="basecoat choice-wrap">
-        <div class="crescent-ships">
-          <% crescent_ships.each_with_index do |ship, index| %>
-            <%= render "dev/crescent/ship", ship: ship, id: index, checked: crescent_ships.one? %>
-          <% end %>
-        </div>
-      </div>
-    <% end %>
-    <p class="crescent-note">Your Crescent hours don't carry over. Coding time counts from today.</p>
-    <div class="onboarding__actions onboarding__actions--center">
-      <%= button_tag onboarding_label("Keep building this"), class: "btn btn--primary btn--lg", data: { required_choice_target: "submit" } %>
+<%# MOCKUP, step 2: right after sign-in, matched by Hack Club email. Two choices; with one ship the left card holds that project. -%>
+<%= render layout: "onboardings/frame", locals: { step: "made", title: "Hi! It looks like you're coming from Crescent!", encouragement: "You can continue a project you started in Crescent for a bonus, or start something new." } do %>
+  <div class="basecoat choice-wrap">
+    <div class="crescent-choices">
+      <% if crescent_ships.one? %>
+        <%= link_to dev_crescent_bonus_path, class: "option-card crescent-choice crescent-choice--project" do %>
+          <span class="option-card__name choice__name">Continue this project</span>
+          <span class="crescent-ship crescent-ship--stacked"><%= render "dev/crescent/ship", ship: crescent_ships.first %></span>
+        <% end %>
+      <% else %>
+        <%= link_to dev_crescent_pick_path, class: "option-card crescent-choice" do %>
+          <span class="option-card__name choice__name">Continue a project from Crescent</span>
+        <% end %>
+      <% end %>
+      <%= link_to dev_crescent_unmatched_path(from: "skip"), class: "option-card crescent-choice" do %>
+        <span class="option-card__name choice__name">Start something new</span>
+      <% end %>
     </div>
-    <p class="crescent-skip"><%= link_to "None of these, start something new", dev_crescent_unmatched_path(from: "skip") %></p>
-  <% end %>
+  </div>
 <% end %>

@@ -180,6 +180,7 @@ Rails.application.routes.draw do
       get "", action: :index
       get "landing", action: :landing
       get "projects", action: :projects
+      get "pick", action: :pick
       get "bonus", action: :bonus
       get "schedule", action: :schedule
       get "dashboard", action: :dashboard

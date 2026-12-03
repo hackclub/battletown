@@ -31,6 +31,7 @@ module Dev
     end
 
     def projects; end
+    def pick; end
     def bonus; end
     def schedule; end
     def single = (params[:ships] = "1"; render(:projects))
