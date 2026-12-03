@@ -136,7 +136,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     sticker_popup!(digital: true)
     assert_no_selector "dialog.modal--sticker .address-step"
     assert_equal "Claim", find("dialog.modal--sticker .redeem__label").text
-    assert_equal "", find("dialog.modal--sticker .redeem__hint").text, "no Hold hint on the sticker"
+    assert_no_selector "dialog.modal--sticker .redeem__hint", wait: 0 # no Hold hint (an empty one is not shown)
     tune_sticker(boom_delay: 600)
     assert_difference -> { @user.orders.where(kind: "signup_sticker").count }, 1 do
       click_claim

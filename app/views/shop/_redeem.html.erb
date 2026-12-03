@@ -14,7 +14,7 @@
 <% label = claim ? "Claim" : "Redeem" %>
 <% lookup = claim ? { purpose: "sticker", form: form_id, frame: frame_id } : { purpose: "checkout", item: prize.key, draft: key, form: form_id, frame: frame_id } %>
 <% hint_id = "#{form_id}-hint" %>
-<div class="redeem" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= claim ? new_shop_sticker_path : shop_item_path(prize.key) %>" data-hold-redeem-verb-value="<%= label.downcase %>" data-hold-redeem-instant-value="<%= !hold %>" data-hold-redeem-charge-url-value="<%= asset_path("redeem-charge.mp3") %>" data-hold-redeem-explosion-url-value="<%= asset_path("redeem-explosion.mp3") %>" data-hold-redeem-explosion-image-value="<%= image_path("redeem-explosion.gif") %>"
+<div class="<%= class_names("redeem", "redeem--instant": !hold) %>" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= claim ? new_shop_sticker_path : shop_item_path(prize.key) %>" data-hold-redeem-verb-value="<%= label.downcase %>" data-hold-redeem-instant-value="<%= !hold %>" data-hold-redeem-charge-url-value="<%= asset_path("redeem-charge.mp3") %>" data-hold-redeem-explosion-url-value="<%= asset_path("redeem-explosion.mp3") %>" data-hold-redeem-explosion-image-value="<%= image_path("redeem-explosion.gif") %>"
      data-action="change->hold-redeem#sync turbo:submit-end->hold-redeem#submitted">
   <% if shipped %>
     <%= render "shop/address_step", lookup: lookup, frame_id: frame_id, compact: true %>

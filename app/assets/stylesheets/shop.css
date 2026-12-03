@@ -208,6 +208,7 @@ dialog.modal.modal--item, dialog.modal.modal--sticker { border: 0 !important; ba
 .redeem__clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .redeem__fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--hold, 0)); background: var(--color-pink-edge); }
 .redeem__label { position: relative; }
+.redeem--instant .redeem__hint:empty { display: none; } /* one click, nothing to say under the button (the free sticker): no empty line, so the gaps stay even; it still shows "Choose an address" while waiting */
 .redeem__hint { margin: 0; min-block-size: 1.25em; text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
 /* Reduced motion: no shake and no burst; going off is a quick yellow flash across the button. */
 @keyframes redeem-flash { from { background: var(--color-yellow); } to { background: var(--color-pink-edge); } }
