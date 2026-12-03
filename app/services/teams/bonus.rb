@@ -8,8 +8,9 @@ module Teams
   # crew spread over time zones is approximate (a crewmate's 23:30 can fall on a different calendar day for the earner).
   #
   # The bonus on those dates is `bps` of each date's base coins (ship approval's allocation of the approved seconds to
-  # dates, with deflation, exactly as Coins::ShipPayout does it), summed exactly and floored once, like the streak bonus:
-  # floor(sum of base coins of matched dates x bps / 10000). It adds to the base coins and to the streak bonus and is never
+  # dates, with deflation, exactly as Coins::ShipPayout does it), summed exactly and rounded once to the nearest whole coin,
+  # a half rounding up, by the same rule as the ship payout (Coins::Conversion.round_units_to_coins):
+  # round(sum of base coins of matched dates x bps / 10000). It adds to the base coins and to the streak bonus and is never
   # multiplied by either: it is its own ledger row.
   module Bonus
     # One person's side of the maths. `zone` is an ActiveSupport::TimeZone, `seconds_by_date` { Date => counted seconds }.
@@ -40,7 +41,7 @@ module Teams
       weighted = payout.per_date.sum do |date, row|
         wanted.include?(date) ? Coins::Conversion.units(full_seconds: row[:full_rate_seconds], deflated_seconds: row[:deflated_seconds], config: game_config) * bps : 0
       end
-      weighted.div(Coins::Conversion::UNITS_PER_COIN * 10_000)
+      Coins::Conversion.round_units_to_coins(weighted, scale: 10_000)
     end
 
     def call(approved_seconds:, coded_seconds_by_date:, earner:, crewmates:, threshold:, bps:, eligible_dates: nil, game_config: Game::Config.current)
