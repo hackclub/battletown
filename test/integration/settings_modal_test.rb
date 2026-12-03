@@ -12,7 +12,10 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
   FRAME = { "Turbo-Frame" => "settings" }.freeze
 
   setup { @user = users(:onboarded) }
-  teardown { reset_omniauth }
+  teardown do
+    stop_fake_hackatime
+    reset_omniauth
+  end
 
   test "the gear menu's Settings item opens the pop-up (data-turbo-frame) and still links to the real page, on the dashboard and the Armoury" do
     sign_in_as @user
@@ -177,6 +180,8 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
   end
 
   test "DELETE /hackatime is kept for the other flows (Settings has no button for it): it lands on the dashboard with the flash, also from a frame request" do
+    fake = start_fake_hackatime
+    fake.on("POST", "/oauth/revoke") { |_req| [ 200, {} ] }
     connect_hackatime(@user)
     sign_in_as @user
     delete hackatime_path, headers: FRAME
