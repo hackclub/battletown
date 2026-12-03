@@ -164,7 +164,11 @@
       <ul class="grid admin-links">
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Metrics", admin_metrics_path %></h3>
-          <p class="small">Daily and weekly actives, funnel, last active day.</p>
+          <p class="small">Daily and weekly actives, last active day.</p>
+        </li>
+        <li class="card card--tight admin-link">
+          <h3 class="card__title"><%= link_to "Onboarding funnel", admin_funnel_path %></h3>
+          <p class="small">Landing page to first purchase: where people drop out, by sign-up week.</p>
         </li>
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Analytics", admin_analytics_path %></h3>
@@ -213,7 +217,6 @@
 
     <div class="admin-grid grid grid--2">
       <%= render "admin/dashboard/table", caption: "Signups per day (last #{AdminStats::SIGNUP_DAYS} days)", heading: "Day (#{AdminClock.label})", rows: @stats.signups_per_day %>
-      <%= render "admin/dashboard/table", caption: "Onboarding funnel (people who reached each milestone)", heading: "Milestone", rows: @stats.onboarding_funnel %>
       <%= render "admin/dashboard/table", caption: "Verification status", heading: "Status", rows: @stats.verification %>
       <%= render "admin/dashboard/table", caption: "How people heard about us", heading: "Source", rows: @stats.referral_sources %>
       <%= render "admin/dashboard/table", caption: "Prize picks", heading: "Prize", rows: @stats.prizes %>

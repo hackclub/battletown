@@ -63,18 +63,6 @@ class AdminStatsTest < ActiveSupport::TestCase
     assert_equal [ 1, 3, 1 ], spring_days.values_at("2026-03-07", "2026-03-08", "2026-03-09"), "00:00 EST up to, not including, 00:00 EDT the next day"
   end
 
-  test "the funnel names each milestone and is cumulative" do
-    # new_user has signed up only (step 0); onboarded finished everything (step 6, onboarded_at set).
-    assert_equal({ "Signed up" => 2, "Saved a prize" => 1, "Saved a project" => 1, "Saved a schedule" => 1, "Confirmed their plan" => 1, "Finished onboarding" => 1 },
-                 counts(stats.onboarding_funnel))
-    users(:new_user).update_columns(onboarding_step: 3) # prize and project saved
-    assert_equal({ "Signed up" => 2, "Saved a prize" => 2, "Saved a project" => 2, "Saved a schedule" => 1, "Confirmed their plan" => 1, "Finished onboarding" => 1 },
-                 counts(stats.onboarding_funnel))
-    users(:new_user).update_columns(onboarding_step: 5) # a visitor's complete draft lands here at sign-up
-    assert_equal 2, counts(stats.onboarding_funnel)["Saved a schedule"]
-    assert_equal 1, counts(stats.onboarding_funnel)["Confirmed their plan"]
-  end
-
   test "verification lists every status, zero included" do
     assert_equal({ "Needs submission" => 2, "Pending" => 0, "Verified" => 0, "Ineligible" => 0 }, counts(stats.verification))
   end

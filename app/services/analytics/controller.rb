@@ -3,7 +3,6 @@ module Analytics
   # records the day of presence for a signed-in person (the "used the platform" figure beside the daily active people, AdminMetrics), and carries the visit through sign-in (see ApplicationController#sign_in).
   #
   #   track_event(:order_placed, item_key: order.prize_key, coins: order.coins, kind: "purchase")
-  #   track_event(:todo_used, items: 2, once: "todo:#{local_date}")
   #
   # The event and its properties are checked against config/analytics.yml exactly as Analytics.track does. Nothing is recorded for a bot, a prefetch,
   # a request that sends Do Not Track or Global Privacy Control, staff and simulated players, or while the kill switch is on.
@@ -16,10 +15,24 @@ module Analytics
 
     private
 
-    def track_event(name, once: nil, **props)
+    # `once_per_visit: true` records the event (per `step`, when it has one) at most once in this visit, so a refresh or Back does not count again.
+    # `once:` is per person (a unique index on the user), which an anonymous visitor does not have yet; the visit is the anonymous visitor, so the
+    # funnel's pre-sign-up events (landing and step views) check the visit instead. No new column or cookie: the visit token is the random id.
+    def track_event(name, once: nil, once_per_visit: false, **props)
       return if analytics_request.ignorable?
 
+      if once_per_visit
+        return if Analytics.paused? || (current_user && Analytics.excluded?(current_user)) # nothing is recorded, so no visit is started to look in
+
+        visit = analytics_visit
+        return if visit && !visit.previously_new_record? && seen_in_visit?(name, props[:step], visit) # a visit made by this very request has no events yet
+      end
+
       Analytics.track(name, user: current_user, visit: -> { analytics_visit }, once: once, **props)
+    end
+
+    def seen_in_visit?(name, step, visit)
+      AnalyticsEvent.where(visit_id: visit.id, name: name.to_s).where("props->>'step' IS NOT DISTINCT FROM ?", step&.to_s).exists?
     end
 
     def analytics_request = @analytics_request ||= RequestInfo.new(request)
