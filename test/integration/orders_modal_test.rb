@@ -211,6 +211,7 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--orders .settings-sheet__body > p.orders-dialog__note[role=status][tabindex='-1'][autofocus][data-modal-target=note]",
                   { text: "You already claimed your sticker.", count: 1 }
     assert_select "dialog.modal--orders p.orders-dialog__note + turbo-frame#orders", 1, "above the list, outside the frame (the frame's content is replaced when it loads)"
+    assert_select ".toasts, .flash", 0, "not also a toast: it would sit behind the pop-up's backdrop"
     get your_orders_path
     assert_select ".orders-dialog__note", 0, "said once"
   end
@@ -221,6 +222,7 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     assert_redirected_to your_orders_path
     follow_redirect!
     assert_select "dialog.modal--orders p.orders-dialog__note.alert[role=alert][autofocus]", /can't be cancelled/
+    assert_select ".toasts, .flash", 0
     unlock_sticker!(@user)
     ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false) # claimed with no address step
     post shop_sticker_path
