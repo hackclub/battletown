@@ -110,6 +110,33 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     many = count_queries { get "/admin/metrics" }
     assert_response :success
     assert_equal few, many
-    assert_operator few, :<=, 8, "expected a small fixed number of queries"
+    assert_operator few, :<=, 5, "expected a small fixed number of queries"
+  end
+
+  test "the numbers are kept for five minutes: a reload runs none of the metrics queries, and the page says when they were worked out" do
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    sign_in_admin
+    add_users(3)
+    metrics_queries = lambda do
+      names = []
+      ActiveSupport::Notifications.subscribed(->(*, payload) { names << payload[:name] }, "sql.active_record") { get "/admin/metrics" }
+      assert_response :success
+      names.count("AdminMetrics")
+    end
+
+    assert_equal 3, metrics_queries.call
+    assert_select "p", /worked out at most every 5 minutes, so they can be a few minutes behind: these were\s+worked out at\s+\d\d:\d\d UTC/
+    funnel = css_select("table")[2].text
+
+    add_users(2)
+    assert_equal 0, metrics_queries.call, "two tabs or a reload within five minutes read the cache"
+    assert_equal funnel, css_select("table")[2].text
+
+    travel AdminCache::TTL + 1.second
+    assert_equal 3, metrics_queries.call
+    assert_not_equal funnel, css_select("table")[2].text, "worked out again after five minutes"
+  ensure
+    Rails.cache = original
   end
 end

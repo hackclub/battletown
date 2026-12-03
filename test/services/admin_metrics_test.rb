@@ -207,7 +207,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     Hours::Config.instance_variable_set(:@current, original)
   end
 
-  test "each breakdown is one query, whatever the number of users" do
+  test "the whole page is three queries, whatever the number of users" do
     count = lambda do
       queries = 0
       callback = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
@@ -215,9 +215,29 @@ class AdminMetricsTest < ActiveSupport::TestCase
       queries
     end
     add(@teen, TODAY, HOUR)
-    assert_equal 5, count.call # daily is two (the hours, and the active people), then weekly, funnel and dropout
+    assert_equal 3, count.call # the daily and weekly people (one PERSON_DAYS pass), the hours and last active days (one ledger pass), the funnel
     10.times { |n| add(extra_user(n), TODAY - (n % 3), HOUR) }
-    assert_equal 5, count.call
+    assert_equal 3, count.call
+  end
+
+  test "call, which reads each source once for several breakdowns, gives the same numbers as each breakdown on its own" do
+    people = Array.new(4) { |n| dau_person("once-#{n}") }
+    people.each_with_index do |person, n|
+      link_hackatime(person, "once-#{n}")
+      [ 0, 3, 9, 20, 40 ].each { |back| hackatime_time(person, TODAY - back - n, HEADLINE + n, project: "once-#{n}") }
+      hackatime_time(person, TODAY - 1, 2 * MINUTE, project: "once-#{n}") if n.even? # only "active either way"
+      used_platform(person, TODAY - n)
+      add(person, TODAY - 5 - n, 30 * MINUTE)
+    end
+    HourEntry.create!(user: people.first, local_date: TODAY - 5, seconds: -HOUR, source: "adjustment", note: "over-correct", idempotency_key: "neg")
+
+    parts = AdminMetrics.new(today: TODAY, minimum_seconds: 15 * MINUTE)
+    whole = metrics
+    assert_equal [ parts.daily, parts.weekly, parts.funnel, parts.dropout ], [ whole.daily, whole.weekly, whole.funnel, whole.dropout ]
+    assert_equal parts.daily.last(14).map { |day| day.with(seconds: nil) }, AdminMetrics.daily_active(days: 14, today: TODAY)
+    assert whole.weekly.count { |week| week.active_users.positive? } > 1, "people in several weeks"
+    assert whole.dropout.sum(&:count).positive?
+    assert whole.daily.any? { |day| day.active_either > day.active_users }
   end
 
   test "the result holds only dates, labels, counts and sums" do
