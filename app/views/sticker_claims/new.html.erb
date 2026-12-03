@@ -28,7 +28,7 @@
         <%= render "shared/sticker_art" %>
       <% end %>
     </div>
-    <%= render "shop/item_tag", prize: @sticker, name_tag: :h2, price_text: "no coins" %>
+    <%= render "shop/item_tag", prize: @sticker, name: "Free sticker", name_tag: :h2, price_text: "", tag_class: "item-tag--centered" %>
     <div class="card shop-sheet">
       <p class="shop-item__meta shop-sheet__meta">
         <span class="badge badge--muted shop-sheet__delivery"><%= @sticker.requires_shipping? ? "Posted to you" : "Digital" %></span>

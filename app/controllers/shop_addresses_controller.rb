@@ -22,7 +22,7 @@ class ShopAddressesController < ApplicationController
     @addresses = result.addresses
     @skipped = result.skipped
     @select_form = FORMS.fetch(context.purpose)
-    @redeem = context.purpose == "checkout" && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
+    @redeem = %w[checkout sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
     @select_form = params[:form] if @redeem
     @selected_id = default_address_id(@addresses) || (@addresses.first&.id if @redeem) # the pop-up always starts on the first one (the primary one comes first)
     @frame_id = @redeem && params[:frame].to_s.match?(REDEEM_FRAME) ? params[:frame] : "address-card"
@@ -51,7 +51,7 @@ class ShopAddressesController < ApplicationController
   def return_path(context)
     case context.purpose
     when "checkout" then shop_item_path(context.item_key)
-    when "sticker" then new_shop_sticker_path
+    when "sticker" then (@redeem ? dashboard_path : new_shop_sticker_path) # from the dashboard pop-up the way back is the dashboard (its pop-up opens by itself)
     else address_order_path(context.order_id)
     end
   end
