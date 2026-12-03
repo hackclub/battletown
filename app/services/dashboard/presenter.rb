@@ -124,7 +124,7 @@ module Dashboard
     def daily_goals = @daily_goals ||= Game::DailyGoals.for(user, config: config)
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
-    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide]) && hackatime_connect_step.nil?
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix]) && hackatime_connect_step.nil?
 
     def quick_streak = @quick_streak ||= build_quick_streak
 
