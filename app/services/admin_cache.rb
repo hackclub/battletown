@@ -2,7 +2,7 @@
 # minutes old is fine. Without it every tab and every reload worked out the same all-time aggregates again, and with three Puma threads a handful
 # of admin tabs held every thread (and the database) for many seconds while players waited.
 #
-#   entry = AdminCache.fetch("admin-metrics/v1/2026-12-02/900/900/60") { AdminMetrics.call }
+#   entry = AdminCache.fetch("admin-metrics/v2/America/New_York/2026-12-02/900/900/60") { AdminMetrics.call }
 #   entry.value, entry.computed_at   # the page says when the numbers were worked out
 #
 # Keys say what was worked out and for which date and settings, never anything about a person, and carry a version (v1): bump it when the

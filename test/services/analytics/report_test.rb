@@ -26,7 +26,8 @@ class AnalyticsReportTest < ActiveSupport::TestCase
     assert_equal "all", Analytics::Report.range("all")
     window = Analytics::Report.window("30", today: today)
     assert_equal [ Date.new(2026, 10, 28), "last 30 days" ], [ window.first_day, window.label ]
-    assert_equal Time.utc(2026, 10, 28), window.since
+    assert_equal Time.utc(2026, 10, 28, 4), window.since, "midnight Eastern (EDT) on the first day"
+    assert_equal Time.utc(2026, 11, 20, 5), Analytics::Report.window("7", today: today).since, "midnight EST once the clocks went back"
     all = Analytics::Report.window("all", today: today)
     assert_nil all.first_day
     assert_equal "all time", all.label

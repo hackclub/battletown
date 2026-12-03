@@ -28,7 +28,7 @@ module Admin
     def download(format)
       not_found unless ::Analytics::Report.key?(params[:report])
       table = ::Analytics::Report.fetch(params[:report], range: @range)
-      name = "battletown-analytics-#{table.key}-#{@range}-#{Time.current.utc.to_date.iso8601}"
+      name = "battletown-analytics-#{table.key}-#{@range}-#{AdminClock.today.iso8601}"
       if format == :csv
         send_data ::Analytics::Report.csv(table), type: "text/csv; charset=utf-8", filename: "#{name}.csv", disposition: "attachment"
       else

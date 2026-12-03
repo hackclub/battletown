@@ -270,14 +270,16 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
 
   test "finishing yesterday rewrites its flows for the whole day, keeps its gauges and does it once" do
     people = Array.new(2) { build_user }
-    travel_to(Time.utc(2026, 11, 16, 23, 45))
+    travel_to(Time.utc(2026, 11, 17, 4, 45)) # 23:45 EST on the 16th: the last hourly run of the Eastern day
     snapshot
-    people.each { |person| person.update_columns(created_at: Time.utc(2026, 11, 16, 23, 50)) }
+    people.each { |person| person.update_columns(created_at: Time.utc(2026, 11, 17, 4, 50)) } # 23:50 EST
     order_for(people.first)
     gauge = value("people.total")
     assert_equal 0, value("signups")
 
     travel_to(Time.utc(2026, 11, 17, 0, 45))
+    assert_nil Analytics::Snapshot.finalize_previous_day, "00:45 UTC is still the 16th in New York: nothing to finish yet"
+    travel_to(Time.utc(2026, 11, 17, 5, 45)) # 00:45 EST on the 17th
     finished = Analytics::Snapshot.finalize_previous_day
 
     assert_equal DAY, finished.day
@@ -286,6 +288,76 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
     assert_equal 0, value("orders.requested"), "so does an order gauge"
     assert_equal 1, value(Analytics::Snapshot::FINAL_KEY)
     assert_nil Analytics::Snapshot.finalize_previous_day, "once"
+  end
+
+  # --- Eastern days, daylight saving, and the cutover from UTC days ---
+
+  def signup(at) = User.create!(hca_uid: "snap-signup-#{SecureRandom.hex(4)}", created_at: at)
+
+  # Rows as the job stored them before the change: a UTC day, no zone marker.
+  def stored_utc_day(day, final:)
+    AnalyticsDailySnapshot.create!(day: day, key: "signups", value: 7)
+    AnalyticsDailySnapshot.create!(day: day, key: Analytics::Snapshot::FINAL_KEY, value: 1) if final
+  end
+
+  test "a day's flows run from Eastern midnight to Eastern midnight: 23:30 Eastern is that day, 00:30 Eastern the next" do
+    signup(Time.utc(2026, 11, 16, 4, 30)) # 23:30 EST on the 15th, though the 16th in UTC
+    signup(Time.utc(2026, 11, 16, 5, 30)) # 00:30 EST on the 16th
+    signup(Time.utc(2026, 11, 17, 4, 30)) # 23:30 EST on the 16th, the 17th in UTC
+    signup(Time.utc(2026, 11, 17, 5, 30)) # 00:30 EST on the 17th
+    travel_to(Time.utc(2026, 11, 17, 6)) do
+      snapshot(DAY - 1)
+      snapshot(DAY)
+      snapshot(DAY + 1)
+    end
+    assert_equal [ 1, 2, 1 ], [ value("signups", DAY - 1), value("signups", DAY), value("signups", DAY + 1) ]
+    assert_equal [ 1, 1440 ], [ value(Analytics::Snapshot::ZONE_KEY), value(Analytics::Snapshot::WINDOW_KEY) ]
+  end
+
+  test "the daylight saving days are 25 and 23 hours long, and every signup around them is on exactly one day" do
+    autumn = [ Time.utc(2026, 11, 1, 3, 59), Time.utc(2026, 11, 1, 4), Time.utc(2026, 11, 1, 5, 30), Time.utc(2026, 11, 1, 6, 30), Time.utc(2026, 11, 2, 4, 59), Time.utc(2026, 11, 2, 5) ]
+    spring = [ Time.utc(2026, 3, 8, 4, 59), Time.utc(2026, 3, 8, 5), Time.utc(2026, 3, 8, 7, 30), Time.utc(2026, 3, 9, 3, 59), Time.utc(2026, 3, 9, 4) ]
+    (autumn + spring).each { |at| signup(at) }
+    days = [ Date.new(2026, 10, 31), Date.new(2026, 11, 1), Date.new(2026, 11, 2), Date.new(2026, 3, 7), Date.new(2026, 3, 8), Date.new(2026, 3, 9) ]
+    days.each { |day| snapshot(day) }
+
+    assert_equal [ 1440, 1500, 1440, 1440, 1380, 1440 ], days.map { |day| value(Analytics::Snapshot::WINDOW_KEY, day) }
+    assert_equal [ 1, 4, 1, 1, 3, 1 ], days.map { |day| value("signups", day) }
+    assert_equal autumn.size + spring.size, days.sum { |day| value("signups", day) }, "no signup is lost or counted twice"
+  end
+
+  test "the cutover: the first Eastern day after a stored UTC day starts where that day ended, so no hour is lost or counted twice" do
+    stored_utc_day(DAY - 1, final: true) # covered 00:00 UTC on the 15th up to 00:00 UTC on the 16th
+    signup(Time.utc(2026, 11, 15, 23, 30)) # in the stored UTC day: not again
+    signup(Time.utc(2026, 11, 16, 2))      # 21:00 EST on the 15th: after the UTC day ended, so on the cutover day
+    signup(Time.utc(2026, 11, 17, 4, 30))  # 23:30 EST on the 16th: still the cutover day
+    signup(Time.utc(2026, 11, 17, 5, 30))  # 00:30 EST on the 17th: the next day, an ordinary Eastern day
+
+    snapshot
+    assert_equal 2, value("signups")
+    assert_equal 1440 + 300, value(Analytics::Snapshot::WINDOW_KEY), "from 00:00 UTC on the 16th to 00:00 EST on the 17th: 29 hours, once"
+    assert_equal 1, value(Analytics::Snapshot::ZONE_KEY)
+    assert_equal 7, value("signups", DAY - 1), "the UTC day is never touched"
+    assert_nil value(Analytics::Snapshot::ZONE_KEY, DAY - 1)
+
+    travel_to(Time.utc(2026, 11, 17, 12)) { snapshot(DAY + 1) }
+    assert_equal [ 1, 1440 ], [ value("signups", DAY + 1), value(Analytics::Snapshot::WINDOW_KEY, DAY + 1) ], "after the cutover day, days are plain Eastern days"
+  end
+
+  test "a UTC day that was already finished is never rewritten as an Eastern day; the next day takes the hours after it (deployed in the Eastern evening)" do
+    stored_utc_day(DAY - 1, final: true)
+    stored_utc_day(DAY, final: false) # the old job had already started the 16th in UTC
+    signup(Time.utc(2026, 11, 16, 1))  # 20:00 EST on the 15th: in neither stored UTC day's finished hours, so on the 16th
+
+    travel_to(Time.utc(2026, 11, 16, 2, 45)) do # 21:45 EST on the 15th, just after the deploy: the Eastern today is the finished UTC 15th
+      result = Analytics::Snapshot.call
+      assert_equal [ DAY - 1, 0 ], [ result.day, result.keys ]
+      assert_nil Analytics::Snapshot.finalize_previous_day
+    end
+    assert_equal [ 7, nil ], [ value("signups", DAY - 1), value(Analytics::Snapshot::ZONE_KEY, DAY - 1) ]
+
+    travel_to(Time.utc(2026, 11, 16, 5, 45)) { Analytics::Snapshot.call } # 00:45 EST on the 16th
+    assert_equal [ 1, 1, 1440 + 300 ], [ value("signups"), value(Analytics::Snapshot::ZONE_KEY), value(Analytics::Snapshot::WINDOW_KEY) ]
   end
 
   test "there is nothing to finish for a day the job never ran" do

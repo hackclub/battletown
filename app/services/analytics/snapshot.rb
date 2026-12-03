@@ -7,8 +7,16 @@ module Analytics
   # The numbers are stored exactly, small cells included: the table is read only by operators, and a "<5" written here could never be turned back
   # into the number. Anything that shows them to a reader applies the small-cell rule when it displays them (Analytics::Report.suppress).
   #
-  # The hourly run is at :45, so the last run of a UTC day stops 15 minutes short of midnight. The first run after midnight therefore finishes
-  # the day before (finalize_previous_day): it rewrites that day's flows for the whole day and leaves its gauges as the last run stored them.
+  # DAYS are Eastern Time (AdminClock, `admin.dau_time_zone`): a day's flows are counted from its Eastern midnight up to the next one (23 hours on the
+  # spring daylight saving day, 25 on the autumn one). The hourly run is at :45 UTC and Eastern midnight is 04:00 or 05:00 UTC, so the last run of a
+  # day still stops 15 minutes short of midnight. The first run after midnight therefore finishes the day before (finalize_previous_day): it
+  # rewrites that day's flows for the whole day and leaves its gauges as the last run stored them.
+  #
+  # Before this change the days were UTC, and those rows stay as they were (a stored row never moves). A row written on an Eastern day carries
+  # snapshot.admin_zone = 1; a day without it is a UTC day. The CUTOVER: the first Eastern day after a stored UTC day starts where that UTC day
+  # ended (UTC midnight, 4 or 5 hours before Eastern midnight) instead of at its own Eastern midnight, so those hours are counted once, on the
+  # Eastern day, and never fall between the two (a 28 or 29 hour day; snapshot.window_minutes says how long each day's window was). A UTC day that
+  # was already finished is never rewritten as an Eastern one (that would count the hours it already holds twice).
   #
   # Keys (a dot-separated lowercase path, at most 60 characters):
   #   funnel.<step>.ever      people who ever reached the step (AdminMetrics::FUNNEL_STEPS; each step on its own)
@@ -28,14 +36,20 @@ module Analytics
   #   hackatime.healthy, .needs_reconnect, .never_synced
   #   events.total, events.<name>                           events today
   #   snapshot.final                                        1 once the day's flows were finished after midnight (a day without it is still open)
+  #   snapshot.admin_zone                                   1: an Eastern day (AdminClock); a day without it is a UTC day from before the change
+  #   snapshot.window_minutes                               how long the day's flow window was: 1440, 1380 or 1500 on a daylight saving day,
+  #                                                         longer once on the cutover day
   # Gauges (funnel, ships, orders, hackatime, boss, people.total) describe the moment the job ran, so only a run for today writes them; flows
-  # (people.active, people.visited, people.active_either, hours, signups, coins, visits, events, notifications) cover the UTC day.
+  # (people.active, people.visited, people.active_either, hours, signups, coins, visits, events, notifications) cover the Eastern day. The three
+  # people figures and hours.coded_seconds are AdminMetrics' row for the date, whose days are each person's own date (AdminMetrics explains why).
   class Snapshot
     FINAL_KEY = "snapshot.final".freeze
+    ZONE_KEY = "snapshot.admin_zone".freeze
+    WINDOW_KEY = "snapshot.window_minutes".freeze
     Result = Data.define(:day, :keys)
 
     # Finishes yesterday's flows once (the day's last hourly run stops at :45). Only a day the job already ran for; nil when there is nothing to do.
-    def self.finalize_previous_day(today: Time.current.utc.to_date)
+    def self.finalize_previous_day(today: AdminClock.today)
       day = today - 1
       stored = AnalyticsDailySnapshot.where(day: day)
       return if !stored.exists? || stored.exists?(key: FINAL_KEY)
@@ -43,16 +57,30 @@ module Analytics
       call(day: day)
     end
 
-    def self.call(day: Time.current.utc.to_date) = new(day).call
+    def self.call(day: AdminClock.today) = new(day).call
+
+    # Whether `day` was stored as a UTC day (before the change): it has rows, none of them the zone marker.
+    def self.utc_day?(day)
+      stored = AnalyticsDailySnapshot.where(day: day)
+      stored.exists? && !stored.exists?(key: ZONE_KEY)
+    end
 
     def initialize(day)
       @day = day
-      @window = day.in_time_zone("UTC")...(day + 1).in_time_zone("UTC")
-      @open = day >= Time.current.utc.to_date
+      eastern = AdminClock.window(day)
+      # The cutover: right after a stored UTC day, start where it ended (see the top of the class).
+      starts = self.class.utc_day?(day - 1) ? day.in_time_zone("UTC") : eastern.begin
+      @window = starts...eastern.end
+      @open = day >= AdminClock.today
       @rows = {}
     end
 
     def call
+      # A finished UTC day keeps what it has (rewriting it as an Eastern day would count its hours twice); nothing is written.
+      return Result.new(day: @day, keys: 0) if self.class.utc_day?(@day) && AnalyticsDailySnapshot.exists?(day: @day, key: FINAL_KEY)
+
+      total(ZONE_KEY, 1)
+      total(WINDOW_KEY, ((@window.end - @window.begin) / 60).round)
       metrics = AdminMetrics.new(today: @day, minimum_seconds: Game::Config.current.quick_seconds)
       people(metrics)
       coins
@@ -116,14 +144,13 @@ module Analytics
       rows.each { |kind, credit, sum| total("coins.#{credit ? 'issued' : 'spent'}.#{kind}", sum) }
     end
 
-    # The damage dealt to the bosses live on this UTC day, summed: one boss on an ordinary day, and on the day a boss fell and its successor
+    # The damage dealt to the bosses live on this (Eastern) day, summed: one boss on an ordinary day, and on the day a boss fell and its successor
     # spawned both of them (the fallen boss's final total and the new boss's so far), so the day's number never drops the first. A boss is live
     # on the day when it spawned before the day ended and had not ended before it began (spawned_at and ended_at; a boss with no end is live).
     # `damage_seconds` stays the raw shipped seconds (what it always was, so the history lines up); `damage_hp` is the same ships times the
     # multiplier each was stamped with, floored to a whole HP, which is what the boss's health bar counts.
     def boss
-      day_start = @day.in_time_zone("UTC")
-      bosses = Boss.where("#{Boss::WINDOW_START_SQL} < ? AND #{Boss::WINDOW_END_SQL} > ?", day_start + 1.day, day_start).to_a
+      bosses = Boss.where("#{Boss::WINDOW_START_SQL} < ? AND #{Boss::WINDOW_END_SQL} > ?", @window.end, @window.begin).to_a
       return if bosses.empty?
 
       ships = Ship.where(boss_id: bosses.map(&:id), status: Ship::WINDOW_STATUSES, user_id: measured)
