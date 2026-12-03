@@ -93,8 +93,6 @@ shared:
     pace_set:
       pace_minutes: { enum: *pace_minutes }
       source: { enum: [ onboarding, later ] }
-    todo_used:
-      items: { int: { min: 0, max: 10 } }
 
     # Shipping, boss, shop
     ship_form_viewed: {}
