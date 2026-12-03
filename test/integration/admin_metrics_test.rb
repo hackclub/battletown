@@ -80,6 +80,7 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     assert_select "th", "Hours coded (all projects)"
     assert_select "p", /Friday to Thursday \(Eastern Time dates\)/
     assert_select "[style]", 0
+    assert_select "script:not([nonce])", 0
   end
 
   test "the page says its days are Eastern Time: at 23:30 Eastern today is still that date, at 00:30 it is the next" do
@@ -96,8 +97,8 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
       sign_in_admin
       get "/admin/metrics"
       assert_select "p", /today is 2026-12-04 \(Eastern Time/
+      assert_select "script:not([nonce])", 0
     end
-    assert_select "script:not([nonce])", 0
   end
 
   test "the admin dashboard links to it" do
