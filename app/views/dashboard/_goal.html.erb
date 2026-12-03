@@ -26,7 +26,7 @@
     <ol class="goal-ticks" aria-label="Commit and ship marks" data-testid="goal-ticks">
       <% ticks.each do |tick| %>
         <li class="<%= class_names("goal-tick", "goal-tick--#{tick.key}", "is-done": tick.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= tick.percent %>">
-          <span class="goal-tick__label"><span class="goal-tick__full"><%= roomy ? tick.label : tick.short_label %></span><span class="visually-hidden"><%= "#{tick.done ? 'reached' : 'not yet'}" %></span></span>
+          <span class="goal-tick__label"><span class="goal-tick__full"><%= roomy ? tick.label : tick.short_label %></span><% if tick.key == :ship && roomy && tick.label != tick.short_label %><span class="goal-tick__short" aria-hidden="true"><%= tick.short_label %></span><% end %><span class="visually-hidden"><%= "#{tick.done ? 'reached' : 'not yet'}" %></span></span>
         </li>
       <% end %>
     </ol>
@@ -35,7 +35,7 @@
     <p id="dash-goal-marks" class="visually-hidden"><%= "#{streak.label.delete_suffix('m')}-minute streak mark #{streak.done ? 'reached' : 'not yet'}. " if streak %>Daily goal <%= today.goal_minutes %> minutes, <%= today.goal_met ? "reached" : "not yet" %>.</p>
     <div class="goal-card__foot">
       <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
-      <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } %>
+      <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } if d.pace_changeable? %>
     </div>
   </div>
 </section>

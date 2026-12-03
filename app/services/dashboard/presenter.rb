@@ -118,6 +118,18 @@ module Dashboard
       @streak_multiplier = running && bps.positive? ? format("%.2f×", Rational(10_000 + bps, 10_000).round(2)) : nil
     end
 
+    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the chosen prize
+    # (Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the prize catalogue the page has already loaded: no query.
+    def pace_choices
+      @pace_choices ||= begin
+        chosen = Prize.find(user.prize_key) if user.prize_key.present?
+        (Onboarding::DailyTime.offered_paces(chosen&.hours) + [ user.pace_minutes ]).compact.uniq.sort
+      end
+    end
+
+    # Whether there is anything to change: two paces or more to choose from. With one (theirs) the Change goal link is not shown.
+    def pace_changeable? = pace_choices.size > 1
+
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
     def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix]) && hackatime_connect_step.nil?
 

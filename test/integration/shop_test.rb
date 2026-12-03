@@ -64,8 +64,8 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shop-hud h1", text: "Claim your free Battletown sticker?", count: 1
     assert_select ".page-header", 0
     assert_select ".sticker-claim .item-sheet .item-sheet__stage .sticker-art img", 3, "no photo for the sticker here: the three welcome stickers stand on the stage"
-    assert_select ".sticker-claim .item-sheet > .item-tag h2.item-tag__name", text: "Free Battletown sticker"
-    assert_select ".sticker-claim .item-tag__price", text: /no coins/
+    assert_select ".sticker-claim .item-sheet > .item-tag h2.item-tag__name", text: "Free sticker"
+    assert_select ".sticker-claim .item-tag__price", 0
     assert_select ".sticker-claim .shop-sheet__delivery", text: "Posted to you"
     assert_select ".sticker-claim__side[data-controller=ship-to-picker] #address-step"
     assert_select ".sticker-claim__side form#sticker-form a.btn", text: "Not now"
@@ -410,7 +410,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
     unlock_sticker!(@user)
     get dashboard_path # the free sticker is a pop-up there (once unlocked), open to someone who is not verified yet
-    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it"
+    assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
   end
 
   test "the shop pages never show a dollar amount" do
@@ -640,7 +640,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     unlock_sticker!(@user)
     sign_in_as @user
     get dashboard_path
-    assert_select "dialog.modal--sticker h2", text: "Claim your free sticker"
+    assert_select "dialog.modal--sticker h2", text: "Free sticker"
     claim_sticker_as @user
     assert_redirected_to dashboard_path
     assert_match(/Sticker claimed/, flash[:notice])

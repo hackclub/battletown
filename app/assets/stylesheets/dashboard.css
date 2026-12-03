@@ -478,6 +478,13 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-tick--ship.is-marked { margin-inline-start: -0.25rem; }
 .goal-tick--ship .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
 .goal-ticks { list-style: none; margin: 0; padding: 0; }
+/* Below 40rem the goal's long label ("goal · ship") could reach the last commit label on a long day (3h · commit at 75% of a 4-hour bar), so the end says
+   just "goal" there. The long words stay for assistive tech (the short copy is aria-hidden). */
+.goal-tick__short { display: none; }
+@media (max-width: 40rem) {
+  .goal-tick--ship .goal-tick__full:has(+ .goal-tick__short) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .goal-tick--ship .goal-tick__short { display: inline; }
+}
 /* A mark the bar has passed: its tick sits on the filled part in a darker shade of the ground, and its label is checked. An upcoming one stays cream. */
 .goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
@@ -531,6 +538,15 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-frame { display: block; }
 .goal-form { --stack-gap: var(--space-4); }
 .goal-form p { margin: 0; }
+/* The plain pace choices (dashboard/_pace_choices): one row a pace, its finish date under it, then Save. */
+.pace-choices__set { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.pace-choices__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; }
+.pace-choices__row:has(:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+.pace-choices__row:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.pace-choices__radio { flex: none; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--color-primary); }
+.pace-choices__text { display: grid; gap: 0.125rem; }
+.pace-choices__finish { color: var(--color-text-muted); font-size: var(--text-sm); }
+.pace-choices__actions { display: flex; justify-content: center; }
 @media (min-width: 40.01rem) {
   .modal.modal--goal { inline-size: min(32rem, calc(100vw - var(--space-8))); max-block-size: min(40rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
 }

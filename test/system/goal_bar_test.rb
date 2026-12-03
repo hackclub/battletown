@@ -114,4 +114,31 @@ class GoalBarSystemTest < ApplicationSystemTestCase
     assert_equal 180, @user.reload.pace_minutes
     assert_focus(/\AA goal-card__change\b/, "after the page behind is refreshed, focus is on the new page's Change goal link")
   end
+
+  # The bar's labels never meet, at the widths where the long end label ("goal · ship") could reach the last commit label, met ("goal smashed", with its
+  # check) or not. Today's time here is off the project, so the project stays short of a ship and the band shows the bar.
+  test "the bar's labels never overlap between 481 and 540 wide, for 2, 3 and 4 hour goals, met or not" do
+    [ 481, 496, 515, 540 ].each do |width|
+      viewport!(width, 900)
+      [ 240, 180, 120 ].each do |pace|
+        [ 7, pace + 5 ].each do |minutes|
+          @user.update_columns(pace_minutes: pace)
+          HourEntry.where(user_id: @user.id, local_date: @today).delete_all
+          DailyResult.where(user_id: @user.id).delete_all
+          code(@user, @today, minutes * 60, hackatime: nil)
+          visit dashboard_path
+          assert_selector "#dash-goal .goal-tick.is-marked", minimum: 1, visible: :all
+          boxes = page.evaluate_script(<<~JS)
+            [...document.querySelectorAll("#dash-goal .goal-tick__label, #dash-goal .goal-streak-mark__label")]
+              .filter((el) => getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0)
+              .map((el) => { const r = el.getBoundingClientRect(); return { text: el.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom } })
+          JS
+          boxes.combination(2).each do |a, b|
+            apart = a["right"] <= b["left"] || b["right"] <= a["left"] || a["bottom"] <= b["top"] || b["bottom"] <= a["top"]
+            assert apart, "#{width}px, #{pace} min goal, #{minutes} min today: #{a["text"].inspect} meets #{b["text"].inspect}"
+          end
+        end
+      end
+    end
+  end
 end

@@ -79,4 +79,72 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
     get onboarding_step_path("schedule"), headers: FRAME
     assert_select "turbo-frame#pace", 0
   end
+
+  # --- however many paces finish the chosen prize in time (Onboarding::DailyTime.offered_paces) ---
+
+  # The dearest prize, and a day late enough in the program that exactly `count` paces finish it (found, not hard-coded, so a new catalogue still works).
+  def late_day_offering(count)
+    prize = Prize.paid.max_by { |item| item.hours.to_f }
+    ends_on = Onboarding::DailyTime.ends_on
+    day = (0..120).map { |back| ends_on - back }.find { |date| Onboarding::DailyTime.offered_paces(prize.hours, today: date, ends_on: ends_on).size == count }
+    assert day, "no day offers #{count} paces for #{prize.key}"
+    [ prize, day ]
+  end
+
+  def with_offered(count)
+    prize, day = late_day_offering(count)
+    @user.update_columns(prize_key: prize.key)
+    travel_to(Time.utc(day.year, day.month, day.day, 12)) { yield prize }
+  end
+
+  test "four stops: the slider, as the onboarding step shows it" do
+    sign_in
+    get onboarding_step_path("schedule", edit: 1), headers: FRAME
+    assert_select "turbo-frame#pace .slider__stop", 4
+    assert_select "turbo-frame#pace .pace-choices", 0
+  end
+
+  test "one stop: plain choices with a Save button, the player's own pace kept among them, and a save that works" do
+    with_offered(1) do |prize|
+      offered = Onboarding::DailyTime.offered_paces(prize.hours)
+      assert_equal 1, offered.size
+      sign_in
+      get onboarding_step_path("schedule", edit: 1), headers: FRAME
+      assert_response :success
+      assert_select "turbo-frame#pace input[type=range]", 0, "one stop is nothing to slide"
+      assert_select "turbo-frame#pace form.pace-choices[action='#{onboarding_step_path('schedule')}'] input[type=radio][name='user[pace_minutes]']", 2
+      assert_select "turbo-frame#pace input[type=radio][value='60'][checked]", 1, "their own pace stays chosen: Save alone never changes their goal"
+      assert_select "turbo-frame#pace input[type=radio][value='#{offered.first}']", 1
+      assert_select "turbo-frame#pace .pace-choices__row", text: /You'll get your #{Regexp.escape(prize.name)} by/
+      assert_select "turbo-frame#pace .pace-choices [data-action*=onboarding-step]", 0, "nothing depends on the onboarding page's controller"
+      assert_select "turbo-frame#pace .pace-choices button[type=submit]", "Save"
+      assert Dashboard::Presenter.new(user: @user).pace_changeable?, "two paces to choose from: Change goal is shown"
+
+      save_pace(offered.first)
+      assert_response :success
+      assert_equal offered.first, @user.reload.pace_minutes
+      assert_select "turbo-frame#pace .settings-saved", /Saved\. Your daily goal is/
+      assert_not Dashboard::Presenter.new(user: @user.reload).pace_changeable?, "now their pace is the one that finishes: nothing else to choose"
+    end
+  end
+
+  test "no stop finishes the prize: with only the player's own pace there is nothing to change, so the dashboard has no Change goal and the frame just says the goal" do
+    with_offered(0) do
+      sign_in
+      presenter = Dashboard::Presenter.new(user: @user.reload)
+      assert_equal [ 60 ], presenter.pace_choices
+      assert_not presenter.pace_changeable?
+      get onboarding_step_path("schedule", edit: 1), headers: FRAME
+      assert_response :success
+      assert_select "turbo-frame#pace form", 0
+      assert_select "turbo-frame#pace .goal-form__only", "Your daily goal is 1 hour a day."
+    end
+  end
+
+  test "no stop and no pace chosen yet: still nothing to change" do
+    @user.update_columns(pace_minutes: nil)
+    with_offered(0) do
+      assert_not Dashboard::Presenter.new(user: @user.reload).pace_changeable?
+    end
+  end
 end

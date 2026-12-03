@@ -1,6 +1,6 @@
 <%# locals: (unlock:) -%>
 <%# The free sticker on the stage, under the gear (top right): while it is locked a small "Free sticker" bar of coded minutes toward the unlock
-    (stickers.unlock_minutes, Shop::StickerUnlock), and once unlocked one link to the claim page. Nothing at all once it is claimed or when staff took
+    (stickers.unlock_minutes, Shop::StickerUnlock), and once unlocked one link that opens the claim pop-up (the sticker's own page when the page has no pop-up). Nothing at all once it is claimed or when staff took
     the sticker off. boss_fighters_controller.js redraws it from the live poll (the payload's `sticker`). The pop-up (_sticker_modal) only exists once unlocked. -%>
 <% sticker = unlock.live_payload %>
 <% if sticker %>
@@ -13,7 +13,8 @@
       <progress id="sticker-gate-bar" class="progress__bar sticker-gate__bar" max="<%= sticker[:target] %>" value="<%= sticker[:minutes] %>" aria-describedby="sticker-gate-text"
                 aria-valuetext="<%= sticker[:label] %>" data-boss-fighters-target="stickerBar"><%= sticker[:label] %></progress>
     </div>
-    <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "sticker-gate__claim", hidden: !sticker[:unlocked], data: { boss_fighters_target: "stickerClaim" } %>
+    <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "sticker-gate__claim", hidden: !sticker[:unlocked],
+                          data: { controller: "shop-item", action: "shop-item#open", shop_item_dialog_param: "sticker-offer-dialog", boss_fighters_target: "stickerClaim" } %>
     <p class="visually-hidden" role="status" data-boss-fighters-target="stickerNote"></p>
   </div>
 <% end %>

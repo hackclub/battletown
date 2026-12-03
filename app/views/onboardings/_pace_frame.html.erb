@@ -1,7 +1,14 @@
-<%# The schedule step for an onboarded player, inside the dashboard's "Change goal" pop-up (dashboard/_pace_dialog, Turbo Frame "pace"): the same form as
-    the step (onboardings/_schedule_pace: the pace slider with "You'll get your <prize> by <date>", the hidden days, time and time zone) and the same save
-    (OnboardingsController#update). The pop-up carries the question as its title. A save draws this again with a "Saved" line that marks the page behind as
-    changed (data-modal-target="changed"), so closing the pop-up brings the corner, the goal bar and the prize date up to date. -%>
+<%# The schedule step for an onboarded player, inside the dashboard's "Change goal" pop-up (dashboard/_pace_dialog, Turbo Frame "pace"), saved by the same
+    OnboardingsController#update. The pop-up carries the question as its title.
+      * Two or more paces finish the chosen prize in time: the step's own form (onboardings/_schedule_pace: the pace slider with "You'll get your <prize>
+        by <date>").
+      * Fewer (a big prize late in the program): plain choices with a Save button (dashboard/_pace_choices), the player's own pace among them.
+      * Nothing to choose (their pace is the only one): just their goal. The dashboard hides Change goal then (Presenter#pace_changeable?).
+    A save draws this again with a "Saved" line that marks the page behind as changed (data-modal-target="changed"), so closing the pop-up brings the goal
+    bar and the prize date up to date. -%>
+<% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
+<% offered = onboarding_offered_paces(prize) %>
+<% choices = (offered + [ subject.pace_minutes ]).compact.uniq.sort %>
 <turbo-frame id="pace" class="goal-frame">
   <div class="goal-form stack">
     <% if @saved_message %>
@@ -10,6 +17,12 @@
         <span><%= @saved_message %></span>
       </p>
     <% end %>
-    <%= render "onboardings/schedule_pace", submit_label: "Save" %>
+    <% if offered.size > 1 %>
+      <%= render "onboardings/schedule_pace", submit_label: "Save" %>
+    <% elsif choices.size > 1 %>
+      <%= render "dashboard/pace_choices", prize: prize, choices: choices %>
+    <% else %>
+      <p class="goal-form__only">Your daily goal is <%= pace_text(subject.pace) %> a day.</p>
+    <% end %>
   </div>
 </turbo-frame>

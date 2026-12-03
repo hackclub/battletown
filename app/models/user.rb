@@ -111,8 +111,8 @@ class User < ApplicationRecord
   # The daily pace in minutes: the chosen one, else the default.
   def pace = pace_minutes || PACE_DEFAULT
 
-  # The player's daily goal in minutes: their pace (onboarding's "How long can you code each day?", changed later from the dashboard's streak
-  # corner or Settings), else the game's own daily goal (streaks.goal_minutes). What today's goal bar, the goal streak and Game::Settle use.
+  # The player's daily goal in minutes: their pace (onboarding's "How long can you code each day?", changed later from the dashboard's Change goal
+  # pop-up or Settings), else the game's own daily goal (streaks.goal_minutes). What today's goal bar, the goal streak and Game::Settle use.
   def daily_goal_minutes(config: Game::Config.current) = pace_minutes || config.goal_minutes
 
   # The "no email at all" switch (Notifications::Email, behind the `email` flag): set by the settings page and by the
