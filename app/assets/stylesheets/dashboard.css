@@ -707,3 +707,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .next-step__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
 .next-step--open { gap: var(--space-3); }
 .next-step--open .btn { justify-self: start; }
+
+/* The small Edit link under the next step: the dashboard's ghost button, centered. */
+.stage__edit { justify-self: center; }

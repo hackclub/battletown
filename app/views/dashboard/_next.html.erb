@@ -52,6 +52,10 @@
   <% unless stage.cta.in?(%i[link ship continue view guide]) || connect %>
     <%= render "dashboard/goal", d: d %>
   <% end %>
+  <%# The project's details, with its Hackatime projects, on the existing edit page; saving there comes back here (from=dashboard). -%>
+  <% if project %>
+    <%= link_to "Edit project", edit_project_path(project.id, from: "dashboard"), class: "btn btn--sm btn--ghost stage__edit", aria: { label: "Edit #{project.name}" } %>
+  <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
   <%= render "dashboard/slack_toast", d: d %>
 </section>
