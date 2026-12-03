@@ -6,7 +6,7 @@ shared:
   # the one-time coin bonus per person; null shows "+X" on the mock screens until Armand sets the amount.
   crescent:
     ysws_name: "Crescent"
-    import_bonus_coins: null
+    import_bonus_coins: 5
 
   # The hours ledger (app/services/hours/**).
   hours:
