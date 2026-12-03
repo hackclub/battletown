@@ -106,6 +106,78 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     assert_current_path shop_item_path("tshirt")
     assert_equal 0, @user.orders.count
   end
+  # The free sticker's pop-up on the dashboard: the Armoury's button with no hold: one click goes off (the boom, the sound) and posts the sticker claim.
+  def sticker_popup!(digital: false)
+    if digital
+      ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false)
+      Prize.reload!
+    end
+    unlock_sticker!(@user)
+    open_dashboard_with_sticker_offer
+    assert page.has_selector?("dialog.modal--sticker[open] .redeem__button", wait: 10),
+           "pop-up not open: #{page.evaluate_script('JSON.stringify([Object.entries(sessionStorage), Array.from(document.querySelectorAll("dialog")).map((d) => [d.className, d.open])])')}"
+  end
+
+  # The offer is put away for the rest of a browser session once closed (modal_controller), and an earlier test in this browser may have closed it.
+  def open_dashboard_with_sticker_offer
+    page.execute_script("window.sessionStorage.clear()")
+    visit dashboard_path
+  end
+
+  def tune_sticker(boom_delay: 80)
+    page.execute_script("const r = document.querySelector('dialog.modal--sticker .redeem'); r.dataset.holdRedeemBoomDelayValue = '#{boom_delay}'")
+  end
+
+  def click_claim
+    find("dialog.modal--sticker .redeem__button").click
+  end
+
+  test "one click on the digital sticker's Claim button goes off and claims it, and the dashboard shows the toast" do
+    sticker_popup!(digital: true)
+    assert_no_selector "dialog.modal--sticker .address-step"
+    assert_equal "Claim", find("dialog.modal--sticker .redeem__label").text
+    assert_no_selector "dialog.modal--sticker .redeem__hint", wait: 0 # no Hold hint (an empty one is not shown)
+    tune_sticker(boom_delay: 600)
+    assert_difference -> { @user.orders.where(kind: "signup_sticker").count }, 1 do
+      click_claim
+      assert_selector ".redeem-burst img.redeem-burst__gif", visible: :all, wait: 2 # the explosion plays on the click, before the post
+      click_claim # a second press while it goes off posts nothing more
+      page.driver.browser.action.send_keys(:enter).perform
+      assert_text "Sticker claimed", wait: 10
+    end
+    assert_current_path dashboard_path
+    assert_no_selector "dialog.modal--sticker"
+  end
+
+  test "a posted sticker shows the address step in the pop-up, waits for it, and claims with the first address on one click" do
+    unlock_sticker!(@user)
+    offer_addresses!(@user, "sticker")
+    open_dashboard_with_sticker_offer
+    assert_selector "dialog.modal--sticker[open] .address-step--compact"
+    assert_selector "dialog.modal--sticker select[name=address_id] option[selected]", visible: :all, wait: 10
+    assert_no_selector "dialog.modal--sticker .redeem__button[disabled]"
+    click_claim
+    assert_text "Sticker claimed", wait: 10
+    assert_equal "One Example Street", @user.orders.find_by!(kind: "signup_sticker").address.line_1
+  end
+
+  test "a posted sticker with no address becomes a link to the sticker's own page" do
+    sticker_popup!
+    assert_selector "dialog.modal--sticker #address-reauth", wait: 10
+    assert_no_selector "dialog.modal--sticker .redeem__button[disabled]"
+    find("dialog.modal--sticker .redeem__button").click
+    assert_current_path new_shop_sticker_path
+    assert_equal 0, @user.orders.where(kind: "signup_sticker").count
+  end
+
+  test "the claim link under the gear opens the pop-up again after it was put away" do
+    sticker_popup!(digital: true)
+    click_button "Not now"
+    assert_no_selector "dialog.modal--sticker[open]"
+    find(".sticker-gate__claim", visible: :all).click
+    assert_selector "dialog.modal--sticker[open] .redeem__button"
+  end
+
   # The boom: the explosion file starts at the moment the burst appears (a spy on AudioBufferSourceNode.start and a MutationObserver on the dialog), and the burst
   # is a screen-sized layer, so the explosion gif is not cut off by the pop-up. With SHOTS_DIR set it also saves frames (charge at 70%, then 50, 300 and 800 ms into the
   # boom) at a desktop and a phone size, to look at.

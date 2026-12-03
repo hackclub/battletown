@@ -145,6 +145,14 @@ class ShopAddressesTest < ActionDispatch::IntegrationTest
     assert_equal %w[addr_new], shown_previews
   end
 
+  test "the sticker pop-up's card belongs to the pop-up's own form and frame and starts on the first address" do
+    unlock_sticker!(@user)
+    get_address_card(purpose: "sticker", form: "shop-redeem-sticker", frame: "address-card-sticker")
+    assert_select "turbo-frame#address-card-sticker"
+    assert_select "select#address-choice-sticker[form=shop-redeem-sticker] option[selected][value=addr_home]", 1
+    assert_select ".address-step__again", 0
+  end
+
   test "the preselection is the same for the sticker and the change-address card" do
     unlock_sticker!(@user)
     get_address_card(purpose: "sticker")
