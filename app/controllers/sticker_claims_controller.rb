@@ -7,7 +7,7 @@ class StickerClaimsController < ApplicationController
   def new
     @sticker = Prize.free_signup
     return redirect_to(shop_path, alert: Shop::ItemUnavailable.new.message) unless @sticker
-    return redirect_to(orders_path, notice: "You already claimed your sticker.") if current_user.orders.exists?(kind: "signup_sticker")
+    return redirect_to(your_orders_path, notice: "You already claimed your sticker.") if current_user.orders.exists?(kind: "signup_sticker")
 
     unlock = Shop::StickerUnlock.new(current_user)
     return redirect_to(dashboard_path, alert: unlock.message) unless unlock.unlocked?

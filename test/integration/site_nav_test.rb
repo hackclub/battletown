@@ -41,7 +41,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     me = users(:onboarded)
     place_order(me)
     sign_in_as me
-    paths = [ dashboard_path, shop_path, settings_path, orders_path, projects_path, player_path(me.public_slug) ]
+    paths = [ dashboard_path, your_orders_path, shop_path, settings_path, projects_path, player_path(me.public_slug) ]
     paths.each do |path|
       get path
       follow_redirect! while response.redirect? # a flagged-off page redirects somewhere that renders the layout
@@ -78,10 +78,10 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer .admin-only", 0, "Admin is for admins"
   end
 
-  test "every page with a footer has them: settings, orders, the projects list, a player page and a docs page" do
+  test "every page with a footer has them: settings, the projects list, a player page and a docs page" do
     me = users(:onboarded)
     sign_in_as me
-    [ settings_path, orders_path, projects_path, player_path(me.public_slug), coding_time_docs_path ].each do |path|
+    [ settings_path, projects_path, player_path(me.public_slug), coding_time_docs_path ].each do |path|
       get path
       assert_response :success, path
       assert_equal [ "Dashboard", "Armoury", "Settings", "Sign out" ], footer_links, path
@@ -96,7 +96,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     place_order(me)
     get settings_path
     assert_equal [ "Dashboard", "Armoury", "Your orders", "Settings", "Sign out" ], footer_links
-    assert_select "footer a[href='#{orders_path}']", text: "Your orders", count: 1
+    assert_select "footer a[href='#{your_orders_path}']:not([data-turbo-frame])", text: "Your orders", count: 1, message: "the orders pop-up on the dashboard"
   end
 
   test "Sign out in the footer ends the session" do
@@ -116,7 +116,9 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     me = users(:onboarded)
     place_order(me)
     sign_in_as me
-    { settings_path => "Settings", orders_path => "Your orders" }.each do |path, label|
+    order = Order.find_by!(user: me)
+    # An order's own page sits under /shop/orders, so there "Your orders" (the pop-up on the dashboard) is the current section.
+    { settings_path => "Settings", order_path(order) => "Your orders" }.each do |path, label|
       get path
       assert_select "footer nav[aria-label='Your account'] a[aria-current=page]", count: 1, text: label
       assert_select "[aria-current=page]", 1, path
@@ -213,9 +215,10 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     place_order(me)
     get shop_path
     assert_equal [ "Dashboard", "Your orders", "Settings", "Sign out" ], menu_items
-    assert_select ".account-menu a[href='#{orders_path}']", text: "Your orders", count: 1
+    assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
     get dashboard_path
     assert_equal [ "Your orders", "Settings", "Sign out" ], menu_items
+    assert_select ".account-menu a[href='#{orders_path}'][data-turbo-frame=orders]", text: "Your orders", count: 1
   end
 
   test "the gear menu says who you are signed in as, escaped" do

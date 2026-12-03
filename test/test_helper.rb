@@ -11,6 +11,7 @@ require_relative "support/features_helper"
 require_relative "support/analytics_helper"
 require_relative "support/stub_method"
 require_relative "support/onboarding_quiz"
+require_relative "support/orders_list"
 require_relative "support/throttle_window"
 require_relative "support/no_real_network"
 require_relative "support/r2_stub_helper"
@@ -66,3 +67,4 @@ end
 Rack::Attack.enabled = false
 
 ActionDispatch::IntegrationTest.include OnboardingQuiz
+ActionDispatch::IntegrationTest.include OrdersList

@@ -37,10 +37,10 @@
 .settings-saved:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .settings-saved__tick { flex: none; }
 
-/* ---- The Settings pop-up (settings/_dialog): the Armoury's item sheet family. A blue panel with the same paper-cut facet as the shelf tiles carries the title and the round
+/* ---- The Settings pop-up (settings/_dialog), and the "Your orders" pop-up (orders/_dialog), which is the same sheet with a different frame: the Armoury's item sheet family. A blue panel with the same paper-cut facet as the shelf tiles carries the title and the round
    close button; the sheet under it is the dashboard's sky with the same white cards, pink buttons and display-font headings. Full screen on a phone, a centred sheet
    from 48rem. Only the body scrolls, so the title and the close button never leave. */
-.modal--settings {
+.modal--settings, .modal--orders {
   inline-size: 100vw;
   max-inline-size: none;
   block-size: 100dvh;
@@ -53,8 +53,8 @@
   overflow: hidden;
   --color-text-muted: var(--color-muted-on-light);
 }
-.modal--settings[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
-.modal--settings::backdrop { background: rgb(6 16 46 / 0.78); }
+.modal--settings[open], .modal--orders[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
+.modal--settings::backdrop, .modal--orders::backdrop { background: rgb(6 16 46 / 0.78); }
 .settings-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
 .settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate;
   background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }
@@ -72,17 +72,24 @@ turbo-frame[id^="settings_"] { display: block; }
 .settings-frame .settings__section > .lead { font-size: var(--text-base); }
 .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 1 1 100%; }
 @media (min-width: 48rem) {
-  .modal--settings { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+  .modal--settings, .modal--orders { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
   .settings-sheet__head { padding-inline-start: var(--space-8); }
   .settings-sheet__body { padding: var(--space-8); }
   .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 0 1 auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .modal--settings[open] { animation: settings-in 0.2s ease-out; }
+  .modal--settings[open], .modal--orders[open] { animation: settings-in 0.2s ease-out; }
   @keyframes settings-in { from { opacity: 0; transform: translateY(1.5rem); } }
 }
 /* The dashboard's stage is .on-map, which turns every quiet (ghost) button cream; the pop-up sits in that markup but is a light sheet. */
-.modal--settings .btn--ghost { --btn-fg: var(--color-ink-blue); }
-.modal--settings .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
+.modal--settings .btn--ghost, .modal--orders .btn--ghost { --btn-fg: var(--color-ink-blue); }
+.modal--settings .btn--ghost:hover:not(:disabled, [aria-disabled="true"]), .modal--orders .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
 /* A grid form is one column that may shrink below its content (the default track will not), so nothing in it can push the sheet wider than a 320px phone. */
 .notification-settings__form, .settings__profile-form, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }
+
+/* ---- The content of the "Your orders" pop-up (orders/index, a Turbo Frame): the result of a cancel, the coins line, then the Armoury's own order cards (shop.css). */
+.orders-frame { display: grid; gap: var(--space-6); }
+.orders-frame > * { margin: 0; }
+.orders-frame__coins { font-size: var(--text-base); }
+.orders-frame .alert { margin: 0; }
+.orders-frame__result:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }

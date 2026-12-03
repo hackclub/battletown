@@ -72,12 +72,12 @@ class OrdersOptionsChangeTest < ActionDispatch::IntegrationTest
   test "the list shows the choices under the name, with no extra queries per order" do
     first = place({ "colour" => "red", "size" => "l" })
     sign_in_as @buyer
-    get orders_path
+    get_orders_list
     assert_select "#order-#{first.id} .shop-order__choices", text: "Red / L"
-    one = queries_for { get orders_path }
+    one = queries_for { get_orders_list }
 
     3.times { place({ "colour" => "black", "size" => "s" }) }
-    many = queries_for { get orders_path }
+    many = queries_for { get_orders_list }
     assert_equal one, many, "the choices are preloaded for the whole list"
   end
 
@@ -86,7 +86,7 @@ class OrdersOptionsChangeTest < ActionDispatch::IntegrationTest
     order.update_columns(base_coins: nil) # as it was stored before the feature
     assert_nil order.reload.base_coins
     sign_in_as @buyer
-    get orders_path
+    get_orders_list
     assert_response :success
     assert_select "#order-#{order.id} .shop-order__choices", 0
     get order_path(order)
@@ -381,7 +381,7 @@ class OrdersOptionsChangeTest < ActionDispatch::IntegrationTest
     order2 = place({ "colour" => "black", "size" => "s" })
     sign_in_as @buyer
     [ order_path(order), orders_path, options_order_path(order2) ].each do |path|
-      get path
+      get path, headers: (path == orders_path ? OrdersList::FRAME_HEADERS : {})
       assert_response :success
       assert_not_includes response.body, "<img src=x", path
       assert_not_includes response.body, "<script>alert(2)", path

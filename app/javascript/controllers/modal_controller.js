@@ -13,6 +13,9 @@ import { Controller } from "@hotwired/stimulus"
 // The same controller drives the Settings pop-up (settings/_dialog, frame "settings"): data-modal-frame-value names the frame, data-modal-return-focus-value
 // gives focus back to the gear when it closes (the Settings link that opened it is inside a menu that has closed by then), data-modal-discard-message-value
 // words the question, and a #section on the link that opened it (/settings#profile) is scrolled into view once the frame has loaded.
+// The "Your orders" pop-up (orders/_dialog, frame "orders") is the same again, and can also be opened by an address: data-modal-open-param-value names a
+// parameter (?orders=1) that opens it by itself on load, with data-modal-src-value loaded into the frame. Closing it takes the parameter out of the address
+// (history.replaceState), so a reload or a later visit to the same entry does not open it again; leaving the page with it open keeps it, so Back comes back to it.
 // Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
@@ -24,6 +27,7 @@ export default class extends Controller {
     autoOpen: Boolean, remember: String, seeThrough: Boolean,
     frame: { type: String, default: DEFAULT_FRAME_ID },
     returnFocus: String,
+    openParam: String, src: String,
     discardMessage: { type: String, default: "Close this and lose what you typed?" }
   }
   static targets = [ "dismiss" ]
@@ -33,6 +37,10 @@ export default class extends Controller {
     this.placeholder = this.frame?.innerHTML
     this.chosen = false
     if (this.autoOpenValue && !this.element.open && !this.putAway()) this.element.showModal()
+    if (this.askedForByAddress() && !this.element.open && this.frame && !document.documentElement.hasAttribute("data-turbo-preview")) {
+      this.frame.src = this.srcValue
+      this.element.showModal()
+    }
     this.pressedOnBackdrop = false
     this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = this.onBackdrop(event.target) })
   }
@@ -105,6 +113,7 @@ export default class extends Controller {
 
   closed() {
     this.returnFocus()
+    this.forgetAddress()
     if (this.rememberValue && !this.leaving) { try { window.sessionStorage.setItem(`modal-put-away:${this.rememberValue}`, "1") } catch { /* private mode: it just comes back */ } }
     this.empty()
     // The guide pop-up closed without a choice (Escape, a click outside): that is "No, I'll do it myself".
@@ -114,11 +123,28 @@ export default class extends Controller {
     }
   }
 
+  // The page's address asks for this pop-up (data-modal-open-param-value, e.g. /dashboard?orders=1).
+  askedForByAddress() {
+    return Boolean(this.openParamValue && this.srcValue) && new URLSearchParams(window.location.search).get(this.openParamValue) === "1"
+  }
+
+  // Closed by the person (not by leaving the page): the parameter goes out of the address, keeping Turbo's own history state.
+  forgetAddress() {
+    if (this.leaving || !this.askedForByAddress()) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete(this.openParamValue)
+    window.history.replaceState(window.history.state, "", url)
+  }
+
   // The native dialog puts focus back on the element that had it before it opened. When that was a menu item in a menu that has closed since, it cannot take
-  // focus, so the element named by data-modal-return-focus-value (looked up in the dialog's previous sibling, the gear's <details>) gets it instead.
+  // focus, so the element named by data-modal-return-focus-value (looked up in the dialog's earlier siblings, so the gear's <details>) gets it instead.
   returnFocus() {
     if (!this.returnFocusValue || this.leaving) return
-    this.element.previousElementSibling?.querySelector(this.returnFocusValue)?.focus()
+    // The nearest earlier sibling that holds it: the Settings pop-up sits right after the gear's <details>, the orders pop-up after the Settings one.
+    for (let node = this.element.previousElementSibling; node; node = node.previousElementSibling) {
+      const target = node.querySelector(this.returnFocusValue)
+      if (target) return target.focus()
+    }
   }
 
   // The frame's page has loaded: the #section the link that opened it pointed at (/settings#profile) is scrolled into view, inside the dialog.

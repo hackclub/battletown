@@ -61,14 +61,15 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     @user.update_columns(verification_status: "verified", ysws_eligible: true, verification_checked_at: Time.current)
     Coins::Ledger.credit(user: @user, amount: 100_000, kind: "adjustment", idempotency_key: "nps-orpheus-test") # the confirm page needs the coins for the item
     sign_in_as @user
-    [ shop_item_path("tshirt"), orders_path, shop_addresses_path, new_shop_sticker_path ].each do |path|
+    [ shop_item_path("tshirt"), shop_addresses_path, new_shop_sticker_path ].each do |path|
       get path
       assert_empty orpheus, "#{path} must not carry Orpheus"
     end
     get shop_item_path("tshirt")
     assert_response :success, "the page exists: it is only the mascot that is left out"
-    get orders_path
+    get_orders_list
     assert_response :success
+    assert_empty orpheus, "the orders pop-up's frame must not carry Orpheus"
     get "/feedback/#{'a' * 40}"
     assert_response :not_found, "the old Slack survey page is gone"
   end

@@ -1,0 +1,27 @@
+<%# The "Your orders" pop-up, the only place the list of a player's orders is shown (there is no list page). Rendered by the gear menu (layouts/_account_menu) on the
+    dashboard and the Armoury, next to the Settings pop-up and built the same way (settings/_dialog): a native <dialog> with the title and the close button drawn at
+    once, and one empty Turbo Frame that is filled only when it opens, so these pages stay light. Two ways in:
+    - the gear menu's "Your orders" item (data-turbo-frame="orders", its href is GET /shop/orders): modal_controller.js opens the dialog on the click and Turbo
+      loads the list into the frame;
+    - /dashboard?orders=1 (your_orders_path), where every other link to the list goes (the footer of other pages, an order's own page, the sticker page) and every old address of the list
+      page redirects: modal_controller.js sees the parameter (data-modal-open-param-value), loads data-modal-src-value into the frame and opens the dialog by
+      itself. Closing it takes the parameter out of the address again, so a reload does not open it a second time.
+    The frame is emptied when it closes, so the next open shows the orders as they are now. Focus goes back to the gear. -%>
+<dialog class="modal modal--orders on-light" aria-labelledby="orders-title" closedby="any"
+        data-controller="modal" data-modal-frame-value="orders" data-modal-return-focus-value="summary"
+        data-modal-open-param-value="orders" data-modal-src-value="<%= orders_path %>"
+        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
+  <div class="settings-sheet">
+    <header class="settings-sheet__head">
+      <h2 class="settings-sheet__title" id="orders-title">Your orders</h2>
+      <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close" aria-label="Close your orders" data-action="modal#close">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="settings-sheet__body">
+      <turbo-frame id="orders" class="orders-frame">
+        <p class="modal__loading" role="status">Loading...</p>
+      </turbo-frame>
+    </div>
+  </div>
+</dialog>

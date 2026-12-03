@@ -11,7 +11,10 @@ class DashboardController < ApplicationController
     # The free signup sticker: a progress bar on the stage until the player has coded the first 15 minutes (Shop::StickerUnlock), then a pop-up
     # until it is claimed (never over the new coder's guide question). Someone who already claimed it sees neither.
     @sticker_unlock = Shop::StickerUnlock.new(current_user)
-    @sticker = Prize.free_signup if @sticker_unlock.state == :unlocked && !@dashboard.guide_offer?
+    # /dashboard?orders=1 opens the "Your orders" pop-up (orders/_dialog): the pop-ups that open by themselves (the sticker offer, the guide
+    # question) wait for the next visit instead of opening over it.
+    @orders_requested = params[:orders] == "1"
+    @sticker = Prize.free_signup if @sticker_unlock.state == :unlocked && !@dashboard.guide_offer? && !@orders_requested
   end
 
   # The new coder's pop-up: "Yes, guide me" (the guide opens) or "No, I'll do it myself" (also what closing it means). Either puts it away for good.

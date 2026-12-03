@@ -245,7 +245,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     get shop_item_path("tshirt")
     assert_redirected_to root_path
-    get orders_path
+    get_orders_list
     assert_redirected_to root_path
     post orders_path, params: { prize_key: "tshirt", idempotency_key: "x" }
     assert_redirected_to root_path
@@ -290,9 +290,8 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "the armoury wording shows up on the pages around it" do
     sign_in_as @user
-    get orders_path
-    assert_select ".page-header .eyebrow", text: "Battletown armoury"
-    assert_select ".page-header a[href='#{shop_path}']", text: "Back to the armoury"
+    get_orders_list
+    assert_select ".empty a[href='#{shop_path}'][data-turbo-frame=_top]", text: "Browse the armoury"
     unlock_sticker!(@user)
     get new_shop_sticker_path
     assert_select ".shop-hud a.shop-hud__back[href='#{shop_path}'][aria-label='Back to the armoury'] svg", 1
@@ -419,11 +418,14 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(@user, 120)
     sign_in_as @user
     place_order
-    [ shop_path, shop_item_path("keychain"), orders_path ].each do |path|
+    [ shop_path, shop_item_path("keychain") ].each do |path|
       get path
       assert_response :success
       assert_no_match(/\$|\bUSD\b|dollar/i, css_select("main").text, "#{path} must price things in coins only")
     end
+    get_orders_list
+    assert_response :success
+    assert_no_match(/\$|\bUSD\b|dollar/i, css_select("turbo-frame#orders").text, "the orders pop-up must price things in coins only")
   end
 
   test "plural-safe copy: one coin short shows 49 of 50" do
@@ -455,7 +457,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shop-sums__after--low", 0, "a healthy balance is not shown as a warning"
     assert_select ".address-step", /Ship to/
     assert_select ".address-step turbo-frame#address-card[loading=lazy]", 1
-    assert_select ".shop-note", /cancel the order from your orders page/
+    assert_select ".shop-note", /cancel the order from Your orders on your dashboard/
     assert_select "form[action='#{orders_path}'] input[name=idempotency_key][type=hidden]", 1
     assert_select "form[action='#{orders_path}'] input[name=prize_key][value=tshirt]", 1
     assert_select "form[action='#{orders_path}'] button[type=submit]", text: /Place order for 50 coins/
@@ -517,10 +519,10 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "h1", /8BitDo Pro 2/
     assert_select ".shop-status--requested", text: "Requested"
     assert_select ".shop-note", /The team will post it to the address you chose/
-    get orders_path
+    get_orders_list
     assert_select ".shop-order", 1
     assert_select ".shop-order__name", /8BitDo Pro 2/
-    assert_select ".shop-lead strong", text: "30 coins"
+    assert_select ".orders-frame__coins strong", text: "30 coins"
     assert_equal 30, Coins::Balance.total(@user)
   end
 
@@ -562,23 +564,37 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   # --- cancelling ---
 
-  test "cancelling a requested order refunds it and the page says so" do
+  test "cancelling a requested order from the orders pop-up refunds it and the list says so, in the pop-up" do
     verified!(@user)
     give_coins(@user, 80)
     sign_in_as @user
     place_order
     order = Order.last
-    get orders_path
+    get_orders_list
     assert_select "#order-#{order.id} form[action='#{cancel_order_path(order)}'] button", text: "Cancel order"
-    patch cancel_order_path(order)
-    assert_redirected_to orders_path
-    follow_redirect!
-    assert_select ".flash--notice", /coins are back/
+    patch cancel_order_path(order), headers: OrdersList::FRAME_HEADERS
+    assert_response :success
+    assert_equal "no-store", response.headers["Cache-Control"]
+    assert_select "turbo-frame#orders", 1
+    assert_select "turbo-frame#orders .orders-frame__result[role=status][tabindex='-1']", /coins are back/
+    assert_no_match(/coins are back/, flash[:notice].to_s, "no toast for later: the pop-up says it itself")
+    assert_select "footer, a.skip-link", 0, "the frame's content only"
     assert_select "#order-#{order.id} .shop-status--cancelled", text: "Cancelled"
     assert_select "#order-#{order.id}", text: /coins refunded/
     assert_select "#order-#{order.id} button", count: 0
     assert_equal 80, Coins::Balance.total(@user)
-    patch cancel_order_path(order)
+    patch cancel_order_path(order), headers: OrdersList::FRAME_HEADERS
+    assert_equal 80, Coins::Balance.total(@user)
+  end
+
+  test "a cancel that does not come from the pop-up goes to the pop-up on the dashboard with the flash" do
+    verified!(@user)
+    give_coins(@user, 80)
+    sign_in_as @user
+    place_order
+    patch cancel_order_path(Order.last)
+    assert_redirected_to your_orders_path
+    assert_match(/coins are back/, flash[:notice])
     assert_equal 80, Coins::Balance.total(@user)
   end
 
@@ -589,11 +605,15 @@ class ShopTest < ActionDispatch::IntegrationTest
     place_order
     order = Order.last
     order.update_columns(status: "fulfilled", fulfilled_at: Time.current)
-    get orders_path
+    get_orders_list
     assert_select "#order-#{order.id} .shop-status--fulfilled", text: "Fulfilled"
     assert_select "#order-#{order.id} button", count: 0
+    patch cancel_order_path(order), headers: OrdersList::FRAME_HEADERS
+    assert_response :unprocessable_content
+    assert_select "turbo-frame#orders .orders-frame__result.alert[role=alert]", /can't be cancelled/
+    assert_select "#order-#{order.id} .shop-status--fulfilled", text: "Fulfilled"
     patch cancel_order_path(order)
-    assert_redirected_to orders_path
+    assert_redirected_to your_orders_path
     assert_match(/can't be cancelled/, flash[:alert])
     assert_equal 30, Coins::Balance.total(@user)
   end
@@ -604,7 +624,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     give_coins(other, 100)
     theirs = buy(other, "tshirt")
     sign_in_as @user
-    get orders_path
+    get_orders_list
     assert_select ".shop-order", 0
     patch cancel_order_path(theirs)
     assert_response :not_found
@@ -624,7 +644,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_match(/Sticker claimed/, flash[:notice])
     follow_redirect!
     assert_select "dialog.modal--sticker", 0
-    get orders_path
+    get_orders_list
     assert_select ".shop-order__name", /sticker/i
     assert_select ".shop-order__meta", /Free/
     assert_select ".shop-order button", count: 0, text: "Cancel order"
@@ -638,8 +658,8 @@ class ShopTest < ActionDispatch::IntegrationTest
 
   test "an empty orders page invites you to the shop" do
     sign_in_as @user
-    get orders_path
-    assert_select ".empty h2", text: "No orders yet"
+    get_orders_list
+    assert_select ".empty h3", text: "No orders yet"
     assert_select ".empty a[href='#{shop_path}']", text: "Browse the armoury"
   end
 
@@ -652,7 +672,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     fulfilled.update_columns(status: "fulfilled", fulfilled_at: Time.current)
     cancelled = buy(@user, "sticker_pack")
     Orders::Cancel.call(order: cancelled, by: @user)
-    get orders_path
+    get_orders_list
     assert_select "#order-#{requested.id} .badge.badge--warning", text: "Requested"
     assert_select "#order-#{fulfilled.id} .badge.badge--success", text: "Fulfilled"
     assert_select "#order-#{cancelled.id} .badge.badge--muted", text: "Cancelled"
@@ -663,10 +683,12 @@ class ShopTest < ActionDispatch::IntegrationTest
     verified!(@user)
     give_coins(@user, 80)
     sign_in_as @user
-    [ shop_path, shop_item_path("tshirt"), orders_path ].each do |path|
+    [ shop_path, shop_item_path("tshirt") ].each do |path|
       get path
       assert_select "input[name*=address], textarea, input[type=tel], input[name*=phone]", 0
     end
+    get_orders_list
+    assert_select "input[name*=address], textarea, input[type=tel], input[name*=phone]", 0
   end
 
   test "a player who can spend gets a hold button that carries the order form, and a posted item loads its address into the pop-up" do

@@ -62,7 +62,7 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
 
   test "other pages keep Settings as a plain page link, and pages without the gear have no pop-up" do
     sign_in_as @user
-    get orders_path
+    get projects_path
     assert_select "footer a[href='#{settings_path}']:not([data-turbo-frame])", text: "Settings", count: 1
     assert_select "dialog.modal--settings", 0
   end
