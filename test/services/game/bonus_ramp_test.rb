@@ -57,4 +57,34 @@ class Game::BonusRampTest < ActiveSupport::TestCase
     assert_equal 6 * 3600, config.grace_seconds
     assert_equal 7, config.freeze_regen_days
   end
+
+  # Coins are always whole: the config can never bring a float into the coin arithmetic, nor a deflated rate that is a
+  # fraction of a coin an hour. Checked however a Config is built, and once at boot (config/initializers/game_config.rb).
+  test "config guard: the shipped game.yml gives integers only and a whole deflated rate" do
+    config = Game::Config.current
+    numbers = config.to_h.except(:freeze_starts_available).values.flatten
+    assert numbers.all?(Integer), numbers.inspect
+    assert_equal 8, config.deflated_coins_per_hour
+  end
+
+  test "config guard: floats are refused, whether from a direct build or a variant" do
+    config = Game::Config.current
+    assert_raises(ArgumentError) { config.with(coins_per_hour: 10.0) }
+    assert_raises(ArgumentError) { config.with(coins_per_hour: 12.5) }
+    assert_raises(ArgumentError) { config.with(deflation_multiplier_milli: 800.0) }
+    assert_raises(ArgumentError) { config.with(deflation_after_seconds: 21_600.0) }
+    assert_raises(ArgumentError) { config.with(ramp_bps: [ 500, 920.0 ]) }
+    assert_raises(ArgumentError) { config.with(coins_per_hour: Rational(10)) }
+    base = Rails.application.config_for(:game)
+    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { per_approved_hour: 10.0 })) }
+    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_after_hours: 6.5 })) }
+  end
+
+  test "config guard: a deflation multiplier that would pay a fraction of a coin an hour is refused" do
+    base = Rails.application.config_for(:game)
+    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_multiplier: 0.75 })) } # 7.5 coins an hour
+    assert_raises(ArgumentError) { Game::Config.current.with(coins_per_hour: 7, deflation_multiplier_milli: 800) } # 5.6
+    assert_equal 5, Game::Config.from_hash(base.deep_merge(coins: { deflation_multiplier: 0.5 })).deflated_coins_per_hour
+    assert_equal 6, Game::Config.current.with(coins_per_hour: 12, deflation_multiplier_milli: 500).deflated_coins_per_hour
+  end
 end

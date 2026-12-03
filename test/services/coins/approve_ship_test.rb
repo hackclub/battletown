@@ -25,7 +25,7 @@ class Coins::ApproveShipTest < ActiveSupport::TestCase
     result = approve(approved_seconds: 3 * 3600, dates: D[1]..D[3])
 
     assert_equal 30, result.base_coins
-    # 10 * (0.05 + 0.07 + 0.081) = 2.01 coins of bonus, floored together with the base: 32
+    # 10 * (0.05 + 0.07 + 0.081) = 2.01 coins of bonus: 32.01 in all, rounded to the nearest coin with the base: 32
     assert_equal 2, result.bonus_coins
     assert_equal 32, result.total_coins
     assert_equal [ "ship_approval", "streak_bonus" ], entries.map(&:kind)
@@ -67,13 +67,13 @@ class Coins::ApproveShipTest < ActiveSupport::TestCase
   test "a day with no streak bonus writes only the ship_approval entry" do
     @source.seconds = { D[1] => 600 } # under 15 minutes: no bonus
     result = approve(approved_seconds: 600, dates: [ D[1] ])
-    assert_equal [ 1, 0 ], [ result.base_coins, result.bonus_coins ]
+    assert_equal [ 2, 0 ], [ result.base_coins, result.bonus_coins ] # 1.67 coins round to 2
     assert_equal [ "ship_approval" ], entries.map(&:kind)
     assert_nil result.bonus_entry
   end
 
-  test "a ship worth less than one coin writes nothing" do
-    @source.seconds = { D[1] => 100 }
+  test "a ship worth less than half a coin writes nothing" do
+    @source.seconds = { D[1] => 100 } # 0.28 coin rounds to 0
     result = approve(approved_seconds: 100, dates: [ D[1] ])
     assert_equal 0, result.total_coins
     assert_equal 0, entries.count
@@ -140,6 +140,48 @@ class Coins::ApproveShipTest < ActiveSupport::TestCase
     result = approve(approved_seconds: 3600, dates: [ D[1] ])
     # The settled day had 900 seconds (day 1, 5%): its bonus_bps still applies to the full coded hour.
     assert_equal 500, DailyResult.find_by(user_id: @user.id, local_date: D[1]).bonus_bps
-    assert_equal [ 10, 0 ], [ result.base_coins, result.bonus_coins ] # 0.5 coin of bonus floors away
+    assert_equal [ 10, 1 ], [ result.base_coins, result.bonus_coins ] # 10.5 in all: a half rounds up
+  end
+
+  test "a payout written before the rounding change is history: a replay returns the stored amounts and never recomputes" do
+    # 2 hours on a day-4 streak (9.2%): 21.84 coins. The old rule floored it to 20 + 1; the new one pays 20 + 2.
+    @source.seconds = quick_days(D[1]..D[3], seconds: 3600).merge(D[4] => 7200)
+    Game::Settle.call(@user, through: NOW, source: @source)
+    assert_equal 920, DailyResult.find_by(user_id: @user.id, local_date: D[4]).bonus_bps
+    # What an approval made before deploy left in the ledger, written the way ApproveShip writes it.
+    Coins::Ledger.credit(user: @user, amount: 20, kind: "ship_approval", idempotency_key: "ship_approval:Ship:7", reference: @ship, created_by: "ship_approval")
+    Coins::Ledger.credit(user: @user, amount: 1, kind: "streak_bonus", idempotency_key: "streak_bonus:Ship:7", reference: @ship, created_by: "ship_approval")
+    stored = entries.map { |row| [ row.id, row.amount ] }
+
+    replay = approve(approved_seconds: 7200, dates: [ D[4] ])
+    assert replay.already_approved
+    assert_equal [ 20, 1, 21 ], [ replay.base_coins, replay.bonus_coins, replay.total_coins ], "the stored amounts, not today's 20 + 2"
+    assert_nil replay.payout, "nothing is recomputed on a replay"
+    assert_equal stored, entries.map { |row| [ row.id, row.amount ] }, "no row written or changed"
+    assert_equal 21, Coins::Balance.total(@user)
+
+    # The same ship approved fresh today (another reference) is paid by the new rule.
+    fresh = approve(approved_seconds: 7200, dates: [ D[4] ], ship: [ "Ship", 70 ])
+    assert_equal [ 20, 2, 22 ], [ fresh.base_coins, fresh.bonus_coins, fresh.total_coins ]
+  end
+
+  test "property: the ledger rows of each approval are whole and sum to the payout total" do
+    random = Random.new(1203)
+    @source.seconds = (1..18).to_h { |day| [ D[day], random.rand(0..9000) ] }
+    Game::Settle.call(@user, through: NOW, source: @source)
+    40.times do |i|
+      start = random.rand(1..15)
+      dates = (D[start]..D[start + random.rand(0..3)]).to_a
+      coded = @source.seconds.slice(*dates).values.sum
+      next if coded.zero?
+
+      result = approve(approved_seconds: random.rand(1..coded), dates: dates, ship: [ "Ship", 1000 + i ])
+      rows = CoinTransaction.where(user_id: @user.id, reference_type: "Ship", reference_id: 1000 + i)
+      assert rows.all? { |row| row.amount.is_a?(Integer) && row.amount.positive? }
+      assert_equal result.total_coins, rows.sum(:amount), "ship #{i}"
+      assert_equal result.payout.total_coins, result.base_coins + result.bonus_coins
+      assert_operator result.bonus_coins, :>=, 0
+    end
+    assert_equal CoinTransaction.where(user_id: @user.id).sum(:amount), Coins::Balance.total(@user)
   end
 end
