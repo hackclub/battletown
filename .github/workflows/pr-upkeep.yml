@@ -1,0 +1,86 @@
+name: PR upkeep
+
+# Keeps open pull requests moving: brings branches up to date with main, turns on
+# auto-merge for non-major Dependabot bumps, and goes red when a PR looks stuck.
+# It never comments on PRs. The report goes to the job summary only.
+
+on:
+  push:
+    branches: [ main ]
+  # pull_request_target (not pull_request) so Dependabot PRs also get a write token.
+  # Nothing from the PR is checked out or run, so this is safe.
+  pull_request_target:
+    types: [ opened, reopened, synchronize, ready_for_review, converted_to_draft, auto_merge_disabled ]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# One run at a time; queued runs wait instead of racing each other.
+concurrency:
+  group: pr-upkeep
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR_FIELDS: number,title,author,isDraft,mergeable,createdAt,headRefName,headRepositoryOwner,autoMergeRequest
+
+jobs:
+  upkeep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Update branches that are behind main
+        run: |
+          gh pr list --base main --state open --draft=false --json "$PR_FIELDS" \
+            --jq '.[] | select(.mergeable == "MERGEABLE") | [.number, .headRepositoryOwner.login, .headRefName] | @tsv' |
+          while IFS=$'\t' read -r number owner branch; do
+            behind=$(gh api "repos/$GH_REPO/compare/main...$owner:$branch" --jq .behind_by 2>/dev/null || echo 0)
+            if [ "$behind" -gt 0 ]; then
+              echo "PR #$number is $behind commits behind main, updating"
+              gh pr update-branch "$number" || echo "::warning::Could not update PR #$number"
+            fi
+          done
+
+      - name: Auto-merge Dependabot PRs that are not major bumps
+        run: |
+          gh pr list --state open --author "app/dependabot" --json "$PR_FIELDS" \
+            --jq '.[] | select(.autoMergeRequest == null) | [.number, .title] | @tsv' |
+          while IFS=$'\t' read -r number title; do
+            # Titles look like "Bump rack from 3.1.2 to 3.2.0". Grouped bumps do not
+            # name versions, so they are left for a person.
+            from=$(sed -nE 's/.* from v?([0-9]+)\..* to .*/\1/p' <<<"$title")
+            to=$(sed -nE 's/.* to v?([0-9]+)(\..*)?$/\1/p' <<<"$title")
+            if [ -n "$from" ] && [ "$from" = "$to" ]; then
+              echo "Turning on auto-merge for PR #$number ($title)"
+              gh pr merge "$number" --auto --squash || echo "::warning::Could not enable auto-merge on PR #$number"
+            else
+              echo "Leaving PR #$number alone (major bump or unclear version): $title"
+            fi
+          done
+
+      # Runs last and fails when anything looks stuck, so it shows red in Actions.
+      - name: Report stuck PRs
+        if: ${{ !cancelled() }}
+        run: |
+          now=$(date +%s)
+          gh pr list --state open --json "$PR_FIELDS" | jq -r --argjson now "$now" '
+            .[] | ((.createdAt | fromdateiso8601) as $created
+              | ($now - $created) as $age
+              | if .mergeable == "CONFLICTING" then
+                  "- #\(.number) \(.title): has merge conflicts"
+                elif .isDraft then
+                  if $age > 86400 then "- #\(.number) \(.title): draft for \($age / 3600 | floor) hours" else empty end
+                elif .autoMergeRequest == null and $age > 1800 then
+                  "- #\(.number) \(.title): auto-merge is off"
+                else empty end)' > stuck.txt
+          if [ -s stuck.txt ]; then
+            { echo "### Stuck pull requests"; cat stuck.txt; } >> "$GITHUB_STEP_SUMMARY"
+            cat stuck.txt
+            exit 1
+          fi
+          echo "No stuck pull requests." >> "$GITHUB_STEP_SUMMARY"
