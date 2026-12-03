@@ -1,7 +1,7 @@
 <%# locals: (framed: false) -%>
-<%# The three sections of Settings, shared by the page and the pop-up. In the pop-up (framed) each section is its own Turbo Frame, so saving one
+<%# The two sections of Settings, shared by the page and the pop-up. In the pop-up (framed) each section is its own Turbo Frame, so saving one
     draws only that section again and leaves what is typed in the others alone. Each partial starts with its own heading. -%>
-<% [ [ "notifications", "notification-settings" ], [ "hackatime", "hackatime" ], [ "profile", nil ] ].each do |id, extra| %>
+<% [ [ "notifications", "notification-settings" ], [ "profile", nil ] ].each do |id, extra| %>
   <% section = tag.section(render("settings/#{id}"), id: id, class: [ "settings__section", "stack", extra ], "aria-labelledby": "#{id}-heading") %>
   <%= framed ? turbo_frame_tag("settings_#{id}") { section } : section %>
 <% end %>

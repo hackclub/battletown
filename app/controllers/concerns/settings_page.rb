@@ -1,7 +1,6 @@
-# What the Settings page and the Settings pop-up share (SettingsController, Settings::NotificationsController and
-# HackatimeConnectionsController#destroy). The pop-up on the dashboard and the Armoury is a native <dialog> holding one Turbo Frame "settings"
+# What the Settings page and the Settings pop-up share (SettingsController and Settings::NotificationsController). The pop-up on the dashboard and the Armoury is a native <dialog> holding one Turbo Frame "settings"
 # (layouts/_account_menu renders it); the gear menu's Settings link loads GET /settings into it. The same page is still a plain page for
-# everyone else (emails, the Hackatime sign-in return, the footer link, no JavaScript): the two show the same sections.
+# everyone else (emails, the footer link, no JavaScript): the two show the same sections.
 #
 # A request that comes from inside the pop-up carries the frame's id in its Turbo-Frame header ("settings" for the whole pop-up, "settings_notifications"
 # and so on for one section's form). It is answered with the frame's content and no layout, a save renders the section again with a "Saved" line
@@ -26,13 +25,11 @@ module SettingsPage
   def render_settings_frame(saved:, message: nil, status: :ok)
     @saved = saved
     @saved_message = message
-    current_user.reload_hackatime_connection # a disconnect has just deleted the row the user still remembers
     load_page
     render "settings/show", status: status
   end
 
   def load_page
-    @connection = current_user.hackatime_connection
     @settings = Notifications::Preferences.visible_settings(current_user)
     @config = Notifications::Config.current
     load_email_settings

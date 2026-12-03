@@ -1,5 +1,5 @@
-/* The Settings page (/settings): one page, three sections (#notifications, #hackatime, #profile). The sections reuse the notification
-   and Hackatime classes; this is the page frame. Tokens only. */
+/* The Settings page (/settings): one page, two sections (#notifications, #profile). The sections reuse the notification
+   classes; this is the page frame. Tokens only. */
 .settings { max-width: 48rem; }
 .settings__section { scroll-margin-top: var(--space-6); }
 .settings__section > * { margin-block: 0; }
@@ -70,7 +70,6 @@ turbo-frame[id^="settings_"] { display: block; }
 .settings-frame .settings__section { scroll-margin-top: var(--space-2); }
 .settings-frame .settings__section > h2 { font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
 .settings-frame .settings__section > .lead { font-size: var(--text-base); }
-.settings-frame .hackatime__share h4 { margin-block: 0 var(--space-1); }
 .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 1 1 100%; }
 @media (min-width: 48rem) {
   .modal--settings { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
@@ -86,4 +85,4 @@ turbo-frame[id^="settings_"] { display: block; }
 .modal--settings .btn--ghost { --btn-fg: var(--color-ink-blue); }
 .modal--settings .btn--ghost:hover:not(:disabled, [aria-disabled="true"]) { --btn-bg: var(--color-bg); }
 /* A grid form is one column that may shrink below its content (the default track will not), so nothing in it can push the sheet wider than a 320px phone. */
-.notification-settings__form, .settings__profile-form, .hackatime__card, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }
+.notification-settings__form, .settings__profile-form, .notification-settings__list { grid-template-columns: minmax(0, 1fr); }

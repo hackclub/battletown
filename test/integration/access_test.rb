@@ -55,7 +55,7 @@ class AccessTest < ActionDispatch::IntegrationTest
     get profile_path
     assert_redirected_to player_path(users(:onboarded).public_slug)
     get hackatime_path
-    assert_redirected_to settings_path(anchor: "hackatime")
+    assert_redirected_to dashboard_path
     get settings_notifications_path
     assert_redirected_to settings_path(anchor: "notifications")
   end

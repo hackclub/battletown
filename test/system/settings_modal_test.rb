@@ -25,7 +25,7 @@ class SettingsModalSystemTest < ApplicationSystemTestCase
     click_link "Settings"
     assert_selector "dialog.modal--settings[open] h2#settings-title", text: "Settings"
     assert_selector "dialog.modal--settings #notifications-heading", text: "Notifications"
-    assert_selector "dialog.modal--settings #hackatime-heading", text: "Hackatime"
+    assert_no_selector "dialog.modal--settings #hackatime-heading"
     assert_selector "dialog.modal--settings #profile-heading", text: "Profile"
     assert_current_path dashboard_path
 

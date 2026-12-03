@@ -12,7 +12,7 @@ import { Controller } from "@hotwired/stimulus"
 // shows a stale open modal), and a successful save (which redirects to a page with no such frame) becomes a normal full visit.
 // The same controller drives the Settings pop-up (settings/_dialog, frame "settings"): data-modal-frame-value names the frame, data-modal-return-focus-value
 // gives focus back to the gear when it closes (the Settings link that opened it is inside a menu that has closed by then), data-modal-discard-message-value
-// words the question, and a #section on the link that opened it (/settings#hackatime) is scrolled into view once the frame has loaded.
+// words the question, and a #section on the link that opened it (/settings#profile) is scrolled into view once the frame has loaded.
 // Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
@@ -121,7 +121,7 @@ export default class extends Controller {
     this.element.previousElementSibling?.querySelector(this.returnFocusValue)?.focus()
   }
 
-  // The frame's page has loaded: the #section the link that opened it pointed at (/settings#hackatime) is scrolled into view, inside the dialog.
+  // The frame's page has loaded: the #section the link that opened it pointed at (/settings#profile) is scrolled into view, inside the dialog.
   loaded(event) {
     if (!this.frame || event.target !== this.frame) return
     const id = this.section

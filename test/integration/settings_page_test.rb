@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../support/profiles_helper"
 require_relative "../support/bosses_helper"
 
-# The one Settings page: its three sections (#notifications, #hackatime, #profile), the old pages' redirects, and the profile display name.
+# The one Settings page: its two sections (#notifications, #profile), the old pages' redirects, and the profile display name.
 class SettingsPageTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
   include BossesHelper
@@ -22,16 +22,18 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the page is titled Settings and has one h1 and the three sections, each named by its own heading" do
+  test "the page is titled Settings and has one h1 and the two sections, each named by its own heading" do
     sign_in_as @user
     get settings_path
     assert_response :success
     assert_select "title", "Settings - Battletown"
     assert_select "h1", count: 1, text: "Settings"
-    { "notifications" => "Notifications", "hackatime" => "Hackatime", "profile" => "Name and picture" }.each do |id, heading|
+    { "notifications" => "Notifications", "profile" => "Name and picture" }.each do |id, heading|
       assert_select "section##{id}[aria-labelledby='#{id}-heading']"
       assert_select "h2##{id}-heading", text: heading
     end
+    assert_select "section", count: 2
+    assert_select "#hackatime, [class*='hackatime']", 0, "Hackatime is not a section of Settings"
     assert_select "nav[aria-label='On this page']", 0
     assert_select ".settings__jump", 0
     assert_select ".page-header .lead", 0
@@ -46,7 +48,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     assert_redirected_to settings_path(anchor: "notifications")
     assert_equal "/settings#notifications", response.location.delete_prefix("http://www.example.com")
     get hackatime_path
-    assert_equal "/settings#hackatime", response.location.delete_prefix("http://www.example.com")
+    assert_redirected_to dashboard_path # Hackatime is connected from the dashboard; Settings has no section for it
   end
 
   test "saving notification choices still works and goes back to its section" do

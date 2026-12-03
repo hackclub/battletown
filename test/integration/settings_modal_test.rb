@@ -81,7 +81,7 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame", 0, "the page's forms are plain forms"
     assert_select "form[action='#{settings_notifications_path}'][data-turbo=false]", 1
     assert_select "form[action='#{settings_profile_path}'][data-turbo=false]", 1
-    %w[notifications hackatime profile].each { |id| assert_select "section##{id}[aria-labelledby='#{id}-heading']", 1 }
+    %w[notifications profile].each { |id| assert_select "section##{id}[aria-labelledby='#{id}-heading']", 1 }
     assert_select "#profile-heading", text: "Name and picture"
     assert_select ".settings-saved", 0
   end
@@ -97,11 +97,11 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
     assert_select "nav", 0
     assert_select "h1", 0
     assert_select "main", 0
-    %w[notifications hackatime profile].each do |id|
+    %w[notifications profile].each do |id|
       assert_select "turbo-frame#settings > turbo-frame#settings_#{id} > section##{id}[aria-labelledby='#{id}-heading']", 1
     end
     assert_select "#notifications-heading", text: "Notifications"
-    assert_select "#hackatime-heading", text: "Hackatime"
+    assert_select "#hackatime, #hackatime-heading, turbo-frame#settings_hackatime", 0, "Hackatime is not part of Settings"
     assert_select "#profile-heading", text: "Profile"
     assert_select "form[action='#{settings_notifications_path}'][method=post]:not([data-turbo])", 1, "saved from inside the frame by Turbo"
     assert_select "form[action='#{settings_profile_path}']:not([data-turbo])", 1
@@ -176,38 +176,20 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
     assert_match(/Saved/, flash[:notice])
   end
 
-  test "Hackatime in the pop-up: connecting breaks out of the frame, disconnecting draws the section again" do
-    connect_hackatime(@user, last_synced_at: 3.hours.ago)
-    sign_in_as @user
-    get settings_path, headers: FRAME
-    assert_select "#hackatime .hackatime__status", text: "Connected"
-    assert_select "#hackatime form[action='#{hackatime_path}'][data-turbo-confirm]", 1, "disconnecting stays in the frame (and asks first)"
-
-    @user.hackatime_connection.update!(needs_reconnect: true)
-    get settings_path, headers: FRAME
-    assert_select "#hackatime form[action='/auth/hackatime'][method=post][data-turbo=false]", 1, "reconnecting leaves the pop-up for the Hackatime sign-in"
-
-    delete hackatime_path, headers: { "Turbo-Frame" => "settings_hackatime" }
-    assert_response :success
-    assert_nil @user.reload.hackatime_connection
-    assert_select "turbo-frame#settings_hackatime #hackatime .hackatime__status", text: "Not connected"
-    assert_select "#hackatime .settings-saved", text: /Hackatime disconnected/
-    assert_select "#hackatime form[action='/auth/hackatime'][data-turbo=false] button", text: "Connect Hackatime"
-  end
-
-  test "a plain disconnect still redirects with the flash" do
+  test "DELETE /hackatime is kept for the other flows (Settings has no button for it): it lands on the dashboard with the flash, also from a frame request" do
     connect_hackatime(@user)
     sign_in_as @user
-    delete hackatime_path
-    assert_redirected_to settings_path(anchor: "hackatime")
+    delete hackatime_path, headers: FRAME
+    assert_redirected_to dashboard_path
     assert_equal "Hackatime disconnected.", flash[:notice]
+    assert_nil @user.reload.hackatime_connection
   end
 
-  test "the Back to your project link leaves the pop-up for the full page" do
+  test "a leftover ?back= from the old Back to your project link changes nothing" do
     sign_in_as @user
-    get settings_path(back: "link"), headers: FRAME
-    assert_select "#hackatime a.btn--primary[href='#{link_projects_path}'][data-turbo-frame='_top']", 1
     get settings_path(back: "link")
-    assert_select "#hackatime a.btn--primary[href='#{link_projects_path}']:not([data-turbo-frame])", 1
+    assert_response :success
+    assert_select "a", text: /Back to/, count: 0
+    assert_nil session[:hackatime_way_back]
   end
 end

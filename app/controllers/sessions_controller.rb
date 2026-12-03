@@ -84,18 +84,16 @@ class SessionsController < ApplicationController
     Rails.logger.warn("Sign-in could not keep the Hack Club Auth credential: #{error.class.name}")
   end
 
-  # A failed Hackatime link (bad state, denied consent, ...) is not a sign-in failure: send them back to the
-  # Hackatime section of Settings, never to the landing page, and never touch their session.
-  # The onboarding account step for someone still onboarding; for someone who is in, the dashboard if the chain started
-  # this (they never asked to be on the Hackatime page) and the Hackatime section of Settings otherwise.
-  def hackatime_return_path(chained = false)
+  # A failed Hackatime link (bad state, denied consent, ...) is not a sign-in failure: send them back, never to the landing page,
+  # and never touch their session. The onboarding account step for someone still onboarding, the dashboard for someone who is in.
+  def hackatime_return_path
     return onboarding_step_path("account") unless current_user.onboarded?
 
-    chained ? dashboard_path : settings_path(anchor: "hackatime")
+    dashboard_path
   end
 
   def hackatime_failure
-    chained = session.delete(:hackatime_chain)
+    session.delete(:hackatime_chain)
     message = params[:message].to_s
     Rails.logger.warn("Hackatime link failure: #{message.truncate(40).inspect}")
     return redirect_to root_path, alert: "Sign in to connect Hackatime." unless signed_in?
@@ -107,11 +105,11 @@ class SessionsController < ApplicationController
       elsif Rails.configuration.x.hackatime.required
         "Hackatime wasn't connected. You need it to finish signing up, so connect when you're ready."
       else
-        "Hackatime wasn't connected. You can connect it later from your dashboard or Settings."
+        "Hackatime wasn't connected. You can connect it later from your dashboard."
       end
-      redirect_to hackatime_return_path(chained), notice: notice
+      redirect_to hackatime_return_path, notice: notice
     else
-      redirect_to hackatime_return_path(chained), alert: "We couldn't connect to Hackatime. Please try again."
+      redirect_to hackatime_return_path, alert: "We couldn't connect to Hackatime. Please try again."
     end
   end
 
