@@ -170,10 +170,19 @@ module Dashboard
       @hackatime ||= begin
         connection = user.hackatime_connection
         state = if connection.nil? then :not_connected
-        elsif connection.needs_reconnect? then :needs_reconnect
+        elsif connection.reconnect_needed?(now: now) then :needs_reconnect
         else :connected
         end
         HackatimePanel.new(state: state, title: HACKATIME_COPY.fetch(state).first, message: HACKATIME_COPY.fetch(state).last)
+      end
+    end
+
+    # The "Connect Hackatime" step, for everyone whose time is not syncing, with or without a project linked: :connect (never connected),
+    # :reconnect (Hackatime stopped accepting the link) or nil (connected: no step).
+    def hackatime_connect_step
+      case hackatime.state
+      when :not_connected then :connect
+      when :needs_reconnect then :reconnect
       end
     end
 
@@ -345,8 +354,8 @@ module Dashboard
       active = user.active_project
       return unless active
 
-      links = active.hackatime_links.to_a
       window = Ships::Window.call(active)
+      links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
       min_seconds = Ships::Config.current.min_seconds
       latest = active.ships.newest_first.first
       readiness = project_readiness(links, window, min_seconds, latest)

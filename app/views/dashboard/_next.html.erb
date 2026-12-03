@@ -5,9 +5,16 @@
       * a project that can ship: the Ship step row (its page holds everything a ship needs);
       * a draft or a ship sent: its step row;
       * a project still short of hours: the progress bar, in the place a step row would be.
-    With a project, what they are working on today stands above it. -%>
+    With a project, what they are working on today stands above it. Whenever Hackatime is not connected (or needs reconnecting) the Connect
+    Hackatime step shows too, project linked or not: it takes the progress bar's place (nothing is syncing, so the bar would look connected)
+    and stands under a Ship, draft or ship-sent step. -%>
 <% stage = d.stage %>
 <% project = d.project %>
+<% connect = d.hackatime_connect_step %>
+<% connect_step = capture do %>
+  <%= render "dashboard/next_step", label: (connect == :reconnect ? "Reconnect Hackatime" : "Connect Hackatime"), url: "/auth/hackatime", post: true,
+                                    note: (connect == :reconnect ? "Your time isn't syncing right now." : "It counts the time you spend coding.") %>
+<% end %>
 <section class="stage__next" aria-labelledby="stage-title" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
@@ -30,7 +37,7 @@
         While waiting, the page asks again by itself (hackatime-watch) and swaps just this section, in place, to the "Pick your project" step once a project shows. -%>
     <div class="stage__start" <%= "hidden" if d.guide_offer? %> data-controller="hackatime-watch">
       <% if d.hackatime_first_step == :connect %>
-        <%= render "dashboard/next_step", label: "Connect Hackatime", url: "/auth/hackatime", post: true, note: "It counts the time you spend coding." %>
+        <%= connect_step %>
       <% else %>
         <%= render "dashboard/next_step", label: "Set up Hackatime in your editor", url: OnboardingsHelper::HACKATIME_SETUP_URL, blank: true %>
       <% end %>
@@ -43,9 +50,10 @@
               end %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
+  <%= connect_step if connect && stage.cta != :guide %>
 
-  <%# The progress bar stands where a step row would: only when no step shows (a project short of hours). -%>
-  <% unless stage.cta.in?(%i[link ship continue view]) || stage.cta == :guide %>
+  <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
+  <% unless stage.cta.in?(%i[link ship continue view guide]) || connect %>
     <%= render "dashboard/goal", d: d %>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>

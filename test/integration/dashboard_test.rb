@@ -131,6 +131,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "the goal bar never reads more than the goal and cheers a day past it; it has no tick labels" do
     make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     add_hours(@user, @today, 420 * 60)
     dashboard
     assert_select "progress#dash-today-progress[max='3600'][value='3600']"
@@ -141,6 +142,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
   test "the goal bar puts a commit mark at every full hour below the goal and a ship mark at the goal" do
     make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     @user.update_columns(pace_minutes: 240)
     add_hours(@user, @today, 90 * 60)
     dashboard
@@ -155,6 +157,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
   test "a goal of an hour or less has one mark at the end, for the commit and the ship together" do
     make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     @user.update_columns(pace_minutes: 30)
     dashboard
     assert_select ".goal-tick", 1
@@ -167,6 +170,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-plan", 0
     assert_no_match(/What are you working on today|Start your project/, response.body)
     make_project(@user)
+    connect_hackatime(@user)
     get dashboard_path
     assert_select "#dash-plan:not([hidden])", 1
     assert_select "button.stage__toggle, [data-controller='dash-view'], [data-dash-view-target]", 0
@@ -185,6 +189,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "before the commit mark the stage says the time until the next commit (for assistive tech) and shows no Ship button and no time text" do
     make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     make_boss
     add_hours(@user, @today, 600)
     dashboard
@@ -197,6 +202,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
   test "a project with some time but not enough shows nothing about it in the next-step spot" do
     make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     code(@user, @today - 1, 1800)
     dashboard
     assert_select "#stage-reason", 0
@@ -211,6 +217,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "past the commit mark the sentence is about shipping, and the button is a link once it can ship" do
     project = make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     code(@user, @today - 1, 1800)
     add_hours(@user, @today, 3700)
     dashboard
@@ -282,6 +289,71 @@ class DashboardTest < ActionDispatch::IntegrationTest
     ship = submit_ship(project)
     get dashboard_path
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
+  end
+
+  # --- Hackatime not connected, with a project already linked ---
+
+  CONNECT_FORM = ".stage__next .next-step form[action='/auth/hackatime'][method=post]".freeze
+
+  test "a linked project without Hackatime connected still shows the Connect Hackatime step, in the progress bar's place" do
+    make_project(@user) # linked to space-farm, but no HackatimeConnection
+    code(@user, @today, 600)
+    dashboard
+    assert_select "#{CONNECT_FORM} button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
+    assert_select ".stage__next .next-step__note", "It counts the time you spend coding."
+    assert_select ".stage__next #dash-goal", 0, "no progress bar while nothing is syncing: it would look connected"
+    assert_select "#dash-plan", 1, "the to-do card stays"
+    assert_select ".stage__next [data-controller='hackatime-watch']", 0, "nothing to poll for: connecting reloads the dashboard"
+  end
+
+  test "a linked project whose Hackatime connection needs reconnecting shows Reconnect Hackatime" do
+    make_project(@user)
+    connect_hackatime(@user, needs_reconnect: true, last_error_code: "unauthorized")
+    dashboard
+    assert_select "#{CONNECT_FORM} .next-step__label", "Reconnect Hackatime"
+    assert_select ".stage__next .next-step__note", "Your time isn't syncing right now."
+    assert_select ".stage__next #dash-goal", 0
+  end
+
+  test "an expired token with no refresh token is a reconnect too; one that can be refreshed is still connected" do
+    make_project(@user)
+    connection = connect_hackatime(@user, expires_at: 1.hour.ago)
+    dashboard
+    assert_select "#{CONNECT_FORM} .next-step__label", "Reconnect Hackatime"
+
+    connection.update!(refresh_token: HackatimeHelper::SECRET_REFRESH)
+    get dashboard_path
+    assert_select CONNECT_FORM, 0
+    assert_select ".stage__next #dash-goal", 1
+  end
+
+  test "a connected player with a linked project never sees the Connect step, only the progress bar" do
+    make_project(@user)
+    connect_hackatime(@user)
+    dashboard
+    assert_select "form[action='/auth/hackatime']", 0
+    assert_select ".stage__next #dash-goal", 1
+  end
+
+  test "a project that can ship keeps its Ship button and shows the Connect step under it while Hackatime is not connected" do
+    project = make_project(@user)
+    code(@user, @today - 1, 3600)
+    code(@user, @today - 2, 3600)
+    dashboard
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
+    assert_select "#{CONNECT_FORM} .next-step__label", "Connect Hackatime"
+    labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
+    assert_equal [ "Ship Space Farm", "Connect Hackatime" ], labels, "the ship first, then connecting"
+
+    connect_hackatime(@user)
+    get dashboard_path
+    assert_select "form[action='/auth/hackatime']", 0
+  end
+
+  test "with no project, a connection that needs reconnecting says Reconnect Hackatime" do
+    connect_hackatime(@user, needs_reconnect: true)
+    dashboard
+    assert_select ".stage__start #{CONNECT_FORM.delete_prefix('.stage__next ')} .next-step__label", "Reconnect Hackatime"
   end
 
   test "the to-do card names the active project with a Change link to its picker, and shows neither without a project" do
@@ -558,6 +630,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "a project short of hours shows today's progress bar in the button's spot, with no Change pace link; a button hides it" do
     make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     add_hours(@user, @today, 600)
     dashboard
     assert_select ".stage__next #dash-today-text", /\d+ of \d+ min today/
