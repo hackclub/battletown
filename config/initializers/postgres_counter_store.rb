@@ -58,7 +58,16 @@ class PostgresCounterStore
 
   private
 
-  def purge = with_connection { |connection| connection.exec_delete(PURGE_SQL, "Throttle purge") }
+  # Housekeeping after the count has been made. It must never raise out of increment: FailOpenCacheStore would answer nil and Rack::Attack would
+  # then write the counter back to 1, a fresh allowance for a bucket near its limit. Logged by class name only.
+  def purge
+    delete_finished
+  rescue StandardError => error
+    Rails.logger.warn("Rack::Attack counter purge failed (#{error.class})")
+    nil
+  end
+
+  def delete_finished = with_connection { |connection| connection.exec_delete(PURGE_SQL, "Throttle purge") }
 
   # exec_query, not select_value: the query cache would answer a second count of the same key in one request with the first result.
   def value(sql, name, binds) = with_connection { |connection| connection.exec_query(sql, name, binds).rows.first&.first }
