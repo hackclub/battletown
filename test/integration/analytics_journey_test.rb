@@ -154,10 +154,10 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_no_match(/adult/, AnalyticsEvent.pluck(:props).to_json)
   end
 
-  test "a step is viewed again on reload and the event is repeatable, but a finished player editing their plan records no onboarding events" do
+  test "a step viewed again on reload records its view once per visit (the funnel counts visitors), and a finished player editing their plan records no onboarding events" do
     get onboarding_step_path("age"), headers: browser_headers
     get onboarding_step_path("age"), headers: browser_headers
-    assert_equal 2, events(:onboarding_step_viewed).count
+    assert_equal 1, events(:onboarding_step_viewed).count
 
     AnalyticsEvent.delete_all
     sign_in_returning(users(:onboarded))

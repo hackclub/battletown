@@ -28,7 +28,7 @@ module Dashboard
       return if prize.nil? || prize.free
 
       rate = coins_per_hour_milli
-      progress_coins = prize.balance + coded_unshipped_coins(rate)
+      progress_coins = prize.balance + coded_unshipped_coins
       to_go_coins = [ prize.price_coins - progress_coins, 0 ].max
       state = state_for(to_go_coins, prize)
       seconds_to_go = (to_go_coins * 3600 * 1000 / rate.to_r / 60).ceil * 60 # up to the next whole minute: never promised sooner than it can happen
@@ -53,9 +53,13 @@ module Dashboard
     # Coins per coded, approved hour times 1000 (an integer, so nothing here is a float).
     def coins_per_hour_milli = config.coins_per_hour * (10_000 + bonus_bps) / 10
 
-    def coded_unshipped_coins(rate)
+    # The coins the time coded since the last ship turns into once approved at today's bonus: whole coins, by the same rule
+    # and the same sum as Coins::ShipPayout for that time on one day with no deflation (the payout's exact base plus bonus
+    # units, rounded once to the nearest coin, a half rounding up).
+    def coded_unshipped_coins
       seconds = @presenter.project&.window_seconds.to_i
-      (seconds * rate / 3600 / 1000)
+      units = Coins::Conversion.units(full_seconds: seconds, config: config)
+      Coins::Conversion.round_units_to_coins(units * (10_000 + bonus_bps), scale: 10_000)
     end
 
     def state_for(to_go_coins, _prize)
@@ -89,7 +93,7 @@ module Dashboard
       full = user.prize&.hours.to_r
       return full unless prize.price_coins.positive?
 
-      full * [ prize.price_coins - prize.balance - coded_unshipped_coins(coins_per_hour_milli), 0 ].max / prize.price_coins
+      full * [ prize.price_coins - prize.balance - coded_unshipped_coins, 0 ].max / prize.price_coins
     end
 
     def reachable_in_time?(prize) = Onboarding::DailyTime.reachable?(hours_left(prize), user.pace)

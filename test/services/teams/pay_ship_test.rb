@@ -50,11 +50,11 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     approve(ship)
 
     row = team_rows.sole
-    assert_equal 3, row.amount # 40 coins and 36 coins on the two matched days, 5% of 76 = 3.8, floored
+    assert_equal 4, row.amount # 40 coins and 36 coins on the two matched days, 5% of 76 = 3.8, rounded to the nearest coin
     assert_equal "team_bonus:ship:#{ship.id}", row.idempotency_key
     assert_equal [ "Ship", ship.id ], [ row.reference_type, row.reference_id ]
     payout = TeamPayout.sole
-    assert_equal [ @user.id, ship.id, @team.id, 3, 2 ], [ payout.user_id, payout.ship_id, payout.team_id, payout.coins, payout.matched_days ]
+    assert_equal [ @user.id, ship.id, @team.id, 4, 2 ], [ payout.user_id, payout.ship_id, payout.team_id, payout.coins, payout.matched_days ]
     assert_empty team_rows(@mate), "the crewmate earned nothing: their own ships pay their own bonus"
   end
 
@@ -140,7 +140,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     approve(ship)
 
     assert_equal 1, TeamPayout.sole.matched_days
-    assert_equal 1, team_rows.sole.amount # 8 hours in: the 3rd day is deflated, 32 coins x 5% = 1.6
+    assert_equal 2, team_rows.sole.amount # 8 hours in: the 3rd day is deflated, 32 coins x 5% = 1.6, rounded to 2
   end
 
   test "a ship approved while one of its days is still settling waits, then the retry scan pays the whole ship" do

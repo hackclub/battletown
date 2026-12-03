@@ -143,4 +143,24 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     rest = Calc.replay([ QUICK ] * 2, state: first.last.state)
     assert_equal Calc.replay([ QUICK ] * 5).last, rest.last
   end
+
+  test "the personal goal streak counts against the player's own goal; goal_met and goal_streak stay on the game's" do
+    state = Calc.initial_state
+    low = Calc.step(state, 1800, own_goal_seconds: 1800)
+    assert low.own_goal_met
+    assert_not low.goal_met
+    assert_equal [ 0, 1 ], [ low.state.goal_streak, low.state.own_goal_streak ]
+    high = Calc.step(low.state, 3600, own_goal_seconds: 7200)
+    assert high.goal_met
+    assert_not high.own_goal_met
+    assert_equal [ 1, 0 ], [ high.state.goal_streak, high.state.own_goal_streak ]
+    assert_equal low.state.streak_15 + 1, high.state.streak_15, "the 15-minute streak never looks at either goal"
+  end
+
+  test "without a goal of their own the personal streak is the goal streak, and a state built without one carries it" do
+    results = Calc.replay([ GOAL, GOAL, 100, GOAL ])
+    assert_equal results.map { |r| r.state.goal_streak }, results.map { |r| r.state.own_goal_streak }
+    assert_equal 4, Calc::State.new(streak_15: 1, goal_streak: 4, freeze_available: true, days_since_freeze: 0).own_goal_streak
+    assert_equal 0, Calc::State.new(streak_15: 1, goal_streak: 4, freeze_available: true, days_since_freeze: 0, own_goal_streak: 0).own_goal_streak
+  end
 end

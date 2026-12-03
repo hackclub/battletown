@@ -139,6 +139,7 @@ utm_campaign: "a staff-set campaign tag"
 utm_content: "a staff-set campaign tag"
 utm_term: "a staff-set campaign tag"
 destination_path: "a staff-set path on this site"
+week: "a sign-up week start date from a fixed list"
 
 # --- the in-app survey (Orpheus) and its staff page: fixed lists the controllers check, never a teen's words (the answers themselves are nps[...], filtered) ---
 source: "enum: which survey channel took the answer (orpheus or strip), checked against a fixed list"

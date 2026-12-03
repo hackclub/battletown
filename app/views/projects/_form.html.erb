@@ -1,5 +1,6 @@
 <%# The edit page's form: every detail of the project plus its Hackatime projects, saved together. -%>
 <%= form_with model: project, scope: :project, url: project_path(project), class: "projects-form stack" do |f| %>
+  <%= hidden_field_tag :from, "dashboard", id: nil if params[:from] == "dashboard" %>
   <%= render "projects/errors", record: project %>
 
   <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true, retry_path: edit_project_path(project) %>
