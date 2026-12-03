@@ -110,12 +110,17 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
   # ---- the development demo: the event simulator's players ----
 
+  # Fakes Rails.env. game.yml has no `development:` section, so a config first read under the faked name would be the shared one (with
+  # ships.project_time_from set), and the memo would outlive the test and zero every later ship's hours in this process. So the test's own
+  # config is read first, and put back after.
   def with_env(name)
     original = Rails.env
+    ships_config = Ships::Config.current
     Rails.env = name
     yield
   ensure
     Rails.env = original
+    Ships::Config.instance_variable_set(:@current, ships_config) if ships_config
   end
 
   def simulate(players, **options) = DevSimulator::Players.call(count: players, today: Date.current, random: Random.new(7), **options)
