@@ -217,6 +217,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "past the commit mark the sentence is about shipping, and the button is a link once it can ship" do
     project = make_project(@user)
+    connect_hackatime(@user) # the bar shows only while Hackatime is connected
     code(@user, @today - 1, 1800)
     add_hours(@user, @today, 3700)
     dashboard
