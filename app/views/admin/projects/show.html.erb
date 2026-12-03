@@ -4,10 +4,13 @@
 <% form = @form || {} %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the project queue", admin_projects_path %></p>
+    <p class="admin-back"><%= link_to "Back to projects", admin_projects_path %></p>
     <header class="page-header">
       <h1>Project: <%= project.display_name %></h1>
       <p class="admin-dashboard__note"><%= admin_review_badge(project) %> <%= admin_badge("Archived", "badge--muted") if project.status_archived? %></p>
+      <% if (waiting_ship = @ships.find(&:status_submitted?)) %>
+        <p class="admin-dashboard__note"><%= admin_badge("Ship waiting for review", "badge--warning") %> <%= link_to "Review the waiting ship", admin_ship_path(waiting_ship) %></p>
+      <% end %>
     </header>
 
     <% if @error %>

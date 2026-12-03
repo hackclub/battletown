@@ -41,7 +41,7 @@
             <% @ships.each do |ship| %>
               <tr>
                 <th scope="row" class="admin-card__title"><%= ship.user.display_name.presence || "No name" %></th>
-                <td data-label="Project"><%= ship.project.display_name %></td>
+                <td data-label="Project"><%= ship.project.display_name %><%= safe_join([ " ", admin_badge("Flagged project", "badge--danger") ]) if ship.project.review_flagged? %></td>
                 <td data-label="Tutorial"><%= ship.tutorial_based? ? tag.span("Based on a tutorial", class: "badge badge--warning") : tag.span(ship.tutorial_based == false ? "No" : "Not asked", class: "muted") %></td>
                 <td data-label="Coded" class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
                 <td data-label="Window"><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>

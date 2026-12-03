@@ -78,8 +78,8 @@
       <ul class="grid admin-links">
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Ship review queue", admin_ships_path %></h3>
-          <p class="admin-link__count"><%= admin_badge("#{@pending_ships} waiting", @pending_ships.positive? ? "badge--warning" : "badge--muted") %></p>
-          <p class="small">Approve or reject submitted ships.</p>
+          <p class="admin-link__count"><%= admin_badge("#{@pending_ships} waiting", @pending_ships.positive? ? "badge--warning" : "badge--muted") %> <%= admin_badge("#{@pending_flagged} on flagged #{'project'.pluralize(@pending_flagged)}", "badge--danger") if @pending_flagged.positive? %></p>
+          <p class="small">Approve or reject submitted ships. Only ships sent for review wait here.</p>
         </li>
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Shop orders", admin_orders_path %></h3>
@@ -112,10 +112,9 @@
       <ul class="grid admin-links">
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Project review", admin_projects_path %></h3>
-          <% unreviewed = @project_reviews.fetch("unreviewed", 0) %>
-          <% flagged = @project_reviews.fetch("flagged", 0) %>
-          <p class="admin-link__count"><%= admin_badge("#{unreviewed} #{'project'.pluralize(unreviewed)} waiting for review", unreviewed.positive? ? "badge--warning" : "badge--muted") %> <%= admin_badge("#{flagged} flagged", flagged.positive? ? "badge--danger" : "badge--muted") %></p>
-          <p class="small">Look at projects, mark them OK or flag them. Staff only.</p>
+          <%# Not a queue: projects never wait for review, ships do (the queue above). The flag count is every flagged project. %>
+          <p class="admin-link__count"><%= admin_badge("#{@flagged_projects} flagged", @flagged_projects.positive? ? "badge--danger" : "badge--muted") %></p>
+          <p class="small">Look at any project, shipped or not, and mark it OK or flag it. A flag shows on its ships' review pages. Staff only.</p>
         </li>
       </ul>
 

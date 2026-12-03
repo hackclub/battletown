@@ -25,7 +25,7 @@ module AdminHelper
     tag.span(staff_order_status_text(order), class: class_names("badge shop-status", "shop-status--#{order.status}", OrderStatusHelper::ORDER_STATUS_BADGES.fetch(order.status)))
   end
 
-  REVIEW_BADGES = { "unreviewed" => [ "Unreviewed", "badge--muted" ], "ok" => [ "Reviewed OK", "badge--success" ],
+  REVIEW_BADGES = { "unreviewed" => [ "Not marked", "badge--muted" ], "ok" => [ "Reviewed OK", "badge--success" ],
                     "flagged" => [ "Flagged", "badge--danger" ] }.freeze
 
   # A project's review state as words on a pill (never colour alone).
