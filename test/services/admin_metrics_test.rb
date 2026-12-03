@@ -33,11 +33,13 @@ class AdminMetricsTest < ActiveSupport::TestCase
 
   def dropout = metrics.dropout.to_h { |bucket| [ bucket.label, bucket.count ] }
 
-  test "the funnel and last-active table keep the 15-minute streak threshold; active people use the configured coding minimum" do
+  test "the funnel and last-active table keep the streak threshold; the headline and either-way figures use their own configured minimums" do
     assert_equal Game::Config.current.quick_seconds, metrics.minimum_seconds
     assert_equal 15 * MINUTE, metrics.minimum_seconds
     assert_equal AdminMetrics::Config.current.dau_min_coded_seconds, metrics.min_coded_seconds
-    assert_equal MINUTE, metrics.min_coded_seconds
+    assert_equal 15 * MINUTE, metrics.min_coded_seconds
+    assert_equal AdminMetrics::Config.current.dau_either_min_coded_seconds, metrics.either_min_coded_seconds
+    assert_equal MINUTE, metrics.either_min_coded_seconds
   end
 
   test "daily covers the last 28 local dates, oldest first, zero-filled" do
@@ -45,7 +47,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert_equal 28, days.size
     assert_equal TODAY - 27, days.first.date
     assert_equal TODAY, days.last.date
-    assert days.all? { |day| day.active_users.zero? && day.seconds.zero? }
+    assert days.all? { |day| day.active_users.zero? && day.visited.zero? && day.active_either.zero? && day.seconds.zero? }
   end
 
   test "the hours column sums every user's net seconds for the day, whatever the source or project" do
@@ -99,10 +101,10 @@ class AdminMetricsTest < ActiveSupport::TestCase
     hackatime_time(third, Date.new(2026, 11, 11), 20, project: "proj")   # under the minimum
     used_platform(fourth, Date.new(2026, 11, 11))
 
-    weeks = metrics.weekly.to_h { |week| [ week.starts_on, week.active_users ] }
-    assert_equal 3, weeks[Date.new(2026, 11, 6)]
-    assert_equal 1, weeks[Date.new(2026, 10, 30)]
-    assert_equal 4, weeks.values.sum
+    weeks = metrics.weekly.to_h { |week| [ week.starts_on, week ] }
+    assert_equal [ 2, 1, 3 ], weeks[Date.new(2026, 11, 6)].then { |week| [ week.active_users, week.visited, week.active_either ] }, "first and second coded 15 minutes; fourth visited; third's 20 seconds is nothing"
+    assert_equal [ 1, 0, 1 ], weeks[Date.new(2026, 10, 30)].then { |week| [ week.active_users, week.visited, week.active_either ] }
+    assert_equal 3, weeks.values.sum(&:active_users)
   end
 
   test "the funnel counts each step all-time as a share of everyone who signed up" do

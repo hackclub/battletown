@@ -71,8 +71,12 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     assert_select "table caption", 4
     assert_select "table tbody th[scope=row]", AdminMetrics::DAYS + AdminMetrics::WEEKS + AdminMetrics::FUNNEL_STEPS.size + AdminMetrics::DROPOUT_DAYS + 2
     assert_select "progress[aria-hidden=true]"
-    assert_select "p", /used Battletown.*that day.*coded.*at least\s+1 minute.*linked to one of their live Battletown projects/m
-    assert_select "p", /Time on Hackatime projects that are not\s+linked does not count/
+    assert_select "p", /active.*on a day when they have at least\s+15 minutes of\s+Hackatime time on a Battletown project.*linked to one of their live Battletown projects/m
+    assert_select "p", /Visits, time on Hackatime projects that are not\s+linked, manual credits and staff\s+adjustments do not count/
+    assert_select "p", /Used the platform.*visited while signed in.*Active either way.*visited, or coded at least 1 minute on a linked project.*Visit data starts Nov 26.*Do Not Track or\s+Global Privacy Control.*analytics is paused/m
+    assert_no_match(/60 seconds|or coded.*at least\s+1 minute\s+on a Hackatime project linked/, css_select(".admin-metrics").to_s)
+    assert_equal [ "Day", "Active people", "Used the platform", "Active either way", "Hours coded (all projects)" ], css_select("table")[0].css("thead th").map { |th| th.text.strip }.reject { |head| head.end_with?("as a bar") }
+    assert_equal [ "Week", "Active people", "Used the platform", "Active either way" ], css_select("table")[1].css("thead th").map { |th| th.text.strip }.reject { |head| head.end_with?("as a bar") }
     assert_select "th", "Hours coded (all projects)"
     assert_select "p", /Friday to Thursday/
     assert_select "[style]", 0
