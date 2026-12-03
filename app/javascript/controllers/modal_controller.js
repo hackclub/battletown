@@ -18,7 +18,9 @@ import { Controller } from "@hotwired/stimulus"
 // (history.replaceState), so a reload or a later visit to the same entry does not open it again; leaving the page with it open keeps it, so Back comes back to it.
 // Opened that way it clears the page's toasts too (the pop-up shows the redirect's message itself, a "note" target that goes when it closes). When something inside
 // it changed what the page behind shows (a "changed" target: a cancelled order gave coins back), closing it refreshes that page in place: a Turbo "replace"
-// visit of the same address (a page refresh to Turbo: no cached copy shown first), with the scroll kept, then focus goes back to the gear.
+// visit of the same address (a page refresh to Turbo: no cached copy shown first), with the scroll kept, then focus goes back to the gear. The change is
+// remembered by the controller (this.stale) as soon as the marker arrives, so a later render without it (a refused cancel) does not forget it, and a cancel
+// whose answer arrives after the pop-up was closed refreshes the page right then.
 // Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
@@ -47,6 +49,15 @@ export default class extends Controller {
     }
     this.pressedOnBackdrop = false
     this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = this.onBackdrop(event.target) })
+  }
+
+  disconnect() {
+    this.stale = false
+  }
+
+  // Something inside the pop-up changed what the page behind shows (orders/index: a cancel went through). Kept until the page behind is refreshed.
+  changedTargetConnected() {
+    this.stale = true
   }
 
   // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
@@ -116,7 +127,7 @@ export default class extends Controller {
   }
 
   closed() {
-    const refresh = this.hasChangedTarget && !this.leaving // read before the frame is emptied
+    const refresh = this.stale && !this.leaving
     if (!refresh) this.returnFocus() // after a refresh the new page's gear gets it (refreshBehind)
     this.forgetAddress()
     if (this.rememberValue && !this.leaving) { try { window.sessionStorage.setItem(`modal-put-away:${this.rememberValue}`, "1") } catch { /* private mode: it just comes back */ } }
@@ -145,19 +156,42 @@ export default class extends Controller {
 
   // The page behind is out of date (the coins a cancel gave back): load it again where it is, as Turbo's page refresh (a "replace" visit of this same address:
   // no cached copy is shown first, the scroll stays, nothing is added to the history), then give focus back to the gear on the new page.
+  //
+  // What happens after it belongs to this one visit only: if another visit starts first (the player follows a link while it loads), nothing is focused, ever.
+  // If the player opened the pop-up again while it loaded, the new page opens it again (its own gear link, so the list is fresh) instead of losing it.
   refreshBehind() {
+    this.stale = false
+    if (this.refreshing) return
+    this.refreshing = true
     if (!window.Turbo?.visit) return window.location.reload()
-    const id = this.element.id
+
+    const url = document.baseURI
+    const dialog = this.element
+    const id = dialog.id
+    const frameId = this.frameValue
     const selector = this.returnFocusValue
-    if (id && selector) {
-      document.addEventListener("turbo:load", () => {
-        for (let node = document.getElementById(id)?.previousElementSibling; node; node = node.previousElementSibling) {
-          const target = node.querySelector(selector)
-          if (target) return target.focus({ preventScroll: true }) // the refresh kept the scroll: the gear is at the top of the page
-        }
-      }, { once: true })
+    let timer = null
+    const stop = () => {
+      document.removeEventListener("turbo:visit", onVisit)
+      document.removeEventListener("turbo:load", onLoad)
+      clearTimeout(timer)
+      this.refreshing = false
     }
-    window.Turbo.visit(document.baseURI, { action: "replace", shouldCacheSnapshot: false, refresh: { scroll: "preserve" } })
+    const onVisit = (event) => { if (event.detail.url !== url) stop() } // someone else's visit: this one is over
+    const onLoad = (event) => {
+      stop()
+      if (event.detail.url !== url) return
+      if (dialog.open) return document.querySelector(`a[data-turbo-frame="${frameId}"]`)?.click() // reopened while it loaded: open it on the new page
+      if (!id || !selector || document.querySelector("dialog[open]")) return
+      for (let node = document.getElementById(id)?.previousElementSibling; node; node = node.previousElementSibling) {
+        const target = node.querySelector(selector)
+        if (target) return target.focus({ preventScroll: true }) // the refresh kept the scroll: the gear is at the top of the page
+      }
+    }
+    document.addEventListener("turbo:visit", onVisit)
+    document.addEventListener("turbo:load", onLoad)
+    timer = setTimeout(stop, 15000) // a visit that never finishes leaves nothing armed
+    window.Turbo.visit(url, { action: "replace", shouldCacheSnapshot: false, refresh: { scroll: "preserve" } })
   }
 
   // The native dialog puts focus back on the element that had it before it opened. When that was a menu item in a menu that has closed since, it cannot take
@@ -174,6 +208,14 @@ export default class extends Controller {
   // The frame's page has loaded: the #section the link that opened it pointed at (/settings#profile) is scrolled into view, inside the dialog.
   loaded(event) {
     if (!this.frame || event.target !== this.frame) return
+    if (this.hasChangedTarget) this.stale = true // the same as changedTargetConnected, in case the frame's load is reported first
+    // An answer that arrived after the pop-up was closed (a cancel still on its way): the frame goes back to empty, and if it changed something the page
+    // behind is refreshed now (closing it already happened).
+    if (!this.element.open) {
+      this.empty()
+      if (this.stale && !this.leaving) this.refreshBehind()
+      return
+    }
     if (this.frameLoaded) this.noteTargets.forEach((note) => note.remove()) // a second load is a result of its own (a cancel): the redirect's message is old news
     this.frameLoaded = true
     const id = this.section

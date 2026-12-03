@@ -7,6 +7,15 @@ require_relative "../support/shop_helper"
 class OrdersModalSystemTest < ApplicationSystemTestCase
   include ShopTestHelper
 
+  # Turbo's pausable request: every POST (a form submission) waits 1.5 seconds before it is sent.
+  HOLD_FORM_SUBMISSIONS = <<~JS.freeze
+    document.addEventListener("turbo:before-fetch-request", (event) => {
+      if (event.detail.fetchOptions.method !== "POST") return
+      event.preventDefault()
+      setTimeout(() => event.detail.resume(), 1500)
+    })
+  JS
+
   setup do
     @user = users(:onboarded)
     verified!(@user)
@@ -85,6 +94,44 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_equal "", search, "the refresh keeps ?orders=1 out of the address, so the pop-up does not open again"
     assert_no_selector "dialog.modal--orders[open]"
     assert_focus(/\ASUMMARY /, "focus is back on the gear of the refreshed page")
+  end
+
+  test "a cancel that went through, then one that is refused, and closing still refreshes the balance behind" do
+    second = buy(@user, "keychain")
+    before = Coins::Balance.total(@user)
+    visit your_orders_path
+    assert_selector ".stage__coins", text: before.to_s
+    within("dialog.modal--orders[open]") do
+      within("#order-#{@order.id}") { accept_confirm { click_button "Cancel order" } }
+      assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
+      second.update_columns(status: "shipped", shipped_at: Time.current) # sent by the team while the list was open: the next cancel is refused
+      within("#order-#{second.id}") { accept_confirm { click_button "Cancel order" } }
+      assert_selector ".orders-frame__result.alert", text: /can't be cancelled/
+      assert_no_selector "[data-modal-target=changed]", visible: :all
+    end
+    after = Coins::Balance.total(@user)
+    assert_operator after, :>, before
+
+    find("dialog.modal--orders button[aria-label='Close your orders']").click
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_selector ".stage__coins", text: after.to_s # remembered from the first cancel, though the list no longer showed it
+    assert_focus(/\ASUMMARY /)
+  end
+
+  test "closing the pop-up while a cancel is still on its way refreshes the balance behind when the answer arrives" do
+    before = Coins::Balance.total(@user)
+    visit your_orders_path
+    assert_selector "dialog.modal--orders[open] #order-#{@order.id}"
+    # Hold every form submission for a second and a half (Turbo's own pausable request), so the pop-up can be closed before the answer comes back.
+    page.execute_script(HOLD_FORM_SUBMISSIONS)
+    within("dialog.modal--orders[open] #order-#{@order.id}") { accept_confirm { click_button "Cancel order" } }
+    find("dialog.modal--orders button[aria-label='Close your orders']").click
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_selector ".stage__coins", text: before.to_s # nothing came back yet
+    assert_selector ".stage__coins", text: (before + @order.coins).to_s, wait: 6
+    assert_predicate @order.reload, :cancelled?
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # the late answer did not stay in the closed pop-up
   end
 
   test "a redirect's message is shown at the top of the pop-up, not as a toast behind it" do

@@ -190,11 +190,40 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     assert branch, "the address-open branch of connect()"
     assert_includes branch, %(window.dispatchEvent(new CustomEvent("toasts:dismiss"))), "a redirect's toast must not sit behind the pop-up"
     closed = js[/^  closed\(\) \{.*?^  \}/m]
-    assert_match(/hasChangedTarget && !this\.leaving/, closed)
+    assert_match(/const refresh = this\.stale && !this\.leaving/, closed, "decided by what the controller remembers, not by what the frame shows right now")
+    assert_no_match(/hasChangedTarget/, closed)
     assert_match(/refreshBehind\(\)/, closed)
     assert_match(/if \(!refresh\) this\.returnFocus\(\)/, closed, "no focus on the old page's gear (it would scroll it to the top before the refresh)")
-    assert_includes js, "target.focus({ preventScroll: true })", "the new page's gear gets focus without moving the kept scroll"
-    assert_match(/Turbo\.visit\(document\.baseURI, \{ action: "replace", shouldCacheSnapshot: false, refresh: \{ scroll: "preserve" \} \}\)/, js)
+    assert_match(/^  changedTargetConnected\(\) \{\n    this\.stale = true\n  \}/m, js, "a cancel that went through is remembered the moment its line arrives")
+    assert_match(/^  disconnect\(\) \{\n    this\.stale = false\n  \}/m, js)
+    loaded = js[/^  loaded\(event\) \{.*?^  \}/m]
+    assert_match(/if \(!this\.element\.open\) \{\n      this\.empty\(\)\n      if \(this\.stale && !this\.leaving\) this\.refreshBehind\(\)/, loaded,
+                 "an answer that arrives after the pop-up closed refreshes the page behind then")
+    refresh = js[/^  refreshBehind\(\) \{.*?^  \}/m]
+    assert_match(/this\.stale = false/, refresh, "cleared only when the refresh runs")
+    assert_includes refresh, "target.focus({ preventScroll: true })", "the new page's gear gets focus without moving the kept scroll"
+    assert_match(/Turbo\.visit\(url, \{ action: "replace", shouldCacheSnapshot: false, refresh: \{ scroll: "preserve" \} \}\)/, refresh)
+    assert_match(/addEventListener\("turbo:visit", onVisit\)/, refresh, "another visit starting first disarms it")
+    assert_match(/if \(event\.detail\.url !== url\) stop\(\)/, refresh)
+    assert_match(/if \(event\.detail\.url !== url\) return/, refresh, "never focuses anything on another page")
+    assert_match(/setTimeout\(stop, \d+\)/, refresh, "nothing stays armed if the visit never finishes")
+    assert_no_match(/\{ once: true \}/, refresh, "no listener left for whatever page loads next")
+  end
+
+  test "a refused cancel after one that went through draws the list without the marker (the controller has to remember the first)" do
+    @user.update_columns(verification_status: "verified")
+    Coins::Ledger.credit(user: @user, amount: 200, kind: "adjustment", idempotency_key: SecureRandom.hex(6))
+    first = Shop::Purchase.call(user: @user, prize_key: "keychain", idempotency_key: SecureRandom.hex(8))
+    second = Shop::Purchase.call(user: @user, prize_key: "keychain", idempotency_key: SecureRandom.hex(8))
+    sign_in_as @user
+    patch cancel_order_path(first), headers: OrdersList::FRAME_HEADERS
+    assert_select "[data-modal-target=changed]", 1
+    second.update_columns(status: "shipped", shipped_at: Time.current)
+    patch cancel_order_path(second), headers: OrdersList::FRAME_HEADERS
+    assert_response :unprocessable_content
+    assert_select "turbo-frame#orders", 1
+    assert_select "[data-modal-target=changed]", 0
+    assert_predicate first.reload, :cancelled?
   end
 
   # --- a message the redirect brought ---
