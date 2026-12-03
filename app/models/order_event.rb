@@ -7,6 +7,8 @@
 # `options_changed` (the choices on an unsent order were changed, by the buyer or by staff: plans/shop-options.md) also carries the order's new
 # `options_revision` (to find the selection rows that change wrote) and `coins_change`, the signed coins settled through the ledger
 # (plus when the total went up, minus when part was given back, 0 when the price did not move). Those two columns are for that action only.
+#
+# `address_purged` is no longer written (shipping addresses are not deleted on a schedule any more); it stays allowed so older rows still validate.
 class OrderEvent < ApplicationRecord
   ACTIONS = %w[held released shipped fulfilled cancelled refunded tracking_updated note_added address_changed address_revealed address_purged options_changed].freeze
   ACTOR_KINDS = %w[buyer staff system].freeze

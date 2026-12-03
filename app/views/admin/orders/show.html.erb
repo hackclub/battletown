@@ -103,7 +103,7 @@
       <% if @actions.include?("ship") %>
         <section class="card admin-panel" aria-labelledby="order-ship">
           <h2 id="order-ship" class="card__title">Mark shipped</h2>
-          <p class="small">The buyer is told it is on its way (the message never includes the tracking number). Tracking is optional. Shipping starts the <%= config.address_retention_days %>-day clock on deleting the address.</p>
+          <p class="small">The buyer is told it is on its way (the message never includes the tracking number). Tracking is optional.</p>
           <% if order.address_needed? %>
             <p class="alert alert--warning" role="status" id="ship-needs-address"><strong>Needs an address.</strong> The buyer has not chosen where to send this. Ask them to pick one on their order page, or use the override below with a reason.</p>
           <% end %>

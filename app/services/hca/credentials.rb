@@ -4,14 +4,24 @@ module Hca
   module Credentials
     module_function
 
-    # Sign-out: the row goes first (so nothing slow can leave it behind), then Hack Club Auth is asked to revoke the token.
-    # Returns how many tokens Hack Club Auth acknowledged revoking.
+    # Sign-out: the row is first marked unusable (so nothing slow can leave a usable token behind), then Hack Club Auth is asked to
+    # revoke the token. A row whose token Hack Club Auth acknowledged revoking is dead, so it is deleted; otherwise (Hack Club Auth
+    # down, the development fake, an unreadable token) it stays, marked unusable, until the next sign-in replaces it. Only the row
+    # read here is touched: a sign-in that finished meanwhile has stored a new token (a later connected_at). Returns how many tokens
+    # Hack Club Auth acknowledged revoking.
     def sign_out(user)
       return 0 unless user
 
-      tokens = HcaCredential.tokens_for(user.id)
-      HcaCredential.where(user_id: user.id).delete_all
-      revoke(tokens)
+      rows = HcaCredential.where(user_id: user.id).to_a
+      return 0 if rows.empty?
+
+      rows.each { |row| HcaCredential.where(id: row.id, connected_at: row.connected_at).update_all(needs_reauth: true) }
+      tokens = rows.filter_map(&:token_or_nil)
+      revoked = revoke(tokens)
+      if tokens.any? && revoked == tokens.size
+        rows.each { |row| HcaCredential.where(id: row.id, connected_at: row.connected_at).delete_all }
+      end
+      revoked
     rescue StandardError
       0
     end

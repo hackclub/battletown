@@ -15,11 +15,10 @@ shared:
   # How many times a signed-in person can change the choices (colour, size) on their orders per hour.
   option_changes_per_hour: 30
 
-  # Shipping addresses (projects/battletown/specs/contract.md, "Shipping addresses"). The address a buyer picks from Hack Club Auth at checkout is kept
-  # until `address_retention_days` after the order is shipped or fulfilled (whichever came first), deleted at once when the order
-  # is cancelled or refunded, and always when the person is deleted. The list of addresses Hack Club Auth returns is kept for
-  # `address_offer_minutes` only. `address_reveals_per_hour` limits how many full addresses one staff member can open in an hour.
-  address_retention_days: 30
+  # Shipping addresses (projects/battletown/specs/contract.md, "Shipping addresses"). The address a buyer picks from Hack Club Auth at checkout stays
+  # on the order whatever its status; it goes only with the order or the person (the data-deletion service). The list of addresses Hack Club
+  # Auth returns is a short-lived lookup kept for `address_offer_minutes` only. `address_reveals_per_hour` limits how many full addresses one
+  # staff member can open in an hour.
   address_offer_minutes: 15
   address_reveals_per_hour: 60
   # How often one person can load their addresses from Hack Club Auth for the checkout (GET /shop/addresses). A page view or a

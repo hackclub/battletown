@@ -1,8 +1,9 @@
 # A shop order: a request for one item, paid for in coins. Created only through Shop::Purchase / Shop::ClaimSticker and
 # changed only through the Orders services (Hold, Release, Ship, Fulfil, Cancel, Refund, AddNote, UpdateTracking; they hold
 # the user lock, write the order_events history and keep the coin ledger in step). A physical order has at most one shipping
-# address (OrderAddress, chosen from Hack Club Auth at checkout, encrypted, deleted on a schedule: projects/battletown/specs/contract.md, "Shipping
-# addresses"); it is never read here except to say whether there is one. `coins` is the price at order time: the TOTAL held, that is the
+# address (OrderAddress, chosen from Hack Club Auth at checkout, encrypted, kept with the order whatever its status and deleted only with the
+# order or the person, through account deletion: projects/battletown/specs/contract.md, "Shipping addresses"); it is never read here except
+# to say whether there is one. `coins` is the price at order time: the TOTAL held, that is the
 # item's own price (`base_coins`) plus the deltas of the options the buyer chose.
 #
 # Options (colour, size: plans/shop-options.md): what the order chose lives in OrderOptionSelection rows, the order's own snapshot of the
@@ -24,7 +25,7 @@ class Order < ApplicationRecord
   TRACKING_LABEL_MAX = 40
 
   has_many :events, class_name: "OrderEvent", dependent: nil
-  # Deleted by the database (ON DELETE CASCADE) when the order or the person goes, and by Orders::PurgeAddresses on schedule.
+  # Kept with the order whatever its status; deleted by the database (ON DELETE CASCADE) only when the order or the person goes.
   has_one :address, class_name: "OrderAddress", dependent: nil, inverse_of: :order
   has_many :option_selections, class_name: "OrderOptionSelection", dependent: nil, inverse_of: :order
   has_many :current_option_selections, -> { current.in_display_order }, class_name: "OrderOptionSelection", dependent: nil, inverse_of: :order

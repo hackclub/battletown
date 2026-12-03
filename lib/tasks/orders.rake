@@ -1,16 +1,15 @@
 namespace :orders do
-  desc "Delete shipping addresses that are due (30 days after shipped or fulfilled; cancelled and refunded at once). Prints counts only"
+  # Shipping addresses are no longer deleted on a schedule (they stay with the order). Kept as a task that deletes nothing so a cron line
+  # still pointing at it does not fail; remove the cron line, then this task. Not in config/job_schedule.yml, so it records no run.
+  desc "Does nothing: shipping addresses are no longer deleted on a schedule (they stay with the order)"
   task purge_addresses: :environment do
-    JobRun.record("orders:purge_addresses") do |run|
-      run[:deleted] = Orders::PurgeAddresses.all
-      puts "orders:purge_addresses deleted=#{run[:deleted]}"
-    end
+    puts "orders:purge_addresses is off: shipping addresses are kept with their orders, nothing was deleted"
   end
 
   desc "Delete expired and used address offers (the short-lived lists of addresses from Hack Club Auth). Prints counts only"
   task purge_address_offers: :environment do
     JobRun.record("orders:purge_address_offers") do |run|
-      run[:deleted] = Orders::PurgeAddresses.purge_offers
+      run[:deleted] = AddressOffer.purge_stale
       puts "orders:purge_address_offers deleted=#{run[:deleted]}"
     end
   end

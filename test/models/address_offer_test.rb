@@ -84,7 +84,7 @@ class AddressOfferTest < ActiveSupport::TestCase
     end
     store(@other, "x")
     travel 20.minutes do
-      assert_equal 1, Orders::PurgeAddresses.purge_offers, "only the expired one goes"
+      assert_equal 1, AddressOffer.purge_stale, "only the expired one goes"
       assert_equal 1, AddressOffer.count
     end
   end
