@@ -65,11 +65,17 @@ shared:
 
   # The coin economy and streaks (app/services/game/**, app/services/coins/**), read through Game::Config.
   coins:
-    # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only.
+    # Coins are always WHOLE: never a fraction of a coin, anywhere (stored, paid or shown). A ship's payout is worked out
+    # exactly and rounded ONCE at the end to the nearest whole coin, a half rounding up (7.4 -> 7, 7.5 -> 8): the base
+    # coins are the rounded base, the total the rounded base plus streak bonus, and the bonus row is the difference.
+    # The crew bonus is rounded the same way. Payouts already credited are never recomputed (Coins::Conversion).
+    #
+    # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only. A whole number.
     per_approved_hour: 10
 
     # Ship deflation (coins only, never boss damage): approved hours of a ship beyond this many since the previous
     # ship convert at the multiplier. 0.8 means 8 coins per hour instead of 10 for the hours past the threshold.
+    # per_approved_hour x deflation_multiplier must be a whole number (the app refuses to boot otherwise).
     deflation_after_hours: 6
     deflation_multiplier: 0.8
 

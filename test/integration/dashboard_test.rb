@@ -291,6 +291,46 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
   end
 
+  # --- a ship sent back for changes ---
+
+  test "a rejected latest ship becomes the next step, with the reviewer's reason and a link to fix and ship again" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "The demo link does not open.")
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__next[data-step='fix']"
+    assert_select ".stage a.stage__cta[href^='#{new_project_ship_path(project)}'] .next-step__label", "Your ship needs changes"
+    assert_equal new_project_ship_path(project, from: ship.id), css_select(".stage a.stage__cta").first["href"]
+    assert_select ".stage__next .next-step__note", "The demo link does not open."
+    assert_select "h2#stage-title", "Your ship needs changes."
+    assert_select ".stage__next #dash-goal", 0, "it stands in the progress bar's place"
+  end
+
+  test "a long reason is cut short, and the Connect step still shows under it" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: ("The demo is broken and the README is empty. " * 6).strip)
+    dashboard
+    note = css_select(".stage__next .next-step__note").first.text
+    assert_operator note.length, :<=, 140
+    assert note.end_with?("…")
+    labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
+    assert_equal [ "Your ship needs changes", "Connect Hackatime" ], labels
+  end
+
+  test "once the ship is sent again the fix step goes away" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: "Add a real README.")
+    connect_hackatime(@user)
+    again = submit_ship(project)
+    get_ok = dashboard
+    assert_select ".stage__next[data-step='fix']", 0
+    assert_select ".stage a.stage__cta[href='#{ship_path(again)}']", "View your ship"
+  end
+
   # --- Hackatime not connected, with a project already linked ---
 
   CONNECT_FORM = ".stage__next .next-step form[action='/auth/hackatime'][method=post]".freeze
