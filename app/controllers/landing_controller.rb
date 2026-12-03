@@ -8,7 +8,12 @@ class LandingController < ApplicationController
     track_event(:landing_viewed)
     @referral = Referral.find(session[:referral_source])
     @prizes = Prize.paid
-    onboarded = User.onboarded.count
+    onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN
   end
+
+  private
+
+  # The same number for every visitor and it only needs to be roughly right, so each process counts at most once a minute.
+  def onboarded_count = ProcessCache.fetch("landing/onboarded_count/v1", expires_in: 1.minute) { User.onboarded.count }
 end

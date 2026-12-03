@@ -54,12 +54,18 @@ Rails.application.configure do
   config.active_support.report_deprecations = false
 
   # Shared, durable cache in PostgreSQL (Solid Cache; options in config/cache.yml, table from
-  # db/cache_migrate). Rack::Attack counters use it too (config/initializers/rack_attack.rb).
+  # db/cache_migrate). Rack::Attack counters have their own table (config/initializers/postgres_counter_store.rb).
   config.cache_store = :solid_cache_store
 
-  # Active Job keeps its default in-process :async adapter: the app defines no jobs yet, and Solid Queue
-  # has no database configured (see config/database.yml and the SOLID_QUEUE_IN_PUMA note in config/puma.rb).
+  # Active Job keeps the in-process :async adapter: Solid Queue has no database configured (see config/database.yml and the
+  # SOLID_QUEUE_IN_PUMA note in config/puma.rb). Its thread pool would otherwise grow to the machine's processor count (the node's,
+  # not this container's CPU limit), and a burst of Slack picture fetches after a deploy would take CPU and database connections from
+  # the request threads. Two job threads are plenty for these small jobs; config/database.yml counts them in every pool.
+  config.active_job.queue_adapter = ActiveJob::QueueAdapters::AsyncAdapter.new(min_threads: 0, max_threads: 2)
   # config.active_job.queue_adapter = :solid_queue
+
+  # Action Cable's default worker pool, stated so config/database.yml can count it: these threads run the socket handshake and subscriptions.
+  config.action_cable.worker_pool_size = 4
 
   # Email (Notifications::Email, behind the Flipper flag `email`). SMTP only when the environment describes a complete
   # transport (SMTP_ADDRESS and MAIL_FROM, see config/email_transport.rb and projects/battletown/runbooks/deploy.md). Without it Rails would

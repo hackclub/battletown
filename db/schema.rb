@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_171100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -946,6 +946,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_171100) do
     t.index ["invite_token"], name: "index_teams_on_invite_token", unique: true
     t.check_constraint "char_length(invite_token::text) >= 16 AND char_length(invite_token::text) <= 32", name: "teams_invite_token_check"
     t.check_constraint "name IS NULL OR char_length(name::text) >= 1 AND char_length(name::text) <= 40", name: "teams_name_check"
+  end
+
+  create_table "throttle_counters", primary_key: "key", id: { type: :string, limit: 255 }, force: :cascade do |t|
+    t.integer "count", null: false
+    t.datetime "expires_at", null: false
+    t.index ["expires_at"], name: "index_throttle_counters_on_expires_at"
   end
 
   create_table "user_notes", force: :cascade do |t|
