@@ -45,7 +45,7 @@ class OnboardingsController < ApplicationController
     return pass_step if passed_without_a_screen?
 
     @import_help = session.delete(:import_help) if signed_in? # "Shipped to Crescent with another email?", once, after a /crescent sign-in that matched nothing
-    track_event(:onboarding_step_viewed, step: @step) unless current_user&.onboarded?
+    track_event(:onboarding_step_viewed, once_per_visit: true, step: @step) unless current_user&.onboarded?
     OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
 

@@ -23,7 +23,7 @@ class ProjectsController < ApplicationController
   def update
     result = Projects::SaveDetails.call(project: @project, user: current_user, attributes: project_fields, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names, shown_names: shown_hackatime_names)
     if result.ok?
-      redirect_to projects_path, notice: "Saved #{@project.display_name}.", status: :see_other
+      redirect_to (params[:from] == "dashboard" ? dashboard_path : projects_path), notice: "Saved #{@project.display_name}.", status: :see_other
     else
       @chosen = chosen_hackatime_names if ticked_hackatime_names
       load_edit

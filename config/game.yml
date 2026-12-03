@@ -72,11 +72,17 @@ shared:
 
   # The coin economy and streaks (app/services/game/**, app/services/coins/**), read through Game::Config.
   coins:
-    # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only.
+    # Coins are always WHOLE: never a fraction of a coin, anywhere (stored, paid or shown). A ship's payout is worked out
+    # exactly and rounded ONCE at the end to the nearest whole coin, a half rounding up (7.4 -> 7, 7.5 -> 8): the base
+    # coins are the rounded base, the total the rounded base plus streak bonus, and the bonus row is the difference.
+    # The crew bonus is rounded the same way. Payouts already credited are never recomputed (Coins::Conversion).
+    #
+    # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only. A whole number.
     per_approved_hour: 10
 
     # Ship deflation (coins only, never boss damage): approved hours of a ship beyond this many since the previous
     # ship convert at the multiplier. 0.8 means 8 coins per hour instead of 10 for the hours past the threshold.
+    # per_approved_hour x deflation_multiplier must be a whole number (the app refuses to boot otherwise).
     deflation_after_hours: 6
     deflation_multiplier: 0.8
 
@@ -86,6 +92,15 @@ shared:
     # at goal_minutes. Both are "at least": exactly the minimum counts.
     quick_minutes: 15
     goal_minutes: 60
+    # A player can choose their own daily goal (the dashboard's "Change goal", Game::DailyGoals): a whole number of minutes from
+    # goal_minutes_min to goal_minutes_max. goal_minutes is the goal of everyone who has not chosen one. A chosen goal starts the next
+    # local day and drives only the player's own daily-goal streak, a personal tracker: the merch track and anything else that awards
+    # on the daily goal keep reading goal_minutes (daily_results.goal_met), so a low personal goal can never earn a prize.
+    # Must satisfy goal_minutes_min <= goal_minutes <= goal_minutes_max <= 1440.
+    goal_minutes_min: 15
+    goal_minutes_max: 480
+    # The quick choices the "Change goal" pop-up offers (any whole number in the range can still be typed). Each inside the range.
+    goal_minutes_presets: [ 15, 30, 60, 120 ]
 
     # A local day is settled (becomes an immutable daily_results row) this many hours after local midnight, so a
     # late Hackatime sync can still land on it.

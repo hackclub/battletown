@@ -29,6 +29,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    stop_fake_hackatime
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
@@ -164,15 +165,14 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".goal-tick--ship .goal-tick__label", /commit \+ ship/
     assert_select ".goal-tick.is-done", 0
   end
-  test "the daily goal bar stands in the next-step slot once a project is linked; the plan box only then too" do
+  test "the daily goal bar stands in the next-step slot once a project is linked" do
     dashboard
     assert_select "#dash-goal", 0, "nothing linked yet: the slot holds the next step, not the bar"
-    assert_select "#dash-plan", 0
-    assert_no_match(/What are you working on today|Start your project/, response.body)
+    assert_no_match(/What are you working on today/, response.body)
     make_project(@user)
     connect_hackatime(@user)
     get dashboard_path
-    assert_select "#dash-plan:not([hidden])", 1
+    assert_no_match(/What are you working on today/, response.body)
     assert_select "button.stage__toggle, [data-controller='dash-view'], [data-dash-view-target]", 0
     assert_select ".stage__goal #dash-today-progress", 1
   end
@@ -263,7 +263,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
     assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
-    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
+    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, stage_text_outside_streaks)
 
     project = make_project(@user, name: "", hackatime: nil)
     get dashboard_path
@@ -292,6 +292,46 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage a.stage__cta[href='#{ship_path(ship)}']", "View your ship"
   end
 
+  # --- a ship sent back for changes ---
+
+  test "a rejected latest ship becomes the next step, with the reviewer's reason and a link to fix and ship again" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "The demo link does not open.")
+    connect_hackatime(@user)
+    dashboard
+    assert_select ".stage__next[data-step='fix']"
+    assert_select ".stage a.stage__cta[href^='#{new_project_ship_path(project)}'] .next-step__label", "Your ship needs changes"
+    assert_equal new_project_ship_path(project, from: ship.id), css_select(".stage a.stage__cta").first["href"]
+    assert_select ".stage__next .next-step__note", "The demo link does not open."
+    assert_select "h2#stage-title", "Your ship needs changes."
+    assert_select ".stage__next #dash-goal", 0, "it stands in the progress bar's place"
+  end
+
+  test "a long reason is cut short, and the Connect step still shows under it" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: ("The demo is broken and the README is empty. " * 6).strip)
+    dashboard
+    note = css_select(".stage__next .next-step__note").first.text
+    assert_operator note.length, :<=, 140
+    assert note.end_with?("…")
+    labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
+    assert_equal [ "Your ship needs changes", "Connect Hackatime" ], labels
+  end
+
+  test "once the ship is sent again the fix step goes away" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: "Add a real README.")
+    connect_hackatime(@user)
+    again = submit_ship(project)
+    get_ok = dashboard
+    assert_select ".stage__next[data-step='fix']", 0
+    assert_select ".stage a.stage__cta[href='#{ship_path(again)}']", "View your ship"
+  end
+
   # --- Hackatime not connected, with a project already linked ---
 
   CONNECT_FORM = ".stage__next .next-step form[action='/auth/hackatime'][method=post]".freeze
@@ -303,7 +343,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#{CONNECT_FORM} button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next .next-step__note", "It counts the time you spend coding."
     assert_select ".stage__next #dash-goal", 0, "no progress bar while nothing is syncing: it would look connected"
-    assert_select "#dash-plan", 1, "the to-do card stays"
     assert_select ".stage__next [data-controller='hackatime-watch']", 0, "nothing to poll for: connecting reloads the dashboard"
   end
 
@@ -355,16 +394,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     connect_hackatime(@user, needs_reconnect: true)
     dashboard
     assert_select ".stage__start #{CONNECT_FORM.delete_prefix('.stage__next ')} .next-step__label", "Reconnect Hackatime"
-  end
-
-  test "the to-do card names the active project with a Change link to its picker, and shows neither without a project" do
-    project = make_project(@user, name: "Space Farm")
-    dashboard
-    assert_select ".plan .plan__project .plan__project-name", "Space Farm"
-    assert_select ".plan .plan__project a[href='#{link_project_path(project)}']", "Change"
-    @user.projects.destroy_all
-    get dashboard_path
-    assert_select ".plan__project", 0
   end
 
   test "a long Hackatime list shows the 5 with the most time, then Show N more, and a very long one gets a scrolling filtered rest" do
@@ -522,6 +551,105 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".sticker-gate .sticker-gate__locked[hidden]", 1
   end
 
+  # --- the streak corner (dashboard/_corner, dashboard/_streak) ---
+
+  def claim_sticker_quietly!(user)
+    Order.create!(user: user, prize_key: "signup_sticker", prize_name: "Free sticker", coins: 0, kind: "signup_sticker", idempotency_key: "claimed-#{user.id}")
+  end
+
+  # Hackatime connected, with nothing to link yet (a fake Hackatime that has seen no project): the band shows a plain line, no goal bar.
+  def connect_with_nothing_to_link(user)
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
+    connect_hackatime(user)
+  end
+
+  test "while the sticker is locked its bar keeps the corner to itself (no streak can exist before its 15 minutes)" do
+    connect_with_nothing_to_link(@user)
+    add_hours(@user, @today, 7 * 60)
+    dashboard
+    assert_select ".stage__corner > .sticker-gate", 1
+    assert_select ".stage__corner .sticker-gate__text", text: "7 of 15 min"
+    assert_select "[data-testid=streak-card]", 0
+  end
+
+  test "an unclaimed, unlocked sticker comes first and a running streak shows right after it" do
+    connect_with_nothing_to_link(@user)
+    add_hours(@user, @today - 1, 900)
+    dashboard
+    corner = css_select(".stage__corner > *").map { |node| node["class"].to_s.split.first }
+    assert_equal %w[sticker-gate corner-plate], corner, "the sticker first, then the streaks"
+    assert_select ".sticker-gate a.sticker-gate__claim:not([hidden])", 1
+    assert_select "[data-testid=streak-card] .streak-card__days", text: "1 day"
+  end
+
+  test "after the claim the slot is the streaks: days, today's minutes toward the configured mark on a labelled bar, and one line" do
+    connect_with_nothing_to_link(@user)
+    claim_sticker_quietly!(@user)
+    (1..3).each { |back| add_hours(@user, @today - back, 1500) }
+    add_hours(@user, @today, 7 * 60)
+    dashboard
+    assert_select ".sticker-gate", 0
+    assert_select ".stage__gear .stage__corner section.streak-card.corner-plate[aria-labelledby=streak-card-title]", 1
+    assert_select "#streak-card-title.visually-hidden", text: "Your streaks"
+    assert_select ".streak-card label[for=streak-quick-bar]", text: "15-min streak, today"
+    assert_select ".streak-card .streak-card__days", text: "3 days"
+    assert_select ".streak-card progress#streak-quick-bar.progress__bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes today'][aria-describedby=streak-quick-text]", 1
+    assert_select "#streak-quick-text", text: "7 of 15 min today"
+    assert_select ".streak-card .streak-card__note .streak-card__wide", text: "Code 8 more min to keep it."
+    assert_select ".streak-card .streak-card__note .streak-card__narrow", text: "8 min to go."
+    assert_select ".streak-card label[for=streak-goal-bar]", text: "60-min goal streak, today"
+    assert_select ".streak-card progress#streak-goal-bar[max='60'][value='7']", 1
+    assert_select ".streak-card a.streak-card__change[href='#{edit_daily_goal_path}'][data-turbo-frame=daily_goal]", text: "Change goal"
+    assert_select "dialog#goal-dialog.modal--goal[data-modal-frame-value=daily_goal] turbo-frame#daily_goal", 1
+    assert_select ".streak-card [aria-live], .streak-card [role=status]", 0, "the corner is read like the page, never announced"
+    assert_select ".streak-card [style], .streak-card script", 0
+  end
+
+  test "today's mark reached: the corner says today counts" do
+    connect_with_nothing_to_link(@user)
+    claim_sticker_quietly!(@user)
+    add_hours(@user, @today - 1, 900)
+    add_hours(@user, @today, 1200)
+    dashboard
+    assert_select ".streak-card--done .streak-card__days", text: "2 days"
+    assert_select "#streak-quick-text", text: "20 min today"
+    assert_select ".streak-card__note .streak-card__wide", text: "Today counts. See you tomorrow."
+    assert_select ".streak-card__note .streak-card__narrow", text: "Today counts."
+  end
+
+  test "with no Hackatime connection and nothing coded the corner shows nothing (the Connect Hackatime step is the one thing to do)" do
+    claim_sticker_quietly!(@user)
+    dashboard
+    assert_select ".stage__corner", 0
+    assert_select "dialog#goal-dialog", 0
+    assert_select ".stage__next", text: /Connect Hackatime/
+  end
+
+  test "when the band shows today's goal bar the corner keeps its words but drops its bars: never two bars of today's minutes" do
+    connect_hackatime(@user)
+    claim_sticker_quietly!(@user)
+    project = make_project(@user)
+    code(@user, @today, 600) # short of a ship: the band shows the goal bar
+    dashboard
+    assert_select "#dash-goal progress", 1
+    assert_select ".streak-card progress", 0
+    assert_select ".streak-card label", 0
+    assert_select "#streak-quick-text", text: "10 of 15 min today"
+    assert project
+  end
+
+  test "the streak corner adds no queries: a full dashboard stays inside the same budget" do
+    fill_in_everything(@user)
+    claim_sticker_quietly!(@user)
+    Game::DailyGoals.change(@user, 30)
+    sign_in_as @user
+    get dashboard_path
+    queries = count_queries { get dashboard_path }
+    assert_select "[data-testid=streak-card]", 1
+    assert_operator queries, :<=, QUERY_BOUND, "dashboard ran #{queries} queries"
+  end
+
   test "the live stage's poll carries the player's own sticker progress, and nothing once it is claimed" do
     unlock_sticker!(@user, seconds: 7 * 60)
     sign_in_as @user
@@ -647,10 +775,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Change pace", count: 0
   end
 
-  test "an active streak bonus is not mentioned: plain time to the prize" do
+  # The stage's text with the streak corner taken out: everything but the corner keeps to plain time (the prize's price and progress are coins and
+  # coded time; the streak bonus is never folded into them).
+  def stage_text_outside_streaks
+    stage = css_select(".stage").first.dup
+    stage.css("[data-testid=streak-card], dialog.modal--goal").each(&:remove)
+    stage.text
+  end
+
+  test "the streak bonus is said in the streak corner only: the prize and the rest of the stage keep to plain time" do
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
+    @user.update_columns(prize_key: "tshirt")
+    claim_sticker_quietly!(@user)
     dashboard
-    assert_no_match(/bonus/, css_select(".stage").text)
+    assert_select "[data-testid=streak-card] .streak-card__bonus .streak-card__wide",
+                  text: "Hit 15 min for +9.2% bonus coins on today's hours when you ship them (approved after today settles, 6 hours after midnight)."
+    assert_select "[data-testid=streak-card] .streak-card__bonus .streak-card__narrow", text: "+9.2% ship bonus"
+    assert_no_match(/bonus/i, stage_text_outside_streaks, "the prize's progress and price are plain coins and time")
+    assert_select ".stage__prize .visually-hidden", text: /0 of .* coins/
   end
 
   test "nobody else's pace, coins or prize shows in the corner" do
@@ -779,159 +921,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select ".stage__plates[aria-hidden='true'] .stage__plate.stage__plate--name", 1
     assert_select ".stage__plates .stage__plate:not(.stage__plate--name) .stage__plate-text", 1
-  end
-
-  # --- the to-do boxes ---
-
-  test "a person with a project sees one empty line, with its own label and a save button" do
-    make_project(@user)
-    dashboard
-    assert_select "#dash-plan h2", "What are you working on today?"
-    assert_select "form[action='#{dashboard_todos_path}'] input[name='_method'][value='patch']", 1
-    assert_select "label.visually-hidden[for='todo-body-1']", "Thing you are working on, number 1"
-    assert_select "input#todo-body-1[name='todos[1][body]'][maxlength='120'][value='']", 1
-    assert_select "input#todo-done-1[type=checkbox][name='todos[1][done]']", 1
-    assert_select ".plan__lines .plan__input", 1, "never more than one empty line"
-    assert_select ".plan__lines .plan__check", 1
-  end
-
-  test "their items come first, then exactly one empty line; a full list has none" do
-    project = make_project(@user)
-    project.update!(todos: [ { "body" => "Build the login form", "done" => true }, { "body" => "Fix the header", "done" => false } ])
-    dashboard
-    assert_select ".plan__lines .plan__input", 3
-    assert_select "#todo-body-1[value='Build the login form']"
-    assert_select "#todo-done-1[checked]"
-    assert_select "#todo-body-2[value='Fix the header']"
-    assert_select "#todo-done-2[checked]", 0
-    assert_select "#todo-body-3[value='']", 1
-
-    project.update!(todos: Array.new(Project::TODOS_MAX) { |i| { "body" => "Thing #{i + 1}", "done" => false } })
-    get dashboard_path
-    assert_select ".plan__lines .plan__input", Project::TODOS_MAX
-    assert_select ".plan__lines .plan__input[value='']", 0, "no empty line once the list is full"
-  end
-
-  test "the page carries a blank line for its script to copy, outside the form's fields, and the limit" do
-    make_project(@user)
-    dashboard
-    assert_select "#dash-plan[data-todo-autosave-limit-value='#{Project::TODOS_MAX}']"
-    assert_select "template[data-todo-autosave-target='template'] input[name='todos[__SLOT__][body]']", 1
-    assert_select "form > .plan__lines input[name='todos[__SLOT__][body]']", 0
-  end
-
-  test "saving keeps their items in order, drops blanks and gaps, cuts each to size and keeps the ticks" do
-    project = make_project(@user)
-    sign_in_as @user
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "  Build the login form ", done: "1" }, "2" => { body: "" },
-                                                    "4" => { body: "Fix the header" }, "3" => { body: "x" * 300 } } }
-    assert_redirected_to dashboard_path
-    assert_equal [ "Build the login form", "x" * 120, "Fix the header" ], project.reload.todos.map { |item| item["body"] }, "in the order of the numbers, the blank gone"
-    assert_equal [ true, false, false ], project.todos.map { |item| item["done"] }
-
-    get dashboard_path
-    assert_select "#todo-body-1[value='Build the login form']"
-    assert_select "#todo-done-1[checked]"
-    assert_select "#todo-body-4[value='']", 1, "the empty line comes after the three"
-  end
-
-  test "no more than the limit is kept however many lines are sent" do
-    project = make_project(@user)
-    sign_in_as @user
-    lines = (1..60).to_h { |i| [ i.to_s, { body: "Thing #{i}" } ] }
-    patch dashboard_todos_path, params: { todos: lines }
-    assert_equal Project::TODOS_MAX, project.reload.todos.size
-    assert_equal "Thing 1", project.todos.first["body"]
-  end
-
-  test "the list saves itself: wired to todo-autosave, the Save button stays for people without JavaScript, and a background save needs nothing back" do
-    project = make_project(@user)
-    dashboard
-    assert_select "#dash-plan[data-controller='todo-autosave']"
-    assert_select "form[data-todo-autosave-target='form'] button[data-todo-autosave-target='save']", "Save"
-    assert_select ".plan__lines input.plan__input[data-action='input->todo-autosave#typed change->todo-autosave#save']", 1
-    assert_select ".plan__lines input.plan__check[data-action='change->todo-autosave#save']", 1
-    assert_select "p.plan__status[role='status'][data-todo-autosave-target='status']", 1
-
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "Draw the map" } } }, headers: { "Accept" => "application/json" }
-    assert_response :no_content
-    assert_equal [ { "body" => "Draw the map", "done" => false } ], project.reload.todos
-  end
-
-  test "the database holds at most ten items too" do
-    project = make_project(@user)
-    eleven = Array.new(11) { |i| { "body" => "t#{i}", "done" => false } }
-    assert_not project.update(todos: eleven), "the model refuses an eleventh item"
-    assert_raises(ActiveRecord::StatementInvalid) { Project.transaction(requires_new: true) { project.update_columns(todos: eleven) } }
-  end
-
-  test "a background save without a project says it could not" do
-    sign_in_as @user
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }, headers: { "Accept" => "application/json" }
-    assert_response :unprocessable_content
-  end
-
-  test "an item is cut at 120 characters and the list can be cleared" do
-    project = make_project(@user)
-    sign_in_as @user
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "x" * 300 } } }
-    assert_equal 120, project.reload.todos.first["body"].length
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "" } } }
-    assert_equal [], project.reload.todos
-    patch dashboard_todos_path
-    assert_equal [], project.reload.todos
-  end
-
-  test "the boxes belong to the active project of the signed-in person only" do
-    mine = make_project(@user)
-    other = build_user(created_on: @today - 30)
-    other.update_columns(onboarded_at: Time.current)
-    theirs = make_project(other, name: "Zed's Secret Plans", hackatime: "zed-hackatime")
-    theirs.update!(todos: [ { "body" => "Zed's secret task", "done" => false } ])
-    sign_in_as @user
-    patch dashboard_todos_path, params: { project_id: theirs.id, todos: { "1" => { body: "Mine" } } }
-    assert_equal [ { "body" => "Mine", "done" => false } ], mine.reload.todos
-    assert_equal [ { "body" => "Zed's secret task", "done" => false } ], theirs.reload.todos
-    get dashboard_path
-    assert_not_includes response.body, "Zed's secret task"
-  end
-
-  test "without a project there are no boxes to save, and saving says to start your project" do
-    dashboard
-    assert_select "#dash-plan", 0
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }
-    assert_redirected_to dashboard_path
-    follow_redirect!
-    assert_select ".flash", /Start your project first/
-  end
-  test "signed-out and not-onboarded people cannot save the boxes" do
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }
-    assert_redirected_to root_path
-    sign_in_as users(:new_user)
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "x" } } }
-    assert_redirected_to onboarding_path
-  end
-
-  test "after a ship is sent back the reviewer's note shows above the box, and goes once the player ships again" do
-    project = make_project(@user)
-    code(@user, @today - 3, 3600)
-    ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "The demo link does not open")
-    dashboard
-    assert_select ".plan__review", /Your last ship needs changes: The demo link does not open/
-    assert_select "#todo-body-1[value='']", 1, "the line is theirs to fill in"
-
-    patch dashboard_todos_path, params: { todos: { "1" => { body: "Fix the demo link" } } }
-    get dashboard_path
-    assert_select "#todo-body-1[value='Fix the demo link']"
-    assert_select ".plan__review", 1, "the reviewer's note stays beside it"
-  end
-
-  test "the to-do text is never logged" do
-    make_project(@user)
-    sign_in_as @user
-    logged = capture_logs { patch dashboard_todos_path, params: { todos: { "1" => { body: "PROBE-TODO-TEXT" } } } }
-    assert_not_includes logged, "PROBE-TODO-TEXT"
   end
 
   # --- resilience and privacy ---

@@ -3,9 +3,10 @@
       * nothing linked yet and Hackatime has seen a project: the "Pick your project" step, the list of their Hackatime projects (ticking one and pressing Link it links it);
       * nothing linked yet and Hackatime has seen nothing: one slim step row to connect Hackatime, or, once it is linked, a plain line saying to start coding (the page rechecks by itself);
       * a project that can ship: the Ship step row (its page holds everything a ship needs);
+      * a ship sent back for changes: its step row ("Your ship needs changes", the reviewer's reason under it, to the Fix and ship again page); it comes before the ship and draft rows and the progress bar, after only the Connect Hackatime row;
       * a draft or a ship sent: its step row;
       * a project still short of hours: the progress bar, in the place a step row would be.
-    With a project, what they are working on today stands above it. Whenever Hackatime is not connected (or needs reconnecting) the Connect
+    Whenever Hackatime is not connected (or needs reconnecting) the Connect
     Hackatime step shows too, project linked or not: it takes the progress bar's place (nothing is syncing, so the bar would look connected)
     and stands under a Ship, draft or ship-sent step. -%>
 <% stage = d.stage %>
@@ -21,8 +22,12 @@
 
   <%= render "crescent_imports/offer", program: crescent_offer if crescent_offer %>
 
+  <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
   <% if project %>
-    <%= render "dashboard/plan", plan: d.plan %>
+    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>
+      <span class="stage__edit-name"><%= project.name %></span>
+      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <% end %>
   <% end %>
 
   <% case stage.cta %>
@@ -44,6 +49,10 @@
         <div class="next-step"><p class="next-step__note">Hackatime is linked. Start coding to connect your projects.</p></div>
       <% end %>
     </div>
+  <% when :fix %>
+    <%# The latest ship was sent back: say so with the reviewer's reason, and go to the same "Fix and ship again" page the ship and Projects pages use. -%>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
+                                      note: (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.") %>
   <% when :ship, :continue, :view %>
     <% path = case stage.cta
               when :ship then new_project_ship_path(project.id)
@@ -55,7 +64,7 @@
   <%= connect_step if connect && stage.cta != :guide %>
 
   <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
-  <% unless stage.cta.in?(%i[link ship continue view guide]) || connect %>
+  <% if d.goal_bar? %>
     <%= render "dashboard/goal", d: d %>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>

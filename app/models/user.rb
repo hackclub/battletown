@@ -37,6 +37,8 @@ class User < ApplicationRecord
   has_many :address_offers, dependent: nil
   # Deleted by the database (ON DELETE CASCADE).
   has_many :merch_claims, dependent: nil
+  # The player's own daily goal, one row per change (Game::DailyGoals); deleted by the database (ON DELETE CASCADE).
+  has_many :daily_goals, dependent: nil
   # Private staff notes about this person; deleted by the database (ON DELETE CASCADE).
   has_many :user_notes, dependent: nil
 

@@ -146,25 +146,6 @@ class AnalyticsProductEventsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal({ "nth" => "1" }, events(:ship_withdrawn).sole.props)
   end
 
-  # ---- the dashboard to-do list ----
-
-  test "saving a to-do list records todo_used once a day however often the page autosaves, and an empty list records nothing" do
-    make_project(@user).update!(active: true)
-    sign_in_as @user
-    one = { todos: { "0" => { body: "Build the login form", done: "0" } } }
-
-    patch dashboard_todos_path, params: { todos: {} }, as: :json, headers: browser_headers
-    assert_not_tracked :todo_used
-
-    patch dashboard_todos_path, params: one, as: :json, headers: browser_headers
-    patch dashboard_todos_path, params: { todos: { "0" => { body: "A", done: "1" }, "1" => { body: "B", done: "0" } } }, as: :json, headers: browser_headers
-
-    todo = events(:todo_used).sole
-    assert_equal({ "items" => 1 }, todo.props)
-    assert_equal @user.id, todo.user_id
-    assert_no_match(/login/, todo.to_json)
-  end
-
   # ---- NPS ----
 
   test "answering the survey records nps_answered with the score, band and channel, and whether there was text, never the text" do
