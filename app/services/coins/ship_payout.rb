@@ -9,9 +9,12 @@ module Coins
   #    `hours_since_previous_ship_before_window` (hours already counted toward the threshold before this window).
   # 3. Each date's base coins get that date's bonus_bps (a date missing from bonus_bps_by_date earns no bonus).
   #
-  # Everything stays in exact units (see Conversion) and is floored once at the end: base_coins is the floor of the
-  # whole base, total_coins the floor of base plus bonus, and bonus_coins is the difference (never negative).
-  # per_date values are floored to milli-coins for display and are informational only.
+  # Everything stays in exact units (see Conversion) and is rounded ONCE at the end to the nearest whole coin, a half
+  # rounding up (Conversion.round_units_to_coins): base_coins is the rounded whole base, total_coins the rounded base
+  # plus bonus, and bonus_coins is the difference. It is never negative: bonus units are never negative (a negative
+  # bps is refused), so the exact total is at least the exact base, and rounding to nearest never reverses that order
+  # (round(base) is round(base * 10_000 / 10_000), the same rule on a number that is not larger). per_date holds the
+  # seconds and the bps behind the payout, never a coin amount: only the totals are coins.
   module ShipPayout
     class NothingToAllocate < ArgumentError; end
 
@@ -36,18 +39,16 @@ module Coins
         deflated = seconds - full
         counted += seconds
         bps = Integer(bonus_bps_by_date.fetch(date, 0))
+        raise ArgumentError, "bonus_bps must not be negative, got #{bps} for #{date}" if bps.negative?
+
         units = Conversion.units(full_seconds: full, deflated_seconds: deflated, config: config)
         base_units_total += units
         weighted_total += units * bps
-        per_date[date] = {
-          allocated_seconds: seconds, full_rate_seconds: full, deflated_seconds: deflated, bonus_bps: bps,
-          base_milli_coins: Conversion.milli_coins_from_units(units),
-          bonus_milli_coins: Conversion.milli_coins_from_units(units * bps / 10_000)
-        }
+        per_date[date] = { allocated_seconds: seconds, full_rate_seconds: full, deflated_seconds: deflated, bonus_bps: bps }
       end
 
-      base = Conversion.coins_from_units(base_units_total)
-      total = (base_units_total * 10_000 + weighted_total).div(Conversion::UNITS_PER_COIN * 10_000)
+      base = Conversion.round_units_to_coins(base_units_total)
+      total = Conversion.round_units_to_coins(base_units_total * 10_000 + weighted_total, scale: 10_000)
       Result.new(base_coins: base, bonus_coins: total - base, total_coins: total, per_date: per_date.freeze)
     end
 

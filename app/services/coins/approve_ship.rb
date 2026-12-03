@@ -57,7 +57,8 @@ module Coins
       Ledger.credit(user: user, amount: amount, kind: kind, idempotency_key: key, reference: reference, created_by: "ship_approval")
     end
 
-    # A second approval of the same ship: report what was credited the first time, write nothing.
+    # A second approval of the same ship: report what was credited the first time, write nothing. The stored amounts are
+    # history and are never recomputed, so a ship paid under an older rounding rule keeps (and reports) what it was paid.
     def replay(existing, base_key, bonus_key)
       base = existing[base_key]
       bonus = existing[bonus_key]

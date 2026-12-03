@@ -8,13 +8,15 @@ class Coins::ShipPayoutTest < ActiveSupport::TestCase
 
   def payout(**args) = Coins::ShipPayout.call(**{ bonus_bps_by_date: {}, hours_since_previous_ship_before_window: 0 }.merge(args))
 
-  test "conversion is 10 coins per approved hour, floored at the end" do
+  test "conversion is 10 coins per approved hour, rounded to the nearest whole coin at the end" do
     assert_equal 10, Coins::Conversion.base_coins(HOUR)
     assert_equal 25, Coins::Conversion.base_coins(2 * HOUR + 1800)
-    assert_equal 0, Coins::Conversion.base_coins(359)
+    assert_equal 0, Coins::Conversion.base_coins(179) # 0.497 coin rounds down
+    assert_equal 1, Coins::Conversion.base_coins(180) # exactly half a coin rounds up
+    assert_equal 1, Coins::Conversion.base_coins(359) # 0.997 coin rounds up (it floored to 0 before)
     assert_equal 1, Coins::Conversion.base_coins(360)
     assert_equal 0, Coins::Conversion.base_coins(0)
-    assert_equal 2777, Coins::Conversion.base_milli_coins(1000)
+    assert_equal 3, Coins::Conversion.base_coins(1000) # 2.777 coins
   end
 
   test "a plain ship with no bonus and under the deflation threshold" do
@@ -33,7 +35,7 @@ class Coins::ShipPayoutTest < ActiveSupport::TestCase
 
     one_second = payout(approved_seconds: 6 * HOUR + 1, coded_seconds_by_date: { D1 => 7 * HOUR })
     assert_equal 1, one_second.per_date[D1][:deflated_seconds]
-    assert_equal 60, one_second.base_coins # 60 coins + 0.8 * 10/3600 coin, floored
+    assert_equal 60, one_second.base_coins # 60 coins + 0.8 * 10/3600 coin, rounded to the nearest coin
   end
 
   test "deflation is counted chronologically across dates, whatever order the hash is in" do
@@ -63,21 +65,30 @@ class Coins::ShipPayoutTest < ActiveSupport::TestCase
     result = payout(approved_seconds: 4 * HOUR, coded_seconds_by_date: { D1 => 2 * HOUR, D2 => 2 * HOUR }, bonus_bps_by_date: { D1 => 500, D2 => 2000 })
     # 20 coins at 5% = 1.0, 20 coins at 20% = 4.0
     assert_equal [ 40, 5, 45 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
-    assert_equal 1000, result.per_date[D1][:bonus_milli_coins]
-    assert_equal 4000, result.per_date[D2][:bonus_milli_coins]
+    assert_equal [ 500, 2000 ], [ result.per_date[D1][:bonus_bps], result.per_date[D2][:bonus_bps] ]
+  end
+
+  test "per_date carries seconds and bps only, never a coin amount: only the totals are coins" do
+    result = payout(approved_seconds: 4 * HOUR, coded_seconds_by_date: { D1 => 2 * HOUR, D2 => 2 * HOUR }, bonus_bps_by_date: { D1 => 920 })
+    assert_equal %i[allocated_seconds full_rate_seconds deflated_seconds bonus_bps], result.per_date[D1].keys
+  end
+
+  test "a negative bonus is refused, so the bonus can never be negative" do
+    assert_raises(ArgumentError) { payout(approved_seconds: HOUR, coded_seconds_by_date: { D1 => HOUR }, bonus_bps_by_date: { D1 => -1 }) }
   end
 
   test "the bonus applies to deflated base coins" do
     result = payout(approved_seconds: 7 * HOUR, coded_seconds_by_date: { D1 => 7 * HOUR }, bonus_bps_by_date: { D1 => 1000 })
-    # base 68 (60 + 8), 10% = 6.8: total floor(74.8) = 74
-    assert_equal [ 68, 6, 74 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    # base 68 (60 + 8), 10% = 6.8: total 74.8 rounds to 75 (it floored to 74 before)
+    assert_equal [ 68, 7, 75 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
   end
 
-  test "flooring happens once at the end: fractions from several dates add up" do
-    # Each date: 1 hour of approved time at 5.0% = 0.5 coin of bonus; three dates make 1.5 coins.
+  test "rounding happens once at the end: fractions from several dates add up first" do
+    # Each date: 1 hour of approved time at 5.0% = 0.5 coin of bonus; three dates make 1.5 coins, which rounds (half up)
+    # to 2. Rounding each date on its own would have made 3 x 1 = 3; flooring once (the old rule) made 1.
     result = payout(approved_seconds: 3 * HOUR, coded_seconds_by_date: { D1 => HOUR, D2 => HOUR, D3 => HOUR },
                     bonus_bps_by_date: { D1 => 500, D2 => 500, D3 => 500 })
-    assert_equal [ 30, 1, 31 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    assert_equal [ 30, 2, 32 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
   end
 
   test "a date without a bonus entry earns none" do
