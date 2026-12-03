@@ -21,12 +21,14 @@ module Admin
     # same definition and exclusions as /admin/metrics; not AdminMetrics.call, which also runs the funnel and dropout queries). The headline tiles
     # and the trend are the 15-minutes-of-Hackatime-time number; the same rows carry the two secondary figures (visited, active either way).
     # They and the AdminStats tables come through AdminCache (at most AdminCache::TTL old, worked out once for every tab; the page says when); the
-    # counts staff act on (ships waiting, orders, reviews) are read live in `show`.
+    # counts staff act on (ships waiting, orders, reviews) are read live in `show`. Today, yesterday and the trend are Eastern dates (AdminClock); the
+    # cache key carries the zone and the Eastern date (v2: a v1 entry was worked out on the UTC date and must never be read back).
     def load_numbers
-      today = Time.current.utc.to_date
-      @dau_min_coded_seconds = AdminMetrics::Config.current.dau_min_coded_seconds
-      @dau_either_min_coded_seconds = AdminMetrics::Config.current.dau_either_min_coded_seconds
-      entry = AdminCache.fetch("admin-dashboard/v1/#{today.iso8601}/#{@dau_min_coded_seconds}/#{@dau_either_min_coded_seconds}") do
+      today = AdminClock.today
+      config = AdminMetrics::Config.current
+      @dau_min_coded_seconds = config.dau_min_coded_seconds
+      @dau_either_min_coded_seconds = config.dau_either_min_coded_seconds
+      entry = AdminCache.fetch("admin-dashboard/v2/#{config.dau_time_zone}/#{today.iso8601}/#{@dau_min_coded_seconds}/#{@dau_either_min_coded_seconds}") do
         { dau_days: AdminMetrics.daily_active(days: DAU_DAYS, today: today), stats: AdminStats.call(today: today) }
       end
       @numbers_computed_at = entry.computed_at

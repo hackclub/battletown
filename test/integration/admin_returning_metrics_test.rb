@@ -33,8 +33,20 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
                          subject_id: 1, idempotency_key: "metrics-nudge-2")
   end
 
+  test "a nudge sent at 23:30 Eastern on a Thursday is in that week, one at 00:30 Eastern on the Friday in the next" do
+    travel_to Time.utc(2026, 12, 4, 6) do # 01:00 EST on Friday 4 Dec: a new week began at Eastern midnight
+      Notification.create!(user: @teen, kind: "returning_nudge", status: "sent", scheduled_for: Time.current, due_at: Time.current,
+                           sent_at: Time.utc(2026, 12, 4, 4, 30), subject_id: 1, idempotency_key: "nudge-thursday") # 23:30 EST Thursday (Friday in UTC)
+      Notification.create!(user: @admin, kind: "returning_nudge", status: "sent", scheduled_for: Time.current, due_at: Time.current,
+                           sent_at: Time.utc(2026, 12, 4, 5, 30), subject_id: 1, idempotency_key: "nudge-friday") # 00:30 EST Friday
+      weeks = ReturningMetrics.call.weeks
+      assert_equal [ Date.new(2026, 11, 27), Date.new(2026, 12, 4) ], weeks.last(2).map(&:starts_on)
+      assert_equal [ 1, 1 ], weeks.last(2).map(&:nudges_sent)
+    end
+  end
+
   test "the aggregates count windows and sent nudges per week, nothing else" do
-    today = Time.current.utc.to_date
+    today = AdminClock.today
     seed_rows(today)
     panel = ReturningMetrics.call(today: today)
     assert_equal ReturningMetrics::WEEKS, panel.weeks.size
@@ -46,7 +58,7 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
   end
 
   test "an admin sees the panel while the flag is on, with no names or ids" do
-    seed_rows(Time.current.utc.to_date)
+    seed_rows(AdminClock.today)
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @admin
     with_feature(:returning) do

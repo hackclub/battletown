@@ -9,7 +9,7 @@ class AdminStats
   Stats = Data.define(:total_users, :signups_per_day, :onboarding_funnel, :onboarded, :verification, :referral_sources,
                       :prizes, :project_kinds)
 
-  def self.call(today: Time.current.utc.to_date) = new(today: today).call
+  def self.call(today: AdminClock.today) = new(today: today).call
 
   def initialize(today:)
     @today = today
@@ -32,11 +32,11 @@ class AdminStats
 
   def users = User.analytics_included
 
-  # Last SIGNUP_DAYS UTC days, oldest first, zero-filled.
+  # Last SIGNUP_DAYS days in Eastern Time (AdminClock: the sign-up instant's Eastern date, midnight to midnight), oldest first, zero-filled.
   def signups_per_day
     first_day = @today - (SIGNUP_DAYS - 1)
-    counts = users.where(created_at: first_day.beginning_of_day..@today.end_of_day)
-                 .group(Arel.sql("(users.created_at AT TIME ZONE 'UTC')::date")).count
+    counts = users.where(created_at: AdminClock.midnight(first_day)...AdminClock.midnight(@today + 1))
+                 .group(Arel.sql(AdminClock.sql_date("users.created_at"))).count
                  .transform_keys { |day| day.to_date }
     (first_day..@today).map { |day| Row.new(label: day.iso8601, count: counts.fetch(day, 0)) }
   end

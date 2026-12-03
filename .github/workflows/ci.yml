@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+  # Lets PR upkeep start CI after it updates a branch (pushes made with GITHUB_TOKEN start no runs).
+  workflow_dispatch:
   push:
     branches: [ main ]
 

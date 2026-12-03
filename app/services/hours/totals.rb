@@ -1,7 +1,8 @@
 module Hours
   # Read API over the ledger, for the dashboard, streaks and coins. All values are integer seconds and are the net
   # of every row (credits and adjustments), floored at zero. Dates are the frozen local dates on the rows, so ranges are
-  # plain date ranges (Date..Date inclusive, Date...Date exclusive, endless and beginless work too).
+  # plain date ranges (Date..Date inclusive, Date...Date exclusive, endless and beginless work too). A row keeps only the person's own date, never
+  # the time of day, so nothing here can be re-cut into another zone's days (the Eastern days of the staff numbers, AdminClock, label these dates).
   #
   # Only COUNTED dates are read: a user's entries dated before `Hours::Days.first_counted_date(user)` (the local date
   # they signed up on, by default) stay in the ledger but are left out of every total here. Also left out: Hackatime time from
