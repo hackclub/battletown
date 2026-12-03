@@ -196,6 +196,8 @@ Rails.application.routes.draw do
     post "analytics/refresh", to: "analytics#refresh", as: :analytics_refresh, format: false
     # The audit trail (read-only) and user management. Writes live under users/:user_id and are throttled (rack_attack.rb).
     get "audit", to: "audit#index", as: :audit
+    # Image storage in R2: counts only, read-only (nothing to audit).
+    get "r2", to: "r2#show", as: :r2, format: false
     resources :users, only: %i[index show], constraints: { id: /\d{1,12}/ } do
       scope constraints: { user_id: /\d{1,12}/ } do
         resource :hours_adjustment, path: "hours", only: %i[new create], controller: "user_hours_adjustments" do

@@ -95,6 +95,10 @@ module SlackProfiles
       outcome(:ok)
     rescue TransientPictureError
       fail_with(Client::Result.failure("network_error"))
+    ensure
+      # A picture put to R2 that the save did not use (the save raised before it could roll back): queue its object for deletion. A no-op after a
+      # successful save, which forgets what it staged.
+      ImageStore::Staging.finish!(profile.r2_staged_keys) if profile
     end
 
     PictureState = Data.define(:status, :rejected)
@@ -108,18 +112,25 @@ module SlackProfiles
       return PictureState.new(status: "ok", rejected: false) unless profile.use_picture
 
       unless result.image_url
-        profile.assign_attributes(picture: nil, picture_sha256: nil, picture_bytes: nil)
+        profile.remove_picture
         return PictureState.new(status: "no_picture", rejected: false)
       end
 
       processed = Avatar.call(Download.call(result.image_url))
-      profile.assign_attributes(picture: processed.content, picture_sha256: processed.sha256, picture_bytes: processed.byte_size)
+      # With the flag `r2_storage` on this puts the picture to R2 now (we are in a job, outside any transaction; `profile.save!` in `succeed` is
+      # the commit). Where it cannot (R2 down or not set up) the current picture and name stay and the person is retried like after a network error.
+      # The same picture again (the usual daily case) changes nothing: no new object, no write.
+      profile.attach_picture(processed, actor: @user) unless profile.picture_sha256 == processed.sha256
       PictureState.new(status: "ok", rejected: false)
     rescue Download::Refused, Avatar::Rejected => error
       raise TransientPictureError if TRANSIENT_PICTURE_CODES.include?(error.message)
 
       Rails.logger.warn("SlackProfiles: picture not used user_id=#{@user.id} reason=#{error.message.to_s.first(40)}")
       PictureState.new(status: (profile.picture? ? "ok" : "no_picture"), rejected: true)
+    rescue ImageStore::Error => error
+      # Not a verdict on the picture: R2 could not take it. Flag on and R2 not set up is logged loudly, so nothing quietly lands in Postgres.
+      Rails.logger.public_send(error.is_a?(ImageStore::NotConfigured) ? :error : :warn, "SlackProfiles: picture not stored (image storage #{error.code})")
+      raise TransientPictureError
     end
 
     def fail_with(result)

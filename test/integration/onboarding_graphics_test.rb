@@ -29,17 +29,19 @@ class OnboardingGraphicsTest < ActionDispatch::IntegrationTest
   end
 
   test "the pace step is a slider with a stop for every pace that finishes in time, and its Continue posts the same param" do
-    begin_quiz(prize: "mechanical_keyboard")
-    reach_quiz_step("schedule")
-    get onboarding_step_path("schedule")
-    assert_select "input[type=range][min='0'][max='2'][step='1'][value='0']", 1 # 30 hours: 1, 2 and 3 hours a day finish in time
-    assert_select ".slider__stop", 3
-    assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']", 1
-    assert_select ".onboarding__actions .btn", /Continue/
-    assert_no_inline_style
-    patch onboarding_step_path("schedule"), params: { user: { pace_minutes: 120, coding_day_names: %w[monday], coding_time: "18:00", time_zone: "UTC" } }
-    assert_response :redirect
-    get onboarding_step_path("schedule")
-    assert_select "input[type=range][value='1']", 1 # going back restores the stop
+    travel_to Time.utc(2026, 11, 22, 12) do # the paces that finish depend on the days left in the program, so the clock is pinned
+      begin_quiz(prize: "mechanical_keyboard")
+      reach_quiz_step("schedule")
+      get onboarding_step_path("schedule")
+      assert_select "input[type=range][min='0'][max='2'][step='1'][value='0']", 1 # 30 hours: 1, 2 and 3 hours a day finish in time
+      assert_select ".slider__stop", 3
+      assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']", 1
+      assert_select ".onboarding__actions .btn", /Continue/
+      assert_no_inline_style
+      patch onboarding_step_path("schedule"), params: { user: { pace_minutes: 120, coding_day_names: %w[monday], coding_time: "18:00", time_zone: "UTC" } }
+      assert_response :redirect
+      get onboarding_step_path("schedule")
+      assert_select "input[type=range][value='1']", 1 # going back restores the stop
+    end
   end
 end
