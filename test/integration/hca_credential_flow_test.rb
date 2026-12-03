@@ -7,7 +7,7 @@ require_relative "../support/orders_helper"
 require_relative "../support/privacy_helper"
 
 # The stored Hack Club Auth sign-in token (HcaCredential): kept at sign-in, never allowed to break it, never in the session, a
-# cookie or a log, revoked and deleted on sign-out and with the account, and counted by the data-deletion service.
+# cookie or a log, revoked on sign-out (deleted once revoked, else kept unusable), deleted with the account, and counted by the data-deletion service.
 class HcaCredentialFlowTest < ActionDispatch::IntegrationTest
   include AdminSignIn
   include HackatimeHelper # capture_logs
@@ -109,7 +109,7 @@ class HcaCredentialFlowTest < ActionDispatch::IntegrationTest
     assert_equal 0, HcaCredential.count
   end
 
-  test "signing out deletes the credential and revokes the token at Hack Club Auth" do
+  test "signing out revokes the token at Hack Club Auth and then deletes the dead credential" do
     sign_in_with(full_credentials(token: FakeHca::ACCESS_TOKEN))
     assert_equal 1, HcaCredential.count
 
@@ -122,7 +122,7 @@ class HcaCredentialFlowTest < ActionDispatch::IntegrationTest
     assert_equal FakeHca::CLIENT_ID, @fake.requests_for("POST", "/oauth/revoke").first.form["client_id"]
   end
 
-  test "signing out works with no credential, and when Hack Club Auth is unreachable the credential is still gone" do
+  test "signing out works with no credential, and when Hack Club Auth is unreachable the credential stays but can never be used" do
     sign_in_with(nil)
     delete logout_path
     assert_redirected_to root_path
@@ -133,7 +133,19 @@ class HcaCredentialFlowTest < ActionDispatch::IntegrationTest
     delete logout_path
     assert_redirected_to root_path
     assert_nil session[:user_id]
-    assert_equal 0, HcaCredential.count
+    credential = HcaCredential.find_by!(user_id: @user.id)
+    assert_predicate credential, :needs_reauth?
+    assert_not credential.usable?, "not revoked, so it is kept, but it is never used again"
+  end
+
+  test "a credential left unusable by a sign-out is replaced, usable, by the next sign-in" do
+    sign_in_with(full_credentials)
+    @fake.stop
+    delete logout_path
+    sign_in_with(full_credentials(token: "idntk.after-sign-out-0123456789"))
+    credential = HcaCredential.find_by!(user_id: @user.id)
+    assert credential.usable?
+    assert_equal "idntk.after-sign-out-0123456789", credential.access_token
   end
 
   test "signing out when nobody is signed in is harmless" do
@@ -167,7 +179,7 @@ class HcaCredentialFlowTest < ActionDispatch::IntegrationTest
       assert_equal Hca::DevFake::TOKEN, credential.access_token
       delete logout_path
     end
-    assert_equal 0, HcaCredential.count
+    assert_not HcaCredential.find_by!(user: User.find_by!(hca_uid: "dev-user")).usable?, "never revoked, so kept but unusable"
     assert_empty @fake.requests_for("POST", "/oauth/revoke")
   end
 

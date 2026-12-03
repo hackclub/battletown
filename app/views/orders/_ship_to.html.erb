@@ -14,11 +14,11 @@
       <% if address.masked_phone %><span class="address-preview__phone">Phone <%= address.masked_phone %></span><% end %>
     </address>
     <% if buyer_can_change %>
-      <p class="small">You can change this until the team sends the order. We only use your address to post your prize. We keep it for <%= Orders::Config.current.address_retention_days %> days after it ships, then delete it.</p>
+      <p class="small">You can change this until the team sends the order. We only use your address to post your prize.</p>
     <% elsif order.on_hold? %>
-      <p class="small">We only use your address to post your prize. We keep it for <%= Orders::Config.current.address_retention_days %> days after it ships, then delete it.</p>
+      <p class="small">We only use your address to post your prize.</p>
     <% elsif order.shipped? || order.fulfilled? %>
-      <p class="small">The order has been sent, so the address can't be changed. We delete it <%= Orders::Config.current.address_retention_days %> days after it ships.</p>
+      <p class="small">The order has been sent, so the address can't be changed.</p>
     <% end %>
   <% elsif order.on_hold? %>
     <p>No address yet. We'll be in touch about where to post it.</p>

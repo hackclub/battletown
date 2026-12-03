@@ -2,12 +2,13 @@
 # changed it, while the order was still requested or on hold). Every personal column is encrypted at rest with Active Record
 # encryption (non-deterministic, so equal addresses look different in the table); only `country` (an ISO 3166-1 alpha-2 code, so
 # staff can plan postage without opening anything), `hca_address_id` (which Hack Club Auth address it was) and `purge_after`
-# are plain. Encrypted attributes are left out of #inspect and, with the filter list in config/initializers/filter_parameter_logging.rb,
+# are plain. `purge_after` is no longer set or read: addresses are not deleted on a schedule any more (the column is left in place, and a
+# date an older row still carries does nothing). Encrypted attributes are left out of #inspect and, with the filter list in config/initializers/filter_parameter_logging.rb,
 # out of the logs.
 #
-# It lives as long as the parcel needs it and no longer: Orders::PurgeAddresses deletes it 30 days after the order is shipped or
-# fulfilled (config `address_retention_days`), straight away when the order is cancelled or refunded, and the database
-# deletes it with the order or the person (both foreign keys cascade). Staff see it only through Admin::OrderAddressesController
+# It stays with the order whatever happens to the order (shipped, fulfilled, cancelled, refunded): nothing deletes it on a schedule
+# or on a status change. The buyer changing it (while the order is requested) replaces it, and the database deletes it with the order
+# or the person (both foreign keys cascade; the data-deletion service, Privacy::Deleter, deletes the person). Staff see it only through Admin::OrderAddressesController
 # (an audited reveal); nothing else reads the encrypted columns except the buyer's own order pages.
 class OrderAddress < ApplicationRecord
   ENCRYPTED = %i[recipient_name line_1 line_2 city state postal_code phone_number].freeze

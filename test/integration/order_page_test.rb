@@ -123,7 +123,7 @@ class OrderPageTest < ActionDispatch::IntegrationTest
     assert_match(/Fulfilled \d/, lines[2])
     assert_match(/Refunded \d/, lines[3])
     main = css_select("main").to_s.downcase
-    [ "Packed", "Left at", "Lost", "address", "Delivery problem", "1z999aa10123456785" ].each { |leak| assert_not_includes main, leak.downcase, leak }
+    [ "Packed", "Left at", "Lost", "address_problem", "Delivery problem", "1z999aa10123456785" ].each { |leak| assert_not_includes main, leak.downcase, leak }
   end
 
   test "tracking shows with a link on the owner's shipped order, never on the list, and not on a cancelled one" do

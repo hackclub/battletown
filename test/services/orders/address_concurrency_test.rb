@@ -66,7 +66,7 @@ class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, OrderAddress.where(user_id: @buyer.id).count
   end
 
-  test "the buyer changing the address while staff cancel ends consistently: cancelled means no address, otherwise the new one" do
+  test "the buyer changing the address while staff cancel ends consistently: cancelled, with one address (the old one or the new one)" do
     order = buy(@buyer, "tshirt", address: true)
     offer_addresses!(@buyer, "order-#{order.id}", [ hca_address("addr_new") ])
     change = -> { Orders::AttachAddress.replace!(order: Order.find(order.id), by: User.find(@buyer.id), address_id: "addr_new") }
@@ -75,6 +75,8 @@ class Orders::AddressConcurrencyTest < ActiveSupport::TestCase
 
     fresh = Order.find(order.id)
     assert_predicate fresh, :cancelled?
-    assert_nil OrderAddress.find_by(order_id: order.id), "a cancelled order keeps no address, whichever came first"
+    addresses = OrderAddress.where(order_id: order.id).to_a
+    assert_equal 1, addresses.size, "cancelling deletes nothing: the order keeps exactly one address"
+    assert_includes %w[addr_test addr_new], addresses.first.hca_address_id
   end
 end

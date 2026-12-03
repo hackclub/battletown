@@ -16,18 +16,17 @@
     <dl class="dl dl--key-10">
       <dt>Country</dt><dd><%= address.country %></dd>
       <dt>City</dt><dd><%= address.city %></dd>
-      <% if address.purge_after %><dt>Deleted on</dt><dd><%= address.purge_after.utc.strftime("%-d %b %Y") %></dd><% end %>
     </dl>
     <%= form_with url: reveal_address_admin_order_path(order), method: :post, class: "admin-form", data: { turbo: false, controller: "confirm",
                   confirm_message_value: "Open this person's full address? This is personal data about a teenager and your opening it is recorded.", action: "submit->confirm#ask" } do %>
       <%= button_tag "Reveal full address", type: "submit", name: nil, class: "btn" %>
-      <span class="field__hint admin-form__hint">Recorded in the audit trail. You can't edit the address; the buyer can change it until the order ships.</span>
+      <span class="field__hint admin-form__hint">Recorded in the audit trail. You can't edit the address<%= "; the buyer can change it until the order ships" if order.address_changeable? %>.</span>
     <% end %>
   <% elsif !order.requires_shipping? %>
     <p>This item is not posted, so there is no address.</p>
   <% elsif order.address_needed? %>
     <p><span class="badge badge--warning" id="address-needed-chip">Address needed</span> The buyer has not chosen an address yet.</p>
   <% else %>
-    <p>No address on file<%= order.shipped? || order.fulfilled? ? " (it was deleted, or the order was placed before addresses were collected)" : "" %>.</p>
+    <p>No address on file<%= order.shipped? || order.fulfilled? ? " (it was deleted under an earlier rule, or the order was placed before addresses were collected)" : "" %>.</p>
   <% end %>
 </section>

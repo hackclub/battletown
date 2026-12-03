@@ -307,7 +307,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "cancel" }
     assert_equal before + 50, Coins::Balance.total(@buyer)
     assert_equal 1, refunds_for.count
-    assert_equal [ "cancelled", "buyer_request", "They asked", "staff" ], @waiting.events.where.not(action: "address_purged").last.then { |e| [ e.to_status, e.reason_code, e.note, e.actor_kind ] }
+    assert_equal [ "cancelled", "buyer_request", "They asked", "staff" ], @waiting.events.order(:id).last.then { |e| [ e.to_status, e.reason_code, e.note, e.actor_kind ] }
   end
 
   test "refund after shipping or fulfilment needs a reason and the typed word, and refunds once" do
