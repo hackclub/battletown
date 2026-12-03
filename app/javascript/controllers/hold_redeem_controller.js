@@ -27,6 +27,8 @@ export default class extends Controller {
     boomDelay: { type: Number, default: 650 },
     timeScale: { type: Number, default: 1 },
     shipped: Boolean,
+    instant: Boolean, // one click goes off at once (the free sticker's pop-up): no charge, no hold hint, the same boom, sound and post
+    verb: { type: String, default: "redeem" }, // "redeem", or "claim" on the free sticker's pop-up: only the words read out to a screen reader change
     fallbackUrl: String,
     explosionImage: String, // the explosion picture (a gif that plays once), shown at the boom
     chargeUrl: String, // the charge-up sound file
@@ -47,6 +49,7 @@ export default class extends Controller {
     this.dialog?.addEventListener("close", this.onClose)
     window.addEventListener("pageshow", this.onPageshow)
     this.sync()
+    if (this.instantValue) this.preload() // nothing to hold, so the sounds are fetched now, ready for the click
   }
 
   disconnect() {
@@ -71,7 +74,7 @@ export default class extends Controller {
     else if (!this.frame || !this.frame.querySelector("[data-address-card-loading]")) this.mode = "link"
     else this.mode = "wait"
     this.buttonTarget.disabled = this.mode === "wait"
-    this.hintTarget.textContent = { hold: "Hold", wait: "Choose an address", link: "" }[this.mode]
+    this.hintTarget.textContent = { hold: this.instantValue ? "" : "Hold", wait: "Choose an address", link: "" }[this.mode]
     if (this.mode !== "hold" && this.holding) this.release()
   }
 
@@ -89,7 +92,7 @@ export default class extends Controller {
   // ---- input -------------------------------------------------------------------------------------------------------------------------------
 
   press(event) {
-    if (event.button !== 0 || this.mode !== "hold") return
+    if (this.instantValue || event.button !== 0 || this.mode !== "hold") return
     try { event.currentTarget.setPointerCapture(event.pointerId) } catch {}
     this.begin()
   }
@@ -99,10 +102,11 @@ export default class extends Controller {
     this.holding = false
     navigator.vibrate?.(0)
     this.silence() // let go early: the charge sound fades out at once while the bar drains
-    this.say("Not redeemed")
+    this.say(`Not ${this.verbValue === "claim" ? "claimed" : "redeemed"}`)
   }
 
   keyPress(event) {
+    if (this.instantValue) return // Enter and Space press the button, and its click goes off (once: `fired` stops a second)
     if (event.key !== " " && event.key !== "Enter") return
     if (this.mode !== "hold") return // in link mode the button's own click goes to the order page
     event.preventDefault()
@@ -113,10 +117,14 @@ export default class extends Controller {
     if (event.key === " " || event.key === "Enter") this.release()
   }
 
-  // A click is never a hold. Only the link state acts on it.
+  // A click is never a hold. The link state opens the page; an instant button (one click) goes off.
   click(event) {
     event.preventDefault()
     if (this.mode === "link") this.visit()
+    else if (this.instantValue && this.mode === "hold" && !this.fired) {
+      this.audio?.resume?.() // this click is the gesture that lets the sound play
+      this.fire()
+    }
   }
 
   noMenu(event) { event.preventDefault() } // a long press on a phone would open the browser's menu
@@ -132,7 +140,7 @@ export default class extends Controller {
   begin() {
     if (this.mode !== "hold" || this.holding || this.fired) return
     this.holding = true
-    this.say("Hold to redeem")
+    this.say(`Hold to ${this.verbValue}`)
     this.preload()
     this.soundStart()
     if (!this.raf) {
@@ -187,7 +195,7 @@ export default class extends Controller {
     }
   }
 
-  get art() { return this.dialog?.querySelector(".item-sheet__image, .item-sheet__emoji") }
+  get art() { return this.dialog?.querySelector(".item-sheet__image, .item-sheet__emoji, .sticker-art") }
   get sheet() { return this.dialog?.querySelector(".item-sheet") }
 
   // ---- going off ---------------------------------------------------------------------------------------------------------------------------
@@ -203,7 +211,7 @@ export default class extends Controller {
     this.buttonTarget.classList.add("is-fired")
     this.buttonTarget.setAttribute("aria-busy", "true")
     this.hintTarget.textContent = ""
-    this.say("Redeeming")
+    this.say(this.verbValue === "claim" ? "Claiming" : "Redeeming")
     this.silence(true)
     if (reduced()) {
       this.playExplosion(0.5)

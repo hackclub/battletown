@@ -729,7 +729,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select ".onboarding__panel--blue", count: 0
     assert_select ".choice-grid--cards .choice", Prize.paid.size
     assert_select ".choice-grid--cards .choice .choice__art ~ .choice__name", Prize.paid.size
-    assert_select ".choice__meta", /\A\d+ hours? of coding\z/, Prize.paid.size
+    assert_select ".choice__meta", /\Aabout \d+ hours? of coding\z/, Prize.paid.size
     assert_select "p.onboarding__hint", 0 # the page keeps only its heading, one sub-line and the options
   end
 

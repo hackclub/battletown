@@ -490,14 +490,18 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "dialog.modal--sticker", 1
     assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
-    assert_select "dialog.modal--sticker h2", "Claim your free sticker"
-    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it", count: 1
+    assert_select "dialog.modal--sticker h2", "Free sticker"
+    assert_select "dialog.modal--sticker#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
+    assert_select "dialog.modal--sticker .redeem[data-hold-redeem-instant-value=true] .redeem__hint:empty", 1, "one click, no Hold hint"
+    assert_select "dialog.modal--sticker form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
+    assert_select "dialog.modal--sticker form#shop-redeem-sticker input[name=prize_key]", 0
+    assert_select "dialog.modal--sticker turbo-frame#address-card-sticker[loading=lazy]", 1
     assert_select "dialog.modal--sticker button[data-action='modal#close']", text: "Not now", count: 1
     assert_select "dialog.modal--sticker[data-modal-remember-value=sticker-offer]", 1, "put away for the rest of the session once closed"
     assert_select "dialog.modal.modal--sticker[aria-labelledby=sticker-title][data-modal-see-through-value=true]", 1, "the item pop-up's sheet, see-through"
     assert_select "dialog.modal--sticker .item-sheet .item-sheet__stage .sticker-art img", 3
-    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Claim your free sticker"
-    assert_select "dialog.modal--sticker .item-tag__price", text: /no coins/
+    assert_select "dialog.modal--sticker .item-sheet > .item-tag h2#sticker-title.item-tag__name", text: "Free sticker"
+    assert_select "dialog.modal--sticker .item-tag__price", 0
     assert_select "dialog.modal--sticker .shop-sheet__close[aria-label=Close][data-action='modal#close']", 1
 
     claim_sticker_as @user
@@ -533,7 +537,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".sticker-gate label .visually-hidden", text: "unlock"
     assert_select ".sticker-gate .sticker-gate__text", text: "7 of 15 min"
     assert_select ".sticker-gate .sticker-gate__locked:not([hidden])", 1
-    assert_select ".sticker-gate a.sticker-gate__claim[hidden][href='#{new_shop_sticker_path}']", text: "Claim your free sticker", count: 1
+    assert_select ".sticker-gate a.sticker-gate__claim[hidden][href='#{new_shop_sticker_path}'][data-shop-item-dialog-param=sticker-offer-dialog]", text: "Claim your free sticker", count: 1
     assert_select ".sticker-gate [style]", 0, "no inline styles (the CSP has none)"
     assert_select ".sticker-gate script", 0
   end
