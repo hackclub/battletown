@@ -56,6 +56,14 @@ class StreakCornerSystemTest < ApplicationSystemTestCase
     Game::DailyGoals.change(@user, state[:goal]) if state[:goal]
   end
 
+  # The window's size includes the browser's own frame: size it so the page itself (the viewport) is exactly width x height.
+  def viewport!(width, height)
+    page.driver.browser.manage.window.resize_to(width, height)
+    inner_width, inner_height = page.evaluate_script("[window.innerWidth, window.innerHeight]")
+    page.driver.browser.manage.window.resize_to(width + (width - inner_width), height + (height - inner_height))
+    assert_equal [ width, height ], page.evaluate_script("[window.innerWidth, window.innerHeight]"), "the viewport is the phone's"
+  end
+
   def focused = page.evaluate_script("[document.activeElement.tagName, document.activeElement.className].join(' ')")
 
   # Focus moves after a render, so look for a moment rather than once.
@@ -66,7 +74,7 @@ class StreakCornerSystemTest < ApplicationSystemTestCase
   end
 
   test "at 390x844 the page never scrolls, whatever the streak corner says" do
-    page.driver.browser.manage.window.resize_to(390, 844)
+    viewport!(390, 844)
     STATES.each do |name, state|
       streak_state!(state)
       visit dashboard_path
