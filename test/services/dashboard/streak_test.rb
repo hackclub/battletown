@@ -209,7 +209,7 @@ class Dashboard::StreakTest < ActiveSupport::TestCase
 
   # --- the coin bonus line (Game::BonusRamp, said only in the corner) ---
 
-  PAID = "bonus coins on today's hours when you ship them (approved after today closes)."
+  PAID = "bonus coins on today's hours when you ship them (approved after today settles, 6 hours after midnight)."
 
   test "no streak yet: today would be day one, so the first value of the ramp" do
     view = streak
@@ -297,5 +297,18 @@ class Dashboard::StreakTest < ActiveSupport::TestCase
     connect_hackatime(broken, uid: "4245")
     code((TODAY - 5)..(TODAY - 3), user: broken)
     assert_equal "Streak ended.", streak(broken).note_short
+  end
+
+  test "the wait before a day settles is read from config (streaks.grace_hours), never written in" do
+    original = Game::Config.current
+    Game::Config.instance_variable_set(:@current, original.with(grace_seconds: 3 * 3600))
+    assert_equal "Hit 15 min to start a streak: +5% bonus coins on today's hours when you ship them (approved after today settles, 3 hours after midnight).",
+                 streak.bonus_text
+    Game::Config.instance_variable_set(:@current, original.with(grace_seconds: 3600))
+    assert_match(/approved after today settles, 1 hour after midnight\)\.\z/, streak.bonus_text)
+    Game::Config.instance_variable_set(:@current, original.with(grace_seconds: 0))
+    assert_match(/approved after today settles, at midnight\)\.\z/, streak.bonus_text)
+  ensure
+    Game::Config.instance_variable_set(:@current, original)
   end
 end

@@ -31,8 +31,6 @@ module Dashboard
     # From this hour of the player's own local day, a streak that today could still end is called at risk.
     AT_RISK_FROM_HOUR = 18
 
-    # What the bonus is paid on, said the same way in every state (Coins::ApproveShip: approved ship hours of a settled day).
-    PAID_ON = "on today's hours when you ship them (approved after today closes)".freeze
 
     def self.for(presenter) = new(presenter).view
 
@@ -64,12 +62,20 @@ module Dashboard
 
     def percent(bps) = Presenter.percent_text(bps)
 
+    # What the bonus is paid on, said the same way in every state. Coins::ApproveShip pays it only on a SETTLED day (Game::Settle: local midnight
+    # plus streaks.grace_hours), so a ship approved before then (the first hours after midnight included) earns none for today: the wait is said.
+    def paid_on
+      grace = config.grace_seconds / 3600
+      settles = grace.zero? ? "at midnight" : "#{grace} #{grace == 1 ? 'hour' : 'hours'} after midnight"
+      "on today's hours when you ship them (approved after today settles, #{settles})"
+    end
+
     # One line, wide screens: the percent today earns, how, and (once today counts) what keeping it tomorrow earns. Nil when the ramp pays nothing.
     def bonus_text(state, mark)
       bps = @presenter.active_bonus_bps
       return if bps.zero?
 
-      today = "+#{percent(bps)} bonus coins #{PAID_ON}."
+      today = "+#{percent(bps)} bonus coins #{paid_on}."
       case state
       when :done
         next_bps = @presenter.next_bonus_bps

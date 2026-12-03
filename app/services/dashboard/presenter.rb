@@ -28,7 +28,7 @@ module Dashboard
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
     ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :min_text, :readiness,
-                               :reason, :can_ship, :ship, :todos, :details_needed)
+                               :reason, :can_ship, :ship, :details_needed)
 
     HackatimePanel = Data.define(:state, :title, :message)
 
@@ -85,8 +85,6 @@ module Dashboard
 
     def stage = @stage ||= Stage.for(self)
 
-    # The to-do list under it: three boxes, what to do right now, the reviewer's note after a rejected ship (Dashboard::Plan)
-    def plan = @plan ||= Plan.for(self)
 
     # The prize check: how much coding is left for the chosen prize, with today's bonus, and whether they are on pace
     # (Dashboard::PrizePace).
@@ -389,7 +387,7 @@ module Dashboard
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds), min_text: hours_text(min_seconds),
                        readiness: readiness, reason: readiness_reason(readiness, window.seconds, min_seconds),
-                       can_ship: readiness == :ready, ship: latest && ship_summary(latest), todos: active.todos,
+                       can_ship: readiness == :ready, ship: latest && ship_summary(latest),
                        details_needed: active.repo_url.blank?)
     end
 
