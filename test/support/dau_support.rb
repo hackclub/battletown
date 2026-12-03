@@ -1,9 +1,10 @@
 require "test_helper"
 
-# Builders for the daily active people tests (AdminMetrics): who used the platform (a day of presence), and who coded on a Hackatime
-# project linked to one of their live Battletown projects.
+# Builders for the daily active people tests (AdminMetrics): who coded on a Hackatime project linked to one of their live Battletown projects
+# (the HEADLINE, 15 minutes), and who used the platform (a day of presence, a secondary figure).
 module DauSupport
   MINUTE = 60
+  HEADLINE = 15 * MINUTE # admin.dau_min_coded_seconds
 
   # An onboarded person who signed up long before any test date (so the sign-up cutoff leaves their hours alone), in `zone`.
   def dau_person(label, zone: "UTC", onboarded: true, uid: nil)
@@ -27,5 +28,8 @@ module DauSupport
   # The person used the platform that local day (what the controller writes once per person per day).
   def used_platform(user, date) = AnalyticsSiteDay.create!(user: user, day: date)
 
-  def active_by_date(today:, days: AdminMetrics::DAYS) = AdminMetrics.new(today: today, minimum_seconds: 900).daily(days).to_h { |day| [ day.date, day.active_users ] }
+  # { date => headline daily active people }; the secondary figures are by_date(:visited) and by_date(:active_either).
+  def active_by_date(today:, days: AdminMetrics::DAYS) = by_date(:active_users, today: today, days: days)
+
+  def by_date(figure, today:, days: AdminMetrics::DAYS) = AdminMetrics.new(today: today, minimum_seconds: 900).daily(days).to_h { |day| [ day.date, day.public_send(figure) ] }
 end

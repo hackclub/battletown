@@ -32,25 +32,32 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
       assert_match AnalyticsDailySnapshot::KEY_FORMAT, row.key
       assert_kind_of Integer, row.value
     end
-    %w[funnel.signed_up.ever funnel.purchased.ever people.total people.active people.site_day signups hours.coded_seconds ships.submitted
+    %w[funnel.signed_up.ever funnel.purchased.ever people.total people.active people.visited people.active_either people.site_day signups hours.coded_seconds ships.submitted
        ships.pending_review ships.oldest_wait_hours orders.requested visits.total visits.signed_up events.total].each do |key|
       assert_not_nil value(key), key
     end
   end
 
-  test "people.active is the daily active people of /admin: platform use or coding on a linked Hackatime project" do
+  test "people.active is the headline daily active people of /admin: 15 minutes of Hackatime time on a linked project; visits and either-way are their own keys" do
     visitor = User.create!(hca_uid: "snap-visit", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
     AnalyticsSiteDay.create!(user: visitor, day: DAY)
+    brief = User.create!(hca_uid: "snap-brief", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
+    Project.create!(user: brief, name: "Brief", kind: "game").hackatime_links.create!(user_id: brief.id, hackatime_project: "brief-proj", link_method: "manual")
+    HourEntry.create!(user: brief, local_date: DAY, seconds: 120, source: "hackatime", hackatime_project: "brief-proj", idempotency_key: "snap-0")
     coder = User.create!(hca_uid: "snap-code", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
     Project.create!(user: coder, name: "Snap", kind: "game").hackatime_links.create!(user_id: coder.id, hackatime_project: "snap-proj", link_method: "manual")
-    HourEntry.create!(user: coder, local_date: DAY, seconds: 120, source: "hackatime", hackatime_project: "snap-proj", idempotency_key: "snap-1")
+    HourEntry.create!(user: coder, local_date: DAY, seconds: 900, source: "hackatime", hackatime_project: "snap-proj", idempotency_key: "snap-1")
     unlinked = User.create!(hca_uid: "snap-unlinked", created_at: Time.utc(2026, 1, 1), onboarded_at: Time.utc(2026, 1, 2))
     HourEntry.create!(user: unlinked, local_date: DAY, seconds: 7200, source: "hackatime", hackatime_project: "not-linked", idempotency_key: "snap-2")
 
     snapshot
-    assert_equal 2, value("people.active")
-    assert_equal 7320, value("hours.coded_seconds"), "the hours figure is every project, linked or not"
-    assert_equal AdminMetrics.new(today: DAY, minimum_seconds: 900).daily.last.active_users, value("people.active")
+    assert_equal 1, value("people.active"), "only the 15 minute coder"
+    assert_equal 1, value("people.visited")
+    assert_equal 3, value("people.active_either"), "the visitor, the 2 minute coder and the 15 minute coder"
+    assert_equal 1, value("people.site_day")
+    assert_equal 1020 + 7200, value("hours.coded_seconds"), "the hours figure is every project, linked or not"
+    today = AdminMetrics.new(today: DAY, minimum_seconds: 900).daily.last
+    assert_equal [ today.active_users, today.visited, today.active_either ], %w[people.active people.visited people.active_either].map { |key| value(key) }
   end
 
   test "running it again overwrites today's numbers and writes no second row" do

@@ -67,6 +67,8 @@
 .admin-dau__bar[data-level="9"] { block-size: 90%; }
 .admin-dau__bar[data-level="10"] { block-size: 100%; }
 .admin-dau__definition { max-width: 48rem; font-size: var(--text-sm); }
+.admin-dau__also { max-width: 48rem; font-size: var(--text-sm); }
+.admin-dau__also .admin-dau__hint { display: block; font-size: var(--text-xs); color: var(--color-text-muted); }
 @media (max-width: 40rem) {
   /* Two tiles a row, so the four numbers and the bars fit in about one screen. */
   .admin-dau__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }

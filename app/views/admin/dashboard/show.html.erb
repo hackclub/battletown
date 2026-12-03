@@ -9,7 +9,7 @@
       <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Signup days are UTC.</p>
     </header>
 
-    <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days; platform use or coding on a linked Hackatime project): first thing staff read. %>
+    <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days; the headline is 15 minutes of Hackatime time on a linked Battletown project, visits are secondary figures): first thing staff read. %>
     <% dau_top = [ @dau_days.map(&:active_users).max.to_i, 1 ].max %>
     <% dau_average = number_with_precision(@dau_average, precision: 1, strip_insignificant_zeros: true) %>
     <% dau_day = ->(date) { date.strftime("%a %-d %b") } %>
@@ -39,7 +39,7 @@
       </dl>
 
       <figure class="admin-dau__trend">
-        <figcaption class="small">Active people per day, last <%= @dau_days.size %> days (UTC), today on the right</figcaption>
+        <figcaption class="small">Daily active people (Hackatime time), last <%= @dau_days.size %> days (UTC), today on the right</figcaption>
         <ol class="admin-dau__bars">
           <% @dau_days.each_with_index do |day, index| %>
             <% today = index == @dau_days.size - 1 %>
@@ -55,9 +55,18 @@
       </figure>
 
       <% min_coded = (@dau_min_coded_seconds % 60).zero? ? pluralize(@dau_min_coded_seconds / 60, "minute") : pluralize(@dau_min_coded_seconds, "second") %>
+      <% either_min = (@dau_either_min_coded_seconds % 60).zero? ? pluralize(@dau_either_min_coded_seconds / 60, "minute") : pluralize(@dau_either_min_coded_seconds, "second") %>
+      <%# At the default of one minute this reads "coded at all"; a tuned minimum is named. %>
+      <% either_coding = @dau_either_min_coded_seconds == 60 ? "coded at all" : "coded #{either_min} or more" %>
       <p class="admin-metrics__definition admin-dau__definition">
-        People who used Battletown or coded on a Hackatime project linked to it that day (each person's own date; coding counts from <%= min_coded %>). Leaves out staff, simulated players and test accounts.
+        People with at least <%= min_coded %> of Hackatime time on a Battletown project that day (each person's own date). Leaves out staff, simulated players and test accounts.
         <%= link_to "All daily and weekly numbers", admin_metrics_path %>
+      </p>
+      <p class="admin-dau__also">
+        Also, <%= dau_day.call(@dau_yesterday.date) %>:
+        <strong><%= number_with_delimiter(@dau_yesterday.visited) %></strong> used the platform (visited while signed in).
+        <strong><%= number_with_delimiter(@dau_yesterday.active_either) %></strong> active either way (visited, or <%= either_coding %> on a linked project).
+        <span class="admin-dau__hint">Visit data starts Nov 26, and misses people who send Do Not Track or Global Privacy Control and any time analytics is paused.</span>
       </p>
     </section>
 

@@ -12,9 +12,12 @@ module Analytics
   #
   # Keys (a dot-separated lowercase path, at most 60 characters):
   #   funnel.<step>.ever      people who ever reached the step (AdminMetrics::FUNNEL_STEPS; each step on its own)
-  #   people.total, people.active, people.site_day, signups, hours.coded_seconds
-  #                           people.active is the daily active people of /admin (AdminMetrics): platform use OR coding on a linked Hackatime project;
-  #                           people.site_day is every person with a day of presence (no onboarding or linked-project test); hours.coded_seconds is every project
+  #   people.total, people.active, people.visited, people.active_either, people.site_day, signups, hours.coded_seconds
+  #                           people.active is the HEADLINE daily active people of /admin (AdminMetrics): 15 minutes of Hackatime time on a project linked
+  #                           to a live Battletown project (before this definition it was the either-way rule, so the stored history steps down once);
+  #                           people.visited is the people who used the platform that day (a day of presence, onboarded only);
+  #                           people.active_either is the older rule: visited OR any real coding (a minute) on a linked project;
+  #                           people.site_day is every person with a day of presence (no onboarding test); hours.coded_seconds is every project
   #   ships.<status>, ships.pending_review, ships.oldest_wait_hours, orders.<status>
   #   coins.issued.<kind>, coins.spent.<kind>               coins over the day
   #   boss.damage_seconds                                   RAW shipped seconds on the boss(es) live today (two on the day one fell and the next
@@ -26,7 +29,7 @@ module Analytics
   #   events.total, events.<name>                           events today
   #   snapshot.final                                        1 once the day's flows were finished after midnight (a day without it is still open)
   # Gauges (funnel, ships, orders, hackatime, boss, people.total) describe the moment the job ran, so only a run for today writes them; flows
-  # (people.active, hours, signups, coins, visits, events, notifications) cover the UTC day.
+  # (people.active, people.visited, people.active_either, hours, signups, coins, visits, events, notifications) cover the UTC day.
   class Snapshot
     FINAL_KEY = "snapshot.final".freeze
     Result = Data.define(:day, :keys)
@@ -84,6 +87,8 @@ module Analytics
       today = metrics.daily.last
       total("people.total", users.count) if @open
       total("people.active", today.active_users)
+      total("people.visited", today.visited)
+      total("people.active_either", today.active_either)
       total("hours.coded_seconds", today.seconds)
       total("people.site_day", AnalyticsSiteDay.where(day: @day).count)
       total("signups", users.where(created_at: @window).count)

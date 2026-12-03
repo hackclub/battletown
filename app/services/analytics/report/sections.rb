@@ -123,7 +123,7 @@ module Analytics
             ships_approved: measured[:approved][day].to_i, purchases: measured[:purchases][day].to_i, boss_damage_hours: hours(measured[:damage][day]) }
         end
         columns = [ text("day", "Day (UTC)"), count("visits", "Visits"), count("signups", "Sign-ups"), count("site_people", "Signed-in people who visited"),
-                    count("active_players", "Active players (15+ min coded)"), hours_column("hours_coded", "Hours coded"),
+                    count("active_players", "Players with 15+ min coded (any project)"), hours_column("hours_coded", "Hours coded"),
                     count("ships_submitted", "Ships submitted"), count("ships_approved", "Ships approved"), count("purchases", "Purchases"),
                     hours_column("boss_damage_hours", "Hours shipped (boss damage before the multiplier)") ]
         table(:daily, "Per day", "Days are UTC dates, except active players and hours coded, which use each player's own local date. Purchases are shop purchases " \
