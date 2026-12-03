@@ -57,6 +57,27 @@ class PrivacyApiTest < ActionDispatch::IntegrationTest
     assert_not User.exists?(@user.id)
   end
 
+  test "pictures in R2 are queued for deletion by a real delete and the JSON is the same as without them; an export queues nothing" do
+    slot_key = ImageStore::Keys.generate(:avatar)
+    SlackProfile.create!(user: @user, display_name: "Pat", status: "ok", picture_storage_key: slot_key, picture_storage_content_type: "image/webp", picture_bytes: 12,
+                         picture_sha256: "e" * 64)
+    add_notifications(@user, 1)
+
+    privacy_call("export", privacy_token(privacy_claims(action: "export", dry_run: false, subject: subject_for)))
+    assert_response :ok
+    export = response.parsed_body
+    assert_equal %w[deleted dry_run found request_id retained], export.keys.sort, "no stored_objects in the JSON: the protocol is unchanged"
+    assert_equal 0, R2Deletion.count, "an export writes nothing to the outbox"
+
+    delete_with(request_id: "req-r2")
+    assert_response :ok
+    assert_equal({ "notifications" => 1, "slack_profiles" => 1, "users" => 1 }, response.parsed_body["deleted"])
+    assert_equal export["deleted"], response.parsed_body["deleted"]
+    assert_equal %w[deleted dry_run found request_id retained], response.parsed_body.keys.sort
+    assert_equal [ slot_key ], R2Deletion.pending.pluck(:object_key)
+    assert_not_includes response.body, slot_key
+  end
+
   test "export changes nothing, even when the token says dry_run false" do
     add_notifications(@user, 1)
     before = [ User.count, Notification.count ]

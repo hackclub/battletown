@@ -5,7 +5,8 @@ module ShipImages
   #   - safety checks that should never find anything, because the database enforces them: rows whose ship is gone, rows whose
   #     owner is not the ship's owner. Anything found is deleted (a picture that cannot be tied to its owner could not be
   #     erased with them) and counted, so a non-zero count is worth a look.
-  # Returns counts only; no ids, no names. Safe to repeat.
+  # Deleting goes through ImageStore.delete_rows, which also writes each R2-backed row's object key to the deletion outbox in the same
+  # transaction (Postgres cannot delete an object). Returns counts only; no ids, no names. Safe to repeat.
   module Prune
     Result = Data.define(:skipped, :withdrawn, :orphaned, :mismatched)
 
@@ -16,9 +17,9 @@ module ShipImages
 
       cutoff = now - config.withdrawn_retention_days.days
       expired = Ship.where(status: "withdrawn").where(updated_at: ...cutoff).select(:id)
-      withdrawn = ShipImage.where(ship_id: expired).delete_all
-      orphaned = ShipImage.where.not(ship_id: Ship.select(:id)).or(ShipImage.where.not(user_id: User.select(:id))).delete_all
-      mismatched = ShipImage.where(id: ShipImage.joins(:ship).where("ship_images.user_id <> ships.user_id").select(:id)).delete_all
+      withdrawn = ImageStore.delete_rows(ShipImage.where(ship_id: expired))
+      orphaned = ImageStore.delete_rows(ShipImage.where.not(ship_id: Ship.select(:id)).or(ShipImage.where.not(user_id: User.select(:id))))
+      mismatched = ImageStore.delete_rows(ShipImage.where(id: ShipImage.joins(:ship).where("ship_images.user_id <> ships.user_id").select(:id)))
       Result.new(skipped: false, withdrawn: withdrawn, orphaned: orphaned, mismatched: mismatched)
     end
   end

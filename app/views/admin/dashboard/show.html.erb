@@ -143,6 +143,10 @@
           <h3 class="card__title"><%= link_to "Feature flags", flipper_ui_path, data: { turbo: false } %></h3>
           <p class="small">Switch new features on or off.</p>
         </li>
+        <li class="card card--tight admin-link">
+          <h3 class="card__title"><%= link_to "Image storage", admin_r2_path %></h3>
+          <p class="small">Where pictures are kept (R2 or Postgres), what is waiting to be deleted. Counts only.</p>
+        </li>
       </ul>
 
       <h2 class="admin-sections__title">Numbers</h2>

@@ -51,5 +51,8 @@ Rails.application.config.filter_parameters += [
   /\Anps\z/,
   # A Slack profile picture's stored bytes (SQL bind values), an upload's own field (a shop item's `image`, a screenshot's `file`: the log would
   # carry its original file name) and the error text a sign-in provider may send back to the callback.
-  /\Apicture\z/, /\A(image|file)\z/, :error_description
+  /\Apicture\z/, /\A(image|file)\z/, :error_description,
+  # Cloudflare R2 (ImageStore): an object's key (an opaque path under images/, in SQL bind values) and the two credentials. `_key` and `secret` above
+  # already match these as substrings; they are named so that renaming one of the matches cannot quietly stop covering them.
+  :storage_key, :object_key, :access_key_id, :secret_access_key
 ]

@@ -102,6 +102,11 @@ class ShipsController < ApplicationController
     plan = image_plan(ship)
     return render_image_errors(ship, plan) if plan&.errors?
 
+    # With the flag `r2_storage` on, the new pictures are put to R2 NOW, before the ship's transaction (which holds locks and must not wait on the
+    # network). A failed put is a message in `errors` and nothing is saved; `finish!` below cleans up whichever way the save goes.
+    plan&.stage!(actor: current_user)
+    return render_image_errors(ship, plan) if plan&.errors?
+
     after_save = plan&.changes? ? ->(saved_ship) { plan.commit!(saved_ship) } : nil
     saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_params, submit: submitting, after_save: after_save,
                                project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
@@ -128,6 +133,8 @@ class ShipsController < ApplicationController
     @ship.assign_attributes(ship_params) # a draft's stored text would hide what the player just typed (nothing is saved here)
     @details_saved = true
     render_form(ship)
+  ensure
+    plan&.finish!
   end
 
   def render_form(ship)

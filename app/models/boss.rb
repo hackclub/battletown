@@ -15,7 +15,7 @@
 # `lock_version` is kept from when bosses were edited by hand. The columns from the weekly design (starts_on, ends_on, closed_at, hp_seconds,
 # art_key and the art_* columns) are still in the table for the pods of the previous release and are ignored here; the next release drops them.
 class Boss < ApplicationRecord
-  self.ignored_columns = %w[starts_on ends_on closed_at hp_seconds art_key art_content art_width art_height art_byte_size art_sha256 art_alt]
+  self.ignored_columns = %w[starts_on ends_on closed_at hp_seconds art_key art_content art_width art_height art_byte_size art_sha256 art_alt art_storage_key]
 
   # The built-in picture (app/assets/images/bosses/<key>.webp), used by a boss with no picture of its own, with its alt text.
   ARTS = {

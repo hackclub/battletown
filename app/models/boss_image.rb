@@ -1,15 +1,19 @@
 # One picture in the boss library, managed by staff at /admin/bosses/images. Each new boss gets a random ENABLED one (Bosses::Pool); the boss
 # keeps pointing at it, so a picture a boss used can be disabled but never deleted (the database refuses, ON DELETE RESTRICT).
 #
-# `content` is the re-encoded WebP that ShipImages::Processor produced (the original upload is never kept, so no EXIF, GPS or file name
-# survives), kept in the row like a shop item's. List queries leave the bytes out (`without_content`); reading `content` on such a row
-# raises MissingAttributeError, and `content_for` is the one place that loads them, to serve a picture. The same bytes can only be in the
-# library once (`sha256` is unique). Nothing here is about a person.
+# The picture is the re-encoded WebP that ShipImages::Processor produced (the original upload is never kept, so no EXIF, GPS or file name
+# survives). It lives in the row's `content` column or, when the `r2_storage` flag was on at upload (or a backfill moved it), in the private R2
+# bucket under `storage_key` with `content` NULL: the row's own key decides, and `image_bytes` reads whichever it is. List queries leave the bytes
+# out (`without_content`); reading `content` on such a row raises MissingAttributeError, and `content_for` / `image_bytes` are the ways to get
+# them, to serve a picture. The same bytes can only be in the library once (`sha256` is unique). Nothing here is about a person.
 #
 # The description (`alt`) is optional when a picture is added: an empty one becomes DEFAULT_ALT, so a bulk upload is one step and every
 # picture in the pool always has some alt text for screen readers; staff can write a better one afterwards. `lock_version` makes two admins
 # saving the same picture at once a friendly "someone else changed it" instead of a silent overwrite.
 class BossImage < ApplicationRecord
+  include ImageStore::Backed
+  stores_image_in ImageStore::Slots::BOSS
+
   ALT_MAX = 200
   DEFAULT_ALT = "A boss".freeze
   CONTENT_TYPE = "image/webp".freeze
@@ -49,12 +53,23 @@ class BossImage < ApplicationRecord
     end
   end
 
-  # The bytes of a picture, loaded on their own (the one place that needs them).
-  def self.content_for(id) = where(id: id).pick(:content)
+  # The bytes of a picture, loaded on their own (from R2 when the row has an object key). Nil when there is no such picture. Raises
+  # ImageStore::Unavailable when R2 cannot answer.
+  def self.content_for(id) = without_content.find_by(id: id)&.image_bytes
 
-  # Stores a picture made by ShipImages::Processor (a ShipImages::Processed). The description is set separately (`alt=`).
-  def attach(processed)
-    assign_attributes(content: processed.content, width: processed.width, height: processed.height, byte_size: processed.byte_size, sha256: processed.sha256)
+  # Stores a picture made by ShipImages::Processor (a ShipImages::Processed). With the flag `r2_storage` on this PUTS the object to R2 first, so call
+  # it outside a database transaction; raises ImageStore::Error when it cannot be stored. The description is set separately (`alt=`).
+  def attach(processed, actor: nil)
+    staged = image_slot.attach(self, processed, actor: actor)
+    assign_attributes(width: processed.width, height: processed.height)
+    staged
+  end
+
+  # Stores a picture whose object was put before (the upload puts every file first, then adds the rows under the library lock, which must never
+  # wait on the network). `staged` is what `ImageStore::Slot#stage` returned for it.
+  def attach_staged(processed, staged)
+    assign_attributes(image_slot.attributes_for(processed, staged).merge(width: processed.width, height: processed.height))
+    r2_staged(staged.stored.key) if staged.stored
   end
 
   # The version in the thumbnail's URL: it changes with the picture, so the day-long cache can never show an old one.

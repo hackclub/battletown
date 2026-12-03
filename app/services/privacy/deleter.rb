@@ -7,7 +7,11 @@ module Privacy
   # Counts are per table name, taken from Postgres's own per-transaction delete counters (cascades included).
   # They contain no personal data.
   class Deleter
-    Result = Data.define(:found, :deleted, :retained)
+    # `stored_objects` is how many pictures this person has in object storage (R2): not rows, so it is not in `deleted`. The real run writes each one
+    # to the r2_deletions outbox before the rows cascade away; the dry run counts the same ones and rolls that back. It never reaches the API's JSON.
+    Result = Data.define(:found, :deleted, :retained, :stored_objects) do
+      def initialize(found:, deleted:, retained:, stored_objects: 0) = super
+    end
 
     # Records that are kept (detached from the person) because other people depend on them. None exist yet. A rule is
     # { type: "...", reason: "...", count: ->(user_ids) { Integer } }; the response lists each non-zero one as
@@ -45,19 +49,41 @@ module Privacy
         # They have no foreign key (the subject is a type and an id), so the cascade cannot do it. Rows made BY the person (a
         # staff member) stay with no actor, and rows about their orders and projects stay (see RETENTION_RULES).
         AdminAudit::Retained.about_person(user_ids).delete_all
+        stored_objects = queue_stored_objects(user_ids)
         removed = User.where(id: user_ids).delete_all
         Team.sweep_empty! # a crew whose last member was just deleted goes too (memberships cascaded)
         deleted = delete_counters.to_h { |table, count| [ table, count - before.fetch(table, 0) ] }.select { |_, count| count.positive? }
         # The counters must account for every user we meant to delete; if not, refuse rather than report wrongly.
         raise "delete counters disagree with the users deleted" unless removed == user_ids.size && deleted["users"] == removed
 
-        result = Result.new(found: true, deleted: deleted.sort.to_h, retained: retained)
+        result = Result.new(found: true, deleted: deleted.sort.to_h, retained: retained, stored_objects: stored_objects)
         raise ActiveRecord::Rollback if dry_run
       end
+      finish_stored_objects(result) unless dry_run
       result
     end
 
     private
+
+    # A cascade deletes rows, never the objects they point at, so every R2 key of the person's rows goes to the outbox here, in this transaction,
+    # BEFORE the users row (and with it the rows) is deleted. The rows are locked first (the users row too: a child insert takes a share lock on
+    # its parent), so a picture written while we run cannot slip in after the keys were read; its writer waits, then finds the person gone.
+    # A dry run does all of it and rolls it back with everything else, so the number reported is the number a real run queues.
+    def queue_stored_objects(user_ids)
+      User.where(id: user_ids).lock.pluck(:id)
+      ImageStore::Deletions.scopes_for_users(user_ids).each { |scope| scope.lock.pluck(:id) }
+      count = ImageStore::Deletions.count_for_users(user_ids)
+      ImageStore::Deletions.enqueue_for_users(user_ids)
+      count
+    end
+
+    # After a real run committed: delete the objects soon rather than at the next scheduled r2:drain. Count only in the log.
+    def finish_stored_objects(result)
+      return unless result.stored_objects.positive?
+
+      Rails.logger.info("privacy queued #{result.stored_objects} stored image object(s) for deletion")
+      ImageStore::Deletions.drain_later
+    end
 
     # Best effort, before the delete (the tokens are gone after it) and outside its transaction. Hackatime being down
     # or slow, or a token that cannot be read, never blocks the deletion. Never on a dry run (or an export).

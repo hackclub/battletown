@@ -6,9 +6,12 @@
 #
 # The URL is keyed by BOSS id, not picture id, on purpose: a boss row exists only once it is live, so a picture nobody has seen yet (the
 # library is staff-only, Admin::BossImagesController#show) can never be fetched here. The lookup reads the boss and the picture's hash
-# WITHOUT the bytes; the bytes are read once, and only when the browser's cache is cold. A boss with no picture of its own (it uses the
+# WITHOUT the bytes; the bytes are read once, and only when the browser's cache is cold (from the private R2 bucket when the picture has an object
+# key, else from Postgres; a 304 needs neither). If R2 cannot answer it is a bare 503 with Retry-After, never a 404 and never another picture. A boss with no picture of its own (it uses the
 # built-in one, which the page serves as an asset), an unknown id and a badly formed id all get the plain 404 an unknown path gets.
 class BossArtsController < ApplicationController
+  include ServesStoredImages
+
   def show
     boss = Boss.includes(:boss_image).find_by(id: params[:id])
     image = boss&.boss_image
@@ -19,6 +22,6 @@ class BossArtsController < ApplicationController
     expires_in 1.day, public: false
     return unless stale?(etag: image.sha256, public: false)
 
-    send_data BossImage.content_for(image.id), type: BossImage::CONTENT_TYPE, disposition: "inline"
+    send_data stored_image_bytes(ImageStore::Slots::BOSS, image), type: BossImage::CONTENT_TYPE, disposition: "inline"
   end
 end

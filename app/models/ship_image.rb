@@ -4,8 +4,13 @@
 # database (ON DELETE CASCADE). Only the owner and staff can see one (ShipImagesController).
 #
 # Listing a ship's images never loads the bytes: `Ship#images` uses `without_content`, and reading `content` on such a
-# row raises ActiveModel::MissingAttributeError. Load a row's bytes with `ShipImage.find_by!(...)` only to serve it.
+# row raises ActiveModel::MissingAttributeError. The bytes come from `image_bytes` (ImageStore::Backed), which reads the row's own copy: the
+# private R2 bucket when the row has an object key (`storage_key`, `content` is then NULL), else the bytea column. Where NEW screenshots go is
+# the `r2_storage` flag (ShipImages::Plan#stage!); a row's key decides where ITS bytes are, so the flag never strands a picture.
 class ShipImage < ApplicationRecord
+  include ImageStore::Backed
+  stores_image_in ImageStore::Slots::SHIP
+
   POSITIONS = (1..3).freeze
   ALT_MAX = 140
   # The schema's hard ceiling (db check ship_images_byte_size_check); config can lower the upload limit, never raise it.

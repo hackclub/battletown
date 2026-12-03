@@ -45,10 +45,10 @@ module DevSimulator
       picture ||= SlackProfiles::Avatar.call(File.binread(picture_path(counter)))
       name = entry ? entry.profile_name : generated_name(counter, entries)
       user.update!(profile_name: name)
-      SlackProfile.find_or_initialize_by(user_id: user.id).update!(
-        use_name: true, use_picture: true, display_name: entry ? entry.name : name, picture: picture.content, picture_sha256: picture.sha256,
-        picture_bytes: picture.byte_size, status: "ok", failure_count: 0, fetched_at: Time.current, next_attempt_at: nil
-      )
+      profile = SlackProfile.find_or_initialize_by(user_id: user.id)
+      profile.attach_picture(picture)
+      profile.update!(use_name: true, use_picture: true, display_name: entry ? entry.name : name, status: "ok", failure_count: 0,
+                      fetched_at: Time.current, next_attempt_at: nil)
     end
 
     # True when this player already wears what `apply` would give them (a run that finds it true leaves the row alone).

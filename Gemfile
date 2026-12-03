@@ -46,6 +46,11 @@ gem "image_processing", "~> 2.2"
 # keeps libvips (and the system libxml2 it can pull in) from loading before Nokogiri, whose XPath then breaks.
 gem "ruby-vips", "~> 2.3", require: false
 
+# Cloudflare R2 for uploaded images (app/services/image_store/client.rb, the only file that uses it). R2 speaks the S3 protocol; the official
+# SDK does the request signing, retries and XML parsing. require: false so a process that never touches R2 does not load it. Pin the minor and
+# bump on purpose: the SDK changed its checksum defaults once, and R2 rejects the new ones (the client sets both to when_required).
+gem "aws-sdk-s3", "~> 1.246", require: false
+
 group :development, :test do
   # Load .env into ENV (never loaded in production; set real env vars there)
   gem "dotenv-rails"
