@@ -18,6 +18,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 # One run at a time; queued runs wait instead of racing each other.
 concurrency:
@@ -42,7 +43,12 @@ jobs:
             behind=$(gh api "repos/$GH_REPO/compare/main...$owner:$branch" --jq .behind_by 2>/dev/null || echo 0)
             if [ "$behind" -gt 0 ]; then
               echo "PR #$number is $behind commits behind main, updating"
-              gh pr update-branch "$number" || echo "::warning::Could not update PR #$number"
+              if gh pr update-branch "$number"; then
+                # Pushes made with GITHUB_TOKEN start no CI run, so dispatch one.
+                gh workflow run ci.yml --ref "$branch" || echo "::warning::Could not start CI for PR #$number"
+              else
+                echo "::warning::Could not update PR #$number"
+              fi
             fi
           done
 
