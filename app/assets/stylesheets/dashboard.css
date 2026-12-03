@@ -708,5 +708,8 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .next-step--open { gap: var(--space-3); }
 .next-step--open .btn { justify-self: start; }
 
-/* The small Edit link under the next step: the dashboard's ghost button, centered. */
-.stage__edit { justify-self: center; }
+/* The band's top line: the active project's name, one line, with the next-step arrow; quiet white text, an ellipsis for a long name. */
+.stage__project { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-inline-size: 0; color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-md); text-decoration: none; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.stage__project:hover .stage__project-name, .stage__project:focus-visible .stage__project-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.stage__project-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage__project .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }

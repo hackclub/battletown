@@ -1,7 +1,7 @@
 require "application_system_test_case"
 require_relative "../support/hackatime_helper"
 
-# The dashboard's Edit link opens the project's edit page (with the Hackatime picker); saving comes back to the dashboard.
+# The project name at the top of the dashboard band opens the project's edit page (with the Hackatime picker); saving comes back to the dashboard.
 class DashboardEditProjectSystemTest < ApplicationSystemTestCase
   include HackatimeHelper
 
@@ -28,7 +28,7 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
     stop_fake_hackatime
   end
 
-  test "Edit project on the dashboard opens the form, and saving changes the linked Hackatime projects and returns to the dashboard" do
+  test "The project name on the dashboard opens the form, and saving changes the linked Hackatime projects and returns to the dashboard" do
     visit root_path
     page.execute_script(<<~JS)
       const form = document.createElement("form")
@@ -46,7 +46,7 @@ class DashboardEditProjectSystemTest < ApplicationSystemTestCase
     click_button "Not now" if page.has_selector?("dialog.modal--sticker[open]", wait: 1)
     assert_no_selector "dialog.modal--sticker[open]"
 
-    click_link "Edit project"
+    find(".stage__project[aria-label='Edit Space Farm']", text: "Space Farm").click
     assert_current_path edit_project_path(@project, from: "dashboard")
     find("summary.multi__summary").click
     assert_field "alpha", checked: true

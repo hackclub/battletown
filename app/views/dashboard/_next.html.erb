@@ -19,6 +19,14 @@
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
+  <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
+  <% if project %>
+    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__project", aria: { label: "Edit #{project.name}" } do %>
+      <span class="stage__project-name"><%= project.name %></span>
+      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <% end %>
+  <% end %>
+
   <% case stage.cta %>
   <% when :link %>
     <% options = d.hackatime_options %>
@@ -51,10 +59,6 @@
   <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
   <% unless stage.cta.in?(%i[link ship continue view guide]) || connect %>
     <%= render "dashboard/goal", d: d %>
-  <% end %>
-  <%# The project's details, with its Hackatime projects, on the existing edit page; saving there comes back here (from=dashboard). -%>
-  <% if project %>
-    <%= link_to "Edit project", edit_project_path(project.id, from: "dashboard"), class: "btn btn--sm btn--ghost stage__edit", aria: { label: "Edit #{project.name}" } %>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
   <%= render "dashboard/slack_toast", d: d %>
