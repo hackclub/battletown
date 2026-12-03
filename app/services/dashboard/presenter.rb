@@ -252,7 +252,7 @@ module Dashboard
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
                 quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),
-                first_run: !HourEntry.exists?(user_id: user.id))
+                first_run: !HourEntry.counted_toward_play.exists?(user_id: user.id))
     end
 
     def quick_text(snap, seconds, quick_minutes)
