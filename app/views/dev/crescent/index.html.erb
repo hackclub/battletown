@@ -1,16 +1,20 @@
 <% content_for :title, "Crescent import mockups" %>
 <div class="container stack stack--lg crescent-index">
   <h1>Crescent import: mockups</h1>
-  <p class="lead">Fake data, nothing is saved. Click through in this order, which follows the real onboarding.</p>
+  <p class="lead">Fake data, nothing is saved. Click through in this order. The Crescent path has no age, prize, project or schedule questions.</p>
   <ol class="stack">
-    <li><%= link_to "Landing page for the announcement link", dev_crescent_landing_path %> (also /crescent)</li>
-    <li><%= link_to "The normal onboarding questions", dev_crescent_questions_path %> (one stands in for them)</li>
-    <li><%= link_to "The pledge: hold to sign in with Hack Club", dev_crescent_pledge_path %> · <%= link_to "same, with one Crescent ship", dev_crescent_pledge_path(ships: 1) %></li>
-    <li><%= link_to "Coming from Crescent: continue or start new (three ships)", dev_crescent_projects_path %> · <%= link_to "one ship", dev_crescent_single_path %></li>
+    <li><%= link_to "Landing page for the announcement link", dev_crescent_landing_path %> (also /crescent). Its button stands in for signing in with Hack Club.</li>
+    <li>Their ships are found: <%= link_to "continue or start new (three ships)", dev_crescent_projects_path %> · <%= link_to "one ship", dev_crescent_single_path %></li>
     <li><%= link_to "Which project to continue", dev_crescent_pick_path %></li>
+    <li><%= link_to "The rules (the real pledge screen)", dev_crescent_pledge_path %></li>
     <li><%= link_to "Welcome coins", dev_crescent_bonus_path %></li>
-    <li><%= link_to "Hackatime step", dev_crescent_account_path %> · <%= link_to "same, no Crescent match", dev_crescent_unmatched_path %></li>
+    <li><%= link_to "Hackatime step", dev_crescent_account_path %></li>
     <li><%= link_to "Dashboard after the import", dev_crescent_dashboard_path %> · <%= link_to "Projects page with past work", dev_crescent_past_work_path %></li>
-    <li><%= link_to "Admin: match by hand", dev_crescent_admin_path(q: "mira@old-school.org") %></li>
   </ol>
+  <h2>Off the main path</h2>
+  <ul class="stack">
+    <li><%= link_to "Start something new / Nevermind: the normal onboarding questions", dev_crescent_questions_path %>, then the rules, then Hackatime, no bonus</li>
+    <li><%= link_to "Signed in, no Crescent match: the normal questions plus one line", dev_crescent_unmatched_path %></li>
+    <li><%= link_to "Admin: match by hand", dev_crescent_admin_path(q: "mira@old-school.org") %></li>
+  </ul>
 </div>

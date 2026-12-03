@@ -1,12 +1,13 @@
-<%# MOCKUP, step 2: the normal onboarding questions, which all come before the pledge. One stands in for them. -%>
+<%# MOCKUP: the normal onboarding questions, only for "Start something new" or no Crescent match. One stands in for them; the rules come after. -%>
 <% question = Onboarding::Questions.for("made", answers) %>
 <%= render layout: "onboardings/frame", locals: { step: "made", title: question.title, encouragement: question.lead.to_s } do %>
   <%= form_with url: dev_crescent_pledge_path, method: :get do %>
-    <%= hidden_field_tag :ships, params[:ships], id: nil if params[:ships].present? %>
+    <%= hidden_field_tag :next, "account", id: nil %>
     <%= tag.fieldset class: "onboarding__fieldset" do %>
       <legend class="visually-hidden"><%= question.title %></legend>
       <%= render "onboardings/choice_group", name: "answer[value]", layout: question.layout, multi: false, auto: true,
             options: question.options.map { |option| option.merge(id: "answer_made_#{option[:value]}", checked: false) } %>
     <% end %>
   <% end %>
+  <% if @help %><p class="crescent-help">Shipped to Crescent with another email? Ask in #battletown.</p><% end %>
 <% end %>

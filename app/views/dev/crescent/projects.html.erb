@@ -3,7 +3,7 @@
   <div class="basecoat choice-wrap">
     <div class="crescent-choices">
       <% if crescent_ships.one? %>
-        <%= link_to dev_crescent_bonus_path, class: "option-card crescent-choice crescent-choice--project" do %>
+        <%= link_to dev_crescent_pledge_path, class: "option-card crescent-choice crescent-choice--project" do %>
           <span class="visually-hidden">Continue this project: </span>
           <span class="crescent-ship crescent-ship--stacked"><%= render "dev/crescent/ship", ship: crescent_ships.first %></span>
         <% end %>
@@ -12,7 +12,7 @@
           <span class="option-card__name choice__name">Continue a project from Crescent</span>
         <% end %>
       <% end %>
-      <%= link_to dev_crescent_account_path, class: "option-card crescent-choice" do %>
+      <%= link_to dev_crescent_questions_path, class: "option-card crescent-choice" do %>
         <span class="option-card__name choice__name">Start something new</span>
       <% end %>
     </div>

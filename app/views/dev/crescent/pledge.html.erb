@@ -1,2 +1,2 @@
-<%# MOCKUP, step 3: the real pledge screen. Holding the button is signing in with Hack Club; here it carries on to the Crescent screens. -%>
-<%= render template: "onboardings/signup", locals: { sign_in_path: dev_crescent_pledge_sign_path(ships: params[:ships]) } %>
+<%# MOCKUP, step 4: the real pledge screen. On the Crescent path they are already signed in, so holding the button only accepts the rules. -%>
+<%= render template: "onboardings/signup", locals: { sign_in_path: dev_crescent_pledge_sign_path(next: params[:next]) } %>
