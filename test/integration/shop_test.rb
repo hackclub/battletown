@@ -410,7 +410,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select ".shelf-item a.shelf-item__open", Prize.paid.size
     unlock_sticker!(@user)
     get dashboard_path # the free sticker is a pop-up there (once unlocked), open to someone who is not verified yet
-    assert_select "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it"
+    assert_select "dialog.modal--sticker .redeem button.redeem__button", text: "Claim"
   end
 
   test "the shop pages never show a dollar amount" do

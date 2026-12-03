@@ -50,7 +50,7 @@ class ProjectModalSystemTest < ApplicationSystemTestCase
   test "the free sticker is offered in a pop-up that opens by itself, and Not now puts it away" do
     assert page.has_selector?("dialog.modal--sticker[open]", text: /claim your free sticker/i), # the tag lowercases its heading, and a browser reports the text as shown
             "no sticker pop-up open: #{sticker_state}, session storage when the test began: #{@storage_at_start}"
-    assert_selector "dialog.modal--sticker a[href='#{new_shop_sticker_path}']", text: "Claim it"
+    assert_selector "dialog.modal--sticker .redeem__button", text: "Claim"
     click_button "Not now"
     assert_no_selector "dialog.modal--sticker[open]"
   end

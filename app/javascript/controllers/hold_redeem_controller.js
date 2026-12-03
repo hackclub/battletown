@@ -27,6 +27,7 @@ export default class extends Controller {
     boomDelay: { type: Number, default: 650 },
     timeScale: { type: Number, default: 1 },
     shipped: Boolean,
+    verb: { type: String, default: "redeem" }, // "redeem", or "claim" on the free sticker's pop-up: only the words read out to a screen reader change
     fallbackUrl: String,
     explosionImage: String, // the explosion picture (a gif that plays once), shown at the boom
     chargeUrl: String, // the charge-up sound file
@@ -99,7 +100,7 @@ export default class extends Controller {
     this.holding = false
     navigator.vibrate?.(0)
     this.silence() // let go early: the charge sound fades out at once while the bar drains
-    this.say("Not redeemed")
+    this.say(`Not ${this.verbValue === "claim" ? "claimed" : "redeemed"}`)
   }
 
   keyPress(event) {
@@ -132,7 +133,7 @@ export default class extends Controller {
   begin() {
     if (this.mode !== "hold" || this.holding || this.fired) return
     this.holding = true
-    this.say("Hold to redeem")
+    this.say(`Hold to ${this.verbValue}`)
     this.preload()
     this.soundStart()
     if (!this.raf) {
@@ -187,7 +188,7 @@ export default class extends Controller {
     }
   }
 
-  get art() { return this.dialog?.querySelector(".item-sheet__image, .item-sheet__emoji") }
+  get art() { return this.dialog?.querySelector(".item-sheet__image, .item-sheet__emoji, .sticker-art") }
   get sheet() { return this.dialog?.querySelector(".item-sheet") }
 
   // ---- going off ---------------------------------------------------------------------------------------------------------------------------
@@ -203,7 +204,7 @@ export default class extends Controller {
     this.buttonTarget.classList.add("is-fired")
     this.buttonTarget.setAttribute("aria-busy", "true")
     this.hintTarget.textContent = ""
-    this.say("Redeeming")
+    this.say(this.verbValue === "claim" ? "Claiming" : "Redeeming")
     this.silence(true)
     if (reduced()) {
       this.playExplosion(0.5)
