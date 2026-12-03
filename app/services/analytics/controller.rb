@@ -3,7 +3,6 @@ module Analytics
   # records the day of presence for a signed-in person (the "used the platform" figure beside the daily active people, AdminMetrics), and carries the visit through sign-in (see ApplicationController#sign_in).
   #
   #   track_event(:order_placed, item_key: order.prize_key, coins: order.coins, kind: "purchase")
-  #   track_event(:todo_used, items: 2, once: "todo:#{local_date}")
   #
   # The event and its properties are checked against config/analytics.yml exactly as Analytics.track does. Nothing is recorded for a bot, a prefetch,
   # a request that sends Do Not Track or Global Privacy Control, staff and simulated players, or while the kill switch is on.

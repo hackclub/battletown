@@ -1,4 +1,5 @@
 require "test_helper"
+require "rake"
 
 # The sign-in access token kept for the checkout's address lookup: access token only, encrypted at rest, never past 30 days.
 class HcaCredentialTest < ActiveSupport::TestCase
@@ -112,11 +113,20 @@ class HcaCredentialTest < ActiveSupport::TestCase
     assert_not credential.usable?
   end
 
-  test "purge_expired deletes only the credentials past their time" do
-    HcaCredential.capture!(users(:new_user), { token: TOKEN, expires_in: 60 })
+  test "an expired credential is not deleted; it stays, unusable, and hca:purge_credentials deletes nothing" do
+    expired = HcaCredential.capture!(users(:new_user), { token: TOKEN, expires_in: 60 })
     live = HcaCredential.capture!(@user, { token: TOKEN, expires_in: 3600 })
-    assert_equal 1, HcaCredential.purge_expired(now: 10.minutes.from_now)
-    assert_equal [ live.id ], HcaCredential.pluck(:id)
+    assert_not_respond_to HcaCredential, :purge_expired
+    travel_to 10.minutes.from_now do
+      Rake::Task.clear
+      Rails.application.load_tasks
+      assert_no_difference -> { HcaCredential.count } do
+        assert_output(/is off.*nothing was deleted/) { Rake::Task["hca:purge_credentials"].invoke }
+      end
+      assert_not expired.reload.usable?
+      assert live.reload.usable?
+    end
+    assert_not_includes JobSchedule.jobs.keys, "hca:purge_credentials"
   end
 
   test "the credential goes when its person does (the database cascades)" do

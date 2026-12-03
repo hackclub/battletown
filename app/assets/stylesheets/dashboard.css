@@ -59,7 +59,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --progress-track: color-mix(in srgb, var(--color-hp-empty) 55%, var(--color-ink-blue));
   clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
 }
-.stage__health { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; filter: drop-shadow(0 0.3rem 0 var(--color-hp-outline)); } /* the banner's own deep pink as its foot */
+.stage__health { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
 .stage__none { margin: 0; font-size: var(--text-lg); text-align: center; }
 /* The plates cover the banner's pink face only (its own height, not the whole block, which can be taller), so the text is centered in the face and clear of the darker foot. */
 .stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
@@ -82,6 +82,21 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__bar-wrap { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
 .stage__bar-wrap > .stage__bar { grid-area: bar; position: relative; z-index: 0; }
 .stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
+/* The banner's foot (the hard shadow, the banner's own deep pink): ONE slanted shape, drawn behind the bar. It is the bar's trapezoid made taller by the foot, with its
+   slanted sides carried straight on down the same lines, so the right end is a single clean slant from the bar's top to the foot's bottom. (A drop-shadow of the bar
+   is the same trapezoid slid straight down, and its end then stepped in a pixel or two, leaving the bar's tip hanging out past it.) The foot is 8% of the bar's
+   height, so the numbers are plain ratios: the box grows by 5% of the width times 0.08 (0.4%) on each side to hold the carried-on sides, so its corners are
+   (0.054, 0) (0.954, 0) (1.008, 1) (0, 1) of the grown width, and the same polygon as the bar's, polygon(5% 0, 95% 0, 100% 100%, 0 100%), when the foot is 0. */
+.stage__bar-wrap::before {
+  content: "";
+  position: absolute;
+  grid-area: bar;
+  inset: 0 -0.4% calc(var(--bar-h) * -0.08);
+  z-index: -1;
+  background: var(--color-hp-outline);
+  clip-path: polygon(5.357143% 0, 94.642857% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
 /* STACKING, in layers inside the box (isolation above keeps them from reaching anything outside it): the bar is clipped to its slanted shape, and a clip-path makes
    it a stacking context that paints ABOVE any plain in-flow sibling, so the plates (static, no z-index) were painted under the pink and the banner read as empty.
    The bar is the floor, the lighter segment lies on it, and each plate (a positioned box of its own, so this holds when .stage__plates is display: contents on a
@@ -110,8 +125,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   background-size: 300% 100%, 1.5rem 1.5rem;
   background-position: 0 0, 0 0;
   background-repeat: no-repeat, repeat;
-  outline: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes */
-  outline-offset: -2px;
+  border-inline-start: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes; only where the segment starts, so at full health its far end is the bar's own clean slant */
 }
 .stage__preview[hidden] { display: none; }
 /* The deep outline is what the cream words read against wherever they land: on the pink, on the dark track and on the lighter segment. */
@@ -293,6 +307,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the arrow covers: never all of it, so
      it stops at the boss's edge and not past the picture (0.7 to 0.945). */
   --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
+  --hit: calc(var(--gap) + var(--fsize) * 0.4); /* from the circle's edge to where the arrow lands (the spark); the page's script measures it */
   --reach: 1; /* the arrow flies the whole way: the page's script sets --gap to the real distance to the boss, so it ends on contact */
   --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
@@ -467,29 +482,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* Marks every hour can sit close on a short bar, so the labels drop away on a phone and the ticks alone stay. */
 @media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0.25rem; } }
 
-/* Under 64rem the goal card is as wide as the to-do panel, so the two line up in one column. */
-
-
-/* What they are working on this commit: the site's card (the markup carries .card, like "Pick your project" below it), the site's checkbox and input on each line. */
-.plan { display: grid; gap: var(--space-4); width: min(100%, 40rem); justify-self: center; }
-.stage .plan__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-weight: 400; color: var(--color-text); }
-.plan__head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: baseline; justify-content: space-between; min-width: 0; }
-.plan__head .plan__title { flex: 1 1 11rem; } /* the heading keeps its room; a long project name drops under it rather than squeezing it */
-.plan__project { display: flex; gap: var(--space-2); align-items: baseline; min-width: 0; max-width: 100%; margin: 0 0 0 auto; font-size: var(--text-sm); color: var(--color-text-muted); }
-.plan__project-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan__project a { flex: none; font-weight: 700; text-decoration: underline; }
-.plan__review { margin: 0; padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--color-highlight); }
-.plan__form { display: grid; gap: var(--space-3); }
-.plan__lines { display: grid; gap: var(--space-3); }
-.plan__item { display: flex; gap: var(--space-3); align-items: center; }
-.plan__check { cursor: pointer; }
-.plan__input { flex: 1; min-width: 0; }
-.plan__check:checked + .plan__input { text-decoration: line-through; color: var(--color-text-muted); }
-.plan__bottom .btn[hidden] { display: none; }
-.plan__bottom { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; }
-.plan__bottom:not(:has(.btn:not([hidden]))):has(.plan__status:empty) { display: none; } /* nothing to show until a save says something: no empty gap under the lines */
-.plan__status { margin: 0; font-size: var(--text-sm); }
-.plan__empty { margin: 0; }
 
 /* What to do next: the headline, the one bar, the ship button */
 .stage__next { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
@@ -564,11 +556,12 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
     animation: stage-arrow var(--shot) ease-in infinite;
     animation-delay: var(--delay);
   }
-  .stage--in-progress .stage__fan--hit-ship::before {
+  .stage--in-progress .stage__fan--hit-ship::before, .stage--in-progress .stage__fan--hit-code::before {
     content: "";
     position: absolute;
-    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + var(--gap) * var(--reach)));
-    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + var(--gap) * var(--reach)));
+    z-index: 1; /* over the arrow, so the impact is the last thing seen */
+    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + var(--hit)));
+    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + var(--hit)));
     inline-size: 1.4rem;
     block-size: 1.4rem;
     translate: -50% -50%;
@@ -666,12 +659,8 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   box-shadow: 0 100svh 0 var(--band-end); /* carries on down when the page is short */
   text-align: start;
 }
-.stage__next .plan { grid-template-columns: minmax(0, 1fr); justify-self: stretch; width: auto; padding: var(--space-4); } /* as roomy as "Pick your project" below it */
 .stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
 .stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
-.stage__next .plan__form, .stage__next .plan__lines { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.stage__next .plan__item { min-width: 0; }
-.stage__next .plan__bottom { flex-wrap: wrap; justify-content: flex-start; }
 /* A short window: the band is a little tighter, so the boss keeps more of the picture. */
 @media (max-height: 50rem) { .stage__next { padding-block: var(--space-4); gap: var(--space-3); } }
 /* The hint line ("Start coding with Hackatime running...") is the band's own text, centered over the bar. */

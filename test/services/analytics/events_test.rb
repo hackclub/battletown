@@ -50,8 +50,8 @@ class AnalyticsEventsTest < ActiveSupport::TestCase
   end
 
   test "an unknown event, an unknown property or a value outside its type is refused" do
-    bad = [ [ :landing_viewd, {} ], [ :landing_viewed, { email: "a@b.c" } ], [ :signed_up, { had_draft: "yes" } ], [ :todo_used, { items: 11 } ],
-            [ :todo_used, { items: "2" } ], [ :auth_failed, { strategy: "hack_club", reason: "my free text" } ], [ :onboarding_step_completed, { pace_minutes: "30" } ],
+    bad = [ [ :landing_viewd, {} ], [ :landing_viewed, { email: "a@b.c" } ], [ :signed_up, { had_draft: "yes" } ], [ :shop_item_viewed, { item_key: "x", extra: 1 } ],
+            [ :auth_failed, { strategy: "hack_club", reason: "my free text" } ], [ :onboarding_step_completed, { pace_minutes: "30" } ],
             [ :onboarding_step_completed, { pace_minutes: 31 } ], [ :shop_item_viewed, { item_key: "Has Spaces" } ], [ :shop_item_viewed, { item_key: "x" * 61 } ],
             [ :shop_item_viewed, { item_key: 5 } ], [ :referral_link_hit, { slug: "not_a_referral" } ] ]
     bad.each { |name, props| assert_raises(Analytics::Events::Invalid, "#{name} #{props}") { Analytics::Events.clean(name, props) } }

@@ -40,6 +40,13 @@ class Notifications::QuietHoursAndConfigTest < ActiveSupport::TestCase
     assert_nil deferral(Time.utc(2026, 11, 10, 8, 0), config: CONFIG.with(quiet_start: 0, quiet_end: 0))
   end
 
+  test "delivery_time is when the dispatcher really sends: the end of the window inside it, the instant itself outside" do
+    assert_equal Time.utc(2026, 11, 10, 15, 0), Notifications::QuietHours.delivery_time(Time.utc(2026, 11, 10, 6, 30), PACIFIC) # 22:30 PST
+    assert_equal Time.utc(2026, 11, 10, 20, 0), Notifications::QuietHours.delivery_time(Time.utc(2026, 11, 10, 20, 0), PACIFIC) # noon PST
+    off = CONFIG.with(quiet_start: 0, quiet_end: 0)
+    assert_equal Time.utc(2026, 11, 10, 6, 30), Notifications::QuietHours.delivery_time(Time.utc(2026, 11, 10, 6, 30), PACIFIC, config: off)
+  end
+
   test "the end of the window follows daylight saving" do
     # 2027-03-14: New York springs forward at 02:00. 03:00 EDT is inside quiet hours, 07:00 EDT is 11:00 UTC.
     new_york = ActiveSupport::TimeZone["Eastern Time (US & Canada)"]

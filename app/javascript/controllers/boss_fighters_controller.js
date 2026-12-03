@@ -102,10 +102,72 @@ export default class extends Controller {
     window.removeEventListener("resize", this.scheduleAim)
   }
 
+  // The boss's painted body, found once per picture: a small copy of its alpha channel (cells that are mostly opaque) and the middle of those cells. Null when
+  // the picture is not loaded yet or the browser will not let the page read it; aim() then falls back to a box in the picture's middle.
+  bodyMask() {
+    const img = this.artTarget
+    if (!img.complete || !img.naturalWidth) return null
+    const key = img.currentSrc || img.src
+    if (this.mask && this.mask.key === key) return this.mask
+    const width = 96
+    const height = Math.max(1, Math.round(width * img.naturalHeight / img.naturalWidth))
+    let data
+    try {
+      const canvas = document.createElement("canvas")
+      canvas.width = width
+      canvas.height = height
+      const context = canvas.getContext("2d", { willReadFrequently: true })
+      context.drawImage(img, 0, 0, width, height)
+      data = context.getImageData(0, 0, width, height).data
+    } catch (error) {
+      return (this.mask = { key, cells: null })
+    }
+    const cells = new Uint8Array(width * height)
+    let sx = 0, sy = 0, n = 0
+    for (let i = 0; i < cells.length; i++) {
+      if (data[i * 4 + 3] > 128) { cells[i] = 1; sx += i % width; sy += Math.floor(i / width); n++ }
+    }
+    if (!n) return (this.mask = { key, cells: null })
+    // The inside of the body: cells whose eight neighbors are body too, so a tip aimed at one is on paint and not on an outline or a thin spike. A figure
+    // too thin for any falls back to all of its cells.
+    const inner = new Uint8Array(cells.length)
+    let m = 0
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const i = y * width + x
+        if (cells[i] && cells[i - 1] && cells[i + 1] && cells[i - width] && cells[i + width] && cells[i - width - 1] && cells[i - width + 1] && cells[i + width - 1] && cells[i + width + 1]) { inner[i] = 1; m++ }
+      }
+    }
+    return (this.mask = { key, cells: m ? inner : cells, width, height, cx: sx / n, cy: sy / n })
+  }
+
+  // The point on the painted body an arrow should land on, as {x, y} in the page: the nearest cell of the body to the circle, pulled a third of the way
+  // toward the body's middle so the arrow's tip is inside the figure and not on its outline.
+  bodyTarget(mask, art, cx, cy) {
+    const scale = Math.min(art.width / mask.width, art.height / mask.height) // the picture is drawn with object-fit: contain
+    const ox = art.left + (art.width - mask.width * scale) / 2
+    const oy = art.top + (art.height - mask.height * scale) / 2
+    const mx = (cx - ox) / scale
+    const my = (cy - oy) / scale
+    let best = -1, bestDistance = Infinity
+    for (let i = 0; i < mask.cells.length; i++) {
+      if (!mask.cells[i]) continue
+      const d = (i % mask.width + 0.5 - mx) ** 2 + (Math.floor(i / mask.width) + 0.5 - my) ** 2
+      if (d < bestDistance) { bestDistance = d; best = i }
+    }
+    let tx = best % mask.width + 0.5
+    let ty = Math.floor(best / mask.width) + 0.5
+    const px = tx + (mask.cx - tx) * 0.33
+    const py = ty + (mask.cy - ty) * 0.33
+    if (mask.cells[Math.floor(py) * mask.width + Math.floor(px)]) { tx = px; ty = py }
+    return { x: ox + tx * scale, y: oy + ty * scale }
+  }
+
   aim() {
     const art = this.artTarget.getBoundingClientRect()
     if (!art.width || !art.height) return
-    // The picture's box has empty margins, so the target is its middle part: the nearest point of the box pulled in from the sides and the top.
+    const mask = this.bodyMask()
+    // Without a readable body the target is the middle part of the picture's box: the nearest point of the box pulled in from the sides and the top.
     const left = art.left + art.width * 0.12
     const right = art.right - art.width * 0.3
     const top = art.top + art.height * 0.3
@@ -116,15 +178,23 @@ export default class extends Controller {
       if (!box.width) return
       const cx = box.left + box.width / 2
       const cy = box.top + box.height / 2
-      const dx = Math.min(Math.max(cx, left), right) - cx
-      const dy = Math.min(Math.max(cy, top), bottom) - cy
+      let target
+      if (mask?.cells) {
+        target = this.bodyTarget(mask, art, cx, cy)
+      } else {
+        target = { x: Math.min(Math.max(cx, left), right), y: Math.min(Math.max(cy, top), bottom) }
+      }
+      const dx = target.x - cx
+      const dy = target.y - cy
       const distance = Math.hypot(dx, dy)
       if (distance < 1) return
       const arrow = box.width * (fan.classList.contains("stage__fan--hit-ship") ? 1.1 : fan.classList.contains("stage__fan--hit-code") ? 0.8 : 0.9)
-      const gap = Math.max(distance - box.width / 2 - arrow * 0.3, 0)
+      // The arrow's head is 0.4 of its size from its middle, so its middle stops that far short of the target and the head lands on it.
+      const gap = Math.max(distance - box.width / 2 - arrow * 0.4, 0)
       fan.style.setProperty("--tx", (dx / distance).toFixed(3))
       fan.style.setProperty("--ty", (dy / distance).toFixed(3))
       fan.style.setProperty("--gap", `${gap.toFixed(1)}px`)
+      fan.style.setProperty("--hit", `${(distance - box.width / 2).toFixed(1)}px`) // from the circle's edge to the landing point: where the spark is
     })
   }
 
@@ -431,8 +501,12 @@ export default class extends Controller {
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
     })
-    // Places in use: the ones kept and the ones still shrinking away.
-    const used = new Set([...crowd.querySelectorAll(":scope > .stage__fan")].map((li) => this.slotOf(li)))
+    // Places in use: the ones kept (`used`), and the ones kept or still shrinking away (`busy`). A newcomer takes a place nobody holds; only when every
+    // place is busy with a circle that is on its way out does it take that circle's place (they overlap for a moment). Counting the leaving ones as
+    // taken made a crowd that changed all at once (a tab left open for hours) fall back to one place and pile up.
+    const all = [...crowd.querySelectorAll(":scope > .stage__fan")]
+    const used = new Set(all.filter((li) => !li.classList.contains("stage__fan--leaving")).map((li) => this.slotOf(li)))
+    const busy = new Set(all.map((li) => this.slotOf(li)))
     fighters.forEach((fighter) => {
       const li = present.get(fighter.key)
       if (li && li.dataset.linked !== (this.linkOf(fighter) ? "1" : "0")) {
@@ -448,13 +522,15 @@ export default class extends Controller {
         this.fill(li, fighter)
       } else {
         // You stand in front of the boss's feet (place 0, as in dashboard/_stage.html.erb); everybody else takes the first free place.
-        const slot = fighter.you ? 0 : this.freeSlot(used)
+        const slot = fighter.you ? 0 : this.freeSlot(used, busy)
         used.add(slot)
+        busy.add(slot)
         const fresh = this.build(fighter, slot)
         this.enter(fresh)
         crowd.appendChild(fresh)
       }
     })
+    this.spreadFighters()
   }
 
   slotOf(li) {
@@ -462,9 +538,28 @@ export default class extends Controller {
     return match ? Number(match[1]) : 0
   }
 
-  freeSlot(used) {
+  freeSlot(used, busy = used) {
+    for (let slot = 1; slot <= SLOTS; slot++) if (!busy.has(slot)) return slot
     for (let slot = 1; slot <= SLOTS; slot++) if (!used.has(slot)) return slot
     return 1
+  }
+
+  // Two circles on one place (a page from before this fix, a stale class) are pulled apart: the later one takes a free place.
+  spreadFighters() {
+    const seen = new Set()
+    const active = [...this.crowdTarget.querySelectorAll(":scope > .stage__fan:not(.stage__fan--leaving)")]
+    active.forEach((li) => { const slot = this.slotOf(li); if (slot > 0) seen.add(slot) })
+    const taken = new Set()
+    active.forEach((li) => {
+      const slot = this.slotOf(li)
+      if (slot === 0) return
+      if (!taken.has(slot)) { taken.add(slot); return }
+      const free = Array.from({ length: SLOTS }, (_, i) => i + 1).find((n) => !seen.has(n) && !taken.has(n))
+      if (!free) return
+      li.classList.remove(`stage__fan--p${slot}`)
+      li.classList.add(`stage__fan--p${free}`)
+      taken.add(free)
+    })
   }
 
   linkOf(fighter) {

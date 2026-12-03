@@ -7,7 +7,7 @@ module Orders
   # A physical order with no shipping address is refused ("Needs an address", Orders::NeedsAddress). The one way past it is an
   # explicit override with a reason (`address_override_reason:`, for orders placed before addresses existed or an address handled
   # another way): the reason goes on the order's history and the staff audit trail. Items that need no address, and orders that
-  # have one, ship as before. Shipping starts the clock on deleting the address (Orders::PurgeAddresses).
+  # have one, ship as before. Shipping leaves the address on the order.
   class Ship < Transition
     OVERRIDE_MAX = 200
 

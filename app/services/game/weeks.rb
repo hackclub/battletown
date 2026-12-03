@@ -4,7 +4,7 @@ module Game
   # it for the previous week's shipped hours.
   #
   # Weeks are Dates, not instants, and time zones are NOT merged here: quests, merch and Plinko keep passing the player's local today, the
-  # admin reports keep the UTC today. Only `Week#window` is an instant (UTC), and only the boss multiplier uses it.
+  # admin reports pass the Eastern today (AdminClock), so their weeks are Friday to Thursday of Eastern dates. Only `Week#window` is an instant (UTC), and only the boss multiplier uses it.
   #
   # `for` works for ANY date, including before the event (numbers 0 and below), so reports and cohorts of early testers keep their Friday
   # buckets. What may only exist from the event on (a quest, a merch item) asks `starting`, which is nil before it.

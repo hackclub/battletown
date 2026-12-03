@@ -78,7 +78,7 @@ class AdminDauTest < ActiveSupport::TestCase
   end
 
   test "both minimums must be a positive number of seconds, at most a day" do
-    good = { dau_min_coded_seconds: 900, dau_either_min_coded_seconds: 60 }
+    good = { dau_min_coded_seconds: 900, dau_either_min_coded_seconds: 60, dau_time_zone: "America/New_York" }
     %i[dau_min_coded_seconds dau_either_min_coded_seconds].each do |key|
       [ 0, -1, 1.5, "60", nil ].each do |bad|
         assert_raises(ArgumentError, "#{key} #{bad.inspect}") { AdminMetrics::Config.from_hash(good.merge(key => bad)) }
@@ -89,6 +89,100 @@ class AdminDauTest < ActiveSupport::TestCase
       assert_equal 1, AdminMetrics::Config.from_hash(good.merge(key => 1)).public_send(key)
     end
     assert_raises(KeyError) { AdminMetrics::Config.from_hash({ dau_min_coded_seconds: 900 }) }
+    assert_raises(KeyError) { AdminMetrics::Config.from_hash(good.except(:dau_time_zone)) }
+  end
+
+  test "the days run in America/New_York from game.yml, and only an IANA zone name is accepted" do
+    assert_equal "America/New_York", AdminMetrics::Config.current.dau_time_zone
+    assert_equal "America/New_York", AdminClock.zone.tzinfo.identifier
+    assert_equal "Eastern Time", AdminClock.label
+    good = { dau_min_coded_seconds: 900, dau_either_min_coded_seconds: 60 }
+    [ "Eastern Time (US & Canada)", "EST5EDT-ish", "-05:00", "", nil, 5, "America/New_York'; DROP TABLE users; --" ].each do |bad|
+      error = assert_raises(ArgumentError, bad.inspect) { AdminMetrics::Config.from_hash(good.merge(dau_time_zone: bad)) }
+      assert_includes error.message, "admin.dau_time_zone"
+    end
+    assert_equal "Europe/London", AdminMetrics::Config.from_hash(good.merge(dau_time_zone: "Europe/London")).dau_time_zone
+  end
+
+  test "the settings are read when the app boots, so a bad one stops it starting" do
+    initializer = Rails.root.join("config/initializers/admin_metrics.rb").read
+    assert_includes initializer, "after_initialize"
+    assert_includes initializer, "AdminMetrics::Config.current"
+  end
+
+  # --- the Eastern day ---
+
+  test "today is the Eastern date: 23:30 Eastern is still that day, 00:30 Eastern is the next, whatever the UTC date" do
+    assert_equal Date.new(2026, 12, 3), AdminClock.today(Time.utc(2026, 12, 4, 4, 30)), "23:30 EST on 3 Dec is 04:30 UTC on 4 Dec"
+    assert_equal Date.new(2026, 12, 4), AdminClock.today(Time.utc(2026, 12, 4, 5, 30)), "00:30 EST on 4 Dec"
+    assert_equal Date.new(2026, 7, 3), AdminClock.today(Time.utc(2026, 7, 4, 3, 30)), "23:30 EDT on 3 Jul"
+    assert_equal Date.new(2026, 7, 4), AdminClock.today(Time.utc(2026, 7, 4, 4, 30)), "00:30 EDT on 4 Jul"
+  end
+
+  test "an Eastern day is 23 hours on the spring change, 25 on the autumn one, and the days chain with no gap or overlap" do
+    hours = ->(date) { AdminClock.window(date).then { |window| (window.end - window.begin) / 3600 } }
+    assert_equal [ 24, 23, 24 ], [ hours.call(Date.new(2026, 3, 7)), hours.call(Date.new(2026, 3, 8)), hours.call(Date.new(2026, 3, 9)) ]
+    assert_equal [ 24, 25, 24 ], [ hours.call(Date.new(2026, 10, 31)), hours.call(Date.new(2026, 11, 1)), hours.call(Date.new(2026, 11, 2)) ]
+    (Date.new(2026, 1, 1)..Date.new(2027, 12, 31)).each_cons(2) do |day, following|
+      assert_equal AdminClock.window(day).end, AdminClock.window(following).begin, day.iso8601
+    end
+  end
+
+  test "PostgreSQL puts an instant on the same Eastern date as Ruby, around midnight and on both daylight saving days" do
+    instants = [ Time.utc(2026, 12, 4, 4, 30), Time.utc(2026, 12, 4, 5, 30), Time.utc(2026, 3, 8, 4, 59, 59), Time.utc(2026, 3, 8, 5), Time.utc(2026, 3, 8, 6, 59),
+                 Time.utc(2026, 3, 8, 7), Time.utc(2026, 3, 9, 3, 59, 59), Time.utc(2026, 3, 9, 4), Time.utc(2026, 11, 1, 3, 59, 59), Time.utc(2026, 11, 1, 4),
+                 Time.utc(2026, 11, 1, 5, 30), Time.utc(2026, 11, 1, 6, 30), Time.utc(2026, 11, 2, 4, 59, 59), Time.utc(2026, 11, 2, 5) ]
+    connection = ActiveRecord::Base.connection
+    instants.each do |instant|
+      sql = "SELECT #{AdminClock.sql_date('t.at')} FROM (SELECT CAST(#{connection.quote(instant.utc.strftime('%F %T'))} AS timestamp) AS at) AS t"
+      assert_equal AdminClock.today(instant), connection.select_value(sql).to_date, instant.iso8601
+    end
+  end
+
+  test "the default today of every staff number is the Eastern date: a person's date counts once the Eastern date reaches it" do
+    london = dau_person("london", zone: "London")
+    link_hackatime(london, "proj")
+    hackatime_time(london, Date.new(2026, 12, 4), 20 * MINUTE, project: "proj") # coded at 02:00 on 4 Dec in London, 21:00 on 3 Dec in New York
+    used_platform(london, Date.new(2026, 12, 4))
+
+    travel_to Time.utc(2026, 12, 4, 4, 30) do # 23:30 EST on 3 Dec; the UTC date is already 4 Dec
+      assert_equal Date.new(2026, 12, 3), AdminMetrics.call.today
+      assert_equal Date.new(2026, 12, 3), AdminMetrics.daily_active(days: 14).last.date
+      assert_equal 0, AdminMetrics.daily_active(days: 14).sum(&:active_users), "4 Dec is not shown until it is 4 Dec in New York"
+      assert_equal Date.new(2026, 12, 3), AdminStats.call.signups_per_day.last.label.to_date
+      assert_equal Date.new(2026, 12, 3), Analytics::Report.window("7").today
+    end
+    travel_to Time.utc(2026, 12, 4, 5, 30) do # 00:30 EST on 4 Dec
+      today = AdminMetrics.daily_active(days: 14).last
+      assert_equal [ Date.new(2026, 12, 4), 1, 1, 1 ], [ today.date, today.active_users, today.visited, today.active_either ]
+    end
+  end
+
+  test "an Eastern person who codes at 23:30 and at 00:30 counts on two days, the same as their ledger dates, never twice on one" do
+    eastern = dau_person("eastern", zone: "Eastern Time (US & Canada)")
+    link_hackatime(eastern, "proj")
+    travel_to(Time.utc(2026, 12, 4, 4, 30)) { AnalyticsSiteDay.touch(eastern) } # 23:30 EST on 3 Dec
+    travel_to(Time.utc(2026, 12, 4, 5, 30)) { AnalyticsSiteDay.touch(eastern) } # 00:30 EST on 4 Dec
+    assert_equal [ Date.new(2026, 12, 3), Date.new(2026, 12, 4) ], AnalyticsSiteDay.where(user: eastern).order(:day).pluck(:day)
+    hackatime_time(eastern, Date.new(2026, 12, 3), 15 * MINUTE, project: "proj") # Hackatime's 3 Dec for them is midnight to midnight Eastern
+    hackatime_time(eastern, Date.new(2026, 12, 4), 15 * MINUTE, project: "proj")
+
+    days = AdminMetrics.daily_active(days: 3, today: Date.new(2026, 12, 4)).to_h { |day| [ day.date, [ day.active_users, day.visited, day.active_either ] ] }
+    assert_equal({ Date.new(2026, 12, 2) => [ 0, 0, 0 ], Date.new(2026, 12, 3) => [ 1, 1, 1 ], Date.new(2026, 12, 4) => [ 1, 1, 1 ] }, days)
+  end
+
+  test "a person's coding on the daylight saving days counts once, on its own date: no day is merged into another or skipped" do
+    eastern = dau_person("dst", zone: "Eastern Time (US & Canada)")
+    link_hackatime(eastern, "proj")
+    autumn = Date.new(2026, 10, 31)..Date.new(2026, 11, 2)
+    spring = Date.new(2026, 3, 7)..Date.new(2026, 3, 9)
+    (autumn.to_a + spring.to_a).each { |date| hackatime_time(eastern, date, 15 * MINUTE, project: "proj") }
+
+    [ autumn, spring ].each do |days|
+      counted = AdminMetrics.daily_active(days: 5, today: days.last + 1).to_h { |day| [ day.date, day.active_users ] }
+      assert_equal [ 1, 1, 1 ], days.map { |date| counted.fetch(date) }, days.inspect
+      assert_equal 0, counted.fetch(days.last + 1)
+    end
   end
 
   # --- (b), (c) visits are secondary ---
@@ -217,7 +311,7 @@ class AdminDauTest < ActiveSupport::TestCase
     assert_equal [ 0, 0, 0 ], dates.map { |date| active(date) }
   end
 
-  # --- (h) the date is the person's own local date ---
+  # --- (h) the date is the person's own local date (the ledger keeps no time of day, so it cannot be re-cut at Eastern midnight) ---
 
   test "the day is each person's local date, the same one for visits and for coding" do
     east = dau_person("east", zone: "Brisbane") # UTC+10
@@ -240,7 +334,7 @@ class AdminDauTest < ActiveSupport::TestCase
     assert_equal [ 2, 2, 2 ], weekly_figures
   end
 
-  test "a local date ahead of the UTC today is not counted until UTC gets there" do
+  test "a local date ahead of the Eastern today is not counted until the Eastern date gets there" do
     east = dau_person("ahead", zone: "Brisbane")
     link_hackatime(east, "proj")
     used_platform(east, TODAY + 1)

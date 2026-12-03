@@ -101,15 +101,13 @@ module Orders
       HcaCredential.where(id: credential.id, connected_at: credential.connected_at).delete_all
     end
 
-    # The token to use, or nil. A row that is past its time, marked for sign-in again, or unreadable is deleted: it is of no use.
+    # The token to use, or nil (then the person is asked to sign in again, which replaces the row). A row that is past its time, marked
+    # for sign-in again, or unreadable is left as it is: never used, not deleted.
     def usable_token(credential)
       return nil unless credential
 
       token = credential.token_or_nil
-      return token if token && credential.usable?(now: @now)
-
-      forget(credential)
-      nil
+      token if token && credential.usable?(now: @now)
     end
 
     def fetch(token)

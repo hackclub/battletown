@@ -104,7 +104,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
   test "without motion it is still a lighter, striped segment with a dashed edge: not told by opacity alone" do
     base = rule(".stage__preview")
     assert_match(/background-image:\s*linear-gradient/, base)
-    assert_match(/outline:\s*2px dashed/, base)
+    assert_match(/border-inline-start:\s*2px dashed/, base)
     lane = rule(".stage__preview-lane")
     assert_match(/clip-path:\s*polygon\(5% 0, 95% 0, 100% 100%, 0 100%\)/, lane, "it leans with the bar: the lane has the bar's own slanted shape")
     assert_match(/grid-area:\s*bar/, lane, "in the bar's own cell, over it")
@@ -147,7 +147,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
       assert_operator DesignSystem::Contrast.ratio(deep, stripe), :>=, DesignSystem::Contrast::LARGE, "the dashed edge against the stripe"
     end
     assert_operator DesignSystem::Contrast.ratio(light, dark), :>, 1.1, "the stripes differ"
-    assert_match(/outline:\s*2px dashed var\(--color-hp-outline\)/, rule(".stage__preview"))
+    assert_match(/border-inline-start:\s*2px dashed var\(--color-hp-outline\)/, rule(".stage__preview"))
     # Cream on the light stripes would not read, so the plates' words are outlined in the deep pink: that is what they are read against.
     assert_operator DesignSystem::Contrast.ratio(cream, deep), :>=, DesignSystem::Contrast::TEXT
     plate = rule(".stage__plate")
@@ -198,6 +198,22 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
   # The bar is clipped to a slanted shape, and a clip-path makes it a stacking context that paints ABOVE any plain in-flow sibling. The plates, static with no
   # z-index, were painted under it: all the markup was there and nothing showed. Only a browser really paints, so this pins the things that make the order right
   # (found by hand in Chrome at 1786px, 1440px and 390px).
+  test "the banner's foot is one slanted shape behind the bar, not a drop-shadow of it (whose end stepped in and left the bar's tip hanging out)" do
+    foot = rule(".stage__bar-wrap::before")
+    assert_match(/background:\s*var\(--color-hp-outline\)/, foot, "a darker shade of the bar's own pink")
+    assert_match(/clip-path:\s*polygon/, foot)
+    assert_match(/z-index:\s*-1/, foot, "behind the bar, inside the box (the box isolates its layers)")
+    assert_no_match(/blur|drop-shadow/, rule(".stage__health"))
+    assert_no_match(/blur/, foot)
+    # Its corners carry the bar's slanted sides straight on down: 5% of the width per bar height, over a foot of 8% of the bar height.
+    assert_match(/calc\(var\(--bar-h\) \* -0\.08\)/, foot, "the foot is 8% of the bar's height")
+    grow = 0.05 * 0.08 # the box grows by this share of the width on each side
+    wide = 1 + 2 * grow
+    corners = foot[/polygon\(([^)]*)\)/, 1].scan(/([\d.]+)%/).flatten.map(&:to_f)
+    assert_in_delta (0.05 + grow) / wide * 100, corners[0], 0.001
+    assert_in_delta (0.95 + grow) / wide * 100, corners[1], 0.001
+  end
+
   test "the plates come after the bar and the lighter segment in the markup, and are placed above both by z-index" do
     stage
 

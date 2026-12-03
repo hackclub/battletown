@@ -12,8 +12,9 @@
     <%= min_coded.call(@metrics.min_coded_seconds) %> of <strong>Hackatime time on a Battletown project</strong> that day: time on a Hackatime
     project linked to one of their live Battletown projects. Visits, time on Hackatime projects that are not linked, manual credits and staff
     adjustments do not count. People who have not finished onboarding, staff, simulated players and test accounts are left
-    out. Days are each person's own calendar date (the dates on the hours ledger); today is
-    <%= @metrics.today.iso8601 %> (UTC) and is still filling in. As in the game, coding dated before a person signed up is left out.
+    out. Days are <%= AdminClock.label %> dates: today is <%= @metrics.today.iso8601 %> (<%= AdminClock.label %>, midnight to midnight) and is still filling in.
+    A person counts on the date their hours and visits are kept under, which is their own calendar date (no time of day is kept): midnight to
+    midnight <%= AdminClock.label %> for people in <%= AdminClock.label %>, their own midnight for everyone else. As in the game, coding dated before a person signed up is left out.
   </p>
   <p class="admin-dashboard__note">
     Two secondary figures sit beside it. <strong>Used the platform</strong> is people who visited while signed in (a signed-in page view).
@@ -22,7 +23,7 @@
   </p>
   <p class="admin-dashboard__note">
     These numbers are worked out at most every <%= pluralize(AdminCache::TTL.in_minutes.to_i, "minute") %>, so they can be a few minutes behind: these were
-    worked out at <%= tag.time(@computed_at.strftime("%H:%M UTC"), datetime: @computed_at.iso8601) %>.
+    worked out at <%= tag.time(AdminClock.time(@computed_at), datetime: @computed_at.iso8601) %>.
   </p>
   </header>
 
@@ -64,7 +65,7 @@
 
   <section class="admin-metrics__section" aria-labelledby="metrics-weekly">
     <h2 id="metrics-weekly">Weekly</h2>
-    <p class="admin-metrics__definition">Different people active on at least one day of the week (the headline, then the two secondary figures). Weeks run Friday to Thursday. Last <%= AdminMetrics::WEEKS %> weeks, newest first; the current week is not over yet.</p>
+    <p class="admin-metrics__definition">Different people active on at least one day of the week (the headline, then the two secondary figures). Weeks run Friday to Thursday (<%= AdminClock.label %> dates). Last <%= AdminMetrics::WEEKS %> weeks, newest first; the current week is not over yet.</p>
     <% top_weekly = [ @metrics.weekly.map(&:active_users).max.to_i, 1 ].max %>
     <%= table_region("Weekly active people (last #{AdminMetrics::WEEKS} weeks)") do %>
     <table class="table table--zebra admin-table admin-metrics__table">
@@ -97,7 +98,7 @@
 
   <section class="admin-metrics__section" aria-labelledby="metrics-dropout">
     <h2 id="metrics-dropout">Last active day</h2>
-    <p class="admin-metrics__definition">Everyone who has ever coded for at least 15 minutes in a day (the streak threshold, any project), by how many days before today (UTC) their most recent such day was. People more than <%= AdminMetrics::DROPOUT_DAYS %> days out have likely stopped.</p>
+    <p class="admin-metrics__definition">Everyone who has ever coded for at least 15 minutes in a day (the streak threshold, any project), by how many days before today (<%= AdminClock.label %>) their most recent such day was. People more than <%= AdminMetrics::DROPOUT_DAYS %> days out have likely stopped.</p>
     <% top_bucket = [ @metrics.dropout.map(&:count).max.to_i, 1 ].max %>
     <%= table_region("People by last active day") do %>
     <table class="table table--zebra admin-table admin-metrics__table">

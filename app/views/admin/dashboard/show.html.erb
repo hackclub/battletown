@@ -6,8 +6,8 @@
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <header class="page-header">
       <h1>Admin dashboard</h1>
-      <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Signup days are UTC.</p>
-      <p class="admin-dashboard__note">The daily active people and the tables at the bottom are worked out at most every <%= pluralize(AdminCache::TTL.in_minutes.to_i, "minute") %> (these at <%= tag.time(@numbers_computed_at.strftime("%H:%M UTC"), datetime: @numbers_computed_at.iso8601) %>). The waiting counts are live.</p>
+      <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Days on this page are <%= AdminClock.label %> dates, midnight to midnight.</p>
+      <p class="admin-dashboard__note">The daily active people and the tables at the bottom are worked out at most every <%= pluralize(AdminCache::TTL.in_minutes.to_i, "minute") %> (these at <%= tag.time(AdminClock.time(@numbers_computed_at), datetime: @numbers_computed_at.iso8601) %>). The waiting counts are live.</p>
     </header>
 
     <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days; the headline is 15 minutes of Hackatime time on a linked Battletown project, visits are secondary figures): first thing staff read. %>
@@ -18,7 +18,7 @@
       <h2 id="admin-dau-title" class="admin-sections__title">Daily active people</h2>
       <dl class="admin-stat grid admin-dau__stats">
         <div class="card card--tight admin-stat__item">
-          <dt>Today so far (UTC)</dt>
+          <dt>Today so far (<%= AdminClock.label %>)</dt>
           <dd><%= number_with_delimiter(@dau_today.active_users) %></dd>
           <dd class="admin-dau__hint">Still filling in</dd>
         </div>
@@ -40,7 +40,7 @@
       </dl>
 
       <figure class="admin-dau__trend">
-        <figcaption class="small">Daily active people (Hackatime time), last <%= @dau_days.size %> days (UTC), today on the right</figcaption>
+        <figcaption class="small">Daily active people (Hackatime time), last <%= @dau_days.size %> days (<%= AdminClock.label %> dates), today on the right</figcaption>
         <ol class="admin-dau__bars">
           <% @dau_days.each_with_index do |day, index| %>
             <% today = index == @dau_days.size - 1 %>
@@ -60,7 +60,8 @@
       <%# At the default of one minute this reads "coded at all"; a tuned minimum is named. %>
       <% either_coding = @dau_either_min_coded_seconds == 60 ? "coded at all" : "coded #{either_min} or more" %>
       <p class="admin-metrics__definition admin-dau__definition">
-        People with at least <%= min_coded %> of Hackatime time on a Battletown project that day (each person's own date). Leaves out staff, simulated players and test accounts.
+        People with at least <%= min_coded %> of Hackatime time on a Battletown project that day. Leaves out staff, simulated players and test accounts.
+        A person's day is the date their hours are kept under, their own calendar date (no time of day is kept), so it is midnight to midnight <%= AdminClock.label %> for people in <%= AdminClock.label %>.
         <%= link_to "All daily and weekly numbers", admin_metrics_path %>
       </p>
       <p class="admin-dau__also">
@@ -215,7 +216,7 @@
     </dl>
 
     <div class="admin-grid grid grid--2">
-      <%= render "admin/dashboard/table", caption: "Signups per day (last #{AdminStats::SIGNUP_DAYS} days)", heading: "Day (UTC)", rows: @stats.signups_per_day %>
+      <%= render "admin/dashboard/table", caption: "Signups per day (last #{AdminStats::SIGNUP_DAYS} days)", heading: "Day (#{AdminClock.label})", rows: @stats.signups_per_day %>
       <%= render "admin/dashboard/table", caption: "Verification status", heading: "Status", rows: @stats.verification %>
       <%= render "admin/dashboard/table", caption: "How people heard about us", heading: "Source", rows: @stats.referral_sources %>
       <%= render "admin/dashboard/table", caption: "Prize picks", heading: "Prize", rows: @stats.prizes %>

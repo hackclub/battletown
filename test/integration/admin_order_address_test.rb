@@ -184,10 +184,10 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
     assert_no_match(/#{STREET}|Exampleville|#{Regexp.escape(PHONE)}|Pat Example/, logs)
   end
 
-  test "audit and history rows hold no address text, even after shipping and purging" do
+  test "audit and history rows hold no address text, even after shipping and cancelling" do
     reveal
     staff_do("Ship", @order)
-    Orders::PurgeAddresses.call(now: 40.days.from_now)
+    staff_do("Cancel", order_for(@buyer, address: true), reason_code: "other")
     rows = AdminAuditEvent.all.map { |row| row.attributes.values.join(" ") } + OrderEvent.all.map { |row| row.attributes.values.join(" ") }
     assert_no_match(/#{STREET}|Exampleville|#{Regexp.escape(PHONE)}|Pat Example/, rows.join("\n"))
   end
@@ -265,11 +265,26 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
     assert_predicate bare.reload, :fulfilled?
   end
 
-  test "shipping starts the clock and the order page says when the address will be deleted" do
+  test "the reveal hint says the buyer can change the address only while they still can" do
+    get admin_order_path(@order)
+    assert_select "#order-address-panel .admin-form__hint", text: /the buyer can change it until the order ships/
+    staff_do("Ship", @order)
+    cancelled = order_for(@buyer, address: true).tap { |order| staff_do("Cancel", order, reason_code: "other") }
+    [ @order, cancelled ].each do |order|
+      get admin_order_path(order)
+      assert_select "#order-address-panel .admin-form__hint", text: "Recorded in the audit trail. You can't edit the address."
+    end
+  end
+
+  test "shipping leaves the address on file, and the pages tell staff of no deletion date" do
+    get admin_order_path(@order)
+    assert_select "section[aria-labelledby=order-ship] p.small", text: /Tracking is optional/
+    assert_select "section[aria-labelledby=order-ship]", text: /clock|deleting/, count: 0
     patch ship_admin_order_path(@order)
     get admin_order_path(@order)
-    assert_select "#order-address-panel dt", text: "Deleted on"
-    assert_select "#order-address-panel dd", text: (Time.current + 30.days).utc.strftime("%-d %b %Y")
+    assert_select "#order-address-panel dt", text: "Country"
+    assert_select "#order-address-panel dt", text: "Deleted on", count: 0
+    assert_nil @order.reload.address.purge_after
   end
 
   # --- the catalogue switch ---
