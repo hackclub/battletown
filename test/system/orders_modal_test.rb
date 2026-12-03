@@ -94,6 +94,68 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_equal "", search, "the refresh keeps ?orders=1 out of the address, so the pop-up does not open again"
     assert_no_selector "dialog.modal--orders[open]"
     assert_focus(/\ASUMMARY /, "focus is back on the gear of the refreshed page")
+
+    gear.click # the refreshed page's own copy (or a fresh fetch): never the list from before the cancel
+    click_link "Your orders"
+    within("dialog.modal--orders[open]") do
+      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_no_button "Cancel order"
+    end
+  end
+
+  # Counts the Turbo fetches made for the pop-up's frame from now on (the preload's and a click's alike).
+  COUNT_FRAME_FETCHES = <<~JS.freeze
+    window.ordersFrameFetches = 0
+    document.addEventListener("turbo:before-fetch-request", (event) => { if (event.target.id === "orders") window.ordersFrameFetches++ })
+  JS
+
+  def preloaded!
+    assert_selector "dialog.modal--orders:not([open]) turbo-frame#orders[complete] #order-#{@order.id}", visible: :all, wait: 10
+  end
+
+  test "the list is fetched in the background after the dashboard has loaded, so the pop-up opens with it and asks for nothing" do
+    preloaded!
+    started_after_load = page.evaluate_script(<<~JS)
+      (() => {
+        const load = performance.getEntriesByType("navigation")[0].loadEventEnd
+        return performance.getEntriesByType("resource").filter((entry) => new URL(entry.name).pathname === "/shop/orders").map((entry) => entry.startTime >= load)
+      })()
+    JS
+    assert_equal [ true ], started_after_load, "one background request, started after the page's load event"
+    page.execute_script(COUNT_FRAME_FETCHES)
+
+    gear.click
+    click_link "Your orders"
+    assert_selector "dialog.modal--orders[open] #order-#{@order.id} .shop-status", text: "Requested", wait: 0.5
+    assert_equal 0, page.evaluate_script("window.ordersFrameFetches"), "the click shows the copy already there"
+    page.driver.browser.action.send_keys(:escape).perform
+    assert_no_selector "dialog.modal--orders[open]"
+    assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName")
+    assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # closed means emptied, as before
+  end
+
+  test "a copy more than a minute old is never shown: an order cancelled elsewhere since then opens as Cancelled" do
+    preloaded!
+    Orders::Cancel.call(order: @order, by: @user, as: :buyer) # in another tab, say
+    page.execute_script(<<~JS) # the copy is a minute and a bit old
+      const dialog = document.querySelector("dialog.modal--orders")
+      window.Stimulus.getControllerForElementAndIdentifier(dialog, "modal").preloadedAt = Date.now() - 61000
+    JS
+    gear.click
+    click_link "Your orders"
+    within("dialog.modal--orders[open]") do
+      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_no_selector ".shop-status", text: "Requested"
+    end
+  end
+
+  test "nothing is fetched in the background for someone signed out" do
+    Capybara.reset_sessions!
+    visit root_path
+    sleep 4 # past the load event, the pause and an idle moment
+    paths = page.evaluate_script(%(performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname)))
+    assert_empty paths.grep(%r{\A/(settings|shop/orders)}), "no frame of either pop-up"
+    assert_no_selector "dialog[data-modal-preload-value]", visible: :all
   end
 
   test "a cancel that went through, then one that is refused, and closing still refreshes the balance behind" do
