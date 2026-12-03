@@ -17,10 +17,17 @@
 #                  Global Privacy Control and any time analytics is paused.
 #   active_either  the older definition (PR #106): visited OR coded at least `admin.dau_either_min_coded_seconds` (one minute) on a linked live project.
 #
-# DATES: both sources are keyed by the PERSON'S LOCAL date (the ledger freezes it per row, analytics_site_days stores it from their time zone),
-# so a "day" here is each person's own calendar day, labelled as a date. Neither source keeps the instant, so a UTC date cannot be rebuilt
-# exactly; using the local date for both keeps a person who visits and codes on the same local day counted once. "Today" is the UTC date (like
-# AdminStats), so the newest day is still filling in, and a local date ahead of UTC today is not counted until UTC reaches it.
+# DATES: the staff numbers' days are Eastern Time (AdminClock, `admin.dau_time_zone`): "today" is the Eastern date, and the last DAYS dates
+# and the WEEKS event weeks (Friday to Thursday, Game::Weeks) are counted back from it. A person counts on a date by the date their activity is
+# STORED under, and both sources store the PERSON'S OWN calendar date with no time of day:
+#   - hour_entries.local_date: Hackatime is asked once per person per local day (Hackatime::HttpSource, the frozen UTC window of that local day in
+#     hackatime_day_windows) and only the day's total per project is kept, never when in the day the coding happened;
+#   - analytics_site_days.day: the date in the person's time zone when they used the site (AnalyticsSiteDay.touch), with no time kept.
+# So for someone in Eastern Time a day here IS midnight to midnight Eastern. For anyone else it is their own midnight to midnight, counted on the
+# Eastern date with the same label: that time cannot be re-cut at Eastern midnight (the instants were never stored), and moving the label by
+# a guess (the half of the day that falls on another Eastern date) would merge or drop days around daylight saving changes. Keeping one
+# date per person for both sources also keeps a person who visits and codes on the same day counted once. A person's date ahead of the Eastern
+# today (people east of New York after their midnight) is not shown until the Eastern date gets there, so today is still filling in.
 #
 # The funnel and the "last active day" table stay on the streak's 15-minute rule (net ledger seconds on counted dates, EVERY project and source, so
 # unlike the headline they include unlinked Hackatime projects and manual credits): they describe how far people got, not who is using the product,
@@ -107,22 +114,23 @@ class AdminMetrics
     SQL
   end
 
-  def self.call(today: Time.current.utc.to_date, minimum_seconds: Game::Config.current.quick_seconds, min_coded_seconds: Config.current.dau_min_coded_seconds,
+  def self.call(today: AdminClock.today, minimum_seconds: Game::Config.current.quick_seconds, min_coded_seconds: Config.current.dau_min_coded_seconds,
                 either_min_coded_seconds: Config.current.dau_either_min_coded_seconds)
     new(today: today, minimum_seconds: minimum_seconds, min_coded_seconds: min_coded_seconds, either_min_coded_seconds: either_min_coded_seconds).call
   end
 
-  # `call` for /admin/metrics, kept for AdminCache::TTL: an AdminCache::Entry (the Metrics and when they were worked out). The key is the date and
-  # the three minimums, nothing about a person.
-  def self.cached(today: Time.current.utc.to_date)
+  # `call` for /admin/metrics, kept for AdminCache::TTL: an AdminCache::Entry (the Metrics and when they were worked out). The key is the zone the
+  # days run in, the date and the three minimums, nothing about a person. (v2: the days became Eastern; a v1 entry was worked out on a UTC today.)
+  def self.cached(today: AdminClock.today)
     minimum = Game::Config.current.quick_seconds
     config = Config.current
-    AdminCache.fetch("admin-metrics/v1/#{today.iso8601}/#{minimum}/#{config.dau_min_coded_seconds}/#{config.dau_either_min_coded_seconds}") { call(today: today) }
+    key = "admin-metrics/v2/#{config.dau_time_zone}/#{today.iso8601}/#{minimum}/#{config.dau_min_coded_seconds}/#{config.dau_either_min_coded_seconds}"
+    AdminCache.fetch(key) { call(today: today) }
   end
 
   # Just the active people of the last `days` dates (one query, nothing else): for the /admin landing page, which must not run the funnel
   # and dropout queries that `call` does. Each Day has `seconds` nil: the hours are not read.
-  def self.daily_active(days:, today: Time.current.utc.to_date, min_coded_seconds: Config.current.dau_min_coded_seconds,
+  def self.daily_active(days:, today: AdminClock.today, min_coded_seconds: Config.current.dau_min_coded_seconds,
                         either_min_coded_seconds: Config.current.dau_either_min_coded_seconds)
     new(today: today, minimum_seconds: Game::Config.current.quick_seconds, min_coded_seconds: min_coded_seconds,
         either_min_coded_seconds: either_min_coded_seconds).daily_active(days)
@@ -160,8 +168,8 @@ class AdminMetrics
     day_rows(first, people(first).first, nil)
   end
 
-  # The last WEEKS event weeks (Friday to Thursday, Game::Weeks), oldest first (the newest is the current, partial week): distinct people on at least one
-  # date in the week, for each of the three figures.
+  # The last WEEKS event weeks (Friday to Thursday, Game::Weeks, of the dates above: the current week is the one holding the Eastern today), oldest
+  # first (the newest is the current, partial week): distinct people on at least one date in the week, for each of the three figures.
   def weekly
     weeks = Game::Weeks.recent(WEEKS, today: @today)
     week_rows(weeks, people(nil, weeks.first.starts_on).last)

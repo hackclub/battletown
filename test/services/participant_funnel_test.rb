@@ -235,9 +235,9 @@ class ParticipantFunnelTest < ActiveSupport::TestCase
     assert_equal 6, ParticipantFunnel.run[:total]
   end
 
-  test "the sign-up window is inclusive of its last day" do
-    person("mon", signed_up: Time.utc(2026, 11, 2, 23, 59))
-    person("tue", signed_up: Time.utc(2026, 11, 3, 0, 0))
+  test "the sign-up window is inclusive of its last day, and its days are Eastern" do
+    person("mon", signed_up: Time.utc(2026, 11, 3, 4, 59)) # 23:59 EST on Monday 2 Nov
+    person("tue", signed_up: Time.utc(2026, 11, 3, 5, 0))  # 00:00 EST on Tuesday 3 Nov
     person("wed", signed_up: Time.utc(2026, 11, 4, 8))
     assert_equal 1, ParticipantFunnel.run(since: Date.new(2026, 11, 2), until: Date.new(2026, 11, 2))[:total]
     assert_equal 2, ParticipantFunnel.run(since: Date.new(2026, 11, 3), until: Date.new(2026, 11, 4))[:total]

@@ -34,31 +34,32 @@ module Analytics
     end
     Table = Data.define(:key, :title, :description, :columns, :rows, :note)
 
-    # The period a report covers: whole UTC days up to and including today.
+    # The period a report covers: whole Eastern days (AdminClock) up to and including today, the Eastern date.
     Window = Data.define(:key, :today) do
       def days = key == "all" ? nil : Integer(key)
       def first_day = days ? today - (days - 1) : nil
-      def since = first_day ? first_day.in_time_zone("UTC") : Time.utc(2000, 1, 1)
+      def since = first_day ? AdminClock.midnight(first_day) : Time.utc(2000, 1, 1)
       def label = days ? "last #{days} days" : "all time"
     end
 
     class << self
       def range(value) = RANGES.include?(value.to_s) ? value.to_s : DEFAULT_RANGE
 
-      def window(range, today: Time.current.utc.to_date) = Window.new(key: self.range(range), today: today)
+      def window(range, today: AdminClock.today) = Window.new(key: self.range(range), today: today)
 
       def key?(key) = KEYS.include?(key.to_s)
 
       def label(key) = LABELS.fetch(key.to_s)
 
       # Every report, in menu order (each one cached on its own). The page builds one at a time; this is for tests and tools.
-      def all(range: DEFAULT_RANGE, today: Time.current.utc.to_date) = KEYS.map { |key| fetch(key, range: range, today: today) }
+      def all(range: DEFAULT_RANGE, today: AdminClock.today) = KEYS.map { |key| fetch(key, range: range, today: today) }
 
-      def fetch(key, range: DEFAULT_RANGE, today: Time.current.utc.to_date)
+      # Cached under the zone the days run in and its date, so a report worked out on UTC days is never read back as an Eastern one.
+      def fetch(key, range: DEFAULT_RANGE, today: AdminClock.today)
         raise ArgumentError, "unknown report #{key.to_s.first(20).inspect}" unless key?(key)
 
         window = window(range, today: today)
-        Rails.cache.fetch([ "admin-analytics", Rails.cache.read(VERSION_KEY), key.to_s, window.key, today.iso8601 ], expires_in: CACHE_SECONDS) do
+        Rails.cache.fetch([ "admin-analytics", Rails.cache.read(VERSION_KEY), key.to_s, window.key, AdminClock.zone_name, today.iso8601 ], expires_in: CACHE_SECONDS) do
           build(key, window)
         end
       end

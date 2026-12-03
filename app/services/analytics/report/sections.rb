@@ -107,8 +107,9 @@ module Analytics
         insights_missing(:cohorts, "Sign-up cohorts", error)
       end
 
-      # One row per UTC day, newest first. Counts are people or things per day; "active players" are players with at least the streak
-      # threshold of coded time on their own local date (the rule of /admin/metrics).
+      # One row per Eastern day (AdminClock), newest first: what has a timestamp (visits, sign-ups, ships, purchases, damage) is counted on the Eastern
+      # date of that instant. "Active players" (at least the streak threshold of coded time), hours coded and the signed-in people who visited are
+      # counted on each person's own date, the only date those rows keep (the rule of /admin/metrics).
       def daily
         since = @window.since
         first_day = @window.first_day || first_data_day
@@ -122,11 +123,12 @@ module Analytics
             active_players: coded.first.to_i, hours_coded: hours(coded.last), ships_submitted: measured[:submitted][day].to_i,
             ships_approved: measured[:approved][day].to_i, purchases: measured[:purchases][day].to_i, boss_damage_hours: hours(measured[:damage][day]) }
         end
-        columns = [ text("day", "Day (UTC)"), count("visits", "Visits"), count("signups", "Sign-ups"), count("site_people", "Signed-in people who visited"),
+        columns = [ text("day", "Day (#{AdminClock.label})"), count("visits", "Visits"), count("signups", "Sign-ups"), count("site_people", "Signed-in people who visited"),
                     count("active_players", "Players with 15+ min coded (any project)"), hours_column("hours_coded", "Hours coded"),
                     count("ships_submitted", "Ships submitted"), count("ships_approved", "Ships approved"), count("purchases", "Purchases"),
                     hours_column("boss_damage_hours", "Hours shipped (boss damage before the multiplier)") ]
-        table(:daily, "Per day", "Days are UTC dates, except active players and hours coded, which use each player's own local date. Purchases are shop purchases " \
+        table(:daily, "Per day", "Days are #{AdminClock.label} dates, midnight to midnight, except signed-in people who visited, active players and hours coded, " \
+                                 "which use each person's own calendar date (no time of day is kept for them). Purchases are shop purchases " \
                                  "that were not cancelled (the free sticker is not one). Hours shipped are the coded hours of ships submitted that day, before the boss damage multiplier, so they are hours and not HP.",
               columns, rows)
       end
@@ -223,7 +225,7 @@ module Analytics
         return "No onboarding events have been recorded yet, so every count is zero. Events exist only from the day collection began (there is no back-fill)." unless since
 
         hidden = result[:filtered] ? %( A count of one to four is shown as "<5", and the rates it would give away are hidden.) : ""
-        "Onboarding events exist only since #{since.strftime('%-d %b %Y')} (UTC): there is no back-fill, and a stretch while analytics was paused (Flipper analytics_paused) has none. " \
+        "Onboarding events exist only since #{since.in_time_zone(AdminClock.zone).strftime('%-d %b %Y')} (#{AdminClock.label}): there is no back-fill, and a stretch while analytics was paused (Flipper analytics_paused) has none. " \
           "#{result[:units]} #{result[:units] == 1 ? 'journey' : 'journeys'} started #{during}.#{hidden}"
       end
 
@@ -261,9 +263,11 @@ module Analytics
         "FROM analytics_visits v LEFT JOIN users ON users.id = v.user_id WHERE v.started_at >= :since AND (users.id IS NULL OR #{MEASURED})"
       end
 
-      def visits_per_day(since) = per_day("SELECT v.started_at::date AS day, COUNT(*) AS n #{measured_visits} GROUP BY 1", since: since)
+      def visits_per_day(since) = per_day("SELECT #{AdminClock.sql_date('v.started_at')} AS day, COUNT(*) AS n #{measured_visits} GROUP BY 1", since: since)
 
-      def signups_per_day(since) = per_day("SELECT created_at::date AS day, COUNT(*) AS n FROM users WHERE created_at >= :since AND #{MEASURED} GROUP BY 1", since: since)
+      def signups_per_day(since)
+        per_day("SELECT #{AdminClock.sql_date('users.created_at')} AS day, COUNT(*) AS n FROM users WHERE users.created_at >= :since AND #{MEASURED} GROUP BY 1", since: since)
+      end
 
       def site_people_per_day
         per_day("SELECT sd.day AS day, COUNT(*) AS n FROM analytics_site_days sd JOIN users ON users.id = sd.user_id " \
@@ -282,22 +286,23 @@ module Analytics
       end
 
       def ships_per_day(time_column, condition)
-        per_day("SELECT ships.#{time_column}::date AS day, COUNT(*) AS n FROM ships JOIN users ON users.id = ships.user_id " \
+        per_day("SELECT #{AdminClock.sql_date("ships.#{time_column}")} AS day, COUNT(*) AS n FROM ships JOIN users ON users.id = ships.user_id " \
                 "WHERE ships.#{time_column} >= :since AND #{condition} AND #{MEASURED} GROUP BY 1", since: @window.since)
       end
 
       def purchases_per_day
-        per_day("SELECT orders.created_at::date AS day, COUNT(*) AS n FROM orders JOIN users ON users.id = orders.user_id " \
+        per_day("SELECT #{AdminClock.sql_date('orders.created_at')} AS day, COUNT(*) AS n FROM orders JOIN users ON users.id = orders.user_id " \
                 "WHERE orders.created_at >= :since AND orders.kind = 'purchase' AND orders.status <> 'cancelled' AND #{MEASURED} GROUP BY 1", since: @window.since)
       end
 
       def boss_damage_per_day
-        per_day("SELECT ships.submitted_at::date AS day, SUM(#{Bosses::Damage::SECONDS}) AS n FROM ships JOIN users ON users.id = ships.user_id " \
+        per_day("SELECT #{AdminClock.sql_date('ships.submitted_at')} AS day, SUM(#{Bosses::Damage::SECONDS}) AS n FROM ships JOIN users ON users.id = ships.user_id " \
                 "WHERE ships.submitted_at >= :since AND ships.status IN (:statuses) AND #{MEASURED} GROUP BY 1", since: @window.since, statuses: Ship::WINDOW_STATUSES)
       end
 
       def first_data_day
-        [ User.minimum(:created_at), AnalyticsVisit.minimum(:started_at), Ship.minimum(:submitted_at), Order.minimum(:created_at) ].compact.min&.utc&.to_date || @window.today
+        first = [ User.minimum(:created_at), AnalyticsVisit.minimum(:started_at), Ship.minimum(:submitted_at), Order.minimum(:created_at) ].compact.min
+        first ? AdminClock.today(first) : @window.today
       end
 
       def per_day(sql, **binds) = run(sql, **binds).to_h { |row| [ row["day"].to_date, row["n"].to_i ] }

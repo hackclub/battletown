@@ -1,5 +1,7 @@
 # Presence without a path or a time of day: one row per person per local day they used the site (the day by their own time zone, UTC when
-# blank). Written at most once per person per day, by the controller concern; ON DELETE CASCADE from users.
+# blank). Written at most once per person per day, by the controller concern; ON DELETE CASCADE from users. Deliberately the person's own date and
+# not the Eastern date the staff numbers run on (AdminClock): the hours ledger can only keep the person's own date, and the daily active people
+# join the two per person and date (AdminMetrics), so both must mean the same day.
 class AnalyticsSiteDay < ApplicationRecord
   belongs_to :user
 
