@@ -1,20 +1,24 @@
-<% content_for :title, "Crescent import mockups" %>
+<% content_for :title, "Crescent import: walkthrough" %>
 <div class="container stack stack--lg crescent-index">
-  <h1>Crescent import: mockups</h1>
-  <p class="lead">Fake data, nothing is saved. Click through in this order. The Crescent path has no age, prize, project or schedule questions.</p>
+  <h1>Crescent import: walkthrough</h1>
+  <p class="lead">Fake data, nothing is saved. Start at the first link and click through as a user would.</p>
+
+  <h2>The main path</h2>
   <ol class="stack">
-    <li><%= link_to "Landing page for the announcement link", dev_crescent_landing_path %> (also /crescent). Its button stands in for signing in with Hack Club.</li>
-    <li>Their ships are found: <%= link_to "continue or start new (three ships)", dev_crescent_projects_path %> · <%= link_to "one ship", dev_crescent_single_path %></li>
-    <li><%= link_to "Which project to continue", dev_crescent_pick_path %></li>
-    <li><%= link_to "The rules (the real pledge screen)", dev_crescent_pledge_path %></li>
-    <li><%= link_to "Welcome coins", dev_crescent_bonus_path %></li>
-    <li><%= link_to "Hackatime step", dev_crescent_account_path %></li>
-    <li><%= link_to "Dashboard after the import", dev_crescent_dashboard_path %> · <%= link_to "Projects page with past work", dev_crescent_past_work_path %></li>
+    <li><%= link_to "Start here: the landing page", "/crescent" %>. New: a Crescent version of the landing page, with a "Sign in with Hack Club" button.</li>
+    <li><%= link_to "Their ships are found", dev_crescent_projects_path %>. New: "Hi! It looks like you're coming from Crescent!" with two cards, continue or start new. <%= link_to "With only one ship", dev_crescent_single_path %> the project is the card itself.</li>
+    <li><%= link_to "Which project to continue", dev_crescent_pick_path %>. New: one card per ship, newest first, and a quiet "Nevermind" button below.</li>
+    <li><%= link_to "The rules", dev_crescent_pledge_path %>. The normal pledge screen, now shown after the pick because they are already signed in.</li>
+    <li><%= link_to "Welcome coins", dev_crescent_bonus_path %>. New: the one-time bonus (+<%= Rails.application.config_for(:game).dig(:crescent, :import_bonus_coins) %> coins) on its own.</li>
+    <li><%= link_to "Hackatime", dev_crescent_account_path %>. The normal Hackatime step, unchanged.</li>
+    <li><%= link_to "Dashboard", dev_crescent_dashboard_path %>. The imported project is the active one, with a welcome toast.</li>
   </ol>
-  <h2>Off the main path</h2>
+
+  <h2>Side paths</h2>
   <ul class="stack">
-    <li><%= link_to "Start something new / Nevermind: the normal onboarding questions", dev_crescent_questions_path %>, then the rules, then Hackatime, no bonus</li>
-    <li><%= link_to "Signed in, no Crescent match: the normal questions plus one line", dev_crescent_unmatched_path %></li>
-    <li><%= link_to "Admin: match by hand", dev_crescent_admin_path(q: "mira@old-school.org") %></li>
+    <li><%= link_to "Start something new", dev_crescent_questions_path %>. They get the normal onboarding questions with no bonus, then the rules and Hackatime. "Nevermind" on the pick screen lands here too.</li>
+    <li><%= link_to "No Crescent match", dev_crescent_unmatched_path %>. The normal questions, plus one line: ask in #battletown if you shipped with another email.</li>
+    <li><%= link_to "Admin: match by hand", dev_crescent_admin_path(q: "mira@old-school.org") %>. New: staff search a Crescent email and attach the ships to an account.</li>
+    <li><%= link_to "Past work", dev_crescent_past_work_path %>. New: the Projects page shows the other Crescent ships under "Past work from Crescent".</li>
   </ul>
 </div>

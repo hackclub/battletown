@@ -37,3 +37,6 @@
 }
 .onboarding-page a.option-card.option-card:not(.btn), .onboarding-page a.option-card.option-card:not(.btn):hover { color: var(--color-text); text-decoration: none; }
 .onboarding-page .crescent-nevermind { display: flex; justify-content: center; margin: 3rem 0 var(--space-4); }
+/* The welcome coins sit straight on the page: the shop tag's paper backdrop is dropped (the shop's own tag is untouched). */
+.item-tag.item-tag--bare::before, .item-tag.item-tag--bare::after { content: none; }
+.crescent-bonus .item-tag--bare { padding-inline-end: 0; }
