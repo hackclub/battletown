@@ -179,8 +179,8 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
 
   test "the period keeps the visits whose first event falls in it, follows them to the end, and the window's own days are inclusive" do
     visit(viewed("age"), done("age"), at: Time.utc(2026, 11, 1, 9))                      # before
-    visit(viewed("age"), done("age"), at: Time.utc(2026, 11, 10, 23, 59))               # last minute of the first day
-    visit(viewed("age"), done("age"), at: Time.utc(2026, 11, 11))                       # after the end
+    visit(viewed("age"), done("age"), at: Time.utc(2026, 11, 11, 4, 59))                # last minute of the first day (23:59 EST)
+    visit(viewed("age"), done("age"), at: Time.utc(2026, 11, 11, 5))                    # after the end (00:00 EST on the 11th)
     started = visit(viewed("age"), at: Time.utc(2026, 11, 10, 8))
     AnalyticsEvent.create!(name: "onboarding_step_completed", props: { "step" => "age" }, occurred_at: Time.utc(2026, 11, 13), visit: started) # finishes after the period
     all = drop_off

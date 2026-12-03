@@ -21,7 +21,7 @@ class ParticipantFunnel
     NONE = "none".freeze
 
     class << self
-      # { visited: n, age: n, ... } for the window (UTC dates, the end date inclusive). Totals are never suppressed.
+      # { visited: n, age: n, ... } for the window (Eastern dates, AdminClock, the end date inclusive). Totals are never suppressed.
       def totals(since:, upto:)
         row = ParticipantFunnel.connection.select_one(query(nil, since, upto), "ParticipantFunnel::Visits") || {}
         STEPS.keys.to_h { |key| [ key, row[key.to_s].to_i ] }

@@ -29,7 +29,7 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
 
   # Users who each coded on a few recent days, so every table has rows to group.
   def add_users(count)
-    today = Time.current.utc.to_date
+    today = AdminClock.today
     users = Array.new(count) { |n| User.create!(hca_uid: "metrics-page-#{SecureRandom.hex(4)}-#{n}", display_name: "Person #{n}") }
     rows = users.each_with_index.flat_map do |user, n|
       [ 0, 1, n % 20 ].uniq.map do |back|
@@ -78,8 +78,25 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     assert_equal [ "Day", "Active people", "Used the platform", "Active either way", "Hours coded (all projects)" ], css_select("table")[0].css("thead th").map { |th| th.text.strip }.reject { |head| head.end_with?("as a bar") }
     assert_equal [ "Week", "Active people", "Used the platform", "Active either way" ], css_select("table")[1].css("thead th").map { |th| th.text.strip }.reject { |head| head.end_with?("as a bar") }
     assert_select "th", "Hours coded (all projects)"
-    assert_select "p", /Friday to Thursday/
+    assert_select "p", /Friday to Thursday \(Eastern Time dates\)/
     assert_select "[style]", 0
+  end
+
+  test "the page says its days are Eastern Time: at 23:30 Eastern today is still that date, at 00:30 it is the next" do
+    travel_to Time.utc(2026, 12, 4, 4, 30) do # 23:30 EST on 3 Dec
+      sign_in_admin
+      get "/admin/metrics"
+      assert_select "p", /Days are Eastern Time dates: today is 2026-12-03 \(Eastern Time, midnight to midnight\) and is still filling in\./
+      assert_select "p", /their own calendar date \(no time of day is kept\): midnight to\s+midnight Eastern Time for people in Eastern Time, their own midnight for everyone else/
+      assert_select "p", /worked out at\s+23:30 EST/
+      assert_select "p", /days before today \(Eastern Time\)/
+      assert_equal "2026-12-03", css_select("table")[0].at_css("tbody tr th time")["datetime"], "the newest row of the daily table is the Eastern today"
+    end
+    travel_to Time.utc(2026, 12, 4, 5, 30) do # 00:30 EST on 4 Dec
+      sign_in_admin
+      get "/admin/metrics"
+      assert_select "p", /today is 2026-12-04 \(Eastern Time/
+    end
     assert_select "script:not([nonce])", 0
   end
 
@@ -126,7 +143,7 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal 3, metrics_queries.call
-    assert_select "p", /worked out at most every 5 minutes, so they can be a few minutes behind: these were\s+worked out at\s+\d\d:\d\d UTC/
+    assert_select "p", /worked out at most every 5 minutes, so they can be a few minutes behind: these were\s+worked out at\s+\d\d:\d\d E[SD]T/
     funnel = css_select("table")[2].text
 
     add_users(2)

@@ -136,7 +136,8 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
   test "the definition line names the headline, links to the metrics page, and reads the minimum from the game config" do
     as_admin(@admin)
     get admin_root_path
-    assert_select ".admin-dau__definition", text: /People with at least 15 minutes of Hackatime time on a Battletown project that day \(each person's own date\)\. Leaves out staff, simulated players and test accounts\./
+    assert_select ".admin-dau__definition", text: /People with at least 15 minutes of Hackatime time on a Battletown project that day\. Leaves out staff, simulated players and test accounts\./
+    assert_select ".admin-dau__definition", text: /their own calendar date \(no time of day is kept\), so it is midnight to midnight Eastern Time for people in Eastern Time/
     assert_select ".admin-dau__definition a[href='#{admin_metrics_path}']", "All daily and weekly numbers"
     assert_no_match(/60 seconds|or a visit|used Battletown or coded/, css_select(".admin-dau").to_s)
 
@@ -145,7 +146,7 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
     as_admin(@admin)
     get admin_root_path
     assert_equal "1", stat("Yesterday")
-    config = AdminMetrics::Config.new(dau_min_coded_seconds: 20 * MINUTE, dau_either_min_coded_seconds: 60)
+    config = AdminMetrics::Config.new(dau_min_coded_seconds: 20 * MINUTE, dau_either_min_coded_seconds: 60, dau_time_zone: "America/New_York")
     stub_method(AdminMetrics::Config, :current, ->(*) { config }) do
       get admin_root_path
     end
@@ -257,7 +258,7 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
     first = query_names.call
     assert_equal 1, first.count("AdminMetrics")
     assert_equal "1", stat("Yesterday")
-    assert_select "p", /worked out at most every 5 minutes \(these at \d\d:\d\d UTC\)\. The waiting counts are live\./
+    assert_select "p", /worked out at most every 5 minutes \(these at 10:00 EST\)\. The waiting counts are live\./ # 15:00 UTC
 
     code(person("later"), TODAY - 1, 20)
     second = query_names.call
@@ -269,6 +270,46 @@ class AdminDashboardDauTest < ActionDispatch::IntegrationTest
     travel AdminCache::TTL + 1.second
     query_names.call
     assert_equal "2", stat("Yesterday")
+  ensure
+    Rails.cache = original
+  end
+
+  test "the page says its days are Eastern Time, and at 23:30 Eastern today is still that date though UTC has moved on" do
+    london = person("london")
+    london.update_columns(time_zone: "London")
+    code(london, Date.new(2026, 12, 4), 20) # their 4 Dec, which starts at 19:00 on 3 Dec in New York
+    code(person("eastern"), Date.new(2026, 12, 3), 20)
+
+    travel_to Time.utc(2026, 12, 4, 4, 30) do # 23:30 EST on Thursday 3 Dec
+      as_admin(@admin)
+      get admin_root_path
+      assert_response :success
+      assert_select ".admin-dashboard__note", text: /Days on this page are Eastern Time dates, midnight to midnight\./
+      assert_select ".admin-dau .admin-stat__item dt", "Today so far (Eastern Time)"
+      assert_select ".admin-dau__trend figcaption", /last 14 days \(Eastern Time dates\), today on the right/
+      assert_select ".admin-dau__bars li:last-child .visually-hidden", text: "Thu 3 Dec: 1 active person (today, so far)"
+      assert_select "th", "Day (Eastern Time)"
+      assert_select ".admin-dashboard__note", text: /\(these at 23:30 EST\)/
+    end
+    travel_to Time.utc(2026, 12, 4, 5, 30) do # 00:30 EST on Friday 4 Dec
+      as_admin(@admin)
+      get admin_root_path
+      assert_select ".admin-dau__bars li:last-child .visually-hidden", text: "Fri 4 Dec: 1 active person (today, so far)"
+      assert_equal "1", stat("Yesterday")
+    end
+  end
+
+  test "a cached entry from before the change (v1, worked out on the UTC date) is never read back" do
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    stale = AdminCache::Entry.new(value: { dau_days: AdminMetrics.daily_active(days: 14).map { |day| day.with(active_users: 99) }, stats: AdminStats.call },
+                                  computed_at: NOW)
+    Rails.cache.write("admin-dashboard/v1/#{TODAY.iso8601}/900/60", stale)
+    code(person("fresh"), TODAY - 1, 20)
+    as_admin(@admin)
+    get admin_root_path
+    assert_equal "1", stat("Yesterday")
+    assert Rails.cache.exist?("admin-dashboard/v2/America/New_York/#{TODAY.iso8601}/900/60"), "the key names the zone and the Eastern date"
   ensure
     Rails.cache = original
   end

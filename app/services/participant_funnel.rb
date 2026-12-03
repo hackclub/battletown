@@ -61,7 +61,7 @@ class ParticipantFunnel
 
     def visits_by(dimension, since: nil, until: nil) = Visits.by(dimension, since: since, upto: binding.local_variable_get(:until))
 
-    def cohorts(today: Time.current.utc.to_date, since: nil, until: nil) = Cohorts.call(today: today, since: since, upto: binding.local_variable_get(:until))
+    def cohorts(today: AdminClock.today, since: nil, until: nil) = Cohorts.call(today: today, since: since, upto: binding.local_variable_get(:until))
 
     # People per funnel_stage, in funnel order, with the median whole days since they reached their latest step.
     def stuck(now: Time.current)
@@ -84,8 +84,12 @@ class ParticipantFunnel
 
     def sanitize(array) = ActiveRecord::Base.sanitize_sql_array(array)
 
-    # `since` and `until` are UTC dates (anything with #to_date), `until` inclusive; returns [lower, exclusive upper] as dates or nil.
-    def bounds(since, upto) = [ since&.to_date, upto && (upto.to_date + 1) ]
+    # `since` and `until` are Eastern dates (AdminClock, anything with #to_date), `until` inclusive; returns [lower, exclusive upper] as the
+    # instants those days begin (Eastern midnight), or nil, for comparing with a timestamp column.
+    def bounds(since, upto) = [ since && AdminClock.midnight(since.to_date), upto && AdminClock.midnight(upto.to_date + 1) ]
+
+    # The same bounds as plain dates, for a DATE column (a person's own signed_up_on): [lower, exclusive upper].
+    def date_bounds(since, upto) = [ since&.to_date, upto && (upto.to_date + 1) ]
 
     private
 
