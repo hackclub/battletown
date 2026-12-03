@@ -24,7 +24,7 @@ class StickerClaimsController < ApplicationController
   rescue Shop::StickerLocked => error
     redirect_to dashboard_path, alert: error.message
   rescue Orders::AddressError => error
-    redirect_to new_shop_sticker_path, alert: error.message
+    redirect_to dashboard_path, alert: error.message # the dashboard pop-up is where it was claimed from; its address step starts fresh
   rescue Shop::Error => error
     redirect_to shop_path, alert: error.message
   end
