@@ -5,7 +5,7 @@
       * a project that can ship: the Ship step row (its page holds everything a ship needs);
       * a draft or a ship sent: its step row;
       * a project still short of hours: the progress bar, in the place a step row would be.
-    With a project, what they are working on today stands above it. Whenever Hackatime is not connected (or needs reconnecting) the Connect
+    Whenever Hackatime is not connected (or needs reconnecting) the Connect
     Hackatime step shows too, project linked or not: it takes the progress bar's place (nothing is syncing, so the bar would look connected)
     and stands under a Ship, draft or ship-sent step. -%>
 <% stage = d.stage %>
@@ -18,10 +18,6 @@
 <section class="stage__next" aria-labelledby="stage-title" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
-
-  <% if project %>
-    <%= render "dashboard/plan", plan: d.plan %>
-  <% end %>
 
   <% case stage.cta %>
   <% when :link %>
