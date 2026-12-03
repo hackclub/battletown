@@ -59,7 +59,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --progress-track: color-mix(in srgb, var(--color-hp-empty) 55%, var(--color-ink-blue));
   clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
 }
-.stage__health { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; filter: drop-shadow(0 0.3rem 0 var(--color-hp-outline)); } /* the banner's own deep pink as its foot */
+.stage__health { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
 .stage__none { margin: 0; font-size: var(--text-lg); text-align: center; }
 /* The plates cover the banner's pink face only (its own height, not the whole block, which can be taller), so the text is centered in the face and clear of the darker foot. */
 .stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
@@ -82,6 +82,21 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__bar-wrap { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
 .stage__bar-wrap > .stage__bar { grid-area: bar; position: relative; z-index: 0; }
 .stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
+/* The banner's foot (the hard shadow, the banner's own deep pink): ONE slanted shape, drawn behind the bar. It is the bar's trapezoid made taller by the foot, with its
+   slanted sides carried straight on down the same lines, so the right end is a single clean slant from the bar's top to the foot's bottom. (A drop-shadow of the bar
+   is the same trapezoid slid straight down, and its end then stepped in a pixel or two, leaving the bar's tip hanging out past it.) The foot is 8% of the bar's
+   height, so the numbers are plain ratios: the box grows by 5% of the width times 0.08 (0.4%) on each side to hold the carried-on sides, so its corners are
+   (0.054, 0) (0.954, 0) (1.008, 1) (0, 1) of the grown width, and the same polygon as the bar's, polygon(5% 0, 95% 0, 100% 100%, 0 100%), when the foot is 0. */
+.stage__bar-wrap::before {
+  content: "";
+  position: absolute;
+  grid-area: bar;
+  inset: 0 -0.4% calc(var(--bar-h) * -0.08);
+  z-index: -1;
+  background: var(--color-hp-outline);
+  clip-path: polygon(5.357143% 0, 94.642857% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
 /* STACKING, in layers inside the box (isolation above keeps them from reaching anything outside it): the bar is clipped to its slanted shape, and a clip-path makes
    it a stacking context that paints ABOVE any plain in-flow sibling, so the plates (static, no z-index) were painted under the pink and the banner read as empty.
    The bar is the floor, the lighter segment lies on it, and each plate (a positioned box of its own, so this holds when .stage__plates is display: contents on a
@@ -110,8 +125,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   background-size: 300% 100%, 1.5rem 1.5rem;
   background-position: 0 0, 0 0;
   background-repeat: no-repeat, repeat;
-  outline: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes */
-  outline-offset: -2px;
+  border-inline-start: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes; only where the segment starts, so at full health its far end is the bar's own clean slant */
 }
 .stage__preview[hidden] { display: none; }
 /* The deep outline is what the cream words read against wherever they land: on the pink, on the dark track and on the lighter segment. */
