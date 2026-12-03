@@ -128,7 +128,8 @@ class ShipsController < ApplicationController
     @ship.assign_attributes(ship_params) # a draft being sent shows the stored text otherwise: the form must keep the unsaved edit (nothing is saved here)
     @details_saved = false
     render_form(ship)
-  rescue Ships::Submit::Refused
+  rescue Ships::Submit::Refused => error
+    flash.now[:alert] = error.message if error.is_a?(Ships::Submit::SimulatedTime) # the form says what the other refusals mean by itself
     @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
     @ship.assign_attributes(ship_params) # a draft's stored text would hide what the player just typed (nothing is saved here)
     @details_saved = true

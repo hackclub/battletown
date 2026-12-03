@@ -1,0 +1,106 @@
+<%# locals: () -%>
+<%# The "Simulate time" panel (Admin::SimulatedTimesController#show): add, fill, reset, and what it all does. One Turbo Frame, so inside the
+    dashboard's pop-up every form answers into it. After a change the frame carries a `changed` marker: modal_controller.js refreshes the page
+    behind when the pop-up closes (the result comes in the address: Admin::SimulatedTimesController#result_message). Each form has its own one-time token, so a double click writes once. Only ever about your own account. -%>
+<% change = @change %>
+<% cap = StaffSimulation.max_minutes %>
+<% note = @result %>
+<turbo-frame id="simulated_time" class="simtime-frame">
+  <% if @changed %><span hidden data-modal-target="changed"></span><% end %>
+  <% if note %>
+    <p class="settings-saved" role="status" tabindex="-1" autofocus>
+      <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      <span><%= note %></span>
+    </p>
+  <% end %>
+  <% if change.errors.any? %>
+    <%= render "shared/error_summary", title: "Nothing was changed.", id: "simtime-errors", items: change.errors.full_messages.map { |message| [ message, nil ] } %>
+  <% end %>
+
+  <p class="simtime-frame__now">
+    <% if @net_seconds.positive? %>
+      Simulated time on your account now: <strong><%= @net_seconds / 60 %> min</strong><%= " over #{pluralize(@open_days.size, 'day')}" if @open_days.size > 1 %>.
+    <% else %>
+      No simulated time on your account: everything it shows is real.
+    <% end %>
+  </p>
+
+  <section class="simtime-frame__section stack" aria-labelledby="simtime-add-title">
+    <h3 id="simtime-add-title" class="simtime-frame__title">Add time</h3>
+    <%= form_with url: admin_simulated_time_path, method: :post, class: "stack" do %>
+      <%= hidden_field_tag :token, @tokens[:add], id: nil %>
+      <div class="field">
+        <%= label_tag "simtime-date", "Day (your own date)" %>
+        <%= date_field_tag :date, change.date, id: "simtime-date", class: "input simtime-frame__date", min: change.earliest_date.iso8601, max: change.today.iso8601, required: true, "aria-describedby": "simtime-date-hint" %>
+        <p class="field__hint" id="simtime-date-hint">Today or up to <%= StaffSimulation::MAX_BACK_DAYS %> days back (from <%= change.earliest_date.iso8601 %>), in <%= current_user.time_zone.presence || "UTC" %>.</p>
+      </div>
+      <fieldset class="field simtime-frame__target">
+        <legend class="field__label">Counts toward</legend>
+        <label class="radio"><%= radio_button_tag :target, "project", @project.present? && change.target != "none", id: "simtime-target-project", disabled: @project.nil? %>
+          <% if @project %>
+            <span>Your active project, <strong><%= @project.name.presence || Project::NO_NAME %></strong> (as <code><%= @counts_toward %></code><%= ", a made-up link" if @counts_toward == StaffSimulation::PROJECT_NAME %>), so it shows on its ship page</span>
+          <% else %>
+            <span>Your active project (you have none)</span>
+          <% end %>
+        </label>
+        <label class="radio"><%= radio_button_tag :target, "none", change.target == "none" || @project.nil?, id: "simtime-target-none" %> <span>No project: the streak and daily goal only</span></label>
+      </fieldset>
+      <div class="cluster simtime-frame__presets" role="group" aria-label="Add minutes">
+        <% StaffSimulation::PRESET_MINUTES.each do |minutes| %>
+          <%= button_tag "+#{minutes} min", type: "submit", name: "minutes", value: minutes, class: "btn btn--primary btn--sm" %>
+        <% end %>
+      </div>
+      <div class="field simtime-frame__custom">
+        <%= label_tag "simtime-custom", "Or another number of minutes" %>
+        <div class="cluster">
+          <%= number_field_tag :custom_minutes, (change.minutes unless StaffSimulation::PRESET_MINUTES.map(&:to_s).include?(change.minutes.to_s)), id: "simtime-custom", class: "input simtime-frame__minutes", min: 1, max: cap, step: 1, "aria-describedby": "simtime-custom-hint" %>
+          <%= button_tag "Add", type: "submit", name: "minutes", value: "custom", class: "btn btn--sm" %>
+        </div>
+        <p class="field__hint" id="simtime-custom-hint">1 to <%= cap %> (the daily cap). A day never goes past the cap: the rest is left off.</p>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="simtime-frame__section stack" aria-labelledby="simtime-fill-title">
+    <h3 id="simtime-fill-title" class="simtime-frame__title">Build a streak</h3>
+    <%= form_with url: fill_admin_simulated_time_path, method: :post, class: "stack" do %>
+      <%= hidden_field_tag :token, @tokens[:fill], id: nil %>
+      <%= hidden_field_tag :target, (@project ? "project" : "none"), id: nil %>
+      <div class="field">
+        <%= label_tag "simtime-days", "Days, ending today" %>
+        <div class="cluster">
+          <%= number_field_tag :days, change.days.presence || 7, id: "simtime-days", class: "input simtime-frame__minutes", min: 1, max: StaffSimulation::MAX_BACK_DAYS, step: 1, required: true, "aria-describedby": "simtime-days-hint" %>
+          <%= button_tag "Fill the last days", type: "submit", class: "btn btn--primary btn--sm" %>
+        </div>
+        <p class="field__hint" id="simtime-days-hint">1 to <%= StaffSimulation::MAX_BACK_DAYS %>. Tops each day up to the <%= Game::Config.current.quick_seconds / 60 %>-minute streak mark, so pressing it twice adds nothing more.</p>
+      </div>
+    <% end %>
+  </section>
+
+  <section class="simtime-frame__section stack" aria-labelledby="simtime-reset-title">
+    <h3 id="simtime-reset-title" class="simtime-frame__title">Back to real data</h3>
+    <% if @open_days.any? %>
+      <ul class="simtime-frame__days">
+        <% @open_days.first(StaffSimulation::MAX_BACK_DAYS + 1).each do |day, seconds| %>
+          <li><%= day.strftime("%a %-d %b") %>: <%= seconds / 60 %> min</li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= form_with url: admin_simulated_time_path, method: :delete do %>
+      <%= hidden_field_tag :token, @tokens[:reset], id: nil %>
+      <%= button_tag "Remove all simulated time", type: "submit", class: "btn btn--danger btn--sm" %>
+    <% end %>
+    <p class="field__hint">Takes every simulated minute back out (new entries in the ledger, nothing edited) and works your streak days out again from your real time.</p>
+  </section>
+
+  <details class="simtime-frame__about">
+    <summary>What it changes, and what it never does</summary>
+    <ul>
+      <li>Only you see it: your dashboard, streak, goal, sticker progress, prize pace and ship page count it. The boss stage, your profile as others see it, crewmates' bonuses, Plinko and quests leave it out.</li>
+      <li>You can't send a ship for review while simulated time is on your account (it would hurt the live boss for everyone). Drafts are fine. Remove it, then ship real time.</li>
+      <li>Staff numbers never count staff, so they never count this either.</li>
+      <li>Ship reminders may message you (only you) when the hours pass their marks.</li>
+      <li>Every change is in the hours ledger, marked as a staff simulation, and in the audit trail.</li>
+    </ul>
+  </details>
+</turbo-frame>

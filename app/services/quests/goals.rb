@@ -40,8 +40,9 @@ module Quests
       reached.sort.to_h
     end
 
+    # A staff member's simulated time (StaffSimulation) is left out: a completion is never undone and is paid in real coins later.
     def day_entries(user, quest)
-      Hours::Totals.counted_for(user, quest.starts_on..quest.ends_on).order(:recorded_at, :id).pluck(:local_date, :seconds, :recorded_at)
+      Hours::Totals.counted_for(user, quest.starts_on..quest.ends_on, simulated: false).order(:recorded_at, :id).pluck(:local_date, :seconds, :recorded_at)
     end
 
     def threshold = Game::Config.current.quick_seconds

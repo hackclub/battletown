@@ -22,6 +22,8 @@ module AdminAudit
     hours_adjusted
     coins_adjusted
     user_note_added
+    time_simulated
+    simulated_time_removed
   ].freeze
   # The survey page: who wrote an answer (opening it), and the two ways staff change the Airtable push's outbox (a retry of refused answers,
   # settling one that may have landed). Ids, counts and the outcome only: never an email, a text or a token.

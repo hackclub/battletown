@@ -46,6 +46,12 @@ module Ships
       end
     end
     class NotEditable < Refused; end
+    # A staff member has simulated time on their own account (StaffSimulation): sending a ship for review would put it on the live boss,
+    # which everybody shares, so it is refused until the simulated time is reset. A draft is fine (the ship page shows the hours).
+    class SimulatedTime < Refused
+      def initialize(message = "You have simulated staff time on your account, and a ship sent with it would hurt the live boss " \
+                               "for everyone. Reset the simulated time first (gear menu, Staff: add time), then ship your real time.") = super
+    end
     # The boss chain lock was not free in time (a defeat is being recorded): nothing was saved, try again in a moment.
     class Busy < Refused
       def initialize(message = "busy, try again in a moment") = super
@@ -138,6 +144,7 @@ module Ships
       raise NoHackatimeLink, "link a Hackatime project first" unless @project.hackatime_links.exists?
       raise NoHours, "no coded time since the last ship" if window.empty?
       raise TooFewHours, "not enough coded time yet" if @submit && window.seconds < @config.min_seconds
+      raise SimulatedTime if @submit && StaffSimulation.active?(@project.user)
     end
 
     # The project's details and links, when the caller sent them; nil otherwise.
