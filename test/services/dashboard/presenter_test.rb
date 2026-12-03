@@ -51,7 +51,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
 
   test "a brand-new user gets the first-run state, no streaks and a day one bonus" do
     d = present
-    assert d.today.first_run
+    assert d.first_run?
     assert_equal 0, d.today.minutes
     refute d.today.quick_met
     assert_equal "0 of 60 minutes", d.today.progress_text
@@ -66,7 +66,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
 
   test "first run ends once any hours exist" do
     add_hours(@user, TODAY, 60)
-    refute present.today.first_run
+    refute present.first_run?
   end
 
   # --- today ---

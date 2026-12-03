@@ -15,7 +15,7 @@ module Dashboard
   class Stage
     Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
-    # `cta` is :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
+    # `cta` is :fix (the latest ship was sent back and not reshipped), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
     View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks)
 
     def self.for(presenter) = new(presenter).view
@@ -61,6 +61,7 @@ module Dashboard
     def to_go(remaining) = Dashboard::Presenter.minutes_text([ (remaining / 60.0).ceil, 1 ].max)
 
     def headline
+      return "Your ship needs changes." if cta == :fix
       return no_project_headline if first_step?
 
       case phase
@@ -92,7 +93,11 @@ module Dashboard
 
     def ship_remaining = [ Ships::Config.current.min_seconds - project.window_seconds, 0 ].max
 
+    # The latest ship on the active project was rejected and nothing newer has been started: nothing is open, so the newest ship is the rejected one.
+    def rejected? = project&.ship&.status == "rejected"
+
     def cta
+      return :fix if rejected?
       return :ship if project&.can_ship
       return (linkable? ? :link : :guide) if nothing_linked?
 
@@ -105,6 +110,7 @@ module Dashboard
     def cta_label
       case cta
       when :ship then "Ship #{project.name}"
+      when :fix then "Your ship needs changes"
       when :continue then "Continue your draft"
       when :view then "View your ship"
       when :guide then "Follow a guide"
@@ -116,7 +122,7 @@ module Dashboard
     # Said under the button when it is not a live ship button, so a disabled button always explains itself. Short on purpose.
     def reason
       return unless project
-      return if first_step?
+      return if first_step? || rejected?
 
       case project.readiness
       when :no_hours then "No coding on this project yet."
