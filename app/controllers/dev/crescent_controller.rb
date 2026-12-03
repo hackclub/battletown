@@ -4,8 +4,8 @@
 module Dev
   class CrescentController < ApplicationController
     before_action :require_development!
-    before_action :sign_out_mock, only: %i[landing signing_in]
-    before_action :sign_in_mock_person, except: %i[index landing signing_in]
+    before_action :sign_out_mock, only: %i[landing]
+    before_action :sign_in_mock_person, except: %i[index landing]
     helper_method :subject, :answers, :hackatime_required?, :crescent_ships, :bonus_text, :ysws_name
 
     # One fake person with three Crescent ships, newest first. Titles are derived from the repo name (the base has no title).
@@ -33,7 +33,6 @@ module Dev
 
     def questions; end
     def pledge; end
-    def signing_in; end
 
     # The pledge button posts here. On the Crescent path they are already signed in, so it only accepts the rules and goes on to the bonus; on the normal path it goes on to the dashboard (Hackatime was connected at sign-in).
     def sign_pledge = redirect_to(params[:next] == "dashboard" ? dev_crescent_dashboard_path : dev_crescent_bonus_path)

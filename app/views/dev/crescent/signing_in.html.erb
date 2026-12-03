@@ -1,5 +1,0 @@
-<%# MOCKUP, step 1b: Hack Club sign-in and Hackatime happen back to back with no screen of their own. This stand-in only shows that, then moves on. -%>
-<% content_for :head, tag.meta("http-equiv": "refresh", content: "2;url=#{dev_crescent_projects_path}") %>
-<%= render layout: "onboardings/frame", locals: { step: "account", title: "Signing in with Hack Club, then Hackatime…", encouragement: "" } do %>
-  <p class="crescent-note">Back to back, no screens in between.</p>
-<% end %>
