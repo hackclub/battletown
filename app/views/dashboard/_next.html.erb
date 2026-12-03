@@ -20,6 +20,14 @@
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
+  <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
+  <% if project %>
+    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>
+      <span class="stage__edit-name"><%= project.name %></span>
+      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <% end %>
+  <% end %>
+
   <% case stage.cta %>
   <% when :link %>
     <% options = d.hackatime_options %>
