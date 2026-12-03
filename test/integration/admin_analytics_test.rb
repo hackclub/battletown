@@ -278,6 +278,28 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "per-day rows are Eastern days: 23:30 Eastern is that day, 00:30 Eastern the next, the period starts at Eastern midnight, and the page says so" do
+    travel_to Time.utc(2026, 11, 27, 4, 45) do # 23:45 EST on Thursday 26 Nov; the UTC date is already the 27th
+      person.update_columns(created_at: Time.utc(2026, 11, 27, 4, 30)) # 23:30 EST on the 26th
+      person.update_columns(created_at: Time.utc(2026, 11, 26, 5, 30)) # 00:30 EST on the 26th
+      person.update_columns(created_at: Time.utc(2026, 11, 26, 4, 30)) # 23:30 EST on the 25th
+      person.update_columns(created_at: Time.utc(2026, 11, 20, 4, 59)) # 23:59 EST on the 19th: one minute before a 7-day period begins
+      visit_with([ "landing_viewed" ], at: Time.utc(2026, 11, 27, 4, 30))
+      visit_with([ "landing_viewed" ], at: Time.utc(2026, 11, 26, 4, 30))
+      as_admin(@admin)
+
+      days = rows_of("daily", range: "7").index_by { |row| row["day"] }
+      assert_equal "2026-11-26", rows_of("daily", range: "7").first["day"], "today is the Eastern date"
+      assert_equal [ 2, 1 ], days.fetch("2026-11-26").values_at("signups", "visits")
+      assert_equal [ 1, 1 ], days.fetch("2026-11-25").values_at("signups", "visits")
+      assert_equal 3, days.values.sum { |row| row["signups"] }, "the signup at 23:59 on the 19th is before the period"
+
+      get "/admin/analytics", params: { report: "daily", range: "7" }
+      assert_includes response.body, "Day (Eastern Time)"
+      assert_includes response.body, "Days are Eastern Time dates, midnight to midnight"
+    end
+  end
+
   test "the per-day boss column is hours shipped before the multiplier, named so, and a multiplier does not change it" do
     travel_to Time.utc(2026, 11, 26, 12) do
       teen = users(:new_user)

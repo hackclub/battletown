@@ -7,7 +7,7 @@ class ParticipantFunnel
 
     class << self
       def call(today:, since:, upto:)
-        lower, upper = ParticipantFunnel.bounds(since, upto)
+        lower, upper = ParticipantFunnel.date_bounds(since, upto)
         clauses = [ "TRUE" ]
         binds = { today: today.to_date }
         (clauses << "facts.signed_up_on >= :lower"; binds[:lower] = lower) if lower

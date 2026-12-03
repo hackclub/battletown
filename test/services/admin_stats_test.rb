@@ -19,10 +19,10 @@ class AdminStatsTest < ActiveSupport::TestCase
     assert_equal 1, stats.onboarded
   end
 
-  test "signups per day cover the last 14 UTC days, oldest first, zero-filled" do
+  test "signups per day cover the last 14 Eastern days, oldest first, zero-filled" do
     User.update_all(created_at: Time.utc(2026, 1, 1))
-    users(:new_user).update_columns(created_at: Time.utc(2026, 11, 11, 23, 59))
-    users(:onboarded).update_columns(created_at: Time.utc(2026, 10, 29, 0, 0))
+    users(:new_user).update_columns(created_at: Time.utc(2026, 11, 12, 4, 59))   # 23:59 EST on 11 Nov (already 12 Nov in UTC)
+    users(:onboarded).update_columns(created_at: Time.utc(2026, 10, 29, 4, 0))   # 00:00 EDT on 29 Oct
 
     rows = stats.signups_per_day
     assert_equal 14, rows.size
@@ -34,8 +34,33 @@ class AdminStatsTest < ActiveSupport::TestCase
   end
 
   test "signups just outside the window are not counted" do
-    User.update_all(created_at: Time.utc(2026, 10, 28, 23, 59))
+    User.update_all(created_at: Time.utc(2026, 10, 29, 3, 59)) # 23:59 EDT on 28 Oct, though 29 Oct in UTC
     assert_equal 0, stats.signups_per_day.sum(&:count)
+    User.update_all(created_at: Time.utc(2026, 11, 12, 5, 0)) # 00:00 EST on 12 Nov: tomorrow
+    assert_equal 0, stats.signups_per_day.sum(&:count)
+  end
+
+  test "a signup at 23:30 Eastern is that day and one at 00:30 is the next, whatever the UTC date" do
+    User.update_all(created_at: Time.utc(2026, 1, 1))
+    users(:new_user).update_columns(created_at: Time.utc(2026, 11, 10, 4, 30))  # 23:30 EST on 9 Nov
+    users(:onboarded).update_columns(created_at: Time.utc(2026, 11, 10, 5, 30)) # 00:30 EST on 10 Nov
+    by_day = stats.signups_per_day.to_h { |row| [ row.label, row.count ] }
+    assert_equal [ 1, 1 ], by_day.values_at("2026-11-09", "2026-11-10")
+  end
+
+  test "the 25-hour day in November and the 23-hour day in March each count every signup once, with no gap and no overlap" do
+    autumn = Date.new(2026, 11, 1) # EDT to EST at 2 a.m.: the day runs 04:00 UTC to 05:00 UTC the next day
+    instants = [ Time.utc(2026, 11, 1, 3, 59), Time.utc(2026, 11, 1, 4), Time.utc(2026, 11, 1, 5, 30), Time.utc(2026, 11, 1, 6, 30),
+                 Time.utc(2026, 11, 2, 4, 59), Time.utc(2026, 11, 2, 5) ]
+    spring = Date.new(2026, 3, 8) # EST to EDT at 2 a.m.: the day runs 05:00 UTC to 04:00 UTC the next day
+    instants += [ Time.utc(2026, 3, 8, 4, 59), Time.utc(2026, 3, 8, 5), Time.utc(2026, 3, 8, 7, 30), Time.utc(2026, 3, 9, 3, 59), Time.utc(2026, 3, 9, 4) ]
+    User.update_all(created_at: Time.utc(2025, 1, 1))
+    instants.each_with_index { |at, index| User.create!(hca_uid: "dst-#{index}", created_at: at) }
+
+    autumn_days = AdminStats.call(today: autumn + 1).signups_per_day.to_h { |row| [ row.label, row.count ] }
+    assert_equal [ 1, 4, 1 ], autumn_days.values_at("2026-10-31", "2026-11-01", "2026-11-02"), "00:00 EDT up to, not including, 00:00 EST the next day"
+    spring_days = AdminStats.call(today: spring + 1).signups_per_day.to_h { |row| [ row.label, row.count ] }
+    assert_equal [ 1, 3, 1 ], spring_days.values_at("2026-03-07", "2026-03-08", "2026-03-09"), "00:00 EST up to, not including, 00:00 EDT the next day"
   end
 
   test "the funnel names each milestone and is cumulative" do
