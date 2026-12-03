@@ -15,6 +15,9 @@ module Shop
 
     def call
       prize = Prize.free_signup or raise ItemUnavailable # none on offer: staff archived it
+      # Staff with simulated time on the account wait for the reset; someone no longer staff has the leftover rows taken out (StaffSimulation).
+      # Before the claim's own transaction, so that removal stays even when the claim is then refused (not unlocked yet).
+      raise SimulatedTime if StaffSimulation.blocks?(@user, trigger: "sticker_claim")
       @user.with_lock do
         raise AlreadyClaimed if Order.exists?(user_id: @user.id, kind: "signup_sticker")
 

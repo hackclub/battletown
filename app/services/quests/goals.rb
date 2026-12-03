@@ -99,13 +99,13 @@ module Quests
       end
     end
 
-    # Link a Hackatime project to one of the user's projects during the week.
+    # Link a Hackatime project to one of the user's projects during the week (a real one: not the staff simulation's made-up link).
     module LinkHackatime
       module_function
 
       def check(user, quest)
         from, to = Goals.instants(user, quest)
-        at = HackatimeLink.where(user_id: user.id, created_at: from...to).minimum(:created_at)
+        at = HackatimeLink.real.where(user_id: user.id, created_at: from...to).minimum(:created_at)
         Progress.new(current: at ? 1 : 0, target: 1, completed_at: at)
       end
     end

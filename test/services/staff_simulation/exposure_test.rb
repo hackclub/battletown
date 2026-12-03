@@ -154,7 +154,7 @@ class StaffSimulation::ExposureTest < ActiveSupport::TestCase
     readings = lambda do
       metrics = AdminMetrics.call(today: today)
       [ metrics.daily.map(&:to_h), metrics.weekly.map(&:to_h), metrics.funnel.map(&:to_h), metrics.dropout.map(&:to_h), AdminStats.call(today: today).to_h,
-        Bosses::Preview.call(Boss.live.first) ]
+        Bosses::Preview.query ]
     end
     before = readings.call
 

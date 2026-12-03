@@ -13,12 +13,22 @@
 #   so a back-dated fill really shows as a streak, and the reset re-settles them from the real ledger again;
 # - nobody else sees it or is paid from it: the boss stage leaves it out (Bosses::Fighters), a crewmate's bonus, Plinko balls and quest goals
 #   read the ledger without it, and someone else looking at your profile sees the streak without it (Profiles::Presenter);
-# - the live boss never takes damage from it: a ship can't be SENT FOR REVIEW while you have simulated time on the account (Ships::Submit
-#   refuses with SimulatedTime; drafts are fine). Reset first, then ship real time;
+# - the live boss never takes damage from it, and it never earns anything real: while you are staff with simulated time on the account a ship
+#   can't be SENT FOR REVIEW (Ships::Submit::SimulatedTime; drafts are fine), and neither the free sticker (Shop::ClaimSticker) nor a merch
+#   track week (MerchTrack::Claim) can be claimed. Reset first. `blocks?` is that one check;
+# - someone who is no longer staff (dropped from ADMIN_HCA_UIDS) with simulated rows left is never blocked: the same check takes the rows out
+#   for them (`remove_all!` with no actor, a "system" audit row), and `rake "staff_simulation:reset[user_id]"` does it by hand;
 # - staff metrics never count staff (Analytics::Exclusion), so they never count it either.
+#
+# Two consequences that are not undone by the reset (said on the panel too): re-settling recomputes your settled days from the ledger as it is
+# now, so real Hackatime time that arrived late for those days counts from then on (the old rows can't come back); and simulated time counts
+# toward the daily cap that clamps real Hackatime credits, so real time cut off by the cap on a simulated day is not credited back.
 module StaffSimulation
+  # A reset whose row keys were already used (the same form sent again after more time was added): nothing is written.
+  class StaleToken < StandardError; end
+
   # The made-up Hackatime project name linked to your active project when it has no link of its own (so the time counts toward a ship).
-  PROJECT_NAME = "staff-simulation".freeze
+  PROJECT_NAME = HackatimeLink::STAFF_SIMULATION_NAME
   # How far back an add may be dated, and the most days one "Fill the last N days" covers.
   MAX_BACK_DAYS = 14
   PRESET_MINUTES = [ 15, 30, 60, 120 ].freeze
@@ -39,6 +49,50 @@ module StaffSimulation
 
   # { [local_date, hackatime_project] => seconds } still simulated, positive only: exactly what a reset takes back out.
   def open_seconds(user) = entries(user).group(:local_date, :hackatime_project).sum(:seconds).select { |_, seconds| seconds.positive? }
+
+  # Before anything with a real-world effect (a ship sent for review, a sticker or merch claim). True when the person is staff with simulated
+  # time on the account (the caller refuses: "Remove simulated time first"). Someone with simulated rows who is NOT staff any more is never
+  # refused: their rows are taken out here (a system removal). One query when there is nothing simulated.
+  def blocks?(user, trigger:)
+    return false unless active?(user)
+    return true if user.admin?
+
+    remove_all!(user, trigger: trigger)
+    false
+  end
+
+  # Takes every simulated second back out of this person's account: a negative `adjustment` row per date and Hackatime project with the same
+  # tag (so each ship window nets back to its real time), the made-up link removed, the streak days re-settled, and one audit row
+  # (simulated_time_removed). `actor` is the staff member doing it (the panel's reset), or nil for the system (someone no longer staff, the
+  # rake task). `token` (32 hex) makes the row keys, so the same request twice writes once. No staff check here: callers decide who may.
+  # Returns { seconds:, days:, link_removed: }, all zero/false when there was nothing to take out.
+  def remove_all!(user, actor: nil, token: SecureRandom.hex(16), trigger: nil)
+    user.with_lock do
+      open = open_seconds(user)
+      removed_link = remove_made_up_link!(user)
+      next { seconds: 0, days: 0, link_removed: false } if open.empty? && !removed_link
+
+      open.each do |(day, name), seconds|
+        key = "staff_sim:#{Digest::SHA256.hexdigest([ token, 'reset', day, name ].join(':'))[0, 32]}"
+        result = Hours::Credit.call(user: user, seconds: -seconds, source: "adjustment", idempotency_key: key, local_date: day, hackatime_project: name,
+                                    note: AdminUsers::SimulatedHours::REASON, created_by: created_by_for(user))
+        raise StaleToken if result.duplicate?
+      end
+      first, last = open.keys.map(&:first).minmax
+      resettled = first ? resettle!(user, first) : false
+      metadata = { entry_count: open.size, seconds: open.values.sum, first_date: first, last_date: last, link_removed: removed_link,
+                   resettled: resettled, trigger: trigger }.compact
+      if actor
+        AdminAudit.record!(actor: actor, action: "simulated_time_removed", subject: user, metadata: metadata)
+      else
+        AdminAudit.record_system!(action: "simulated_time_removed", subject: user, metadata: metadata)
+      end
+      { seconds: open.values.sum, days: open.keys.map(&:first).uniq.size, link_removed: removed_link }
+    end
+  end
+
+  # Whether any day in `dates` still has simulated time on it (for a claim whose qualifying days must be real).
+  def simulated_on?(user, dates) = entries(user).where(local_date: dates).group(:local_date).having("SUM(seconds) > 0").exists?
 
   # The most minutes one add may put on a day: the daily cap (config/game.yml hours.daily_cap_seconds).
   def max_minutes = Hours::Config.current.daily_cap_seconds / 60

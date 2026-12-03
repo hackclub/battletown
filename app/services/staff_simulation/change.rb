@@ -8,7 +8,7 @@ module StaffSimulation
   # - fill!   "Fill the last N days" (`days`, 1 to MAX_BACK_DAYS, ending today): tops every date up to the 15-minute streak mark
   #           (streaks.quick_minutes) and leaves a date that already has it alone, so pressing it twice adds nothing the second time.
   # - reset!  Takes every simulated second back out, per date and Hackatime project, removes the made-up link and re-settles. Twice is harmless.
-  # An add or a fill is refused while one of your ships waits for review (check_no_waiting_ship); the reset never is.
+  # An add or a fill is refused while one of your ships waits for review (refuse_while_ship_waits!, under the lock); the reset never is.
   class Change
     include ActiveModel::Model
     include ActiveModel::Attributes
@@ -60,8 +60,9 @@ module StaffSimulation
     def day_count = days.to_s.match?(/\A\d{1,2}\z/) ? days.to_i : nil
 
     def add!
-      check { check_minutes; check_date; check_target; check_no_waiting_ship }
+      check { check_minutes; check_date; check_target }
       locked do
+        refuse_while_ship_waits!
         next Outcome.new(status: :duplicate, seconds: 0, days: 0, capped: false) if HourEntry.exists?(user_id: staff.id, idempotency_key: "staff_sim:#{token}")
 
         room = (Hours::Config.current.daily_cap_seconds - HourEntry.where(user_id: staff.id, local_date: local_date).sum(:seconds)) / 60
@@ -78,8 +79,9 @@ module StaffSimulation
     end
 
     def fill!
-      check { check_days; check_no_waiting_ship }
+      check { check_days }
       locked do
+        refuse_while_ship_waits!
         threshold = Game::Config.current.quick_seconds
         cap = Hours::Config.current.daily_cap_seconds
         name = nil
@@ -102,26 +104,14 @@ module StaffSimulation
       end
     end
 
+    # The same removal the system uses for someone who is no longer staff (StaffSimulation.remove_all!), with you as the actor.
     def reset!
       check { nil }
-      locked do
-        open = StaffSimulation.open_seconds(staff)
-        removed = StaffSimulation.remove_made_up_link!(staff)
-        if open.empty?
-          audit("simulated_time_removed", entry_count: 0, seconds: 0, link_removed: true) if removed
-          next Outcome.new(status: removed ? :applied : :nothing, seconds: 0, days: 0, capped: false)
-        end
-
-        open.each do |(day, name), seconds|
-          put(direction: "subtract", date: day, minutes: seconds / 60, token: derived("reset", day, name), hackatime_project: name) ||
-            fail_with(:token, "was already used for a reset; reload the page and try again")
-        end
-        first, last = open.keys.map(&:first).minmax
-        resettled = StaffSimulation.resettle!(staff, first)
-        audit("simulated_time_removed", entry_count: open.size, seconds: open.values.sum, first_date: first, last_date: last,
-                                        link_removed: removed, resettled: resettled)
-        Outcome.new(status: :applied, seconds: open.values.sum, days: open.keys.map(&:first).uniq.size, capped: false)
-      end
+      done = StaffSimulation.remove_all!(staff, actor: staff, token: token)
+      applied = done[:seconds].positive? || done[:link_removed]
+      Outcome.new(status: applied ? :applied : :nothing, seconds: done[:seconds], days: done[:days], capped: false)
+    rescue StaffSimulation::StaleToken
+      fail_with(:token, "was already used for a reset; reload the page and try again")
     end
 
     # The dates a fill covers: the last `days` days up to today, none before your first counted date.
@@ -156,11 +146,12 @@ module StaffSimulation
     def check_target = (errors.add(:target, "must be your active project or nothing") unless TARGETS.include?(target.presence || "project"))
 
     # A ship of yours waiting for review is paid its streak bonus from your settled days when it is approved, and an add or a fill
-    # re-settles them with the simulated time in: so neither is allowed until the review is done (or the ship is withdrawn).
-    def check_no_waiting_ship
+    # re-settles them with the simulated time in: so neither is allowed until the review is done (or the ship is withdrawn). Checked under your
+    # row lock, which Ships::Submit takes first too, so a ship sent at the same moment can't slip in between the check and the write.
+    def refuse_while_ship_waits!
       return unless Ship.waiting.exists?(user_id: staff.id)
 
-      errors.add(:base, "You have a ship waiting for review. Its streak bonus is worked out from your settled days, so simulated time can't go on until it has been reviewed or withdrawn.")
+      fail_with(:base, "You have a ship waiting for review. Its streak bonus is worked out from your settled days, so simulated time can't go on until it has been reviewed or withdrawn.")
     end
 
     def check_days = (errors.add(:days, "must be a whole number from 1 to #{MAX_BACK_DAYS}") unless day_count&.between?(1, MAX_BACK_DAYS))

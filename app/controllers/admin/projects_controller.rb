@@ -14,8 +14,9 @@ module Admin
     # Fixed SQL, picked by the whitelisted yes/no value (nothing from the request is ever put into a query string).
     SHIPPED_SQL = { "yes" => "EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status <> 'draft')",
                     "no" => "NOT EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status <> 'draft')" }.freeze
-    LINKED_SQL = { "yes" => "EXISTS (SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id)",
-                   "no" => "NOT EXISTS (SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id)" }.freeze
+    # The staff simulation's made-up link (HackatimeLink::STAFF_SIMULATION_NAME) is not a real link, so it never counts as one here.
+    REAL_LINK_SQL = "SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id AND hackatime_links.hackatime_project <> '#{HackatimeLink::STAFF_SIMULATION_NAME}'".freeze
+    LINKED_SQL = { "yes" => "EXISTS (#{REAL_LINK_SQL})", "no" => "NOT EXISTS (#{REAL_LINK_SQL})" }.freeze
     HISTORY_LIMIT = 100
     SHIPS_LIMIT = 50
     NOTICES = { ok: "Marked OK.", flag: "Flagged. Nothing changes for the teen; staff see the flag.", clear: "Flag cleared.", note: "Note added." }.freeze
