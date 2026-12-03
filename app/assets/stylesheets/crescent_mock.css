@@ -32,3 +32,4 @@
   .onboarding-page .crescent-ship--stacked .crescent-ship__shot { aspect-ratio: 16 / 9; }
 }
 .onboarding-page a.option-card.option-card:not(.btn), .onboarding-page a.option-card.option-card:not(.btn):hover { color: var(--color-text); text-decoration: none; }
+.onboarding-page .crescent-nevermind { display: flex; justify-content: center; margin: 3rem 0 var(--space-4); }
