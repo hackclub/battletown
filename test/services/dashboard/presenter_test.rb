@@ -476,6 +476,17 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal "Needs reconnecting", d.hackatime.title
   end
 
+  test "the Connect Hackatime step: connect with no connection, reconnect when it needs it, none when connected, project or not" do
+    make_project(@user)
+    assert_equal :connect, present.hackatime_connect_step
+
+    connection = connect_hackatime(@user)
+    assert_nil present(User.find(@user.id)).hackatime_connect_step
+
+    connection.mark_needs_reconnect!("token_revoked")
+    assert_equal :reconnect, present(User.find(@user.id)).hackatime_connect_step
+  end
+
   # --- prize ---
 
   test "no chosen prize, no prize panel" do
