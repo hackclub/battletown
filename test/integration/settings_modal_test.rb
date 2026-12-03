@@ -38,6 +38,17 @@ class SettingsModalTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the close button sits inside the header's padding: in the flow, never absolutely placed at the sheet's corner, with the same room above it as to its right" do
+    css = Rails.root.join("app/assets/stylesheets/settings.css").read
+    close_rule = css[/^\.settings-sheet__head \.settings-sheet__close \{[^}]*\}/]
+    assert close_rule, "the close button's rule must out-rank the Armoury's .shop-sheet__close (position: absolute, loaded after settings.css)"
+    assert_match(/position: static/, close_rule)
+    assert_no_match(/(?:^|[\s;{])(?:top|right|bottom|left|margin[a-z-]*|translate|transform): *-/, close_rule, "no negative offsets on the close button")
+    head_rule = css[/^\.settings-sheet__head \{[^}]*\}/m]
+    assert_match(/padding: var\(--head-pad\) var\(--head-pad\) var\(--head-pad\) /, head_rule, "top, right and bottom room around the button are the same value")
+    assert_match(/align-items: flex-start/, head_rule, "a title that wraps must not move the button off the top-right padding")
+  end
+
   test "the pop-up and the frame carry no inline style, script or handler" do
     sign_in_as @user
     get dashboard_path

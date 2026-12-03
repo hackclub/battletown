@@ -56,10 +56,13 @@
 .modal--settings[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
 .modal--settings::backdrop { background: rgb(6 16 46 / 0.78); }
 .settings-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
-.settings-sheet__head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: 4.5rem; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-6); isolation: isolate;
+.settings-sheet__head { --head-pad: 0.875rem; position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-block-size: calc(var(--tap-size) + 2 * var(--head-pad)); padding: var(--head-pad) var(--head-pad) var(--head-pad) var(--space-6); isolation: isolate;
   background: linear-gradient(112deg, var(--color-shelf-panel) 0 64%, var(--color-shelf-panel-light) 64%); box-shadow: 0 0.3rem 0 var(--color-royal); }
-.settings-sheet__title { margin: 0; color: var(--color-bg); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
-.settings-sheet__close { position: static; flex: none; }
+.settings-sheet__title { display: flex; align-items: center; min-block-size: var(--tap-size); margin: 0; color: var(--color-bg); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); text-shadow: 0 0.1rem 0 rgb(6 16 46 / 0.35); }
+/* The round button is a flex item inside the header's padding: the same room above it as to its right, so it can never meet the sheet's rounded corner. It also reuses the Armoury
+   sheet's .shop-sheet__close, which is position: absolute at 4px from the corner and loads after this file (shop.css), so the two rules have the same weight and the later one won:
+   the button sat 4px from the corner of the sheet. The extra .settings-sheet__head in the selector makes this rule win whatever the load order. */
+.settings-sheet__head .settings-sheet__close { position: static; inset: auto; z-index: auto; flex: none; }
 .settings-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-6) var(--space-4) var(--space-8); scroll-padding-block: var(--space-4); }
 .settings-frame { display: grid; gap: var(--space-8); }
 turbo-frame[id^="settings_"] { display: block; }
@@ -71,7 +74,7 @@ turbo-frame[id^="settings_"] { display: block; }
 .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 1 1 100%; }
 @media (min-width: 48rem) {
   .modal--settings { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
-  .settings-sheet__head { padding-inline: var(--space-8) var(--space-4); }
+  .settings-sheet__head { padding-inline-start: var(--space-8); }
   .settings-sheet__body { padding: var(--space-8); }
   .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 0 1 auto; }
 }
