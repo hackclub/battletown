@@ -9,7 +9,7 @@ class CatalogTest < ActiveSupport::TestCase
   end
 
   test "referrals load from config" do
-    assert_equal %w[haven stardance terra], Referral.all.map(&:slug)
+    assert_equal %w[haven stardance terra crescent], Referral.all.map(&:slug)
     assert_equal "Haven", Referral.find("haven").name
     assert_nil Referral.find("evil")
   end
@@ -18,7 +18,7 @@ class CatalogTest < ActiveSupport::TestCase
     keys = ReferralSource.keys
     assert_equal keys.uniq, keys
     assert_equal %w[hack_club friend teacher search youtube tiktok instagram reddit discord twitter github], ReferralSource.generic.map(&:key)
-    assert_equal %w[haven stardance terra], ReferralSource.programs.map(&:key)
+    assert_equal %w[haven stardance terra crescent], ReferralSource.programs.map(&:key)
     assert_equal "other", keys.last
     assert_empty ReferralSource.generic.map(&:key) & Referral.all.map(&:slug), "generic keys must not be attribution slugs"
     assert_empty ReferralSource.keys.reject { |key| key.match?(Referral::FORMAT) }

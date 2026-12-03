@@ -26,9 +26,9 @@ shared:
   # Values of utm_source / utm_medium / utm_campaign that may be stored (lowercased); anything else is stored as the literal `other`.
   # utm_content and utm_term are never stored. The path slugs in config/referrals.yml (/haven, /stardance, /terra) are the main
   # channel attribution; add campaign names here before a campaign starts.
-  utm_sources: [ google, bing, duckduckgo, reddit, twitter, x, instagram, tiktok, youtube, discord, slack, github, hackclub, email, newsletter, haven, stardance, terra, poster, qr ]
-  utm_mediums: [ cpc, social, email, referral, organic, newsletter, banner, video, qr, flyer, post, dm ]
-  utm_campaigns: [ launch, prelaunch, boss_week, reminder, armand_channel, amber_channel, ysws_channel, announcements ]
+  utm_sources: [ google, bing, duckduckgo, reddit, twitter, x, instagram, tiktok, youtube, discord, slack, github, hackclub, email, newsletter, haven, stardance, terra, crescent, poster, qr ]
+  utm_mediums: [ cpc, social, email, referral, organic, newsletter, banner, video, qr, flyer, post, dm, slack ]
+  utm_campaigns: [ launch, prelaunch, boss_week, reminder, armand_channel, amber_channel, ysws_channel, announcements, crescent_continuation ]
 
   # Referring host -> kind. The host is looked up and discarded: neither it nor the URL is ever stored, only the kind.
   # A host matches itself and its subdomains; the first kind that matches wins, so the Hack Club Slack comes before slack.com.
@@ -61,6 +61,8 @@ shared:
     signed_in: {}
     signed_out: {}
     onboarding_completed: {}
+    ysws_import_picked: {}   # someone from another YSWS (Crescent) picked a project to continue
+    ysws_import_existing: {} # a player who had already finished onboarding imported their ships from the dashboard card
 
     # Hackatime and projects
     hackatime_connect_started:

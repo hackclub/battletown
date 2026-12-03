@@ -7,8 +7,8 @@ class ProjectsController < ApplicationController
   before_action :set_project_to_link, only: %i[link save_link]
 
   def index
-    @live = current_user.projects.live.oldest_first.includes(:hackatime_links)
-    @archived = current_user.projects.archived.oldest_first.includes(:hackatime_links)
+    @live = current_user.projects.live.oldest_first.includes(:hackatime_links, :imported_ship)
+    @archived = current_user.projects.archived.oldest_first.includes(:hackatime_links, :imported_ship)
     @suggestions = current_user.link_suggestions.pending.includes(:project).order(:id)
     load_picker
     @ships_by_project = ship_history(@live + @archived)

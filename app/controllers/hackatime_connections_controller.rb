@@ -53,7 +53,8 @@ class HackatimeConnectionsController < ApplicationController
     track_event(:hackatime_linked, first: first, from: Analytics::Journey.hackatime_from(current_user, chained: @chained))
     # After the save, as when disconnecting: they are no longer kept here, so Hackatime should drop them too. Never raises.
     revoke(replaced)
-    redirect_to after_path, notice: (current_user.onboarded? ? "Hackatime connected." : nil) # onboarding just moves on
+    # Onboarding just moves on; someone with ships from another YSWS (Crescent) lands on that choice instead of the normal steps.
+    redirect_to((import_destination(current_user) unless current_user.onboarded?) || after_path, notice: (current_user.onboarded? ? "Hackatime connected." : nil))
   rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
     # Two accounts racing for the same Hackatime uid: the unique index decides, and nobody is told who the other is.
     track_event(:hackatime_link_failed, reason: "other")

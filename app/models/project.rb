@@ -26,6 +26,7 @@ class Project < ApplicationRecord
   has_many :hackatime_links, dependent: :destroy
   has_many :link_suggestions, dependent: :destroy
   has_many :ships, dependent: :destroy
+  has_one :imported_ship, -> { listed }, dependent: nil # (the database deletes it with the project; `listed` leaves out its picture bytes) the ship from another YSWS (Crescent) this project was made from, if any (YswsImport)
   # Staff review history (deleted with the project by the database). The teen never sees it; the denormalised
   # `review_status` / `reviewed_at` are written only by Projects::Review, never through the project form.
   has_many :project_reviews, -> { latest_first }, inverse_of: :project

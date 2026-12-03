@@ -163,7 +163,8 @@ class Airtable::ClientTest < ActiveSupport::TestCase
   end
 
   test "the client can create and look up, and has no other way to talk to Airtable" do
-    assert_equal %i[create_records find_by_marker inspect].sort, (Airtable::Client.public_instance_methods(false)).sort
+    # Creating, and three read-only calls: the marker look-up, the approved-projects listing and an attachment download (YswsImport).
+    assert_equal %i[create_records download_attachment find_by_marker inspect list_program_rows].sort, (Airtable::Client.public_instance_methods(false)).sort
     assert_equal %w[GET POST], Airtable::Client::VERBS
 
     %w[PATCH PUT DELETE HEAD].each do |verb|

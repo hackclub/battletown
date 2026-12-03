@@ -1,0 +1,74 @@
+module Admin
+  # /admin/crescent: staff find someone's Crescent ships by the email they used there and attach them to a Battletown account by hand (for people whose
+  # Crescent email is not their Hack Club one). Attaching writes the ships to that account (YswsImport::Importer) and an audit row first (ids and
+  # counts, never the email). It also shows whether the Airtable lookup works: "Crescent lookup: OK, N ships", or the error code, so the live token's
+  # scopes can be checked after a deploy. Read-only against Airtable.
+  class YswsImportsController < BaseController
+    PROGRAM = "crescent".freeze
+
+    helper_method :program
+
+    def show
+      @status = lookup_status
+      @query = params[:q].to_s.strip.downcase.presence
+      return unless @query
+
+      @ships = lookup { YswsImport.source.ships_for(@query, program: program) }
+      @held_by = ImportedShip.where(ysws: PROGRAM, record_id: @ships.map(&:record_id)).index_by(&:record_id) if @ships
+    end
+
+    def create
+      query = params[:q].to_s.strip.downcase
+      target = find_user(params[:account])
+      return redirect_to(admin_ysws_imports_path(q: query), alert: "No Battletown account matches that email or id.", status: :see_other) unless target
+
+      ships = lookup { YswsImport.source.ships_for(query, program: program) }
+      return redirect_to(admin_ysws_imports_path(q: query), alert: "The lookup failed, so nothing was attached.", status: :see_other) if ships.nil?
+      return redirect_to(admin_ysws_imports_path(q: query), alert: "No ships found for that email.", status: :see_other) if ships.empty?
+
+      result = ImportedShip.transaction do
+        AdminAudit.record!(actor: current_user, action: "ysws_ships_attached", subject: target, metadata: { program: PROGRAM, ships: ships.size })
+        YswsImport::Importer.attach!(user: target, program: program, ships: ships)
+      end
+      redirect_to admin_ysws_imports_path(q: query), notice: attached_notice(result, target), status: :see_other
+    end
+
+    private
+
+    def program = @program ||= YswsImport::Program.find(PROGRAM)
+
+    def find_user(text)
+      text = text.to_s.strip
+      return if text.blank?
+
+      text.match?(/\A\d{1,12}\z/) ? User.find_by(id: text) : User.find_by("lower(email) = ?", text.downcase)
+    end
+
+    # nil when the lookup failed.
+    def lookup
+      yield
+    rescue StandardError => error
+      Rails.logger.warn("Admin Crescent lookup failed: #{error.class.name}")
+      nil
+    end
+
+    # The status line: "Crescent lookup: OK, 290 ships", or what went wrong.
+    def lookup_status
+      rows, with_email = YswsImport.source.status(program: program)
+      return "#{program.ysws_name} lookup: failed (ships came back without an email field, so no one can be matched)" if rows.positive? && with_email.zero?
+
+      "#{program.ysws_name} lookup: OK, #{rows} #{'ship'.pluralize(rows)}#{' (fake data)' if YswsImport.source.is_a?(YswsImport::Fake)}"
+    rescue StandardError => error
+      "#{program.ysws_name} lookup: failed (#{error.respond_to?(:code) ? error.code : error.class.name})"
+    end
+
+    def attached_notice(result, target)
+      parts = [ "#{result.created} #{'ship'.pluralize(result.created)} attached" ]
+      parts << "#{result.existing} already theirs" if result.existing.positive?
+      parts << "#{result.taken} held by another account" if result.taken.positive?
+      parts << "#{result.left_out} left out (the limit is #{Project::MAX_PER_USER} projects)" if result.left_out.positive?
+      note = target.onboarded? ? " They have finished onboarding, so these are added as inactive projects they can switch to." : ""
+      "#{parts.to_sentence}.#{note}"
+    end
+  end
+end

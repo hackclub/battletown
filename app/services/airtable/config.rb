@@ -97,6 +97,22 @@ module Airtable
     # A marker can be written and looked up only when both its field id and its name are known.
     def marker? = fields.key?(:marker) && marker_field_name.present?
 
-    def records_path = "/v0/#{base_id}/#{table_id}"
+    def records_path = self.class.records_path_for(base_id, table_id)
+
+    # The records path of any table (the read-only approved-projects lookup, YswsImport, uses the same host and pacing).
+    def self.records_path_for(base_id, table_id)
+      raise ArgumentError, "not an Airtable base and table id" unless base_id.to_s.match?(/\Aapp[A-Za-z0-9]{14}\z/) && table_id.to_s.match?(/\Atbl[A-Za-z0-9]{14}\z/)
+
+      "/v0/#{base_id}/#{table_id}"
+    end
+
+    # The Unified YSWS base's approved-projects table (config/airtable.yml approved_projects): where people's ships in other programs are read.
+    Projects = Data.define(:base_id, :table_id, :program_field, :email_fields, :fields)
+
+    def self.projects
+      raw = Rails.application.config_for(:airtable).fetch(:approved_projects)
+      Projects.new(base_id: raw.fetch(:base_id), table_id: raw.fetch(:table_id), program_field: raw.fetch(:program_field),
+                   email_fields: raw.fetch(:email_fields).freeze, fields: raw.fetch(:fields).freeze)
+    end
   end
 end

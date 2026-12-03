@@ -13,6 +13,21 @@ Rails.application.routes.draw do
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false
+  # People coming from Crescent (another Hack Club YSWS) keep building here: /crescent is the announcement link and its landing page; the rest
+  # is the choice they make after signing in (CrescentImportsController). Everything below /crescent sits above the /:ref catch-all.
+  get "crescent", to: "crescents#show", as: :crescent, format: false
+  scope "crescent", controller: "crescent_imports", as: :crescent, format: false do
+    get "projects", action: :projects
+    get "pick", action: :pick
+    post "ships/:id", action: :choose, as: :choose, constraints: { id: /\d{1,12}/ }
+    post "new", action: :start_new, as: :new
+    get "rules", action: :rules
+    post "rules", action: :agree
+    post "import", action: :import
+    post "import/dismiss", action: :dismiss_import, as: :dismiss_import
+    get "welcome", action: :welcome
+    get "screenshots/:id", action: :screenshot, as: :screenshot, constraints: { id: /\d{1,12}/ }
+  end
   scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS) }, format: false do
     get "", to: "onboardings#step", as: :onboarding_step
     patch "", to: "onboardings#update"
@@ -204,6 +219,8 @@ Rails.application.routes.draw do
     get "audit", to: "audit#index", as: :audit
     # Image storage in R2: counts only, read-only (nothing to audit).
     get "r2", to: "r2#show", as: :r2, format: false
+    # Crescent matches: find someone's ships by the email they used there and attach them to a Battletown account by hand; the lookup's status.
+    resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: "crescent"
     resources :users, only: %i[index show], constraints: { id: /\d{1,12}/ } do
       scope constraints: { user_id: /\d{1,12}/ } do
         resource :hours_adjustment, path: "hours", only: %i[new create], controller: "user_hours_adjustments" do

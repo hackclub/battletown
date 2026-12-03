@@ -73,7 +73,7 @@ module Analytics
     # A utm value only when it is on the allowlist in config/analytics.yml (lowercased), else the literal "other"; nil when the param is absent.
     # utm_content and utm_term are not read at all.
     def utm(param)
-      value = short_link&.public_send(param) || @request.query_parameters[param.to_s]
+      value = short_link&.public_send(param) || @request.query_parameters[param.to_s] || program_link&.fetch(param)
       return unless value.is_a?(String) && value.present?
 
       # Values staff typed into a short link (/admin/short_links) count as allowed too, so a visit through /<slug> is stored exactly like
@@ -89,6 +89,12 @@ module Analytics
     end
 
     private
+
+    # The tags of an announcement link that is also its own page (/crescent, CrescentsController): the visit is stored as if the address had them, so the
+    # address stays clean. A tag written in the address still wins (utm above).
+    PROGRAM_LINKS = { "crescents" => { utm_source: "crescent", utm_medium: "slack", utm_campaign: "crescent_continuation" } }.freeze
+
+    def program_link = PROGRAM_LINKS[@request.path_parameters[:controller].to_s]
 
     # The short link this request is for (GET /<slug>, ShortLinksController): its tags count as if they were typed in the address, because the
     # visit starts on this redirect, before the landing page and its query string are ever requested.

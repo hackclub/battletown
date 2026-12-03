@@ -13,6 +13,8 @@ const HINTS = {
 
 export default class extends Controller {
   static targets = ["button", "form", "hint"]
+  // The hint once the hold completes, when the pledge does not sign in (the Crescent pledge only agrees).
+  static values = { signingText: String }
 
   connect() {
     this.p = 0
@@ -108,5 +110,8 @@ export default class extends Controller {
   }
 
   paint() { this.buttonTarget.style.setProperty("--hold", this.p.toFixed(3)) }
-  say(key) { if (this.hasHintTarget) this.hintTarget.textContent = HINTS[key] }
+  say(key) {
+    if (!this.hasHintTarget) return
+    this.hintTarget.textContent = key === "signing" && this.hasSigningTextValue ? this.signingTextValue : HINTS[key]
+  }
 }

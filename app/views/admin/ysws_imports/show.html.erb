@@ -1,0 +1,56 @@
+<% content_for :title, "Crescent matches" %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
+    <header class="page-header">
+      <h1>Crescent matches</h1>
+      <p class="admin-dashboard__note">Find someone's Crescent ships by the email they used there, then attach them to a Battletown account.</p>
+      <p class="admin-dashboard__note" id="crescent-lookup-status"><strong><%= @status %></strong></p>
+    </header>
+
+    <%= form_with url: admin_ysws_imports_path, method: :get, class: "card card--tight admin-form admin-form--inline", role: "search" do %>
+      <div class="field">
+        <%= label_tag :q, "Crescent email" %>
+        <%= search_field_tag :q, @query, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false, placeholder: "name@school.org" %>
+      </div>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+    <% end %>
+
+    <% if @query && @ships.nil? %>
+      <p class="alert alert--danger" role="status">The lookup failed. Check the status line above.</p>
+    <% elsif @query && @ships.empty? %>
+      <p class="alert">No approved ships under <%= @query %>.</p>
+    <% elsif @query %>
+      <p class="admin-count"><%= pluralize(@ships.size, "approved ship") %> under <%= @query %>.</p>
+      <%= table_region("Crescent ships") do %>
+        <table class="table table--zebra admin-table">
+          <caption>Crescent ships (newest first)</caption>
+          <thead><tr><th scope="col">Project</th><th scope="col">Approved</th><th scope="col" class="num admin-table__num">Hours</th><th scope="col">Already matched to</th></tr></thead>
+          <tbody>
+            <% @ships.sort_by { |ship| ship.approved_on || Date.new(1970, 1, 1) }.reverse.each do |ship| %>
+              <% held = @held_by[ship.record_id] %>
+              <tr>
+                <th scope="row"><%= ship.title %></th>
+                <td><%= ship.approved_on&.strftime("%-d %b %Y") %></td>
+                <td class="num admin-table__num"><%= ship.hours %></td>
+                <td><%= held ? link_to("Account #{held.user_id}", admin_user_path(held.user_id)) : "No one" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+
+      <%= form_with url: admin_ysws_imports_path, method: :post, class: "card card--tight admin-form admin-form--inline" do %>
+        <%= hidden_field_tag :q, @query, id: nil %>
+        <div class="field">
+          <%= label_tag :account, "Battletown account (email or id)" %>
+          <%= search_field_tag :account, nil, class: "input", autocomplete: "off", spellcheck: false %>
+        </div>
+        <%= button_tag "Attach these #{@ships.size}", type: "submit", name: nil, class: "btn btn--primary" %>
+      <% end %>
+      <p class="admin-count">Attaching makes each ship an inactive project on that account (newest first, up to the 10-project limit). If they have not finished onboarding they also pick one and get the welcome coins at their next sign-in. It is written to the audit trail.</p>
+    <% else %>
+      <p class="alert">Search a Crescent email to see its ships.</p>
+    <% end %>
+  <% end %>
+</div>

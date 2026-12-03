@@ -8,6 +8,11 @@ class SessionsController < ApplicationController
   # into the first) and for a returning sign-in whose state does not match this session.
   EXPIRED_FORM_FAILURES = %w[authenticity_error csrf_detected].freeze
 
+  # The /crescent landing's button sends this param through the sign-in; it only decides whether to show "Shipped to Crescent with another email?"
+  # when nothing matched. Matching itself never reads it.
+  IMPORT_VIA_PARAM = "via".freeze
+  IMPORT_VIA_VALUE = "crescent".freeze
+
   # Signup and login are the same flow: the first Hack Club Auth callback creates the user.
   def create
     claims = hca_claims(request.env["omniauth.auth"])
@@ -22,6 +27,8 @@ class SessionsController < ApplicationController
     SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in
     SlackProfiles.refresh_later(user) # a background fetch when one is due; never waits, never fails the sign-in
     track_sign_in(new_user, had_draft: draft.started?)
+    matched = YswsImport::Matcher.call(user) # their ships from another YSWS, by email, whatever page they signed in from; never raises
+    session[:import_help] = true if !matched && request.env["omniauth.params"].to_h[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
     redirect_after_sign_in(user)
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error("Sign-in failed to save user: #{e.record.errors.full_messages.to_sentence}")
@@ -67,10 +74,15 @@ class SessionsController < ApplicationController
   def dev_login
     return head :not_found unless Rails.env.development?
 
-    claims = { "sub" => "dev-user", "name" => "Dev User", "email" => "dev@example.com", "verification_status" => "verified", "ysws_eligible" => true }
+    # ?email=one@example.com (or none@..., or anything at example.com) is another fake person, so the Crescent import's paths can each be clicked.
+    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com" ]) || "dev@example.com"
+    sub = email == "dev@example.com" ? "dev-user" : "dev-#{email.split('@').first}"
+    claims = { "sub" => sub, "name" => (email == "dev@example.com" ? "Dev User" : "Mira K"), "email" => email, "verification_status" => "verified", "ysws_eligible" => true }
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: OnboardingDraft.new(session))
     sign_in(user)
     Hca::DevFake.connect!(user) # a fake token, so the checkout's address dropdown works without Hack Club Auth (development only)
+    matched = YswsImport::Matcher.call(user)
+    session[:import_help] = true if !matched && params[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
     redirect_after_sign_in(user)
   end
 
@@ -132,8 +144,10 @@ class SessionsController < ApplicationController
 
   def redirect_after_sign_in(user)
     if hackatime_chain?(user)
-      session[:hackatime_step] = true
+      session[:hackatime_step] = true # the Hackatime callback sends a matched person on to their Crescent choice (HackatimeConnectionsController)
       redirect_to sign_in_hackatime_path
+    elsif (destination = import_destination(user))
+      redirect_to destination
     else
       redirect_to user.onboarded? ? (returned_to || dashboard_path) : onboarding_path
     end

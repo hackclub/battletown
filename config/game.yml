@@ -1,6 +1,13 @@
 # Game tunables, one top-level key per feature. Read through each feature's own config class
 # (hours: Hours::Config; coins and streaks: Game::Config). Tunables only: no per-user data and no secrets.
 shared:
+  # People coming from another Hack Club YSWS keep building here (app/services/ysws_import). The lookup is by program name, so a second
+  # import (Terra) is one more entry shaped like this one. The Unified YSWS base is read with the existing AIRTABLE_TOKEN (config/airtable.yml).
+  # import_bonus_coins is the one-time coin bonus per person, paid when their onboarding finishes on the import path.
+  crescent:
+    ysws_name: "Crescent"
+    import_bonus_coins: 5
+
   # The hours ledger (app/services/hours/**).
   hours:
     # Where Hours::Sync gets Hackatime time when no source is named: null (nothing) or http (live Hackatime, for
