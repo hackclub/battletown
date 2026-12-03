@@ -175,6 +175,22 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_includes amy.response.body, "Approved. Credited"
   end
 
+  test "approving from the queue goes through Ships::Approve and fires ship_approved.battletown once, with the ship id only" do
+    events = []
+    amy = session_for(@amy)
+    ActiveSupport::Notifications.subscribed(->(*, payload) { events << payload }, "ship_approved.battletown") do
+      travel_to(NOW) do
+        amy.post "/admin/ships/next"
+        assert_equal "/admin/ships/#{@a.id}", URI(amy.response.location).path
+        amy.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "" }
+        amy.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "" } # a second press pays and fires nothing
+      end
+    end
+    assert_equal [ { ship_id: @a.id } ], events
+    assert_equal "approved", @a.reload.status
+    assert_equal 1, AdminAuditEvent.where(action: "ship_approved").count
+  end
+
   test "rejecting opens the next waiting ship" do
     amy = session_for(@amy)
     travel_to(NOW) { amy.patch "/admin/ships/#{@a.id}/reject", params: { reason_note: "Needs a README" } }
