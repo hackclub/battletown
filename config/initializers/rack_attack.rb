@@ -59,6 +59,12 @@ class Rack::Attack
     req.ip if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
   end
 
+  # The player's own daily goal (PATCH /daily_goal, the dashboard's "Change goal" pop-up): a person picks a number now and then, so a small limit per
+  # signed-in person (no session, no throttle: the controller sends them away).
+  throttle("daily-goal/user", limit: 20, period: 10.minutes) do |req|
+    req.session["user_id"].to_s.presence if (req.patch? || req.post?) && path_of(req).chomp("/") == "/daily_goal"
+  end
+
   # Crew invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long
   # before it matters (tokens are 96 random bits). Crew changes (create, rename, new link, leave) are human-sized too.
   throttle("team/ip", limit: 30, period: 1.minute) do |req|

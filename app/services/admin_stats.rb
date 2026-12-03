@@ -6,7 +6,7 @@ class AdminStats
   SIGNUP_DAYS = 14
 
   Row = Data.define(:label, :count)
-  Stats = Data.define(:total_users, :signups_per_day, :onboarding_funnel, :onboarded, :verification, :referral_sources,
+  Stats = Data.define(:total_users, :signups_per_day, :onboarded, :verification, :referral_sources,
                       :prizes, :project_kinds)
 
   def self.call(today: AdminClock.today) = new(today: today).call
@@ -19,7 +19,6 @@ class AdminStats
     Stats.new(
       total_users: users.count,
       signups_per_day: signups_per_day,
-      onboarding_funnel: onboarding_funnel,
       onboarded: users.where.not(onboarded_at: nil).count,
       verification: verification,
       referral_sources: referral_sources,
@@ -41,18 +40,7 @@ class AdminStats
     (first_day..@today).map { |day| Row.new(label: day.iso8601, count: counts.fetch(day, 0)) }
   end
 
-  # Milestones in onboarding, as the `onboarding_step` that means it (the furthest step unlocked: an index into
-  # OnboardingsController::STEPS = age prize project schedule signup account celebrate). Only people who signed up have a
-  # row (visitors still answering the first steps live in a cookie), so the funnel starts at "Signed up". Reaching step N
-  # means the step before it was saved, and signed-in users skip the age and sign-up steps, so a saved schedule is step 5.
-  FUNNEL = [ [ "Signed up", 0 ], [ "Saved a prize", 2 ], [ "Saved a project", 3 ], [ "Saved a schedule", 5 ], [ "Confirmed their plan", 6 ] ].freeze
-
-  # Everyone who reached each milestone (so each row includes the ones below it), then everyone who finished.
-  def onboarding_funnel
-    by_step = users.group(:onboarding_step).count
-    rows = FUNNEL.map { |label, step| Row.new(label: label, count: by_step.sum { |reached, count| reached >= step ? count : 0 }) }
-    rows << Row.new(label: "Finished onboarding", count: users.where.not(onboarded_at: nil).count)
-  end
+  # (The onboarding funnel moved to OnboardingFunnel, /admin/funnel.)
 
   def verification
     counts = users.group(:verification_status).count

@@ -343,9 +343,10 @@ class AnalyticsCollectionTest < ActionDispatch::IntegrationTest
     # The onboarding page records its own step event: the first request inserts the visit and the event, a later one looks the visit up and inserts the event.
     first = analytics_queries { get "/onboarding/age", headers: browser_headers }
     assert_equal [ "INSERT INTO \"analytics_visits\"", "INSERT INTO \"analytics_events\"" ], first.map { |sql| sql[/\AINSERT INTO "\w+"/] }, first.inspect
+    # A step already viewed in this visit costs the visit lookup and the "already recorded?" check (the funnel counts a visitor once), and no insert.
     later = analytics_queries { get "/onboarding/age", headers: browser_headers }
     assert_equal 2, later.size, later.inspect
-    assert_equal 1, later.count { |sql| sql.start_with?("SELECT") }
+    assert_equal 2, later.count { |sql| sql.start_with?("SELECT") }
 
     sign_in_as users(:onboarded)
     queries = analytics_queries { get "/dashboard", headers: browser_headers }
