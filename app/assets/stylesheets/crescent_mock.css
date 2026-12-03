@@ -1,0 +1,22 @@
+/* MOCKUP only (app/views/dev/crescent): the few rules the Crescent screens need on top of the shared components. */
+.crescent-ships { display: grid; gap: var(--space-4); margin: 0; padding: 0; border: 0; min-width: 0; }
+.onboarding-page .option-card.crescent-ship { display: grid; grid-template-columns: 10rem 1fr; grid-template-rows: none; gap: var(--space-4); align-items: center; justify-items: stretch; text-align: start; padding: var(--space-3); border-radius: var(--radius-lg); }
+.crescent-ship__shot { display: grid; padding: var(--space-2); place-items: center; aspect-ratio: 4 / 3; border-radius: var(--radius-sm); background: var(--color-cool-ground); color: var(--color-muted-on-light); font-size: var(--text-sm); font-weight: 700; text-align: center; }
+.crescent-ship__body { display: grid; gap: var(--space-1); min-width: 0; }
+.crescent-ship__name { font-size: var(--text-lg); font-weight: 700; }
+.crescent-ship__text { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--text-sm); }
+.crescent-ship__meta { font-size: var(--text-sm); font-weight: 600; opacity: 0.85; }
+.crescent-note { margin: 0; text-align: center; font-size: var(--text-sm); color: var(--color-muted-on-light); }
+.crescent-skip { text-align: center; margin: var(--space-3) 0 0; }
+.crescent-bonus { display: grid; justify-items: center; gap: var(--space-4); text-align: center; }
+.crescent-bonus__tag { display: flex; justify-content: center; inline-size: 100%; }
+.crescent-bonus .item-tag { --coin: 4.5rem; margin: 0; padding-inline-end: var(--space-10, 2.5rem); }
+.crescent-bonus .item-tag__price { font-size: var(--text-3xl); }
+.crescent-help { text-align: center; font-size: var(--text-sm); color: var(--color-muted-on-light); margin: var(--space-3) 0 0; }
+.crescent-past { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.crescent-past .card { display: flex; gap: var(--space-3); align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.crescent-index { display: grid; gap: var(--space-2); }
+@media (max-width: 36rem) {
+  .onboarding-page .option-card.crescent-ship { grid-template-columns: 5.5rem 1fr; gap: var(--space-3); }
+  .crescent-ship__shot { aspect-ratio: 1; font-size: var(--text-xs, 0.75rem); }
+}

@@ -1,0 +1,34 @@
+<%# MOCKUP, step 5b: the Projects page after the import. The imported project is the real project card; the others sit under Past work. -%>
+<% content_for :title, "Projects" %>
+<div class="container projects stack stack--lg">
+  <header class="page-header projects-header">
+    <div class="projects-header__text">
+      <h1>Your projects</h1>
+      <p class="lead">Keep a few going. One is active at a time, and that's where your coding time counts.</p>
+    </div>
+  </header>
+
+  <ul class="project-list">
+    <%= render partial: "projects/project", collection: [ current_user.active_project ], as: :project, locals: { ships_by_project: {} } %>
+  </ul>
+
+  <section aria-labelledby="past-heading" class="stack">
+    <h2 class="projects-subhead" id="past-heading">Past work from Crescent</h2>
+    <ul class="project-list project-list--archived">
+      <% Dev::CrescentController::SHIPS.drop(1).each do |ship| %>
+        <li class="card project project--archived">
+          <div class="project__head">
+            <h2 class="project__name"><%= ship.name %></h2>
+            <span class="badge badge--muted">Crescent</span>
+          </div>
+          <p class="project__idea"><%= ship.description %></p>
+          <p class="project__kind">Approved <%= ship.approved_on.strftime("%b %-d, %Y") %> · <%= ship.hours %> hours</p>
+          <ul class="project__links">
+            <li><%= project_external_link "GitHub", "https://#{ship.repo}" %></li>
+            <li><%= project_external_link "Demo", "https://#{ship.demo}" %></li>
+          </ul>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+</div>

@@ -1,0 +1,14 @@
+<% content_for :title, "Crescent import mockups" %>
+<div class="container stack stack--lg crescent-index">
+  <h1>Crescent import: mockups</h1>
+  <p class="lead">Fake data, nothing is saved. Click through in order.</p>
+  <ol class="stack">
+    <li><%= link_to "Landing page for the announcement link", dev_crescent_landing_path %> (also /crescent)</li>
+    <li><%= link_to "Welcome from Crescent: pick a project (three ships)", dev_crescent_projects_path %> · <%= link_to "one ship", dev_crescent_single_path %></li>
+    <li><%= link_to "Welcome coins", dev_crescent_bonus_path %></li>
+    <li><%= link_to "Onboarding carries on (schedule)", dev_crescent_schedule_path %></li>
+    <li><%= link_to "Dashboard after the import", dev_crescent_dashboard_path %> · <%= link_to "Projects page with past work", dev_crescent_past_work_path %></li>
+    <li><%= link_to "Signed in, no Crescent match", dev_crescent_unmatched_path %></li>
+    <li><%= link_to "Admin: match by hand", dev_crescent_admin_path(q: "mira@old-school.org") %></li>
+  </ol>
+</div>

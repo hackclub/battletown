@@ -1,0 +1,46 @@
+<%# MOCKUP, step 7: staff match someone by hand when their Crescent email is not their Battle Town one. -%>
+<% content_for :title, "Crescent matches" %>
+<% q = params[:q].presence %>
+<div class="container container--wide">
+  <div class="admin-dashboard admin-page">
+    <p class="admin-back"><%= link_to "Back to the admin dashboard", dev_crescent_path %></p>
+    <header class="page-header">
+      <h1>Crescent matches</h1>
+      <p class="admin-dashboard__note">Find someone's Crescent ships by the email they used there, then attach them to a Battle Town account.</p>
+    </header>
+
+    <%= form_with url: dev_crescent_admin_path, method: :get, class: "card card--tight admin-form admin-form--inline", role: "search" do %>
+      <div class="field">
+        <%= label_tag :q, "Crescent email" %>
+        <%= search_field_tag :q, q, class: "input", maxlength: 254, autocomplete: "off", spellcheck: false, placeholder: "mira@old-school.org" %>
+      </div>
+      <%= button_tag "Search", type: "submit", name: nil, class: "btn btn--primary" %>
+    <% end %>
+
+    <% if q %>
+      <p class="admin-count">3 approved ships under <%= q %>.</p>
+      <%= table_region("Crescent ships") do %>
+        <table class="table table--zebra admin-table">
+          <caption>Crescent ships (newest first)</caption>
+          <thead><tr><th scope="col">Project</th><th scope="col">Approved</th><th scope="col" class="num admin-table__num">Hours</th><th scope="col">Already matched to</th></tr></thead>
+          <tbody>
+            <% Dev::CrescentController::SHIPS.each do |ship| %>
+              <tr><th scope="row"><%= ship.name %></th><td><%= ship.approved_on.strftime("%-d %b %Y") %></td><td class="num admin-table__num"><%= ship.hours %></td><td>No one</td></tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+
+      <%= form_with url: dev_crescent_admin_path(q: q), method: :get, class: "card card--tight admin-form admin-form--inline" do %>
+        <div class="field">
+          <%= label_tag :user, "Battle Town account" %>
+          <%= search_field_tag :user, "mira@example.com", class: "input", autocomplete: "off", spellcheck: false %>
+        </div>
+        <%= button_tag "Attach these 3 ships", type: "submit", name: nil, class: "btn btn--primary" %>
+      <% end %>
+      <p class="admin-count">Attaching lets them pick a project and get the welcome coins the next time they open Battle Town. It is written to the audit trail.</p>
+    <% else %>
+      <p class="alert">Search a Crescent email to see its ships.</p>
+    <% end %>
+  </div>
+</div>

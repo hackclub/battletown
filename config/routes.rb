@@ -175,6 +175,19 @@ Rails.application.routes.draw do
     resource :hours, only: %i[show create], controller: "hours"
     resource :coins, only: :create, controller: "coins"
     resource :styleguide, only: :show, controller: "styleguide"
+    # MOCKUPS of the Crescent import flow (hard-coded fake data, nothing is saved). The announcement link /crescent is below.
+    scope "crescent", controller: "crescent", as: :crescent do
+      get "", action: :index
+      get "landing", action: :landing
+      get "projects", action: :projects
+      get "bonus", action: :bonus
+      get "schedule", action: :schedule
+      get "dashboard", action: :dashboard
+      get "past-work", action: :past_work
+      get "unmatched", action: :unmatched
+      get "admin", action: :admin
+      get "single", action: :single
+    end
     # The Tailwind + Basecoat theme preview (development only, its own layout; nothing else uses Basecoat yet).
     resource :basecoat, only: :show, controller: "basecoat"
     # The dashboard's event simulator panel: simulated players "sim!..." that ship, and the numbers back (JSON, development only).
@@ -186,6 +199,8 @@ Rails.application.routes.draw do
       post :reset
     end
   end
+
+  get "crescent", to: "dev/crescent#landing" if Rails.env.development? # mockup of the announcement link
 
   # The feature-flag console (Flipper UI): admins only, a plain 404 for everyone else. Keep it above the /:ref catch-all.
   constraints Features::AdminConstraint.new do
