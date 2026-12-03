@@ -171,6 +171,7 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
   def streak_player!
     Order.create!(user: @user, prize_key: "signup_sticker", prize_name: "Free sticker", coins: 0, kind: "signup_sticker", idempotency_key: "sys-claim-#{@user.id}")
     today = Hours::Days.today(@user)
+    DailyResult.where(user_id: @user.id).delete_all # signing in (setup) already settled yesterday with no time, and a settled day never changes
     [ today - 1, today ].each { |date| HourEntry.create!(user: @user, local_date: date, seconds: 1200, source: "manual", note: "streak", idempotency_key: "sys-streak-#{date}") }
   end
 
