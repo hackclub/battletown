@@ -78,6 +78,7 @@ shipped: "a staff filter: yes/no"
 linked: "a staff filter: yes/no"
 tutorial: "a staff filter: 1"
 waiting: "a staff filter: yes/no (projects with a ship waiting for review)"
+reset: "a flag: the review queue's Start again (forget the ships skipped this session)"
 
 # --- flags and confirmations ---
 refresh: "1 on the address card's check-again button"

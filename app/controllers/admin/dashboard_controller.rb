@@ -9,6 +9,7 @@ module Admin
       waiting = Ship.waiting.joins(:project).group("projects.review_status").count
       @pending_ships = waiting.values.sum
       @pending_flagged = waiting.fetch("flagged", 0)
+      @oldest_waiting_at = Ship.waiting.minimum(:submitted_at) if @pending_ships.positive?
       # Flags are standing staff notes about a project (shown on its ships' review pages), so every flagged project counts, shipped or not.
       @flagged_projects = Project.where(review_status: "flagged").count
       # The boss chain tile: the live boss and what is missing from the pools (each gap has a fallback, so these are nudges, not errors).

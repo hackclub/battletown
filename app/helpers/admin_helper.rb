@@ -25,6 +25,30 @@ module AdminHelper
     tag.span(staff_order_status_text(order), class: class_names("badge shop-status", "shop-status--#{order.status}", OrderStatusHelper::ORDER_STATUS_BADGES.fetch(order.status)))
   end
 
+  # How long something has waited, short: "40 min", "5 h", "3 days" (Save Point's review wait readout).
+  def admin_wait_text(since, now: Time.current)
+    seconds = [ (now - since).to_i, 0 ].max
+    return "#{[ seconds / 60, 1 ].max} min" if seconds < 1.hour
+    return "#{seconds / 1.hour} h" if seconds < 2.days
+
+    "#{seconds / 1.day} days"
+  end
+
+  # A waiting ship's age as words on a pill: muted under a day, a warning from a day, danger from three days (Admin::ShipsController).
+  def admin_wait_badge(ship, now: Time.current)
+    age = now - ship.submitted_at
+    variant = if age >= Admin::ShipsController::VERY_LATE then "badge--danger" elsif age >= Admin::ShipsController::LATE then "badge--warning" else "badge--muted" end
+    admin_badge("Waiting #{admin_wait_text(ship.submitted_at, now: now)}", variant)
+  end
+
+  # "Being reviewed by Sam" while someone else has the waiting ship open, "You have it open" for the viewer; nothing otherwise (Ships::Claim).
+  def admin_claim_badge(ship, viewer, now: Time.current)
+    return unless Ships::Claim.live?(ship, now: now)
+    return admin_badge("You have it open", "badge--success") if ship.claimed_by_id == viewer.id
+
+    admin_badge("Being reviewed by #{ship.claimed_by&.display_name.presence || 'another reviewer'}", "badge--info")
+  end
+
   REVIEW_BADGES = { "unreviewed" => [ "Not marked", "badge--muted" ], "ok" => [ "Reviewed OK", "badge--success" ],
                     "flagged" => [ "Flagged", "badge--danger" ] }.freeze
 
