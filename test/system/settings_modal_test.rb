@@ -46,7 +46,8 @@ class SettingsModalSystemTest < ApplicationSystemTestCase
     click_link "Settings"
     within("dialog.modal--settings") do
       assert_field "Daily reminder time", with: "18:30"
-      fill_in "Daily reminder time", with: "21:45"
+      # A Time, so Capybara sets the native time field's value (typing "21:45" into it depends on the browser's 12/24-hour locale).
+      fill_in "Daily reminder time", with: Time.utc(2026, 1, 1, 21, 45)
       click_button "Save notification settings"
       assert_selector "#notifications .settings-saved", text: "Saved"
       assert_field "Daily reminder time", with: "21:45"
