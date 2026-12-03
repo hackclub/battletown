@@ -49,10 +49,9 @@ module ShipsHelper
     date.strftime(year ? "%b %-d, %Y" : "%b %-d")
   end
 
-  # Coins an hour at the deflated rate, for the "past 6 hours" note on the form.
-  def ship_deflated_rate(config = Game::Config.current)
-    format("%g", config.coins_per_hour * config.deflation_multiplier_milli / 1000.0)
-  end
+  # Coins an hour at the deflated rate, for the "past 6 hours" note on the form: a whole number (Game::Config refuses a
+  # multiplier that would make it a fraction of a coin).
+  def ship_deflated_rate(config = Game::Config.current) = config.deflated_coins_per_hour
 
   # The Hack Club Auth verify link (the shop and merch pages use the same one).
   def ship_verify_link
