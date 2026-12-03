@@ -451,6 +451,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog.modal--sticker[data-controller=modal][data-modal-auto-open-value=true]", 1
     assert_select "dialog.modal--sticker h2", "Free sticker"
     assert_select "dialog.modal--sticker#sticker-offer-dialog .redeem[data-hold-redeem-fallback-url-value='#{new_shop_sticker_path}'] button.redeem__button .redeem__label", text: "Claim", count: 1
+    assert_select "dialog.modal--sticker .redeem[data-hold-redeem-instant-value=true] .redeem__hint:empty", 1, "one click, no Hold hint"
     assert_select "dialog.modal--sticker form#shop-redeem-sticker[action='#{shop_sticker_path}']", 1
     assert_select "dialog.modal--sticker form#shop-redeem-sticker input[name=prize_key]", 0
     assert_select "dialog.modal--sticker turbo-frame#address-card-sticker[loading=lazy]", 1

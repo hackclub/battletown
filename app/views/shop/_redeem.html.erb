@@ -1,10 +1,11 @@
-<%# locals: (prize:, claim: false) -%>
+<%# locals: (prize:, claim: false, hold: true) -%>
 <%# Redeem from the pop-up: hold the button until it charges and goes off (hold_redeem_controller.js), and the order is placed with the same form the order
     page posts (OrdersController#create). The idempotency key is made here, once per page view, so a double press or a back button makes one order. A posted
     item also needs an address: the same address step as the order page (a lazy frame that loads on open, preselecting the first address), and the button
     waits for it. With no address, or when Hack Club Auth can't answer, the button becomes a plain link to the order page instead.
     `claim: true` is the same button on the free sticker's pop-up (dashboard/_sticker_modal): it says "Claim", posts to the sticker claim (StickerClaimsController#create:
-    no coins, no idempotency key, since Shop::ClaimSticker is idempotent itself), and its fallback is the sticker's own page. -%>
+    no coins, no idempotency key, since Shop::ClaimSticker is idempotent itself), and its fallback is the sticker's own page. `hold: false` makes it one click (the sticker pop-up passes it): the same boom, sound and post,
+    with no charge and no "Hold" hint (hold_redeem_controller's `instant` value). -%>
 <% key = SecureRandom.hex(16) %>
 <% shipped = prize.requires_shipping? %>
 <% name = claim ? "sticker" : prize.key %>
@@ -13,7 +14,7 @@
 <% label = claim ? "Claim" : "Redeem" %>
 <% lookup = claim ? { purpose: "sticker", form: form_id, frame: frame_id } : { purpose: "checkout", item: prize.key, draft: key, form: form_id, frame: frame_id } %>
 <% hint_id = "#{form_id}-hint" %>
-<div class="redeem" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= claim ? new_shop_sticker_path : shop_item_path(prize.key) %>" data-hold-redeem-verb-value="<%= label.downcase %>" data-hold-redeem-charge-url-value="<%= asset_path("redeem-charge.mp3") %>" data-hold-redeem-explosion-url-value="<%= asset_path("redeem-explosion.mp3") %>" data-hold-redeem-explosion-image-value="<%= image_path("redeem-explosion.gif") %>"
+<div class="redeem" data-controller="hold-redeem ship-to-picker" data-hold-redeem-shipped-value="<%= shipped %>" data-hold-redeem-fallback-url-value="<%= claim ? new_shop_sticker_path : shop_item_path(prize.key) %>" data-hold-redeem-verb-value="<%= label.downcase %>" data-hold-redeem-instant-value="<%= !hold %>" data-hold-redeem-charge-url-value="<%= asset_path("redeem-charge.mp3") %>" data-hold-redeem-explosion-url-value="<%= asset_path("redeem-explosion.mp3") %>" data-hold-redeem-explosion-image-value="<%= image_path("redeem-explosion.gif") %>"
      data-action="change->hold-redeem#sync turbo:submit-end->hold-redeem#submitted">
   <% if shipped %>
     <%= render "shop/address_step", lookup: lookup, frame_id: frame_id, compact: true %>
@@ -25,11 +26,11 @@
       <%= hidden_field_tag :expected_coins, prize.coins, id: nil %>
     <% end %>
   <% end %>
-  <button type="button" class="btn btn--primary btn--block redeem__button" data-hold-redeem-target="button" aria-describedby="<%= hint_id %>" aria-label="<%= claim ? "Claim your free sticker" : "Redeem: #{prize.name}" %>. Hold to <%= label.downcase %>."
+  <button type="button" class="btn btn--primary btn--block redeem__button" data-hold-redeem-target="button" aria-describedby="<%= hint_id %>" aria-label="<%= claim ? "Claim your free sticker" : "Redeem: #{prize.name}" %>.<%= " Hold to #{label.downcase}." if hold %>"
           data-action="pointerenter->hold-redeem#preload focus->hold-redeem#preload pointerdown->hold-redeem#press pointerup->hold-redeem#release pointercancel->hold-redeem#release keydown->hold-redeem#keyPress keyup->hold-redeem#keyRelease blur->hold-redeem#release click->hold-redeem#click contextmenu->hold-redeem#noMenu">
     <span class="redeem__clip" aria-hidden="true"><span class="redeem__fill"></span></span>
     <span class="redeem__label"><%= label %></span>
   </button>
-  <p class="redeem__hint" id="<%= hint_id %>" data-hold-redeem-target="hint">Hold</p>
+  <p class="redeem__hint" id="<%= hint_id %>" data-hold-redeem-target="hint"><%= "Hold" if hold %></p>
   <p class="visually-hidden" role="status" aria-live="polite" data-hold-redeem-target="status"></p>
 </div>

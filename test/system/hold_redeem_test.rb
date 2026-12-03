@@ -106,7 +106,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     assert_current_path shop_item_path("tshirt")
     assert_equal 0, @user.orders.count
   end
-  # The free sticker's pop-up on the dashboard: the same hold button, "Claim", posting to the sticker claim.
+  # The free sticker's pop-up on the dashboard: the Armoury's button with no hold: one click goes off (the boom, the sound) and posts the sticker claim.
   def sticker_popup!(digital: false)
     if digital
       ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false)
@@ -124,37 +124,39 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     visit dashboard_path
   end
 
-  def tune_sticker(duration:, boom_delay: 80)
-    page.execute_script("const r = document.querySelector('dialog.modal--sticker .redeem'); r.dataset.holdRedeemDurationValue = '#{duration}'; r.dataset.holdRedeemBoomDelayValue = '#{boom_delay}'")
+  def tune_sticker(boom_delay: 80)
+    page.execute_script("const r = document.querySelector('dialog.modal--sticker .redeem'); r.dataset.holdRedeemBoomDelayValue = '#{boom_delay}'")
   end
 
-  def hold_sticker(seconds)
-    button = find("dialog.modal--sticker .redeem__button")
-    page.driver.browser.action.move_to(button.native).click_and_hold.pause(duration: seconds).release.perform
+  def click_claim
+    find("dialog.modal--sticker .redeem__button").click
   end
 
-  test "holding the digital sticker's Claim button claims it and the dashboard shows the toast" do
+  test "one click on the digital sticker's Claim button goes off and claims it, and the dashboard shows the toast" do
     sticker_popup!(digital: true)
     assert_no_selector "dialog.modal--sticker .address-step"
     assert_equal "Claim", find("dialog.modal--sticker .redeem__label").text
-    tune_sticker(duration: 300)
+    assert_equal "", find("dialog.modal--sticker .redeem__hint").text, "no Hold hint on the sticker"
+    tune_sticker(boom_delay: 600)
     assert_difference -> { @user.orders.where(kind: "signup_sticker").count }, 1 do
-      hold_sticker(1.0)
+      click_claim
+      assert_selector ".redeem-burst img.redeem-burst__gif", visible: :all, wait: 2 # the explosion plays on the click, before the post
+      click_claim # a second press while it goes off posts nothing more
+      page.driver.browser.action.send_keys(:enter).perform
       assert_text "Sticker claimed", wait: 10
     end
     assert_current_path dashboard_path
     assert_no_selector "dialog.modal--sticker"
   end
 
-  test "a posted sticker shows the address step in the pop-up, waits for it, and claims with the first address" do
+  test "a posted sticker shows the address step in the pop-up, waits for it, and claims with the first address on one click" do
     unlock_sticker!(@user)
     offer_addresses!(@user, "sticker")
     open_dashboard_with_sticker_offer
     assert_selector "dialog.modal--sticker[open] .address-step--compact"
     assert_selector "dialog.modal--sticker select[name=address_id] option[selected]", visible: :all, wait: 10
     assert_no_selector "dialog.modal--sticker .redeem__button[disabled]"
-    tune_sticker(duration: 300)
-    hold_sticker(1.0)
+    click_claim
     assert_text "Sticker claimed", wait: 10
     assert_equal "One Example Street", @user.orders.find_by!(kind: "signup_sticker").address.line_1
   end
