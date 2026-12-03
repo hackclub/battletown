@@ -5,6 +5,12 @@
 <% end %>
 
 <%= form_with url: settings_notifications_path, method: :patch, class: "card notification-settings__form", data: settings_form_data do %>
+  <% if @reminder_errors.present? %>
+    <div id="notifications-errors" tabindex="-1" data-controller="focus-errors">
+      <%= render "projects/errors", record: current_user, title: "Your reminder time needs a change",
+                 messages: @reminder_errors.map { |error| onboarding_error_message(error) } %>
+    </div>
+  <% end %>
   <fieldset class="notification-settings__fieldset">
     <legend class="notification-settings__legend">Send me a Slack message for</legend>
     <ul class="notification-settings__list">
@@ -18,6 +24,10 @@
             <span class="notification-settings__hint" id="preferences_<%= kind %>_hint"><%= label["hint"] %></span>
           </label>
         </li>
+        <%# The daily reminder's time sits right under its switch. -%>
+        <% if kind == Notifications::Scheduler::KIND %>
+          <li class="notification-settings__time-row"><%= render "settings/reminder_time" %></li>
+        <% end %>
       <% end %>
     </ul>
   </fieldset>

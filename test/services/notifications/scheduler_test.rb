@@ -74,13 +74,14 @@ class Notifications::SchedulerTest < ActiveSupport::TestCase
     assert_equal [ original.id ], Notification.pending.pluck(:id)
   end
 
-  test "a reminder that was already sent is never queued again" do
+  test "a reminder that was already sent is never queued again: the next one is the following day's" do
     row = schedule
     row.update!(status: "sent", sent_at: NOW)
-    assert_no_difference -> { Notification.count } do
-      assert_equal row.id, schedule(now: NOW + 1.minute).id
-    end
-    assert_equal 0, Notification.pending.count
+    fresh = schedule(now: NOW + 1.minute)
+    assert_not_equal row.id, fresh.id
+    assert row.reload.sent?, "the sent row is left alone"
+    assert_equal Time.utc(2026, 11, 12, 18, 30), fresh.scheduled_for
+    assert_equal [ fresh.id ], Notification.pending.pluck(:id)
   end
 
   test "losing a race to another scheduler returns the winner's row" do
@@ -95,6 +96,65 @@ class Notifications::SchedulerTest < ActiveSupport::TestCase
     schedule(now: NOW + 7.hours) # past 18:30 today, so the next one is tomorrow
     assert_equal 1, Notification.where(user: @user).pending.count
     assert_equal Time.utc(2026, 11, 12, 18, 30), Notification.pending.sole.scheduled_for
+  end
+
+  # --- one reminder per local day ---
+
+  def send!(row, at: row.scheduled_for) = row.update!(status: "sent", sent_at: at)
+
+  test "a later time on a day whose reminder was sent is queued for the next day, never a second one today" do
+    send!(schedule) # 18:30 today
+    @user.update!(coding_time: "21:00")
+    assert_equal Time.utc(2026, 11, 12, 21, 0), schedule(now: Time.utc(2026, 11, 11, 19, 0)).scheduled_for
+  end
+
+  test "a new time on a day whose reminder has not gone out yet still comes today" do
+    schedule # 18:30 today, pending
+    @user.update!(coding_time: "21:00")
+    assert_equal Time.utc(2026, 11, 11, 21, 0), schedule.scheduled_for
+    assert_equal 1, Notification.pending.count
+  end
+
+  test "a time already past today is the next day's, never right away" do
+    @user.update!(coding_time: "11:00")
+    assert_equal Time.utc(2026, 11, 12, 11, 0), schedule.scheduled_for
+  end
+
+  test "a reminder held back by quiet hours past midnight counts for the day it was for, so the next day keeps its own" do
+    user = create_user(coding_time: "23:15")
+    row = schedule(user)
+    assert_equal Time.utc(2026, 11, 11, 23, 15), row.scheduled_for
+    send!(row, at: Time.utc(2026, 11, 12, 7, 0))
+    assert_equal Time.utc(2026, 11, 12, 23, 15), schedule(user, now: Time.utc(2026, 11, 12, 7, 0)).scheduled_for
+    user.update!(coding_time: "09:00") # changed that morning: Thursday's reminder at 09:00 is still Thursday's own
+    assert_equal Time.utc(2026, 11, 12, 9, 0), schedule(user, now: Time.utc(2026, 11, 12, 8, 0)).scheduled_for
+  end
+
+  test "the local day follows the user's zone across a spring-forward change" do
+    user = create_user(time_zone: "Eastern Time (US & Canada)")
+    # Saturday 2027-03-13 18:30 EST (23:30 UTC) was sent; at 18:45 EST the time moves to 19:00. Clocks go forward that night.
+    sent = schedule(user, now: Time.utc(2027, 3, 13, 12, 0))
+    assert_equal Time.utc(2027, 3, 13, 23, 30), sent.scheduled_for
+    send!(sent)
+    user.update!(coding_time: "19:00")
+    assert_equal Time.utc(2027, 3, 14, 23, 0), schedule(user, now: Time.utc(2027, 3, 13, 23, 45)).scheduled_for, "Sunday 19:00 EDT"
+  end
+
+  test "a reminder sent at local midnight leaves the rest of that day alone and the next midnight is the next day's" do
+    user = create_user(time_zone: "Tokyo", coding_time: "00:00")
+    sent = schedule(user, now: Time.utc(2026, 11, 11, 12, 0)) # Thursday 00:00 Tokyo
+    assert_equal Time.utc(2026, 11, 11, 15, 0), sent.scheduled_for
+    send!(sent)
+    user.update!(coding_time: "23:59")
+    assert_equal Time.utc(2026, 11, 13, 14, 59), schedule(user, now: Time.utc(2026, 11, 11, 15, 1)).scheduled_for, "Friday 23:59, not Thursday's"
+    user.update!(coding_time: "00:00")
+    assert_equal Time.utc(2026, 11, 12, 15, 0), schedule(user, now: Time.utc(2026, 11, 11, 15, 1)).scheduled_for, "Friday 00:00"
+  end
+
+  test "another user's sent reminder changes nothing" do
+    other = create_user
+    send!(schedule(other))
+    assert_equal Time.utc(2026, 11, 11, 18, 30), schedule(@user, now: Time.utc(2026, 11, 11, 12, 0)).scheduled_for
   end
 
   test "uses the user's own time zone" do

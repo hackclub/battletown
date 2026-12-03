@@ -40,4 +40,25 @@ class SettingsModalSystemTest < ApplicationSystemTestCase
     assert_no_selector "dialog.modal--settings[open]"
     assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName")
   end
+
+  test "the daily reminder time is changed from the pop-up: it says Saved, and the pop-up opened again after a reload shows the new time" do
+    gear.click
+    click_link "Settings"
+    within("dialog.modal--settings") do
+      assert_field "Daily reminder time", with: "18:30"
+      # A Time, so Capybara sets the native time field's value (typing "21:45" into it depends on the browser's 12/24-hour locale).
+      fill_in "Daily reminder time", with: Time.utc(2026, 1, 1, 21, 45)
+      click_button "Save notification settings"
+      assert_selector "#notifications .settings-saved", text: "Saved"
+      assert_field "Daily reminder time", with: "21:45"
+    end
+    assert_current_path dashboard_path
+    assert_equal "21:45", @user.reload.coding_time
+
+    visit dashboard_path
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+    gear.click
+    click_link "Settings"
+    within("dialog.modal--settings") { assert_field "Daily reminder time", with: "21:45" }
+  end
 end

@@ -1,0 +1,25 @@
+<%# locals: () -%>
+<%# The daily reminder's time, right under the daily reminder's switch in the notifications form (_notifications.html.erb), saved with its switches by Settings::NotificationsController.
+    It is users.coding_time, the time the onboarding set from "When do you usually code?", so the field starts at the time the player has now
+    (or the time they typed, when it was refused). A native time field: no JavaScript, the browser shows it in its own 12 or 24 hour style and
+    sends HH:MM. The days and the time zone are not asked, as in the onboarding (every day, the browser's zone): the hint names them. -%>
+<% time_error = Array(@reminder_errors).any? { |error| error.attribute == :coding_time } %>
+<% zone = ActiveSupport::TimeZone[current_user.time_zone.to_s] %>
+<% quiet = quiet_hours_text %>
+<div class="field notification-settings__time <%= "field--invalid" if time_error %>">
+  <%= label_tag "coding_time", "Daily reminder time" %>
+  <%= time_field_tag "coding_time", @reminder_time || current_user.coding_time, class: "input notification-settings__time-input", required: true,
+                     aria: { describedby: [ ("coding-time-error" if time_error), "coding-time-hint" ].compact.join(" "), invalid: (true if time_error) } %>
+  <% if time_error %>
+    <p class="field__error" id="coding-time-error"><%= @reminder_errors.select { |error| error.attribute == :coding_time }.map { |error| onboarding_error_message(error) }.uniq.to_sentence %></p>
+  <% end %>
+  <div class="field__hint" id="coding-time-hint">
+    <p><%= coding_days_text(current_user) %> at this time<%= " in your time zone, #{zone.name}" if zone %>. A new time counts from your next reminder.</p>
+    <% if current_user.coding_times.present? %>
+      <p>Right now: <%= coding_schedule_text(current_user) %>. A time saved here is used for every day.</p>
+    <% end %>
+    <% if quiet %>
+      <p>We don't send messages between <%= quiet.first %> and <%= quiet.last %>, so a time in between gets its reminder at <%= quiet.last %>.</p>
+    <% end %>
+  </div>
+</div>
