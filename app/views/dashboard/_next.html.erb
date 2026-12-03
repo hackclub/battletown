@@ -1,7 +1,7 @@
 <%# locals: (d:) -%>
 <%# The next-step slot, in the right column: always the one next thing to do, in the same place and about the same size. Exactly one of these shows:
       * nothing linked yet and Hackatime has seen a project: the "Pick your project" step, the list of their Hackatime projects (ticking one and pressing Link it links it);
-      * nothing linked yet and Hackatime has seen nothing: one slim step row, to connect Hackatime or to set it up in the editor (the page rechecks by itself);
+      * nothing linked yet and Hackatime has seen nothing: one slim step row to connect Hackatime, or, once it is linked, a plain line saying to start coding (the page rechecks by itself);
       * a project that can ship: the Ship step row (its page holds everything a ship needs);
       * a draft or a ship sent: its step row;
       * a project still short of hours: the progress bar, in the place a step row would be.
@@ -33,13 +33,13 @@
       <%= button_tag "Link it", type: "submit", class: "btn btn--primary" %>
     <% end %>
   <% when :guide %>
-    <%# One next action, from what Hackatime can tell us: not connected -> connect it; connected but nothing seen -> set it up in the editor and code.
+    <%# One next action, from what Hackatime can tell us: not connected -> connect it; connected but nothing seen -> a plain line: linked, start coding.
         While waiting, the page asks again by itself (hackatime-watch) and swaps just this section, in place, to the "Pick your project" step once a project shows. -%>
     <div class="stage__start" <%= "hidden" if d.guide_offer? %> data-controller="hackatime-watch">
       <% if d.hackatime_first_step == :connect %>
         <%= connect_step %>
       <% else %>
-        <%= render "dashboard/next_step", label: "Set up Hackatime in your editor", url: OnboardingsHelper::HACKATIME_SETUP_URL, blank: true %>
+        <div class="next-step"><p class="next-step__note">Hackatime is linked. Start coding to connect your projects.</p></div>
       <% end %>
     </div>
   <% when :ship, :continue, :view %>
