@@ -132,6 +132,54 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "both flags on (screenshots and the Unified YSWS push): submitting needs a screenshot, a draft does not, and the form says where they go" do
+    with_feature(:ship_screenshots) do
+      with_feature(:unified_airtable) do
+        sign_in_as @user
+        get new_project_ship_path(@project)
+        assert_match(/Screenshots \(at least one\)/, response.body)
+        assert_match(/the first one goes to Hack Club with it/, response.body)
+
+        assert_no_difference -> { Ship.count } do
+          post project_ships_path(@project), params: ship_form(action: "submit")
+        end
+        assert_response :unprocessable_content
+        assert_match(/Add at least one screenshot of your project before you submit it/, response.body)
+
+        draft = create_with
+        assert_equal "draft", draft.status
+        patch ship_path(draft), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "submit" }
+        assert_equal "draft", draft.reload.status, "a draft without a picture cannot be sent either"
+
+        patch ship_path(draft), params: ship_form(action: "submit", one: pic(1))
+        assert_equal "submitted", draft.reload.status
+        assert_equal 1, stored(draft).size
+      end
+    end
+  end
+
+  test "both flags on: removing the only picture while submitting is refused; with the push flag off nothing is required" do
+    with_feature(:ship_screenshots) do
+      sign_in_as @user
+      draft = create_with(pic(1))
+      with_feature(:unified_airtable) do
+        patch ship_path(draft), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "submit", images: { "1" => { remove: "1" } } }
+      end
+      assert_equal [ "draft", 1 ], [ draft.reload.status, stored(draft).size ]
+
+      patch ship_path(draft), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "submit", images: { "1" => { remove: "1" } } }
+      assert_equal [ "submitted", 0 ], [ draft.reload.status, stored(draft).size ]
+    end
+  end
+
+  test "the push flag alone asks for nothing: with screenshots off there is no way to add one" do
+    with_feature(:unified_airtable) do
+      sign_in_as @user
+      ship = create_with(action: "submit")
+      assert_equal "submitted", ship.status
+    end
+  end
+
   test "flag on: uploaded pictures are stored as WebP at their positions and the ship page shows them to the owner" do
     with_feature(:ship_screenshots) do
       sign_in_as @user

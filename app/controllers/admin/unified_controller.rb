@@ -11,7 +11,7 @@ module Admin
       @sync = UnifiedYsws::AdminSummary.call
     end
 
-    # Every ship Airtable refused goes back in the queue (the push tries each once more). Does nothing to Airtable itself.
+    # Every failed ship goes back in the queue (the push tries each once more). Does nothing to Airtable itself.
     def retry_failed
       requeued = UnifiedAirtablePush.transaction do
         AdminAudit.record!(actor: current_user, action: "unified_airtable_retry", subject: [ "unified_airtable_pushes", 0 ],

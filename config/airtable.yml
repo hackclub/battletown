@@ -42,48 +42,81 @@ shared:
     # After a schema or table problem, wait this long before asking Airtable again (a config change ends the wait at once).
     halt_cooldown_minutes: 10
 
-  # Approved ships, as new rows in the "Approved Projects" table of the SAME base (app/services/unified_ysws/push.rb, flag `unified_airtable`). The
-  # same rule as above, word for word: CREATE ONLY, existing fields only, never an update or a delete. The only other request is a read-only lookup of
-  # the rows that already carry the ship's code URL (to write the duplicate justification, as Save Point does, and to find a row of ours that may
-  # have landed after an unclear failure). Field ids verified against the table on 2026-12-03 (read only); re-check before go-live.
+
+  # Approved ships go to Battletown's OWN submission base, the way Save Point's do (app/services/unified_ysws/push.rb, flag `unified_airtable`):
+  # one new row per approved ship in a "YSWS Project Submission" table with Save Point's field set (docs/unified-airtable-setup.md says how to make
+  # it). The row is created with "Automation - Submit to Unified YSWS" ticked, and the automation of that base (owned by the Unified YSWS admins)
+  # copies it into the Unified YSWS Projects DB. CREATE ONLY here too: never an update or a delete, so a row is only ever sent complete.
   #
-  # The field names are the Unified table's own ("Override Hours Spent", not the program template's "Optional - Override Hours Spent"): Save Point
-  # writes its own base's "YSWS Project Submission" table and the Unified automation copies the row here; Battletown has no program base, so it
-  # creates the row here directly, with the values that automation would have copied (checked against Save Point's rows in this table).
-  unified:
-    base_id: app3A5kJwYqxMLOgh
-    table_id: tblzWWGUYHVH7Zyqf
-    # The "Battletown" record of the YSWS Programs table (the same one the NPS rows link to).
-    program_record_id: rech8dLRbNGPINPAE
+  # THE BASE DOES NOT EXIST YET. Every id below is blank until the owner makes the base and pastes them in; while ANY of them is blank the push
+  # does nothing (rows wait, the log says not_configured, /admin/unified shows a banner). Ids, not names: they survive a rename.
+  unified_submissions:
+    base_id: ""   # app... of the new base ("YSWS - Battletown")
+    table_id: ""  # tbl... of its "YSWS Project Submission" table
     fields:
-      code_url: fldZhfNBM9GR0TR0R                 # "Code URL" (url)
-      playable_url: fld5plJTA93ugLnI2             # "Playable URL" (url)
-      description: fldoLo6I6AhKO0clK              # "Description" (rich text)
-      email: fldmqHE7RIvjvglfX                    # "Email" (email)
-      github_username: fldNBBGaCR5oX4PAh          # "GitHub Username" (single line text): the owner in the ship's GitHub URL
-      program: fldRWPZyaEPBDDz7x                  # "YSWS" (link to YSWS Programs)
-      approved_at: fldB6hzaH7SIz9CQi              # "Approved At" (date)
-      hours: fldX6BuA83jPVMH3N                    # "Override Hours Spent" (number); "Hours Spent" is a formula that reads it
-      hours_justification: fldSMvlh1LIe3m7AX      # "Override Hours Spent Justification" (long text)
-      duplicate_justification: fldAc6ho1UsLB4T4A  # "Override Duplicate Justification" (long text): only when the code URL is already there
-    # Read back by the lookup, never written: the program names of the rows found (a rollup).
-    read_fields:
-      program_name: fldVa0pJbIqczqwVM             # "YSWS–Name" (rollup)
-    # The code URL field's NAME: a filter formula can only name a field.
-    code_url_field_name: "Code URL"
-    # One ship per request: each needs its own lookup first. At most one request a second, so this push and the NPS push (4 a second) together stay
-    # within Airtable's 5 requests a second for the base even when both run at once.
+      ship_id: ""                    # "Battletown Ship ID" (single line text): "ship-<id>", the exact key a lookup after an unclear failure uses
+      code_url: ""                   # "Code URL" (url)
+      playable_url: ""               # "Playable URL" (url)
+      first_name: ""                 # "First Name" (single line text), from Hack Club Auth at push time
+      last_name: ""                  # "Last Name" (single line text), from Hack Club Auth at push time
+      email: ""                      # "Email" (email), from Hack Club Auth at push time
+      screenshot: ""                 # "Screenshot" (attachments): a one-hour signed link to the ship's first screenshot in R2, copied by Airtable
+      description: ""                # "Description" (rich text)
+      github_username: ""            # "GitHub Username" (single line text): Hack Club Auth has none, so it is never filled (a gap)
+      address_line_1: ""             # "Address (Line 1)" (single line text), from Hack Club Auth at push time
+      address_line_2: ""             # "Address (Line 2)"
+      city: ""                       # "City"
+      state: ""                      # "State / Province"
+      country: ""                    # "Country"
+      zip: ""                        # "ZIP / Postal Code"
+      birthday: ""                   # "Birthday" (date), from Hack Club Auth at push time
+      hours: ""                      # "Optional - Override Hours Spent" (number)
+      justification_hackatime: ""    # "Justification - Hackatime Project Name(s) + Date Range(s)" (long text)
+      justification_hackatime_id: "" # "Justification - Submitter Hackatime ID" (single line text)
+      justification_deflation: ""    # "Justification - Deflation Justification" (long text)
+      justification_additional: ""   # "Justification - Additional Justification" (long text)
+      duplicate_justification: ""    # "Optional - Override Duplicate Justification" (long text)
+      submit_to_unified: ""          # "Automation - Submit to Unified YSWS" (checkbox): ticked when the row is complete
+    # false: a row missing anything Save Point's rows have (name, email, birthday, address, screenshot, demo link) is never sent. true would send it
+    # with the box unticked, and nothing could tick it later but a person in Airtable (there is no update). The owner decides; keep false.
+    allow_incomplete: false
+    # How long the signed link to the screenshot lives (Airtable copies the file when it makes the row, within seconds).
+    screenshot_url_ttl_seconds: 3600
+    # A ship whose player has to sign in again (no usable Hack Club Auth token, or a detail missing there) is tried again daily, and goes to a
+    # person after this many days. A sign-in makes it due at once.
+    awaiting_signin_retry_hours: 24
+    awaiting_signin_max_days: 14
+    # One ship per request, at most one request a second (the duplicate lookup in the Unified base is paced with it).
     batch_size: 1
     min_interval_seconds: 1.0
-    # Rows of the code URL read back by one lookup (Save Point reads 20).
-    lookup_max_records: 20
-    # Ships handled in one run (two requests each: the lookup and the create).
     run_cap: 40
     open_timeout_seconds: 5
     read_timeout_seconds: 20
-    # A create that timed out or got a 5xx may still have landed: wait this long before looking for it.
+    # A create that timed out or got a 5xx may still have landed: wait this long, then look it up by "Battletown Ship ID" before creating again.
     settle_seconds: 120
     max_attempts: 8
     backoff_cap_minutes: 60
     default_retry_after_seconds: 30
     halt_cooldown_minutes: 10
+
+  # READ ONLY, as Save Point does it (Ship::EarlierShip): before a ship is sent, the rows of the Unified YSWS Projects DB's "Approved Projects"
+  # table that already carry its code URL are read, to write "Optional - Override Duplicate Justification". GET only: the client refuses any write
+  # with this config. Field ids verified against the table on 2026-12-03 (read only).
+  unified_lookup:
+    base_id: app3A5kJwYqxMLOgh
+    table_id: tblzWWGUYHVH7Zyqf
+    # The "Battletown" record of the YSWS Programs table: rows linked to it are Battletown's own (teammates, earlier ships), not other programs'.
+    program_record_id: rech8dLRbNGPINPAE
+    fields:
+      code_url: fldZhfNBM9GR0TR0R      # "Code URL"
+      program: fldRWPZyaEPBDDz7x       # "YSWS" (link)
+      approved_at: fldB6hzaH7SIz9CQi   # "Approved At"
+      hours: fldX6BuA83jPVMH3N         # "Override Hours Spent"
+      email: fldmqHE7RIvjvglfX         # "Email": only compared in memory to tell a teammate from the same person, never stored or logged
+      program_name: fldVa0pJbIqczqwVM  # "YSWS–Name" (rollup)
+    # The code URL field's NAME: Save Point's formula names it.
+    code_url_field_name: "Code URL"
+    lookup_max_records: 20
+    min_interval_seconds: 1.0
+    open_timeout_seconds: 5
+    read_timeout_seconds: 20

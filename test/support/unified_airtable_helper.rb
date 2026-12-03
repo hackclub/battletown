@@ -1,17 +1,44 @@
 require_relative "fake_airtable"
+require_relative "fake_hca"
+require_relative "r2_stub_helper"
 
-# Everything the Unified YSWS push tests share: a loopback stand-in for the Approved Projects table (never the real Airtable), the flag on, a token
-# that is a known string (so a test can look for it in logs), a cache that remembers (the halt state), approved ships to push, and the create-only
-# check after every test: anything but a POST or a GET on the Approved Projects records path fails it.
+# Everything the Unified YSWS push tests share. NOTHING here reaches the real Airtable, Hack Club Auth or R2:
+#   - @fake    a loopback stand-in for Battletown's submission table (configured with made-up ids: the real config's are blank until the base exists)
+#   - @unified a loopback stand-in for the Unified "Approved Projects" table, which the push may only READ
+#   - @hca     a loopback Hack Club Auth answering GET /api/v1/me with an example identity (FakeHca)
+#   - @r2      a loopback R2 (R2StubHelper), so screenshot links are signed for a stand-in bucket
+# The flag on, a known token (so a test can look for it), a cache that remembers (the halt state), and after every test the create-only check:
+# anything but a POST or GET on the submission path, or anything but a GET on the Unified path, fails it.
 module UnifiedAirtableHelper
   extend ActiveSupport::Concern
 
+  NOW = Time.utc(2026, 12, 3, 15, 0, 0)
+  APP_URL = "https://battletown.example.org".freeze
+  # Made-up, well-formed ids for the submission table (the real ones are blank in config/airtable.yml until the owner makes the base).
+  SUBMISSION_FIELDS = Airtable::SubmissionConfig::LOGICAL_FIELDS.each_with_index.to_h { |name, index| [ name, "fld#{format('%014d', index + 1)}" ] }.freeze
+  FIELD = ->(name) { SUBMISSION_FIELDS.fetch(name) }
+  LOOKUP = ->(name) { Airtable::UnifiedLookupConfig.current.field(name) }
+  # Example details only: nobody real.
+  IDENTITY = {
+    "id" => "ident!example", "first_name" => "Pat", "last_name" => "Example", "primary_email" => "pat.example@example.com", "birthday" => "2010-05-04",
+    "phone_number" => "+15555550199", "slack_id" => "U0EXAMPLE", "verification_status" => "verified",
+    "addresses" => [ FakeHca.address("addr_home", primary: true, line_2: "Unit 9", postal_code: "12345") ]
+  }.freeze
+
   included do
-    include ActiveJob::TestHelper # a queued push job is recorded, never run on a thread after the test
+    include R2StubHelper # its own setup, teardown and ActiveJob::TestHelper
 
     setup do
-      @fake = FakeAirtable.new(Airtable::UnifiedConfig.current)
-      @config = Airtable::UnifiedConfig.current.with(base_url: @fake.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1, settle_seconds: 120)
+      base = Airtable::SubmissionConfig.current
+      @config = base.with(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION", fields: SUBMISSION_FIELDS)
+      @fake = FakeAirtable.new(@config)
+      @config = @config.with(base_url: @fake.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1, settle_seconds: 120)
+      @unified = FakeAirtable.new(Airtable::UnifiedLookupConfig.current)
+      @lookup_config = Airtable::UnifiedLookupConfig.current.with(base_url: @unified.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1)
+      @hca = FakeHca.new(sub: "ident!example")
+      @hca.me = [ 200, { "identity" => IDENTITY.deep_dup, "scopes" => %w[openid profile email name address verification_status slack_id basic_info] } ]
+      @hca_issuer_was = Rails.configuration.x.hca.issuer
+      Rails.configuration.x.hca.issuer = @hca.url
       @was_cache = Rails.cache
       Rails.cache = ActiveSupport::Cache::MemoryStore.new
       @was_env = ENV["AIRTABLE_TOKEN"]
@@ -20,26 +47,33 @@ module UnifiedAirtableHelper
     end
 
     teardown do
-      violations = @fake.violations
-      @fake.stop
+      violations = @fake.violations.map { |request| "submission #{request.verb} #{request.path}" } +
+                   @unified.violations.map { |request| "unified #{request.verb} #{request.path}" }
+      [ @fake, @unified, @hca ].each(&:stop)
+      Rails.configuration.x.hca.issuer = @hca_issuer_was
       Rails.cache = @was_cache
       ENV["AIRTABLE_TOKEN"] = @was_env
-      assert_empty violations.map { |request| "#{request.verb} #{request.path}" }, "the push may only POST or GET the Approved Projects records path"
+      assert_empty violations, "the push may only POST or GET its submission table and only GET the Unified table"
     end
   end
 
-  NOW = Time.utc(2026, 12, 3, 15, 0, 0)
-  APP_URL = "https://battletown.example.org".freeze
-  FIELD = ->(name) { Airtable::UnifiedConfig.current.field(name) }
-
-  def unified_player(email: "player#{SecureRandom.hex(3)}@example.com")
-    User.create!(hca_uid: "ident!unified#{SecureRandom.hex(4)}", email: email, display_name: "Player Example", slack_id: "U0SECRETSLACK")
+  def unified_player(email: "player#{SecureRandom.hex(3)}@example.com", credential: true)
+    user = User.create!(hca_uid: "ident!unified#{SecureRandom.hex(4)}", email: email, display_name: "Player Example", slack_id: "U0SECRETSLACK")
+    give_credential(user) if credential
+    user
   end
 
-  # An approved ship (straight into the table: these tests are about the push, not the approval), and its outbox row unless `queued: false`.
+  # The sign-in token the player left (FakeHca answers /api/v1/me for it).
+  def give_credential(user, expires_at: NOW + 1.day)
+    HcaCredential.create!(user: user, access_token: FakeHca::ACCESS_TOKEN, scopes: "openid profile email name address verification_status slack_id basic_info",
+                          expires_at: expires_at, connected_at: NOW - 1.hour)
+  end
+
+  # An approved ship (straight into the table: these tests are about the push, not the approval) with a screenshot in R2 unless `screenshot` says
+  # otherwise (:none, or :postgres for one still in the database), and its outbox row unless `queued: false`.
   def approved_ship(user = nil, repo: "https://github.com/octo/space-farm", demo: "https://octo.example.org/space-farm", coded: 5 * 3600,
                     approved: 4.5 * 3600, description: "Built the cow physics.", project: nil, from: Date.new(2026, 11, 20), to: Date.new(2026, 11, 24),
-                    hackatime: [ "space-farm" ], reviewed_at: NOW - 1.day, queued: true, attempts: 0, **push)
+                    hackatime: [ "space-farm" ], reviewed_at: NOW - 1.day, queued: true, attempts: 0, screenshot: :r2, **push)
     user ||= unified_player
     project ||= Project.create!(user: user, name: "Space Farm", kind: "game")
     days = (from..to).to_a
@@ -47,14 +81,36 @@ module UnifiedAirtableHelper
     ship = Ship.create!(user: user, project: project, status: "approved", description: description, repo_url: repo, demo_url: demo, coded_seconds: coded,
                         approved_seconds: approved.to_i, window_start_date: from, window_end_date: to, daily_seconds: daily, hackatime_projects: hackatime,
                         submitted_at: reviewed_at - 1.hour, reviewed_at: reviewed_at, reviewer: users(:onboarded), tutorial_based: false)
+    add_screenshot(ship, screenshot)
     UnifiedAirtablePush.create!(ship: ship, next_attempt_at: NOW - 1.minute, attempts: attempts, **push) if queued
     ship
   end
 
-  def unified_run(**options)
-    options[:client] ||= Airtable::Client.new(config: @config, pacer: @pacer)
-    UnifiedYsws::Push.run(config: @config, now: NOW, app_url: APP_URL, **options)
+  def add_screenshot(ship, where)
+    case where
+    when :r2
+      ShipImage.create!(ship: ship, user_id: ship.user_id, position: 1, content: nil, storage_key: ImageStore::Keys.generate(:ship),
+                        storage_content_type: "image/webp", byte_size: 12, width: 1, height: 1, sha256: SecureRandom.hex(32))
+    when :postgres
+      ShipImage.create!(ship: ship, user_id: ship.user_id, position: 1, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: SecureRandom.hex(32))
+    end
   end
 
+  def unified_run(**options)
+    options[:client] ||= Airtable::Client.new(config: @config, pacer: @pacer)
+    options[:lookup_client] ||= Airtable::Client.new(config: @lookup_config, pacer: @pacer)
+    UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: NOW, app_url: APP_URL, **options)
+  end
+
+  def identity(**changes) = Hca::Me::Identity.new(**{ first_name: "Pat", last_name: "Example", email: "pat.example@example.com", birthday: Date.new(2010, 5, 4),
+                                                       address: Hca::Address.from_hca(IDENTITY["addresses"].first) }.merge(changes))
+
   def with_unified_flag(&block) = with_feature(:unified_airtable, &block)
+
+  # The push's health as it would be with the test's (configured) submission base: the shipped config is blank, which is a halt of its own.
+  def health
+    result = nil
+    stub_method(Airtable::SubmissionConfig, :current, ->(*) { @config }) { result = UnifiedYsws::Push.health }
+    result
+  end
 end

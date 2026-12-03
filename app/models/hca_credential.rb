@@ -4,7 +4,9 @@
 #
 #   - Access token only. The refresh token is never stored, so nothing can renew it behind the person's back.
 #   - Never used past MAX_LIFETIME after it was captured, whatever Hack Club Auth says (`expires_at` is the earlier of the two).
-#   - Used only by Orders::AddressOffers, through Hca::Me.addresses, which reads nothing but identity.addresses.
+#   - Used only by Orders::AddressOffers, through Hca::Me.addresses, which reads nothing but identity.addresses, and by the push of approved
+#     ships to the YSWS submission base (UnifiedYsws::Sources, flag `unified_airtable`), through Hca::Me.identity, which reads the name, primary
+#     email, birthday and primary address and keeps none of them.
 #   - Not deleted when it expires: an expired row stays but is never used again (`usable?`). It is replaced by the next sign-in's
 #     token, deleted when Hack Club Auth answers 401 (the token is dead), deleted on sign-out once Hack Club Auth has revoked it (else
 #     marked unusable: Hca::Credentials.sign_out), and deleted with the person (ON DELETE CASCADE; the data-deletion service).

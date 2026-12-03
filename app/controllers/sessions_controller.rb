@@ -76,10 +76,11 @@ class SessionsController < ApplicationController
 
   private
 
-  # Keeps the sign-in access token for the checkout's address lookup (HcaCredential). It is a convenience: whatever goes wrong
-  # here (no token, no address scope, the database) is logged as a class name only, never the token, and sign-in carries on.
+  # Keeps the sign-in access token for the checkout's address lookup and the YSWS submission push (HcaCredential). It is a convenience:
+  # whatever goes wrong here (no token, no address scope, the database) is logged as a class name only, never the token, and sign-in carries on.
+  # A fresh token makes the player's approved ships that were waiting for a sign-in due now (UnifiedYsws::Push.signed_in never raises).
   def keep_hca_credential(user, credentials)
-    HcaCredential.capture!(user, credentials)
+    UnifiedYsws::Push.signed_in(user) if HcaCredential.capture!(user, credentials)
   rescue StandardError => error
     Rails.logger.warn("Sign-in could not keep the Hack Club Auth credential: #{error.class.name}")
   end

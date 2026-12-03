@@ -1,37 +1,42 @@
 require "zlib"
 
 module UnifiedYsws
-  # Pushes approved ships to the "Approved Projects" table of the Unified YSWS Projects DB in Airtable (feature flag `unified_airtable`), one new
-  # row per approved ship, filled the way Save Point's rows are (UnifiedYsws::Row).
+  # Pushes approved ships to Battletown's own YSWS submission base (feature flag `unified_airtable`), the way Save Point does: one new row per
+  # approved ship in a "YSWS Project Submission" table with Save Point's field set (UnifiedYsws::Row; docs/unified-airtable-setup.md), created
+  # with "Automation - Submit to Unified YSWS" ticked when it is complete. That base's automation (owned by the Unified YSWS admins) then copies
+  # the row into the Unified YSWS Projects DB. Battletown never writes to the Unified base: it only READS its Approved Projects table, as Save
+  # Point does, to write the duplicate justification.
   #
-  # CREATE ONLY. The base is shared with other programs and is not ours to change, so the only write ever sent is a new row (Airtable::Client
-  # has no other write; test/services/airtable/create_only_test.rb keeps it that way). No update, upsert, delete or schema call, no field added:
-  # the rows use fields that already exist (config/airtable.yml, `unified:`). A row is never changed after it is created, even when the ship
-  # changes; a later approved ship of the same project is a new row that claims only its own hours.
+  # CREATE ONLY. Airtable::Client has no other write, and a row is never changed after it is created: so a row is sent only when it is complete
+  # (unless the owner sets `allow_incomplete`), and the ship waits until it is. What a row needs and where it comes from:
+  #   - the player's name, email, birthday and address: Hack Club Auth, read at push time with the sign-in token they left (UnifiedYsws::Sources).
+  #     NEVER stored here, logged, put in a job's arguments or an error; they exist only in the request to Airtable. No usable token, or a detail
+  #     missing there: the row waits for a sign-in (`awaiting_signin`, tried daily and as soon as they sign in; a person looks after N days).
+  #   - the screenshot: a one-hour signed link to the ship's first picture in R2 (no picture, or one still in Postgres: a person looks).
   #
   # How it runs. Approving a ship only leaves an outbox row (UnifiedAirtablePush; `enqueue`, called by UnifiedYsws::Triggers after the approval
-  # has committed) and nudges UnifiedYsws::PushJob; the rake task `unified:push` (cron, every 5 minutes) is the backstop. A run takes due ships one
-  # at a time: first a read-only lookup of the rows that already carry the ship's code URL (for the duplicate justification, as Save Point does,
-  # and to find this ship's own row if an earlier create landed), then the create. At most one request a second (the NPS push uses the other
-  # four of the base's five), and the run ends early on anything that says "stop": a rate limit, a bad token, a changed table, a dead network.
+  # has committed) and nudges UnifiedYsws::PushJob; the rake task `unified:push` (cron, every 5 minutes) is the backstop. While any id in the
+  # `unified_submissions:` config is blank (the base is not made yet) a run does nothing but say not_configured. A run takes due ships one at a
+  # time, at most one Airtable request a second, and ends early on anything that says "stop": a rate limit, a bad token, a refused request (any
+  # 4xx from a lookup or a create halts the run: the table or the formula is not what we think), a dead network, Hack Club Auth down.
   #
-  # Never a second row. A create that timed out or got a 5xx may still have landed, so the outbox row keeps `in_flight_at`, waits
-  # `settle_seconds`, and is looked up again before anything is created: a row of ours with the same code URL, email, approval date and hours
-  # is adopted. If the lookup keeps failing the row becomes `needs_review` and a person settles it. A failure that cannot have created anything
-  # (refused, no connection, a 4xx) is simply retried later.
+  # Never a second row. A create that timed out or got a 5xx may still have landed, so the outbox row keeps `in_flight_at`, waits `settle_seconds`
+  # and then looks for the row by its exact "Battletown Ship ID" (read only) before anything is created: one found is adopted, none means create.
+  # A lookup that keeps failing sends the row to a person.
   #
   # With no token the run does nothing and says so (`health`): rows stay pending. It never raises into an approval.
   class Push
     HEALTH_KEY = "unified_airtable:health".freeze
     LOCK_KEY = Zlib.crc32("unified_airtable_push")
-    HALT_REASONS = %w[unauthorized schema_drift not_found no_token].freeze
-    COOLDOWN_REASONS = %w[schema_drift not_found].freeze
+    HALT_REASONS = %w[unauthorized schema_drift invalid_request not_found no_token not_configured screenshot_store].freeze
+    COOLDOWN_REASONS = %w[schema_drift invalid_request not_found].freeze
     HALT_ALERT_EVERY = 1.hour
     NUDGE_DELAY = 10.seconds
+    HCA_RETRY = 15.minutes
     HALT_CODES = { unauthorized: "unauthorized", not_found: "not_found", no_token: nil }.freeze
-    TALLIES = %i[pushed adopted failed skipped needs_review released requests halted idle].freeze
+    TALLIES = %i[pushed adopted failed skipped needs_review awaiting_signin released requests halted idle].freeze
 
-    Health = Data.define(:reason, :since) # reason: no_token, unauthorized, schema_drift or not_found (symbols)
+    Health = Data.define(:reason, :since) # reason: one of HALT_REASONS, as a symbol
     Backfill = Data.define(:applied, :to_create, :created, :excluded)
 
     class << self
@@ -53,6 +58,19 @@ module UnifiedYsws
         nil
       end
 
+      # A player signed in (their Hack Club Auth token is fresh): their ships waiting for a sign-in are due now. Never raises into the sign-in.
+      def signed_in(user)
+        return unless user && enabled?
+
+        due = UnifiedAirtablePush.where(status: "awaiting_signin", ship_id: Ship.where(user_id: user.id).select(:id))
+                                 .update_all(next_attempt_at: Time.current, updated_at: Time.current)
+        UnifiedYsws::PushJob.set(wait: NUDGE_DELAY).perform_later if due.positive?
+        nil
+      rescue StandardError => error
+        Rails.logger.warn("unified.airtable sign-in nudge failed (#{error.class})")
+        nil
+      end
+
       # Outbox rows for approved ships that have none (approved before the push existed, or while the flag was off). A dry run unless `apply`:
       # it counts and writes nothing. Safe to repeat (one outbox row per ship).
       def backfill(apply: false, since: nil)
@@ -70,24 +88,27 @@ module UnifiedYsws
         Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded)
       end
 
-      # Puts every refused ship back in the queue (a person decided it is worth another go). Returns how many.
+      # Puts every failed ship back in the queue (a person decided it is worth another go). Returns how many.
       def retry_failed(now: Time.current)
         UnifiedAirtablePush.where(status: "failed").update_all(status: "pending", attempts: 0, next_attempt_at: now, in_flight_at: nil,
                                                                last_error_code: nil, updated_at: now)
       end
 
-      # Counts by status, plus how many pending rows are maybe-created, for the admin page. No person, no text.
+      # Counts by status, plus how many waiting rows are maybe-created, for the admin page. No person, no text.
       def counts
         UnifiedAirtablePush.counts.symbolize_keys.merge(in_flight: UnifiedAirtablePush.in_flight.count)
       end
 
-      # Why the push is not working right now, or nil when it is (or has nothing to do). The token check is live; the other reasons are the last
-      # halt, which the next successful request clears.
+      # Why the push is not working right now, or nil. The config and token checks are live; the other reasons are the last halt, which the next
+      # successful request clears.
       def health
-        return Health.new(reason: :no_token, since: nil) if enabled? && !Airtable::Client.token?
+        if enabled?
+          return Health.new(reason: :not_configured, since: nil) unless Airtable::SubmissionConfig.current.configured?
+          return Health.new(reason: :no_token, since: nil) unless Airtable::Client.token?
+        end
 
         halt = read_halt
-        halt && halt[:reason] != "no_token" ? Health.new(reason: halt[:reason].to_sym, since: halt[:since]) : nil
+        halt && !%w[no_token not_configured].include?(halt[:reason]) ? Health.new(reason: halt[:reason].to_sym, since: halt[:since]) : nil
       end
 
       def read_halt
@@ -108,11 +129,15 @@ module UnifiedYsws
       def clear_halt = Rails.cache.delete(HEALTH_KEY)
     end
 
-    def initialize(client: nil, config: Airtable::UnifiedConfig.current, now: nil, app_url: ENV["APP_URL"])
+    def initialize(client: nil, lookup_client: nil, config: Airtable::SubmissionConfig.current, lookup_config: Airtable::UnifiedLookupConfig.current,
+                   now: nil, app_url: ENV["APP_URL"], hca_http: nil)
       @config = config
+      @lookup_config = lookup_config
       @client = client
+      @lookup_client = lookup_client
       @fixed_now = now
       @app_url = app_url
+      @hca_http = hca_http
       @tally = TALLIES.index_with(0)
       @stop = false
       @handled = 0
@@ -120,6 +145,7 @@ module UnifiedYsws
 
     def run
       return idle!(nil) unless self.class.enabled?
+      return not_configured! unless @config.configured?
       return no_token! unless Airtable::Client.token?
       return cool_down! if cooling_down?
 
@@ -136,6 +162,17 @@ module UnifiedYsws
     def now = @fixed_now || Time.current
 
     def client = @client ||= Airtable::Client.new(config: @config)
+
+    def lookup_client = @lookup_client ||= Airtable::Client.new(config: @lookup_config)
+
+    def hca_http = @hca_http ||= Hca::Http.new
+
+    # The base is not made yet (or an id is missing): nothing is read or sent, rows wait, and the monitor goes red.
+    def not_configured!
+      @tally[:halted] = 1
+      self.class.write_halt(:not_configured, config_digest, now) # the one log line is idle!'s
+      idle!(:not_configured)
+    end
 
     def no_token!
       idle!(:no_token)
@@ -156,7 +193,6 @@ module UnifiedYsws
     # Counts only: never a ship, a person, a URL or an error message.
     def log_run
       Rails.logger.info("unified.airtable run #{@tally.map { |name, count| "#{name}=#{count}" }.join(' ')}") if @tally.values.any?(&:positive?)
-      Rails.logger.info("unified.airtable mapping_gap=#{@config.gaps.join(',')}") if @config.gaps.any?
     end
 
     # One run at a time, across processes (the cron task and the nudged job): a session advisory lock on the database.
@@ -176,7 +212,7 @@ module UnifiedYsws
     # Every path through `deliver` either settles the row, moves its next attempt into the future, or stops the run, so this cannot spin.
     def drain
       until @stop || @handled >= @config.run_cap
-        push = UnifiedAirtablePush.due(now).order(:id).includes(ship: [ :project, { user: :hackatime_connection } ]).first
+        push = UnifiedAirtablePush.due(now).order(:next_attempt_at, :id).includes(ship: [ :project, { user: :hackatime_connection } ]).first
         break unless push
 
         @handled += 1
@@ -188,35 +224,99 @@ module UnifiedYsws
       ship = push.ship
       return skip(push, "not_approved") unless ship.status_approved?
       return skip(push, "excluded_player") if ship.user.analytics_excluded?
+      return review(push, push.attempts, "no_playable_url") if ship.demo_url.blank? && !@config.allow_incomplete
 
-      lookup = look_up(push, ship) or return
-      if (record_id = lookup.own_record_id)
-        push.update!(status: "pushed", airtable_record_id: record_id, pushed_at: now, in_flight_at: nil, last_error_code: nil)
-        @tally[:adopted] += 1
-        return
-      end
-      fields = build(push, ship, lookup) or return
+      screenshot_key = source(push) { Sources.screenshot_key(ship) } or return
+      return if push.in_flight_at && adopted?(push, ship)
+
+      identity = source(push) { Sources.identity(ship.user, http: hca_http, now: now) } or return
+      return unless identity_ok?(push, identity)
+
+      lookup = look_up(push, ship, identity.email) or return
+      url = source(push) { Sources.screenshot_url(screenshot_key, @config.screenshot_url_ttl) } or return
+      fields = build(push, ship, identity, url, lookup) or return
       create(push, fields)
     end
 
-    # The read-only lookup of the ship's code URL. Nil (and the row handled) when it failed: nothing is created without it, as Save Point waits
-    # rather than send a row whose duplicate justification it could not write.
-    def look_up(push, ship)
+    # Runs a source; a Problem becomes the row's status (a sign-in, a person, a later try or a halt) and nil is returned.
+    def source(push)
+      yield
+    rescue Sources::Problem => problem
+      case problem.kind
+      when :signin then awaiting(push, problem.code)
+      when :review then review(push, push.attempts, problem.code)
+      when :store
+        push.update!(last_error_code: problem.code)
+        @tally[:released] += 1
+        halt!(:screenshot_store)
+      else
+        push.update!(last_error_code: problem.code, next_attempt_at: now + HCA_RETRY)
+        @tally[:released] += 1
+        @stop = true # Hack Club Auth or R2 is having trouble: the next ship would meet the same wall
+      end
+      nil
+    end
+
+    # The player's details are all there (or the owner lets an incomplete row through). An email that is missing or not an email always goes to a
+    # person: a row is never sent without one. Anything else missing waits for a sign-in (the player may add it to Hack Club Auth meanwhile).
+    def identity_ok?(push, identity)
+      if identity.email.blank?
+        review(push, push.attempts, "no_email")
+        return false
+      end
+      missing = Row.missing(push.ship, identity, "present") - %w[no_email no_playable_url no_screenshot]
+      if missing.any? && !@config.allow_incomplete
+        awaiting(push, missing.first)
+        return false
+      end
+      push.update!(status: "pending", awaiting_since: nil) if push.status == "awaiting_signin"
+      true
+    end
+
+    # After an unclear create: the exact "Battletown Ship ID" lookup in our own base. One row: adopt it. None: clear the mark and go on to create.
+    # Two or more: a duplicate already exists, a person sorts it out. True when the row was settled (or the lookup failed) and nothing more happens.
+    def adopted?(push, ship)
+      @tally[:requests] += 1
+      ids = client.find_by_field_value(:ship_id, Row.key(ship))
+      self.class.clear_halt
+      case ids.size
+      when 0
+        push.update!(in_flight_at: nil)
+        false
+      when 1
+        push.update!(status: "pushed", airtable_record_id: ids.first, pushed_at: now, in_flight_at: nil, awaiting_since: nil, last_error_code: nil)
+        @tally[:adopted] += 1
+        true
+      else
+        review(push, push.attempts, "duplicate_rows")
+        true
+      end
+    rescue ActiveRecord::RecordNotUnique
+      review(push, push.attempts, "duplicate_rows")
+      true
+    rescue Airtable::Error => error
+      refused(push, error, create: false)
+      true
+    end
+
+    # The read-only lookup of the ship's code URL in the Unified YSWS DB. Nil (and the row handled) when it failed: nothing is sent without it, as
+    # Save Point waits rather than send a row whose duplicate justification it could not write.
+    def look_up(push, ship, email)
       key = CodeUrl.key(ship.repo_url)
       records = []
       if key
         @tally[:requests] += 1
-        records = client.find_by_code_url(key)
+        records = lookup_client.find_by_code_url(key)
         self.class.clear_halt
       end
-      Lookup.new(records, ship: ship, key: key, config: @config)
+      Lookup.new(records, ship: ship, key: key, email: email, config: @lookup_config)
     rescue Airtable::Error => error
-      refused(push, error, created_maybe: false, clears_flight: false)
+      refused(push, error, create: false)
       nil
     end
 
-    def build(push, ship, lookup)
-      Row.fields(ship, lookup: lookup, config: @config, app_url: @app_url)
+    def build(push, ship, identity, url, lookup)
+      Row.fields(ship, identity: identity, screenshot_url: url, lookup: lookup, config: @config, app_url: @app_url)
     rescue StandardError => error
       Rails.logger.warn("unified.airtable could not build a row (#{error.class})")
       fail!(push, "build_failed")
@@ -228,24 +328,24 @@ module UnifiedYsws
       push.update!(in_flight_at: now)
       @tally[:requests] += 1
       record_id = client.create_records([ fields ]).first
-      push.update!(status: "pushed", airtable_record_id: record_id, pushed_at: now, in_flight_at: nil, last_error_code: nil)
+      push.update!(status: "pushed", airtable_record_id: record_id, pushed_at: now, in_flight_at: nil, awaiting_since: nil, last_error_code: nil)
       @tally[:pushed] += 1
       self.class.clear_halt
     rescue Airtable::Error => error
-      refused(push, error, created_maybe: error.ambiguous?, clears_flight: true)
+      refused(push, error, create: true)
     end
 
-    # `created_maybe`: the request may have landed (a create that timed out or got a 5xx). `clears_flight`: this was the create, so any answer
-    # that says nothing was created clears the in-flight mark; after a failed lookup the mark stays as it was (an earlier create may have landed).
-    def refused(push, error, created_maybe:, clears_flight:)
-      flight = clears_flight ? nil : push.in_flight_at
+    # `create`: this was the create request, so any answer that says nothing was created clears the in-flight mark; after a failed lookup the mark
+    # stays as it was (an earlier create may have landed).
+    def refused(push, error, create:)
+      flight = create ? nil : push.in_flight_at
       case error
       when Airtable::Error::RateLimited then slow_down(push, error, flight)
       when Airtable::Error::Unauthorized then stop_for(push, :unauthorized, flight)
       when Airtable::Error::NotFound then stop_for(push, :not_found, flight)
       when Airtable::Error::NoToken then stop_for(push, :no_token, flight)
-      when Airtable::Error::InvalidRequest then invalid(push, error, flight)
-      else created_maybe ? maybe_created(push, error) : not_created(push, error, flight)
+      when Airtable::Error::InvalidRequest then refused_request(push, error, flight)
+      else create && error.ambiguous? ? maybe_created(push, error) : not_created(push, error, flight)
       end
     end
 
@@ -261,23 +361,16 @@ module UnifiedYsws
       halt!(reason)
     end
 
-    # Airtable refused the request as a whole and created nothing. An unknown field means the table changed under us: stop, keep the row. Anything
-    # else is this one ship (a value it will not take): it waits for a person.
-    def invalid(push, error, flight)
-      if error.unknown_field?
-        push.update!(in_flight_at: flight, last_error_code: "unknown_field")
-        @tally[:released] += 1
-        halt!(:schema_drift)
-      elsif flight
-        # The lookup was refused while an earlier create may have landed: only a person can tell now.
-        review(push, push.attempts + 1, "ambiguous_no_lookup")
-      else
-        fail!(push, error.code)
-      end
+    # Airtable refused the request as a whole (a 4xx: an unknown field, a value or a formula it will not take) and created nothing. Whichever
+    # request it was, the table or our idea of it is wrong, so it is the same for every ship: halt, keep the row, show it on the admin page.
+    def refused_request(push, error, flight)
+      push.update!(in_flight_at: flight, last_error_code: error.code)
+      @tally[:released] += 1
+      halt!(error.status == 422 ? :schema_drift : :invalid_request)
     end
 
-    # Nothing was created by this request (we never connected, or it was the lookup): back off and stop the run, since the next ship would meet
-    # the same wall. After too many tries a row that may have landed earlier goes to a person, one that surely did not is refused.
+    # Nothing was created by this request (we never connected, or it was a lookup): back off and stop the run, since the next ship would meet the
+    # same wall. After too many tries a row that may have landed earlier goes to a person, one that surely did not is failed.
     def not_created(push, error, flight)
       attempts = push.attempts + 1
       if attempts >= @config.max_attempts
@@ -289,7 +382,7 @@ module UnifiedYsws
       @stop = true
     end
 
-    # The create may have landed. The row keeps its in-flight mark and waits at least `settle_seconds` before the lookup that comes first next time.
+    # The create may have landed. The row keeps its in-flight mark and waits at least `settle_seconds` before the exact lookup that comes first next time.
     def maybe_created(push, error)
       attempts = push.attempts + 1
       if attempts >= @config.max_attempts
@@ -301,18 +394,30 @@ module UnifiedYsws
       @stop = true
     end
 
+    # The player has to sign in again (or add a detail to Hack Club Auth). Tried again daily, and at once when they sign in; a person looks after
+    # `awaiting_signin_max_days`.
+    def awaiting(push, code)
+      since = push.awaiting_since || now
+      return review(push, push.attempts, "signin_expired") if since <= now - @config.awaiting_signin_max_days.days
+
+      push.update!(status: "awaiting_signin", awaiting_since: since, in_flight_at: nil, next_attempt_at: now + @config.awaiting_signin_retry_hours.hours,
+                   last_error_code: code)
+      @tally[:awaiting_signin] += 1
+    end
+
     def fail!(push, code, attempts: push.attempts + 1)
       push.update!(status: "failed", attempts: [ attempts, UnifiedAirtablePush::MAX_ATTEMPTS ].min, in_flight_at: nil, last_error_code: code)
       @tally[:failed] += 1
     end
 
     def review(push, attempts, code)
-      push.update!(status: "needs_review", attempts: [ attempts, UnifiedAirtablePush::MAX_ATTEMPTS ].min, in_flight_at: nil, last_error_code: code)
+      push.update!(status: "needs_review", attempts: [ attempts, UnifiedAirtablePush::MAX_ATTEMPTS ].min, in_flight_at: nil, awaiting_since: nil,
+                   last_error_code: code)
       @tally[:needs_review] += 1
     end
 
     def skip(push, code)
-      push.update!(status: "skipped", in_flight_at: nil, last_error_code: code)
+      push.update!(status: "skipped", in_flight_at: nil, awaiting_since: nil, last_error_code: code)
       @tally[:skipped] += 1
     end
 
@@ -330,6 +435,6 @@ module UnifiedYsws
       halt && COOLDOWN_REASONS.include?(halt[:reason]) && halt[:digest] == config_digest && halt[:at] > now - @config.halt_cooldown_minutes.minutes
     end
 
-    def config_digest = Digest::SHA256.hexdigest(@config.to_h.to_a.inspect).first(12)
+    def config_digest = Digest::SHA256.hexdigest([ @config.to_h, @lookup_config.to_h ].inspect).first(12)
   end
 end

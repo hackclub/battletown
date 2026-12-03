@@ -102,6 +102,12 @@ class ShipsController < ApplicationController
     plan = image_plan(ship)
     return render_image_errors(ship, plan) if plan&.errors?
 
+    # Every ship that will be sent to the YSWS submission base needs a screenshot (flags `ship_screenshots` and `unified_airtable` both on).
+    if submitting && plan && screenshot_required? && plan.count_after.zero?
+      plan.errors << "Add at least one screenshot of your project before you submit it."
+      return render_image_errors(ship, plan)
+    end
+
     # With the flag `r2_storage` on, the new pictures are put to R2 NOW, before the ship's transaction (which holds locks and must not wait on the
     # network). A failed put is a message in `errors` and nothing is saved; `finish!` below cleans up whichever way the save goes.
     plan&.stage!(actor: current_user)
@@ -162,6 +168,11 @@ class ShipsController < ApplicationController
 
     ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship)
   end
+
+  # A screenshot is needed to submit while approved ships go to the YSWS submission base, whose rows need one (UnifiedYsws::Push). Only with
+  # the screenshot upload on too: with `ship_screenshots` off there is no way to add one, and nothing is asked.
+  def screenshot_required? = feature?(:ship_screenshots) && Features.enabled?(:unified_airtable)
+  helper_method :screenshot_required?
 
   # "Fix and ship again": the rejected ship (the teen's own, in this project) whose screenshots are offered again.
   def carry_source

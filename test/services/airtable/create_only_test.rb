@@ -45,12 +45,17 @@ class Airtable::CreateOnlyTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Airtable::Config.from_hash(raw.deep_symbolize_keys.merge(fields: { brand_new: "fldAAAAAAAAAAAAAA" })) }
   end
 
-  test "the approved-ships config maps only existing field ids, reads one more, and has no way to name a new field" do
-    raw = YAML.safe_load_file(Rails.root.join("config/airtable.yml"), aliases: true).dig("shared", "unified")
+  test "the approved-ships configs: the submission base has every field named (blank until the base exists), the Unified lookup is read only" do
+    yaml = YAML.safe_load_file(Rails.root.join("config/airtable.yml"), aliases: true)["shared"]
+    submissions = yaml["unified_submissions"]
+    lookup = yaml["unified_lookup"]
 
-    assert_equal Airtable::UnifiedConfig::LOGICAL_FIELDS.map(&:to_s).sort, raw["fields"].keys.sort
-    assert_equal Airtable::UnifiedConfig::READ_FIELDS.map(&:to_s).sort, raw["read_fields"].keys.sort
-    assert((raw["fields"].values + raw["read_fields"].values).all? { |id| id.match?(/\Afld[A-Za-z0-9]{14}\z/) })
-    assert_raises(ArgumentError) { Airtable::UnifiedConfig.from_hash(raw.deep_symbolize_keys.merge(fields: { brand_new: "fldAAAAAAAAAAAAAA" })) }
+    assert_equal Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s).sort, submissions["fields"].keys.sort
+    assert(submissions["fields"].values.all? { |id| id.to_s.empty? || id.match?(/\Afld[A-Za-z0-9]{14}\z/) })
+    assert_equal false, submissions["allow_incomplete"], "incomplete rows are never sent unless the owner says so"
+    assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(submissions.deep_symbolize_keys.merge(fields: submissions["fields"].merge("brand_new" => "")).deep_symbolize_keys) }
+    assert_equal Airtable::UnifiedLookupConfig::LOGICAL_FIELDS.map(&:to_s).sort, lookup["fields"].keys.sort
+    assert Airtable::UnifiedLookupConfig.current.read_only?
+    assert_not_equal Airtable::UnifiedLookupConfig.current.base_id, Airtable::SubmissionConfig.current.base_id
   end
 end

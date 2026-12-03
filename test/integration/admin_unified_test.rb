@@ -35,7 +35,7 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
 
   test "signed-out visitors and non-admins get a 404 on every route of the page, and nothing is changed or logged" do
     doubtful = approved_ship(status: "needs_review", last_error_code: "exhausted")
-    failed = approved_ship(status: "failed", last_error_code: "invalid_value")
+    failed = approved_ship(status: "failed", last_error_code: "exhausted")
     ENV["ADMIN_HCA_UIDS"] = "someone-else"
     [ nil, @admin, @teen ].each do |visitor|
       delete logout_path if visitor
@@ -51,11 +51,12 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     assert_equal %w[failed needs_review], [ failed, doubtful ].map { |ship| UnifiedAirtablePush.find_by!(ship: ship).status }
   end
 
-  test "the page shows the switch, the token as yes or no, the counts and the fields Battletown does not hold, with no person, URL, text or token" do
+  test "the page shows the switch, the token, the base not set up (with the blank ids), the counts and the never-filled fields, with no person, URL, text or token" do
     user = unified_player(email: "octo@example.com")
     approved_ship(user, description: "SECRETDESCRIPTION")
+    approved_ship(user, repo: "https://github.com/octo/game-3", status: "awaiting_signin", awaiting_since: NOW, last_error_code: "missing_birthday")
     approved_ship(user, repo: "https://github.com/octo/moon-base", status: "pushed", pushed_at: 5.minutes.ago, airtable_record_id: "rec00000000000077")
-    refused = approved_ship(user, repo: "https://github.com/octo/game-1", status: "failed", attempts: 2, last_error_code: "invalid_value")
+    refused = approved_ship(user, repo: "https://github.com/octo/game-1", status: "failed", attempts: 2, last_error_code: "exhausted")
     unsure = approved_ship(user, repo: "https://github.com/octo/game-2", status: "needs_review", attempts: 8, last_error_code: "ambiguous_no_lookup")
     sign_in_admin
 
@@ -64,19 +65,25 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".admin-nps__panel .badge", text: "Push switch (unified_airtable): off"
     assert_select ".admin-nps__panel .badge", text: "Token: yes"
-    assert_select ".admin-nps__panel .badge", text: "Base and table: set"
+    assert_select ".admin-nps__panel .badge", text: "Submission base: not set up"
+    assert_select ".admin-nps__panel .badge", text: "Incomplete rows: never sent"
+    assert_select "#unified-not-configured", text: /Still blank: base_id, table_id, ship_id/
+    assert_select ".admin-stat__item", text: /Waiting for the player to sign in\s*1/
+    assert_select "#unified-awaiting", text: /no birthday in Hack Club Auth: 1/
     assert_select ".admin-stat__item", text: /Waiting\s*1/
     assert_select ".admin-stat__item", text: /Pushed\s*1/
-    assert_select ".admin-stat__item", text: /Refused by Airtable\s*1/
+    assert_select ".admin-stat__item", text: /Failed\s*1/
     assert_select ".admin-stat__item", text: /Needs a person to look\s*1/
     assert_select "th[scope=row]", text: "##{UnifiedAirtablePush.find_by!(ship: refused).id}"
     assert_select "a[href=?]", admin_ship_path(unsure.id)
-    assert_select "#unified-not-held", text: /First Name, Last Name, Birthday.*Screenshot/m
-    assert_select "form[action=?] button", admin_unified_retry_path, text: "Retry refused ships"
-    [ "octo@example.com", "SECRETDESCRIPTION", "github.com/octo", "Player Example", "U0SECRETSLACK", FakeAirtable::TOKEN ].each do |secret|
+    assert_select "#unified-never-filled", text: /GitHub Username \(Hack Club Auth has no GitHub username/
+    assert_select "form[action=?] button", admin_unified_retry_path, text: "Retry failed ships"
+    [ "octo@example.com", "SECRETDESCRIPTION", "github.com/octo", "Player Example", "U0SECRETSLACK", FakeAirtable::TOKEN, FakeHca::ACCESS_TOKEN,
+      "pat.example@example.com", "Home Example Street", "2010-05-04" ].each do |secret|
       assert_not_includes response.body, secret, secret
     end
-    assert_empty @fake.requests, "the page never talks to Airtable"
+    assert_empty @fake.requests + @unified.requests, "the page never talks to Airtable"
+    assert_empty @hca.requests_for("GET", "/api/v1/me"), "nor to Hack Club Auth"
   end
 
   test "with the flag on the switch says so, and a halt is explained" do
@@ -88,12 +95,15 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
 
     assert_select ".admin-nps__panel .badge", text: "Push switch (unified_airtable): on"
     assert_select ".admin-nps__panel .badge", text: "Token: no"
+    assert_select ".admin-nps__halt", text: /not set up yet/, message: "the base comes first"
+    stub_method(Airtable::SubmissionConfig, :current, ->(*) { @config }) { with_unified_flag { get admin_unified_path } }
     assert_select ".admin-nps__halt", text: /no token/
+    assert_select "#unified-not-configured", count: 0
   end
 
   test "retry puts refused ships back in the queue and writes the audit row first; it never talks to Airtable" do
-    approved_ship(status: "failed", attempts: 2, last_error_code: "invalid_value")
-    approved_ship(repo: "https://github.com/octo/game-1", status: "failed", attempts: 1, last_error_code: "invalid_value")
+    approved_ship(status: "failed", attempts: 2, last_error_code: "exhausted")
+    approved_ship(repo: "https://github.com/octo/game-1", status: "failed", attempts: 1, last_error_code: "exhausted")
     approved_ship(repo: "https://github.com/octo/game-2", status: "pushed", pushed_at: 1.minute.ago)
     sign_in_admin
 

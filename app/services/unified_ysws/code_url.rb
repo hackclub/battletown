@@ -14,8 +14,5 @@ module UnifiedYsws
       value = [ host, owner, repo.to_s.delete_suffix(".git") ].compact_blank.join("/") if REPO_HOSTS.include?(host) && repo.present?
       value if value.match?(Airtable::Client::CODE_KEY)
     end
-
-    # The GitHub account in a ship's code URL ("https://github.com/someone/game" is "someone"), as Save Point fills "GitHub Username".
-    def github_username(url) = url.to_s[%r{\Ahttps://github\.com/([A-Za-z0-9-]{1,39})/}, 1]
   end
 end

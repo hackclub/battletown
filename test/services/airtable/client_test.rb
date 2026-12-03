@@ -163,7 +163,7 @@ class Airtable::ClientTest < ActiveSupport::TestCase
   end
 
   test "the client can create and look up, and has no other way to talk to Airtable" do
-    assert_equal %i[create_records find_by_code_url find_by_marker inspect].sort, (Airtable::Client.public_instance_methods(false)).sort
+    assert_equal %i[create_records find_by_code_url find_by_field_value find_by_marker inspect].sort, (Airtable::Client.public_instance_methods(false)).sort
     assert_equal %w[GET POST], Airtable::Client::VERBS
 
     %w[PATCH PUT DELETE HEAD].each do |verb|

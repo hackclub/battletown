@@ -1,5 +1,5 @@
 namespace :unified do
-  desc "Push approved ships to the Unified YSWS Projects DB (create only: one new row per approved ship in Approved Projects, nothing else is ever written). Run every 5 minutes from cron; does nothing while the unified_airtable flag is off, and with no AIRTABLE_TOKEN it leaves the rows pending."
+  desc "Push approved ships to the YSWS submission base (create only: one new row per approved ship, nothing else is ever written; the base's automation copies it to Unified). Run every 5 minutes from cron; does nothing while the unified_airtable flag is off, the base ids in config/airtable.yml are blank, or AIRTABLE_TOKEN is missing (rows wait)."
   task push: :environment do
     JobRun.record("unified:push") do |run|
       result = UnifiedYsws::Push.run

@@ -52,8 +52,11 @@ class FakeAirtable
   def lookups = requests.select { |request| request.verb == "GET" }
 
   def violations
-    requests.reject { |request| %w[GET POST].include?(request.verb) && request.path == config.records_path }
+    requests.reject { |request| allowed_verbs.include?(request.verb) && request.path == config.records_path }
   end
+
+  # A read-only config (the Unified lookup) may only be read.
+  def allowed_verbs = config.respond_to?(:read_only?) && config.read_only? ? %w[GET] : %w[GET POST]
 
   # A row that is already in the table (another program's, say), as a hash of field id => value. Returns its id.
   def seed(fields)
@@ -122,7 +125,7 @@ class FakeAirtable
   end
 
   def respond(request)
-    return [ 405, { "error" => "METHOD_NOT_ALLOWED" } ] unless %w[GET POST].include?(request.verb) && request.path == config.records_path
+    return [ 405, { "error" => "METHOD_NOT_ALLOWED" } ] unless allowed_verbs.include?(request.verb) && request.path == config.records_path
 
     handlers = request.verb == "POST" ? @post_handlers : @get_handlers
     handler = @mutex.synchronize { handlers.shift }
@@ -147,11 +150,23 @@ class FakeAirtable
 
   def lookup(request)
     return code_url_lookup(request) if config.respond_to?(:code_url_field_name)
+    return exact_lookup(request) if request.query["filterByFormula"].to_s.match?(EXACT)
 
     wanted = request.query["filterByFormula"].to_s[/FIND\("([^"]+)"/, 1]
     marker_id = config.field(:marker)
     found = @rows.select { |row| row[:fields][marker_id].to_s.include?(wanted.to_s) }.first(1)
     [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => { marker_id => row[:fields][marker_id] } } } } ]
+  end
+
+  EXACT = /\A\{(fld[A-Za-z0-9]{14})\} = "((?:[^"\\]|\\.)*)"\z/
+
+  # The submission table: {fldID} = "value" (the exact "Battletown Ship ID" lookup), at most maxRecords rows, only the asked field back.
+  def exact_lookup(request)
+    field, value = request.query["filterByFormula"].to_s.match(EXACT).captures
+    value = value.gsub(/\\(.)/, '\\1')
+    found = @rows.select { |row| row[:fields][field] == value }
+    found = found.first(request.query["maxRecords"].to_i) if request.query["maxRecords"].to_i.positive?
+    [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => row[:fields].slice(*Array(request.query["fields"])) } } } ]
   end
 
   # The Approved Projects table: FIND("key", LOWER({Code URL})), at most maxRecords rows, only the fields[] asked for (like the real API).

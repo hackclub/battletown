@@ -11,7 +11,7 @@ class UnifiedAirtablePushTest < ActiveSupport::TestCase
 
     assert_equal [ "pending", 0, nil, nil, nil, nil ], [ push.status, push.attempts, push.in_flight_at, push.airtable_record_id, push.last_error_code, push.pushed_at ]
     assert push.next_attempt_at
-    assert_empty UnifiedAirtablePush.column_names & %w[email user_id name first_name last_name description repo_url demo_url code_url slack_id address birthday]
+    assert_empty UnifiedAirtablePush.column_names & %w[email user_id name first_name last_name description repo_url demo_url code_url slack_id address birthday screenshot_url token]
   end
 
   test "one outbox row per ship (the unique index), and only the known statuses, codes and record ids" do
@@ -32,6 +32,16 @@ class UnifiedAirtablePushTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::StatementInvalid) { push.update_columns(attempts: 11) }
     assert_raises(ActiveRecord::StatementInvalid) { push.update_columns(airtable_record_id: "recTOOSHORT") }
     assert_raises(ActiveRecord::StatementInvalid) { push.update_columns(status: "pushed") } # pushed needs pushed_at
+    assert_raises(ActiveRecord::StatementInvalid) { push.update_columns(status: "awaiting_signin") } # waiting for a sign-in needs awaiting_since
+  end
+
+  test "one outbox row per Airtable record (a partial unique index: many rows have none)" do
+    approved_ship(status: "pushed", pushed_at: NOW, airtable_record_id: "rec00000000000001")
+    second = push_for(approved_ship)
+    third = push_for(approved_ship)
+
+    assert_nothing_raised { third.update_columns(airtable_record_id: nil) }
+    assert_raises(ActiveRecord::RecordNotUnique) { second.update_columns(status: "pushed", pushed_at: NOW, airtable_record_id: "rec00000000000001") }
   end
 
   test "every error code is a short code the database and Airtable::Error accept" do
@@ -62,6 +72,6 @@ class UnifiedAirtablePushTest < ActiveSupport::TestCase
     approved_ship
     approved_ship(status: "pushed", pushed_at: NOW)
 
-    assert_equal({ "pending" => 1, "pushed" => 1, "failed" => 0, "skipped" => 0, "needs_review" => 0 }, UnifiedAirtablePush.counts)
+    assert_equal({ "pending" => 1, "awaiting_signin" => 0, "pushed" => 1, "failed" => 0, "skipped" => 0, "needs_review" => 0 }, UnifiedAirtablePush.counts)
   end
 end

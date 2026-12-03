@@ -99,7 +99,7 @@ module Airtable
 
     def records_path = self.class.records_path_for(base_id, table_id)
 
-    # The one place the API's records path is spelled (Airtable::UnifiedConfig uses it too).
+    # The one place the API's records path is spelled (the submission and lookup configs use it too).
     def self.records_path_for(base_id, table_id) = "/v0/#{base_id}/#{table_id}"
   end
 end

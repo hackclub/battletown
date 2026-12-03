@@ -66,6 +66,12 @@ module ShipImages
     # True when committing would change anything.
     def changes? = [ @replacements, @removals, @alt_changes, @carried ].any?(&:present?)
 
+    # How many screenshots the ship will have once this plan is committed (the ones it has, less the removed, plus the new and the carried).
+    def count_after
+      positions = existing.keys - @removals
+      (positions + @replacements.map(&:position) + @carried.map(&:first)).uniq.size
+    end
+
     # Puts the new and carried pictures where they belong (R2 with the flag on, otherwise nothing: they go in the row). Call it after `build`
     # and BEFORE the ship is saved, outside any transaction. If a picture cannot be put (R2 down, slow, refused, switched on but not set up) it
     # releases the objects already put, adds one friendly message to `errors` and saves nothing; the caller shows `errors` as it does for a bad
