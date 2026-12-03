@@ -14,7 +14,7 @@ module Dashboard
   # the user's own numbers appear here, plus the boss card's community headcount (an aggregate, no names).
   class Presenter
     Today = Data.define(:date, :seconds, :minutes, :goal_minutes, :quick_minutes, :quick_met, :goal_met, :progress_max,
-                        :progress_value, :progress_text, :meter_text, :goal_smashed, :quick_text, :bonus_message, :first_run)
+                        :progress_value, :progress_text, :meter_text, :goal_smashed, :quick_text, :bonus_message)
 
     # One streak card. `state` is :empty, :active, :broken or :frozen. Nil entries mean "show nothing".
     StreakCard = Data.define(:state, :days, :title, :headline, :message, :today_bonus_text, :next_bonus_text, :best_text,
@@ -95,9 +95,36 @@ module Dashboard
     end
 
     # The streak bonus (or the welcome-back floor) a day coded today is projected to earn, in basis points (1 bp = 0.01%).
-    def active_bonus_bps = projected_bps(streaks.carried_quick + 1, today_date)
+    def active_bonus_bps = @active_bonus_bps ||= projected_bps(streaks.carried_quick + 1, today_date)
+
+    # The bonus tomorrow would earn if today reaches the mark and tomorrow does too (the next streak day, on tomorrow's date).
+    def next_bonus_bps = @next_bonus_bps ||= projected_bps(streaks.carried_quick + 2, today_date + 1)
+
+    # Nothing counted toward play yet, ever (asked only when something wants it: no part of the page does today, so the page never pays for it).
+    def first_run?
+      return @first_run if defined?(@first_run)
+
+      @first_run = !HourEntry.counted_toward_play.exists?(user_id: user.id)
+    end
 
     # --- streaks ---
+
+    # The 15-minute streak and the player's own daily-goal streak, as the stage's corner shows them (Dashboard::Streak; nil when there is
+    # nothing to show yet).
+    def streak
+      return @streak if defined?(@streak)
+
+      @streak = Streak.for(self)
+    end
+
+    # The streak numbers the page is built from (Dashboard::Streaks), read once a page.
+    def streak_snapshot = streaks
+
+    # The player's own daily goal by date (Game::DailyGoals), read once a page.
+    def daily_goals = @daily_goals ||= Game::DailyGoals.for(user, config: config)
+
+    # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide]) && hackatime_connect_step.nil?
 
     def quick_streak = @quick_streak ||= build_quick_streak
 
@@ -204,7 +231,7 @@ module Dashboard
 
     def config = Game::Config.current
 
-    def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config)
+    def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config, goals: daily_goals)
 
     # The welcome-back window that covers today, or the one today would open (nil with the flag off or when none).
     def returning
@@ -249,8 +276,7 @@ module Dashboard
                 progress_value: [ seconds, goal_seconds ].min, progress_text: progress_text,
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
-                quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),
-                first_run: !HourEntry.counted_toward_play.exists?(user_id: user.id))
+                quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes))
     end
 
     def quick_text(snap, seconds, quick_minutes)

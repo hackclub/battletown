@@ -29,6 +29,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    stop_fake_hackatime
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
@@ -262,7 +263,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
     assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
-    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
+    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, stage_text_outside_streaks)
 
     project = make_project(@user, name: "", hackatime: nil)
     get dashboard_path
@@ -510,6 +511,105 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".sticker-gate .sticker-gate__locked[hidden]", 1
   end
 
+  # --- the streak corner (dashboard/_corner, dashboard/_streak) ---
+
+  def claim_sticker_quietly!(user)
+    Order.create!(user: user, prize_key: "signup_sticker", prize_name: "Free sticker", coins: 0, kind: "signup_sticker", idempotency_key: "claimed-#{user.id}")
+  end
+
+  # Hackatime connected, with nothing to link yet (a fake Hackatime that has seen no project): the band shows a plain line, no goal bar.
+  def connect_with_nothing_to_link(user)
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
+    connect_hackatime(user)
+  end
+
+  test "while the sticker is locked its bar keeps the corner to itself (no streak can exist before its 15 minutes)" do
+    connect_with_nothing_to_link(@user)
+    add_hours(@user, @today, 7 * 60)
+    dashboard
+    assert_select ".stage__corner > .sticker-gate", 1
+    assert_select ".stage__corner .sticker-gate__text", text: "7 of 15 min"
+    assert_select "[data-testid=streak-card]", 0
+  end
+
+  test "an unclaimed, unlocked sticker comes first and a running streak shows right after it" do
+    connect_with_nothing_to_link(@user)
+    add_hours(@user, @today - 1, 900)
+    dashboard
+    corner = css_select(".stage__corner > *").map { |node| node["class"].to_s.split.first }
+    assert_equal %w[sticker-gate corner-plate], corner, "the sticker first, then the streaks"
+    assert_select ".sticker-gate a.sticker-gate__claim:not([hidden])", 1
+    assert_select "[data-testid=streak-card] .streak-card__days", text: "1 day"
+  end
+
+  test "after the claim the slot is the streaks: days, today's minutes toward the configured mark on a labelled bar, and one line" do
+    connect_with_nothing_to_link(@user)
+    claim_sticker_quietly!(@user)
+    (1..3).each { |back| add_hours(@user, @today - back, 1500) }
+    add_hours(@user, @today, 7 * 60)
+    dashboard
+    assert_select ".sticker-gate", 0
+    assert_select ".stage__gear .stage__corner section.streak-card.corner-plate[aria-labelledby=streak-card-title]", 1
+    assert_select "#streak-card-title.visually-hidden", text: "Your streaks"
+    assert_select ".streak-card label[for=streak-quick-bar]", text: "15-min streak, today"
+    assert_select ".streak-card .streak-card__days", text: "3 days"
+    assert_select ".streak-card progress#streak-quick-bar.progress__bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes today'][aria-describedby=streak-quick-text]", 1
+    assert_select "#streak-quick-text", text: "7 of 15 min today"
+    assert_select ".streak-card .streak-card__note .streak-card__wide", text: "Code 8 more min to keep it."
+    assert_select ".streak-card .streak-card__note .streak-card__narrow", text: "8 min to go."
+    assert_select ".streak-card label[for=streak-goal-bar]", text: "60-min goal streak, today"
+    assert_select ".streak-card progress#streak-goal-bar[max='60'][value='7']", 1
+    assert_select ".streak-card a.streak-card__change[href='#{edit_daily_goal_path}'][data-turbo-frame=daily_goal]", text: "Change goal"
+    assert_select "dialog#goal-dialog.modal--goal[data-modal-frame-value=daily_goal] turbo-frame#daily_goal", 1
+    assert_select ".streak-card [aria-live], .streak-card [role=status]", 0, "the corner is read like the page, never announced"
+    assert_select ".streak-card [style], .streak-card script", 0
+  end
+
+  test "today's mark reached: the corner says today counts" do
+    connect_with_nothing_to_link(@user)
+    claim_sticker_quietly!(@user)
+    add_hours(@user, @today - 1, 900)
+    add_hours(@user, @today, 1200)
+    dashboard
+    assert_select ".streak-card--done .streak-card__days", text: "2 days"
+    assert_select "#streak-quick-text", text: "20 min today"
+    assert_select ".streak-card__note .streak-card__wide", text: "Today counts. See you tomorrow."
+    assert_select ".streak-card__note .streak-card__narrow", text: "Today counts."
+  end
+
+  test "with no Hackatime connection and nothing coded the corner shows nothing (the Connect Hackatime step is the one thing to do)" do
+    claim_sticker_quietly!(@user)
+    dashboard
+    assert_select ".stage__corner", 0
+    assert_select "dialog#goal-dialog", 0
+    assert_select ".stage__next", text: /Connect Hackatime/
+  end
+
+  test "when the band shows today's goal bar the corner keeps its words but drops its bars: never two bars of today's minutes" do
+    connect_hackatime(@user)
+    claim_sticker_quietly!(@user)
+    project = make_project(@user)
+    code(@user, @today, 600) # short of a ship: the band shows the goal bar
+    dashboard
+    assert_select "#dash-goal progress", 1
+    assert_select ".streak-card progress", 0
+    assert_select ".streak-card label", 0
+    assert_select "#streak-quick-text", text: "10 of 15 min today"
+    assert project
+  end
+
+  test "the streak corner adds no queries: a full dashboard stays inside the same budget" do
+    fill_in_everything(@user)
+    claim_sticker_quietly!(@user)
+    Game::DailyGoals.change(@user, 30)
+    sign_in_as @user
+    get dashboard_path
+    queries = count_queries { get dashboard_path }
+    assert_select "[data-testid=streak-card]", 1
+    assert_operator queries, :<=, QUERY_BOUND, "dashboard ran #{queries} queries"
+  end
+
   test "the live stage's poll carries the player's own sticker progress, and nothing once it is claimed" do
     unlock_sticker!(@user, seconds: 7 * 60)
     sign_in_as @user
@@ -635,10 +735,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Change pace", count: 0
   end
 
-  test "an active streak bonus is not mentioned: plain time to the prize" do
+  # The stage's text with the streak corner taken out: everything but the corner keeps to plain time (the prize's price and progress are coins and
+  # coded time; the streak bonus is never folded into them).
+  def stage_text_outside_streaks
+    stage = css_select(".stage").first.dup
+    stage.css("[data-testid=streak-card], dialog.modal--goal").each(&:remove)
+    stage.text
+  end
+
+  test "the streak bonus is said in the streak corner only: the prize and the rest of the stage keep to plain time" do
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
+    @user.update_columns(prize_key: "tshirt")
+    claim_sticker_quietly!(@user)
     dashboard
-    assert_no_match(/bonus/, css_select(".stage").text)
+    assert_select "[data-testid=streak-card] .streak-card__bonus .streak-card__wide",
+                  text: "Hit 15 min for +9.2% bonus coins on today's hours when you ship them (approved after today settles, 6 hours after midnight)."
+    assert_select "[data-testid=streak-card] .streak-card__bonus .streak-card__narrow", text: "+9.2% ship bonus"
+    assert_no_match(/bonus/i, stage_text_outside_streaks, "the prize's progress and price are plain coins and time")
+    assert_select ".stage__prize .visually-hidden", text: /0 of .* coins/
   end
 
   test "nobody else's pace, coins or prize shows in the corner" do
