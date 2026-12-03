@@ -79,10 +79,10 @@ class AllBonusesTest < ActiveSupport::TestCase
     rows = CoinTransaction.where(user_id: @user.id)
     assert_equal({ "ship_approval" => 1, "streak_bonus" => 1, "team_bonus" => 1, "quest_reward" => 1 }, kinds(@user))
 
-    # Base: 3.25 approved hours at 10 coins an hour = 32.5 -> floor of the whole base.
+    # Base: 3.25 approved hours at 10 coins an hour = 32.5 -> the whole base rounded to the nearest coin, a half up: 33.
     base = rows.find_by!(kind: "ship_approval").amount
-    assert_equal 32, base
-    # Streak bonus: the floor on the three boosted days, the 5% first-day-of-streak ramp on 1 Nov, summed exactly and floored once.
+    assert_equal 33, base
+    # Streak bonus: the floor on the three boosted days, the 5% first-day-of-streak ramp on 1 Nov, summed exactly and rounded once.
     expected = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date),
                                       bonus_bps_by_date: DailyResult.where(user_id: @user.id, local_date: @ship.window_dates).to_h { |row| [ row.local_date, row.bonus_bps ] })
     assert_equal expected.base_coins, base
@@ -94,7 +94,11 @@ class AllBonusesTest < ActiveSupport::TestCase
     assert_equal "team_bonus:ship:#{@ship.id}", team_row.idempotency_key
     assert_equal 2, TeamPayout.find_by!(ship_id: @ship.id).matched_days
     per_date = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date)).per_date
-    assert_equal ((per_date[D[9]][:base_milli_coins] + per_date[D[10]][:base_milli_coins]) * 5 / 100 / 1000.0).floor, team_row.amount
+    exact = [ D[9], D[10] ].sum(Rational(0)) do |date|
+      row = per_date[date]
+      Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * 800) * 10 * 500, Coins::Conversion::UNITS_PER_COIN * 10_000)
+    end
+    assert_equal (exact + Rational(1, 2)).floor, team_row.amount # rounded once to the nearest coin, a half up
 
     # Quest: the flat reward, linked to this ship, recorded as paid.
     quest_row = rows.find_by!(kind: "quest_reward")

@@ -74,6 +74,7 @@ Onboarding comes first and needs no account: visitors answer age, prize, project
 
 - Design tokens: `app/assets/stylesheets/tokens.css` (placeholder until the Figma style guide lands)
 - Game numbers (daily cap, streak bonus ramp, coins per hour, boss settings, ship thresholds): `config/game.yml`; Slack message copy and timing: `config/notifications.yml`
+- Coins are always whole numbers. A ship's payout (base plus streak bonus) is worked out exactly in integers and rounded once at the end to the nearest whole coin, a half rounding up; the crew bonus is rounded the same way. One rule for all of it: `Coins::Conversion.round_units_to_coins`. Payouts already in the ledger are never recomputed.
 - Shop items: `config/prizes.yml` (placeholder, the designer replaces them; the only price is `coins`, hours are derived from `config/game.yml`)
 - Referral slugs (`/haven`, `/terra`, `/stardance`): `config/referrals.yml`
 - "How did you hear about us?" options on the onboarding account step: `config/referral_sources.yml` (generic answers) plus the programs from `config/referrals.yml`, via `ReferralSource`

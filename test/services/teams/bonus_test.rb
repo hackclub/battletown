@@ -57,20 +57,23 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_equal 0, bonus({ D[2] => 4 * HOUR }, []).bonus_coins
   end
 
-  test "the bonus is floored once, never rounded up" do
-    assert_equal 3, bonus({ D[2] => 7 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 6 h at 10 + 1 h at 8 = 68; 3.4
-    assert_equal 0, bonus({ D[2] => HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 10 coins x 5% = 0.5
+  test "the bonus is rounded once to the nearest whole coin, a half rounding up (the ship payout's rule)" do
+    assert_equal 3, bonus({ D[2] => 7 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 6 h at 10 + 1 h at 8 = 68; 3.4 rounds down
+    assert_equal 1, bonus({ D[2] => HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 10 coins x 5% = 0.5 rounds up
+    assert_equal 0, bonus({ D[2] => HOUR }, [ member(D[2] => HOUR) ], bps: 490).bonus_coins # 10 coins x 4.9% = 0.49 rounds down
     assert_equal 1, bonus({ D[2] => 2 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # exactly 1
   end
 
-  test "floors the sum of the matched days, so two half coins make one" do
-    result = bonus({ D[2] => HOUR, D[3] => HOUR }, [ member(D[2] => HOUR, D[3] => HOUR) ])
-    assert_equal 1, result.bonus_coins
+  test "rounds the sum of the matched days, not each day: three half coins make 2, not 3" do
+    two = bonus({ D[2] => HOUR, D[3] => HOUR }, [ member(D[2] => HOUR, D[3] => HOUR) ])
+    assert_equal 1, two.bonus_coins # 0.5 + 0.5
+    three = bonus({ D[2] => HOUR, D[3] => HOUR, D[4] => HOUR }, [ member(D[2] => HOUR, D[3] => HOUR, D[4] => HOUR) ])
+    assert_equal 2, three.bonus_coins # 1.5 rounds up to 2
   end
 
   test "deflated hours past the threshold carry the deflated base" do
-    # 8 hours on one day: 6 at 10 coins + 2 at 8 coins = 76 coins; 5% = 3.8
-    assert_equal 3, bonus({ D[2] => 8 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins
+    # 8 hours on one day: 6 at 10 coins + 2 at 8 coins = 76 coins; 5% = 3.8, which rounds to 4
+    assert_equal 4, bonus({ D[2] => 8 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins
   end
 
   test "a lowered approval (fewer approved than coded seconds) lowers the base the bonus rides on" do
@@ -137,10 +140,28 @@ class Teams::BonusTest < ActiveSupport::TestCase
 
   # --- the formula, against ship_payout ---
 
-  test "with every date matched the bonus equals floor of the whole base times the bonus" do
+  test "with every date matched the bonus equals the whole base times the bonus, rounded to the nearest coin" do
     by_date = { D[2] => 3 * HOUR, D[3] => 5 * HOUR }
     payout = Coins::ShipPayout.call(approved_seconds: 8 * HOUR, coded_seconds_by_date: by_date)
     result = bonus(by_date, [ member(by_date) ], approved: 8 * HOUR)
-    assert_equal (payout.base_coins * BPS) / 10_000, result.bonus_coins # 76 coins x 5% = 3.8 -> 3
+    assert_equal 76, payout.base_coins
+    assert_equal (Rational(payout.base_coins * BPS, 10_000) + Rational(1, 2)).floor, result.bonus_coins # 76 coins x 5% = 3.8 -> 4
+  end
+
+  test "property: the crew bonus is a whole number, the exact share rounded once to the nearest coin" do
+    random = Random.new(5)
+    300.times do
+      by_date = (2..random.rand(2..6)).to_h { |day| [ D[day], random.rand(1..20_000) ] }
+      approved = random.rand(1..by_date.values.sum)
+      bps = random.rand(0..10_000)
+      payout = Coins::ShipPayout.call(approved_seconds: approved, coded_seconds_by_date: by_date)
+      exact = payout.per_date.sum(Rational(0)) do |_, row|
+        Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * 800) * 10 * bps, Coins::Conversion::UNITS_PER_COIN * 10_000)
+      end
+      result = bonus(by_date, [ member(by_date.transform_values { HOUR }) ], approved: approved, bps: bps) # every date matched
+      assert_equal by_date.keys, result.matched_dates
+      assert_kind_of Integer, result.bonus_coins
+      assert_equal (exact + Rational(1, 2)).floor, result.bonus_coins, "#{by_date} approved #{approved} bps #{bps}"
+    end
   end
 end

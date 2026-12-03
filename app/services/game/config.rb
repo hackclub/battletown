@@ -4,9 +4,31 @@ module Game
   # Typed view of config/game.yml (coins and streaks keys). Everything is converted once, here, into integers so the
   # arithmetic that follows never touches a float: the multiplier becomes thousandths, the ramp becomes basis points
   # (1 bp = 0.01%). `Config.current` is memoised; build a variant with `current.with(...)` (tests do).
+  #
+  # Coins are always whole (Coins::Conversion), so every value here is checked when it is built, however it is built
+  # (from game.yml, `new` or `with`): each number must be an Integer (a Float is refused), and the deflated rate,
+  # coins_per_hour x the multiplier, must be a whole number of coins an hour (10 x 0.8 = 8 is fine, 10 x 0.75 is not).
+  # The streak bonus on a day is a share of that day's coins, so it can be a fraction until the payout rounds it once.
   Config = Data.define(:coins_per_hour, :deflation_after_seconds, :deflation_multiplier_milli, :quick_seconds,
                        :goal_seconds, :goal_minutes_min, :goal_minutes_max, :goal_minutes_presets, :grace_seconds, :freeze_regen_days,
                        :freeze_starts_available, :ramp_bps) do
+    def initialize(**fields)
+      %i[coins_per_hour deflation_after_seconds deflation_multiplier_milli quick_seconds goal_seconds grace_seconds freeze_regen_days].each do |name|
+        raise ArgumentError, "Game::Config #{name} must be an Integer, got #{fields[name].inspect}" unless fields[name].is_a?(Integer)
+      end
+      unless Array(fields[:ramp_bps]).all?(Integer)
+        raise ArgumentError, "Game::Config ramp_bps must be Integers, got #{fields[:ramp_bps].inspect}"
+      end
+      unless (fields[:coins_per_hour] * fields[:deflation_multiplier_milli]) % 1000 == 0
+        raise ArgumentError, "game.yml: coins.per_approved_hour x coins.deflation_multiplier must be a whole number of coins an hour"
+      end
+
+      super
+    end
+
+    # Coins an hour past the deflation threshold: whole by construction (see above).
+    def deflated_coins_per_hour = coins_per_hour * deflation_multiplier_milli / 1000
+
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game))
     end
