@@ -11,8 +11,22 @@ class NoRetentionPromisesTest < ActionDispatch::IntegrationTest
   include HcaAddressHelper
 
   SUBJECT = /\baddress(es)?\b|\btokens?\b|sign-in|Hack Club Auth/i
-  RETENTION = /\b(\d+|thirty|a few)\s+days?\b|\bafter it (ships|is shipped|is sent)\b|\bthen (we )?delete\b|\bwe(?:'ll| will)? delete\b|
-    \bdelete[sd]?\s+(it|them|your)\b|\bkeep\s+(it|them)\s+for\b|\bwe keep (it|them|your)\b|\bpurg|\bforg[eo]t|\bretention\b|\bretain/ix
+  # Each way of promising a retention period or a deletion, kept apart so the self-test can show every one of them catches something.
+  RETENTION_WAYS = {
+    period: /\b(\d+|thirty|a few|several)\s+(days?|weeks?|months?)\b/i,
+    after_shipping: /\bafter\s+it\s+(ships|is\s+shipped|is\s+sent|is\s+delivered)\b/i,
+    then_delete: /\bthen\s+(we\s+)?delete\b/i,
+    we_delete: /\bwe(?:'ll|\s+will)?\s+delete\b/i,
+    delete_it: /\bdelete[sd]?\s+(it|them)\b|\bdelete[sd]?\s+your\s+(address|token|sign-in)/i,
+    is_deleted: /\b(is|are|gets?|will\s+be)\s+deleted\b/i,
+    keep_for: /\bkeep\s+(it|them)\s+for\b/i,
+    kept_for: /\bkept\s+for\b/i,
+    we_keep: /\bwe\s+keep\s+(it|them|your)\b/i,
+    purge: /\bpurg/i,
+    forget: /\bforg[eo]t/i,
+    retention: /\bretention\b|\bretain/i
+  }.freeze
+  RETENTION = Regexp.union(RETENTION_WAYS.values)
 
   # The sentences of `text` that read as a retention promise about an address or a token ("We only use your address ... We keep it for
   # 30 days" names the address one sentence earlier, so the sentence before counts too).
@@ -46,10 +60,40 @@ class NoRetentionPromisesTest < ActionDispatch::IntegrationTest
     [ "We only use your address to post your prize. We keep it for 30 days after it ships, then delete it.",
       "The order has been sent, so the address can't be changed. We delete it 30 days after it ships.",
       "That took a while, so we forgot your addresses to keep them safe.",
-      "We keep your sign-in token for 30 days." ].each do |old|
+      "We keep your sign-in token for 30 days.",
+      "Your address is deleted after it ships.",
+      "Your address is deleted a few days after it ships.",
+      "We post to your address. Then we delete it.",
+      "We post to your address. We keep it for a month." ].each do |old|
       assert_not_empty promises_in(old), old
     end
-    assert_empty promises_in("Your last 7 days. Delete project. We only use your address to post your prize.")
+  end
+
+  # One sentence per way, each matching that way and no other, after a sentence that names the address: every way has teeth.
+  test "every way of promising is caught on its own" do
+    lead = "We post your prize to your address."
+    samples = {
+      period: "We hold it for a few weeks.", after_shipping: "It goes after it ships.", then_delete: "Then delete the copy.",
+      we_delete: "We delete the copy at some point.", delete_it: "Staff delete it later.", is_deleted: "It is deleted later.",
+      keep_for: "Staff keep them for a while.", kept_for: "It is kept for a while.", we_keep: "We keep your details safe.",
+      purge: "Old ones are purged.", forget: "Then we forget them.", retention: "Our retention rules apply."
+    }
+    assert_equal RETENTION_WAYS.keys.sort, samples.keys.sort
+    assert_no_match RETENTION, lead
+    samples.each do |way, sample|
+      assert_equal [ way ], RETENTION_WAYS.select { |_, pattern| sample.match?(pattern) }.keys, sample
+      assert_equal [ sample ], promises_in("#{lead} #{sample}"), sample
+      assert_empty promises_in("Your last week was great. #{sample}"), "#{sample} without an address or a token nearby is ordinary copy"
+    end
+  end
+
+  test "ordinary copy is not flagged" do
+    [ "Your last 7 days. Delete project. We only use your address to post your prize.",
+      "We only use your address to post your prize. Delete my account.",
+      "Sign in again to load your addresses. Archiving hides a project; deleting removes it for good.",
+      "We keep a small copy of the picture and refresh it once a day. Turn this off and the copy is deleted." ].each do |copy|
+      assert_empty promises_in(copy), copy
+    end
   end
 
   test "the buyer's order page, the address step and the other player pages make no retention promise" do

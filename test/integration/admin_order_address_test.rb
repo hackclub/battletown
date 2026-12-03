@@ -265,6 +265,17 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
     assert_predicate bare.reload, :fulfilled?
   end
 
+  test "the reveal hint says the buyer can change the address only while they still can" do
+    get admin_order_path(@order)
+    assert_select "#order-address-panel .admin-form__hint", text: /the buyer can change it until the order ships/
+    staff_do("Ship", @order)
+    cancelled = order_for(@buyer, address: true).tap { |order| staff_do("Cancel", order, reason_code: "other") }
+    [ @order, cancelled ].each do |order|
+      get admin_order_path(order)
+      assert_select "#order-address-panel .admin-form__hint", text: "Recorded in the audit trail. You can't edit the address."
+    end
+  end
+
   test "shipping leaves the address on file, and the pages tell staff of no deletion date" do
     get admin_order_path(@order)
     assert_select "section[aria-labelledby=order-ship] p.small", text: /Tracking is optional/
