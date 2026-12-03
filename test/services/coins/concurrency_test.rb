@@ -75,7 +75,7 @@ class Coins::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, outcomes.count { |_, result| !result.already_approved }
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "ship_approval").count
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "streak_bonus").count
-    # 2h = 20 base; bonus 5% + 7% of 10 coins each = 1.2, floored with the base: 21
+    # 2h = 20 base; bonus 5% + 7% of 10 coins each = 1.2: 21.2 in all, rounded to the nearest coin with the base: 21
     assert_equal 21, Coins::Balance.total(@user)
   end
 

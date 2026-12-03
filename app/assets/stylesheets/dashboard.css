@@ -512,7 +512,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* The daily goal, straight on the map: no card, cream text. */
 .goal-card { color: var(--color-bg); }
 .stage .goal-card__title { margin: 0 0 var(--space-3); font-size: var(--text-lg); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
-.goal-card__track { --label-room: 1.75rem; position: relative; padding-block: var(--space-1) var(--label-room); }
+.goal-card__track { --label-room: 1.25rem; position: relative; padding-block: var(--space-1) var(--label-room); }
 .stage .goal-card__bar { height: 2rem; border: 2px solid color-mix(in srgb, var(--color-bg) 70%, var(--color-ink-blue)); } /* a darker shade of its own cream, not the brown ink outline */
 .goal-card__text { margin: 0; color: var(--color-bg); font-size: var(--text-sm); }
 .goal-card__meter--done .goal-card__bar::-webkit-progress-value { background: var(--color-success); }
@@ -550,7 +550,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
 /* Marks every hour can sit close on a short bar, so the labels drop away on a phone and the ticks alone stay. */
-@media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0.25rem; } }
+@media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0; } }
 
 
 /* What to do next: the headline, the one bar, the ship button */
@@ -725,7 +725,8 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   grid-template-columns: minmax(0, 1fr);
   align-content: center; /* the one next step sits in the middle of the band, with the same room above and below (a tall card grows the band instead, see --slot-h) */
   justify-items: stretch;
-  gap: var(--space-4);
+  --next-gap: var(--space-4);
+  gap: var(--next-gap);
   margin: calc(var(--stage-gap) * -1) calc(var(--edge) * -1) 0; /* touches the top face: no gap between them; runs to the window's sides */
   padding: var(--space-6) max(var(--space-6), calc(50% - 17rem)) var(--space-6);
   background: linear-gradient(var(--world-stone-deep), var(--band-end));
@@ -735,7 +736,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__next .stage__goal { max-inline-size: none; justify-self: stretch; }
 .stage__next .stage__cta { justify-self: stretch; min-width: 0; text-align: center; }
 /* A short window: the band is a little tighter, so the boss keeps more of the picture. */
-@media (max-height: 50rem) { .stage__next { padding-block: var(--space-4); gap: var(--space-3); } }
+@media (max-height: 50rem) { .stage__next { padding-block: var(--space-4); --next-gap: var(--space-3); } }
 /* The hint line ("Start coding with Hackatime running...") is the band's own text, centered over the bar. */
 .stage__start { text-align: center; }
 .stage__goal { display: grid; gap: var(--space-2); align-self: start; }
@@ -780,3 +781,9 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .next-step__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
 .next-step--open { gap: var(--space-3); }
 .next-step--open .btn { justify-self: start; }
+
+/* The band's top line: the active project's name, one line, with the next-step arrow; quiet white text, an ellipsis for a long name. */
+.stage__edit { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-inline-size: 0; color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-base); margin-block-end: calc(var(--space-2) - var(--space-1) - var(--next-gap)); text-decoration: none; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
+.stage__edit:hover .stage__edit-name, .stage__edit:focus-visible .stage__edit-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.stage__edit-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
