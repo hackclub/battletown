@@ -315,7 +315,7 @@ class ParticipantFunnelTest < ActiveSupport::TestCase
   def page(step) = [ "onboarding_step_viewed", { "step" => step } ]
 
   test "the visitor funnel counts distinct visits that reached each step" do
-    full = [ [ "landing_viewed" ], page("age"), page("prize"), page("project"), page("schedule"), page("signup"), [ "signup_started" ], [ "signed_up" ] ]
+    full = [ [ "landing_viewed" ], page("age"), page("prize"), page("made"), page("coding_when"), page("schedule"), page("signup"), [ "signup_started" ], [ "signed_up" ] ]
     visit([ [ "landing_viewed" ] ])
     visit([ [ "landing_viewed" ], page("age"), page("age") ]) # two views of one step count once
     visit([ page("age"), page("prize") ]) # arrived mid-flow (no landing view): still a visit

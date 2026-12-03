@@ -341,10 +341,12 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
   end
 
   test "a reachable prize offers only the paces that finish" do
-    visit_pace_step_for("mechanical_keyboard")
-    assert_select ".slider__stop", 3
-    assert_select "form[action='#{onboarding_step_path('prize')}']", 0
-    assert_no_match(/too slow|won't finish/i, response.body)
+    travel_to Time.utc(2026, 11, 22, 12) do # the paces that finish depend on the days left in the program
+      visit_pace_step_for("mechanical_keyboard")
+      assert_select ".slider__stop", 3
+      assert_select "form[action='#{onboarding_step_path('prize')}']", 0
+      assert_no_match(/too slow|won't finish/i, response.body)
+    end
   end
 end
 

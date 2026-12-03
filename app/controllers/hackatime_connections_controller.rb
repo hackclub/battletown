@@ -1,7 +1,7 @@
 # Hackatime account linking (projects/battletown/specs/hackatime.md). Additive to Hack Club Auth: the visitor must already be
 # signed in, and nothing here ever creates a user or starts a session. Connecting is a required step of onboarding (the
-# account step sends people here and takes them back); after that it is managed in the Hackatime section of the Settings page
-# (/settings#hackatime; GET /hackatime redirects there). It never blocks coding.
+# account step sends people here and takes them back); after that it is offered on the dashboard ("Connect Hackatime"; GET /hackatime
+# redirects there). Settings has no Hackatime section. It never blocks coding.
 class HackatimeConnectionsController < ApplicationController
   ALREADY_LINKED = "That Hackatime account is already used by another Battletown account.".freeze
   # Revoking old tokens runs inside the request, so a slow Hackatime gets a short leash: all revoke calls together take
@@ -15,9 +15,9 @@ class HackatimeConnectionsController < ApplicationController
   before_action :require_onboarded, except: :create
   before_action :no_store
 
-  # The old Hackatime page: the connection now lives on the Settings page.
+  # The old Hackatime page: connecting is a step on the dashboard now.
   def show
-    redirect_to settings_path(anchor: "hackatime")
+    redirect_to dashboard_path
   end
 
   # GET /auth/hackatime/callback. OmniAuth has already checked the state and exchanged the code by now.
@@ -69,17 +69,16 @@ class HackatimeConnectionsController < ApplicationController
       revoke(tokens)
       track_event(:settings_saved, section: "hackatime")
     end
-    redirect_to settings_path(anchor: "hackatime"), notice: "Hackatime disconnected.", status: :see_other
+    redirect_to dashboard_path, notice: "Hackatime disconnected.", status: :see_other
   end
 
   private
 
-  # Where a connect attempt ends: back on the onboarding account step for someone still onboarding, else the Hackatime section of Settings.
-  # Someone who is in and came here through the sign-in chain never asked to see the Hackatime page: back to the dashboard.
+  # Where a connect attempt ends: back on the onboarding account step for someone still onboarding, else the dashboard.
   def after_path
     return onboarding_step_path("account") unless current_user.onboarded?
 
-    @chained ? dashboard_path : settings_path(anchor: "hackatime")
+    dashboard_path
   end
 
   # Best effort and never raises (Hackatime::Client.revoke). A call's connect and read timeouts are each at most half of

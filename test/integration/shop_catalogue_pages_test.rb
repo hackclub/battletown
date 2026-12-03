@@ -158,7 +158,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     buy(@user, "keychain")
     archive("keychain")
     sign_in_as @user
-    get orders_path
+    get_orders_list
     assert_response :success
     assert_select ".shop-order", /8BitDo Ultimate 2C/
   end
@@ -208,7 +208,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     claim_sticker_as @user
     archive("signup_sticker")
-    get orders_path
+    get_orders_list
     assert_response :success
     assert_select ".shop-order", /sticker/i
     assert_equal 1, Order.where(user: @user, kind: "signup_sticker").count

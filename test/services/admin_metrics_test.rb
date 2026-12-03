@@ -33,11 +33,13 @@ class AdminMetricsTest < ActiveSupport::TestCase
 
   def dropout = metrics.dropout.to_h { |bucket| [ bucket.label, bucket.count ] }
 
-  test "the funnel and last-active table keep the 15-minute streak threshold; active people use the configured coding minimum" do
+  test "the funnel and last-active table keep the streak threshold; the headline and either-way figures use their own configured minimums" do
     assert_equal Game::Config.current.quick_seconds, metrics.minimum_seconds
     assert_equal 15 * MINUTE, metrics.minimum_seconds
     assert_equal AdminMetrics::Config.current.dau_min_coded_seconds, metrics.min_coded_seconds
-    assert_equal MINUTE, metrics.min_coded_seconds
+    assert_equal 15 * MINUTE, metrics.min_coded_seconds
+    assert_equal AdminMetrics::Config.current.dau_either_min_coded_seconds, metrics.either_min_coded_seconds
+    assert_equal MINUTE, metrics.either_min_coded_seconds
   end
 
   test "daily covers the last 28 local dates, oldest first, zero-filled" do
@@ -45,7 +47,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert_equal 28, days.size
     assert_equal TODAY - 27, days.first.date
     assert_equal TODAY, days.last.date
-    assert days.all? { |day| day.active_users.zero? && day.seconds.zero? }
+    assert days.all? { |day| day.active_users.zero? && day.visited.zero? && day.active_either.zero? && day.seconds.zero? }
   end
 
   test "the hours column sums every user's net seconds for the day, whatever the source or project" do
@@ -99,10 +101,10 @@ class AdminMetricsTest < ActiveSupport::TestCase
     hackatime_time(third, Date.new(2026, 11, 11), 20, project: "proj")   # under the minimum
     used_platform(fourth, Date.new(2026, 11, 11))
 
-    weeks = metrics.weekly.to_h { |week| [ week.starts_on, week.active_users ] }
-    assert_equal 3, weeks[Date.new(2026, 11, 6)]
-    assert_equal 1, weeks[Date.new(2026, 10, 30)]
-    assert_equal 4, weeks.values.sum
+    weeks = metrics.weekly.to_h { |week| [ week.starts_on, week ] }
+    assert_equal [ 2, 1, 3 ], weeks[Date.new(2026, 11, 6)].then { |week| [ week.active_users, week.visited, week.active_either ] }, "first and second coded 15 minutes; fourth visited; third's 20 seconds is nothing"
+    assert_equal [ 1, 0, 1 ], weeks[Date.new(2026, 10, 30)].then { |week| [ week.active_users, week.visited, week.active_either ] }
+    assert_equal 3, weeks.values.sum(&:active_users)
   end
 
   test "the funnel counts each step all-time as a share of everyone who signed up" do
@@ -205,7 +207,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     Hours::Config.instance_variable_set(:@current, original)
   end
 
-  test "each breakdown is one query, whatever the number of users" do
+  test "the whole page is three queries, whatever the number of users" do
     count = lambda do
       queries = 0
       callback = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
@@ -213,9 +215,29 @@ class AdminMetricsTest < ActiveSupport::TestCase
       queries
     end
     add(@teen, TODAY, HOUR)
-    assert_equal 5, count.call # daily is two (the hours, and the active people), then weekly, funnel and dropout
+    assert_equal 3, count.call # the daily and weekly people (one PERSON_DAYS pass), the hours and last active days (one ledger pass), the funnel
     10.times { |n| add(extra_user(n), TODAY - (n % 3), HOUR) }
-    assert_equal 5, count.call
+    assert_equal 3, count.call
+  end
+
+  test "call, which reads each source once for several breakdowns, gives the same numbers as each breakdown on its own" do
+    people = Array.new(4) { |n| dau_person("once-#{n}") }
+    people.each_with_index do |person, n|
+      link_hackatime(person, "once-#{n}")
+      [ 0, 3, 9, 20, 40 ].each { |back| hackatime_time(person, TODAY - back - n, HEADLINE + n, project: "once-#{n}") }
+      hackatime_time(person, TODAY - 1, 2 * MINUTE, project: "once-#{n}") if n.even? # only "active either way"
+      used_platform(person, TODAY - n)
+      add(person, TODAY - 5 - n, 30 * MINUTE)
+    end
+    HourEntry.create!(user: people.first, local_date: TODAY - 5, seconds: -HOUR, source: "adjustment", note: "over-correct", idempotency_key: "neg")
+
+    parts = AdminMetrics.new(today: TODAY, minimum_seconds: 15 * MINUTE)
+    whole = metrics
+    assert_equal [ parts.daily, parts.weekly, parts.funnel, parts.dropout ], [ whole.daily, whole.weekly, whole.funnel, whole.dropout ]
+    assert_equal parts.daily.last(14).map { |day| day.with(seconds: nil) }, AdminMetrics.daily_active(days: 14, today: TODAY)
+    assert whole.weekly.count { |week| week.active_users.positive? } > 1, "people in several weeks"
+    assert whole.dropout.sum(&:count).positive?
+    assert whole.daily.any? { |day| day.active_either > day.active_users }
   end
 
   test "the result holds only dates, labels, counts and sums" do

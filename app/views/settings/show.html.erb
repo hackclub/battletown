@@ -1,18 +1,12 @@
-<% content_for :title, "Settings" %>
-<div class="container settings stack stack--lg">
-  <header class="page-header">
-    <h1>Settings</h1>
-  </header>
+<% if settings_frame? %>
+  <%= render "settings/frame" %>
+<% else %>
+  <% content_for :title, "Settings" %>
+  <div class="container settings stack stack--lg">
+    <header class="page-header">
+      <h1>Settings</h1>
+    </header>
 
-  <section id="notifications" class="settings__section stack notification-settings" aria-labelledby="notifications-heading">
-    <%= render "settings/notifications" %>
-  </section>
-
-  <section id="hackatime" class="settings__section stack hackatime" aria-labelledby="hackatime-heading">
-    <%= render "settings/hackatime" %>
-  </section>
-
-  <section id="profile" class="settings__section stack" aria-labelledby="profile-heading">
-    <%= render "settings/profile" %>
-  </section>
-</div>
+    <%= render "settings/sections" %>
+  </div>
+<% end %>

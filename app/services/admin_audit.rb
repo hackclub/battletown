@@ -23,8 +23,12 @@ module AdminAudit
     coins_adjusted
     user_note_added
   ].freeze
+  # The survey page: who wrote an answer (opening it), and the two ways staff change the Airtable push's outbox (a retry of refused answers,
+  # settling one that may have landed). Ids, counts and the outcome only: never an email, a text or a token.
   NPS_ACTIONS = %w[
     nps_comment_author_viewed
+    nps_airtable_retry
+    nps_airtable_resolve
   ].freeze
   # Shop-item management adds its actions here.
   SHOP_ACTIONS = %w[

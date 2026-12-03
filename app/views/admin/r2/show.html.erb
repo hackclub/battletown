@@ -1,0 +1,141 @@
+<% content_for :title, "Admin image storage" %>
+<% snapshot = @snapshot %>
+<% deletions = snapshot[:deletions] %>
+<% flag_on = snapshot[:flag] != "off" %>
+<% endpoint_words = { cloudflare: "Cloudflare (https)", custom: "custom (https)", local: "local stand-in (this computer only)", unknown: "not worked out" } %>
+<% when_text = ->(time) { time.utc.strftime("%-d %b %Y %H:%M UTC") } %>
+<% numbers = ->(counts) { counts.except("applied").map { |name, count| "#{name.tr('_', ' ')} #{number_with_delimiter(count)}" }.join(", ").presence || "no counts" } %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page admin-r2") do %>
+    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
+    <header class="page-header">
+      <h1>Image storage</h1>
+      <p class="admin-dashboard__note">
+        Where uploaded pictures are kept. A picture is in R2 (a private bucket at Cloudflare) or in Postgres, row by row, and the app serves both the same way.
+        Read-only, counts only: no picture, name, id, key, bucket or account is shown here. The tasks that move or clean up pictures run from the command
+        line (<code>r2:status</code>, <code>r2:backfill</code>, <code>r2:verify</code>, <code>r2:sweep</code>) and are in the runbook.
+      </p>
+    </header>
+
+    <% if flag_on && !snapshot[:configured] %>
+      <p class="alert alert--danger" role="status" id="r2-banner">
+        <strong>R2 is not configured.</strong> The flag is on, so new uploads are being refused (nothing is quietly saved in Postgres instead).
+        Missing or invalid: <%= snapshot[:problems].join(", ") %>.
+      </p>
+    <% elsif !snapshot[:configured] %>
+      <p class="alert alert--warning" role="status" id="r2-banner">
+        <strong>R2 is not configured.</strong> Nothing uses it: new pictures go to Postgres, as always. Missing or invalid: <%= snapshot[:problems].join(", ") %>.
+      </p>
+    <% elsif snapshot[:flag] == "off" %>
+      <p class="alert" role="status" id="r2-banner">R2 is set up. New pictures still go to Postgres (the flag is off). Pictures already in R2 keep being served from there.</p>
+    <% elsif snapshot[:flag] == "partial" %>
+      <p class="alert" role="status" id="r2-banner">R2 is set up. The flag is on for some people only: their new pictures go to R2, everyone else's to Postgres.</p>
+    <% else %>
+      <p class="alert alert--success" role="status" id="r2-banner">R2 is set up and the flag is on: new pictures go to R2.</p>
+    <% end %>
+
+    <section aria-labelledby="r2-config">
+      <h2 id="r2-config">Setup</h2>
+      <dl class="admin-facts">
+        <div><dt>Configured</dt><dd id="r2-configured"><%= snapshot[:configured] ? "Yes" : "No" %></dd></div>
+        <div><dt>Flag (r2_storage)</dt><dd id="r2-flag"><%= { "on" => "On for everyone", "partial" => "On for some people", "off" => "Off" }.fetch(snapshot[:flag]) %> (<%= link_to "feature flags", flipper_ui_path, data: { turbo: false } %>)</dd></div>
+        <div><dt>New pictures go to</dt><dd id="r2-write-mode"><%= flag_on ? (snapshot[:configured] ? "R2" : "nowhere: uploads are refused") : "Postgres" %></dd></div>
+        <div><dt>Endpoint</dt><dd><%= endpoint_words.fetch(snapshot[:endpoint_kind]) %>, region auto, path-style addressing</dd></div>
+        <div><dt>Connection guard</dt><dd><%= { "closed" => "Closed (normal)", "open" => "Open: R2 failed several times, requests are answered with 503 for a few seconds", "half_open" => "Testing one request" }.fetch(snapshot[:breaker]) %> (this server only)</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="r2-tables">
+      <h2 id="r2-tables">Pictures per table</h2>
+      <p class="admin-dashboard__note">
+        <strong>In R2</strong> has an object key. <strong>Postgres only</strong> is still waiting for the backfill. <strong>Both</strong> is a backfilled row
+        (the Postgres copy is kept for now). <strong>R2 only</strong> was uploaded with the flag on.
+      </p>
+      <%= table_region("Pictures per table, in R2 and in Postgres") do %>
+        <table class="table table--zebra admin-table" id="r2-tables-table">
+          <caption>Pictures per table, in R2 and in Postgres</caption>
+          <thead>
+            <tr>
+              <th scope="col">Table</th>
+              <th scope="col" class="num admin-table__num">Pictures</th>
+              <th scope="col" class="num admin-table__num">In R2</th>
+              <th scope="col" class="num admin-table__num">Postgres only</th>
+              <th scope="col" class="num admin-table__num">Both</th>
+              <th scope="col" class="num admin-table__num">R2 only</th>
+              <th scope="col" class="num admin-table__num">Moved</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% snapshot[:tables].each do |table| %>
+              <tr>
+                <th scope="row"><%= table.label %></th>
+                <td class="num admin-table__num"><%= number_with_delimiter(table.total) %></td>
+                <td class="num admin-table__num"><%= number_with_delimiter(table.in_r2) %></td>
+                <td class="num admin-table__num"><%= number_with_delimiter(table.postgres_only) %></td>
+                <td class="num admin-table__num"><%= number_with_delimiter(table.both) %></td>
+                <td class="num admin-table__num"><%= number_with_delimiter(table.r2_only) %></td>
+                <td class="num admin-table__num"><%= table.percent_moved %>%</td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+      <% backfill = snapshot[:runs][:backfill] %>
+      <p class="admin-count" id="r2-last-backfill">
+        Last backfill:
+        <% if backfill %>
+          <%= backfill.counts["applied"].to_i == 1 ? "applied" : "dry run" %>, <%= when_text.call(backfill.at) %> (<%= backfill.status %>): <%= numbers.call(backfill.counts) %>.
+        <% else %>
+          never run.
+        <% end %>
+      </p>
+      <% verify = snapshot[:runs][:verify] %>
+      <p class="admin-count" id="r2-last-verify">
+        Last verify:
+        <% if verify %>
+          <%= when_text.call(verify.at) %> (<%= verify.status %>): <%= numbers.call(verify.counts) %>.
+        <% else %>
+          never run.
+        <% end %>
+      </p>
+    </section>
+
+    <section aria-labelledby="r2-deletions">
+      <h2 id="r2-deletions">Waiting to be deleted</h2>
+      <p class="admin-dashboard__note">When a picture's row goes away (a replaced picture, a removed screenshot, a person deleted through the privacy API) its object is deleted from R2 a moment later, and retried if R2 says no.</p>
+      <dl class="admin-facts">
+        <div><dt>Pending deletions</dt><dd id="r2-pending"><%= number_with_delimiter(deletions[:pending]) %></dd></div>
+        <div><dt>Stuck (tried 10 times or more)</dt><dd id="r2-stuck"><%= number_with_delimiter(deletions[:stuck]) %></dd></div>
+        <div><dt>Oldest pending deletion</dt><dd id="r2-oldest"><%= deletions[:oldest_minutes] ? pluralize(deletions[:oldest_minutes], "minute") : "none" %></dd></div>
+      </dl>
+      <% if deletions[:oldest_minutes].to_i > 24 * 60 || deletions[:stuck].positive? %>
+        <p class="alert alert--warning" role="status" id="r2-deletions-warning">
+          A deletion has been waiting more than a day or keeps failing. Pictures of people who asked to be deleted must go: check <code>r2:check</code>, the credentials and the drain job.
+        </p>
+      <% end %>
+      <% drain = snapshot[:runs][:drain] %>
+      <p class="admin-count" id="r2-last-drain">
+        Last drain:
+        <% if drain %>
+          <%= when_text.call(drain.at) %> (<%= drain.status %>): <%= numbers.call(drain.counts) %>.
+        <% else %>
+          never run (it should run every 5 minutes from cron).
+        <% end %>
+      </p>
+    </section>
+
+    <section aria-labelledby="r2-sweep">
+      <h2 id="r2-sweep">Orphan sweep</h2>
+      <p class="admin-dashboard__note">Finds objects in the bucket that no row uses and no deletion names, older than a day. A dry run only counts them.</p>
+      <% sweep = snapshot[:runs][:sweep] %>
+      <p class="admin-count" id="r2-last-sweep">
+        Last sweep:
+        <% if sweep %>
+          <%= sweep.counts["applied"].to_i == 1 ? "applied" : "dry run" %>, <%= when_text.call(sweep.at) %> (<%= sweep.status %>): <%= numbers.call(sweep.counts) %><%= ", stopped by the safety brake" if sweep.counts["braked"].to_i == 1 %>.
+        <% else %>
+          never run.
+        <% end %>
+      </p>
+    </section>
+  <% end %>
+</div>

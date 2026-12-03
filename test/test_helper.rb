@@ -11,8 +11,14 @@ require_relative "support/features_helper"
 require_relative "support/analytics_helper"
 require_relative "support/stub_method"
 require_relative "support/onboarding_quiz"
+require_relative "support/orders_list"
 require_relative "support/throttle_window"
 require_relative "support/no_real_network"
+require_relative "support/r2_stub_helper"
+
+# A developer's .env (dotenv-rails loads it in test) may hold real R2 credentials. A test must never be able to reach them: remove every R2_*
+# variable now, and ImageStore::Config in the test environment accepts only an explicit loopback R2_ENDPOINT anyway (R2StubHelper sets one).
+ImageStore::Config::ENV_NAMES.each { |name| ENV.delete(name) }
 
 Analytics::Views.ensure_current!
 
@@ -61,3 +67,4 @@ end
 Rack::Attack.enabled = false
 
 ActionDispatch::IntegrationTest.include OnboardingQuiz
+ActionDispatch::IntegrationTest.include OrdersList

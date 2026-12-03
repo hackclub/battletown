@@ -97,7 +97,7 @@ class OrderAbuseLimitsTest < ActionDispatch::IntegrationTest
     throttled do
       with_orders_config(orders_per_hour: 1) do
         sign_in_as @buyer
-        5.times { get orders_path }
+        5.times { get_orders_list }
         assert_response :success
       end
     end

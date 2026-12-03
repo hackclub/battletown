@@ -285,7 +285,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
     assert_equal "addr_stick", Order.find_by!(user: @buyer, kind: "signup_sticker").address.hca_address_id
     get new_shop_sticker_path
-    assert_redirected_to orders_path # claimed already
+    assert_redirected_to your_orders_path # claimed already: the orders pop-up on the dashboard
   end
 
   test "a sticker that is not posted is claimed with no address step" do
@@ -462,7 +462,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   test "the buyer's orders list never shows the address" do
     placed_order
-    get orders_path
+    get_orders_list
     assert_no_match(/Example Street|Exampleville|\+1555/, response.body)
   end
 end

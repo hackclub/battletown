@@ -178,6 +178,7 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       code(user, Date.new(2026, 11, 10), 600)
     end
     assert_equal few, count.call
+    assert_operator few, :<=, 5
   end
 
   # --- one person ---

@@ -54,7 +54,7 @@ export default class extends Controller {
     this.reasonTarget.querySelector("a")?.focus()
   }
 
-  // A link that leaves or reloads the form it sits in ("Try again", "Connect Hackatime in Settings"): the name typed so far goes along so it is not lost.
+  // A link that leaves or reloads the form it sits in ("Try again"): the name typed so far goes along so it is not lost.
   carryName(event) {
     const name = this.element.closest("form")?.querySelector("input[name='project[name]']")?.value.trim()
     if (!name) return

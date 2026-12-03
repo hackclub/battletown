@@ -103,12 +103,15 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
   end
 
   test "the pace step offers only paces that finish within the program, for the small and the big prizes" do
-    { "custom_sticker" => [ 30, 60, 120, 180 ], "tshirt" => [ 30, 60, 120, 180 ], "mechanical_keyboard" => [ 60, 120, 180 ], "headphones" => [ 120, 180 ] }.each do |prize, paces|
-      begin_quiz(prize: prize)
-      reach_quiz_step("schedule")
-      get onboarding_step_path("schedule")
-      assert_equal paces, css_select(".slider__stop").map { |li| li["data-minutes"].to_i }, prize
-      assert_select "input[type=range][max='#{paces.size - 1}'][step='1']", 1
+    # The paces that finish depend on the days left in the program, so the clock is pinned (the answer changes as the program runs out).
+    travel_to Time.utc(2026, 11, 22, 12) do
+      { "custom_sticker" => [ 30, 60, 120, 180 ], "tshirt" => [ 30, 60, 120, 180 ], "mechanical_keyboard" => [ 60, 120, 180 ], "headphones" => [ 120, 180 ] }.each do |prize, paces|
+        begin_quiz(prize: prize)
+        reach_quiz_step("schedule")
+        get onboarding_step_path("schedule")
+        assert_equal paces, css_select(".slider__stop").map { |li| li["data-minutes"].to_i }, prize
+        assert_select "input[type=range][max='#{paces.size - 1}'][step='1']", 1
+      end
     end
   end
 

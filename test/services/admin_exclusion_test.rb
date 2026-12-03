@@ -24,7 +24,7 @@ class AdminExclusionTest < ActiveSupport::TestCase
     user.update_columns(onboarded_at: NOW, onboarding_step: 6, prize_key: Prize.paid.first.key, project_kind: "game", referral_source: "other")
     HourEntry.create!(user: user, local_date: TODAY, seconds: 3600, source: "hackatime", hackatime_project: "excl-proj", idempotency_key: "excl-#{key}")
     Project.create!(user: user, name: "Excl", kind: "game").hackatime_links.create!(user_id: user.id, hackatime_project: "excl-proj", link_method: "manual")
-    AnalyticsSiteDay.create!(user: user, day: TODAY - 1) # used the platform yesterday, coded today: active on two days
+    AnalyticsSiteDay.create!(user: user, day: TODAY - 1) # used the platform yesterday (visited), coded an hour today (the headline), so either way on two days
     WelcomeBackWindow.create!(user: user, starts_on: TODAY, ends_on: TODAY + 2, idle_days: 7)
     Notification.create!(user: user, kind: "returning_nudge", channel: "email", status: "sent", scheduled_for: NOW, due_at: NOW, sent_at: NOW, created_at: NOW, subject_id: 1,
                          idempotency_key: "excl-nudge-#{key}")
@@ -44,7 +44,9 @@ class AdminExclusionTest < ActiveSupport::TestCase
 
   test "the baseline counts the normal person in every service" do
     seen = readings
-    assert_equal [ 1, 1 ], seen[:daily].last(2).map(&:active_users)
+    assert_equal [ 0, 1 ], seen[:daily].last(2).map(&:active_users), "headline: the hour of coding today; the visit yesterday is secondary"
+    assert_equal [ 1, 0 ], seen[:daily].last(2).map(&:visited)
+    assert_equal [ 1, 1 ], seen[:daily].last(2).map(&:active_either)
     assert_equal 1, seen[:funnel].find { |step| step.label == "First coded day" }.count
     assert_equal 1, seen[:onboarding_funnel].find { |step| step.key == :coded }.count
     assert_equal 1, seen[:stats].onboarded
@@ -87,7 +89,9 @@ class AdminExclusionTest < ActiveSupport::TestCase
     before = readings
     person("ident!real", "real")
     after = readings
-    assert_equal [ 2, 2 ], after[:daily].last(2).map(&:active_users)
+    assert_equal [ 0, 2 ], after[:daily].last(2).map(&:active_users)
+    assert_equal [ 2, 0 ], after[:daily].last(2).map(&:visited)
+    assert_equal [ 2, 2 ], after[:daily].last(2).map(&:active_either)
     assert_equal before[:stats].total_users + 1, after[:stats].total_users
     assert_equal 2, after[:returning].windows_total
     assert_equal 2, after[:nps].first.responses

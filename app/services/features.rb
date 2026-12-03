@@ -19,6 +19,10 @@ module Features
     merch_track: "Weekly merch track",
     email: "Email notifications",
     nps: "NPS survey",
+    # Orpheus, the in-app NPS prompt (needs `nps`). The survey is in-app only: there is no Slack message.
+    nps_prompt: "NPS prompt in the app (Orpheus)",
+    # The push of survey answers to Airtable (needs `nps`). Off: no outbox rows, no requests; waiting rows stay.
+    nps_airtable: "NPS push to Airtable",
     # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
     shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",
@@ -27,7 +31,10 @@ module Features
     analytics_paused: "Analytics paused (kill switch)",
     # The live-stage kill switch: ON means paused. It ships off, which is live updates running (Bosses::Live pushes the boss stage to every open
     # dashboard); flip it at /admin/flipper and every dashboard goes back to asking every 30 seconds, within a few seconds.
-    live_updates_paused: "Live stage updates paused (kill switch)"
+    live_updates_paused: "Live stage updates paused (kill switch)",
+    # Where NEW uploaded images go (ship screenshots, boss and shop pictures, Slack pictures): off means Postgres, as always; on means the private R2 bucket
+    # (ImageStore). Reads follow each row, so switching it never strands a picture. On with R2 not configured refuses uploads (see /admin/r2).
+    r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres"
   }.freeze
   NAMES = KNOWN.keys.freeze
 

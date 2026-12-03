@@ -43,16 +43,20 @@ module Dashboard
 
     attr_reader :user, :now
 
-    def initialize(user:, now: Time.current, new_coder: false)
+    # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard's auto-link asked for it a
+    # moment ago and linked nothing), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
+    def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil)
       @user = user
       @now = now
       @new_coder = new_coder
+      @hackatime_options = hackatime_options
     end
 
     # The "Want a guide?" pop-up: only for people who said they are new to coding, and only until they choose.
     def guide_offer? = @new_coder && user.guide_choice.blank?
 
-    # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet).
+    # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet). A blocking call to Hackatime
+    # (at most 2 seconds), so it is made at most once per page.
     def hackatime_options
       @hackatime_options ||= Hackatime::ProjectNames.for(user, timeout: 2)
     end
@@ -166,10 +170,19 @@ module Dashboard
       @hackatime ||= begin
         connection = user.hackatime_connection
         state = if connection.nil? then :not_connected
-        elsif connection.needs_reconnect? then :needs_reconnect
+        elsif connection.reconnect_needed?(now: now) then :needs_reconnect
         else :connected
         end
         HackatimePanel.new(state: state, title: HACKATIME_COPY.fetch(state).first, message: HACKATIME_COPY.fetch(state).last)
+      end
+    end
+
+    # The "Connect Hackatime" step, for everyone whose time is not syncing, with or without a project linked: :connect (never connected),
+    # :reconnect (Hackatime stopped accepting the link) or nil (connected: no step).
+    def hackatime_connect_step
+      case hackatime.state
+      when :not_connected then :connect
+      when :needs_reconnect then :reconnect
       end
     end
 
@@ -239,7 +252,7 @@ module Dashboard
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
                 quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),
-                first_run: !HourEntry.exists?(user_id: user.id))
+                first_run: !HourEntry.counted_toward_play.exists?(user_id: user.id))
     end
 
     def quick_text(snap, seconds, quick_minutes)
@@ -341,8 +354,8 @@ module Dashboard
       active = user.active_project
       return unless active
 
-      links = active.hackatime_links.to_a
       window = Ships::Window.call(active)
+      links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
       min_seconds = Ships::Config.current.min_seconds
       latest = active.ships.newest_first.first
       readiness = project_readiness(links, window, min_seconds, latest)

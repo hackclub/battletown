@@ -7,10 +7,15 @@
 #   shop, landing and onboarding pick, still valid for people who picked it and for orders already made.
 # - The one price is `coins`. Orders copy the price and name when they are made, so changing it never changes a past order.
 # - `kind` is `regular` (bought with coins) or `free_signup` (the sticker anyone can claim once; at most one exists).
-# - The picture is the re-encoded WebP from ShipImages::Processor (the original upload is never kept). List queries leave its
-#   bytes out (`without_content`); reading `image_content` on such a row raises MissingAttributeError. `lock_version` makes two
+# - The picture is the re-encoded WebP from ShipImages::Processor (the original upload is never kept). It lives in `image_content` or, when the
+#   `r2_storage` flag was on at upload (or a backfill moved it), in the private R2 bucket under `image_storage_key`: the row's own key decides
+#   (`image_bytes` reads whichever). List queries leave its bytes out (`without_content`); reading `image_content` on such a row raises
+#   MissingAttributeError. `lock_version` makes two
 #   admins saving the same item at once a friendly "someone else changed it" instead of a silent overwrite.
 class ShopItem < ApplicationRecord
+  include ImageStore::Backed
+  stores_image_in ImageStore::Slots::SHOP
+
   KEY_FORMAT = /\A[a-z0-9_]{1,60}\z/
   TIERS = %w[daily weekly shop].freeze
   KINDS = %w[regular free_signup].freeze
@@ -66,17 +71,21 @@ class ShopItem < ApplicationRecord
     Rails.application.routes.url_helpers.shop_item_image_path(key, v: image_sha256.first(12), cutout: 1)
   end
 
-  # The bytes of the picture, loaded on their own (the one place that needs them).
-  def self.image_content_for(key) = where(key: key.to_s).pick(:image_content)
+  # The bytes of the picture, loaded on their own (from R2 when the item has an object key). Nil when there is none. Raises
+  # ImageStore::Unavailable when R2 cannot answer.
+  def self.image_content_for(key) = without_content.find_by(key: key.to_s)&.then { |item| item.image? ? item.image_bytes : nil }
 
-  # Stores a picture made by ShipImages::Processor (a ShipImages::Processed).
-  def attach_image(processed)
-    assign_attributes(image_content: processed.content, image_width: processed.width, image_height: processed.height,
-                      image_byte_size: processed.byte_size, image_sha256: processed.sha256)
+  # Stores a picture made by ShipImages::Processor (a ShipImages::Processed). With the flag `r2_storage` on this PUTS the object to R2 first (the one
+  # network call; the admin controller makes it before the save transaction), so a failed put raises ImageStore::Error and changes nothing. The item
+  # must have been loaded with its picture. The old object, if the item had one, is queued for deletion when the item is saved.
+  def attach_image(processed, actor: nil)
+    image_slot.attach(self, processed, actor: actor)
+    assign_attributes(image_width: processed.width, image_height: processed.height)
   end
 
   def remove_image
-    assign_attributes(image_content: nil, image_width: nil, image_height: nil, image_byte_size: nil, image_sha256: nil)
+    image_slot.detach(self)
+    assign_attributes(image_width: nil, image_height: nil)
   end
 
   private

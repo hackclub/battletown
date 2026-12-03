@@ -116,6 +116,7 @@ module Notifications
     end
 
     def triage(row, user)
+      return cancel(row, "retired", user) if Notification::RETIRED_KINDS.include?(row.kind) # a message that is no longer sent (the Slack survey DM): never delivered
       return cancel(row, "user_gone") unless user
       problem = recipient_problem(row, user)
       return cancel(row, problem, user) if problem

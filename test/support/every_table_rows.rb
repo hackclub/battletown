@@ -27,6 +27,10 @@ module EveryTableRows
                  tutorial_based: true, made_it_own: "guard words about what was changed", tutorial_url: "https://jams.hackclub.com/guard",
                  window_start_date: Date.new(2026, 11, 9), window_end_date: Date.new(2026, 11, 9), daily_seconds: { "2026-11-09" => 3600 }, submitted_at: Time.current)
     ShipImage.create!(ship: Ship.find_by!(user: user), user: user, position: 1, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: "a" * 64)
+    # A screenshot that lives in R2 only (a key, no bytes), the way a flag-on upload leaves it. The key is made up: nothing here contacts R2. A cascade deletes
+    # the row but never the object, so Privacy::Deleter must queue this key (ImageStore::Deletions.enqueue_for_users).
+    ShipImage.create!(ship: Ship.find_by!(user: user), user: user, position: 2, content: nil, storage_key: ImageStore::Keys.generate(:ship), storage_content_type: "image/webp",
+                      byte_size: 12, width: 1, height: 1, sha256: "c" * 64)
     DailyResult.create!(user: user, local_date: Date.new(2026, 11, 1), raw_seconds: 0, quick_met: false, goal_met: false,
                         streak_15: 0, goal_streak: 0, freeze_available: true)
     WelcomeBackWindow.create!(user: user, starts_on: Date.new(2026, 11, 8), ends_on: Date.new(2026, 11, 10), idle_days: 7)
@@ -39,7 +43,9 @@ module EveryTableRows
     QuestCompletion.create!(user: user, quest: guard_quest, completed_at: Time.current, coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
     PlinkoDrop.create!(user: user, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "guard-drop-#{user.id}")
     PlinkoPlayer.create!(user: user, nickname: "Guard Otter #{user.id}", leaderboard_opt_in: true)
-    NpsResponse.create!(user: user, score: 9, comment: "guard", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
+    guard_answer = NpsResponse.create!(user: user, score: 9, doing_well: "guard", improve: "guard", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
+    NpsAirtablePush.find_or_create_by!(nps_response: guard_answer) # already queued when a test turns the nps_airtable flag on
+    NpsState.create!(user: user, last_answered_at: Time.current)
     crew = Team.create!(name: "Guard crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: crew, user: user, joined_at: Time.current)
     TeamCooldown.create!(user: user, left_at: Time.current)
@@ -54,7 +60,12 @@ module EveryTableRows
     visit = AnalyticsVisit.create!(visit_key: "guard#{user.id}".ljust(22, "x"), user: user, started_at: Time.current, referral_slug: "haven", entry_route: "landing#show")
     AnalyticsEvent.create!(name: "landing_viewed", user: user, visit: visit, occurred_at: Time.current)
     AnalyticsSiteDay.create!(user: user, day: Date.new(2026, 11, 9))
-    SlackProfile.create!(user: user, display_name: "Guard", status: "ok")
+    # The Slack picture is in R2 too (made-up key, see above).
+    SlackProfile.create!(user: user, display_name: "Guard", status: "ok", picture_storage_key: ImageStore::Keys.generate(:avatar), picture_storage_content_type: "image/webp",
+                         picture_bytes: 12, picture_sha256: "d" * 64)
+    # The R2 deletion outbox: an object waiting to be deleted. It belongs to nobody (a random key, counters, times), so it survives a person's deletion
+    # untouched and must hold nothing that finds them again.
+    R2Deletion.create!(object_key: ImageStore::Keys.generate(:ship))
     user
   end
 end

@@ -3,6 +3,8 @@ require "test_helper"
 # JobSchedule: which scheduled tasks have gone quiet, and that every task in config/job_schedule.yml really records its runs.
 class JobScheduleTest < ActiveSupport::TestCase
   NOW = Time.utc(2026, 11, 26, 12, 0, 0)
+  # Tasks an operator runs by hand (they record their runs too, for the admin page, but have no cron line): R2 image storage.
+  MANUAL_TASKS = %w[r2:check r2:backfill r2:verify r2:restore].freeze
 
   def ran(name, at:, status: "ok", error_class: nil)
     JobRun.create!(name: name, started_at: at - 5, finished_at: at, status: status, error_class: error_class, counts: {})
@@ -81,7 +83,7 @@ class JobScheduleTest < ActiveSupport::TestCase
     JobSchedule.jobs.each_key do |name|
       assert_includes source, %(JobRun.record("#{name}")), "#{name} does not wrap its body in JobRun.record"
     end
-    assert_equal JobSchedule.jobs.keys.sort, source.scan(/JobRun\.record\("([a-z_]+:[a-z_]+)"\)/).flatten.uniq.sort
+    assert_equal JobSchedule.jobs.keys.sort, (source.scan(/JobRun\.record\("([a-z][a-z0-9_]*:[a-z][a-z0-9_]*)"\)/).flatten.uniq - MANUAL_TASKS).sort
   end
 
   test "intervals are positive whole numbers of minutes and flags are real" do

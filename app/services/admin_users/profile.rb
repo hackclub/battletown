@@ -9,7 +9,7 @@ module AdminUsers
     NOTE_ROWS = 30
     AUDIT_ROWS = 30
 
-    DayRow = Data.define(:date, :seconds, :adjustment_seconds, :settled, :counted)
+    DayRow = Data.define(:date, :seconds, :adjustment_seconds, :linked_seconds, :settled, :counted)
     HackatimeState = Data.define(:connected, :last_synced_at, :needs_reconnect, :last_error_code)
 
     attr_reader :user
@@ -59,11 +59,13 @@ module AdminUsers
         sums = HourEntry.where(user_id: user.id, local_date: dates).group(:local_date)
                         .pluck(:local_date, Arel.sql("SUM(seconds)"), Arel.sql("SUM(CASE WHEN source = 'adjustment' THEN seconds ELSE 0 END)"))
                         .to_h { |date, seconds, adjusted| [ date, [ seconds.to_i, adjusted.to_i ] ] }
+        # What the player sees: only time on linked Hackatime projects (plus staff credits and adjustments), HourEntry.counted_toward_play.
+        linked = HourEntry.counted_toward_play.where(user_id: user.id, local_date: dates).group(:local_date).sum(:seconds)
         settled = DailyResult.where(user_id: user.id, local_date: dates).pluck(:local_date).to_set
         first = Hours::Days.first_counted_date(user)
         dates.to_a.reverse.map do |date|
           seconds, adjusted = sums.fetch(date, [ 0, 0 ])
-          DayRow.new(date: date, seconds: seconds, adjustment_seconds: adjusted, settled: settled.include?(date), counted: date >= first)
+          DayRow.new(date: date, seconds: seconds, adjustment_seconds: adjusted, linked_seconds: linked.fetch(date, 0), settled: settled.include?(date), counted: date >= first)
         end
       end
     end

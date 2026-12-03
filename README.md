@@ -63,7 +63,7 @@ The Slack app that sends the reminder DMs is defined by `config/slack/manifest.y
 
 Nothing runs by itself: the one table of every scheduled command, with its schedule (UTC) and when to create it, is in `projects/battletown/runbooks/deploy.md` in the agent wiki ("Scheduled commands"). At go-live the always-needed ones are `game:settle` (hourly), `privacy:purge_tokens` and `notifications:prune` (daily); the Slack ones also need `NOTIFICATIONS_ENABLED=true` and a bot token.
 
-Nine features ship switched OFF and stay dark (no route, link, card, row, message or query) until an admin turns them on at `/admin/flipper`: `team` (crews), `quests`, `returning` (welcome-back boost), `plinko`, `ship_screenshots`, `merch_track`, `email`, `nps` and `eligibility_gate`. The index with each flag's config key and what it needs is in `projects/battletown/specs/contract.md` in the agent wiki ("Feature flags"). There is no environment-variable switch.
+Eleven features ship switched OFF and stay dark (no route, link, card, row, message or query) until an admin turns them on at `/admin/flipper`: `team` (crews), `quests`, `returning` (welcome-back boost), `plinko`, `ship_screenshots`, `merch_track`, `email`, `nps` (the survey), `nps_prompt` (Orpheus, the in-app survey prompt), `nps_airtable` (the push of answers to Airtable) and `eligibility_gate`. The index with each flag's config key and what it needs is in `projects/battletown/specs/contract.md` in the agent wiki ("Feature flags"). There is no environment-variable switch.
 
 ## How auth works
 
@@ -81,7 +81,7 @@ Onboarding comes first and needs no account: visitors answer age, prize, project
 
 ## Security notes
 
-Enforced nonce-based CSP, Permissions-Policy, rack-attack throttles (shared Solid Cache store in production, in-process store in development and test), secure/httponly/lax session cookies with a 30 day idle timeout, host allowlist, filtered sensitive params, allowlist validation on every user-supplied field, and the Hack Club data-deletion API (`POST /api/privacy/delete` and `/export`, ES256 token verified against Hack Club's keys, one-time `jti`, no personal data logged; `projects/battletown/specs/privacy-api.md` (agent wiki)`). Run `bin/ci` (rubocop, bundler-audit, importmap audit, brakeman, tests) before merging.
+Enforced nonce-based CSP, Permissions-Policy, rack-attack throttles (a shared PostgreSQL counter table in production, in-process store in development and test), secure/httponly/lax session cookies with a 30 day idle timeout, host allowlist, filtered sensitive params, allowlist validation on every user-supplied field, and the Hack Club data-deletion API (`POST /api/privacy/delete` and `/export`, ES256 token verified against Hack Club's keys, one-time `jti`, no personal data logged; `projects/battletown/specs/privacy-api.md` (agent wiki)`). Run `bin/ci` (rubocop, bundler-audit, importmap audit, brakeman, tests) before merging.
 
 ## Open questions / TODO
 
@@ -90,4 +90,4 @@ Enforced nonce-based CSP, Permissions-Policy, rack-attack throttles (shared Soli
 - Final design tokens and copy (Figma style guide pending).
 - Battletown has no terms or privacy text of its own: the footer and the sign-up step link to Hack Club's global page (https://hackclub.com/privacy-and-terms/, `Legal::URL`), and `/privacy` and `/terms` redirect there. Email and Slack ID are stored unencrypted for now.
 - Final shop items and prices, and Plinko are open. Shipping addresses are decided and built (a stored sign-in token, see above).
-- Production cache store: decided and built, but untested on a real deployment. Production uses Solid Cache in the app's PostgreSQL database for `Rails.cache` and the rack-attack counters (dev/test keep an in-process store); see `projects/battletown/runbooks/deploy.md` (agent wiki) for the single-database layout and the post-deploy store check. Still to confirm with the platform: which container port it routes to (80 by default) and whether a proxy with a public address needs listing in `TRUSTED_PROXIES`.
+- Production cache store: decided and built, but untested on a real deployment. Production uses Solid Cache in the app's PostgreSQL database for `Rails.cache`, and a `throttle_counters` table in the same database for the rack-attack counters (dev/test keep an in-process store); see `projects/battletown/runbooks/deploy.md` (agent wiki) for the single-database layout and the post-deploy store check. Still to confirm with the platform: which container port it routes to (80 by default) and whether a proxy with a public address needs listing in `TRUSTED_PROXIES`.

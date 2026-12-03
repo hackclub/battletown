@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -93,7 +93,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   end
 
   create_table "boss_images", force: :cascade do |t|
-    t.binary "content", null: false
+    t.binary "content"
     t.integer "width", null: false
     t.integer "height", null: false
     t.integer "byte_size", null: false
@@ -103,9 +103,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "storage_key", limit: 120
+    t.string "storage_content_type", limit: 40
     t.index ["sha256"], name: "index_boss_images_on_sha256", unique: true
+    t.index ["storage_key"], name: "index_boss_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
+    t.check_constraint "(storage_key IS NULL) = (storage_content_type IS NULL) AND (storage_key IS NULL OR storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND storage_content_type::text = 'image/webp'::text)", name: "boss_images_storage_key_check"
     t.check_constraint "NOT enabled OR COALESCE(char_length(btrim(alt::text)), 0) >= 1", name: "boss_images_enabled_alt_check"
     t.check_constraint "alt IS NULL OR char_length(alt::text) <= 200", name: "boss_images_alt_check"
+    t.check_constraint "content IS NOT NULL OR storage_key IS NOT NULL", name: "boss_images_stored_somewhere_check"
     t.check_constraint "width > 0 AND height > 0 AND byte_size >= 1 AND byte_size <= 5000000 AND octet_length(content) = byte_size AND sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "boss_images_content_check"
   end
 
@@ -152,12 +157,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.integer "number", null: false
     t.datetime "ended_at"
     t.bigint "boss_image_id"
+    t.string "art_storage_key", limit: 120
     t.index "(true)", name: "bosses_one_live", unique: true, where: "(ended_at IS NULL)"
+    t.index ["art_storage_key"], name: "index_bosses_on_art_storage_key", unique: true, where: "(art_storage_key IS NOT NULL)"
     t.index ["boss_image_id"], name: "index_bosses_on_boss_image_id"
     t.index ["number"], name: "index_bosses_on_number", unique: true
     t.index ["starts_on"], name: "index_bosses_on_starts_on", unique: true
     t.check_constraint "art_alt IS NULL OR char_length(art_alt::text) <= 200", name: "bosses_art_alt_check"
     t.check_constraint "art_content IS NULL AND art_width IS NULL AND art_height IS NULL AND art_byte_size IS NULL AND art_sha256 IS NULL OR art_content IS NOT NULL AND art_width > 0 AND art_height > 0 AND art_byte_size >= 1 AND art_byte_size <= 5000000 AND octet_length(art_content) = art_byte_size AND art_sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(art_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(art_content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "bosses_art_check"
+    t.check_constraint "art_storage_key IS NULL OR art_storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text", name: "bosses_art_storage_key_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "bosses_name_check"
     t.check_constraint "defeated_at IS NULL OR ended_at IS NOT NULL", name: "bosses_defeat_ends_check"
     t.check_constraint "ended_at IS NULL OR spawned_at IS NULL OR ended_at >= spawned_at", name: "bosses_ended_after_spawned_check"
@@ -398,6 +406,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
 
+  create_table "nps_airtable_pushes", force: :cascade do |t|
+    t.bigint "nps_response_id", null: false
+    t.string "push_key", limit: 16, null: false
+    t.string "status", default: "pending", null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_attempt_at", null: false
+    t.datetime "in_flight_at"
+    t.string "airtable_record_id", limit: 20
+    t.string "last_error_code", limit: 40
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nps_response_id"], name: "index_nps_airtable_pushes_on_nps_response_id", unique: true
+    t.index ["push_key"], name: "index_nps_airtable_pushes_on_push_key", unique: true
+    t.index ["status", "next_attempt_at"], name: "index_nps_airtable_pushes_on_status_and_next_attempt_at"
+    t.check_constraint "attempts >= 0 AND attempts <= 10", name: "nps_airtable_pushes_attempts_check"
+    t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "nps_airtable_pushes_error_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'needs_review'::character varying::text])", name: "nps_airtable_pushes_status_check"
+  end
+
   create_table "nps_responses", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.integer "score", null: false
@@ -406,10 +434,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.date "prompt_window_date", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "source", default: "slack_dm", null: false
+    t.string "doing_well", limit: 300
+    t.string "improve", limit: 300
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
+    t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
     t.index ["user_id", "prompt_window_date"], name: "index_nps_responses_on_user_id_and_prompt_window_date", unique: true
     t.check_constraint "comment IS NULL OR char_length(comment::text) <= 300", name: "nps_responses_comment_length_check"
+    t.check_constraint "doing_well IS NULL OR char_length(doing_well::text) <= 300", name: "nps_responses_doing_well_length_check"
+    t.check_constraint "improve IS NULL OR char_length(improve::text) <= 300", name: "nps_responses_improve_length_check"
     t.check_constraint "score >= 0 AND score <= 10", name: "nps_responses_score_check"
+    t.check_constraint "source::text = ANY (ARRAY['slack_dm'::character varying, 'orpheus'::character varying, 'strip'::character varying]::text[])", name: "nps_responses_source_check"
+  end
+
+  create_table "nps_states", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "last_answered_at"
+    t.datetime "last_dismissed_at"
+    t.integer "dismissals_in_a_row", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_nps_states_on_user_id", unique: true
+    t.check_constraint "dismissals_in_a_row >= 0", name: "nps_states_dismissals_check"
   end
 
   create_table "order_addresses", force: :cascade do |t|
@@ -646,23 +692,42 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.check_constraint "reward_coins >= 1 AND reward_coins <= 1000", name: "quests_reward_coins_check"
   end
 
+  create_table "r2_deletions", force: :cascade do |t|
+    t.string "object_key", limit: 120, null: false
+    t.datetime "enqueued_at", default: -> { "now()" }, null: false
+    t.integer "attempts", default: 0, null: false
+    t.datetime "last_attempt_at"
+    t.string "last_error_code", limit: 40
+    t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_r2_deletions_finished_on_deleted_at", where: "(deleted_at IS NOT NULL)"
+    t.index ["enqueued_at", "id"], name: "index_r2_deletions_pending_order", where: "(deleted_at IS NULL)"
+    t.index ["object_key"], name: "index_r2_deletions_pending_on_object_key", unique: true, where: "(deleted_at IS NULL)"
+    t.check_constraint "attempts >= 0", name: "r2_deletions_attempts_check"
+    t.check_constraint "object_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text", name: "r2_deletions_object_key_check"
+  end
+
   create_table "ship_images", force: :cascade do |t|
     t.bigint "ship_id", null: false
     t.bigint "user_id", null: false
     t.integer "position", null: false
-    t.binary "content", null: false
+    t.binary "content"
     t.integer "width", null: false
     t.integer "height", null: false
     t.integer "byte_size", null: false
     t.string "sha256", limit: 64, null: false
     t.string "alt", limit: 140
     t.datetime "created_at", null: false
+    t.string "storage_key", limit: 120
+    t.string "storage_content_type", limit: 40
     t.index ["ship_id", "position"], name: "index_ship_images_on_ship_id_and_position", unique: true
     t.index ["ship_id", "sha256"], name: "index_ship_images_on_ship_id_and_sha256", unique: true
+    t.index ["storage_key"], name: "index_ship_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
     t.index ["user_id"], name: "index_ship_images_on_user_id"
+    t.check_constraint "(storage_key IS NULL) = (storage_content_type IS NULL) AND (storage_key IS NULL OR storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND storage_content_type::text = 'image/webp'::text)", name: "ship_images_storage_key_check"
     t.check_constraint "\"position\" >= 1 AND \"position\" <= 3", name: "ship_images_position_check"
     t.check_constraint "alt IS NULL OR char_length(alt::text) <= 140", name: "ship_images_alt_check"
     t.check_constraint "byte_size >= 1 AND byte_size <= 5000000", name: "ship_images_byte_size_check"
+    t.check_constraint "content IS NOT NULL OR storage_key IS NOT NULL", name: "ship_images_stored_somewhere_check"
     t.check_constraint "octet_length(content) = byte_size", name: "ship_images_content_size_check"
     t.check_constraint "sha256::text ~ '^[0-9a-f]{64}$'::text", name: "ship_images_sha256_check"
     t.check_constraint "width > 0 AND height > 0", name: "ship_images_dimensions_check"
@@ -743,16 +808,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "requires_shipping", default: true, null: false
+    t.string "image_storage_key", limit: 120
+    t.string "image_storage_content_type", limit: 40
     t.index ["active", "position"], name: "index_shop_items_on_active_and_position"
     t.index ["id", "kind"], name: "index_shop_items_on_id_and_kind", unique: true
+    t.index ["image_storage_key"], name: "index_shop_items_on_image_storage_key", unique: true, where: "(image_storage_key IS NOT NULL)"
     t.index ["key"], name: "index_shop_items_on_key", unique: true
     t.index ["kind"], name: "index_shop_items_one_free_signup", unique: true, where: "((kind)::text = 'free_signup'::text)"
+    t.check_constraint "(image_storage_key IS NULL) = (image_storage_content_type IS NULL) AND (image_storage_key IS NULL OR image_storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND image_storage_content_type::text = 'image/webp'::text)", name: "shop_items_image_storage_key_check"
     t.check_constraint "\"position\" >= 0", name: "shop_items_position_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "shop_items_name_check"
     t.check_constraint "char_length(description::text) <= 200", name: "shop_items_description_check"
     t.check_constraint "coins >= 0", name: "shop_items_coins_check"
     t.check_constraint "emoji IS NULL OR char_length(emoji::text) >= 1 AND char_length(emoji::text) <= 8", name: "shop_items_emoji_check"
-    t.check_constraint "image_content IS NULL AND image_width IS NULL AND image_height IS NULL AND image_byte_size IS NULL AND image_sha256 IS NULL OR image_content IS NOT NULL AND image_width > 0 AND image_height > 0 AND image_byte_size >= 1 AND image_byte_size <= 5000000 AND octet_length(image_content) = image_byte_size AND image_sha256::text ~ '^[0-9a-f]{64}$'::text AND SUBSTRING(image_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(image_content FROM 9 FOR 4) = '\\x57454250'::bytea", name: "shop_items_image_check"
+    t.check_constraint "image_content IS NULL AND image_storage_key IS NULL AND image_width IS NULL AND image_height IS NULL AND image_byte_size IS NULL AND image_sha256 IS NULL OR (image_content IS NOT NULL OR image_storage_key IS NOT NULL) AND image_width > 0 AND image_height > 0 AND image_byte_size >= 1 AND image_byte_size <= 5000000 AND image_sha256::text ~ '^[0-9a-f]{64}$'::text AND (image_content IS NULL OR octet_length(image_content) = image_byte_size AND SUBSTRING(image_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(image_content FROM 9 FOR 4) = '\\x57454250'::bytea)", name: "shop_items_image_check"
     t.check_constraint "key::text ~ '^[a-z0-9_]{1,60}$'::text", name: "shop_items_key_check"
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
@@ -829,8 +898,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.datetime "next_attempt_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "picture_storage_key", limit: 120
+    t.string "picture_storage_content_type", limit: 40
+    t.index ["picture_storage_key"], name: "index_slack_profiles_on_picture_storage_key", unique: true, where: "(picture_storage_key IS NOT NULL)"
     t.index ["user_id"], name: "index_slack_profiles_on_user_id", unique: true
-    t.check_constraint "(picture IS NULL) = (picture_sha256 IS NULL)", name: "slack_profiles_picture_pair_check"
+    t.check_constraint "(picture_sha256 IS NULL) = (picture IS NULL AND picture_storage_key IS NULL)", name: "slack_profiles_picture_pair_check"
+    t.check_constraint "(picture_storage_key IS NULL) = (picture_storage_content_type IS NULL) AND (picture_storage_key IS NULL OR picture_storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND picture_storage_content_type::text = 'image/webp'::text) AND (picture_storage_key IS NULL OR picture_bytes IS NOT NULL)", name: "slack_profiles_picture_storage_key_check"
     t.check_constraint "picture_bytes IS NULL OR picture_bytes >= 1 AND picture_bytes <= 100000", name: "slack_profiles_picture_bytes_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'ok'::character varying::text, 'no_picture'::character varying::text, 'missing_scope'::character varying::text, 'invalid_auth'::character varying::text, 'not_found'::character varying::text, 'no_token'::character varying::text, 'ratelimited'::character varying::text, 'error'::character varying::text])", name: "slack_profiles_status_check"
   end
@@ -873,6 +946,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
     t.index ["invite_token"], name: "index_teams_on_invite_token", unique: true
     t.check_constraint "char_length(invite_token::text) >= 16 AND char_length(invite_token::text) <= 32", name: "teams_invite_token_check"
     t.check_constraint "name IS NULL OR char_length(name::text) >= 1 AND char_length(name::text) <= 40", name: "teams_name_check"
+  end
+
+  create_table "throttle_counters", primary_key: "key", id: { type: :string, limit: 255 }, force: :cascade do |t|
+    t.integer "count", null: false
+    t.datetime "expires_at", null: false
+    t.index ["expires_at"], name: "index_throttle_counters_on_expires_at"
   end
 
   create_table "user_notes", force: :cascade do |t|
@@ -972,7 +1051,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_170000) do
   add_foreign_key "merch_claims", "users", on_delete: :cascade
   add_foreign_key "notification_preferences", "users", on_delete: :cascade
   add_foreign_key "notifications", "users", on_delete: :cascade
+  add_foreign_key "nps_airtable_pushes", "nps_responses", on_delete: :cascade
   add_foreign_key "nps_responses", "users", on_delete: :cascade
+  add_foreign_key "nps_states", "users", on_delete: :cascade
   add_foreign_key "order_addresses", "orders", on_delete: :cascade
   add_foreign_key "order_addresses", "users", on_delete: :cascade
   add_foreign_key "order_events", "orders", on_delete: :cascade

@@ -59,17 +59,6 @@ class PlatformPresenceTest < ActionDispatch::IntegrationTest
     assert_empty days
   end
 
-  test "the NPS survey page opened from a Slack link is not platform use, even when the person is signed in" do
-    Flipper.enable(:nps)
-    sign_in_as @person
-    AnalyticsSiteDay.delete_all
-    get feedback_path(Nps::Token.generate(@person, Date.new(2026, 11, 12), now: Time.current)), headers: browser_headers
-    assert_response :success
-    assert_empty days
-    get "/dashboard", headers: browser_headers
-    assert_equal 1, days.size
-  end
-
   test "a failure writing the day never fails the page" do
     sign_in_as @person
     AnalyticsSiteDay.delete_all

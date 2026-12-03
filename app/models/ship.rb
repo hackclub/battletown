@@ -45,6 +45,9 @@ class Ship < ApplicationRecord
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);
   # the database deletes them with the ship.
   has_many :images, -> { without_content.in_order }, class_name: "ShipImage", inverse_of: :ship
+  # The database deletes the images with the ship (ON DELETE CASCADE) and a cascade runs no callbacks, so a screenshot kept in R2 would keep its object
+  # for good. Queue the keys (same transaction as the delete; prepended so it runs before the ship, and with it the cascade, goes).
+  before_destroy :queue_image_objects, prepend: true
 
   # Set by Ships::Submit when the ship is being sent for review (not saved as a draft): the tutorial question must then be answered. A draft, a
   # ship from before the question existed (tutorial_based nil) and every later change by staff are not asked again.
@@ -135,6 +138,16 @@ class Ship < ApplicationRecord
   end
 
   private
+
+  def queue_image_objects
+    # Lock EVERY screenshot row, not only the ones that have a key now: the backfill sets a key with an UPDATE, which then waits for this transaction
+    # and finds the row gone (it throws its object away), instead of slipping a key in after we read and before the cascade deletes the row.
+    keys = ShipImage.where(ship_id: id).lock.pluck(:storage_key).compact
+    return if keys.empty?
+
+    ImageStore::Deletions.enqueue(keys)
+    ImageStore::Deletions.drain_later
+  end
 
   def normalize_fields
     self.description = description.to_s.strip.presence

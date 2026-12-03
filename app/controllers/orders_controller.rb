@@ -1,6 +1,11 @@
-# A person's own orders: list, one order's page, place (Orders::Place -> Shop::Purchase, behind the waiting-orders cap) and
+# A person's own orders: the list, one order's page, place (Orders::Place -> Shop::Purchase, behind the waiting-orders cap) and
 # cancel (Orders::Cancel, only while requested). Every lookup goes through current_user.orders, so someone else's order id is
-# a plain 404. The buyer sees plain status words and dates only: a hold reads as "Requested", and staff notes, reason codes
+# a plain 404.
+#
+# The list is not a page: it is the "Your orders" pop-up on the dashboard and the Armoury (orders/_dialog, a <dialog> with one Turbo Frame "orders",
+# rendered by layouts/_account_menu). GET /shop/orders answers a Turbo Frame request for "orders" with the list and nothing else; any other GET of it,
+# and the old /orders addresses (`moved`), redirect to /dashboard?orders=1 (`your_orders_path`), where the pop-up opens by itself. Cancelling from
+# inside the pop-up draws the list again with the result in it (the pop-up stays open); from the order's own page it goes back there as before. The buyer sees plain status words and dates only: a hold reads as "Requested", and staff notes, reason codes
 # and the staff history never reach these pages.
 #
 # The choices on an order (colour, size: plans/shop-options.md) are picked on the item page and can be changed here (`options`, `update_options`)
@@ -16,12 +21,24 @@ class OrdersController < ApplicationController
 
   include PickedOptions
 
+  # The id of the pop-up's Turbo Frame (orders/_dialog, orders/index).
+  FRAME_ID = "orders".freeze
+
   before_action :require_login, :require_onboarded
   helper_method :buyer_can_change_options?
 
+  # The list, for the pop-up's frame only. Anything else (a bookmark, a new tab, an old link) goes to the pop-up on the dashboard.
   def index
-    @orders = current_user.orders.includes(:address, :current_option_selections).newest_first.to_a
-    @total = Coins::Balance.total(current_user)
+    return redirect_to(your_orders_path) unless orders_frame?
+
+    render_orders_frame
+  end
+
+  # The list page's old addresses: /orders and /orders/ go to the pop-up, /orders/:id (and anything under it) to that order's own page, where the
+  # lookup through current_user.orders makes another person's id a 404. A 302, so a browser does not remember it.
+  def moved
+    id = params[:rest].to_s[%r{\A(\d{1,18})(?:/|\z)}, 1]
+    redirect_to(id ? order_path(id) : your_orders_path)
   end
 
   def show
@@ -53,8 +70,13 @@ class OrdersController < ApplicationController
   def cancel
     order = current_user.orders.find(params[:id])
     Orders::Cancel.call(order: order, by: current_user, as: :buyer)
-    redirect_to back_to(order), notice: order.coins.positive? ? "Order cancelled. Your coins are back." : "Order cancelled."
+    notice = order.coins.positive? ? "Order cancelled. Your coins are back." : "Order cancelled."
+    return render_orders_frame(notice: notice) if orders_frame?
+
+    redirect_to back_to(order), notice: notice
   rescue Shop::Error => error
+    return render_orders_frame(alert: error.message, status: :unprocessable_content) if orders_frame?
+
     redirect_to back_to(order), alert: error.message
   end
 
@@ -154,9 +176,23 @@ class OrdersController < ApplicationController
     end
   end
 
-  # Back to the page the button was on: the order's own page or the list.
+  # Back to where the button was: the order's own page, or the list (the pop-up on the dashboard).
   def back_to(order)
-    params[:from] == "order" ? order_path(order) : orders_path
+    params[:from] == "order" ? order_path(order) : your_orders_path
+  end
+
+  # The request comes from inside the pop-up (its Turbo-Frame header names the "orders" frame), not a plain page.
+  def orders_frame? = turbo_frame_request_id.to_s == FRAME_ID
+
+  # The list as the pop-up's frame (orders/index, no layout), with the result of a cancel (`notice` or `alert`) at the top. No address is shown in the
+  # list, only whether there is one; it still stays out of every cache.
+  def render_orders_frame(notice: nil, alert: nil, status: :ok)
+    response.headers["Cache-Control"] = "no-store"
+    @orders = current_user.orders.includes(:address, :current_option_selections).newest_first.to_a
+    @total = Coins::Balance.total(current_user)
+    @notice = notice
+    @alert = alert
+    render :index, status: status
   end
 
   # Only plain strings are accepted (a nested or array param becomes "").

@@ -20,11 +20,13 @@ Not copied on purpose: the 2.2 MB glow layer (`151:310`), the raw PNG exports, t
 | `dashboard-hill.svg` | none (drawn for the dashboard, 2026-12-01) | The hill-shaped top edge of the dashboard's island, as a mask: the page paints its teal through it (`dashboard.css`, `.stage__arena::before`) | 1600x500, 0.2 KB |
 | `dashboard-lip.svg` | none (drawn for the dashboard, 2026-12-01) | The wavy bottom edge of the prize card on the dashboard, as a mask (`dashboard.css`, `.stage__prize`): the card shows above the wave, the ground under it | 400x60, 0.2 KB |
 | `dashboard-arrow.png` | the arrow Armand sent in chat (2026-12-01) | The arrow the circles on the boss stage shoot at the boss (`dashboard.css`, `.stage__fan::after`, drawn pixelated and turned along the shot) | 300x300 |
-| `battlecoin.svg` | Armand's coin art (2026-12-01), svgo-optimized, renders identically | The dashboard coin balance | 818x905, 54 KB |
+| `battlecoin.svg` | Armand's extruded coin art, the small stack of three coins and one leaning (2026-12-01); no embedded images, no ground shadow, cropped to the coins | The dashboard coin balance, the price tags and the pop-up price line | 2918x2108 (wider than tall), 95 KB (about 30 KB gzipped) |
 | `icon-arrow.svg` | `151:274` | CTA arrow, cream stroke; prefer an inline SVG with `currentColor` (see `.btn .icon`) | 42x42, 0.3 KB |
 | `boss-weekly.webp` | `152:541` (cropped: x 2106, y 310, 1810x1746 of the 4096x2635 source) | Weekly boss art on the landing map and the dashboard boss card | 1000x965, 97 KB |
 | `hero-painting.webp` | `151:266` background | Painted town behind the hero (alpha, painting is the top 279px) | 1024x659, 45 KB; ask the designer for a 2x export (it is upscaled at 1440) |
 | `hero-character.webp` | `151:311` | The hero in the cloak peeking from the bottom-right corner of the map section (hide on mobile) | 900x757, 41 KB |
+
+The `coins` folder holds Armand's extruded coin art (2026-12-01), two coins in four arrangements each: `coin-face.svg`, `coin-lying.svg`, `coin-small.svg` (a small stack) and `coin-pile.svg`, and the same four as `coin2-*.svg` for the second coin. Each is a real vector (no embedded images), one group per coin, with the light painted as flat shapes in `light-glare`; none is referenced by a view yet. Weights: 30 to 195 KB each (about 11 to 61 KB gzipped); the piles are the heavy ones, so prefer the single coin or the small stack for anything that loads on every page.
 
 Colours in the SVGs match the tokens in `tokens.css` (`--color-sign-*`, `--color-pole`, `--color-map`). The signs, pole, map band and river carry `preserveAspectRatio="none"` (as in the Figma export) so the narrow-screen landing can stretch them behind text.
 

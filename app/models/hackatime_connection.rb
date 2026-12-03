@@ -24,6 +24,10 @@ class HackatimeConnection < ApplicationRecord
 
   def expired?(now: Time.current) = expires_at.present? && expires_at <= now + EXPIRY_SKEW
 
+  # Whether the player has to connect again for their time to sync: Hackatime stopped accepting the link, or its token ran out with no
+  # refresh token to renew it (the next sync would mark it `needs_reconnect`; Hackatime::Client#refresh!).
+  def reconnect_needed?(now: Time.current) = needs_reconnect? || (expired?(now: now) && refresh_token.blank?)
+
   # The analytics event is for the moment a working link breaks, not for every failed sync after that.
   def mark_needs_reconnect!(code)
     newly = !needs_reconnect?

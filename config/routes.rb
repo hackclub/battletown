@@ -5,6 +5,9 @@ Rails.application.routes.draw do
   root "landing#show"
 
   get "dashboard", to: "dashboard#show"
+  # "Your orders" is a pop-up on the dashboard (orders/_dialog), not a page: /dashboard?orders=1 opens it (modal_controller.js reads the parameter). Every
+  # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
+  direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   patch "dashboard/todos", to: "dashboard_todos#update", as: :dashboard_todos
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
@@ -50,6 +53,9 @@ Rails.application.routes.draw do
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # A boss's own picture (a staff upload). Public (the landing page and dashboard show the boss), same-origin, cached privately and revalidated by ETag.
   get "bosses/:id/art", to: "boss_arts#show", as: :boss_art, format: false, constraints: { id: /\d+/ }
+  # GET /shop/orders is the "Your orders" pop-up's frame (a Turbo Frame request for "orders"); any other GET of it, and the old /orders addresses,
+  # redirect to the pop-up on the dashboard (/orders/:id to that order's page). Through the controller, so sign-in and onboarding are checked first.
+  get "orders(/*rest)", to: "orders#moved", as: nil, format: false
   scope "shop" do
     resources :orders, only: %i[index show create] do
       member do
@@ -79,10 +85,10 @@ Rails.application.routes.draw do
                                            constraints: { ship_id: /\d+/, position: /[1-3]/ }
   end
 
-  # The one Settings page (signed in and onboarded; only the current user's own choices): Notifications (#notifications),
-  # Hackatime (#hackatime) and Profile (#profile). The old pages' addresses still work: GET /settings/notifications and GET /hackatime
-  # redirect here; PATCH /settings/notifications, DELETE /hackatime and the /auth/hackatime/* OAuth routes keep their own addresses
-  # and send people back here.
+  # The one Settings page (signed in and onboarded; only the current user's own choices): Notifications (#notifications) and Profile
+  # (#profile). The old pages' addresses still work: GET /settings/notifications redirects here and GET /hackatime to the dashboard, where
+  # Hackatime is connected (it has no Settings section); PATCH /settings/notifications, DELETE /hackatime and the /auth/hackatime/* OAuth
+  # routes keep their own addresses.
   resource :settings, only: :show, controller: "settings", format: false
   patch "settings/profile", to: "settings#update_profile", as: :settings_profile, format: false
   namespace :settings do
@@ -103,12 +109,14 @@ Rails.application.routes.draw do
     post "merch/weeks/:starts_on/claim", to: "merch_claims#create", as: :merch_claim, constraints: { starts_on: /\d{4}-\d{2}-\d{2}/ }
   end
 
-  # The NPS survey page (flag `nps`: the routes do not exist while it is off). PUBLIC BY DESIGN: someone clicking the Slack link
-  # must not need to log in, so the signed token in the path is the only credential (Nps::Token: signed, purpose-scoped,
-  # expires, one answer per person and window). It can show a rating form and a thank-you, never anything personal.
-  constraints Features::Constraint.new(:nps) do
-    get "feedback/:token", to: "feedback#show", as: :feedback, constraints: { token: Nps::Token::PATH_FORMAT }
-    post "feedback/:token", to: "feedback#create", constraints: { token: Nps::Token::PATH_FORMAT }
+  # There is no public survey page: the NPS survey is in-app only (the Slack DM and its /feedback/<token> page were removed 2026-12-02,
+  # so an old link is a plain 404).
+
+  # The in-app NPS prompt (flag `nps_prompt`: the routes do not exist while it is off; the controller needs `nps` too). Always the signed-in
+  # person's own answer; staff and test players get a 404. Orpheus calls both with fetch (JSON), a plain form post works without JavaScript.
+  constraints Features::Constraint.new(:nps_prompt) do
+    post "nps", to: "nps_responses#create", as: :nps_responses, format: false
+    post "nps/dismiss", to: "nps_responses#dismiss", as: :nps_dismiss, format: false
   end
 
   # Crews, the "team bonus" (flag `team`): the routes do not exist while it is off. Always the signed-in person's own crew;
@@ -195,6 +203,8 @@ Rails.application.routes.draw do
     post "analytics/refresh", to: "analytics#refresh", as: :analytics_refresh, format: false
     # The audit trail (read-only) and user management. Writes live under users/:user_id and are throttled (rack_attack.rb).
     get "audit", to: "audit#index", as: :audit
+    # Image storage in R2: counts only, read-only (nothing to audit).
+    get "r2", to: "r2#show", as: :r2, format: false
     resources :users, only: %i[index show], constraints: { id: /\d{1,12}/ } do
       scope constraints: { user_id: /\d{1,12}/ } do
         resource :hours_adjustment, path: "hours", only: %i[new create], controller: "user_hours_adjustments" do
@@ -224,6 +234,10 @@ Rails.application.routes.draw do
     constraints Features::Constraint.new(:nps) do
       get "nps", to: "nps#index", as: :nps
       post "nps/:id/reveal", to: "nps#reveal", as: :nps_reveal, constraints: { id: /\d+/ }
+      # The Airtable push's outbox (Battletown's own table, never Airtable): put refused answers back in the queue, settle one that may or
+      # may not have landed. Both write the audit row first.
+      post "nps/airtable_retry", to: "nps#airtable_retry", as: :nps_airtable_retry
+      post "nps/airtable_resolve", to: "nps#airtable_resolve", as: :nps_airtable_resolve
     end
     # Flag `quests`: the routes do not exist while it is off (a plain 404); the controller checks the flag too.
     constraints Features::Constraint.new(:quests) do

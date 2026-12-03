@@ -64,6 +64,8 @@
 
     <main id="main" class="page" tabindex="-1">
       <%= yield %>
+      <%# Orpheus, the in-app survey prompt: only when flag nps_prompt is on, a prompt is due and the page may carry it (NpsHelper#nps_orpheus). %>
+      <%= nps_orpheus %>
     </main>
 
     <% unless content_for?(:hide_footer) %>

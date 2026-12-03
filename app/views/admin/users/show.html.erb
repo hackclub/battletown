@@ -168,13 +168,14 @@
         <table class="table table--zebra admin-table">
           <caption>Coded time on each local date (<%= profile.user.time_zone.presence || "UTC" %>), newest first. Read-only.</caption>
           <thead>
-            <tr><th scope="col">Date</th><th scope="col" class="num admin-table__num">Coded</th><th scope="col" class="num admin-table__num">Of which adjusted</th><th scope="col">Day</th></tr>
+            <tr><th scope="col">Date</th><th scope="col" class="num admin-table__num">Coded</th><th scope="col" class="num admin-table__num" title="Time on linked Hackatime projects plus staff credits: what the player sees">Counts in game</th><th scope="col" class="num admin-table__num">Of which adjusted</th><th scope="col">Day</th></tr>
           </thead>
           <tbody>
             <% profile.hours_by_day.each do |day| %>
               <tr>
                 <th scope="row"><%= day.date.strftime("%a %-d %b") %></th>
                 <td class="num admin-table__num"><%= admin_duration(day.seconds) %></td>
+                <td class="num admin-table__num"><%= admin_duration([ day.linked_seconds, 0 ].max) %></td>
                 <td class="num admin-table__num"><%= day.adjustment_seconds.zero? ? "" : admin_duration(day.adjustment_seconds) %></td>
                 <td><%= day.counted ? (day.settled ? "Settled" : "Open") : "Before sign-up (not counted)" %></td>
               </tr>

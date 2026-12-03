@@ -10,30 +10,62 @@ import { Controller } from "@hotwired/stimulus"
 // button that opened it. This controller adds: a click on the backdrop closes it (not a drag that began inside the form), the frame is
 // emptied on close so the next open starts fresh, the dialog is closed and emptied before Turbo caches the page (so the back button never
 // shows a stale open modal), and a successful save (which redirects to a page with no such frame) becomes a normal full visit.
+// The same controller drives the Settings pop-up (settings/_dialog, frame "settings"): data-modal-frame-value names the frame, data-modal-return-focus-value
+// gives focus back to the gear when it closes (the Settings link that opened it is inside a menu that has closed by then), data-modal-discard-message-value
+// words the question, and a #section on the link that opened it (/settings#profile) is scrolled into view once the frame has loaded.
+// The "Your orders" pop-up (orders/_dialog, frame "orders") is the same again, and can also be opened by an address: data-modal-open-param-value names a
+// parameter (?orders=1) that opens it by itself on load, with data-modal-src-value loaded into the frame. Closing it takes the parameter out of the address
+// (history.replaceState), so a reload or a later visit to the same entry does not open it again; leaving the page with it open keeps it, so Back comes back to it.
+// Opened that way it clears the page's toasts too (the pop-up shows the redirect's message itself, a "note" target that goes when it closes). When something inside
+// it changed what the page behind shows (a "changed" target: a cancelled order gave coins back), closing it refreshes that page in place: a Turbo "replace"
+// visit of the same address (a page refresh to Turbo: no cached copy shown first), with the scroll kept, then focus goes back to the gear. The change is
+// remembered by the controller (this.stale) as soon as the marker arrives, so a later render without it (a refused cancel) does not forget it, and a cancel
+// whose answer arrives after the pop-up was closed refreshes the page right then.
 // Two more kindnesses: opening it clears the page's toast (an old "Space Slug added." behind a new form reads as if something
 // was just added), and Escape or a click on the backdrop asks first when the person has typed or ticked something, so a slip of a key does
 // not throw the form away. The Cancel link is a clear "no", so it never asks.
-const FRAME_ID = "new_project"
+const DEFAULT_FRAME_ID = "new_project"
 const SOLID = ".item-sheet__panel, .item-sheet__image, .item-sheet__emoji, .sticker-art__img, .item-tag, .shop-sheet, .shop-sheet__close"
 
 export default class extends Controller {
-  static values = { autoOpen: Boolean, remember: String, seeThrough: Boolean }
-  static targets = [ "dismiss" ]
+  static values = {
+    autoOpen: Boolean, remember: String, seeThrough: Boolean,
+    frame: { type: String, default: DEFAULT_FRAME_ID },
+    returnFocus: String,
+    openParam: String, src: String,
+    discardMessage: { type: String, default: "Close this and lose what you typed?" }
+  }
+  static targets = [ "dismiss", "note", "changed" ]
 
   connect() {
-    this.frame = this.element.querySelector(`turbo-frame#${FRAME_ID}`)
+    this.frame = this.element.querySelector(`turbo-frame#${this.frameValue}`)
     this.placeholder = this.frame?.innerHTML
     this.chosen = false
     if (this.autoOpenValue && !this.element.open && !this.putAway()) this.element.showModal()
+    if (this.askedForByAddress() && !this.element.open && this.frame && !document.documentElement.hasAttribute("data-turbo-preview")) {
+      this.frame.src = this.srcValue
+      window.dispatchEvent(new CustomEvent("toasts:dismiss")) // the redirect's message is in the pop-up (a note target), not a toast behind it
+      this.element.showModal()
+    }
     this.pressedOnBackdrop = false
     this.element.addEventListener("pointerdown", (event) => { this.pressedOnBackdrop = this.onBackdrop(event.target) })
   }
 
+  disconnect() {
+    this.stale = false
+  }
+
+  // Something inside the pop-up changed what the page behind shows (orders/index: a cancel went through). Kept until the page behind is refreshed.
+  changedTargetConnected() {
+    this.stale = true
+  }
+
   // Bound to every click on the document: only a plain click on a link aimed at the modal's frame opens the dialog.
   open(event) {
-    const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${FRAME_ID}"]`) : null
+    const link = event.target instanceof Element ? event.target.closest(`a[data-turbo-frame="${this.frameValue}"]`) : null
     if (!this.frame || !link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (this.element.open) return
+    this.section = link.hash.slice(1) // Turbo drops the #section from the frame's address, so it is kept here for loaded()
     window.dispatchEvent(new CustomEvent("toasts:dismiss")) // the page's toast (see toasts_controller)
     this.element.showModal()
   }
@@ -72,7 +104,7 @@ export default class extends Controller {
     if (!this.dirty()) return true
     if (this.asked && Date.now() - this.asked.at < 500) return this.asked.answer
 
-    const answer = window.confirm("Close this and lose what you typed?")
+    const answer = window.confirm(this.discardMessageValue)
     this.asked = { at: Date.now(), answer }
     return answer
   }
@@ -95,13 +127,100 @@ export default class extends Controller {
   }
 
   closed() {
+    const refresh = this.stale && !this.leaving
+    if (!refresh) this.returnFocus() // after a refresh the new page's gear gets it (refreshBehind)
+    this.forgetAddress()
     if (this.rememberValue && !this.leaving) { try { window.sessionStorage.setItem(`modal-put-away:${this.rememberValue}`, "1") } catch { /* private mode: it just comes back */ } }
+    this.noteTargets.forEach((note) => note.remove()) // said once: the next open starts without it
     this.empty()
+    if (refresh) this.refreshBehind()
     // The guide pop-up closed without a choice (Escape, a click outside): that is "No, I'll do it myself".
     if (this.hasDismissTarget && !this.chosen) {
       this.chosen = true
       this.dismissTarget.requestSubmit()
     }
+  }
+
+  // The page's address asks for this pop-up (data-modal-open-param-value, e.g. /dashboard?orders=1).
+  askedForByAddress() {
+    return Boolean(this.openParamValue && this.srcValue) && new URLSearchParams(window.location.search).get(this.openParamValue) === "1"
+  }
+
+  // Closed by the person (not by leaving the page): the parameter goes out of the address, keeping Turbo's own history state.
+  forgetAddress() {
+    if (this.leaving || !this.askedForByAddress()) return
+    const url = new URL(window.location.href)
+    url.searchParams.delete(this.openParamValue)
+    window.history.replaceState(window.history.state, "", url)
+  }
+
+  // The page behind is out of date (the coins a cancel gave back): load it again where it is, as Turbo's page refresh (a "replace" visit of this same address:
+  // no cached copy is shown first, the scroll stays, nothing is added to the history), then give focus back to the gear on the new page.
+  //
+  // What happens after it belongs to this one visit only: if another visit starts first (the player follows a link while it loads), nothing is focused, ever.
+  // If the player opened the pop-up again while it loaded, the new page opens it again (its own gear link, so the list is fresh) instead of losing it.
+  refreshBehind() {
+    this.stale = false
+    if (this.refreshing) return
+    this.refreshing = true
+    if (!window.Turbo?.visit) return window.location.reload()
+
+    const url = document.baseURI
+    const dialog = this.element
+    const id = dialog.id
+    const frameId = this.frameValue
+    const selector = this.returnFocusValue
+    let timer = null
+    const stop = () => {
+      document.removeEventListener("turbo:visit", onVisit)
+      document.removeEventListener("turbo:load", onLoad)
+      clearTimeout(timer)
+      this.refreshing = false
+    }
+    const onVisit = (event) => { if (event.detail.url !== url) stop() } // someone else's visit: this one is over
+    const onLoad = (event) => {
+      stop()
+      if (event.detail.url !== url) return
+      if (dialog.open) return document.querySelector(`a[data-turbo-frame="${frameId}"]`)?.click() // reopened while it loaded: open it on the new page
+      if (!id || !selector || document.querySelector("dialog[open]")) return
+      for (let node = document.getElementById(id)?.previousElementSibling; node; node = node.previousElementSibling) {
+        const target = node.querySelector(selector)
+        if (target) return target.focus({ preventScroll: true }) // the refresh kept the scroll: the gear is at the top of the page
+      }
+    }
+    document.addEventListener("turbo:visit", onVisit)
+    document.addEventListener("turbo:load", onLoad)
+    timer = setTimeout(stop, 15000) // a visit that never finishes leaves nothing armed
+    window.Turbo.visit(url, { action: "replace", shouldCacheSnapshot: false, refresh: { scroll: "preserve" } })
+  }
+
+  // The native dialog puts focus back on the element that had it before it opened. When that was a menu item in a menu that has closed since, it cannot take
+  // focus, so the element named by data-modal-return-focus-value (looked up in the dialog's earlier siblings, so the gear's <details>) gets it instead.
+  returnFocus() {
+    if (!this.returnFocusValue || this.leaving) return
+    // The nearest earlier sibling that holds it: the Settings pop-up sits right after the gear's <details>, the orders pop-up after the Settings one.
+    for (let node = this.element.previousElementSibling; node; node = node.previousElementSibling) {
+      const target = node.querySelector(this.returnFocusValue)
+      if (target) return target.focus()
+    }
+  }
+
+  // The frame's page has loaded: the #section the link that opened it pointed at (/settings#profile) is scrolled into view, inside the dialog.
+  loaded(event) {
+    if (!this.frame || event.target !== this.frame) return
+    if (this.hasChangedTarget) this.stale = true // the same as changedTargetConnected, in case the frame's load is reported first
+    // An answer that arrived after the pop-up was closed (a cancel still on its way): the frame goes back to empty, and if it changed something the page
+    // behind is refreshed now (closing it already happened).
+    if (!this.element.open) {
+      this.empty()
+      if (this.stale && !this.leaving) this.refreshBehind()
+      return
+    }
+    if (this.frameLoaded) this.noteTargets.forEach((note) => note.remove()) // a second load is a result of its own (a cancel): the redirect's message is old news
+    this.frameLoaded = true
+    const id = this.section
+    this.section = null
+    if (id) this.frame.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "start" })
   }
 
   // turbo:before-cache: never let Turbo snapshot an open modal.
@@ -115,12 +234,13 @@ export default class extends Controller {
   // A saved project redirects to the dashboard (or the projects page), which has no such frame: Turbo reports the frame as missing.
   // That is the success signal, so go there for real. A fresh visit (not the frame's copy of the page), so it has the normal layout.
   visit(event) {
-    if (!this.frame || event.target !== this.frame) return
+    if (!this.frame || !this.frame.contains(event.target)) return
     event.preventDefault()
     event.detail.visit(event.detail.response.url)
   }
 
   empty() {
+    this.frameLoaded = false
     if (!this.frame) return
     this.frame.removeAttribute("src")
     this.frame.innerHTML = this.placeholder

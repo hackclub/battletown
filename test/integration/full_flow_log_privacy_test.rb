@@ -107,7 +107,7 @@ class FullFlowLogPrivacyTest < ActionDispatch::IntegrationTest
 
       sign_in_with(teen, claims)
       post_order_as teen, prize_key: "custom_sticker"
-      get orders_path
+      get_orders_list
       get settings_path # connected earlier, as the account step requires
       Notifications::Dispatcher.run
     end

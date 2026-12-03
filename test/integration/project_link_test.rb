@@ -140,10 +140,10 @@ class ProjectLinkTest < ActionDispatch::IntegrationTest
     assert_select ".projects-actions button[type=submit]", 0
   end
 
-  test "not connected: the dropdown is switched off with a link to Settings" do
+  test "not connected: the dropdown is switched off with a link to the dashboard" do
     get link_project_path(@project)
     assert_select "summary[aria-disabled=true]", "Connect Hackatime to choose projects"
-    assert_select "#hackatime-projects-hint a[href=?][data-turbo-frame=_top]", settings_path(back: "link", project_id: @project.id, anchor: "hackatime"), text: "Connect Hackatime in Settings"
+    assert_select "#hackatime-projects-hint a[href=?][data-turbo-frame=_top]", dashboard_path, text: "Connect Hackatime on your dashboard"
     assert_select ".projects-actions button[type=submit]", 0, "no faded Link it with no reason"
   end
 

@@ -6,7 +6,14 @@ module Admin
   # Pictures go through the same safe re-encode as ship screenshots (ShipImages::Processor with ShopItems::Config). Two admins
   # saving the same item at once are caught by `lock_version` (the second sees "someone else changed this"). The page shows
   # aggregates only (orders by status, how many people picked an item): no names. Every change is recorded in the staff audit trail (AdminAudit), in the same transaction as the change.
+  #
+  # With the flag `r2_storage` on, a new picture is PUT to the private R2 bucket in `apply_picture`, before the save transaction (a network call
+  # never goes inside it); a failed put is a message and nothing is saved. An object the save did not use (a validation error, a stale
+  # lock_version) is queued for deletion afterwards, and the replaced or removed picture's old object is queued by the save itself (ImageStore::Backed).
   class ShopItemsController < BaseController
+    # The picture's columns, which the audit trail reports as the one word "picture" (never a key).
+    PICTURE_COLUMNS = %w[image_content image_width image_height image_byte_size image_sha256 image_storage_key image_storage_content_type].freeze
+
     before_action :set_item, only: %i[edit update archive restore move]
 
     def index
@@ -34,6 +41,8 @@ module Admin
         report(problem)
         render :new, status: :unprocessable_content
       end
+    ensure
+      finish_staged_picture
     end
 
     def edit
@@ -53,6 +62,8 @@ module Admin
       end
     rescue ActiveRecord::StaleObjectError, ActiveModel::RangeError # an absurd lock_version cannot match the row either
       redirect_to admin_edit_shop_item_path(@item.key), alert: "Someone else changed #{@item.name_was} while you were editing. The form now shows their version: make your change again.", status: :see_other
+    ensure
+      finish_staged_picture
     end
 
     def archive
@@ -112,13 +123,20 @@ module Admin
       if upload.present?
         return "That wasn't a file we could read." unless upload.respond_to?(:tempfile)
 
-        @item.attach_image(ShipImages::Processor.call(upload, config: ShopItems::Config.current))
+        @item.attach_image(ShipImages::Processor.call(upload, config: ShopItems::Config.current), actor: current_user)
       elsif fields[:remove_image] == "1"
         @item.remove_image
       end
       nil
     rescue ShipImages::Rejected => error
       error.message
+    rescue ImageStore::Error => error
+      ImageStore::Friendly.message(error, actor: current_user)
+    end
+
+    # An object put to R2 for this save that no row uses (the save failed): queued for deletion. A no-op when the save went through.
+    def finish_staged_picture
+      ImageStore::Staging.finish!(@item&.r2_staged_keys)
     end
 
     def report(problem)
@@ -168,8 +186,9 @@ module Admin
     # The audit row for an edit: which fields changed and the coin price before and after. Returns the changed field names.
     def audit_update
       saved = @item.saved_changes
-      changed = saved.keys - %w[updated_at lock_version image_width image_height image_byte_size image_sha256]
-      changed = changed.map { |name| name == "image_content" ? "picture" : name }
+      changed = saved.keys - PICTURE_COLUMNS - %w[updated_at lock_version]
+      # A picture's bytes may be in the row or in R2 (then only the key changes): either way the trail says "picture", and never carries a key.
+      changed << "picture" if saved.keys.intersect?(%w[image_sha256 image_storage_key])
       return changed if changed.empty?
 
       details = { changed: changed.join(" ") }

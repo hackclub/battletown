@@ -126,6 +126,32 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr", 3
   end
 
+  def count_queries
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:sql].match?(/\A\s*(BEGIN|COMMIT|SAVEPOINT|RELEASE)/i) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+    count
+  end
+
+  # `count` more waiting ships, each by its own teen on their own project (copies of @ship's columns).
+  def more_ships(count)
+    count.times do |n|
+      teen = User.create!(hca_uid: "queue-#{n}-#{SecureRandom.hex(3)}", display_name: "Queue Teen #{n}")
+      project = make_project(teen, name: "Queue #{n}", hackatime: "queue-#{n}")
+      Ship.insert!(@ship.attributes.except("id").merge("user_id" => teen.id, "project_id" => project.id))
+    end
+  end
+
+  test "the queue is the same handful of queries for 1 ship and for 21 (no query per ship, teen or project)" do
+    sign_in_admin
+    get "/admin/ships" # warm up
+    few = count_queries { get "/admin/ships" }
+    more_ships(20)
+    assert_equal few, count_queries { get "/admin/ships" }
+    assert_select "tbody tr", 21
+    assert_operator few, :<=, 8
+  end
+
   test "the admin dashboard links to the queue with the waiting count" do
     sign_in_admin
     get "/admin"

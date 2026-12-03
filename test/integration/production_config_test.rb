@@ -28,9 +28,9 @@ class ProductionConfigTest < ActiveSupport::TestCase
     assert_equal '[200, 403, true, false, "/up"]', production_eval(code, "APP_URL" => "https://battle.example")
   end
 
-  test "production caches in Solid Cache, and rack-attack shares it behind the fail-open wrapper" do
-    code = "p [Rails.cache.class.name, Rack::Attack.cache.store.class.name]"
-    assert_equal '["SolidCache::Store", "FailOpenCacheStore"]', production_eval(code)
+  test "production caches in Solid Cache, and rack-attack counts in its own table behind the fail-open wrapper" do
+    code = "store = Rack::Attack.cache.store; p [Rails.cache.class.name, store.class.name, store.instance_variable_get(:@store).class.name]"
+    assert_equal '["SolidCache::Store", "FailOpenCacheStore", "PostgresCounterStore"]', production_eval(code)
   end
 
   test "a lone DATABASE_URL serves the cache and cable connections too, CACHE_DATABASE_URL and CABLE_DATABASE_URL split them" do

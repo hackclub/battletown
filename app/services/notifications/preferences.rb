@@ -9,12 +9,12 @@ module Notifications
     EMAIL = "email".freeze
 
     # Kinds that belong to a feature flag: while the flag is off the switch is not shown in Settings.
-    FEATURE_KINDS = { "returning_nudge" => :returning, "nps_prompt" => :nps }.freeze
+    FEATURE_KINDS = { "returning_nudge" => :returning }.freeze
 
     module_function
 
     # The kinds a channel carries: every kind on Slack, only the few worth an email on email.
-    def kinds(channel: SLACK) = channel == EMAIL ? Email::KINDS : Notification::KINDS
+    def kinds(channel: SLACK) = channel == EMAIL ? Email::KINDS : Notification::ACTIVE_KINDS
 
     def enabled?(user, kind, channel: SLACK)
       return false unless user && kinds(channel: channel).include?(kind.to_s)

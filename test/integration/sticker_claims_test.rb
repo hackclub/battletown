@@ -75,10 +75,10 @@ class StickerClaimsTest < ActionDispatch::IntegrationTest
     assert_redirected_to dashboard_path
   end
 
-  test "someone who already claimed is sent to their orders, not told to code more" do
+  test "someone who already claimed is sent to their orders (the pop-up on the dashboard), not told to code more" do
     unlock_sticker!(@user)
     Shop::ClaimSticker.call(user: @user)
     get new_shop_sticker_path
-    assert_redirected_to orders_path
+    assert_redirected_to your_orders_path
   end
 end

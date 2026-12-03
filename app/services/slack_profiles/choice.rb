@@ -26,9 +26,10 @@ module SlackProfiles
       profile.update!(fetched_at: nil, next_attempt_at: nil, failure_count: 0, status: "pending")
     end
 
+    # The picture's object in R2, if it has one, is queued for deletion by the save (ImageStore::Backed), in the same transaction.
     def wipe(profile)
-      profile.update!(display_name: nil, picture: nil, picture_sha256: nil, picture_bytes: nil, fetched_at: nil, next_attempt_at: nil,
-                      failure_count: 0, status: "pending")
+      profile.remove_picture
+      profile.update!(display_name: nil, fetched_at: nil, next_attempt_at: nil, failure_count: 0, status: "pending")
     end
     private_class_method :due_now, :wipe
   end

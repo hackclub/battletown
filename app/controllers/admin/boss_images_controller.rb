@@ -16,7 +16,16 @@ module Admin
   # like the public one, so a day-long cache can never show an old picture. Two admins saving the same
   # picture at once are caught by `lock_version`. Every change is recorded in the staff audit trail (AdminAudit) in the same transaction,
   # with ids, sizes and field names only: never a description or a file name. Lists never load picture bytes.
+  #
+  # Where a new picture goes is the flag `r2_storage` (ImageStore.write_mode): with it on, every picture is PUT to the private R2 bucket right after
+  # the re-encode and BEFORE any transaction (the library lock must never wait on the network), and the row only gets the object's key. A picture
+  # that cannot be put is listed in "Not added" and the others carry on; with the flag on and R2 not set up the whole upload is refused. Objects
+  # the save did not use (a duplicate, a full library) are queued for deletion at the end, and deleting a picture queues its object (ImageStore::Backed).
   class BossImagesController < BaseController
+    include ServesStoredImages
+
+    NOT_CONFIGURED_MESSAGE = ImageStore::Friendly::NOT_CONFIGURED_FOR_STAFF
+
     def index
       load_library
     end
@@ -30,7 +39,7 @@ module Admin
       expires_in 1.day, public: false # this one action may be cached by the staff member's own browser, unlike the rest of /admin
       return unless stale?(etag: image.sha256, public: false)
 
-      send_data BossImage.content_for(image.id), type: BossImage::CONTENT_TYPE, disposition: "inline"
+      send_data stored_image_bytes(ImageStore::Slots::BOSS, image), type: BossImage::CONTENT_TYPE, disposition: "inline"
     end
 
     def create
@@ -40,11 +49,17 @@ module Admin
       return refuse_upload([ problem ]) if problem
 
       processed, rejected = process_files(files)
-      saved, skipped = store(processed, alt)
-      return refuse_upload([ no_room_message ]) if saved == :full
-      return refuse_upload(rejected + skipped) if saved.zero? && (rejected + skipped).any?
+      ready, unsaved = stage_files(processed)
+      return refuse_upload([ NOT_CONFIGURED_MESSAGE ]) if ready == :not_configured
 
-      redirect_to admin_boss_images_path, notice: upload_notice(saved), alert: upload_alert(rejected + skipped), status: :see_other
+      saved, skipped = store(ready, alt)
+      return refuse_upload([ no_room_message ]) if saved == :full
+      return refuse_upload(rejected + unsaved + skipped) if saved.zero? && (rejected + unsaved + skipped).any?
+
+      redirect_to admin_boss_images_path, notice: upload_notice(saved), alert: upload_alert(rejected + unsaved + skipped), status: :see_other
+    ensure
+      # Objects put that no row ended up using (a duplicate added a moment ago, a full library, a rollback): queued for deletion. Never raises.
+      ImageStore::Staging.finish!((ready.is_a?(Array) ? ready : []).filter_map { |_, _, staged| staged&.stored&.key })
     end
 
     def update
@@ -152,6 +167,29 @@ module Admin
       original.present? ? "Picture #{index + 1} (#{original})" : "Picture #{index + 1}"
     end
 
+    # Puts each picture where it belongs (R2 with the flag on, otherwise nowhere: it goes in the row), outside any transaction. A picture already in
+    # the library, or the same file twice in this upload, is left for `store` to skip (no wasted put). Returns [[name, Processed, Staged], ...] and
+    # the messages for the pictures that could not be put; or :not_configured when the flag is on and R2 is not set up (nothing is kept then).
+    def stage_files(processed)
+      slot = ImageStore::Slots::BOSS
+      seen = Set.new
+      unsaved = []
+      ready = []
+      processed.each do |name, picture|
+        next ready << [ name, picture, nil ] if !seen.add?(picture.sha256) || BossImage.exists?(sha256: picture.sha256)
+
+        ready << [ name, picture, slot.stage(picture, actor: current_user) ]
+      rescue ImageStore::NotConfigured => error
+        ImageStore::Friendly.log(error, "boss pictures")
+        ImageStore::Staging.release(ready.filter_map { |_, _, staged| staged&.stored&.key })
+        return [ :not_configured, [] ]
+      rescue ImageStore::Error => error
+        seen.delete(picture.sha256) # the same file again in this upload gets its own try
+        unsaved << "#{name}: couldn't be saved to image storage (#{error.code}). Try again."
+      end
+      [ ready, unsaved ]
+    end
+
     # Saves the good pictures in ONE transaction, one audit row each, under the library lock: the room is counted again once the lock is held
     # (another upload may have taken it since `refusal_for`), and if the new pictures no longer fit none is saved. A picture whose hash is
     # already in the library is skipped (the same file twice in one upload counts too, and so does another admin adding it a moment ago: the
@@ -160,12 +198,12 @@ module Admin
       saved = 0
       skipped = []
       BossImage.with_library_lock do |room|
-        fresh = processed.map { |_, picture| picture.sha256 }.uniq.count { |sha| !BossImage.exists?(sha256: sha) }
+        fresh = processed.map { |_, picture, _| picture.sha256 }.uniq.count { |sha| !BossImage.exists?(sha256: sha) }
         if fresh > room
           saved = :full
         else
-          processed.each do |name, picture|
-            if !BossImage.exists?(sha256: picture.sha256) && create_one(picture, alt)
+          processed.each do |name, picture, staged|
+            if staged && !BossImage.exists?(sha256: picture.sha256) && create_one(picture, staged, alt)
               saved += 1
             else
               skipped << "#{name}: Already in the library."
@@ -176,10 +214,10 @@ module Admin
       [ saved, skipped ]
     end
 
-    def create_one(picture, alt)
+    def create_one(picture, staged, alt)
       BossImage.transaction(requires_new: true) do
         created = BossImage.new(alt: alt)
-        created.attach(picture)
+        created.attach_staged(picture, staged)
         created.save!
         audit("boss_image_added", created, boss_image_id: created.id, byte_size: created.byte_size, width: created.width, height: created.height, enabled: created.enabled)
         true

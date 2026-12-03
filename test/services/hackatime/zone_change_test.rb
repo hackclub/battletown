@@ -13,6 +13,8 @@ module Hackatime
     setup do
       @fake = start_fake_hackatime
       @user = users(:onboarded)
+      # Only time on a linked Hackatime project counts toward play (the fake reports "battletown").
+      Project.create!(user: @user, name: "Battletown", kind: "game").hackatime_links.create!(user_id: @user.id, hackatime_project: "battletown", link_method: "manual")
       # Coding per Hackatime account, keyed by the token that reads it.
       @coding = Hash.new { |hash, token| hash[token] = [] }
       @fake.on("GET", PROJECTS) do |req|

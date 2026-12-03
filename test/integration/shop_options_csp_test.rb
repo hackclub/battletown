@@ -22,8 +22,8 @@ class ShopOptionsCspTest < ActionDispatch::IntegrationTest
 
   teardown { teardown_orders_world }
 
-  def assert_no_inline_style_or_script(path)
-    get path
+  def assert_no_inline_style_or_script(path, headers: {})
+    get path, headers: headers
     assert_response :success, path
     page = Nokogiri::HTML(response.body)
     assert_empty page.css("[style]").map { |node| node.to_s[0, 80] }, "#{path} has a style attribute"
@@ -43,7 +43,8 @@ class ShopOptionsCspTest < ActionDispatch::IntegrationTest
   end
 
   test "the change choices page, the order page, the list and the armoury carry none either" do
-    [ options_order_path(@order), order_path(@order), orders_path, shop_path ].each { |path| assert_no_inline_style_or_script path }
+    [ options_order_path(@order), order_path(@order), shop_path, dashboard_path ].each { |path| assert_no_inline_style_or_script path }
+    assert_no_inline_style_or_script orders_path, headers: OrdersList::FRAME_HEADERS # the list: the orders pop-up's frame
   end
 
   test "the staff option editor and a queue with choices carry none either" do

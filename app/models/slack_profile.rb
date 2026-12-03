@@ -1,7 +1,11 @@
 # What Battletown keeps from one player's Slack profile (see the migration for the why): a sanitised display name and a
 # small re-encoded WebP picture (never the Slack real name), plus the state of the daily refresh (SlackProfiles::Refresh). Reading the list of profiles or a
-# status never loads the picture bytes: `without_picture` is the default way to read a row, and only the avatar route loads them.
+# status never loads the picture bytes: `without_picture` is the default way to read a row, and only the avatar route loads them (through
+# `image_bytes`, which reads R2 when the row has a `picture_storage_key`, else the bytea; the `r2_storage` flag only decides where a NEW picture goes).
 class SlackProfile < ApplicationRecord
+  include ImageStore::Backed
+  stores_image_in ImageStore::Slots::AVATAR
+
   # What the last attempt came to (the admin page and `rake slack:profile_status` print it). `ok` means a name and picture were read;
   # `no_picture` that Slack has only its default picture for the person (nothing is stored, the generated avatar stays).
   STATUSES = %w[pending ok no_picture missing_scope invalid_auth not_found no_token ratelimited error].freeze
@@ -32,6 +36,18 @@ class SlackProfile < ApplicationRecord
   end
 
   def picture? = picture_sha256.present?
+
+  # Stores a re-encoded picture (SlackProfiles::Avatar's result). With the flag on this PUTS it to R2 first (the one network call: call it outside a
+  # transaction, as SlackProfiles::Refresh does), so `save` is the commit. Raises ImageStore::Error when it cannot be stored. The row must have been
+  # loaded with its picture (not `without_picture`): every storage column is written, so a replace never leaves a stale key.
+  def attach_picture(processed, actor: nil)
+    image_slot.attach(self, processed, actor: actor)
+  end
+
+  # Clears the picture (the old object, if any, is enqueued for deletion when the row is saved).
+  def remove_picture
+    image_slot.detach(self)
+  end
 
   # The version tag of the picture to show for this person, from a row already in hand (the same rule as `.picture_version`, which
   # reads it by id): nil when the picture is switched off or none is stored.

@@ -100,6 +100,56 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     assert_not Ship.where.not(made_it_own: nil).where(made_it_own: "guard words about what was changed").exists?
   end
 
+  test "the R2 deletion outbox holds no person: no key to users or anything else, no personal-looking column, only a random object key and counters" do
+    assert_empty connection.foreign_keys("r2_deletions")
+    assert_equal %w[attempts deleted_at enqueued_at id last_attempt_at last_error_code object_key], connection.columns("r2_deletions").map(&:name).sort
+    assert_empty connection.columns("r2_deletions").map(&:name).grep(PERSONAL_COLUMN)
+
+    user = user_with_rows_in_every_table
+    assert R2Deletion.exists?, "user_with_rows_in_every_table has an outbox row"
+    subject = Privacy::TokenVerifier::Subject.new(emails: [], slack_id: nil, identity_id: user.hca_uid)
+    before = R2Deletion.pluck(:object_key).sort
+    their_objects = ShipImage.where(user_id: user.id).pluck(:storage_key).compact + SlackProfile.where(user_id: user.id).pluck(:picture_storage_key).compact
+
+    deleted = Privacy::Deleter.new(subject).call(dry_run: false).deleted
+
+    assert_not deleted.key?("r2_deletions"), "the outbox is not about the person, so a deletion neither counts nor removes its rows"
+    assert_equal (before + their_objects).sort, R2Deletion.pluck(:object_key).sort, "it keeps what it had, plus the random keys of the person's pictures"
+    assert_not_includes R2Deletion.column_names, "user_id"
+    assert(R2Deletion.pluck(:object_key).all? { |key| key.match?(ImageStore::Keys::FORMAT) })
+  end
+
+  test "every column that holds an R2 object key belongs to an ImageStore slot, and every slot a person owns cascades from users and is queued by the deletion" do
+    key_columns = app_tables.flat_map { |table| connection.columns(table).map(&:name).grep(/storage_key\z/).map { |column| [ table, column ] } }
+    assert_equal ImageStore::Slots.all.map { |slot| [ slot.table, slot.key ] }.sort, key_columns.sort,
+                 "a new column that holds an object key must be a slot in ImageStore::Slots (and, if it belongs to a person, have an owner so Privacy::Deleter queues its objects)"
+
+    ImageStore::Slots.owned.each do |slot|
+      cascades = connection.foreign_keys(slot.table).any? { |fk| fk.to_table == "users" && fk.column == slot.owner && fk.on_delete == :cascade }
+      assert cascades, "#{slot.table}.#{slot.owner} must cascade from users, or the rows (and their objects) would outlive the person"
+    end
+    unowned = ImageStore::Slots.all.reject(&:owner)
+    unowned.each { |slot| assert_empty connection.foreign_keys(slot.table).select { |fk| fk.to_table == "users" && fk.on_delete == :cascade }, "#{slot.table} cascades from users: give its slot an owner" }
+  end
+
+  test "a person's objects in R2 are queued in the outbox with the deletion, and a dry run and an export queue nothing but report the same count" do
+    user = user_with_rows_in_every_table
+    keys = [ ShipImage.where(user_id: user.id).pluck(:storage_key), SlackProfile.where(user_id: user.id).pluck(:picture_storage_key) ].flatten.compact
+    assert_equal 2, keys.size, "user_with_rows_in_every_table has R2-backed rows"
+    subject = Privacy::TokenVerifier::Subject.new(emails: [], slack_id: nil, identity_id: user.hca_uid)
+    pending_before = R2Deletion.pending.pluck(:object_key).sort
+
+    dry = Privacy::Deleter.new(subject).call(dry_run: true)
+
+    assert_equal 2, dry.stored_objects
+    assert_equal pending_before, R2Deletion.pending.pluck(:object_key).sort, "a dry run (and so an export) writes nothing to the outbox"
+
+    real = Privacy::Deleter.new(subject).call(dry_run: false)
+
+    assert_equal dry, real
+    assert_equal (pending_before + keys).sort, R2Deletion.pending.pluck(:object_key).sort
+  end
+
   test "every table referencing users is counted when a user is deleted" do
     user = user_with_rows_in_every_table
     subject = Privacy::TokenVerifier::Subject.new(emails: [], slack_id: nil, identity_id: user.hca_uid)
@@ -111,9 +161,10 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     referencing = app_tables.select { |table| user_foreign_keys(table).any? { |fk| fk.on_delete == :cascade } }
     through_projects = %w[link_suggestions project_reviews] # a crew with no members left is swept by Privacy::Deleter
     through_orders = %w[order_events order_option_selections] # the history and the chosen options of an order go with the order (ON DELETE CASCADE); order_addresses also has its own user_id key
+    through_nps_answers = %w[nps_airtable_pushes] # the outbox row of an answer's push to Airtable (ON DELETE CASCADE from nps_responses); it holds no email and no text
     swept = %w[teams]
     through_subject = %w[admin_audit_events] # no foreign key: Privacy::Deleter removes the audit rows whose subject is the person
-    assert_equal (referencing + through_projects + through_orders + swept + through_subject + [ "users" ]).sort, deleted.keys.sort,
+    assert_equal (referencing + through_projects + through_orders + through_nps_answers + swept + through_subject + [ "users" ]).sort, deleted.keys.sort,
                  "add a row for the new table to this test so its count is proven (every table that references users must show up)"
   end
 end

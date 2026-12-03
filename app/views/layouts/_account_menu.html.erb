@@ -1,9 +1,12 @@
 <%# locals: (name:, admin: false, dashboard: false) -%>
+<%# The Settings and "Your orders" pop-ups (and the data-turbo-frame on their menu items) are for a whole page, never for a Turbo Frame response (the dashboard's frame responses carry no dialogs). -%>
+<% settings_modal = current_user&.onboarded? && !turbo_frame_request? -%>
+<% has_orders = current_user && current_user.orders.exists? -%>
 <%# The settings gear at the top right of the dashboard and the Armoury (the two pages with no footer links): a menu with Settings and Sign out. A native
     <details>, so it opens and closes without JavaScript; the account-menu Stimulus controller adds Escape, a click outside, the arrow keys
     and aria-expanded. `name` is ProfilesHelper#account_menu_name. `admin: true` adds the Admin link for an admin. `dashboard: true` adds a way
-    back to the dashboard (the Armoury). "Your orders" is in the menu once the player has an order, and not before. Every other page has these links
-    in the footer (layouts/_footer_account). -%>
+    back to the dashboard (the Armoury). "Your orders" is in the menu once the player has an order, and not before; it opens the orders pop-up
+    (orders/_dialog). Every other page has these links in the footer (layouts/_footer_account). -%>
 <details class="account-menu account-menu--gear" data-controller="account-menu"
          data-action="toggle->account-menu#sync keydown->account-menu#keydown focusout->account-menu#focusout pointerdown->account-menu#pointerdown click->account-menu#clickInside keydown@document->account-menu#escape click@document->account-menu#clickOutside turbo:before-cache@document->account-menu#close">
   <summary class="account-menu__button account-menu__button--gear" aria-label="Settings and account menu" title="Settings" aria-haspopup="menu" data-account-menu-target="button">
@@ -14,10 +17,16 @@
     <p class="account-menu__who"><span class="account-menu__who-label">Signed in as</span> <strong class="account-menu__name"><%= name %></strong></p>
     <div class="account-menu__items" role="menu" aria-label="Your account" data-account-menu-target="items">
       <%= nav_link "Dashboard", dashboard_path, css: "account-menu__item", role: "menuitem" if dashboard %>
-      <%= nav_link "Your orders", orders_path, section: "/orders", css: "account-menu__item", role: "menuitem" if current_user && current_user.orders.exists? %>
-      <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem" %>
+      <%# With JavaScript "Your orders" opens as a pop-up over this page (orders/_dialog below, loading GET /shop/orders into its frame); opened in a new tab it
+          lands on the same pop-up over the dashboard (/shop/orders redirects there). Without the pop-up it goes straight to the dashboard's. -%>
+      <%= nav_link "Your orders", (settings_modal ? orders_path : your_orders_path), section: [], css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "orders" } : {}) if has_orders %>
+      <%# With JavaScript Settings opens as a pop-up over this page (settings/_dialog below); the link is still the real page, for everything else. -%>
+      <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "settings" } : {}) %>
       <%= nav_link "Admin", admin_root_path, section: "/admin", css: "account-menu__item", role: "menuitem" if admin && current_user.admin? %>
       <%= button_to "Sign out", logout_path, method: :delete, class: "account-menu__item", role: "menuitem", form_class: "account-menu__form" %>
     </div>
   </div>
 </details>
+<%= render "settings/dialog" if settings_modal %>
+<%# Always there with the gear (not only once there is an order), so /dashboard?orders=1 says "No orders yet" instead of doing nothing. -%>
+<%= render "orders/dialog" if settings_modal %>

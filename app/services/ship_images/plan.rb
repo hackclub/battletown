@@ -10,11 +10,20 @@ module ShipImages
   #   - a new ship made from a rejected one ("fix and ship again", `carry_from`) keeps that ship's screenshots in the
   #     slots the teen does not change or remove, copied (the bytes are already re-encoded).
   # Files are processed one at a time (ShipImages::Processor); only the small WebP results are held until commit.
+  #
+  # Where the bytes go (flag `r2_storage`): `stage!` runs BEFORE the ship's transaction, because putting an object to R2 is a network call and
+  # that transaction holds the user, project and boss-chain locks. It puts every new picture and every picture carried from a rejected ship (a
+  # copy always gets its OWN object, so deleting one ship's picture never breaks the other's) and remembers where each went; `commit!` then
+  # only writes rows. If the save does not use the objects (a validation, a busy chain, a rollback) `finish!` enqueues them for deletion.
+  # A picture replaced or removed goes through ImageStore.delete_rows, which writes its object's key to the deletion outbox in the same
+  # transaction, so a failed submit keeps the old object.
   # Screenshots can be changed while the ship is a draft (or being made); once it is submitted or decided they are read-only.
   class Plan
     EDITABLE_STATUSES = %w[draft rejected].freeze
     Slot = Data.define(:position, :upload, :alt, :remove)
     Replacement = Data.define(:position, :processed, :alt)
+    # A picture ready to be saved: the processed WebP and where `stage!` put it (an ImageStore::Slot::Staged: nil stored means Postgres).
+    Prepared = Data.define(:position, :processed, :alt, :staged)
 
     attr_reader :errors
 
@@ -32,6 +41,7 @@ module ShipImages
       @removals = []
       @alt_changes = {}
       @carried = []
+      @prepared = nil
     end
 
     def build
@@ -56,14 +66,45 @@ module ShipImages
     # True when committing would change anything.
     def changes? = [ @replacements, @removals, @alt_changes, @carried ].any?(&:present?)
 
-    # Applies the plan to the saved `ship`. Call it inside the transaction that saved the ship.
+    # Puts the new and carried pictures where they belong (R2 with the flag on, otherwise nothing: they go in the row). Call it after `build`
+    # and BEFORE the ship is saved, outside any transaction. If a picture cannot be put (R2 down, slow, refused, switched on but not set up) it
+    # releases the objects already put, adds one friendly message to `errors` and saves nothing; the caller shows `errors` as it does for a bad
+    # file. `actor` is whoever is saving (the flag can be on for staff only, and staff see the error code too).
+    def stage!(actor: nil)
+      return if @prepared
+      return @prepared = [] unless changes?
+
+      slot = ImageStore::Slots::SHIP
+      prepared = []
+      begin
+        @replacements.each do |change|
+          prepared << Prepared.new(position: change.position, processed: change.processed, alt: change.alt, staged: slot.stage(change.processed, actor: actor))
+        end
+        @carried.each do |position, alt|
+          processed = carried_picture(position)
+          prepared << Prepared.new(position: position, processed: processed, alt: alt, staged: slot.stage(processed, actor: actor)) if processed
+        end
+      rescue ImageStore::Error => error
+        ImageStore::Staging.release(prepared.filter_map { |picture| picture.staged.stored&.key })
+        @errors << ImageStore::Friendly.message(error, actor: actor, what: "screenshots")
+        return
+      end
+      @prepared = prepared
+    end
+
+    # After the save, whichever way it went: enqueues the objects `stage!` put that no row ended up using. Never raises. Call it in an `ensure`.
+    def finish!
+      ImageStore::Staging.finish!(staged_keys)
+    end
+
+    # Applies the plan to the saved `ship`. Call it inside the transaction that saved the ship (after `stage!`: nothing here touches the network).
     def commit!(ship)
       return unless changes?
 
-      ShipImage.where(ship_id: ship.id, position: @removals + @replacements.map(&:position)).delete_all
-      @replacements.each { |change| store(ship, change.position, change.processed, change.alt) }
+      ensure_staged!
+      ImageStore.delete_rows(ShipImage.where(ship_id: ship.id, position: @removals + @prepared.map(&:position)))
+      @prepared.each { |picture| store(ship, picture) }
       @alt_changes.each { |position, alt| ShipImage.where(ship_id: ship.id, position: position).update_all(alt: alt) }
-      @carried.each { |position, alt| copy_carried(ship, position, alt) }
     end
 
     private
@@ -157,15 +198,36 @@ module ShipImages
       end
     end
 
-    def store(ship, position, processed, alt)
-      ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: processed.content, width: processed.width,
-                        height: processed.height, byte_size: processed.byte_size, sha256: processed.sha256, alt: alt)
+    def store(ship, picture)
+      processed = picture.processed
+      ShipImage.create!(ImageStore::Slots::SHIP.attributes_for(processed, picture.staged).merge(
+        ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt
+      ))
     end
 
-    # One at a time, so only one carried image's bytes are in memory.
-    def copy_carried(ship, position, alt)
-      source = ShipImage.find_by!(ship_id: @carry_from.id, position: position)
-      store(ship, position, Processed.new(content: source.content, width: source.width, height: source.height, byte_size: source.byte_size, sha256: source.sha256), alt)
+    def staged_keys = Array(@prepared).filter_map { |picture| picture.staged.stored&.key }
+
+    # A caller that skipped `stage!` (the unit tests of the plan, which run with the flag off) gets the Postgres way; with the flag on the
+    # objects would have to be put inside the ship's transaction, which is exactly what stage! exists to avoid, so that is a bug.
+    def ensure_staged!
+      return if @prepared
+
+      raise "ShipImages::Plan#stage! must run before commit! when images are stored in R2" if ImageStore.write_mode == :r2
+
+      stage!
+      raise "ShipImages::Plan#stage! failed: #{@errors.join(' ')}" unless @prepared
+    end
+
+    # A screenshot of the rejected ship, copied: its bytes read from wherever that row keeps them (R2 or Postgres), one at a time. Nil when staff
+    # removed it since the plan was built. Called by `stage!`, so an R2 read never happens inside the ship's transaction.
+    def carried_picture(position)
+      source = ShipImage.without_content.find_by(ship_id: @carry_from.id, position: position)
+      return unless source
+
+      bytes = source.image_bytes
+      return unless bytes
+
+      Processed.new(content: bytes, width: source.width, height: source.height, byte_size: source.byte_size, sha256: source.sha256)
     end
   end
 end

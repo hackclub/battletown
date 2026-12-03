@@ -573,7 +573,7 @@ class AdminBossImagesTest < ActionDispatch::IntegrationTest
     image = make_boss_image
     as_admin
     statements = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] if payload[:sql].match?(/boss_images.*content|content.*boss_images/i) && payload[:sql].start_with?("SELECT") }
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] if payload[:sql].match?(/"boss_images"\."content"/i) && payload[:sql].start_with?("SELECT") }
     get "#{PATH}/#{image.id}"
     ActiveSupport::Notifications.unsubscribe(subscriber)
     assert_equal 1, statements.size, statements.inspect

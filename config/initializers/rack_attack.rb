@@ -1,9 +1,9 @@
 class Rack::Attack
   # Counters live in an explicit store so throttling never depends on the Rails.cache default. Production
-  # shares Solid Cache (PostgreSQL, see config/cache.yml) across processes and restarts, wrapped so a cache
-  # outage fails open instead of returning 500s. Development and test keep an in-process MemoryStore, so
-  # they need no cache table (Rails.cache is a null store in test).
-  cache.store = Rails.env.production? ? FailOpenCacheStore.new(Rails.cache) : ActiveSupport::Cache::MemoryStore.new(size: 4.megabytes)
+  # shares one PostgreSQL table (`throttle_counters`, PostgresCounterStore: one statement per count) across
+  # processes and restarts, wrapped so a database outage fails open instead of returning 500s. Development
+  # and test keep an in-process MemoryStore (Rails.cache is a null store in test).
+  cache.store = Rails.env.production? ? FailOpenCacheStore.new(PostgresCounterStore.new) : ActiveSupport::Cache::MemoryStore.new(size: 4.megabytes)
 
   # req.ip is overridden (config/initializers/rack_attack_client_ip.rb) to match request.remote_ip: the
   # right-most X-Forwarded-For address that is not a trusted proxy, so a client-supplied header value cannot
@@ -50,9 +50,13 @@ class Rack::Attack
     req.session["user_id"].to_s.presence if req.get? && path_of(req).match?(%r{\A/players/[^/]+(?:/avatar)?/?\z})
   end
 
-  # The public NPS survey link: opening it or answering is a human-sized action.
-  throttle("feedback/ip", limit: 30, period: 1.minute) do |req|
-    req.ip if req.path.start_with?("/feedback/")
+  # The in-app NPS prompt (Orpheus): answering and sending it away are human-sized, so a small limit per signed-in person; a classroom
+  # shares one address, so the per-address limit is larger. Both are counted by name only.
+  throttle("nps/user", limit: 10, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
+  end
+  throttle("nps/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
   end
 
   # Crew invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long

@@ -17,7 +17,10 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # Every thread that can hold a connection at once: the Puma threads (RAILS_MAX_THREADS, config/puma.rb), plus Action Cable's workers (4, which
+  # look up the player and the boss when a socket connects; every open dashboard reconnects at once after a deploy) and the in-process job threads
+  # (2, config/environments/production.rb). Connections are opened only when needed, so an idle process holds few.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 }.to_i + 6 %>
 
 
 development:
