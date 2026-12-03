@@ -43,16 +43,20 @@ module Dashboard
 
     attr_reader :user, :now
 
-    def initialize(user:, now: Time.current, new_coder: false)
+    # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard's auto-link asked for it a
+    # moment ago and linked nothing), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
+    def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil)
       @user = user
       @now = now
       @new_coder = new_coder
+      @hackatime_options = hackatime_options
     end
 
     # The "Want a guide?" pop-up: only for people who said they are new to coding, and only until they choose.
     def guide_offer? = @new_coder && user.guide_choice.blank?
 
-    # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet).
+    # The Hackatime projects someone could link, for the list the dashboard shows inline (nothing linked yet). A blocking call to Hackatime
+    # (at most 2 seconds), so it is made at most once per page.
     def hackatime_options
       @hackatime_options ||= Hackatime::ProjectNames.for(user, timeout: 2)
     end

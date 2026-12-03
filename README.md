@@ -81,7 +81,7 @@ Onboarding comes first and needs no account: visitors answer age, prize, project
 
 ## Security notes
 
-Enforced nonce-based CSP, Permissions-Policy, rack-attack throttles (shared Solid Cache store in production, in-process store in development and test), secure/httponly/lax session cookies with a 30 day idle timeout, host allowlist, filtered sensitive params, allowlist validation on every user-supplied field, and the Hack Club data-deletion API (`POST /api/privacy/delete` and `/export`, ES256 token verified against Hack Club's keys, one-time `jti`, no personal data logged; `projects/battletown/specs/privacy-api.md` (agent wiki)`). Run `bin/ci` (rubocop, bundler-audit, importmap audit, brakeman, tests) before merging.
+Enforced nonce-based CSP, Permissions-Policy, rack-attack throttles (a shared PostgreSQL counter table in production, in-process store in development and test), secure/httponly/lax session cookies with a 30 day idle timeout, host allowlist, filtered sensitive params, allowlist validation on every user-supplied field, and the Hack Club data-deletion API (`POST /api/privacy/delete` and `/export`, ES256 token verified against Hack Club's keys, one-time `jti`, no personal data logged; `projects/battletown/specs/privacy-api.md` (agent wiki)`). Run `bin/ci` (rubocop, bundler-audit, importmap audit, brakeman, tests) before merging.
 
 ## Open questions / TODO
 

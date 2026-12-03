@@ -6,8 +6,8 @@ class DashboardController < ApplicationController
   def show
     settle_finished_days
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
-    link_the_only_hackatime_project
-    @dashboard = Dashboard::Presenter.new(user: current_user, new_coder: new_coder?)
+    hackatime_options = link_the_only_hackatime_project
+    @dashboard = Dashboard::Presenter.new(user: current_user, new_coder: new_coder?, hackatime_options: hackatime_options)
     # The free signup sticker: a progress bar on the stage until the player has coded the first 15 minutes (Shop::StickerUnlock), then a pop-up
     # until it is claimed (never over the new coder's guide question). Someone who already claimed it sees neither.
     @sticker_unlock = Shop::StickerUnlock.new(current_user)
@@ -26,19 +26,24 @@ class DashboardController < ApplicationController
   # Nothing for the player to do when there is nothing to choose: someone with no project at all whose Hackatime has seen exactly one project
   # gets it linked (a project is made, named from it). With several they pick on the dashboard. Only ever for someone with no projects, so a
   # project they unlink later is never linked back behind their back.
+  #
+  # Returns Hackatime's answer when it asked and linked nothing, so the presenter shows the same list without asking Hackatime a second time
+  # (each ask blocks this request for up to 2 seconds); nil otherwise (nothing asked, or a project was just made and the list has changed).
   def link_the_only_hackatime_project
     return if current_user.projects.exists?
 
     options = Hackatime::ProjectNames.for(current_user, timeout: 2)
-    return unless options.ok? && options.names.one?
+    return options unless options.ok? && options.names.one?
 
     made = Projects::Create.call(user: current_user, attributes: {}, hackatime_names: options.names)
-    return unless made.ok?
+    return options unless made.ok?
 
     track_event(:project_created, source: "hackatime_auto_link", project_kind: made.project.kind, nth: Analytics::Buckets.nth(current_user.projects.count))
     flash.now[:notice] = "Linked #{options.names.first}."
+    nil
   rescue StandardError => error
     Rails.logger.error("dashboard auto-link failed error=#{error.class}")
+    nil
   end
 
   # Said "never" or "once or twice" to "Have you coded a project before?" (kept on the account, so another device knows too).

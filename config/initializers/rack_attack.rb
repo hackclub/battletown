@@ -1,9 +1,9 @@
 class Rack::Attack
   # Counters live in an explicit store so throttling never depends on the Rails.cache default. Production
-  # shares Solid Cache (PostgreSQL, see config/cache.yml) across processes and restarts, wrapped so a cache
-  # outage fails open instead of returning 500s. Development and test keep an in-process MemoryStore, so
-  # they need no cache table (Rails.cache is a null store in test).
-  cache.store = Rails.env.production? ? FailOpenCacheStore.new(Rails.cache) : ActiveSupport::Cache::MemoryStore.new(size: 4.megabytes)
+  # shares one PostgreSQL table (`throttle_counters`, PostgresCounterStore: one statement per count) across
+  # processes and restarts, wrapped so a database outage fails open instead of returning 500s. Development
+  # and test keep an in-process MemoryStore (Rails.cache is a null store in test).
+  cache.store = Rails.env.production? ? FailOpenCacheStore.new(PostgresCounterStore.new) : ActiveSupport::Cache::MemoryStore.new(size: 4.megabytes)
 
   # req.ip is overridden (config/initializers/rack_attack_client_ip.rb) to match request.remote_ip: the
   # right-most X-Forwarded-For address that is not a trusted proxy, so a client-supplied header value cannot

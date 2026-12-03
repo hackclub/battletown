@@ -3,13 +3,18 @@
 class AnalyticsSiteDay < ApplicationRecord
   belongs_to :user
 
-  # Records today for this person (idempotent). A cache guard keeps it to one cache read per request after the first of the day.
+  # Records today for this person (idempotent). A cache guard keeps it to one cache read per request after the first of the day, and this
+  # process remembers the days it has already seen (ProcessCache: a flag, nothing anyone is shown), so after that it costs no query at all.
   def self.touch(user)
     day = local_day(user)
-    Rails.cache.fetch("analytics/site_day/#{user.id}/#{day}", expires_in: 2.days) do
+    key = "analytics/site_day/#{user.id}/#{day}"
+    return if ProcessCache.exist?(key)
+
+    Rails.cache.fetch(key, expires_in: 2.days) do
       insert_all([ { user_id: user.id, day: day } ], unique_by: %i[user_id day])
       true
     end
+    ProcessCache.write(key, true, expires_in: 2.days)
     nil
   end
 
