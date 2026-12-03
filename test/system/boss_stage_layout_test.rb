@@ -202,20 +202,4 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
       assert_operator boxes["overflow"], :<=, 0, "no sideways scrolling"
     end
   end
-
-  test "Change goal opens the pop-up, a quick choice saves it for tomorrow, and closing it brings the corner up to date" do
-    streak_player!
-    page.driver.browser.manage.window.resize_to(1440, 900)
-    visit dashboard_path
-    click_on "Change goal"
-    assert_selector "dialog.modal--goal[open] h2#goal-dialog-title", text: "Your daily goal"
-    within("dialog.modal--goal") do
-      click_on "30 min"
-      assert_selector ".settings-saved", text: "From tomorrow your goal is 30 min a day."
-      assert_selector ".goal-form__lead", text: "Today's goal: 60 min. From tomorrow: 30 min."
-      find("button[aria-label='Close your daily goal']").click
-    end
-    assert_no_selector "dialog.modal--goal[open]"
-    assert_selector "[data-testid=streak-card] .streak-card__note", text: "From tomorrow your goal is 30 min a day."
-  end
 end

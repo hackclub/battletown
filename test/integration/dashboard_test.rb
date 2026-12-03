@@ -264,7 +264,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__start .next-step form[action='/auth/hackatime'] button.btn--primary.next-step__row .next-step__label", "Connect Hackatime"
     assert_select ".stage__next #dash-goal", 0, "no progress bar until Hackatime is connected"
     assert_select ".stage__start a[href='https://hackatime.hackclub.com/setup']", 0, "not connected yet: connecting comes before setting up an editor"
-    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, css_select(".stage").text)
+    assert_no_match(/Add a project|Your projects|Add details|bonus|Just starting/, stage_text_outside_streaks)
 
     project = make_project(@user, name: "", hackatime: nil)
     get dashboard_path
@@ -568,7 +568,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".streak-card .streak-card__days", text: "3 days"
     assert_select ".streak-card progress#streak-quick-bar.progress__bar[max='15'][value='7'][aria-valuetext='7 of 15 minutes today'][aria-describedby=streak-quick-text]", 1
     assert_select "#streak-quick-text", text: "7 of 15 min today"
-    assert_select ".streak-card .streak-card__note", text: "Code 8 more min to keep it."
+    assert_select ".streak-card .streak-card__note .streak-card__wide", text: "Code 8 more min to keep it."
+    assert_select ".streak-card .streak-card__note .streak-card__narrow", text: "8 min to go."
     assert_select ".streak-card label[for=streak-goal-bar]", text: "60-min goal streak, today"
     assert_select ".streak-card progress#streak-goal-bar[max='60'][value='7']", 1
     assert_select ".streak-card a.streak-card__change[href='#{edit_daily_goal_path}'][data-turbo-frame=daily_goal]", text: "Change goal"
@@ -585,7 +586,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select ".streak-card--done .streak-card__days", text: "2 days"
     assert_select "#streak-quick-text", text: "20 min today"
-    assert_select ".streak-card__note", text: "Today counts. See you tomorrow."
+    assert_select ".streak-card__note .streak-card__wide", text: "Today counts. See you tomorrow."
+    assert_select ".streak-card__note .streak-card__narrow", text: "Today counts."
   end
 
   test "with no Hackatime connection and nothing coded the corner shows nothing (the Connect Hackatime step is the one thing to do)" do
@@ -745,10 +747,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Change pace", count: 0
   end
 
-  test "an active streak bonus is not mentioned: plain time to the prize" do
+  # The stage's text with the streak corner taken out: everything but the corner keeps to plain time (the prize's price and progress are coins and
+  # coded time; the streak bonus is never folded into them).
+  def stage_text_outside_streaks
+    stage = css_select(".stage").first.dup
+    stage.css("[data-testid=streak-card], dialog.modal--goal").each(&:remove)
+    stage.text
+  end
+
+  test "the streak bonus is said in the streak corner only: the prize and the rest of the stage keep to plain time" do
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
+    @user.update_columns(prize_key: "tshirt")
+    claim_sticker_quietly!(@user)
     dashboard
-    assert_no_match(/bonus/, css_select(".stage").text)
+    assert_select "[data-testid=streak-card] .streak-card__bonus .streak-card__wide",
+                  text: "Hit 15 min for +9.2% bonus coins on today's hours when you ship them (approved after today closes)."
+    assert_select "[data-testid=streak-card] .streak-card__bonus .streak-card__narrow", text: "+9.2% ship bonus"
+    assert_no_match(/bonus/i, stage_text_outside_streaks, "the prize's progress and price are plain coins and time")
+    assert_select ".stage__prize .visually-hidden", text: /0 of .* coins/
   end
 
   test "nobody else's pace, coins or prize shows in the corner" do

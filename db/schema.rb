@@ -197,12 +197,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
 
   create_table "daily_goals", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.date "starts_on", null: false
-    t.integer "minutes", null: false
+    t.date "personal_goal_starts_on", null: false
+    t.integer "personal_goal_minutes", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "starts_on"], name: "index_daily_goals_on_user_id_and_starts_on", unique: true
-    t.check_constraint "minutes >= 1 AND minutes <= 1440", name: "daily_goals_minutes_check"
+    t.index ["user_id", "personal_goal_starts_on"], name: "index_daily_goals_on_user_id_and_personal_goal_starts_on", unique: true
+    t.check_constraint "personal_goal_minutes >= 1 AND personal_goal_minutes <= 1440", name: "daily_goals_minutes_check"
   end
 
   create_table "daily_results", force: :cascade do |t|

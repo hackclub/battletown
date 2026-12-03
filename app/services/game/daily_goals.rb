@@ -16,7 +16,7 @@ module Game
     Change = Data.define(:ok, :minutes, :starts_on, :error)
 
     def self.for(user, config: Config.current)
-      new(DailyGoal.where(user_id: user.id).order(:starts_on).pluck(:starts_on, :minutes), config: config)
+      new(DailyGoal.where(user_id: user.id).order(:personal_goal_starts_on).pluck(:personal_goal_starts_on, :personal_goal_minutes), config: config)
     end
 
     # Saves `minutes` (a whole number from streaks.goal_minutes_min to goal_minutes_max, as typed) as the player's goal from their next
@@ -28,12 +28,26 @@ module Game
       end
 
       starts_on = Hours::Days.today(user, now: now) + 1
-      DailyGoal.transaction do
-        DailyGoal.where(user_id: user.id).where("starts_on > ?", starts_on).delete_all
-        DailyGoal.upsert({ user_id: user.id, starts_on: starts_on, minutes: value }, unique_by: %i[user_id starts_on])
-      end
+      save(user, starts_on, value)
       Change.new(ok: true, minutes: value, starts_on: starts_on, error: nil)
     end
+
+    # Every value goes to the database as a bind (hash conditions and a model save), never into the SQL text, so the goal and its date are hidden
+    # in a debug SQL log (filter_parameters: :personal_goal) and in an error's message. A second save the same day overwrites that day's row; two
+    # saves racing for the same new row meet the unique index, and the loser retries once and updates the winner's row.
+    def self.save(user, starts_on, minutes, attempts: 2)
+      DailyGoal.transaction(requires_new: true) do
+        DailyGoal.where(user_id: user.id, personal_goal_starts_on: (starts_on + 1)..).delete_all
+        goal = DailyGoal.find_or_initialize_by(user_id: user.id, personal_goal_starts_on: starts_on)
+        goal.update!(personal_goal_minutes: minutes)
+      end
+    rescue ActiveRecord::RecordNotUnique
+      attempts -= 1
+      raise if attempts.zero?
+
+      retry
+    end
+    private_class_method :save
 
     # `rows` are [starts_on, minutes] pairs, oldest first.
     def initialize(rows, config: Config.current)

@@ -59,7 +59,7 @@ class DailyGoalsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "turbo-frame#daily_goal p.settings-saved[role=status][data-modal-target=changed]", text: "Saved. From tomorrow your goal is 30 min a day."
     assert_select ".goal-form__lead", text: "Today's goal: 60 min. From tomorrow: 30 min."
-    assert_equal [ [ @today + 1, 30 ] ], DailyGoal.where(user_id: @user.id).pluck(:starts_on, :minutes)
+    assert_equal [ [ @today + 1, 30 ] ], DailyGoal.where(user_id: @user.id).pluck(:personal_goal_starts_on, :personal_goal_minutes)
   end
 
   test "a save as a plain page redirects back with the message" do
@@ -123,7 +123,7 @@ class DailyGoalsTest < ActionDispatch::IntegrationTest
     sink.level = :info
     Rails.logger.broadcast_to(sink)
     patch daily_goal_path, params: { daily_goal_minutes: "437" }
-    assert_equal 437, DailyGoal.find_by!(user_id: @user.id).minutes
+    assert_equal 437, DailyGoal.find_by!(user_id: @user.id).personal_goal_minutes
     assert_not_includes io.string, "437"
     assert_includes io.string, "[FILTERED]"
   ensure

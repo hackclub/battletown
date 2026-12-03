@@ -198,12 +198,104 @@ class Dashboard::StreakTest < ActiveSupport::TestCase
 
   test "the goal streak counts each day against that day's own goal" do
     code((TODAY - 3)..(TODAY - 1), seconds: 40 * 60)
-    DailyGoal.create!(user: @user, starts_on: TODAY - 2, minutes: 30) # the 12th and 13th had a 30-minute goal, the 11th the game's 60
+    DailyGoal.create!(user: @user, personal_goal_starts_on: TODAY - 2, personal_goal_minutes: 30) # the 12th and 13th had a 30-minute goal, the 11th the game's 60
     code(TODAY, seconds: 40 * 60)
     goal = streak.goal
     assert_equal 30, goal.minutes_goal
     assert goal.met
     assert_equal 3, goal.days # 12th, 13th, today; the 11th (40 of 60) did not count
     assert_equal "Goal met today.", goal.note
+  end
+
+  # --- the coin bonus line (Game::BonusRamp, said only in the corner) ---
+
+  PAID = "bonus coins on today's hours when you ship them (approved after today closes)."
+
+  test "no streak yet: today would be day one, so the first value of the ramp" do
+    view = streak
+    assert_equal "Hit 15 min to start a streak: +5% #{PAID}", view.bonus_text
+    assert_equal "+5% ship bonus", view.bonus_short
+  end
+
+  test "mid-streak, today not reached: the percent today would earn as the next streak day" do
+    code((TODAY - 3)..(TODAY - 1))
+    view = streak
+    assert_equal "Hit 15 min for +9.2% #{PAID}", view.bonus_text # day 4 of the ramp
+    assert_equal "+9.2% ship bonus", view.bonus_short
+  end
+
+  test "today reached: what today earns, and what keeping it tomorrow earns" do
+    code((TODAY - 3)..TODAY)
+    view = streak
+    assert_equal "+9.2% #{PAID} Keep it tomorrow for +10.3%.", view.bonus_text
+    assert_equal "+9.2% ship bonus", view.bonus_short
+  end
+
+  test "at the top of the ramp there is no higher number to promise for tomorrow" do
+    code((TODAY - 20)..TODAY)
+    assert_equal "+20% #{PAID}", streak.bonus_text
+  end
+
+  test "after a freeze day: it earned no bonus, said so, and today still earns the next day's percent" do
+    code((TODAY - 4)..(TODAY - 2))
+    view = streak
+    frozen = DailyResult.find_by!(user_id: @user.id, local_date: TODAY - 1)
+    assert frozen.freeze_used
+    assert_equal 0, frozen.bonus_bps, "the game pays nothing on a freeze day"
+    assert_equal "The freeze day earned no bonus. Hit 15 min for +9.2% #{PAID}", view.bonus_text
+  end
+
+  test "just broken: back to the first value" do
+    code((TODAY - 5)..(TODAY - 3))
+    assert_equal "Hit 15 min to start a streak: +5% #{PAID}", streak.bonus_text
+  end
+
+  test "every number comes from config: a different ramp says different numbers, and a ramp of zeros says nothing" do
+    original = Game::Config.current
+    Game::Config.instance_variable_set(:@current, original.with(ramp_bps: [ 250, 1250 ].freeze))
+    code(TODAY)
+    view = streak
+    assert_equal "+2.5% #{PAID} Keep it tomorrow for +12.5%.", view.bonus_text
+    Game::Config.instance_variable_set(:@current, original.with(ramp_bps: [ 0 ].freeze))
+    assert_nil streak.bonus_text
+    assert_nil streak.bonus_short
+  ensure
+    Game::Config.instance_variable_set(:@current, original)
+  end
+
+  test "the welcome-back boost is the figure the code would pay (Presenter#active_bonus_bps), never a second copy of the rule" do
+    code(TODAY - 10)
+    code(TODAY)
+    with_feature(:returning) do
+      view = streak
+      assert_equal 1030, Dashboard::Presenter.new(user: @user, now: NOW).active_bonus_bps
+      # Day one of the ramp is 5%; the welcome-back floor makes it 10.3%, and tomorrow too, so there is no higher number to name.
+      assert_equal "+10.3% #{PAID}", view.bonus_text
+    end
+  end
+
+  # --- the phone-length lines (one line each in the narrow plate) ---
+
+  test "every state has a short line for a phone, and a pending goal says just the number" do
+    fresh = build_user(created_on: TODAY - 30)
+    connect_hackatime(fresh, uid: "4246")
+    assert_equal "15 min starts it.", streak(fresh).note_short
+    code((TODAY - 3)..(TODAY - 1))
+    code(TODAY, seconds: 300)
+    assert_equal "10 min to go.", streak.note_short
+    code(TODAY, seconds: 600)
+    assert_equal "Today counts.", streak.note_short
+    Game::DailyGoals.change(@user, 45, now: NOW)
+    assert_equal "Tomorrow: 45 min.", streak.goal.upcoming_short
+  end
+
+  test "the short lines of the freeze, the late hours and a break" do
+    code((TODAY - 4)..(TODAY - 2))
+    assert_equal "Freeze saved it.", streak.note_short
+    assert_equal "Ends at midnight.", streak(now: Time.utc(2026, 11, 14, 19)).note_short
+    broken = build_user(created_on: TODAY - 30)
+    connect_hackatime(broken, uid: "4245")
+    code((TODAY - 5)..(TODAY - 3), user: broken)
+    assert_equal "Streak ended.", streak(broken).note_short
   end
 end

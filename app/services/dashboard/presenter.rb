@@ -97,7 +97,10 @@ module Dashboard
     end
 
     # The streak bonus (or the welcome-back floor) a day coded today is projected to earn, in basis points (1 bp = 0.01%).
-    def active_bonus_bps = projected_bps(streaks.carried_quick + 1, today_date)
+    def active_bonus_bps = @active_bonus_bps ||= projected_bps(streaks.carried_quick + 1, today_date)
+
+    # The bonus tomorrow would earn if today reaches the mark and tomorrow does too (the next streak day, on tomorrow's date).
+    def next_bonus_bps = @next_bonus_bps ||= projected_bps(streaks.carried_quick + 2, today_date + 1)
 
     # Nothing counted toward play yet, ever (asked only when something wants it: no part of the page does today, so the page never pays for it).
     def first_run?

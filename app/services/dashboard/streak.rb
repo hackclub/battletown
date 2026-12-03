@@ -2,8 +2,13 @@ module Dashboard
   # The streaks as the stage's corner shows them (dashboard/_streak), under the gear where the free sticker's bar was.
   # The 15-minute streak is the game's own, not a second definition: the days come from Dashboard::Streaks (the settled daily_results
   # rows, the closed days not settled yet folded through Game::StreakCalculator, and today once it reaches the mark), and the mark is
-  # streaks.quick_minutes. Everything comes from what the presenter has already read for the page: no query of its own. The coin bonus
-  # the streak drives (Game::BonusRamp) is deliberately not mentioned here: the dashboard keeps to plain time (see dashboard_test.rb).
+  # streaks.quick_minutes. Everything comes from what the presenter has already read for the page: no query of its own.
+  #
+  # The coin bonus the streak drives is said here and only here (the rest of the dashboard keeps to plain time): the percent a day
+  # reaching the mark today earns (Presenter#active_bonus_bps: Game::BonusRamp for that streak day, raised to the welcome-back floor
+  # when Game::ReturningBoost says today is in a window). It is said as what the code pays: a percent on the coins for that day's
+  # hours, credited by Coins::ApproveShip only when a ship holding them is approved after the day has closed (settled), never on
+  # coding alone, and never on a day the freeze covered.
   #
   #   * state: :done (today reached the mark), :at_risk (a streak to lose, today not reached, the freeze spent and it is
   #     AT_RISK_FROM_HOUR or later on the player's own clock), :frozen (the freeze covered the last closed day), :alive
@@ -15,16 +20,19 @@ module Dashboard
   class Streak
     # The player's own daily-goal streak: what the corner's second half says.
     Goal = Data.define(:title, :minutes_goal, :days, :days_text, :met, :progress_value, :progress_text, :progress_words, :note, :best_text,
-                       :upcoming_minutes, :upcoming_text)
+                       :upcoming_minutes, :upcoming_text, :upcoming_short)
 
     View = Data.define(:state, :days, :days_text, :title, :today_met, :minutes, :target_minutes, :progress_value, :progress_text,
-                       :progress_words, :note, :best_text, :goal) do
+                       :progress_words, :note, :note_short, :best_text, :bonus_text, :bonus_short, :goal) do
       # Whether there is a streak to show beside the free sticker while it is still on offer (a running one, or today's day one).
       def running? = days.positive?
     end
 
     # From this hour of the player's own local day, a streak that today could still end is called at risk.
     AT_RISK_FROM_HOUR = 18
+
+    # What the bonus is paid on, said the same way in every state (Coins::ApproveShip: approved ship hours of a settled day).
+    PAID_ON = "on today's hours when you ship them (approved after today closes)".freeze
 
     def self.for(presenter) = new(presenter).view
 
@@ -44,7 +52,8 @@ module Dashboard
                minutes: minutes, target_minutes: mark, progress_value: [ minutes, mark ].min,
                progress_text: snap.quick_today_met ? "#{minutes} min today" : "#{minutes} of #{mark} min today",
                progress_words: "#{[ minutes, mark ].min} of #{mark} minutes today",
-               note: note(state, snap, mark),
+               note: note(state, snap, mark), note_short: note_short(state, snap, mark),
+               bonus_text: bonus_text(state, mark), bonus_short: bonus_short,
                best_text: (snap.best_quick > days ? "Best: #{Presenter.days_text(snap.best_quick)}" : nil),
                goal: goal(snap, minutes))
     end
@@ -52,6 +61,32 @@ module Dashboard
     private
 
     def config = Game::Config.current
+
+    def percent(bps) = Presenter.percent_text(bps)
+
+    # One line, wide screens: the percent today earns, how, and (once today counts) what keeping it tomorrow earns. Nil when the ramp pays nothing.
+    def bonus_text(state, mark)
+      bps = @presenter.active_bonus_bps
+      return if bps.zero?
+
+      today = "+#{percent(bps)} bonus coins #{PAID_ON}."
+      case state
+      when :done
+        next_bps = @presenter.next_bonus_bps
+        "#{today}#{" Keep it tomorrow for +#{percent(next_bps)}." if next_bps > bps}"
+      when :frozen then "The freeze day earned no bonus. Hit #{mark} min for #{today}"
+      when :start, :broken then "Hit #{mark} min to start a streak: #{today}"
+      else "Hit #{mark} min for #{today}"
+      end
+    end
+
+    # The same percent in a few words, for a phone (one line in the narrow plate; the line above says what today still needs).
+    def bonus_short
+      bps = @presenter.active_bonus_bps
+      return if bps.zero?
+
+      "+#{percent(bps)} ship bonus"
+    end
 
     def goal(snap, minutes)
       target = snap.own_goal_minutes
@@ -63,7 +98,8 @@ module Dashboard
                note: goal_note(snap, target, minutes),
                best_text: (snap.best_own > days ? "Best: #{Presenter.days_text(snap.best_own)}" : nil),
                upcoming_minutes: upcoming&.minutes,
-               upcoming_text: (upcoming && "From tomorrow your goal is #{upcoming.minutes} min a day."))
+               upcoming_text: (upcoming && "From tomorrow your goal is #{upcoming.minutes} min a day."),
+               upcoming_short: (upcoming && "Tomorrow: #{upcoming.minutes} min."))
     end
 
     def goal_note(snap, target, minutes)
@@ -91,8 +127,22 @@ module Dashboard
     # The player's own clock, in their zone (Hours::Days), never the staff time zone.
     def late? = @presenter.now.in_time_zone(Hours::Days.zone(@presenter.user.time_zone)).hour >= AT_RISK_FROM_HOUR
 
+    def minutes_left(snap) = [ ((config.quick_seconds - snap.today_seconds) / 60.0).ceil, 1 ].max
+
+    # The same line in a few words, for a phone: one line in the narrow plate, so the top row never pushes the boss off the screen.
+    def note_short(state, snap, mark)
+      case state
+      when :done then "Today counts."
+      when :at_risk then "Ends at midnight."
+      when :frozen then "Freeze saved it."
+      when :alive then "#{minutes_left(snap)} min to go."
+      when :broken then "Streak ended."
+      else "#{mark} min starts it."
+      end
+    end
+
     def note(state, snap, mark)
-      left = [ ((config.quick_seconds - snap.today_seconds) / 60.0).ceil, 1 ].max
+      left = minutes_left(snap)
       case state
       when :done then "Today counts. See you tomorrow."
       when :at_risk then "Ends at midnight. Code #{left} more min."

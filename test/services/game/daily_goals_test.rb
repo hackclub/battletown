@@ -51,10 +51,10 @@ class Game::DailyGoalsTest < ActiveSupport::TestCase
   end
 
   test "changing again the same day replaces tomorrow's goal, and a change for a later date (a move west) is dropped" do
-    DailyGoal.create!(user: @user, starts_on: TODAY + 3, minutes: 200)
+    DailyGoal.create!(user: @user, personal_goal_starts_on: TODAY + 3, personal_goal_minutes: 200)
     Game::DailyGoals.change(@user, 30, now: NOW)
     Game::DailyGoals.change(@user, 45, now: NOW)
-    assert_equal [ [ TODAY + 1, 45 ] ], DailyGoal.where(user_id: @user.id).order(:starts_on).pluck(:starts_on, :minutes)
+    assert_equal [ [ TODAY + 1, 45 ] ], DailyGoal.where(user_id: @user.id).order(:personal_goal_starts_on).pluck(:personal_goal_starts_on, :personal_goal_minutes)
   end
 
   test "upcoming says nothing when tomorrow's goal is the same as today's" do
@@ -79,7 +79,7 @@ class Game::DailyGoalsTest < ActiveSupport::TestCase
   test "each settled day keeps the goal it had, the personal streak counts against it, and goal_met stays on the game's goal" do
     first = TODAY - 4
     (first..(TODAY - 1)).each { |date| add_hours(@user, date, 40 * 60) }
-    DailyGoal.create!(user: @user, starts_on: TODAY - 2, minutes: 30) # saved on the 11th: the 12th onwards
+    DailyGoal.create!(user: @user, personal_goal_starts_on: TODAY - 2, personal_goal_minutes: 30) # saved on the 11th: the 12th onwards
     Game::Settle.call(@user, through: NOW)
 
     rows = DailyResult.where(user_id: @user.id, local_date: first..(TODAY - 1)).chronological
