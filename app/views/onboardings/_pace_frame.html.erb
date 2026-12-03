@@ -1,0 +1,15 @@
+<%# The schedule step for an onboarded player, inside the dashboard's "Change goal" pop-up (dashboard/_pace_dialog, Turbo Frame "pace"): the same form as
+    the step (onboardings/_schedule_pace: the pace slider with "You'll get your <prize> by <date>", the hidden days, time and time zone) and the same save
+    (OnboardingsController#update). The pop-up carries the question as its title. A save draws this again with a "Saved" line that marks the page behind as
+    changed (data-modal-target="changed"), so closing the pop-up brings the corner, the goal bar and the prize date up to date. -%>
+<turbo-frame id="pace" class="goal-frame">
+  <div class="goal-form stack">
+    <% if @saved_message %>
+      <p class="settings-saved" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
+        <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        <span><%= @saved_message %></span>
+      </p>
+    <% end %>
+    <%= render "onboardings/schedule_pace", submit_label: "Save" %>
+  </div>
+</turbo-frame>

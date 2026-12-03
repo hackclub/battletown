@@ -9,8 +9,9 @@ module Game
   # streak state it continues. Late hours: an hours entry that lands on an already settled date does NOT change the
   # stored row (streaks and bonuses are final once settled), it only shows up in later live totals.
   #
-  # The player's own daily goal (Game::DailyGoals): each day is stored with the goal that was in effect on it and the personal
-  # daily-goal streak after it. goal_met and goal_streak stay against the game's goal (the merch track awards on goal_met).
+  # The player's daily goal is their pace (User#daily_goal_minutes): each day is stored with the pace in effect when it settles
+  # (personal_goal_minutes) and the goal streak against it (personal_goal_streak). goal_met and goal_streak stay against the game's
+  # goal (the merch track awards on goal_met).
   #
   # Returning-user bonus (feature flag `returning`, Game::ReturningBoost): while the flag is on, the day's stored
   # `bonus_bps` is raised to the welcome-back floor on a qualifying day inside a window (and the window is opened,
@@ -40,10 +41,10 @@ module Game
         state = DailyResult.where(user_id: user.id).chronological.last&.streak_state || StreakCalculator.initial_state(config: config)
         seconds = source.seconds_by_date(user, first..target)
         returning = ReturningBoost::Tracker.new(user, before: first) if Features.enabled?(:returning)
-        goals = DailyGoals.for(user, config: config)
+        pace_minutes = user.daily_goal_minutes(config: config)
         (first..target).each do |date|
           previous = state
-          result = StreakCalculator.step(state, seconds.fetch(date, 0), config: config, own_goal_seconds: goals.seconds_on(date))
+          result = StreakCalculator.step(state, seconds.fetch(date, 0), config: config, own_goal_seconds: pace_minutes * 60)
           state = result.state
           bonus_bps = returning ? returning.bonus_for(date, result) : result.bonus_bps
           written << DailyResult.create!(
@@ -51,7 +52,7 @@ module Game
             quick_met: result.quick_met, goal_met: result.goal_met, freeze_used: result.freeze_used,
             streak_15: state.streak_15, goal_streak: state.goal_streak, freeze_available: state.freeze_available,
             days_since_freeze: state.days_since_freeze, bonus_bps: bonus_bps,
-            personal_goal_minutes: goals.minutes_on(date), personal_goal_streak: state.own_goal_streak
+            personal_goal_minutes: pace_minutes, personal_goal_streak: state.own_goal_streak
           )
           Analytics::Product.day_settled(user, date, previous, result)
         end

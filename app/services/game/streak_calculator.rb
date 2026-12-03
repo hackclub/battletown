@@ -10,8 +10,8 @@ module Game
   # freeze, a miss resets it. `goal_met` (stored on daily_results) is what the weekly merch track awards on, so it always
   # stays on the game's goal.
   #
-  # Personal daily-goal streak (`own_goal_streak`): the same rule against the goal the player chose for that day
-  # (`own_goal_seconds`, Game::DailyGoals; the game's goal when they chose none). A personal tracker only: nothing is
+  # Personal daily-goal streak (`own_goal_streak`): the same rule against the player's own daily goal, their pace
+  # (`own_goal_seconds`, User#daily_goal_minutes; the game's goal when they chose none). A personal tracker only: nothing is
   # awarded on it. A state built without it (a row settled before players could choose) carries its goal_streak, since
   # the player's goal was the game's then.
   module StreakCalculator

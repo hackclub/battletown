@@ -97,9 +97,6 @@ module Dashboard
     # The streak bonus (or the welcome-back floor) a day coded today is projected to earn, in basis points (1 bp = 0.01%).
     def active_bonus_bps = @active_bonus_bps ||= projected_bps(streaks.carried_quick + 1, today_date)
 
-    # The bonus tomorrow would earn if today reaches the mark and tomorrow does too (the next streak day, on tomorrow's date).
-    def next_bonus_bps = @next_bonus_bps ||= projected_bps(streaks.carried_quick + 2, today_date + 1)
-
     # Nothing counted toward play yet, ever (asked only when something wants it: no part of the page does today, so the page never pays for it).
     def first_run?
       return @first_run if defined?(@first_run)
@@ -109,19 +106,17 @@ module Dashboard
 
     # --- streaks ---
 
-    # The 15-minute streak and the player's own daily-goal streak, as the stage's corner shows them (Dashboard::Streak; nil when there is
-    # nothing to show yet).
-    def streak
-      return @streak if defined?(@streak)
+    # The streak multiplier the coin tag shows ("1.09×"): 1 + the bonus a day reaching the 15-minute mark today earns (active_bonus_bps: Game::BonusRamp
+    # for that streak day, with the welcome-back floor), rounded to 2 decimals. Nil (no chip) with no streak running, and while the streak is only held by
+    # the freeze (the last day was frozen, which earned nothing) until today reaches the mark. Read from data the page has already loaded: no query.
+    def streak_multiplier
+      return @streak_multiplier if defined?(@streak_multiplier)
 
-      @streak = Streak.for(self)
+      snap = streaks
+      running = snap.quick_days.positive? && (snap.quick_today_met || !snap.last_day_frozen)
+      bps = active_bonus_bps
+      @streak_multiplier = running && bps.positive? ? format("%.2f×", Rational(10_000 + bps, 10_000).round(2)) : nil
     end
-
-    # The streak numbers the page is built from (Dashboard::Streaks), read once a page.
-    def streak_snapshot = streaks
-
-    # The player's own daily goal by date (Game::DailyGoals), read once a page.
-    def daily_goals = @daily_goals ||= Game::DailyGoals.for(user, config: config)
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
     def goal_bar? = !stage.cta.in?(%i[link ship continue view guide]) && hackatime_connect_step.nil?
@@ -231,7 +226,7 @@ module Dashboard
 
     def config = Game::Config.current
 
-    def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config, goals: daily_goals)
+    def streaks = @streaks ||= Streaks.call(user: user, today: today_date, config: config)
 
     # The welcome-back window that covers today, or the one today would open (nil with the flag off or when none).
     def returning
@@ -265,7 +260,7 @@ module Dashboard
       seconds = snap.today_seconds
       quick_minutes = config.quick_seconds / 60
       # Today's goal is the pace they chose (the same number the prize date is worked out from); the game's own goal only when none is chosen.
-      goal_minutes = user.pace_minutes || config.goal_seconds / 60
+      goal_minutes = user.daily_goal_minutes(config: config)
       goal_seconds = goal_minutes * 60
       minutes = seconds / 60
       # The bar and its numbers stop at the goal ("420 of 60" reads like a bug); a day past it gets its own words.

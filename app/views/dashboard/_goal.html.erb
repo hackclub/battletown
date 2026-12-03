@@ -1,17 +1,28 @@
 <%# locals: (d:) -%>
 <%# The one progress element, compact: today's minutes on one bar with one line under it ("0 of 30 min today"),
-    in the place a button would be (dashboard/_next shows it only when no button does). Coding time and goals appear nowhere else on the dashboard. -%>
+    in the place a button would be (dashboard/_next shows it only when no button does). Coding time and goals appear nowhere else on the dashboard.
+    The bar runs to the player's daily goal, which is their pace ("How long can you code each day?"; Change goal opens that question in a pop-up,
+    dashboard/_pace_dialog). Its marks: the 15-minute streak's (above the bar, "15m"), a commit at every full hour below the goal, and the goal itself at
+    the end, where the player ships. Graphics and short labels only. -%>
 <% today = d.today %>
+<% stage = d.stage %>
 <% today_part = today.goal_smashed ? "Goal smashed! #{today.minutes} min today" : "#{today.minutes} of #{today.goal_minutes} min today" %>
 <section id="dash-goal" class="stage__goal goal-card" aria-labelledby="dash-goal-title">
   <h2 id="dash-goal-title" class="visually-hidden">Daily goal</h2>
   <div class="<%= class_names("progress progress--goal goal-card__meter", "goal-card__meter--done": today.goal_met) %>">
     <label for="dash-today-progress" class="visually-hidden">Minutes coded today</label>
     <%# The commit marks (every full hour below the goal) and the ship mark (the goal, the bar's end), placed by goal-mark; each is done once passed. -%>
-    <% ticks = d.stage.ticks %>
+    <% ticks = stage.ticks %>
+    <% streak = stage.streak_tick %>
     <% roomy = ticks.size < 3 || ticks[1].percent - ticks[0].percent >= 25 %>
-    <div class="goal-card__track">
-    <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text"><%= today.progress_text %></progress>
+    <div class="<%= class_names("goal-card__track", "goal-card__track--streak": streak) %>">
+    <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text dash-goal-marks"><%= today.progress_text %></progress>
+    <% if streak %>
+      <%# The 15-minute streak's mark: its label above the bar (so it never meets the commit and goal labels under it), gold once today has reached it. -%>
+      <span class="<%= class_names("goal-streak-mark", "is-done": streak.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= streak.percent %>" aria-hidden="true">
+        <span class="goal-streak-mark__label"><%= streak.label %></span>
+      </span>
+    <% end %>
     <ol class="goal-ticks" aria-label="Commit and ship marks" data-testid="goal-ticks">
       <% ticks.each do |tick| %>
         <li class="<%= class_names("goal-tick", "goal-tick--#{tick.key}", "is-done": tick.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= tick.percent %>">
@@ -20,6 +31,11 @@
       <% end %>
     </ol>
     </div>
-    <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
+    <%# The marks in words, for assistive tech (the bar's description): the streak's minutes and the goal, each reached or not yet. -%>
+    <p id="dash-goal-marks" class="visually-hidden"><%= "#{streak.label.delete_suffix('m')}-minute streak mark #{streak.done ? 'reached' : 'not yet'}. " if streak %>Daily goal <%= today.goal_minutes %> minutes, <%= today.goal_met ? "reached" : "not yet" %>.</p>
+    <div class="goal-card__foot">
+      <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
+      <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } %>
+    </div>
   </div>
 </section>

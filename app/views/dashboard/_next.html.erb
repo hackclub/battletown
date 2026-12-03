@@ -51,6 +51,8 @@
   <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
   <% if d.goal_bar? %>
     <%= render "dashboard/goal", d: d %>
+    <%# Its Change goal pop-up comes right after it, so closing it finds the link again (data-modal-return-focus-value looks in earlier siblings). -%>
+    <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
   <%= render "dashboard/slack_toast", d: d %>

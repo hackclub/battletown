@@ -5,8 +5,7 @@ module Game
   # arithmetic that follows never touches a float: the multiplier becomes thousandths, the ramp becomes basis points
   # (1 bp = 0.01%). `Config.current` is memoised; build a variant with `current.with(...)` (tests do).
   Config = Data.define(:coins_per_hour, :deflation_after_seconds, :deflation_multiplier_milli, :quick_seconds,
-                       :goal_seconds, :goal_minutes_min, :goal_minutes_max, :goal_minutes_presets, :grace_seconds, :freeze_regen_days,
-                       :freeze_starts_available, :ramp_bps) do
+                       :goal_seconds, :grace_seconds, :freeze_regen_days, :freeze_starts_available, :ramp_bps) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game))
     end
@@ -24,29 +23,15 @@ module Game
         deflation_multiplier_milli: scaled(coins.fetch(:deflation_multiplier), 1000, "coins.deflation_multiplier", 1..1000),
         quick_seconds: positive_integer(streaks.fetch(:quick_minutes), "streaks.quick_minutes") * 60,
         goal_seconds: positive_integer(streaks.fetch(:goal_minutes), "streaks.goal_minutes") * 60,
-        goal_minutes_min: positive_integer(streaks.fetch(:goal_minutes_min), "streaks.goal_minutes_min"),
-        goal_minutes_max: positive_integer(streaks.fetch(:goal_minutes_max), "streaks.goal_minutes_max"),
-        goal_minutes_presets: Array(streaks.fetch(:goal_minutes_presets)).map { |minutes| positive_integer(minutes, "streaks.goal_minutes_presets") }.uniq.sort.freeze,
         grace_seconds: non_negative_integer(streaks.fetch(:grace_hours), "streaks.grace_hours") * 3600,
         freeze_regen_days: positive_integer(streaks.fetch(:freeze_regen_days), "streaks.freeze_regen_days"),
         freeze_starts_available: streaks.fetch(:freeze_starts_available) == true,
         ramp_bps: Array(streaks.fetch(:ramp_percent)).map { |percent| scaled(percent, 100, "streaks.ramp_percent", 0..10_000) }.freeze
-      ).tap do |config|
-        raise ArgumentError, "game.yml: streaks.ramp_percent needs at least one value" if config.ramp_bps.empty?
-        unless config.goal_minutes_min <= config.goal_minutes && config.goal_minutes <= config.goal_minutes_max && config.goal_minutes_max <= 1440
-          raise ArgumentError, "game.yml: streaks needs goal_minutes_min <= goal_minutes <= goal_minutes_max <= 1440"
-        end
-        unless config.goal_minutes_presets.all? { |minutes| config.goal_minutes_range.cover?(minutes) }
-          raise ArgumentError, "game.yml: streaks.goal_minutes_presets must all be inside goal_minutes_min..goal_minutes_max"
-        end
-      end
+      ).tap { |config| raise ArgumentError, "game.yml: streaks.ramp_percent needs at least one value" if config.ramp_bps.empty? }
     end
 
-    # The game's own daily goal in whole minutes (everyone's goal until they choose one; what the merch track awards on).
+    # The game's own daily goal in whole minutes (what the merch track awards on, and a player's goal until they choose a pace).
     def goal_minutes = goal_seconds / 60
-
-    # The goals a player may choose (Game::DailyGoals).
-    def goal_minutes_range = goal_minutes_min..goal_minutes_max
 
     # "8.1" (or the float 8.1 from YAML) times 100, exactly, via BigDecimal; never a float multiplication.
     def self.scaled(value, factor, name, allowed)

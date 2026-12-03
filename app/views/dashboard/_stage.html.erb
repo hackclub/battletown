@@ -24,8 +24,8 @@
   <% end %>
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
-  <%# Under it hangs one slot (dashboard/_corner): the free sticker's bar or claim link while the sticker is on offer, then the streaks. -%>
-  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/corner", d: d, unlock: sticker_unlock %></div>
+  <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
+  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %></div>
 
   <div class="stage__top">
     <% if boss.state == :none %>
@@ -66,6 +66,11 @@
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
+    <%# The streak multiplier (Presenter#streak_multiplier, "1.09×"): a chip pinned to the coin tag's top right corner (outside the flow, so it never moves
+        the layout). Only while a streak runs. Read as its own sentence, after the balance. -%>
+    <% if (multiplier = d.streak_multiplier) %>
+      <span class="badge stage__multiplier" data-testid="streak-multiplier"><span aria-hidden="true"><%= multiplier %></span><span class="visually-hidden">Streak multiplier <%= multiplier.delete_suffix("×") %>.</span></span>
+    <% end %>
   </div>
 
   <% if boss.state != :none %>
