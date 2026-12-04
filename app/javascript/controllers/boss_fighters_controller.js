@@ -49,7 +49,7 @@ const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
   static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
-  static values = { url: String }
+  static values = { url: String, crewUrl: String, crewKeys: Array }
 
   connect() {
     this.stopped = false
@@ -562,8 +562,13 @@ export default class extends Controller {
     // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
     const own = this.element.dataset.bossLiveOwnKeyValue
     if (own) wanted.add(own)
+    // Your crewmates stay on the ground whether or not they coded in the last day (the page draws them at rest); one who is not listed any more goes to rest.
+    const listed = new Set(fighters.map((fighter) => fighter.key))
+    const crewKeys = new Set(this.crewKeysValue)
+    crewKeys.forEach((key) => wanted.add(key))
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
+      else if (crewKeys.has(key) && key !== own && !listed.has(key)) this.rest(li)
     })
     // Places in use: the ones kept (`used`), and the ones kept or still shrinking away (`busy`). A newcomer takes a place nobody holds; only when every
     // place is busy with a circle that is on its way out does it take that circle's place (they overlap for a moment). Counting the leaving ones as
@@ -573,14 +578,14 @@ export default class extends Controller {
     const busy = new Set(all.map((li) => this.slotOf(li)))
     fighters.forEach((fighter) => {
       const li = present.get(fighter.key)
-      if (li && li.dataset.linked !== (this.linkOf(fighter) ? "1" : "0")) {
+      if (li && li.dataset.linked !== ((this.linkOf(fighter) || this.isCrew(fighter)) ? "1" : "0")) {
         // Became (or stopped being) a link: swap only the circle inside, so the <li> and its running animation stay as they are.
         const old = li.querySelector(".stage__fighter")
         const hadFocus = old.contains(document.activeElement)
         const circle = this.buildCircle(fighter)
         old.replaceWith(circle)
         if (hadFocus) circle.focus({ preventScroll: true }) // the keyboard user keeps their place
-        li.dataset.linked = this.linkOf(fighter) ? "1" : "0"
+        li.dataset.linked = (this.linkOf(fighter) || this.isCrew(fighter)) ? "1" : "0"
         this.fill(li, fighter)
       } else if (li) {
         this.fill(li, fighter)
@@ -595,6 +600,17 @@ export default class extends Controller {
       }
     })
     this.spreadFighters()
+  }
+
+  // A crewmate who has not coded in the last day: dimmed and still, with the words that say so.
+  rest(li) {
+    li.classList.add("stage__fan--rest")
+    ;[...li.classList].filter((name) => /^stage__fan--(hit-\w+)$/.test(name)).forEach((name) => li.classList.remove(name))
+    const detail = "has not coded in the last day yet"
+    const title = li.querySelector(".stage__tip-title")
+    const line = li.querySelector('.stage__tip [data-line="detail"]')
+    if (line) { this.setText(line, detail); line.hidden = false }
+    li.querySelector(".stage__fighter")?.setAttribute("aria-label", `Your crew: ${title?.textContent || ""}: ${detail}.`)
   }
 
   slotOf(li) {
@@ -692,7 +708,7 @@ export default class extends Controller {
     const tipId = `fighter-tip-${fighter.key}`
     const li = document.createElement("li")
     li.dataset.fighterKey = fighter.key
-    li.dataset.linked = href ? "1" : "0"
+    li.dataset.linked = (href || this.isCrew(fighter)) ? "1" : "0"
     li.className = ["stage__fan", `stage__fan--p${slot}`, ...this.motionClasses(fighter)].join(" ")
     li.appendChild(this.buildCircle(fighter))
 
@@ -724,11 +740,23 @@ export default class extends Controller {
     })
   }
 
-  // The circle itself: a link to their profile, or a plain circle you can focus.
+  // You and your crewmates open the crew pop-up (the same pop-up as the "+" places; the page names the address and the crewmates' keys only when the `team` flag is on).
+  isCrew(fighter) {
+    return Boolean(this.crewUrlValue) && (fighter.you === true || this.crewKeysValue.includes(fighter.key))
+  }
+
+  // The circle itself: the crew pop-up for you and your crewmates, a link to their profile, or a plain circle you can focus.
   buildCircle(fighter) {
     const href = this.linkOf(fighter)
     let circle
-    if (href) {
+    if (this.isCrew(fighter)) {
+      circle = document.createElement("a")
+      circle.href = this.crewUrlValue
+      circle.dataset.turboFrame = "crew_invite"
+      circle.dataset.crew = "1"
+      circle.className = `stage__fighter avatar avatar--tone-${Math.min(11, Math.max(0, Number(fighter.tone) || 0))}`
+      circle.textContent = fighter.initial || ""
+    } else if (href) {
       circle = document.createElement("a")
       circle.href = href
       circle.target = "_blank"
@@ -751,9 +779,10 @@ export default class extends Controller {
     li.classList.add(`stage__fan--s${Math.min(5, Math.max(1, Number(fighter.size) || 1))}`)
     if (fighter.tier === "ship" || fighter.tier === "code") li.classList.add(`stage__fan--hit-${fighter.tier}`)
     if (fighter.you) li.classList.add("stage__fan--you")
+    li.classList.remove("stage__fan--rest") // they coded: back at full strength
 
     const circle = li.querySelector(".stage__fighter")
-    circle.setAttribute("aria-label", String(fighter.label || ""))
+    circle.setAttribute("aria-label", (circle.dataset.crew ? "Your crew: " : "") + String(fighter.label || ""))
     this.setAvatar(circle, fighter)
     const tip = li.querySelector(".stage__tip")
     this.setText(tip.querySelector(".stage__tip-title"), String(fighter.title || ""))
