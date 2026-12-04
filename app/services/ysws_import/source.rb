@@ -7,6 +7,26 @@ module YswsImport
     # how Airtable names its email field in a formula.
     class Airtable
       CACHE_FOR = 5.minutes
+      # Airtable failed (down, rate limited, slow): every lookup says "unavailable" at once for this long, or for the 429's Retry-After if longer,
+      # so an outage costs each sign-in nothing instead of up to 20 pages of timeouts. Shared by every instance in this process.
+      BREAKER_FOR = 60.seconds
+      # The most one lookup (the whole table fetch, all pages) may take on the sign-in path. Over it counts as a failure.
+      DEADLINE = 5.seconds
+
+      # Raised instead of an answer while the breaker is open or a fetch failed. Never "no match": callers must not record a failed lookup as a
+      # finished one (the Matcher stamps ysws_import_checked_at only after an answer).
+      class Unavailable < StandardError; end
+
+      FILL_LOCK = Mutex.new
+      BREAKER = { until: nil }
+
+      def self.breaker_open? = BREAKER[:until].present? && Time.current < BREAKER[:until]
+      def self.reset_breaker! = BREAKER[:until] = nil
+
+      def self.trip_breaker!(error)
+        wait = [ BREAKER_FOR, error.try(:retry_after).to_i.seconds ].max
+        BREAKER[:until] = Time.current + wait
+      end
 
       def initialize(client: nil, program: Program.find("crescent"))
         @client = client
@@ -32,15 +52,36 @@ module YswsImport
 
       def client = @client ||= ::Airtable::Client.new
 
+      # One thread fills a cold cache (the rest wait for the lock, then find it warm or the breaker open). Any failure opens the breaker and raises
+      # Unavailable; nothing failed is cached as an answer.
       def by_email(program)
-        ProcessCache.fetch("ysws_import/rows/v1/#{program.key}", expires_in: CACHE_FOR) do
-          index = Hash.new { |hash, key| hash[key] = [] }
-          fetch_rows(program).each do |row|
-            email = email_of(row)
-            index[email] << ship_of(row, program) if email.present?
+        key = "ysws_import/rows/v1/#{program.key}"
+        cached = ProcessCache.store.read(key)
+        return cached if cached
+        raise Unavailable, "breaker_open" if self.class.breaker_open?
+
+        FILL_LOCK.synchronize do
+          ProcessCache.fetch(key, expires_in: CACHE_FOR) do
+            raise Unavailable, "breaker_open" if self.class.breaker_open?
+
+            begin
+              Timeout.timeout(DEADLINE) { index_rows(program) }
+            rescue StandardError => error
+              self.class.trip_breaker!(error)
+              raise Unavailable, error.class.name
+            end
           end
-          index.to_h
         end
+      end
+
+      def index_rows(program)
+        # A plain hash (no default proc): the cache copies what it stores, and a hash with a block cannot be copied.
+        index = {}
+        fetch_rows(program).each do |row|
+          email = email_of(row)
+          (index[email] ||= []) << ship_of(row, program) if email.present?
+        end
+        index
       end
 
       def fetch_rows(program) = client.list_program_rows(program: program.ysws_name)
