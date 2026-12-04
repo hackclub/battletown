@@ -271,10 +271,16 @@ Rails.application.routes.draw do
         post "address/reveal", action: :reveal_address, as: :reveal_address
       end
     end
+    # The review queue. next, skip and claim move the soft review lock only (Ships::Claim); approve and reject are the decisions.
     resources :ships, only: %i[index show] do
+      collection do
+        post "next", action: :review_next, as: :next
+      end
       member do
         patch :approve
         patch :reject
+        post :skip
+        post :claim
       end
     end
     # Staff project review: a queue, one project with its history, and four writes (all POST). No flag: it changes nothing for teens.

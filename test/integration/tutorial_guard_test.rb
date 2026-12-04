@@ -376,7 +376,9 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
     # The tutorial chips keep the status, and the status chips keep the tutorial filter.
     get admin_ships_path(tutorial: "1", status: "submitted")
-    assert_select "nav[aria-label='Filter by tutorial'] a[href=?]", admin_ships_path(status: "submitted"), text: "Any ship"
+    assert_select "nav[aria-label='Filter by tutorial'] a[href=?]", admin_ships_path, text: "Any ship" # waiting is the queue's default
+    get admin_ships_path(tutorial: "1", status: "approved")
+    assert_select "nav[aria-label='Filter by tutorial'] a[href=?]", admin_ships_path(status: "approved"), text: "Any ship"
     assert_select "nav[aria-label='Filter by status'] a[href=?]", admin_ships_path(status: "approved", tutorial: "1")
     assert_equal "submitted", own.reload.status
   end
@@ -422,7 +424,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
     Ships::Reject.call(ship: tutorial, reviewer: @admin, reason: "Please add more to the project and ship again")
     get admin_ships_path(tutorial: "1", status: "submitted")
-    assert_select ".alert", text: /No ships here yet/
+    assert_select ".alert", text: "No tutorial ships are waiting." # the other ship still waits, so the queue is not empty
     get admin_ships_path(tutorial: "1", status: "rejected")
     assert_select "tbody tr", 1
     assert_equal "submitted", own.reload.status
