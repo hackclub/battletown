@@ -82,12 +82,21 @@ class SessionsController < ApplicationController
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: OnboardingDraft.new(session))
     sign_in(user)
     Hca::DevFake.connect!(user) # a fake token, so the checkout's address dropdown works without Hack Club Auth (development only)
+    Hca::DevFake.connect_hackatime!(user) # a fake Hackatime link, so sign-in never chains to the real Hackatime OAuth (development only)
     matched = YswsImport::Matcher.call(user)
     session[:import_help] = true if !matched && params[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
+    return redirect_to(dev_login_target) unless request.post?
+
     redirect_after_sign_in(user)
   end
 
   private
+
+  # The GET dev login's ?to=: a local path only (one leading "/", never "//" or "/\"), else the dashboard.
+  def dev_login_target
+    to = params[:to].to_s
+    to.start_with?("/") && !to.start_with?("//", "/\\") ? to : dashboard_path
+  end
 
   # Keeps the sign-in access token for the checkout's address lookup and the YSWS submission push (HcaCredential). It is a convenience:
   # whatever goes wrong here (no token, no address scope, the database) is logged as a class name only, never the token, and sign-in carries on.

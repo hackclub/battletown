@@ -265,8 +265,10 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   translate: 0 var(--prize-lift);
   /* The wavy lip sits on the ground line, so it must not rise with the picture: the mask is shifted down by the same --prize-lift (a negative length) that the box
      is shifted up by, and the two cancel. --prize-lift is a registered length so it can animate and the picture and the mask move in step. */
-  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift)) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
-  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift)) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
+  /* The solid part runs 2px into the lip so the two layers overlap: where they only met, the half-covered pixel row of each (the box is a fractional number of
+     pixels tall, and --prize-lift moves them) left a thin see-through line across the picture, just above where the grips end. */
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift) + 2px) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1rem - var(--prize-lift) + 2px) no-repeat, url("design/dashboard-lip.svg") 0 calc(100% - var(--prize-lift)) / 100% 1rem no-repeat;
 }
 @property --prize-lift { syntax: "<length>"; inherits: false; initial-value: 0px; }
 /* The box's one cell is a fixed-size track (minmax(0, 1fr) both ways), so a percentage max size on the picture has something definite to resolve against:
