@@ -68,7 +68,8 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_no_match(/How it works|Share your link|They ask to join, and you accept/, response.body)
     assert_select "ul[aria-label='What the crew earns'] .crew-invite__step", 1
     assert_select ".crew-invite__step-text strong", "+5%"
-    assert_match(/You both earn/, response.body)
+    assert_match(/Earn.*on days you and a crewmate both code/m, response.body)
+    assert_no_match(/You both earn/, response.body)
     assert_select ".crew-invite__label", text: "Your invite link:"
     link = team_join_url(team.invite_token)
     assert_select ".crew-invite__url", text: link
@@ -102,7 +103,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_no_match(/Your crew is full/, response.body)
     assert_select ".crew-invite__copy", 0
     assert_select ".badge", text: "5 of 5 people"
-    assert_select "button", text: "Leave crew"
+    assert_select "form[action=?] button[title=?]", leave_team_path, "Leave crew"
   end
 
   # --- the general link ---
@@ -294,7 +295,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
 
     Flipper.enable(:team)
     get dashboard_path
-    assert_select "a.stage__slot[href='#{new_crew_invite_path}'][data-turbo-frame=crew_invite]", 4, "no crew yet: every place but yours is open"
+    assert_select "a.stage__slot[href='#{new_crew_invite_path}'][data-turbo-frame=crew_invite]", 1, "no crew yet: one + slot, however many places are open"
     assert_select "#crew-invite-dialog"
 
     team = Teams::Crew.create!(user: @ann)
@@ -316,7 +317,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select ".stage__crowd .stage__fan--p0", 1
     assert_select ".stage__crowd .stage__fan--c1.stage__fan--rest a[data-crew]", 1, "the crewmate who has not coded is there, at rest, and opens the pop-up"
     assert_select ".stage__fan--c2", 1, "the first + place comes right after the crew"
-    assert_select "li.stage__slot-item", 3
+    assert_select "li.stage__slot-item", 1
     assert_select ".stage__fan--c1.stage__fan--rest", text: /has not coded in the last day yet/
     assert boss
   end

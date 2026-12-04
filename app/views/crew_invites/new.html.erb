@@ -5,7 +5,7 @@
     it when the person has no crew yet, which starts their crew). -%>
 <% content_for :title, "Invite your crew" %>
 <turbo-frame id="crew_invite" class="goal-frame crew-sheet">
-  <%= render "crew_invites/head", members: (@members || [ current_user ]), open: [ @config.max_size - (@members || [ current_user ]).size, 0 ].max %>
+  <%= render "crew_invites/head", members: (@members || [ current_user ]), open: [ @config.max_size - (@members || [ current_user ]).size, 1 ].min.clamp(0, 1) %>
   <div class="crew-sheet__body">
   <div class="crew-invite"
        data-controller="team-invite"
@@ -23,9 +23,20 @@
         </div>
         <ul class="crew-invite__steps" aria-labelledby="crew-invite-people">
           <% @members.each do |member| %>
-            <li class="crew-invite__step">
-              <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(member).first.to_s.upcase, Profiles::Presenter.tone_for(member.public_slug), size: :md) %></span>
-              <span class="crew-invite__step-text"><%= crew_member_name(member) %><%= " (you)" if member.id == current_user.id %></span>
+            <% me = member.id == current_user.id %>
+            <%# Your own row: tap, hover or focus it and a small "Leave" button shows beside you (the quiet Leave crew button used to sit at the bottom). Same confirmation and route. -%>
+            <li class="crew-invite__step<%= " crew-invite__me" if me %>"<% if me %> data-controller="reveal"<% end %>>
+              <% if me %>
+                <button type="button" class="crew-invite__self" data-action="reveal#toggle" aria-expanded="false">
+                  <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(member).first.to_s.upcase, Profiles::Presenter.tone_for(member.public_slug), size: :md) %></span>
+                  <span class="crew-invite__step-text"><%= crew_member_name(member) %> (you)</span>
+                </button>
+                <%= button_to "Leave", leave_team_path, method: :delete, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form crew-invite__leave", title: "Leave crew", "aria-label": "Leave crew",
+                              form: { data: { turbo_confirm: "Leave this crew? You can join another one after #{@config.leave_cooldown_seconds / 3600} hours." } } %>
+              <% else %>
+                <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(member).first.to_s.upcase, Profiles::Presenter.tone_for(member.public_slug), size: :md) %></span>
+                <span class="crew-invite__step-text"><%= crew_member_name(member) %></span>
+              <% end %>
             </li>
           <% end %>
           <% @requests.each do |request| %>
@@ -46,13 +57,6 @@
       <p class="alert alert--warning">You left a crew recently. You can start or join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
     <% elsif @slots.positive? %>
       <%= render "crew_invites/share", config: @config, link: @general_link %>
-    <% end %>
-
-    <% if @team %>
-      <div class="crew-invite__group crew-invite__manage">
-        <%= button_to "Leave crew", leave_team_path, method: :delete, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form",
-                      form: { data: { turbo_confirm: "Leave this crew? You can join another one after #{@config.leave_cooldown_seconds / 3600} hours." } } %>
-      </div>
     <% end %>
   </div>
   </div>

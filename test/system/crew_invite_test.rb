@@ -36,7 +36,7 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
   end
 
   test "the + slot opens the pop-up with the crew link, and Copy copies it and says Copied" do
-    assert_selector "a.stage__slot", count: 4
+    assert_selector "a.stage__slot", count: 1
     find("a.stage__slot", match: :first).click
     assert_selector "dialog#crew-invite-dialog[open]"
     assert_selector "h2", text: "Invite your crew"
@@ -125,7 +125,7 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     assert_no_text "Your crew is full"
     assert_selector ".crew-invite__crowd .avatar", count: 5, visible: :all
     assert_no_selector ".crew-invite__crowd .crew-invite__plus"
-    assert_button "Leave crew"
+    assert_selector ".crew-invite__me .crew-invite__leave", visible: :all
   end
 
   test "the picture shows the real crew: one avatar for each member, then a + for each open place" do
@@ -136,6 +136,21 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     find("a.stage__slot", match: :first).click
     assert_selector "dialog#crew-invite-dialog[open] .crew-invite__art", visible: :all
     assert_selector ".crew-invite__crowd .avatar", count: 2, visible: :all
-    assert_selector ".crew-invite__crowd .crew-invite__plus", count: Teams::Config.current.max_size - 2, visible: :all
+    assert_selector ".crew-invite__crowd .crew-invite__plus", count: 1, visible: :all
+  end
+
+  test "leaving: the Leave button is hidden until you tap your own row, and then it still leaves after the confirmation" do
+    team = Teams::Crew.create!(user: @user)
+    Teams::Crew.join!(user: build_user, token: team.invite_token)
+    visit dashboard_path
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+    find("a.stage__slot", match: :first).click
+    assert_selector "dialog#crew-invite-dialog[open] .crew-invite__me"
+    assert_no_selector ".crew-invite__leave button", visible: true
+    find(".crew-invite__self").click
+    assert_selector ".crew-invite__leave button", visible: true
+    page.accept_confirm { find(".crew-invite__leave button").click }
+    assert_no_selector ".crew-invite__me"
+    assert_equal 0, TeamMembership.where(user_id: @user.id).count
   end
 end

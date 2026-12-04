@@ -100,7 +100,7 @@
       <% crew_slots = crew_stage_slots %>
       <% you, crew, others = crew_on ? boss.stage_lineup(crew_user_ids) : [ nil, [], boss.stage_fighters.reject(&:you) ] %>
       <% you ||= boss.stage_fighters.find(&:you) %>
-      <% crew_slots = [ crew_slots, TeamsHelper::STAGE_CREW_PLACES - crew.size ].min.clamp(0, TeamsHelper::STAGE_CREW_PLACES) %>
+      <% crew_slots = [ crew_slots, TeamsHelper::STAGE_CREW_PLACES - crew.size, 1 ].min.clamp(0, 1) %> <%# one "+" at a time (Armand, 2026-12-04), however many places are open %>
       <div class="stage__ring<%= " stage__ring--cutout" if art_path.start_with?("design/") %><%= " stage__ring--crew" if crew_on && you %>" data-boss-fighters-target="ring">
         <ul class="stage__crowd" aria-label="People fighting the boss" tabindex="-1" data-boss-fighters-target="crowd">
           <% if you %><%= render "dashboard/fighter", circle: you, slot: 0, crew: crew_on %><% end %>

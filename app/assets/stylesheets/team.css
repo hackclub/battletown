@@ -54,9 +54,11 @@ turbo-frame.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr);
 .crew-invite__asked { display: block; color: var(--color-text-muted); font-size: var(--text-sm); }
 .crew-invite__actions { display: flex; gap: var(--space-2); }
 .crew-invite__form { display: inline-block; margin: 0; }
-.crew-invite__manage { gap: var(--space-3); }
-.crew-invite__manage .crew-invite__form { justify-self: start; }
-/* The quiet text buttons that stand alone ("Leave crew") line up with the labels above them, not with their own padding. */
-.crew-invite__manage > .crew-invite__form .btn { margin-inline-start: calc(-1em - 2px); }
+/* Your own row: the face and name are one button (tap to reveal), and "Leave" waits beside it: shown on hover, on keyboard focus, or once tapped. */
+.crew-invite__self { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-inline-size: 0; padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.crew-invite__self:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 2px; border-radius: var(--radius-md); }
+.crew-invite__leave { flex: none; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.crew-invite__me[data-open] .crew-invite__leave, .crew-invite__me:focus-within .crew-invite__leave { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .crew-invite__me:hover .crew-invite__leave { opacity: 1; pointer-events: auto; } }
 /* A little air under the fixed title, so what scrolls under it is not cut right at the letters. */
 .crew-sheet__head { padding-block-end: var(--space-3); }
