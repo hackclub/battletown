@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -355,6 +355,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.datetime "finished_at"
     t.string "status", limit: 10, default: "running", null: false
     t.string "error_class", limit: 80
+    t.string "error_reason", limit: 80
     t.jsonb "counts", default: {}, null: false
     t.index ["name", "started_at"], name: "index_job_runs_on_name_and_started_at", order: { started_at: :desc }
     t.check_constraint "jsonb_typeof(counts) = 'object'::text", name: "job_runs_counts_check"

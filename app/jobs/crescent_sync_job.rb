@@ -7,6 +7,7 @@ class CrescentSyncJob < ApplicationJob
   def perform
     YswsImport::Sync.run
   rescue StandardError => error
-    Rails.logger.warn("CrescentSyncJob failed (#{error.class.name})")
+    reason = error.try(:safe_reason)
+    Rails.logger.warn("CrescentSyncJob failed (#{error.class.name}#{": #{reason}" if reason})")
   end
 end

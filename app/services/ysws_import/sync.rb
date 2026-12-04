@@ -81,12 +81,12 @@ module YswsImport
       stored
     end
 
-    # The newest finished run, for the admin page: { at:, ok:, error:, last_ok_at: } or nil when it never ran.
+    # The newest finished run, for the admin page: { at:, ok:, error:, reason:, last_ok_at: } or nil when it never ran.
     def last_run
       last = JobRun.where(name: JOB).where.not(finished_at: nil).where("counts->>'skipped' IS NULL").order(started_at: :desc).first
       return unless last
 
-      { at: last.finished_at, ok: last.ok?, error: last.error_class, last_ok_at: ok_runs.maximum(:finished_at) }
+      { at: last.finished_at, ok: last.ok?, error: last.error_class, reason: last.error_reason, last_ok_at: ok_runs.maximum(:finished_at) }
     end
 
     def stale?(now: Time.current)
