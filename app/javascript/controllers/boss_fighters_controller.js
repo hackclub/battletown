@@ -463,9 +463,12 @@ export default class extends Controller {
   // A payload says what the segment is now: a `preview` object draws it, null removes it, a missing key (a payload from before this existed)
   // leaves it alone, except on a new boss, whose segment is not the old one's. Never wider than the health left (the bar is a percent of it).
   setPreview(data, swapped) {
-    if (typeof data.preview_text === "string" && this.hasPreviewTipTarget) {
-      this.previewTipTarget.textContent = data.preview_text // the card's words: the same sentence the hidden summary carries
-      this.previewHitTarget.querySelector(".stage__preview-hit")?.setAttribute("aria-label", `Coded but not shipped yet. ${data.preview_text}`)
+    if (typeof data.preview_tip === "string" && this.hasPreviewTipTarget) {
+      this.previewTipTarget.textContent = data.preview_tip // the card's one short line
+      this.sizePreviewTip()
+    }
+    if (typeof data.preview_text === "string" && this.hasPreviewHitTarget) {
+      this.previewHitTarget.querySelector(".stage__preview-hit")?.setAttribute("aria-label", data.preview_text) // the full sentence, as the hidden summary carries it
     }
     if ("preview" in data || swapped) {
       const preview = data.preview && typeof data.preview === "object" ? data.preview : null
@@ -474,6 +477,20 @@ export default class extends Controller {
     } else if (Number.isFinite(data.health_percent) && this.hasPreviewTarget && !this.previewTarget.hidden) {
       this.drawPreview({ left: data.health_percent, percent: Number(this.previewTarget.dataset.percent) }) // the bar moved, the segment follows it
     }
+  }
+
+  // The card hugs its one line, and the stylesheet centers it under the segment inside the bar, which needs its width: measured here (the card is only
+  // visibility:hidden when closed, so it has a size), and again once the fonts are in.
+  sizePreviewTip() {
+    if (!this.hasPreviewHitTarget) return
+    const lane = this.previewHitTarget
+    const measure = () => {
+      const width = lane.querySelector(".stage__preview-tip")?.getBoundingClientRect().width
+      if (width) lane.style.setProperty("--tip-w", `${Math.ceil(width)}px`)
+    }
+    lane.style.removeProperty("--tip-w")
+    measure()
+    document.fonts?.ready?.then(() => { lane.style.removeProperty("--tip-w"); measure() })
   }
 
   // Draws the segment, or hides it: without a value, or with under one percent (nothing to see; NaN fails the comparison too).
@@ -495,6 +512,7 @@ export default class extends Controller {
       lane.dataset.percent = String(percent)
       lane.style.setProperty("--left", String(left))
       lane.style.setProperty("--preview", String(percent))
+      this.sizePreviewTip()
     }
     element.dataset.left = String(left)
     element.dataset.percent = String(percent)

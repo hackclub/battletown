@@ -102,7 +102,7 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
     push({ state: "in_progress", boss_id: @boss.id, health_percent: 100, fighters: [] }) # an old tab's payload: no `preview`
     assert_selector ".stage__preview[data-percent='6']:not([hidden])"
 
-    push(Bosses::Presenter.new(user: nil).public_payload.merge(preview: nil, preview_text: nil))
+    push(Bosses::Presenter.new(user: nil).public_payload.merge(preview: nil, preview_text: nil, preview_tip: nil))
     assert_selector ".stage__preview[hidden]", visible: :all
     assert_no_selector ".stage__preview", visible: :visible
     assert_selector "#stage-boss-summary", text: "Boss at full health, no hits yet, 100 of 100 HP left.", visible: :all
