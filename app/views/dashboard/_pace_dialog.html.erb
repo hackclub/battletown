@@ -5,10 +5,11 @@
     bar's Change goal link (data-turbo-frame="pace", its href is the real page GET /onboarding/schedule?edit=1) loads the form into the frame and
     modal_controller.js opens the dialog on the same click. A save draws the frame again with a "Saved" line and marks the page behind as changed (a
     `changed` target), so closing the pop-up refreshes the goal bar and the prize date, and focus goes back to the new page's Change goal link
-    (data-modal-return-focus-value, found in the goal bar just before this dialog). A save answered after the pop-up was closed is handled like the orders
+    (data-modal-return-focus-value, found in the goal bar just before this dialog), or to today's minutes when a save left nothing else to choose and the
+    link is gone (.goal-card__focus, focusable only then). A save answered after the pop-up was closed is handled like the orders
     pop-up's late cancel (turbo:frame-load->modal#loaded). Styles: dashboard.css (.modal--goal). -%>
 <dialog id="pace-dialog" class="modal modal--goal on-light" aria-labelledby="pace-dialog-title" closedby="any"
-        data-controller="modal" data-modal-frame-value="pace" data-modal-return-focus-value=".goal-card__change"
+        data-controller="modal" data-modal-frame-value="pace" data-modal-return-focus-value=".goal-card__change, .goal-card__focus"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
   <div class="settings-sheet">
     <header class="settings-sheet__head">

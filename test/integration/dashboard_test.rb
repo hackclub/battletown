@@ -29,6 +29,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   teardown do
+    stop_fake_hackatime # several tests start a fake Hackatime: it must never outlive them (HackatimeHelper#after_teardown checks)
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
@@ -895,7 +896,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".goal-tick--commit .goal-tick__short", 0
   end
 
-  test "with nothing else to choose (no pace but theirs finishes the prize) there is no Change goal and no pop-up" do
+  test "with nothing else to choose (no pace but theirs finishes the prize) there is no Change goal, and the goal line is where focus goes back" do
     goal_bar_player!(pace: 60)
     prize = Prize.paid.max_by { |item| item.hours.to_f }
     @user.update_columns(prize_key: prize.key)
@@ -906,7 +907,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
       dashboard
       assert_select "#dash-goal", 1
       assert_select "a.goal-card__change", 0
-      assert_select "dialog#pace-dialog", 0
+      # A save in the pop-up can leave just one pace: the refreshed page has no link, so closing the pop-up puts focus on today's line instead of the body.
+      assert_select "#dash-goal p#dash-today-text.goal-card__focus[tabindex='-1']", 1
+      assert_select "#dash-goal + dialog#pace-dialog[data-modal-return-focus-value='.goal-card__change, .goal-card__focus']", 1
     end
   end
 
@@ -914,7 +917,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "#dash-goal .goal-card__foot a.goal-card__change[href='#{onboarding_step_path('schedule', edit: 1)}'][data-turbo-frame=pace]", text: "Change goal"
-    assert_select "#dash-goal + dialog#pace-dialog.modal--goal[data-modal-frame-value=pace][data-modal-return-focus-value='.goal-card__change'] turbo-frame#pace", 1
+    assert_select "#dash-goal + dialog#pace-dialog.modal--goal[data-modal-frame-value=pace][data-modal-return-focus-value='.goal-card__change, .goal-card__focus'] turbo-frame#pace", 1
+    assert_select ".goal-card__focus, #dash-today-text[tabindex]", 0, "with a link to go back to, the line is not focusable"
     assert_select "dialog#pace-dialog[data-action*='turbo:frame-load->modal#loaded']", 1
     assert_select "dialog#pace-dialog h2#pace-dialog-title", "How long can you code each day?"
   end

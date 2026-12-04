@@ -147,4 +147,49 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
       assert_not Dashboard::Presenter.new(user: @user.reload).pace_changeable?
     end
   end
+
+  # A hand-made PATCH with a pace that is no choice: refused with the form drawn again (422), never an error page, and built from the saved pace.
+  FORGED = [ "0", "-5", "abc" ].freeze
+
+  test "a forged pace in the one-stop pop-up is refused and drawn again from the saved pace" do
+    with_offered(1) do
+      sign_in
+      FORGED.each do |forged|
+        save_pace(forged)
+        assert_response :unprocessable_content, forged.inspect
+        assert_select "turbo-frame#pace form.pace-choices input[type=radio][value='60'][checked]", 1, "the saved pace stays chosen (#{forged.inspect})"
+        assert_select "turbo-frame#pace input[type=radio][value='#{forged}']", 0
+        assert_equal 60, @user.reload.pace_minutes
+      end
+    end
+  end
+
+  test "a forged pace when no other pace finishes the prize is refused, never a 500" do
+    with_offered(0) do
+      sign_in
+      FORGED.each do |forged|
+        save_pace(forged)
+        assert_response :unprocessable_content, forged.inspect
+        assert_select "turbo-frame#pace .goal-form__only", "Your daily goal is 1 hour a day."
+        assert_equal 60, @user.reload.pace_minutes
+      end
+    end
+  end
+
+  test "a forged pace with the slider (four stops) is refused the same way" do
+    sign_in
+    FORGED.each do |forged|
+      save_pace(forged)
+      assert_response :unprocessable_content, forged.inspect
+      assert_select "turbo-frame#pace input[type=range]", 1
+    end
+    assert_equal 60, @user.reload.pace_minutes
+  end
+
+  test "no time a day finishes nothing: reachable? and the finish line say no to a pace of zero or less, they never divide by it" do
+    prize = Prize.paid.max_by { |item| item.hours.to_f }
+    [ 0, -5, nil, "60" ].each { |minutes| assert_not Onboarding::DailyTime.reachable?(prize.hours, minutes), minutes.inspect }
+    helper = Object.new.extend(OnboardingsHelper)
+    [ 0, -5, nil ].each { |minutes| assert_nil helper.onboarding_days_text(prize, minutes), minutes.inspect }
+  end
 end

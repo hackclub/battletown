@@ -1,10 +1,9 @@
-<%# locals: (prize:, choices:) -%>
+<%# locals: (prize:, choices:, current:) -%>
 <%# The pace as plain choices with a Save button, for the dashboard's Change goal pop-up when the slider has fewer than two stops (a big prize late in the
     program leaves one pace, or none, that finishes in time). The player's own pace is always one of the choices, so Save never changes their goal by itself.
     A plain form to the same save as the slider (OnboardingsController#update, PATCH /onboarding/schedule), with the days, time and time zone they already
     have: nothing here depends on the onboarding page's own controllers or styles (dashboard.css, .pace-choices). Rendered only by onboardings/_pace_frame
     (OnboardingsController, whose helpers `subject`, `pace_text` and `onboarding_days_text` it uses). -%>
-<% current = subject.pace_minutes || choices.first %>
 <%= form_with model: subject, scope: :user, url: onboarding_step_path("schedule"), method: :patch, class: "pace-choices stack" do |f| %>
   <%= render "onboardings/errors" %>
   <% User::DAYS.each do |day| %><%= hidden_field_tag "user[coding_day_names][]", day, id: nil %><% end %>

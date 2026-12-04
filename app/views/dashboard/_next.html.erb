@@ -65,7 +65,9 @@
   <% if d.goal_bar? %>
     <%= render "dashboard/goal", d: d %>
     <%# Its Change goal pop-up comes right after it, so closing it finds the link again (data-modal-return-focus-value looks in earlier siblings). -%>
-    <%= render "dashboard/pace_dialog" if d.pace_changeable? && !turbo_frame_request? %>
+    <%# Rendered with the bar even when there is nothing to change: a save that leaves one pace hides the link, and closing the pop-up must still find
+        somewhere to put focus on the refreshed page (the goal text, .goal-card__focus). -%>
+    <%= render "dashboard/pace_dialog" unless turbo_frame_request? %>
   <% end %>
   <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
   <%= render "dashboard/slack_toast", d: d %>

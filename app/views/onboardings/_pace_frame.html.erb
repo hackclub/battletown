@@ -8,7 +8,9 @@
     bar and the prize date up to date. -%>
 <% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
 <% offered = onboarding_offered_paces(prize) %>
-<% choices = (offered + [ subject.pace_minutes ]).compact.uniq.sort %>
+<%# The saved pace, never the one a refused save left in memory (a forged 0 or "abc" is not a choice; the error says so above the form). -%>
+<% saved_pace = subject.pace_minutes_in_database %>
+<% choices = (offered + [ saved_pace ]).compact.uniq.sort %>
 <turbo-frame id="pace" class="goal-frame">
   <div class="goal-form stack">
     <% if @saved_message %>
@@ -20,9 +22,9 @@
     <% if offered.size > 1 %>
       <%= render "onboardings/schedule_pace", submit_label: "Save" %>
     <% elsif choices.size > 1 %>
-      <%= render "dashboard/pace_choices", prize: prize, choices: choices %>
+      <%= render "dashboard/pace_choices", prize: prize, choices: choices, current: saved_pace || choices.first %>
     <% else %>
-      <p class="goal-form__only">Your daily goal is <%= pace_text(subject.pace) %> a day.</p>
+      <p class="goal-form__only">Your daily goal is <%= pace_text(saved_pace || User::PACE_DEFAULT) %> a day.</p>
     <% end %>
   </div>
 </turbo-frame>

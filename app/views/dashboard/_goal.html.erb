@@ -34,7 +34,9 @@
     <%# The marks in words, for assistive tech (the bar's description): the streak's minutes and the goal, each reached or not yet. -%>
     <p id="dash-goal-marks" class="visually-hidden"><%= "#{streak.label.delete_suffix('m')}-minute streak mark #{streak.done ? 'reached' : 'not yet'}. " if streak %>Daily goal <%= today.goal_minutes %> minutes, <%= today.goal_met ? "reached" : "not yet" %>.</p>
     <div class="goal-card__foot">
-      <p id="dash-today-text" class="progress__text goal-card__text"><%= today_part %></p>
+      <%# With nothing to change there is no link; the line is where the Change goal pop-up puts focus back when it closes (see dashboard/_pace_dialog). -%>
+      <%= tag.p today_part, id: "dash-today-text", class: class_names("progress__text goal-card__text", "goal-card__focus": !d.pace_changeable?),
+                            tabindex: (-1 unless d.pace_changeable?) %>
       <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } if d.pace_changeable? %>
     </div>
   </div>
