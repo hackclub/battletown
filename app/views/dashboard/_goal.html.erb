@@ -19,8 +19,8 @@
     <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text dash-goal-marks"><%= today.progress_text %></progress>
     <% if streak %>
       <%# The 15-minute streak's mark: its label above the bar (so it never meets the commit and goal labels under it), gold once today has reached it, with the flame lit. -%>
-      <span class="<%= class_names("goal-streak-mark", "is-done": streak.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= streak.percent %>" aria-hidden="true">
-        <span class="goal-streak-mark__label"><%= render "shared/flame", filled: streak.done, css: "goal-streak-mark__flame" %><%= streak.label %></span>
+      <span class="<%= class_names("goal-streak-mark", "goal-streak-mark--flame": d.boosts_enabled?, "is-done": streak.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= streak.percent %>" aria-hidden="true">
+        <span class="goal-streak-mark__label"><%= render "shared/flame", filled: streak.done, css: "goal-streak-mark__flame" if d.boosts_enabled? %><%= streak.label %></span>
       </span>
     <% end %>
     <ol class="goal-ticks" aria-label="Commit and ship marks" data-testid="goal-ticks">

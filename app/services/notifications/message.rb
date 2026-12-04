@@ -72,6 +72,10 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "approved")
       return nil unless ship
 
+      # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
+      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], breakdown: "",
+               unlock_note: unlock_note(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
+
       breakdown = ship.coin_lines
       { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned],
         breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }

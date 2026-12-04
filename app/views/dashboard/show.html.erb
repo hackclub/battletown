@@ -13,7 +13,7 @@
   <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record, sticker_unlock: @sticker_unlock %>
   <%# The earning plate's pop-ups, one a boost (each opened by its own part of the plate under the coin tag): the streak, the crew (flag `team`) and
       the free merch track (flag `merch_track`). None shows another's content. -%>
-  <% unless turbo_frame_request? %>
+  <% if @dashboard.boosts_enabled? && !turbo_frame_request? %>
     <%= render "dashboard/streak_dialog", d: @dashboard %>
     <%= render "dashboard/crew_dialog", d: @dashboard if @dashboard.boosts.crew %>
     <%= render "dashboard/merch_dialog", d: @dashboard if @dashboard.boosts.merch %>

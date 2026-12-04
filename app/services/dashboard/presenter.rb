@@ -120,6 +120,9 @@ module Dashboard
 
     # --- the earning boosts (Dashboard::Boosts): the earning line under the coin tag and its pop-up ---
 
+    # Whether the boosts UI is on (flag `earning_boosts`). Off: the dashboard is the old one, with the streak multiplier chip.
+    def boosts_enabled? = Features.enabled?(:earning_boosts)
+
     def boosts = @boosts ||= Boosts.new(self)
 
     # The settled-plus-live streak picture, and the streak bonus a day with this streak day is projected to earn on this date (the ramp with the

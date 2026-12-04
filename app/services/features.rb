@@ -17,6 +17,9 @@ module Features
     plinko: "Plinko",
     ship_screenshots: "Ship screenshots",
     merch_track: "Weekly merch track",
+    # The earning-boosts card on the dashboard (streak track and button, free-merch and crew rows, their pop-ups, the flame on the goal bar) and the coin
+    # breakdown in the ship-approved message and email. Off: the dashboard and those messages are exactly as before (the streak multiplier chip, one total).
+    earning_boosts: "Earning boosts on the dashboard",
     email: "Email notifications",
     nps: "NPS survey",
     # Orpheus, the in-app NPS prompt (needs `nps`). The survey is in-app only: there is no Slack message.

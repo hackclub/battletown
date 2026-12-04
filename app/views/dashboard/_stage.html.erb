@@ -25,6 +25,7 @@
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
   <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
+  <% if d.boosts_enabled? %>
   <%# The streak button sits in the gear's own row, directly left of it (so nothing below moves): the flame (filled orange once today has counted, a grey outline
       before) and the streak's day count, opening the streak pop-up (dashboard/_streak_dialog), the same one the earning plate opens. -%>
   <% streak = d.boosts.streak %>
@@ -38,6 +39,9 @@
     </div>
     <%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %>
   </div>
+  <% else %>
+    <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %></div>
+  <% end %>
 
   <div class="stage__top">
     <% if boss.state == :none %>
@@ -82,14 +86,20 @@
     <% end %>
   </div>
 
-  <div class="stage__prize-area">
+  <div class="<%= class_names("stage__prize-area", "stage__prize-area--boosts": d.boosts_enabled?) %>">
     <%# The coin balance: always there, prize or no prize; plain information, not a link (the prize is the way into the armoury). The Armoury's own coin tag (shop/_item_tag), with the balance in place of an item. -%>
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
-    <%# The boost card under the coin tag (dashboard/_boost_card): the compact streak and free-merch tracks (and, with the `team` flag, the crew) in one card,
-        each row tappable and opening its own pop-up (dashboard/_streak_dialog, _merch_dialog, _crew_dialog). -%>
-    <%= render "dashboard/boost_card", d: d %>
+    <% if d.boosts_enabled? %>
+      <%# The boost card under the coin tag (dashboard/_boost_card): the compact streak and free-merch tracks (and, with the `team` flag, the crew) in one card,
+          each row tappable and opening its own pop-up (dashboard/_streak_dialog, _merch_dialog, _crew_dialog). -%>
+      <%= render "dashboard/boost_card", d: d %>
+    <% elsif (multiplier = d.streak_multiplier) %>
+      <%# The streak multiplier (Presenter#streak_multiplier, "1.09×"): a chip pinned to the coin tag's top right corner (outside the flow, so it never moves
+          the layout). Only while a streak runs. Read as its own sentence, after the balance. -%>
+      <span class="badge stage__multiplier" data-testid="streak-multiplier"><span aria-hidden="true"><%= multiplier %></span><span class="visually-hidden">Streak multiplier <%= multiplier.delete_suffix("×") %>.</span></span>
+    <% end %>
   </div>
 
   <% if boss.state != :none %>
