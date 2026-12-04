@@ -53,11 +53,23 @@ class Order < ApplicationRecord
     order(Arel.sql("CASE status WHEN 'requested' THEN 0 WHEN 'on_hold' THEN 1 WHEN 'shipped' THEN 2 ELSE 3 END"), created_at: :desc, id: :desc)
   }
 
+  # The columns the buyer's list (orders/index, the "Your orders" pop-up) shows, and nothing else: no tracking number, no idempotency key.
+  BUYER_LIST_COLUMNS = %w[id user_id prize_key prize_name coins kind status created_at shipped_at fulfilled_at cancelled_at refunded_at].freeze
+  # The buyer's list: those columns, plus whether the order has a shipping address as a plain true or false (an EXISTS in the same query), so
+  # listing orders never loads an address row, encrypted or not. Read it with #address_on_file?.
+  scope :for_buyer_list, lambda {
+    select(*BUYER_LIST_COLUMNS.map { |name| arel_table[name] },
+           Arel.sql("EXISTS (SELECT 1 FROM order_addresses WHERE order_addresses.order_id = orders.id) AS address_on_file"))
+  }
+
   STATUSES.each do |name|
     define_method(:"#{name}?") { status == name }
   end
 
   def signup_sticker? = kind == "signup_sticker"
+
+  # Whether a shipping address was chosen: from the list's EXISTS when the order came from `for_buyer_list`, else from the association.
+  def address_on_file? = has_attribute?(:address_on_file) ? self[:address_on_file] : address.present?
 
   def prize = Prize.find(prize_key)
 

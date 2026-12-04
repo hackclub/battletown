@@ -185,10 +185,11 @@ class OrdersController < ApplicationController
   def orders_frame? = turbo_frame_request_id.to_s == FRAME_ID
 
   # The list as the pop-up's frame (orders/index, no layout), with the result of a cancel (`notice` or `alert`) at the top. No address is shown in the
-  # list, only whether there is one; it still stays out of every cache.
+  # list, only whether there is one, and no address row is even loaded (Order.for_buyer_list); it still stays out of every cache. The dashboard
+  # fetches this in the background once it has loaded (modal_controller.js, preload), so it must stay a plain read: no write, no analytics event.
   def render_orders_frame(notice: nil, alert: nil, status: :ok)
     response.headers["Cache-Control"] = "no-store"
-    @orders = current_user.orders.includes(:address, :current_option_selections).newest_first.to_a
+    @orders = current_user.orders.for_buyer_list.includes(:current_option_selections).newest_first.to_a
     @total = Coins::Balance.total(current_user)
     @notice = notice
     @alert = alert
