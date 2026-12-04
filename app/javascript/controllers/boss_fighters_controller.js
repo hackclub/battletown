@@ -49,7 +49,7 @@ const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
   static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
-  static values = { url: String }
+  static values = { url: String, crewUrl: String, crewKeys: Array }
 
   connect() {
     this.stopped = false
@@ -555,14 +555,14 @@ export default class extends Controller {
     const busy = new Set(all.map((li) => this.slotOf(li)))
     fighters.forEach((fighter) => {
       const li = present.get(fighter.key)
-      if (li && li.dataset.linked !== (this.linkOf(fighter) ? "1" : "0")) {
+      if (li && li.dataset.linked !== ((this.linkOf(fighter) || this.isCrew(fighter)) ? "1" : "0")) {
         // Became (or stopped being) a link: swap only the circle inside, so the <li> and its running animation stay as they are.
         const old = li.querySelector(".stage__fighter")
         const hadFocus = old.contains(document.activeElement)
         const circle = this.buildCircle(fighter)
         old.replaceWith(circle)
         if (hadFocus) circle.focus({ preventScroll: true }) // the keyboard user keeps their place
-        li.dataset.linked = this.linkOf(fighter) ? "1" : "0"
+        li.dataset.linked = (this.linkOf(fighter) || this.isCrew(fighter)) ? "1" : "0"
         this.fill(li, fighter)
       } else if (li) {
         this.fill(li, fighter)
@@ -674,7 +674,7 @@ export default class extends Controller {
     const tipId = `fighter-tip-${fighter.key}`
     const li = document.createElement("li")
     li.dataset.fighterKey = fighter.key
-    li.dataset.linked = href ? "1" : "0"
+    li.dataset.linked = (href || this.isCrew(fighter)) ? "1" : "0"
     li.className = ["stage__fan", `stage__fan--p${slot}`, ...this.motionClasses(fighter)].join(" ")
     li.appendChild(this.buildCircle(fighter))
 
@@ -706,11 +706,23 @@ export default class extends Controller {
     })
   }
 
-  // The circle itself: a link to their profile, or a plain circle you can focus.
+  // You and your crewmates open the crew pop-up (the same pop-up as the "+" places; the page names the address and the crewmates' keys only when the `team` flag is on).
+  isCrew(fighter) {
+    return Boolean(this.crewUrlValue) && (fighter.you === true || this.crewKeysValue.includes(fighter.key))
+  }
+
+  // The circle itself: the crew pop-up for you and your crewmates, a link to their profile, or a plain circle you can focus.
   buildCircle(fighter) {
     const href = this.linkOf(fighter)
     let circle
-    if (href) {
+    if (this.isCrew(fighter)) {
+      circle = document.createElement("a")
+      circle.href = this.crewUrlValue
+      circle.dataset.turboFrame = "crew_invite"
+      circle.dataset.crew = "1"
+      circle.className = `stage__fighter avatar avatar--tone-${Math.min(11, Math.max(0, Number(fighter.tone) || 0))}`
+      circle.textContent = fighter.initial || ""
+    } else if (href) {
       circle = document.createElement("a")
       circle.href = href
       circle.target = "_blank"
@@ -735,7 +747,7 @@ export default class extends Controller {
     if (fighter.you) li.classList.add("stage__fan--you")
 
     const circle = li.querySelector(".stage__fighter")
-    circle.setAttribute("aria-label", String(fighter.label || ""))
+    circle.setAttribute("aria-label", (circle.dataset.crew ? "Your crew: " : "") + String(fighter.label || ""))
     this.setAvatar(circle, fighter)
     const tip = li.querySelector(".stage__tip")
     this.setText(tip.querySelector(".stage__tip-title"), String(fighter.title || ""))

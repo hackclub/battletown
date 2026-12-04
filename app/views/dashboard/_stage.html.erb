@@ -3,10 +3,13 @@
     center, the boss standing on a hill with you in front of its feet and everybody else in two clusters beside it, the settings gear at the top right,
     and a band along the bottom with the day's progress (the one next step). See show.html.erb. -%>
 <% boss = d.boss %>
+<%# Your own circle and your crewmates' open the crew pop-up (flag `team`), so it opens even when the crew is full and has no "+" places. -%>
+<% crew_on = Features.enabled?(:team) && boss.boss? %>
+<% crew_keys = crew_on ? crew_stage_keys(boss) : [] %>
 <% prize = d.prize %>
 <% project = d.project %>
 <section class="stage on-map stage--<%= boss.state.to_s.dasherize %>" aria-labelledby="stage-title"
-         <% if boss.boss? %>data-controller="boss-fighters<%= " boss-live" if Bosses::Live.enabled? %>" data-boss-fighters-url-value="<%= boss_fighters_path %>" data-action="turbo:before-cache@document->boss-fighters#stop<%= " turbo:before-cache@document->boss-live#disconnect" if Bosses::Live.enabled? %>" data-boss-id="<%= boss.boss_id %>" data-damage-text="<%= boss.contributed_text %>" data-boss-live-own-key-value="<%= boss.own_key %>"<% end %>>
+         <% if boss.boss? %>data-controller="boss-fighters<%= " boss-live" if Bosses::Live.enabled? %>" data-boss-fighters-url-value="<%= boss_fighters_path %>" data-action="turbo:before-cache@document->boss-fighters#stop<%= " turbo:before-cache@document->boss-live#disconnect" if Bosses::Live.enabled? %>" data-boss-id="<%= boss.boss_id %>" data-damage-text="<%= boss.contributed_text %>" data-boss-live-own-key-value="<%= boss.own_key %>"<% if crew_on %> <%= tag.attributes(data: { boss_fighters_crew_url_value: new_crew_invite_path, boss_fighters_crew_keys_value: crew_keys.to_json }) %><% end %><% end %>>
   <%# The coin tag at the top left, and the prize standing in the ground at the left: clicking the prize opens its pop-up, whose one button is "Swap prize"
       (the Armoury). The prize is a fixed-size box set into the hill (inside the arena below, so the hill never moves with the picture); with no boss it
       stands under the message. -%>
@@ -96,7 +99,7 @@
         <ul class="stage__crowd" aria-label="People fighting the boss" tabindex="-1" data-boss-fighters-target="crowd">
           <%# You stand in front of the boss's feet (place 0); everybody else takes places 1 to 12 in order, odd on the left and even on the right. -%>
           <% place = 0 %>
-          <% boss.stage_fighters.each do |circle| %><% place += 1 unless circle.you %><%= render "dashboard/fighter", circle: circle, slot: (circle.you ? 0 : place) %><% end %>
+          <% boss.stage_fighters.each do |circle| %><% place += 1 unless circle.you %><%= render "dashboard/fighter", circle: circle, slot: (circle.you ? 0 : place), crew: (crew_on && (circle.you || crew_keys.include?(circle.key))) %><% end %>
         </ul>
         <%# Empty crew places (flag `team`): white "+" circles beside you, each opening the invite pop-up (crew_invites/_dialog, rendered by the page). -%>
         <% if crew_slots.positive? %>
@@ -104,7 +107,7 @@
             <% crew_slots.times do |index| %>
               <li class="stage__slot-item stage__slot-item--<%= index.zero? ? "left" : "right" %>">
                 <%= link_to new_crew_invite_path, class: "stage__slot", data: { turbo_frame: "crew_invite" }, "aria-label": "Invite someone to your crew" do %>
-                  <svg class="stage__slot-plus" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg>
+                  <%= render "crew_invites/plus" %>
                 <% end %>
               </li>
             <% end %>

@@ -9,7 +9,7 @@
 /* The close button sits inside the picture, the same inset from its top and right edges (the sheet's padding plus --space-3), and its focus ring stays inside the button. */
 .modal--crew .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
 .modal--crew .crew-sheet__close:focus-visible { outline-offset: -3px; }
-.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
+turbo-frame.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; overflow: hidden; }
 .crew-sheet__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--sheet-pad) var(--sheet-pad) 0; }
 .crew-sheet__head .crew-invite__title { margin-inline: var(--space-3); outline: none; }
 .crew-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -20,9 +20,10 @@
 .crew-invite__hill { position: absolute; z-index: 0; inset: 48% 0 0; background: #11bcb3;
   -webkit-mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; }
 .crew-invite__boss { position: absolute; z-index: 1; inset-block-end: 4%; inset-inline-end: 9%; block-size: 88%; inline-size: auto; }
-.crew-invite__crowd { position: absolute; z-index: 2; inset-block-end: 12%; inset-inline-start: 8%; display: flex; align-items: center; gap: var(--space-3); }
-.crew-invite__crowd .avatar { inline-size: clamp(2.5rem, 12cqi, 3.5rem); block-size: clamp(2.5rem, 12cqi, 3.5rem); border: 0; font-size: var(--text-lg); }
-.crew-invite__plus { display: grid; place-items: center; box-sizing: border-box; inline-size: clamp(2.5rem, 12cqi, 3.5rem); block-size: clamp(2.5rem, 12cqi, 3.5rem); border: 3px solid var(--color-bg); border-radius: var(--radius-full); color: var(--color-bg); }
+.crew-invite__crowd { position: absolute; z-index: 2; inset-block-end: 12%; inset-inline-start: 4%; inline-size: 44%; display: flex; align-items: center; gap: 2cqi; }
+.crew-invite__crowd > :is(.avatar, .crew-invite__plus) { flex: 1 1 0; min-inline-size: 0; max-inline-size: 3.5rem; inline-size: auto; block-size: auto; aspect-ratio: 1; }
+.crew-invite__crowd .avatar { border: 0; font-size: clamp(0.75rem, 4cqi, 1.25rem); }
+.crew-invite__plus { display: grid; place-items: center; box-sizing: border-box; border: 0; box-shadow: inset 0 0 0 3px var(--color-bg); border-radius: var(--radius-full); color: var(--color-bg); }
 .crew-invite__plus svg { inline-size: 45%; block-size: 45%; display: block; }
 .crew-invite__title { margin: 0; color: var(--color-ink-blue); font-size: var(--text-2xl); line-height: 1; letter-spacing: var(--tracking-display); }
 .crew-invite__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }

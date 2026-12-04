@@ -51,6 +51,9 @@ module Bosses
     # has nobody marked `you`). nil without a boss or a viewer.
     def own_key = (viewer_key if boss)
 
+    # The circle keys of these people for this boss (the viewer's crew: the page makes their circles open the crew pop-up). Empty without a boss.
+    def crew_keys(user_ids) = boss ? user_ids.map { |id| Fighters.key_for(id, boss) } : []
+
     def art_path = boss&.art_path
 
     # What a page needs to draw the boss's picture, as plain values for the live payload (JSON cannot use image_tag): the built-in picture goes

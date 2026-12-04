@@ -112,4 +112,31 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     assert_operator gap["right"], :>=, 8
     assert_in_delta gap["top"], gap["right"], 1, "the same inset from the top and the right"
   end
+
+  test "a full crew has no + places, and your own circle on the ground still opens the pop-up" do
+    team = Teams::Crew.create!(user: @user)
+    (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
+    visit dashboard_path
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+    assert_no_selector "a.stage__slot"
+    assert_selector ".stage__fan--you a.stage__fighter[data-crew][aria-label^='Your crew']"
+    find(".stage__fan--you a.stage__fighter[data-crew]").click
+    assert_selector "dialog#crew-invite-dialog[open]"
+    assert_selector ".badge", text: "5 of 5 people"
+    assert_text "Your crew is full"
+    assert_selector ".crew-invite__crowd .avatar", count: 5, visible: :all
+    assert_no_selector ".crew-invite__crowd .crew-invite__plus"
+    assert_button "Leave crew"
+  end
+
+  test "the picture shows the real crew: one avatar for each member, then a + for each open place" do
+    team = Teams::Crew.create!(user: @user)
+    Teams::Crew.join!(user: build_user, token: team.invite_token)
+    visit dashboard_path
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
+    find("a.stage__slot", match: :first).click
+    assert_selector "dialog#crew-invite-dialog[open] .crew-invite__art", visible: :all
+    assert_selector ".crew-invite__crowd .avatar", count: 2, visible: :all
+    assert_selector ".crew-invite__crowd .crew-invite__plus", count: Teams::Config.current.max_size - 2, visible: :all
+  end
 end

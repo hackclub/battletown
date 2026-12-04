@@ -9,6 +9,15 @@ module TeamsHelper
 
   def crew_coins(amount) = "#{number_with_delimiter(amount)} #{amount == 1 ? 'coin' : 'coins'}"
 
+  # The circle keys of the person's crewmates (and their own) for the boss on the stage: those circles open the crew pop-up, so a full crew, which has no "+"
+  # places, still has a way in. [] while the flag is off or without a crew.
+  def crew_stage_keys(presenter, user = current_user)
+    return [] unless user && Features.enabled?(:team)
+
+    team_id = TeamMembership.where(user_id: user.id).pick(:team_id)
+    team_id ? presenter.crew_keys(TeamMembership.where(team_id: team_id).pluck(:user_id)) : []
+  end
+
   # The most empty "+" crew slots drawn on the dashboard ground beside the player (the stage stays calm; the pop-up says the rest).
   CREW_SLOTS_SHOWN = 2
 

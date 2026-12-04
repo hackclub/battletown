@@ -5,8 +5,9 @@
     the dashboard behind shows, so the "changed" marker has the dashboard load again when the pop-up closes. team_invite_controller.js copies the link (and asks for
     it when the person has no crew yet, which starts their crew). -%>
 <% content_for :title, "Invite your crew" %>
-<%= render "crew_invites/head" unless turbo_frame_request? %>
-<turbo-frame id="crew_invite" class="goal-frame">
+<turbo-frame id="crew_invite" class="goal-frame crew-sheet">
+  <%= render "crew_invites/head", members: (@members || [ current_user ]), open: [ @config.max_size - (@members || [ current_user ]).size, 0 ].max %>
+  <div class="crew-sheet__body">
   <div class="crew-invite"
        data-controller="team-invite"
        data-team-invite-link-url-value="<%= link_crew_invites_path %>"
@@ -73,5 +74,6 @@
                       form: { data: { turbo_confirm: "Leave this crew? You can join another one after #{@config.leave_cooldown_seconds / 3600} hours." } } %>
       </div>
     <% end %>
+  </div>
   </div>
 </turbo-frame>
