@@ -16,14 +16,15 @@
       <%= form.select :difficulty, config.tiers.map { |tier| [ config.label(tier), tier ] }, {}, class: "select", "aria-describedby": "quest-difficulty-hint" %>
       <span id="quest-difficulty-hint" class="field__hint admin-form__hint">What a confirmed quest adds to the ship's coins. Aim for one of each difficulty every day.</span>
     </div>
-    <div class="field">
+    <div class="field" data-controller="char-count" data-char-count-max-value="<%= config.title_max_chars %>">
       <%= form.label :title, "Title (up to #{config.title_max_chars} characters)" %>
-      <%= form.text_field :title, class: "input", maxlength: config.title_max_chars, required: true, autocomplete: "off", placeholder: "Add a duck to your project" %>
+      <%= form.text_field :title, class: "input", maxlength: config.title_max_chars, required: true, autocomplete: "off", placeholder: "Add a duck", "aria-describedby": "quest-title-hint", data: { char_count_target: "input", action: "input->char-count#update" } %>
+      <span id="quest-title-hint" class="field__hint admin-form__hint">Players see it on one line on the dashboard, so keep it short and punchy. <span data-char-count-target="out" aria-live="polite"></span></span>
     </div>
-    <div class="field">
+    <div class="field" data-controller="char-count" data-char-count-max-value="<%= config.description_max_chars %>">
       <%= form.label :description, "Description (up to #{config.description_max_chars} characters)" %>
-      <%= form.text_area :description, class: "textarea", rows: 4, maxlength: config.description_max_chars, required: true, "aria-describedby": "quest-description-hint", placeholder: "Add a feature involving ducks to the project you ship today." %>
-      <span id="quest-description-hint" class="field__hint admin-form__hint">Say what the player should add. The reviewer reads it and decides whether the ship really did it.</span>
+      <%= form.text_area :description, class: "textarea", rows: 2, maxlength: config.description_max_chars, required: true, "aria-describedby": "quest-description-hint", placeholder: "Add a duck sprite, a quack sound or a mascot.", data: { char_count_target: "input", action: "input->char-count#update" } %>
+      <span id="quest-description-hint" class="field__hint admin-form__hint">Say what the player should add, in two short lines on the dashboard. The reviewer reads it and decides whether the ship really did it. <span data-char-count-target="out" aria-live="polite"></span></span>
     </div>
     <div class="field">
       <%= form.label :image, "Picture (optional)" %>

@@ -302,6 +302,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    shorter than the minimum, whatever the picture (never stretched, never scaled up past its own size). The picture stands on the bottom edge. */
 .stage__ring { position: relative; display: grid; justify-items: center; align-items: end; inline-size: min(100%, 14rem); min-block-size: 14rem; }
 @media (min-width: 48rem) { .stage__ring { inline-size: min(100%, clamp(26rem, 30vw, 44rem)); min-block-size: 20rem; } }
+/* Where the quest rows stand on the stage (quests.css), between 64rem and 80rem the boss and its fighters stand a little left of the middle so the rows stay clear of them. */
+@media (min-width: 64rem) and (max-width: 79.99rem) { .stage:has(.stage__quest-rows) .stage__arena { padding-inline-end: 13rem; } }
 /* The picture's own box (as big as the picture), so the shadow is placed against the picture and not against the wider ring: centered under both feet, half of it
    behind them, so the boss stands on it. The built-in boss's feet sit left of its middle (about 37% across), so its shadow is centered there. */
 .stage__art-box { position: relative; isolation: isolate; display: block; max-inline-size: 100%; --feet-l: 14%; --feet-r: 14%; }

@@ -99,6 +99,27 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a quest title and description must fit the dashboard row, and the form shows the limits with a live count" do
+    config = Quests::Config.current
+    as_admin(@admin)
+    assert_no_difference -> { Quest.count } do
+      new_quest(TODAY + 2, title: "t" * (config.title_max_chars + 1))
+      assert_response :unprocessable_content
+      assert_match "can be at most #{config.title_max_chars} characters", response.body
+      new_quest(TODAY + 2, description: "d" * (config.description_max_chars + 1))
+      assert_response :unprocessable_content
+      assert_match "can be at most #{config.description_max_chars} characters", response.body
+    end
+    new_quest(TODAY + 2, title: "t" * config.title_max_chars, description: "d" * config.description_max_chars)
+    assert_equal 1, Quest.daily.where(starts_on: TODAY + 2).count
+
+    get "/admin/quests/new"
+    assert_select "[data-controller='char-count'][data-char-count-max-value='#{config.title_max_chars}'] input[maxlength='#{config.title_max_chars}']"
+    assert_select "[data-controller='char-count'][data-char-count-max-value='#{config.description_max_chars}'] textarea[maxlength='#{config.description_max_chars}']"
+    get "/admin/quests/bulk"
+    assert_select "[data-controller='char-count'] input[maxlength='#{config.title_max_chars}']"
+  end
+
   test "the optional picture is re-encoded and served to signed-in players once the quest is live" do
     as_admin(@admin)
     post "/admin/quests", params: { quest: { starts_on: TODAY.iso8601, title: "Duck", description: "Quack.", image: upload_file(png_bytes(40, 30)) } }

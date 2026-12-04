@@ -189,9 +189,10 @@ shared:
     # A quest can be attached to a ship for this many days after the day it goes live (so a quest is open for that day plus this many).
     attach_window_days: 3
     # The schedule page marks a day that lacks a quest of any tier, and the dashboard shows today's quests (one per tier).
-    # Limits for what staff write.
-    title_max_chars: 80
-    description_max_chars: 400
+    # Limits for what staff write. They are what fits on the dashboard row, which is the same height for every quest: the title on one line and the
+    # description on two, measured at the narrowest stage width (1024px) in WebKit and Chromium. Longer copy would be cut, so it is refused.
+    title_max_chars: 22
+    description_max_chars: 56
 
   # The weekly merch track (app/services/merch_track/**), behind the Flipper flag `merch_track`. Hit the daily goal
   # (streaks.goal_minutes) on this many days of an event week to earn that week's item. No coins are involved; the team
