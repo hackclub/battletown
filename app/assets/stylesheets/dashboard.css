@@ -357,7 +357,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 
 /* The fighters: everybody who coded in the last 24 hours (at most twelve), each a generated avatar (their initial on a color taken from their opaque
    profile address, or their Slack picture), everybody a link to their profile. The size classes (s1 to s5) say how much they coded against the daily
-   goal; the tier classes how they shoot at the boss: hit-ship (they shipped: a big arrow, slowly, and a spark where it lands), hit-code (they met the
+   goal; the tier classes how they shoot at the boss: hit-ship (they shipped: a big arrow, slowly), hit-code (they met the
    daily goal: a small arrow, quickly and often). Without motion there is no tier on screen. Nothing here is measured in pixels of the picture:
    whatever the boss looks like, an arrow flies toward it and ends short of the box's edge. */
 .stage__crowd { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
@@ -377,7 +377,6 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   /* How far of the free distance to the box (--gap: from the circle's edge to the box's edge, straight along its way) the arrow covers: never all of it, so
      it stops at the boss's edge and not past the picture (0.7 to 0.945). */
   --gap: calc(var(--nd) * var(--ring) - var(--fsize) / 2);
-  --hit: calc(var(--gap) + var(--fsize) * 0.4); /* from the circle's edge to where the arrow lands (the spark); the page's script measures it */
   --reach: 1; /* the arrow flies the whole way: the page's script sets --gap to the real distance to the boss, so it ends on contact */
   --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
@@ -608,7 +607,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
     animation-delay: var(--delay);
   }
   /* Only while the boss is still fighting. Everybody shoots arrows at it (the circle's ::after is the arrow, drawn in design/dashboard-arrow.png and turned
-     to fly along this place's way). A shipper's is bigger and slow, with a spark where it lands (::before); someone who met the daily goal shoots a small
+     to fly along this place's way). A shipper's is bigger and slow; someone who met the daily goal shoots a small
      one, quickly and often. */
   .stage--in-progress .stage__fan--hit-ship, .stage--in-progress .stage__fan--hit-code { --asize: calc(var(--fsize) * 0.9); --shot: calc(var(--dur) * 1.25); }
   .stage--in-progress .stage__fan--hit-ship { --asize: calc(var(--fsize) * 1.1); }
@@ -629,25 +628,9 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
     animation: stage-arrow var(--shot) ease-in infinite;
     animation-delay: var(--delay);
   }
-  .stage--in-progress .stage__fan--hit-ship::before, .stage--in-progress .stage__fan--hit-code::before {
-    content: "";
-    position: absolute;
-    z-index: 1; /* over the arrow, so the impact is the last thing seen */
-    inset-block-start: calc(50% + var(--ty) * (var(--fsize) / 2 + var(--hit)));
-    inset-inline-start: calc(50% + var(--tx) * (var(--fsize) / 2 + var(--hit)));
-    inline-size: 1.4rem;
-    block-size: 1.4rem;
-    translate: -50% -50%;
-    background: radial-gradient(circle, var(--color-bg) 0 20%, var(--color-highlight) 21% 45%, transparent 46%);
-    clip-path: polygon(50% 0, 62% 30%, 100% 38%, 70% 58%, 80% 100%, 50% 74%, 20% 100%, 30% 58%, 0 38%, 38% 30%);
-    pointer-events: none;
-    opacity: 0;
-    animation: stage-spark var(--shot) ease-out infinite;
-    animation-delay: var(--delay);
-  }
   /* Held still under a pointer or keyboard focus, so the link and its card never run away from a tap or a click (WCAG 2.2.2). */
   .stage .stage__fan:hover, .stage .stage__fan:has(.stage__fighter:focus-visible) { animation-play-state: paused; }
-  /* Only the circle holds still: its arrow (::after) and the spark where it lands (::before) keep flying. */
+  /* Only the circle holds still: its arrow (::after) keeps flying. */
   /* A circle arriving pops in, one leaving shrinks away (after the rules above, so they win over the bob). */
   .stage .stage__fan--entering { animation: stage-pop 0.5s ease-out both; }
   .stage .stage__fan--leaving { animation: stage-leave 0.4s ease-in both; pointer-events: none; }
@@ -662,11 +645,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   80% { opacity: 1; scale: 1; translate: calc(-50% + var(--tx) * var(--gap) * var(--reach)) calc(-50% + var(--ty) * var(--gap) * var(--reach)); }
   86% { opacity: 0; scale: 1; translate: calc(-50% + var(--tx) * var(--gap) * var(--reach)) calc(-50% + var(--ty) * var(--gap) * var(--reach)); }
   100% { opacity: 0; scale: 0.6; translate: -50% -50%; }
-}
-@keyframes stage-spark {
-  0%, 77% { opacity: 0; transform: scale(0.3); }
-  82% { opacity: 1; transform: scale(1.2); }
-  92%, 100% { opacity: 0; transform: scale(0.8); }
 }
 @keyframes stage-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--bob) * -1)); } }
 /* One tile of the preview's stripes (background-size in .stage__preview) per loop, so it never jumps, while the shimmer (the first layer, three times as wide
