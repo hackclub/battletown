@@ -25,9 +25,16 @@ module Notifications
 
     # { "daily_reminder" => true, ... } for every kind of the channel, defaults filled in. This is the per-kind switch
     # only: for email the global switch is `user.email_opted_out?`.
-    def settings(user, channel: SLACK)
-      off = NotificationPreference.where(user_id: user.id, channel: channel, enabled: false).pluck(:kind)
+    # `off:` is the list of kinds switched off on that channel when the caller has read it already (`off_by_channel`).
+    def settings(user, channel: SLACK, off: nil)
+      off ||= NotificationPreference.where(user_id: user.id, channel: channel, enabled: false).pluck(:kind)
       kinds(channel: channel).index_with { |kind| off.exclude?(kind) }
+    end
+
+    # { channel => [kinds switched off] } for every channel at once: one query for a page that shows both (Settings).
+    def off_by_channel(user)
+      rows = NotificationPreference.where(user_id: user.id, enabled: false).pluck(:channel, :kind)
+      [ SLACK, EMAIL ].index_with { |channel| rows.filter_map { |row_channel, kind| kind if row_channel == channel } }
     end
 
     # The kinds a person may change right now: every kind of the channel except those whose feature is switched off.
@@ -36,8 +43,8 @@ module Notifications
     end
 
     # `settings` without the kinds whose feature is switched off (what the Notifications section of Settings lists).
-    def visible_settings(user, channel: SLACK)
-      settings(user, channel: channel).reject { |kind, _| FEATURE_KINDS.key?(kind) && !Features.enabled?(FEATURE_KINDS.fetch(kind)) }
+    def visible_settings(user, channel: SLACK, off: nil)
+      settings(user, channel: channel, off: off).reject { |kind, _| FEATURE_KINDS.key?(kind) && !Features.enabled?(FEATURE_KINDS.fetch(kind)) }
     end
 
     # `choices` is { kind => true/false/"1"/"0" }. Unknown kinds and values that are not a clear yes or no are ignored.
