@@ -92,15 +92,6 @@ shared:
     # at goal_minutes. Both are "at least": exactly the minimum counts.
     quick_minutes: 15
     goal_minutes: 60
-    # A player can choose their own daily goal (the dashboard's "Change goal", Game::DailyGoals): a whole number of minutes from
-    # goal_minutes_min to goal_minutes_max. goal_minutes is the goal of everyone who has not chosen one. A chosen goal starts the next
-    # local day and drives only the player's own daily-goal streak, a personal tracker: the merch track and anything else that awards
-    # on the daily goal keep reading goal_minutes (daily_results.goal_met), so a low personal goal can never earn a prize.
-    # Must satisfy goal_minutes_min <= goal_minutes <= goal_minutes_max <= 1440.
-    goal_minutes_min: 15
-    goal_minutes_max: 480
-    # The quick choices the "Change goal" pop-up offers (any whole number in the range can still be typed). Each inside the range.
-    goal_minutes_presets: [ 15, 30, 60, 120 ]
 
     # A local day is settled (becomes an immutable daily_results row) this many hours after local midnight, so a
     # late Hackatime sync can still land on it.

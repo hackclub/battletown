@@ -51,7 +51,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 
 
 /* The health banner: a slanted trapezoid (wider at the foot), the boss's name and what is left written on it. */
-.stage__top { grid-area: top; display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 42rem); }
+.stage__top { grid-area: top; position: relative; z-index: 5; display: grid; gap: var(--space-2); justify-self: center; inline-size: min(100%, 42rem); }
 .stage .stage__bar {
   height: var(--bar-h);
   --progress-rim: 0px;
@@ -59,7 +59,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --progress-track: color-mix(in srgb, var(--color-hp-empty) 55%, var(--color-ink-blue));
   clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
 }
-.stage__health { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
+.stage__health { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
 .stage__none { margin: 0; font-size: var(--text-lg); text-align: center; }
 /* The plates cover the banner's pink face only (its own height, not the whole block, which can be taller), so the text is centered in the face and clear of the darker foot. */
 .stage__plates { position: absolute; inset: 0 0 auto 0; block-size: var(--bar-h); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--space-8); pointer-events: none; }
@@ -79,22 +79,20 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 }
 /* The bar, the lighter segment and the plates share one cell of this box, so the plates sit over the bar and only the bar: the "has appeared" note is a sibling of
    the whole health block, below it. On a phone the box has a row above the bar, where the boss's name goes (see the narrow rules just below). */
-.stage__bar-wrap { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
+.stage__bar-wrap { --bar-edge: calc(var(--bar-h) * 0.1); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; min-width: 0; }
 .stage__bar-wrap > .stage__bar { grid-area: bar; position: relative; z-index: 0; }
 .stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
-/* The banner's foot (the hard shadow, the banner's own deep pink): ONE slanted shape, drawn behind the bar. It is the bar's trapezoid made taller by the foot, with its
-   slanted sides carried straight on down the same lines, so the right end is a single clean slant from the bar's top to the foot's bottom. (A drop-shadow of the bar
-   is the same trapezoid slid straight down, and its end then stepped in a pixel or two, leaving the bar's tip hanging out past it.) The foot is 8% of the bar's
-   height, so the numbers are plain ratios: the box grows by 5% of the width times 0.08 (0.4%) on each side to hold the carried-on sides, so its corners are
-   (0.054, 0) (0.954, 0) (1.008, 1) (0, 1) of the grown width, and the same polygon as the bar's, polygon(5% 0, 95% 0, 100% 100%, 0 100%), when the foot is 0. */
+/* The banner is a SLAB, raised the way .slab-btn is (components.css): the pink bar is the top face, and under it is the face's own color, darker (the same
+   87% mix toward black), a hard edge --bar-edge deep with no blur. It drops straight down from the bar's flat bottom edge, so its left and right ends sit exactly
+   under the bar's two bottom corners (x = 0 and x = 100%) and nothing sticks out. It is one box drawn behind the bar (the 1px overlap tucks under the bar's
+   own bottom edge, so no seam can show). */
 .stage__bar-wrap::before {
   content: "";
   position: absolute;
   grid-area: bar;
-  inset: 0 -0.4% calc(var(--bar-h) * -0.08);
+  inset: calc(100% - 1px) 0 calc(var(--bar-edge) * -1);
   z-index: -1;
-  background: var(--color-hp-outline);
-  clip-path: polygon(5.357143% 0, 94.642857% 0, 100% 100%, 0 100%);
+  background: color-mix(in oklab, var(--color-hp-fill) 87%, black);
   pointer-events: none;
 }
 /* STACKING, in layers inside the box (isolation above keeps them from reaching anything outside it): the bar is clipped to its slanted shape, and a clip-path makes
@@ -103,7 +101,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    phone) sits on top of both. test/integration/boss_preview_markup_test.rb pins this. */
 .stage__bar-wrap .stage__plate { position: relative; z-index: 2; }
 /* The lighter segment: what everybody's unshipped hours would deal if they were all shipped now (Bosses::Preview). It lies over the right end of the pink health
-   left, inside the same slanted shape as the bar (the lane clips it like the bar), as a see-through cream wash with soft stripes and a slow shimmer, so the pink
+   left, inside the same slanted shape as the bar (the lane clips it like the bar), as a see-through cream wash with soft static stripes, so the pink
    shows through: LIGHTER than the health it is made of, and far from the dark empty track beside it. Two data attributes carry the numbers (the CSP has no style
    attributes); boss_fighters_controller.js turns them into --left (the health left, in percent) and --preview (the segment's share, never more than --left).
    Not by colour alone: the stripes and the dashed edge say it too, with or without motion. Hidden until there is a value. */
@@ -113,21 +111,50 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --preview: 0;
   --preview-a: color-mix(in srgb, var(--color-primary-contrast) 52%, transparent);
   --preview-b: color-mix(in srgb, var(--color-primary-contrast) 30%, transparent);
-  --preview-shine: color-mix(in srgb, var(--color-primary-contrast) 55%, transparent);
   position: absolute;
   inset-block: 0;
   inset-inline-start: calc(100% * (var(--left) - var(--preview)) / 100);
   inline-size: calc(100% * var(--preview) / 100);
   box-sizing: border-box;
-  background-image:
-    linear-gradient(100deg, transparent 35%, var(--preview-shine) 50%, transparent 65%),
-    linear-gradient(45deg, var(--preview-a) 25%, var(--preview-b) 25% 50%, var(--preview-a) 50% 75%, var(--preview-b) 75%);
-  background-size: 300% 100%, 1.5rem 1.5rem;
-  background-position: 0 0, 0 0;
-  background-repeat: no-repeat, repeat;
+  background-image: linear-gradient(45deg, var(--preview-a) 25%, var(--preview-b) 25% 50%, var(--preview-a) 50% 75%, var(--preview-b) 75%);
+  background-size: 1.5rem 1.5rem;
   border-inline-start: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes; only where the segment starts, so at full health its far end is the bar's own clean slant */
 }
 .stage__preview[hidden] { display: none; }
+/* The striped segment's card (hover, keyboard focus, or a tap on a phone, which focuses the button). The lane is the whole bar's width and unclipped so the card has room;
+   only the button over the segment takes the pointer. The card is the pink with white words and a HARD shadow (no blur), as wide as the bar allows up to 18rem, and
+   centered under the segment, kept inside the bar's two ends. It reuses the fighters' .stage__tip card, recolored. */
+.stage__preview-tip-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: var(--bar-h); pointer-events: none; --tip-w: min(18rem, 100%); --mid: calc(var(--left, 0) - var(--preview, 0) / 2); }
+.stage__preview-tip-lane[hidden] { display: none; }
+.stage__preview-hit {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% * (var(--left) - var(--preview)) / 100);
+  inline-size: calc(100% * var(--preview) / 100);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: help;
+  pointer-events: auto;
+}
+.stage__preview-hit:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.stage__preview-tip-lane .stage__preview-tip {
+  inset-block: calc(100% + var(--bar-edge) + var(--space-2)) auto;
+  inset-inline-start: clamp(0%, calc(var(--mid) * 1% - var(--tip-w) / 2), calc(100% - var(--tip-w)));
+  inset-inline-end: auto;
+  inline-size: var(--tip-w);
+  max-inline-size: none;
+  translate: none;
+  border-color: var(--color-hp-outline);
+  background: var(--color-hp-fill);
+  color: var(--color-primary-contrast);
+  box-shadow: 0 0.25rem 0 var(--color-hp-outline);
+}
+.stage__preview-tip-lane .stage__preview-tip .stage__tip-title { -webkit-text-stroke: 0; font-size: var(--text-base); }
+.stage__preview-tip-lane:hover .stage__preview-tip, .stage__preview-tip-lane:has(.stage__preview-hit:focus-visible, .stage__preview-hit:focus) .stage__preview-tip { display: block; }
+.stage__preview-tip-lane[data-tip-dismissed] .stage__preview-tip { display: none; }
 /* The deep outline is what the cream words read against wherever they land: on the pink, on the dark track and on the lighter segment. */
 .stage__plate { paint-order: stroke fill; -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); }
 /* A phone: the name leaves the bar and takes its own lines above it, on a deep pill (a long one wraps, and breaks inside a word if it must, so nothing is ever
@@ -159,96 +186,26 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* The gear: the account menu's button, top right. */
 .stage__gear { grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; display: grid; justify-items: end; gap: var(--space-2); }
 
-/* The corner under the gear (dashboard/_corner): one slot with two modes on the same small translucent plate (.corner-plate, the gear's own open shade).
-   Sticker mode: the "Free sticker" label, the shared .progress__bar and "7 of 15 min" (dashboard/_sticker_gate), or once unlocked one pink link in the same
-   plate. Streak mode: the 15-minute streak and the player's own goal streak (dashboard/_streak), the same label, bar and words twice. Narrow on a phone, so
-   it never reaches the coin tag; from 64rem it hangs under the gear without taking any room from the row (the right-hand column below the banner is open sky). */
-.stage__corner { display: grid; gap: var(--space-2); inline-size: 7.5rem; color: var(--color-bg); }
+/* The free sticker, under the gear: a small translucent plate like the gear's own button, with the "Free sticker" label, the shared .progress__bar and
+   "7 of 15 min" (dashboard/_sticker_gate). Once unlocked it is one link in the same plate. Narrow on a phone, so it never reaches the coin tag; from 64rem it
+   hangs under the gear without taking any room from the row (the right-hand column below the banner is open sky). */
+.sticker-gate { inline-size: 7.5rem; color: var(--color-bg); }
 .sticker-gate[hidden], .sticker-gate [hidden] { display: none; }
-.corner-plate {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-3);
+.sticker-gate__locked, .sticker-gate__claim {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-2) var(--space-3);
   box-sizing: border-box; border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); /* the gear's open shade: cream text on it reads on the sky */
 }
-.corner-plate--meter { --progress-track: color-mix(in srgb, var(--color-ink-blue) 70%, transparent); --progress-fill: var(--color-primary-contrast); --progress-height: 0.625rem; --progress-rim: 0px; --progress-shadow: none; }
-.corner-plate .progress__head { gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
-.corner-plate .progress__label, .corner-plate .progress__text { color: inherit; font-weight: 700; }
-.sticker-gate .progress__head { justify-content: flex-end; }
-.sticker-gate .progress__label, .sticker-gate .progress__text { white-space: nowrap; }
+.sticker-gate__locked { --progress-track: color-mix(in srgb, var(--color-ink-blue) 70%, transparent); --progress-fill: var(--color-primary-contrast); --progress-height: 0.625rem; --progress-rim: 0px; --progress-shadow: none; }
+.sticker-gate .progress__head { justify-content: flex-end; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
+.sticker-gate .progress__label, .sticker-gate .progress__text { color: inherit; font-weight: 700; white-space: nowrap; }
 /* Unlocked: the one pink call to action of the corner. */
 .sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 0.2rem 0 var(--color-hp-outline); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
 .sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
 .sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-/* The streaks: two parts split by a thin rule, each a label with its day count, a bar (left out when the band shows today's goal bar), the minutes and one line. */
-.streak-card { gap: var(--space-2); }
-.streak-card__part { display: grid; gap: var(--space-1); min-inline-size: 0; }
-.streak-card__part--goal { padding-block-start: var(--space-2); border-block-start: 1px solid color-mix(in srgb, var(--color-bg) 30%, transparent); }
-.streak-card__days { white-space: nowrap; }
-.streak-card__text, .streak-card__note, .streak-card__extra { margin: 0; font-size: var(--text-xs); line-height: 1.3; overflow-wrap: anywhere; }
-.streak-card__text { font-variant-numeric: tabular-nums; }
-.streak-card__note { font-weight: 700; }
-.streak-card__extra { display: none; opacity: 0.9; } /* the best line: only where there is room (from 64rem) */
-/* The coin bonus line. Each line comes in two lengths (dashboard/_streak): a few words below 64rem, the whole sentence from 64rem; the other is display: none,
-   so a screen reader hears each line once. */
-.streak-card__bonus { margin: 0; font-size: var(--text-xs); line-height: 1.3; overflow-wrap: anywhere; }
-.streak-card__wide { display: none; }
-.streak-card__change { justify-self: start; color: inherit; font-size: var(--text-xs); font-weight: 700; text-decoration: underline; text-underline-offset: 0.15em; }
-.streak-card__change:hover { text-decoration-thickness: 2px; }
-.streak-card__change:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-/* Below 64rem the streaks would make the top row tall enough to push the banner and the boss down, so: where the row has room (from 24rem) they stand
-   beside the gear instead of under it, and they keep to the essentials (each bar with its one line; the minutes are in the bar's own words for assistive
-   tech, and in the line for everyone). A sticker plate alone keeps its old place under the gear. */
-@media (max-width: 63.99rem) {
-  /* Tight spacing: the top row has no room to spare on a 390x844 phone (test/system/streak_corner_test.rb checks that the page never scrolls). */
-  .streak-card { gap: var(--space-1); padding-block: 0.375rem; line-height: 1.2; }
-  .streak-card__part, .streak-card .progress { gap: 0.125rem; }
-  .streak-card__part--goal { padding-block-start: var(--space-1); }
-  .streak-card__text, .streak-card__note, .streak-card__bonus, .streak-card .progress__head { line-height: 1.2; }
-  .streak-card__bar + .streak-card__text, .streak-card__part--goal .streak-card__note:not(.streak-card__note--upcoming) { display: none; } /* a goal saved for tomorrow is still said */
-  .streak-card .progress__head { column-gap: var(--space-1); }
-  .streak-card .progress__bar { height: 0.5rem; }
-  /* The goal half on one grid: its long label on a line of its own, then the day count with "Change goal" beside it, then the bar and any line. */
-  .streak-card__part--goal { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-1); align-items: baseline; }
-  .streak-card__part--goal > .progress, .streak-card__part--goal .progress__head { display: contents; }
-  .streak-card__part--goal .progress__label, .streak-card__part--goal .progress__bar, .streak-card__part--goal .streak-card__note { grid-column: 1 / -1; }
-  .streak-card__part--goal .streak-card__days { grid-column: 1; grid-row: 2; }
-  .streak-card__part--goal .streak-card__change { grid-column: 2; grid-row: 2; justify-self: end; }
-}
-@media (min-width: 24rem) and (max-width: 63.99rem) {
-  .stage__gear:has(.streak-card) { grid-auto-flow: column; align-items: start; }
-  .stage__gear:has(.streak-card) .stage__corner { order: -1; inline-size: 9.5rem; }
-}
 @media (min-width: 64rem) {
   .stage__gear { display: block; }
-  .stage__corner { position: absolute; inset-block-start: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: 14rem; }
-  .corner-plate .progress__head { font-size: var(--text-sm); }
-  .streak-card__text, .streak-card__note, .streak-card__extra, .streak-card__change { font-size: var(--text-sm); }
-  .streak-card__extra { display: block; }
-  .streak-card__bonus { font-size: var(--text-sm); }
-  .streak-card__wide { display: inline; }
-  .streak-card__narrow { display: none; }
-}
-
-/* The "Change goal" pop-up (dashboard/_goal_dialog): the Settings sheet's head and body (settings.css) in a small sheet that hangs from the top on a phone
-   and is centred from 40rem, like Orpheus's survey (nps.css). */
-.modal.modal--goal {
-  inline-size: 100vw; max-inline-size: none; block-size: fit-content; max-block-size: 100dvh; margin: 0 0 auto; padding: 0;
-  border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-page); box-shadow: none; overflow: hidden;
-  --color-text-muted: var(--color-muted-on-light);
-}
-.modal--goal[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
-.modal--goal::backdrop { background: rgb(6 16 46 / 0.78); }
-.modal--goal .btn--ghost { --btn-fg: var(--color-ink-blue); }
-.goal-frame { display: block; }
-.goal-form { --stack-gap: var(--space-4); }
-.goal-form p { margin: 0; }
-.goal-form__note { color: var(--color-text-muted); font-size: var(--text-sm); }
-.goal-form__presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.goal-form__custom { display: grid; gap: var(--space-2); }
-.goal-form__label { font-weight: 700; }
-.goal-form__row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.goal-form__input { inline-size: 8rem; flex: 0 0 auto; }
-@media (min-width: 40.01rem) {
-  .modal.modal--goal { inline-size: min(32rem, calc(100vw - var(--space-8))); max-block-size: min(40rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+  .sticker-gate { position: absolute; inset-block-start: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: 14rem; }
+  .sticker-gate .progress__head { font-size: var(--text-sm); }
 }
 
 /* The coin tag with the prize propped up under it. On a phone they sit in a row next to the gear; from 64rem they stand in the left column. */
@@ -258,6 +215,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__coins { position: relative; z-index: 3; display: inline-block; --coin: 3.25rem; } /* information, not a control: no link, no hover, press or focus state */
 .stage__coins .item-tag { margin: 0; padding-block: var(--space-3); padding-inline-end: var(--space-8); min-inline-size: 8.5rem; } /* the plate is longer than its number, as in the sketch */
 .stage__coins .item-tag__price { font-size: var(--text-2xl); }
+/* The streak multiplier ("1.09×"): a small yellow chip (the shared .badge) pinned to the tag's top right corner, outside the flow, so it moves nothing. */
+.stage__multiplier { position: absolute; z-index: 4; inset-block-start: -0.5rem; inset-inline-end: -0.5rem; --badge-bg: var(--color-yellow); --badge-fg: var(--color-navy); --badge-border: var(--color-yellow-edge); font-variant-numeric: tabular-nums; transform: rotate(4deg); box-shadow: 0 0.15rem 0 var(--color-yellow-edge); }
 
 /* The prize stands in the ground at the left, in a box of one fixed size (--prize-w by --prize-h) whatever the picture: a tall mouse, a wide tablet and a
    card all scale to fit it (object-fit: contain, centered, standing on the bottom). The box is placed from the hill's own top edge, not from its own size, so
@@ -545,9 +504,78 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-tick--ship.is-marked { margin-inline-start: -0.25rem; }
 .goal-tick--ship .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
 .goal-ticks { list-style: none; margin: 0; padding: 0; }
+/* Below 40rem the goal's long label ("goal · ship") could reach the last commit label on a long day (3h · commit at 75% of a 4-hour bar), so the end says
+   just "goal" there. The long words stay for assistive tech (the short copy is aria-hidden). */
+.goal-tick__short { display: none; }
+@media (max-width: 40rem) {
+  .goal-tick--ship .goal-tick__full:has(+ .goal-tick__short) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .goal-tick--ship .goal-tick__short { display: inline; }
+}
 /* A mark the bar has passed: its tick sits on the filled part in a darker shade of the ground, and its label is checked. An upcoming one stays cream. */
 .goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
+/* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the commit and goal labels
+   under it, starting at the tick so it never runs off the bar's left end. Gold once today has reached it (and its label is checked). */
+.goal-card__track--streak { --streak-room: 1.5rem; padding-block-start: calc(var(--streak-room) + var(--space-1)); }
+.goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the commit and goal ticks start where they did, just above the bar */
+.goal-streak-mark { display: none; }
+.goal-streak-mark.is-marked {
+  display: block;
+  position: absolute;
+  inset-block: var(--streak-room) var(--label-room);
+  inset-inline-start: calc(var(--mark) * 1%);
+  inline-size: 0.25rem;
+  margin-inline-start: -0.125rem;
+  background: var(--color-bg);
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+.goal-streak-mark__label {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: 0;
+  margin-bottom: var(--space-1);
+  color: var(--color-bg);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.goal-streak-mark.is-done { background: var(--color-yellow); box-shadow: 0 0 0 1px var(--color-yellow-edge); }
+.goal-streak-mark.is-done .goal-streak-mark__label { color: var(--color-yellow); }
+.goal-streak-mark.is-done .goal-streak-mark__label::before { content: "\2713\00a0"; }
+/* Today's minutes and the small Change goal link, on one line under the bar (they wrap onto two on a narrow phone). */
+.goal-card__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-2); }
+.goal-card__foot .goal-card__text { margin: 0; }
+.goal-card__change { color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 0.15em; }
+.goal-card__change:hover { text-decoration-thickness: 2px; }
+.goal-card__change:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* The "Change goal" pop-up (dashboard/_pace_dialog): the Settings sheet's head and body (settings.css) in a small sheet that hangs from the top on a phone
+   and is centred from 40rem, like Orpheus's survey (nps.css). It holds onboarding's pace question (onboardings/_pace_frame). */
+.modal.modal--goal {
+  inline-size: 100vw; max-inline-size: none; block-size: fit-content; max-block-size: 100dvh; margin: 0 0 auto; padding: 0;
+  border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--color-page); box-shadow: none; overflow: hidden;
+  --color-text-muted: var(--color-muted-on-light);
+}
+.modal--goal[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
+.modal--goal::backdrop { background: rgb(6 16 46 / 0.78); }
+.modal--goal .btn--ghost { --btn-fg: var(--color-ink-blue); }
+.goal-frame { display: block; }
+.goal-form { --stack-gap: var(--space-4); }
+.goal-form p { margin: 0; }
+/* The plain pace choices (dashboard/_pace_choices): one row a pace, its finish date under it, then Save. */
+.pace-choices__set { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.pace-choices__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); cursor: pointer; }
+.pace-choices__row:has(:checked) { border-color: var(--color-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+.pace-choices__row:focus-within { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.pace-choices__radio { flex: none; inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--color-primary); }
+.pace-choices__text { display: grid; gap: 0.125rem; }
+.pace-choices__finish { color: var(--color-text-muted); font-size: var(--text-sm); }
+.pace-choices__actions { display: flex; justify-content: center; }
+@media (min-width: 40.01rem) {
+  .modal.modal--goal { inline-size: min(32rem, calc(100vw - var(--space-8))); max-block-size: min(40rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-sky-soft); }
+}
 /* Marks every hour can sit close on a short bar, so the labels drop away on a phone and the ticks alone stay. */
 @media (max-width: 30rem) { .goal-tick__label { display: none; } .goal-card__track { --label-room: 0; } }
 
@@ -587,17 +615,15 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The "Change goal" pop-up slides up as it opens (dashboard/_goal_dialog). */
+  /* The "Change goal" pop-up slides up as it opens (dashboard/_pace_dialog). */
   .modal--goal[open] { animation: goal-sheet-in 0.2s ease-out; }
   @keyframes goal-sheet-in { from { opacity: 0; transform: translateY(1.5rem); } }
   .stage__bar--hit { animation: stage-bar-hit 600ms ease-out; }
   /* The stage's life: the coin turns and the prize straightens and lifts when you reach for them, the prize bobs, the boss breathes. */
   .stage__prize { transition: --prize-lift 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
   .stage--in-progress .stage__art { transform-origin: 50% 100%; animation: stage-boss-breathe 3.6s ease-in-out infinite; }
-  /* The lighter segment's stripes march slowly toward the boss's edge, and a new value glides there like the bar does. With reduced motion it is
-     the same segment standing still. */
+  /* The lighter segment's stripes stand still (Armand, 2026-12-04: "the striped piece shouldn't animate"); a new value glides there like the bar does. */
   .stage__preview {
-    animation: stage-preview-march 2.4s linear infinite;
     transition: inset-inline-start 400ms ease-out, inline-size 400ms ease-out;
   }
   /* A circle changing size, or taking another place, glides there; one arriving pops in, one leaving shrinks away. */
@@ -647,9 +673,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   100% { opacity: 0; scale: 0.6; translate: -50% -50%; }
 }
 @keyframes stage-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--bob) * -1)); } }
-/* One tile of the preview's stripes (background-size in .stage__preview) per loop, so it never jumps, while the shimmer (the first layer, three times as wide
-   as the segment) sweeps across it once. */
-@keyframes stage-preview-march { from { background-position: 85% 0, 0 0; } to { background-position: 15% 0, 1.5rem 0; } }
 @keyframes stage-hits { from { background-position: 0 0; } to { background-position: 3rem 0; } }
 
 /* The boss took damage (boss_fighters_controller.js adds the class for a moment; the rule that plays it is in the reduced-motion block above): a

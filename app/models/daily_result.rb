@@ -3,9 +3,9 @@
 # earns on approved hours. Immutable once written: a late hours entry for an already settled date does not change it.
 #
 # `goal_met` and `goal_streak` are always against the game's goal (streaks.goal_minutes): the merch track awards on goal_met.
-# `personal_goal_minutes` and `personal_goal_streak` are the player's own goal that day and their personal daily-goal streak
-# after it (Game::DailyGoals). NULL on rows settled before players could choose a goal: their goal was the game's then, so
-# the goal is streaks.goal_minutes and the personal streak is goal_streak.
+# `personal_goal_minutes` and `personal_goal_streak` are the player's daily goal that day (their pace when the day settled,
+# User#daily_goal_minutes) and their goal streak after it. NULL on rows settled before Game::Settle stored them: those count
+# against the game's goal (streaks.goal_minutes), so the goal streak carries on as goal_streak.
 class DailyResult < ApplicationRecord
   belongs_to :user
 

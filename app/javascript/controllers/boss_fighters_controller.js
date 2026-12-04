@@ -48,7 +48,7 @@ const MOTION_STEPS = { da: 8, db: 12, dc: 6, de: 10, ba: 4, la: 8, lb: 7 } // ho
 const MANAGED_CLASS = /^stage__fan--(s\d|hit-\w+|you)$/
 
 export default class extends Controller {
-  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
+  static targets = ["crowd", "bar", "healthText", "summary", "plate", "name", "arena", "art", "ring", "bossLabel", "announce", "preview", "previewHit", "previewTip", "sticker", "stickerLocked", "stickerBar", "stickerText", "stickerClaim", "stickerNote"]
   static values = { url: String }
 
   connect() {
@@ -223,9 +223,21 @@ export default class extends Controller {
 
   // Escape puts the open card away (it can cover other circles) until the pointer or focus reaches another circle (WCAG 1.4.13).
   dismissCard() {
+    this.dismissPreviewTip()
     if (!this.hasCrowdTarget) return
     this.dismissedFan = this.crowdTarget.querySelector(".stage__fan:hover") || document.activeElement?.closest?.(".stage__fan")
     if (this.dismissedFan) this.crowdTarget.dataset.tipsHidden = ""
+  }
+
+  // The same for the striped segment's card: Escape puts it away until the pointer or focus leaves the segment and comes back.
+  dismissPreviewTip() {
+    if (!this.hasPreviewHitTarget) return
+    const lane = this.previewHitTarget
+    if (!lane.matches(":hover, :focus-within")) return
+    lane.dataset.tipDismissed = ""
+    const restore = () => delete lane.dataset.tipDismissed
+    lane.addEventListener("pointerleave", restore, { once: true })
+    lane.addEventListener("focusout", restore, { once: true })
   }
 
   showCards(fan) {
@@ -451,6 +463,10 @@ export default class extends Controller {
   // A payload says what the segment is now: a `preview` object draws it, null removes it, a missing key (a payload from before this existed)
   // leaves it alone, except on a new boss, whose segment is not the old one's. Never wider than the health left (the bar is a percent of it).
   setPreview(data, swapped) {
+    if (typeof data.preview_text === "string" && this.hasPreviewTipTarget) {
+      this.previewTipTarget.textContent = data.preview_text // the card's words: the same sentence the hidden summary carries
+      this.previewHitTarget.querySelector(".stage__preview-hit")?.setAttribute("aria-label", `Coded but not shipped yet. ${data.preview_text}`)
+    }
     if ("preview" in data || swapped) {
       const preview = data.preview && typeof data.preview === "object" ? data.preview : null
       const left = Number.isFinite(data.health_percent) ? data.health_percent : Number(this.previewTarget?.dataset.left)
@@ -466,11 +482,20 @@ export default class extends Controller {
     const element = this.previewTarget
     const left = preview ? Math.min(100, Math.max(0, preview.left)) : NaN
     const percent = preview ? Math.min(left, Math.max(0, preview.percent)) : NaN
+    const lane = this.hasPreviewHitTarget ? this.previewHitTarget : null // the card's lane follows the segment: same place, same visibility
     if (!(percent >= 1)) {
       element.hidden = true
+      if (lane) lane.hidden = true
       return
     }
     element.hidden = false
+    if (lane) {
+      lane.hidden = false
+      lane.dataset.left = String(left)
+      lane.dataset.percent = String(percent)
+      lane.style.setProperty("--left", String(left))
+      lane.style.setProperty("--preview", String(percent))
+    }
     element.dataset.left = String(left)
     element.dataset.percent = String(percent)
     element.style.setProperty("--left", String(left)) // CSSOM, not a style attribute: the content security policy allows it
