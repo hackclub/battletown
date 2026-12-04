@@ -20,6 +20,8 @@
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
+  <%= render "crescent_imports/offer", program: crescent_offer if crescent_offer %>
+
   <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
   <% if project %>
     <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>

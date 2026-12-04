@@ -247,10 +247,9 @@ module UnifiedYsws
       create(push, fields)
     end
 
-    def simulated?(ship)
-      Array(ship.hackatime_projects).include?(StaffSimulation::PROJECT_NAME) ||
-        StaffSimulation.entries(ship.user).where(local_date: ship.window_start_date..ship.window_end_date).exists?
-    end
+    # The NET simulated time per date, as StaffSimulation counts it everywhere: a reset writes negative rows with the same tag (nothing is deleted), so
+    # a day that was simulated and then reset nets to zero and does not count; a former staff member's real ship from such days is sent normally.
+    def simulated?(ship) = StaffSimulation.simulated_on?(ship.user, ship.window_start_date..ship.window_end_date)
 
     # Runs a source; a Problem becomes the row's status (a sign-in, a person, a later try or a halt) and nil is returned.
     def source(push)

@@ -15,13 +15,23 @@
             srcset: hero_art_srcset, sizes: "100vw" %>
       <%= image_tag "landing/hero-wash.svg", alt: "", class: "hero__wash", width: 1440, height: 1024 %>
 
-      <% if @referral %>
+      <% if @referral && !@crescent %>
         <p class="landing-referral" role="status">Welcome from <%= @referral.name %>! Join the fight.</p>
       <% end %>
 
       <div class="hero__content">
-        <h1 id="landing-title" class="hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
-        <p class="hero__tagline">Build projects, <span>get gear</span></p>
+        <% if @crescent %>
+          <%# /crescent (CrescentsController): our logo, a small "x" and Crescent's, side by side where the logo normally sits. %>
+          <h1 id="landing-title" class="hero__logo hero__logo--lockup">
+            <%= image_tag "design/logo.svg", alt: "Battletown", class: "hero__lockup-logo", width: 580, height: 341 %>
+            <span class="hero__lockup-x" aria-hidden="true">x</span>
+            <%= image_tag "ysws/crescent-logo.webp", alt: "Crescent", class: "hero__lockup-logo", width: 1024, height: 505 %>
+          </h1>
+          <p class="hero__tagline">Crescent is ending. <span>Keep building here.</span></p>
+        <% else %>
+          <h1 id="landing-title" class="hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
+          <p class="hero__tagline">Build projects, <span>get gear</span></p>
+        <% end %>
         <div class="hero__actions">
           <%# Three of Hack Club's own stickers tucked behind the button, peeking out past its top and right edges. They are
               decoration (the button's words carry the meaning), so their alt is empty and they never take a click. %>
@@ -31,7 +41,12 @@
               <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "hero__sticker-img hero__sticker-img--red", width: 586, height: 311 %>
               <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "hero__sticker-img hero__sticker-img--black", width: 399, height: 173 %>
             </div>
-            <%= render "landing/cta", label: "Sign up for free stickers" %>
+            <% if @crescent %>
+              <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
+              <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => SessionsController::IMPORT_VIA_VALUE }, class: "slab-btn cta", form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
+            <% else %>
+              <%= render "landing/cta", label: "Sign up for free stickers" %>
+            <% end %>
           </div>
         </div>
       </div>

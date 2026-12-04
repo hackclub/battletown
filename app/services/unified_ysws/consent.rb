@@ -19,5 +19,29 @@ module UnifiedYsws
 
     # The picture that would be sent, or nil when none was uploaded under the notice.
     def chosen(images) = images.select(&:hack_club_consent_at).min_by(&:position)
+
+    # What a player can do when nothing can be shared and a ship waiting for review has no free slot (it can't swap pictures). One wording, used by
+    # the add-a-screenshot card and the message after an unshared upload.
+    FULL_SLOTS_WAY_OUT = "withdraw this ship (its hours go back into your next ship) and submit it again with a new screenshot, or ask the " \
+                         "review team to remove one so you can add a new one here".freeze
+    UNSHARED = "This screenshot was added before the Hack Club notice, so it will not be shared".freeze
+
+    def full_slots_text(max_files)
+      "All #{max_files} screenshot slots are full, and none of these screenshots can go to Hack Club: they were added before the note that " \
+        "says so. A ship waiting for review can't swap pictures. To send one, #{FULL_SLOTS_WAY_OUT}."
+    end
+
+    # Said after a picture was uploaded without consent (a page without the current notice). What helps depends on the ship: a draft or a new
+    # ship can simply take the picture again; a ship waiting for review only fills empty slots and refuses the same picture twice.
+    def unshared_note(ship)
+      return "#{UNSHARED}; add it again to share it." unless ship&.persisted? && ship.status_submitted?
+
+      max = ShipImages::Config.current.max_files
+      if ShipImage.where(ship_id: ship.id).count < max
+        "#{UNSHARED}. To share one, add a different screenshot in a free slot."
+      else
+        "#{UNSHARED}. All #{max} screenshot slots are full: to share one, #{FULL_SLOTS_WAY_OUT}."
+      end
+    end
   end
 end

@@ -478,19 +478,49 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_includes @fake.rows.sole[:fields][F[:screenshot]].sole["url"], marked.storage_key
   end
 
-  test "a ship whose window holds simulated staff time is never sent, even if it got approved: a person looks" do
+  def simulate(user, date, seconds, key)
+    HourEntry.create!(user: user, local_date: date, seconds: seconds, source: "adjustment", note: "Staff simulation: not real coding time",
+                      created_by: StaffSimulation.created_by_for(user), idempotency_key: "sim-#{key}")
+  end
+
+  test "a ship whose window still holds simulated staff time (net, per date) is never sent: a person looks" do
     player = unified_player
     ship = approved_ship(player)
-    HourEntry.create!(user: player, local_date: ship.window_start_date, seconds: 600, source: "adjustment", note: "Staff simulation: not real coding time",
-                      created_by: StaffSimulation.created_by_for(player), idempotency_key: "sim-#{ship.id}")
-    linked = approved_ship(repo: "https://github.com/octo/moon-base", hackatime: [ StaffSimulation::PROJECT_NAME ])
+    simulate(player, ship.window_start_date, 600, "add-#{ship.id}")
     clean = approved_ship(repo: "https://github.com/octo/clean-one")
 
     unified_run
 
-    assert_equal [ %w[needs_review simulated_time], %w[needs_review simulated_time] ], [ ship, linked ].map { |one| [ push_of(one).status, push_of(one).last_error_code ] }
+    assert_equal %w[needs_review simulated_time], [ push_of(ship).status, push_of(ship).last_error_code ]
     assert_equal "pushed", push_of(clean).status
     assert_equal 1, @fake.rows.size
+  end
+
+  test "simulated time that was fully reset (net zero: the reset writes negative rows, it deletes nothing) does not hold a real ship back" do
+    player = unified_player
+    ship = approved_ship(player)
+    simulate(player, ship.window_start_date, 600, "add-#{ship.id}")
+    simulate(player, ship.window_start_date, -600, "reset-#{ship.id}")
+    assert StaffSimulation.entries(player).exists?, "the tagged rows are still there"
+
+    unified_run
+
+    assert_equal "pushed", push_of(ship).status
+    assert_equal 1, @fake.rows.size
+  end
+
+  test "a partial reset that leaves one date with simulated time still holds the ship back" do
+    player = unified_player
+    ship = approved_ship(player)
+    simulate(player, ship.window_start_date, 600, "add-a-#{ship.id}")
+    simulate(player, ship.window_start_date, -600, "reset-a-#{ship.id}")
+    simulate(player, ship.window_end_date, 900, "add-b-#{ship.id}")
+    simulate(player, ship.window_end_date, -300, "reset-b-#{ship.id}")
+
+    unified_run
+
+    assert_equal %w[needs_review simulated_time], [ push_of(ship).status, push_of(ship).last_error_code ]
+    assert_empty @fake.rows
   end
 
   test "the backfill counts ships whose screenshots predate the consent, and the push never attaches theirs" do

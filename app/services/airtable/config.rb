@@ -99,7 +99,21 @@ module Airtable
 
     def records_path = self.class.records_path_for(base_id, table_id)
 
-    # The one place the API's records path is spelled (the submission and lookup configs use it too).
-    def self.records_path_for(base_id, table_id) = "/v0/#{base_id}/#{table_id}"
+    # The one place the API's records path is spelled: any table (the Unified push's submission and lookup configs, and the read-only
+    # approved-projects import, YswsImport, use the same host and pacing).
+    def self.records_path_for(base_id, table_id)
+      raise ArgumentError, "not an Airtable base and table id" unless base_id.to_s.match?(/\Aapp[A-Za-z0-9]{14}\z/) && table_id.to_s.match?(/\Atbl[A-Za-z0-9]{14}\z/)
+
+      "/v0/#{base_id}/#{table_id}"
+    end
+
+    # The Unified YSWS base's approved-projects table (config/airtable.yml approved_projects): where people's ships in other programs are read.
+    Projects = Data.define(:base_id, :table_id, :program_field, :email_fields, :fields)
+
+    def self.projects
+      raw = Rails.application.config_for(:airtable).fetch(:approved_projects)
+      Projects.new(base_id: raw.fetch(:base_id), table_id: raw.fetch(:table_id), program_field: raw.fetch(:program_field),
+                   email_fields: raw.fetch(:email_fields).freeze, fields: raw.fetch(:fields).freeze)
+    end
   end
 end

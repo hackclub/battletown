@@ -47,7 +47,7 @@ class ShipImagesController < ApplicationController
     end
     return back_to_ship(alert: "This ship has been reviewed already, so it can't get new screenshots.") unless added
 
-    back_to_ship(**(consent ? { notice: "Screenshot added." } : { alert: "Screenshot added. #{ShipsController::UNCONSENTED_NOTE}" }))
+    back_to_ship(**(consent ? { notice: "Screenshot added." } : { alert: "Screenshot added. #{UnifiedYsws::Consent.unshared_note(@ship.reload)}" }))
   ensure
     plan&.finish!
   end

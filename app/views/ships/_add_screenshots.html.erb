@@ -27,10 +27,6 @@
 <% elsif !shared %>
   <section class="card stack ship-add-shots" aria-labelledby="ship-add-shots-heading">
     <h2 id="ship-add-shots-heading" class="card__title">Your ship needs a screenshot for Hack Club</h2>
-    <p id="ship-add-shots-full">
-      All <%= config.max_files %> screenshot slots are full, and none of these screenshots can go to Hack Club: they were added before the note that
-      says so. A ship waiting for review can't swap pictures. To send one, withdraw this ship (its hours go back into your next ship) and submit it
-      again with a new screenshot, or ask the review team to remove one so you can add a new one here.
-    </p>
+    <p id="ship-add-shots-full"><%= UnifiedYsws::Consent.full_slots_text(config.max_files) %></p>
   </section>
 <% end %>

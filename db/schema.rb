@@ -186,12 +186,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.index ["reference_type", "reference_id"], name: "index_coin_transactions_on_reference_type_and_reference_id"
     t.index ["user_id", "created_at"], name: "index_coin_transactions_on_user_id_and_created_at"
     t.index ["user_id", "idempotency_key"], name: "index_coin_transactions_on_user_id_and_idempotency_key", unique: true
-    t.check_constraint "(kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'refund'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text])) AND amount > 0 OR kind::text = 'purchase'::text AND amount < 0 OR kind::text = 'adjustment'::text", name: "coin_transactions_sign_check"
+    t.check_constraint "(kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'refund'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text])) AND amount > 0 OR kind::text = 'purchase'::text AND amount < 0 OR kind::text = 'adjustment'::text", name: "coin_transactions_sign_check"
     t.check_constraint "(reference_type IS NULL) = (reference_id IS NULL)", name: "coin_transactions_reference_check"
     t.check_constraint "amount <> 0", name: "coin_transactions_amount_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 120", name: "coin_transactions_idempotency_key_check"
     t.check_constraint "created_by IS NULL OR created_by::text ~ '^[a-z0-9_:.-]{1,40}$'::text", name: "coin_transactions_created_by_check"
-    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'purchase'::character varying::text, 'refund'::character varying::text, 'adjustment'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text])", name: "coin_transactions_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['ship_approval'::character varying::text, 'streak_bonus'::character varying::text, 'purchase'::character varying::text, 'refund'::character varying::text, 'adjustment'::character varying::text, 'quest_reward'::character varying::text, 'team_bonus'::character varying::text, 'ysws_import'::character varying::text])", name: "coin_transactions_kind_check"
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
@@ -324,6 +324,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "source::text = 'adjustment'::text OR seconds > 0", name: "hour_entries_positive_unless_adjustment_check"
     t.check_constraint "source::text = 'hackatime'::text OR note IS NOT NULL", name: "hour_entries_note_required_check"
     t.check_constraint "source::text = ANY (ARRAY['hackatime'::character varying::text, 'manual'::character varying::text, 'adjustment'::character varying::text])", name: "hour_entries_source_check"
+  end
+
+  create_table "imported_ships", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "ysws", limit: 40, null: false
+    t.string "record_id", limit: 40, null: false
+    t.string "title", limit: 100, null: false
+    t.text "description"
+    t.string "code_url", limit: 300
+    t.string "playable_url", limit: 300
+    t.binary "screenshot"
+    t.date "approved_on"
+    t.decimal "hours", precision: 7, scale: 2
+    t.bigint "project_id"
+    t.datetime "picked_at"
+    t.datetime "declined_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_imported_ships_on_project_id"
+    t.index ["user_id", "ysws"], name: "index_imported_ships_on_user_id_and_ysws"
+    t.index ["user_id"], name: "index_imported_ships_on_user_id"
+    t.index ["ysws", "record_id"], name: "index_imported_ships_on_ysws_and_record_id", unique: true
+    t.check_constraint "screenshot IS NULL OR octet_length(screenshot) <= 5000000", name: "imported_ships_screenshot_size_check"
   end
 
   create_table "job_runs", force: :cascade do |t|
@@ -1030,6 +1053,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.uuid "analytics_id", default: -> { "gen_random_uuid()" }, null: false
     t.string "guide_choice"
     t.string "coding_experience"
+    t.datetime "ysws_import_checked_at"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
@@ -1066,6 +1090,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "idle_days >= 1", name: "welcome_back_windows_idle_days_check"
   end
 
+  create_table "ysws_ships", force: :cascade do |t|
+    t.string "ysws", limit: 40, null: false
+    t.string "record_id", limit: 40, null: false
+    t.string "email", limit: 254, null: false
+    t.string "title", limit: 100, null: false
+    t.text "description"
+    t.string "code_url", limit: 300
+    t.string "playable_url", limit: 300
+    t.date "approved_on"
+    t.decimal "hours", precision: 7, scale: 2
+    t.binary "screenshot"
+    t.datetime "screenshot_tried_at"
+    t.datetime "synced_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ysws", "email"], name: "index_ysws_ships_on_ysws_and_email"
+    t.index ["ysws", "record_id"], name: "index_ysws_ships_on_ysws_and_record_id", unique: true
+    t.check_constraint "screenshot IS NULL OR octet_length(screenshot) <= 5000000", name: "ysws_ships_screenshot_size_check"
+  end
+
   add_foreign_key "address_offers", "users", on_delete: :cascade
   add_foreign_key "admin_audit_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "analytics_events", "analytics_visits", column: "visit_id", on_delete: :cascade
@@ -1081,6 +1125,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   add_foreign_key "hackatime_links", "users", on_delete: :cascade
   add_foreign_key "hca_credentials", "users", on_delete: :cascade
   add_foreign_key "hour_entries", "users", on_delete: :cascade
+  add_foreign_key "imported_ships", "projects", on_delete: :cascade
+  add_foreign_key "imported_ships", "users", on_delete: :cascade
   add_foreign_key "link_suggestions", "projects", on_delete: :cascade
   add_foreign_key "merch_claims", "bosses", on_delete: :cascade
   add_foreign_key "merch_claims", "users", on_delete: :cascade

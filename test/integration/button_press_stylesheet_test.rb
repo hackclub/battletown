@@ -109,7 +109,7 @@ class ButtonPressStylesheetTest < ActiveSupport::TestCase
 
   test "raised is sparing: only the landing buttons and the hold-to-sign use the slab" do
     users = Dir[Rails.root.join("app/views/**/*.erb")].select { |f| File.read(f).match?(/slab-btn(?!__)/) }.map { |f| f.sub("#{Rails.root}/", "") }
-    allowed = %w[app/views/dev/styleguide/show.html.erb app/views/onboardings/signup.html.erb app/views/landing/_cta.html.erb]
+    allowed = %w[app/views/dev/styleguide/show.html.erb app/views/onboardings/signup.html.erb app/views/onboardings/_pledge_hold.html.erb app/views/landing/_cta.html.erb app/views/landing/show.html.erb]
     assert_empty users - allowed
   end
 end

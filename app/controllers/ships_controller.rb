@@ -105,7 +105,7 @@ class ShipsController < ApplicationController
     # Every ship that will be sent to the YSWS submission base needs a screenshot (flags `ship_screenshots` and `unified_airtable` both on).
     if submitting && plan && screenshot_required? && plan.consented_count_after.zero?
       plan.errors << if plan.count_after.zero? then "Add at least one screenshot of your project before you submit it."
-      elsif plan.adds? && !UnifiedYsws::Consent.given?(params) then UNCONSENTED_NOTE
+      elsif plan.adds? && !UnifiedYsws::Consent.given?(params) then UnifiedYsws::Consent.unshared_note(ship)
       else "Add at least one new screenshot before you submit it. Screenshots added before this page said they go to Hack Club are never sent there."
       end
       return render_image_errors(ship, plan)
@@ -122,7 +122,7 @@ class ShipsController < ApplicationController
                                shown_names: shown_hackatime_names)
     if saved.persisted? && saved.errors.empty? && @project.errors.empty?
       notice = submitting ? "Ship submitted. A staff member will review it." : "Draft saved."
-      notice += " #{UNCONSENTED_NOTE}" if plan&.adds? && screenshot_required? && !UnifiedYsws::Consent.given?(params)
+      notice += " #{UnifiedYsws::Consent.unshared_note(saved)}" if plan&.adds? && screenshot_required? && !UnifiedYsws::Consent.given?(params)
       redirect_to ship_path(saved), notice: notice, status: :see_other
     else
       @ship = saved
@@ -175,9 +175,6 @@ class ShipsController < ApplicationController
     ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship,
                            hack_club_consent: screenshot_required? && UnifiedYsws::Consent.given?(params))
   end
-
-  # Said when a picture came from a page without the current Hack Club notice (an old tab, a page restored from the browser's cache).
-  UNCONSENTED_NOTE = "This screenshot was added before the Hack Club notice, so it will not be shared; add it again to share it.".freeze
 
   # A screenshot is needed to submit while approved ships go to the YSWS submission base, whose rows need one (UnifiedYsws::Push). Only with
   # the screenshot upload on too: with `ship_screenshots` off there is no way to add one, and nothing is asked.

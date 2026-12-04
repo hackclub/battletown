@@ -279,7 +279,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     ship = both_flags { create_with(pic(1), consent: false) }
 
     assert_nil stored(ship).sole.hack_club_consent_at
-    assert_equal "Draft saved. #{ShipsController::UNCONSENTED_NOTE}", flash[:notice]
+    assert_equal "Draft saved. This screenshot was added before the Hack Club notice, so it will not be shared; add it again to share it.", flash[:notice]
   end
 
   test "the notice's form carries its version, and only the current version stamps consent: forged, stale or absent ones do not" do
@@ -307,7 +307,9 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
 
     both_flags { post ship_images_path(ship), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } } }
     assert_nil stored(ship).last.hack_club_consent_at
-    assert_equal "Screenshot added. #{ShipsController::UNCONSENTED_NOTE}", flash[:alert]
+    # Slot 3 is still free: the way to share one is a DIFFERENT picture there (the same file would be refused as a duplicate).
+    assert_equal "Screenshot added. This screenshot was added before the Hack Club notice, so it will not be shared. To share one, add a different " \
+                 "screenshot in a free slot.", flash[:alert]
 
     both_flags { get ship_path(ship) }
     assert_select "form[action=?] input[type=hidden][name=?][value=?]", ship_images_path(ship), UnifiedYsws::Consent::FIELD, UnifiedYsws::Consent.version
@@ -359,6 +361,27 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) { get admin_ship_path(ship) }
     assert_select ".ship-shots .field__hint", text: "Only the teen and staff can see these. Remove one if it shows personal details or anything inappropriate."
     assert_select ".ship-shots__sharing", count: 0
+  end
+
+  test "the unshared-upload message fits the ship: a draft adds it again, a waiting ship with a free slot adds a different one, a full one withdraws" do
+    sign_in_as @user
+    draft = both_flags { create_with(pic(1), consent: false) }
+    assert_match(/; add it again to share it\.\z/, flash[:notice])
+    assert_equal "This screenshot was added before the Hack Club notice, so it will not be shared; add it again to share it.",
+                 UnifiedYsws::Consent.unshared_note(draft)
+
+    waiting = ship_with_image(project: make_project(@user, name: "Waiting one", hackatime: "waiting-one").tap { code(@user, Date.new(2026, 11, 8), HOUR, hackatime: "waiting-one") })
+    both_flags { post ship_images_path(waiting), params: { images: { "2" => { file: upload_file(png_bytes(42, 12)) } } } }
+    assert_match(/To share one, add a different screenshot in a free slot\.\z/, flash[:alert])
+
+    both_flags { post ship_images_path(waiting), params: { images: { "3" => { file: upload_file(png_bytes(43, 12)) } } } }
+    assert_equal 3, stored(waiting).size
+    assert_equal "Screenshot added. This screenshot was added before the Hack Club notice, so it will not be shared. All 3 screenshot slots are full: to " \
+                 "share one, #{UnifiedYsws::Consent::FULL_SLOTS_WAY_OUT}.", flash[:alert]
+
+    both_flags { get ship_path(waiting) }
+    assert_select "#ship-add-shots-full", text: UnifiedYsws::Consent.full_slots_text(3)
+    assert_includes css_select("#ship-add-shots-full").text, UnifiedYsws::Consent::FULL_SLOTS_WAY_OUT, "one wording for both"
   end
 
   def both_flags_sign_in_and_add(ship, position)
