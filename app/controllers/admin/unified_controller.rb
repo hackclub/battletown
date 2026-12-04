@@ -21,8 +21,9 @@ module Admin
       redirect_to admin_unified_path, notice: (requeued.positive? ? "#{requeued} #{'ship'.pluralize(requeued)} back in the queue." : "Nothing was waiting to be retried."), status: :see_other
     end
 
-    # A person looked in Airtable at a ship the push could not be sure about: "pushed" (it is there, create nothing) or "missing" (it is not, allow
-    # one more try, which looks it up again first). Only a row in `needs_review` can be settled.
+    # A person settles a row that needs one: "pushed" (it is in Airtable: create nothing) or "missing" ("Try again": one more try). A try never
+    # creates blindly: a ship a create was ever sent for keeps `create_attempted_at`, so the push looks it up by its exact Ship ID first and creates
+    # only when nothing is there (UnifiedYsws::Push#adopted?). Only a row in `needs_review` can be settled.
     def resolve
       method = RESOLUTIONS.fetch(params[:outcome].to_s) { not_found }
       UnifiedAirtablePush.transaction do

@@ -20,9 +20,13 @@ module UnifiedYsws
   # time, at most one Airtable request a second, and ends early on anything that says "stop": a rate limit, a bad token, a refused request (any
   # 4xx from a lookup or a create halts the run: the table or the formula is not what we think), a dead network, Hack Club Auth down.
   #
-  # Never a second row. A create that timed out or got a 5xx may still have landed, so the outbox row keeps `in_flight_at`, waits `settle_seconds`
-  # and then looks for the row by its exact "Battletown Ship ID" (read only) before anything is created: one found is adopted, none means create.
-  # A lookup that keeps failing sends the row to a person.
+  # Never a second row. Once a create has been sent for a ship (`create_attempted_at`, never cleared), EVERY later try of it begins with the exact
+  # lookup by "Battletown Ship ID" (read only): one row found is adopted, none means create, two go to a person. That holds after a timeout or a
+  # 5xx (the row also waits `settle_seconds`), and after a person presses "try again" on the admin page. A lookup that keeps failing goes to a person.
+  #
+  # One bad ship never blocks the queue. A request Airtable refuses as a whole (any 4xx) halts the run and shows on the admin page, and that ship
+  # moves to the back. When the same ship is refused `quarantine_after` runs in a row while other ships went through meanwhile, it goes to a person
+  # (refused_422). When every ship is refused (the table changed), nothing is set aside and every run halts until the config is fixed.
   #
   # With no token the run does nothing and says so (`health`): rows stay pending. It never raises into an approval.
   class Push
@@ -37,7 +41,8 @@ module UnifiedYsws
     TALLIES = %i[pushed adopted failed skipped needs_review awaiting_signin released requests halted idle].freeze
 
     Health = Data.define(:reason, :since) # reason: one of HALT_REASONS, as a symbol
-    Backfill = Data.define(:applied, :to_create, :created, :excluded)
+    # `needs_consent`: of the ships to queue, how many have no screenshot uploaded under the "goes to Hack Club" copy (they will wait for a person).
+    Backfill = Data.define(:applied, :to_create, :created, :excluded, :needs_consent)
 
     class << self
       def enabled? = Features.enabled?(:unified_airtable)
@@ -79,19 +84,20 @@ module UnifiedYsws
         included = scope.joins(:user).merge(User.analytics_included)
         to_create = included.count
         excluded = scope.count - to_create
-        return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded) unless apply
+        needs_consent = included.where.not(id: ShipImage.where.not(hack_club_consent_at: nil).select(:ship_id)).count
+        return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded, needs_consent: needs_consent) unless apply
 
         created = 0
         included.order(:reviewed_at, :id).each do |ship|
           created += 1 if UnifiedAirtablePush.create_or_find_by!(ship_id: ship.id).previously_new_record?
         end
-        Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded)
+        Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded, needs_consent: needs_consent)
       end
 
       # Puts every failed ship back in the queue (a person decided it is worth another go). Returns how many.
       def retry_failed(now: Time.current)
-        UnifiedAirtablePush.where(status: "failed").update_all(status: "pending", attempts: 0, next_attempt_at: now, in_flight_at: nil,
-                                                               last_error_code: nil, updated_at: now)
+        UnifiedAirtablePush.where(status: "failed").update_all(status: "pending", attempts: 0, refusals: 0, first_refused_at: nil, next_attempt_at: now,
+                                                               in_flight_at: nil, last_error_code: nil, updated_at: now)
       end
 
       # Counts by status, plus how many waiting rows are maybe-created, for the admin page. No person, no text.
@@ -227,7 +233,7 @@ module UnifiedYsws
       return review(push, push.attempts, "no_playable_url") if ship.demo_url.blank? && !@config.allow_incomplete
 
       screenshot_key = source(push) { Sources.screenshot_key(ship) } or return
-      return if push.in_flight_at && adopted?(push, ship)
+      return if push.create_attempted? && adopted?(push, ship)
 
       identity = source(push) { Sources.identity(ship.user, http: hca_http, now: now) } or return
       return unless identity_ok?(push, identity)
@@ -273,8 +279,8 @@ module UnifiedYsws
       true
     end
 
-    # After an unclear create: the exact "Battletown Ship ID" lookup in our own base. One row: adopt it. None: clear the mark and go on to create.
-    # Two or more: a duplicate already exists, a person sorts it out. True when the row was settled (or the lookup failed) and nothing more happens.
+    # Before any create for a ship a create was ever sent for: the exact "Battletown Ship ID" lookup in our own base. One row: adopt it. None: go on
+    # to create. Two or more: a duplicate already exists, a person sorts it out. True when the row was settled (or the lookup failed).
     def adopted?(push, ship)
       @tally[:requests] += 1
       ids = client.find_by_field_value(:ship_id, Row.key(ship))
@@ -284,7 +290,8 @@ module UnifiedYsws
         push.update!(in_flight_at: nil)
         false
       when 1
-        push.update!(status: "pushed", airtable_record_id: ids.first, pushed_at: now, in_flight_at: nil, awaiting_since: nil, last_error_code: nil)
+        push.update!(status: "pushed", airtable_record_id: ids.first, pushed_at: now, in_flight_at: nil, awaiting_since: nil, refusals: 0,
+                     first_refused_at: nil, last_error_code: nil)
         @tally[:adopted] += 1
         true
       else
@@ -325,10 +332,11 @@ module UnifiedYsws
 
     def create(push, fields)
       # Committed before the request goes out: if this process dies mid-request, the mark tells the next run the row may exist.
-      push.update!(in_flight_at: now)
+      push.update!(in_flight_at: now, create_attempted_at: push.create_attempted_at || now)
       @tally[:requests] += 1
       record_id = client.create_records([ fields ]).first
-      push.update!(status: "pushed", airtable_record_id: record_id, pushed_at: now, in_flight_at: nil, awaiting_since: nil, last_error_code: nil)
+      push.update!(status: "pushed", airtable_record_id: record_id, pushed_at: now, in_flight_at: nil, awaiting_since: nil, refusals: 0,
+                   first_refused_at: nil, last_error_code: nil)
       @tally[:pushed] += 1
       self.class.clear_halt
     rescue Airtable::Error => error
@@ -361,13 +369,24 @@ module UnifiedYsws
       halt!(reason)
     end
 
-    # Airtable refused the request as a whole (a 4xx: an unknown field, a value or a formula it will not take) and created nothing. Whichever
-    # request it was, the table or our idea of it is wrong, so it is the same for every ship: halt, keep the row, show it on the admin page.
+    # Airtable refused the request as a whole (a 4xx: an unknown field, a value or a formula it will not take) and created nothing. The run halts
+    # and the admin page says so, every time. The ship moves to the back of the queue, so the next run starts with others; after `quarantine_after`
+    # refusals in a row, if other ships went through since the first one (so it is this ship, not the table), it goes to a person.
     def refused_request(push, error, flight)
-      push.update!(in_flight_at: flight, last_error_code: error.code)
-      @tally[:released] += 1
+      refusals = [ push.refusals + 1, 100 ].min
+      first = push.first_refused_at || now
+      reason = error.status == 422 ? "refused_422" : "refused_4xx"
+      if refusals >= @config.quarantine_after && others_went_through_since?(push, first)
+        push.update!(refusals: refusals, first_refused_at: first)
+        review(push, push.attempts, reason)
+      else
+        push.update!(in_flight_at: flight, last_error_code: error.code, refusals: refusals, first_refused_at: first, next_attempt_at: now + backoff(refusals))
+        @tally[:released] += 1
+      end
       halt!(error.status == 422 ? :schema_drift : :invalid_request)
     end
+
+    def others_went_through_since?(push, time) = UnifiedAirtablePush.where(status: "pushed", pushed_at: time..).where.not(id: push.id).exists?
 
     # Nothing was created by this request (we never connected, or it was a lookup): back off and stop the run, since the next ship would meet the
     # same wall. After too many tries a row that may have landed earlier goes to a person, one that surely did not is failed.

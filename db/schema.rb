@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -733,6 +733,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_180000) do
     t.datetime "created_at", null: false
     t.string "storage_key", limit: 120
     t.string "storage_content_type", limit: 40
+    t.datetime "hack_club_consent_at"
     t.index ["ship_id", "position"], name: "index_ship_images_on_ship_id_and_position", unique: true
     t.index ["ship_id", "sha256"], name: "index_ship_images_on_ship_id_and_sha256", unique: true
     t.index ["storage_key"], name: "index_ship_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
@@ -974,6 +975,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_180000) do
     t.integer "attempts", default: 0, null: false
     t.datetime "next_attempt_at", null: false
     t.datetime "in_flight_at"
+    t.datetime "create_attempted_at"
+    t.integer "refusals", default: 0, null: false
+    t.datetime "first_refused_at"
     t.datetime "awaiting_since"
     t.string "airtable_record_id", limit: 20
     t.string "last_error_code", limit: 40
@@ -988,6 +992,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_180000) do
     t.check_constraint "airtable_record_id IS NULL OR airtable_record_id::text ~ '^rec[A-Za-z0-9]{14}$'::text", name: "unified_airtable_pushes_record_id_check"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "unified_airtable_pushes_attempts_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "unified_airtable_pushes_error_code_check"
+    t.check_constraint "refusals >= 0 AND refusals <= 100 AND (refusals = 0) = (first_refused_at IS NULL)", name: "unified_airtable_pushes_refusals_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'pushed'::character varying, 'failed'::character varying, 'skipped'::character varying, 'needs_review'::character varying, 'awaiting_signin'::character varying]::text[])", name: "unified_airtable_pushes_status_check"
   end
 

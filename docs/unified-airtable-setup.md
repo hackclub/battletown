@@ -135,7 +135,12 @@ Every key must be filled. Fields Battletown never fills (GitHub Username) still 
 ## 7. Before turning it on
 
 1. Image storage in R2 is on (flag `r2_storage`), and old ship pictures are moved with `r2:backfill`. A ship whose first screenshot is still in Postgres cannot be linked to, and waits for a person.
-2. Screenshot uploads are on (flag `ship_screenshots`). With both that flag and `unified_airtable` on, a ship cannot be submitted without a screenshot.
+2. Screenshot uploads are on (flag `ship_screenshots`). With both that flag and `unified_airtable` on:
+   - the ship form says the first screenshot goes to Hack Club with an approved ship;
+   - a ship cannot be submitted without a screenshot uploaded under that note;
+   - a player can add one to a ship that is already waiting for review.
+
+   Screenshots uploaded earlier, under "Only you and the Battletown review team can see these", are **never** sent. A ship with only those waits on `/admin/unified` as `screenshot_needs_consent`, and the review page tells reviewers so.
 3. `bin/rails unified:backfill` (dry run) prints how many approved ships would be queued.
 4. Turn on `unified_airtable` at `/admin/flipper`, add the cron line `bin/rails unified:push` every 5 minutes, and watch `/admin/unified`.
 5. If you want earlier approvals too: `APPLY=1 bin/rails unified:backfill` (optionally `SINCE=YYYY-MM-DD`).

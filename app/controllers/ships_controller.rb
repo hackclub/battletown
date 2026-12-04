@@ -103,8 +103,9 @@ class ShipsController < ApplicationController
     return render_image_errors(ship, plan) if plan&.errors?
 
     # Every ship that will be sent to the YSWS submission base needs a screenshot (flags `ship_screenshots` and `unified_airtable` both on).
-    if submitting && plan && screenshot_required? && plan.count_after.zero?
-      plan.errors << "Add at least one screenshot of your project before you submit it."
+    if submitting && plan && screenshot_required? && plan.consented_count_after.zero?
+      plan.errors << (plan.count_after.zero? ? "Add at least one screenshot of your project before you submit it." :
+                      "Add at least one new screenshot before you submit it. Screenshots added before this page said they go to Hack Club are never sent there.")
       return render_image_errors(ship, plan)
     end
 
@@ -166,7 +167,7 @@ class ShipsController < ApplicationController
   def image_plan(ship)
     return unless feature?(:ship_screenshots)
 
-    ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship)
+    ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship, hack_club_consent: screenshot_required?)
   end
 
   # A screenshot is needed to submit while approved ships go to the YSWS submission base, whose rows need one (UnifiedYsws::Push). Only with

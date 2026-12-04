@@ -180,6 +180,89 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # --- consent: which screenshots may go to Hack Club (the Unified YSWS push) ---
+
+  def both_flags(&block) = with_feature(:ship_screenshots) { with_feature(:unified_airtable, &block) }
+
+  test "a picture uploaded under the 'goes to Hack Club' copy is stamped with consent; one uploaded before is not, and a copy keeps its source's" do
+    sign_in_as @user
+    old = with_feature(:ship_screenshots) { create_with(pic(1)) }
+    assert_nil stored(old).sole.hack_club_consent_at, "uploaded under 'Only you and the Battletown review team can see these'"
+
+    both_flags { patch ship_path(old), params: ship_form(action: "draft", two: pic(2)) }
+    assert_equal [ false, true ], stored(old).map { |image| image.hack_club_consent_at.present? }
+
+    old.update_columns(status: "rejected", rejection_reason: "Fix it", reviewed_at: Time.current, submitted_at: Time.current)
+    both_flags { post project_ships_path(@project, from: old.id), params: ship_form(action: "draft") }
+    carried = Ship.order(:id).last
+    assert_equal [ false, true ], stored(carried).map { |image| image.hack_club_consent_at.present? }, "carrying a picture is not a new upload"
+  end
+
+  test "both flags on: a draft whose only pictures predate the consent cannot be submitted until a new one is added" do
+    sign_in_as @user
+    draft = with_feature(:ship_screenshots) { create_with(pic(1)) }
+
+    both_flags { patch ship_path(draft), params: ship_form(action: "submit") }
+    assert_equal "draft", draft.reload.status
+    assert_match(/Add at least one new screenshot before you submit it/, response.body)
+
+    both_flags { patch ship_path(draft), params: ship_form(action: "submit", two: pic(2)) }
+    assert_equal "submitted", draft.reload.status
+  end
+
+  test "both flags on: the owner can add a screenshot to their ship while it waits for review, into an empty slot only, with consent" do
+    ship = ship_with_image
+    sign_in_as @user
+
+    both_flags { get ship_path(ship) }
+    assert_select "#ship-add-shots-heading", text: "Add a screenshot"
+    assert_match(/the first one goes to Hack Club with it/, response.body)
+    assert_select "form[action=?] input[type=file][name='images[2][file]']", ship_images_path(ship)
+
+    both_flags { post ship_images_path(ship), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } } }
+    assert_redirected_to ship_path(ship)
+    assert_equal [ 1, 2 ], stored(ship).map(&:position)
+    assert stored(ship).last.hack_club_consent_at
+    assert_nil stored(ship).first.hack_club_consent_at, "the old one stays as it was"
+
+    both_flags { post ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(41, 12)) } } } }
+    assert_equal "A ship waiting for review can only get new screenshots in its empty slots.", flash[:alert]
+    both_flags { post ship_images_path(ship), params: { images: { "1" => { remove: "1" } } } }
+    assert_equal 2, stored(ship).size, "nothing replaced or removed"
+  end
+
+  test "adding to a waiting ship: others' ships, drafts, decided ships and the push flag off all get the plain 404" do
+    mine = ship_with_image
+    sign_in_as @other
+    upload = -> { post ship_images_path(mine), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } } }
+    both_flags { upload.call }
+    assert_response :not_found
+
+    sign_out
+    sign_in_as @user
+    with_feature(:ship_screenshots) { upload.call }
+    assert_response :not_found
+    mine.update_columns(status: "rejected", rejection_reason: "x", reviewed_at: Time.current)
+    both_flags { upload.call }
+    assert_response :not_found
+    assert_equal 1, stored(mine).size
+  end
+
+  test "both flags on: reviewers see a note on a ship with no screenshot that can be sent to Hack Club" do
+    ship = ship_with_image
+    make_admin(@other)
+    sign_in_as @other
+
+    both_flags { get admin_ship_path(ship) }
+    assert_select "#ship-unified-screenshot-note", text: /No screenshot can be sent to Hack Club for this ship/
+    with_feature(:ship_screenshots) { get admin_ship_path(ship) }
+    assert_select "#ship-unified-screenshot-note", count: 0
+
+    ShipImage.where(ship_id: ship.id).update_all(hack_club_consent_at: Time.current)
+    both_flags { get admin_ship_path(ship) }
+    assert_select "#ship-unified-screenshot-note", count: 0
+  end
+
   test "flag on: uploaded pictures are stored as WebP at their positions and the ship page shows them to the owner" do
     with_feature(:ship_screenshots) do
       sign_in_as @user

@@ -78,6 +78,9 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", admin_ship_path(unsure.id)
     assert_select "#unified-never-filled", text: /GitHub Username \(Hack Club Auth has no GitHub username/
     assert_select "form[action=?] button", admin_unified_retry_path, text: "Retry failed ships"
+    assert_select "#unified-review-codes", text: /ambiguous_no_lookup: 1/
+    assert_select "form[action=?] button", admin_unified_resolve_path(id: UnifiedAirtablePush.find_by!(ship: unsure).id, outcome: "missing"), text: "Try again"
+    assert_match(/is first looked up by its Ship ID, and created only if/, response.body)
     [ "octo@example.com", "SECRETDESCRIPTION", "github.com/octo", "Player Example", "U0SECRETSLACK", FakeAirtable::TOKEN, FakeHca::ACCESS_TOKEN,
       "pat.example@example.com", "Home Example Street", "2010-05-04" ].each do |secret|
       assert_not_includes response.body, secret, secret

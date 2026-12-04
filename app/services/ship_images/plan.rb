@@ -22,20 +22,26 @@ module ShipImages
     EDITABLE_STATUSES = %w[draft rejected].freeze
     Slot = Data.define(:position, :upload, :alt, :remove)
     Replacement = Data.define(:position, :processed, :alt)
-    # A picture ready to be saved: the processed WebP and where `stage!` put it (an ImageStore::Slot::Staged: nil stored means Postgres).
-    Prepared = Data.define(:position, :processed, :alt, :staged)
+    # A picture ready to be saved: the processed WebP, where `stage!` put it (an ImageStore::Slot::Staged: nil stored means Postgres), and when the
+    # player agreed that it may go to Hack Club (nil when it was uploaded, or first uploaded, under the old copy).
+    Prepared = Data.define(:position, :processed, :alt, :staged, :consent_at)
 
     attr_reader :errors
 
-    def self.build(params:, ship: nil, carry_from: nil, config: Config.current)
-      new(params: params, ship: ship, carry_from: carry_from, config: config).tap(&:build)
+    # `hack_club_consent`: the form showed the copy that says the first screenshot goes to Hack Club with an approved ship (the Unified YSWS push is
+    # on), so new uploads are stamped `hack_club_consent_at`. `additions_only`: a ship already submitted may only get pictures in its EMPTY slots
+    # (nothing replaced, removed or relabelled), so a player can add the screenshot the push needs while their ship waits for review.
+    def self.build(params:, ship: nil, carry_from: nil, config: Config.current, hack_club_consent: false, additions_only: false)
+      new(params: params, ship: ship, carry_from: carry_from, config: config, hack_club_consent: hack_club_consent, additions_only: additions_only).tap(&:build)
     end
 
-    def initialize(params:, ship:, carry_from:, config:)
+    def initialize(params:, ship:, carry_from:, config:, hack_club_consent: false, additions_only: false)
       @params = indifferent(params)
       @ship = ship
       @carry_from = carry_from
       @config = config
+      @hack_club_consent = hack_club_consent
+      @additions_only = additions_only
       @errors = []
       @replacements = []
       @removals = []
@@ -49,7 +55,9 @@ module ShipImages
       return if slots.empty? && @carry_from.nil?
 
       touched = slots.select { |slot| slot.upload || slot.remove || slot.alt }
-      if touched.any? && !editable?
+      if @additions_only
+        return unless additions_allowed?(touched)
+      elsif touched.any? && !editable?
         @errors << "Screenshots can't be changed once a ship has been submitted."
         return
       end
@@ -72,6 +80,14 @@ module ShipImages
       (positions + @replacements.map(&:position) + @carried.map(&:first)).uniq.size
     end
 
+    # Of those, how many the player agreed may go to Hack Club: kept pictures that were, new ones when this form said so, carried ones that were.
+    def consented_count_after
+      replaced = @replacements.map(&:position)
+      kept = existing.reject { |position, image| @removals.include?(position) || replaced.include?(position) || image.hack_club_consent_at.nil? }.keys
+      carried = @carried.map(&:first).select { |position| carried_images[position]&.hack_club_consent_at }
+      (kept + (@hack_club_consent ? replaced : []) + carried).uniq.size
+    end
+
     # Puts the new and carried pictures where they belong (R2 with the flag on, otherwise nothing: they go in the row). Call it after `build`
     # and BEFORE the ship is saved, outside any transaction. If a picture cannot be put (R2 down, slow, refused, switched on but not set up) it
     # releases the objects already put, adds one friendly message to `errors` and saves nothing; the caller shows `errors` as it does for a bad
@@ -84,11 +100,14 @@ module ShipImages
       prepared = []
       begin
         @replacements.each do |change|
-          prepared << Prepared.new(position: change.position, processed: change.processed, alt: change.alt, staged: slot.stage(change.processed, actor: actor))
+          prepared << Prepared.new(position: change.position, processed: change.processed, alt: change.alt, staged: slot.stage(change.processed, actor: actor),
+                                   consent_at: (Time.current if @hack_club_consent))
         end
         @carried.each do |position, alt|
           processed = carried_picture(position)
-          prepared << Prepared.new(position: position, processed: processed, alt: alt, staged: slot.stage(processed, actor: actor)) if processed
+          # A copy keeps the consent of the picture it was copied from: carrying it into a new ship is not a new upload.
+          prepared << Prepared.new(position: position, processed: processed, alt: alt, staged: slot.stage(processed, actor: actor),
+                                   consent_at: carried_images[position]&.hack_club_consent_at) if processed
         end
       rescue ImageStore::Error => error
         ImageStore::Staging.release(prepared.filter_map { |picture| picture.staged.stored&.key })
@@ -121,6 +140,16 @@ module ShipImages
     end
 
     def editable? = @ship.nil? || EDITABLE_STATUSES.include?(@ship.status)
+
+    # A submitted ship: only new pictures, only in empty slots.
+    def additions_allowed?(touched)
+      if @ship.nil? || !@ship.status_submitted?
+        @errors << "Screenshots can only be added to a ship that is waiting for review."
+      elsif touched.any? { |slot| slot.remove || existing.key?(slot.position) || slot.upload.nil? }
+        @errors << "A ship waiting for review can only get new screenshots in its empty slots."
+      end
+      @errors.empty?
+    end
 
     def existing = @existing ||= (@ship&.persisted? ? @ship.images.index_by(&:position) : {})
 
@@ -207,7 +236,8 @@ module ShipImages
     def store(ship, picture)
       processed = picture.processed
       ShipImage.create!(ImageStore::Slots::SHIP.attributes_for(processed, picture.staged).merge(
-        ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt
+        ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt,
+        hack_club_consent_at: picture.consent_at
       ))
     end
 

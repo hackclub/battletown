@@ -59,13 +59,22 @@ class UnifiedAirtablePushTest < ActiveSupport::TestCase
 
   test "a person settles a doubtful row: pushed (nothing more to create) or missing (one more try, which looks first)" do
     found = push_for(approved_ship(status: "needs_review", attempts: 8, last_error_code: "exhausted"))
-    lost = push_for(approved_ship(status: "needs_review", attempts: 8, last_error_code: "exhausted"))
+    lost = push_for(approved_ship(status: "needs_review", attempts: 8, last_error_code: "refused_422", create_attempted_at: NOW - 1.day, refusals: 3,
+                                  first_refused_at: NOW - 1.day))
 
     found.resolve_as_pushed!(now: NOW)
     lost.resolve_as_missing!(now: NOW)
 
     assert_equal [ "pushed", NOW, nil ], [ found.status, found.pushed_at, found.last_error_code ]
-    assert_equal [ "pending", 0, NOW, nil ], [ lost.status, lost.attempts, lost.next_attempt_at, lost.last_error_code ]
+    assert_equal [ "pending", 0, NOW, nil, 0, nil ], [ lost.status, lost.attempts, lost.next_attempt_at, lost.last_error_code, lost.refusals, lost.first_refused_at ]
+    assert_equal NOW - 1.day, lost.create_attempted_at, "never cleared: the next try looks the ship up by its Ship ID before any create"
+    assert lost.create_attempted?
+  end
+
+  test "the refusal streak has a start time whenever it is counted" do
+    push = push_for(approved_ship)
+
+    assert_raises(ActiveRecord::StatementInvalid) { push.update_columns(refusals: 1) }
   end
 
   test "counts by status, every status present" do

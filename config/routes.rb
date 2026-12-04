@@ -84,6 +84,8 @@ Rails.application.routes.draw do
   constraints Features::Constraint.new(:ship_screenshots) do
     get "ships/:ship_id/images/:position", to: "ship_images#show", as: :ship_image, format: false,
                                            constraints: { ship_id: /\d+/, position: /[1-3]/ }
+    # Adding a screenshot to one's own ship while it waits for review (only while the Unified YSWS push is on: its rows need one).
+    post "ships/:ship_id/images", to: "ship_images#create", as: :ship_images, format: false, constraints: { ship_id: /\d+/ }
   end
 
   # The one Settings page (signed in and onboarded; only the current user's own choices): Notifications (#notifications) and Profile

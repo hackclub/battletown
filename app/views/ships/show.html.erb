@@ -64,6 +64,7 @@
   </section>
 
   <%= render "ships/screenshots", ship: @ship if feature?(:ship_screenshots) %>
+  <%= render "ships/add_screenshots", ship: @ship if @ship.status_submitted? && screenshot_required? %>
 
   <div class="projects-actions">
     <% if @ship.status_draft? %><%= link_to "Continue draft", edit_ship_path(@ship), class: "btn btn--primary" %><% end %>

@@ -1,0 +1,26 @@
+<%# Adding a screenshot to one's own ship while it waits for review (flags `ship_screenshots` and `unified_airtable`: ShipImagesController#create).
+    Only empty slots; the copy is the same consent text as the ship form. Locals: ship %>
+<% config = ShipImages::Config.current %>
+<% images = ship.images.to_a %>
+<% taken = images.map(&:position) %>
+<% free = (1..config.max_files).to_a - taken %>
+<% if free.any? %>
+  <section class="card stack ship-add-shots" aria-labelledby="ship-add-shots-heading">
+    <h2 id="ship-add-shots-heading" class="card__title">Add a screenshot</h2>
+    <% if images.none?(&:hack_club_consent_at) %>
+      <p><strong>Your ship needs a screenshot before it can be sent to Hack Club.</strong> You can add one while it waits for review.</p>
+    <% end %>
+    <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it, and when your ship is approved the first one goes to Hack Club with it, like every You Ship, We Ship project. Screenshots added before this note was here are never sent.</p>
+    <%= form_with url: ship_images_path(ship), method: :post, multipart: true, class: "stack", data: { turbo: false } do %>
+      <div class="field">
+        <%= label_tag "ship-add-shot-file", "Choose a picture" %>
+        <%= file_field_tag "images[#{free.first}][file]", id: "ship-add-shot-file", accept: "image/png,image/jpeg,image/webp,image/gif", "aria-describedby": "ship-add-shots-hint" %>
+      </div>
+      <div class="field">
+        <%= label_tag "ship-add-shot-alt", "Describe it for people who can't see it (optional)" %>
+        <%= text_field_tag "images[#{free.first}][alt]", nil, id: "ship-add-shot-alt", class: "input", maxlength: ShipImage::ALT_MAX, autocomplete: "off" %>
+      </div>
+      <%= submit_tag "Add screenshot", class: "btn btn--primary" %>
+    <% end %>
+  </section>
+<% end %>

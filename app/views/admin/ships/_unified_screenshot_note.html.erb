@@ -1,0 +1,9 @@
+<%# For reviewers, while the Unified YSWS push is on: a ship with no screenshot the player agreed may go to Hack Club cannot be sent, and would wait
+    for a person on /admin/unified after approval (UnifiedYsws::Sources.screenshot_key). Rendered from ships/_screenshots on the staff page. Locals: ship, images (already loaded: no query) %>
+<% if Features.enabled?(:unified_airtable) && %w[submitted approved].include?(ship.status) && images.none?(&:hack_club_consent_at) %>
+  <p class="alert alert--warning" role="status" id="ship-unified-screenshot-note">
+    <strong>No screenshot can be sent to Hack Club for this ship</strong> (none, or only ones uploaded before players were told the first one goes to
+    Hack Club). If you approve it, it waits on <%= link_to "the Unified YSWS push page", admin_unified_path %> for a person instead of being sent.
+    <% if ship.status_submitted? %>The player can add one from their ship page while it waits for review.<% end %>
+  </p>
+<% end %>

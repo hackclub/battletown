@@ -52,17 +52,28 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   test "nothing from Hack Club Auth or the signed link is kept: not in the outbox row, the log, a job's arguments, or the ship" do
     ship = approved_ship
-    log = capture_log { unified_run }
+    log = capture_log do
+      # Every way a push job gets queued (an approval, a sign-in), around a real run that fetched the details: their arguments are checked below.
+      travel_to(NOW - 1.minute) { UnifiedYsws::Push.enqueue(approved_ship(ship.user, repo: "https://github.com/octo/moon-base", queued: false)) }
+      unified_run
+      approved_ship(ship.user, repo: "https://github.com/octo/third", status: "awaiting_signin", awaiting_since: NOW, next_attempt_at: NOW + 1.day,
+                               last_error_code: "no_credential")
+      UnifiedYsws::Push.signed_in(ship.user)
+    end
 
     row = push_of(ship).attributes.values.map(&:to_s).join(" ")
-    url = @fake.creates.sole.records.sole["fields"][F[:screenshot]].sole["url"]
-    ([ url, FakeHca::ACCESS_TOKEN, FakeAirtable::TOKEN ] + PERSONAL).each do |secret|
+    urls = @fake.creates.map { |create| create.records.sole["fields"][F[:screenshot]].sole["url"] }
+    jobs = enqueued_jobs.select { |job| job["job_class"] == "UnifiedYsws::PushJob" }
+    assert_equal 2, jobs.size, "an approval and a sign-in each queued the job"
+    assert_equal [ [], [] ], jobs.map { |job| job["arguments"] }, "the job carries no arguments at all"
+    assert_equal 2, urls.size
+    (urls + [ FakeHca::ACCESS_TOKEN, FakeAirtable::TOKEN ] + PERSONAL).each do |secret|
       assert_not_includes row, secret
       assert_not_includes log, secret
       assert_not_includes ship.reload.attributes.to_json, secret
+      assert_not_includes jobs.map { |job| job.slice("job_class", "arguments") }.inspect, secret
     end
-    assert(enqueued_jobs.all? { |job| job["arguments"].blank? }, "jobs carry no arguments")
-    assert_includes log, "unified.airtable run pushed=1"
+    assert_includes log, "unified.airtable run pushed=2"
   end
 
   test "the Unified lookup is a GET of the code URL with a handful of fields by id; another program's row is named in the duplicate justification" do
@@ -198,20 +209,26 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
   end
 
   test "a detail missing in Hack Club Auth waits for a sign-in; signing in makes it due at once and it goes" do
-    ship = approved_ship
-    @hca.me = [ 200, { "identity" => IDENTITY.except("birthday") } ]
+    # One clock for everything (the sign-in stamps Time.current, the runs take `now`): the pinned one, so the result never depends on the day.
+    travel_to(NOW) do
+      ship = approved_ship
+      @hca.me = [ 200, { "identity" => IDENTITY.except("birthday") } ]
 
-    unified_run
-    assert_equal %w[awaiting_signin missing_birthday], [ push_of(ship).status, push_of(ship).last_error_code ]
+      unified_run
+      assert_equal [ "awaiting_signin", "missing_birthday", NOW + 24.hours ], [ push_of(ship).status, push_of(ship).last_error_code, push_of(ship).next_attempt_at ]
 
-    @hca.me = [ 200, { "identity" => IDENTITY.deep_dup } ]
-    UnifiedYsws::Push.signed_in(ship.user)
-    assert_operator push_of(ship).next_attempt_at, :<=, Time.current
-    assert_enqueued_jobs 1, only: UnifiedYsws::PushJob
+      travel_to(NOW + 2.hours)
+      @hca.me = [ 200, { "identity" => IDENTITY.deep_dup } ]
+      UnifiedYsws::Push.signed_in(ship.user)
+      assert_equal NOW + 2.hours, push_of(ship).next_attempt_at, "due at the sign-in, not a day later"
+      assert_enqueued_jobs 1, only: UnifiedYsws::PushJob
 
-    later_run(Time.current + 1.second)
-    assert_equal [ "pushed", nil ], [ push_of(ship).status, push_of(ship).awaiting_since ]
-    assert_equal 1, @fake.rows.size
+      calls = @hca.requests_for("GET", "/api/v1/me").size
+      later_run(NOW + 2.hours + 1.second)
+      assert_equal calls + 1, @hca.requests_for("GET", "/api/v1/me").size, "Hack Club Auth was asked again (the token is still valid)"
+      assert_equal [ "pushed", nil ], [ push_of(ship).status, push_of(ship).awaiting_since ]
+      assert_equal 1, @fake.rows.size
+    end
   end
 
   test "after the configured days of waiting a person looks" do
@@ -325,7 +342,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
   end
 
   test "an exact lookup that finds two rows (a duplicate already) goes to a person" do
-    ship = approved_ship(in_flight_at: NOW - 10.minutes, attempts: 1)
+    ship = approved_ship(in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes, attempts: 1)
     2.times { @fake.seed(F[:ship_id] => "ship-#{ship.id}") }
 
     assert_equal 1, unified_run[:needs_review]
@@ -335,7 +352,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   test "another ship's row is never adopted: the key is exact" do
     other = approved_ship(queued: false)
-    ship = approved_ship(in_flight_at: NOW - 10.minutes, attempts: 1)
+    ship = approved_ship(in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes, attempts: 1)
     @fake.seed(F[:ship_id] => "ship-#{other.id}")
     @fake.seed(F[:ship_id] => "ship-#{ship.id}0")
 
@@ -346,7 +363,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
   end
 
   test "a lookup that keeps failing while a create may have landed sends the row to a person, never to a blind create" do
-    ship = approved_ship(in_flight_at: NOW - 10.minutes, attempts: @config.max_attempts - 1)
+    ship = approved_ship(in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes, attempts: @config.max_attempts - 1)
     @fake.on_get { [ 500, { "error" => "SERVER" } ] }
 
     assert_equal 1, unified_run[:needs_review]
@@ -365,16 +382,115 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_equal [ "pending", 1, "connection_failed", nil ], push_of(ship).then { |push| [ push.status, push.attempts, push.last_error_code, push.in_flight_at ] }
   end
 
+  test "an unclear create, then a person presses 'Try again': the exact lookup runs first and finds the row, so no second row is ever made" do
+    ship = approved_ship(attempts: @config.max_attempts - 1)
+    landed_but_unanswered
+
+    unified_run(client: slow_client)
+    push = push_of(ship)
+    assert_equal [ "needs_review", "exhausted", 1 ], [ push.status, push.last_error_code, @fake.rows.size ]
+    assert push.create_attempted_at, "the marker outlives the review"
+
+    push.resolve_as_missing!(now: NOW + 1.hour)
+    assert push.reload.create_attempted_at, "and the person's retry"
+    creates = @fake.creates.size
+    later_run(NOW + 2.hours)
+
+    assert_equal creates, @fake.creates.size, "nothing created again"
+    assert_equal %({#{F[:ship_id]}} = "ship-#{ship.id}"), @fake.lookups.last.query["filterByFormula"]
+    assert_equal [ "pushed", @fake.rows.sole[:id] ], [ push.reload.status, push.airtable_record_id ]
+  end
+
+  test "a ship skipped or reviewed after an unclear create is still looked up first when tried again" do
+    ship = approved_ship(status: "needs_review", last_error_code: "no_playable_url", create_attempted_at: NOW - 1.day)
+    @fake.seed(F[:ship_id] => "ship-#{ship.id}")
+
+    push_of(ship).resolve_as_missing!(now: NOW - 1.minute)
+    unified_run
+
+    assert_empty @fake.creates
+    assert_equal [ "pushed", @fake.rows.sole[:id] ], [ push_of(ship).status, push_of(ship).airtable_record_id ]
+  end
+
+  test "a ship Airtable refuses on its own (422) goes to the back each time and to a person after 3 runs, while the others go through" do
+    bad = approved_ship(repo: "https://github.com/octo/bad-one")
+    good = Array.new(2) { |index| approved_ship(repo: "https://github.com/octo/good-#{index}", next_attempt_at: NOW + (index * 30).minutes) }
+    refuse_bad = ->(request, fake) do
+      if request.records.sole["fields"][F[:code_url]].include?("bad-one")
+        [ 422, { "error" => { "type" => "INVALID_VALUE_FOR_COLUMN" } } ]
+      else
+        ids = fake.store(request)
+        [ 200, { "records" => ids.map { |id| { "id" => id, "fields" => {} } } } ]
+      end
+    end
+    20.times { @fake.on_post(&refuse_bad) }
+
+    first = unified_run
+    assert_equal [ 1, "pending", 1 ], [ first[:halted], push_of(bad).status, push_of(bad).refusals ]
+    assert_operator push_of(bad).next_attempt_at, :>, NOW, "moved to the back"
+    assert_equal :schema_drift, health.reason, "the banner shows every time"
+
+    later_run(NOW + 15.minutes) # after the cooldown: the first good ship goes, then the bad one is refused again
+    assert_equal [ "pushed", 2 ], [ push_of(good.first).status, push_of(bad).refusals ]
+    later_run(NOW + 45.minutes)
+    assert_equal [ "needs_review", "refused_422" ], [ push_of(bad).status, push_of(bad).last_error_code ]
+    later_run(NOW + 60.minutes)
+    assert_equal %w[pushed pushed], good.map { |ship| push_of(ship).status }
+
+    post_retry = push_of(bad).tap { |push| push.resolve_as_missing!(now: NOW + 61.minutes) }
+    assert_equal [ "pending", 0 ], [ post_retry.status, post_retry.refusals ], "a person's retry brings it back"
+  end
+
+  test "when every ship is refused (the table changed) nothing is set aside: every run halts and the banner stays" do
+    ships = Array.new(3) { |index| approved_ship(repo: "https://github.com/octo/game-#{index}") }
+    20.times { refuses(422, { "error" => { "type" => "UNKNOWN_FIELD_NAME" } }) }
+
+    [ 0, 15, 35, 60, 90, 130 ].each { |minutes| assert_equal 1, later_run(NOW + minutes.minutes)[:halted] }
+
+    assert(ships.all? { |ship| push_of(ship).status == "pending" }, "no ship was quarantined: nothing went through meanwhile")
+    assert_equal :schema_drift, health.reason
+    assert_empty @fake.rows
+  end
+
+  test "screenshots uploaded before players were told they go to Hack Club are never attached; a newer one is" do
+    old_only = approved_ship(screenshot: :old_consent)
+    mixed = approved_ship(repo: "https://github.com/octo/moon-base", screenshot: :old_consent)
+    consented = add_screenshot(mixed, :r2, position: 2)
+
+    unified_run
+
+    assert_equal %w[needs_review screenshot_needs_consent], [ push_of(old_only).status, push_of(old_only).last_error_code ]
+    fields = @fake.rows.sole[:fields]
+    assert_includes fields[F[:screenshot]].sole["url"], consented.storage_key
+    assert_not_includes fields.to_json, ShipImage.find_by!(ship: mixed, position: 1).storage_key
+    assert_not_includes @fake.requests.map(&:body).join, ShipImage.find_by!(ship: old_only).storage_key
+  end
+
+  test "the backfill counts ships whose screenshots predate the consent, and the push never attaches theirs" do
+    old_only = approved_ship(screenshot: :old_consent, queued: false)
+    approved_ship(repo: "https://github.com/octo/moon-base", queued: false)
+
+    result = travel_to(NOW - 1.minute) { UnifiedYsws::Push.backfill(apply: true) } # the rows are due from the (pinned) moment they are made
+    unified_run
+
+    assert_equal [ 2, 1 ], [ result.created, result.needs_consent ]
+    assert_equal "screenshot_needs_consent", push_of(old_only).last_error_code
+    assert_equal 1, @fake.rows.size
+    assert_not_includes @fake.requests.map(&:body).join, ShipImage.find_by!(ship: old_only).storage_key
+  end
+
   # --- create only ---
 
   test "only GET and POST on the submission path and only GET on the Unified path: never PATCH, PUT or DELETE, never a write to Unified" do
     approved_ship
-    approved_ship(repo: "https://github.com/octo/moon-base", attempts: 1, in_flight_at: NOW - 10.minutes)
+    approved_ship(repo: "https://github.com/octo/moon-base", attempts: 1, in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes)
     refuses(503)
 
     unified_run
-    later_run(NOW + 1.day)
+    calls = @hca.requests_for("GET", "/api/v1/me").size
+    later_run(NOW + 3.hours) # inside the test token's validity (NOW + 1 day), so every branch up to the create runs again
 
+    assert_operator @hca.requests_for("GET", "/api/v1/me").size, :>, calls, "Hack Club Auth was consulted again"
     assert_equal %w[GET POST], @fake.requests.map(&:verb).uniq.sort
     assert_equal %w[GET], @unified.requests.map(&:verb).uniq
     assert_raises(ArgumentError) { Airtable::Client.new(config: @lookup_config, pacer: @pacer).create_records([ { L[:code_url] => "x" } ]) }
@@ -383,17 +499,22 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   # --- pacing, the lock, the cap, the logs ---
 
-  test "requests are at least a second apart, so with the NPS push (4 a second) the base never sees more than 5" do
+  test "requests are at least min_interval apart under the real pacer, and the Unified base never sees more than 5 a second with the NPS push" do
     3.times { |index| approved_ship(repo: "https://github.com/octo/game-#{index}") }
     now = 10.0
     waits = []
-    pacer = Airtable::Pacer.new(1.0, clock: -> { now }, sleeper: ->(seconds) { waits << seconds.round(3); now += seconds })
+    shipped = Airtable::UnifiedLookupConfig.current
+    pacer = Airtable::Pacer.new(shipped.min_interval, clock: -> { now }, sleeper: ->(seconds) { waits << seconds.round(3); now += seconds })
 
     unified_run(client: Airtable::Client.new(config: @config, pacer: pacer), lookup_client: Airtable::Client.new(config: @lookup_config, pacer: pacer))
 
     assert_equal 6, @fake.requests.size + @unified.requests.size
-    assert_equal [ 1.0 ] * 5, waits
-    assert_operator 1 / Airtable::SubmissionConfig.current.min_interval + 1 / Airtable::Config.current.min_interval, :<=, 5
+    assert_equal [ shipped.min_interval ] * 5, waits
+    # The base both pushes reach is the Unified YSWS Projects DB: the NPS rows are created there and the ship push reads it (the duplicate lookup).
+    # Their two paces together must stay within Airtable's 5 requests a second per base; this fails if either interval is lowered.
+    nps = Airtable::Config.current
+    assert_equal nps.base_id, shipped.base_id
+    assert_operator (1 / shipped.min_interval) + (1 / nps.min_interval), :<=, 5
   end
 
   test "a run handles at most run_cap ships, and two runs never overlap" do
@@ -420,7 +541,9 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     log = capture_log do
       unified_run
       @hca.me = [ 200, { "identity" => IDENTITY.except("addresses") } ]
-      later_run(NOW + 1.day)
+      calls = @hca.requests_for("GET", "/api/v1/me").size
+      later_run(NOW + 3.hours) # inside the token's validity: Hack Club Auth answers, with no address
+      assert_operator @hca.requests_for("GET", "/api/v1/me").size, :>, calls
       ENV.delete("AIRTABLE_TOKEN")
       unified_run
     end
@@ -485,7 +608,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     approved_ship(queued: false)
 
     out, = capture_io { Rake::Task["unified:backfill"].tap(&:reenable).invoke }
-    assert_equal "unified:backfill dry run (APPLY=1 to write) to_create=1 created=0 excluded_staff_and_test=0\n", out
+    assert_equal "unified:backfill dry run (APPLY=1 to write) to_create=1 created=0 excluded_staff_and_test=0 without_consented_screenshot=0\n", out
 
     exited = nil
     out, = capture_io do

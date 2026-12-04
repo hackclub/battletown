@@ -18,7 +18,7 @@ namespace :unified do
     abort "unified:backfill: turn on the unified_airtable flag first (nothing is written, nothing is sent, while it is off)" if apply && !UnifiedYsws::Push.enabled?
 
     result = UnifiedYsws::Push.backfill(apply: apply, since: since)
-    puts "unified:backfill #{result.applied ? 'applied' : 'dry run (APPLY=1 to write)'} to_create=#{result.to_create} created=#{result.created} excluded_staff_and_test=#{result.excluded}"
+    puts "unified:backfill #{result.applied ? 'applied' : 'dry run (APPLY=1 to write)'} to_create=#{result.to_create} created=#{result.created} excluded_staff_and_test=#{result.excluded} without_consented_screenshot=#{result.needs_consent}"
   end
 
   desc "Put the approved ships that Airtable refused back in the push queue (after fixing why). Only changes Battletown's outbox."

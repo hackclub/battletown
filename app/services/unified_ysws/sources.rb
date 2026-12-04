@@ -40,11 +40,18 @@ module UnifiedYsws
       end
     end
 
-    # The ship's first screenshot, in R2: it must be there (ship pictures in Postgres cannot be linked to; `r2:backfill` moves them).
+    # The ship's first screenshot that the player uploaded under the copy saying it goes to Hack Club (`hack_club_consent_at`), in R2. A screenshot
+    # uploaded under the old promise ("Only you and the Battletown review team can see these") is NEVER sent: a ship with only those waits for a
+    # person (screenshot_needs_consent). One in Postgres cannot be linked to (`r2:backfill` moves it).
     def screenshot_key(ship)
-      image = ShipImage.where(ship_id: ship.id).order(:position).select(:id, :storage_key).first
-      raise Problem.new("no_screenshot", :review) unless image
-      raise Problem.new("screenshot_not_in_r2", :review) if image.storage_key.blank?
+      images = ShipImage.where(ship_id: ship.id).order(:position).select(:id, :storage_key, :hack_club_consent_at).to_a
+      raise Problem.new("no_screenshot", :review) if images.empty?
+
+      consented = images.select(&:hack_club_consent_at)
+      raise Problem.new("screenshot_needs_consent", :review) if consented.empty?
+
+      image = consented.find { |candidate| candidate.storage_key.present? }
+      raise Problem.new("screenshot_not_in_r2", :review) unless image
 
       image.storage_key
     end

@@ -21,7 +21,36 @@ class ShipImagesController < ApplicationController
     send_data bytes, type: ShipImage::CONTENT_TYPE, disposition: "inline"
   end
 
+  # The owner adds screenshots to their ship while it waits for review, into empty slots only (ShipImages::Plan `additions_only`). Only while
+  # the Unified YSWS push is on, whose rows need a screenshot the player agreed may go to Hack Club: the form says so, and the picture is stamped
+  # with that consent. Anyone else, another state or the flag off: the plain 404.
+  def create
+    not_found unless @ship.user_id == current_user.id && @ship.status_submitted? && Features.enabled?(:unified_airtable)
+
+    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: true, additions_only: true)
+    return back_to_ship(alert: plan.errors.first) if plan.errors?
+    return back_to_ship(alert: "Choose a picture to add.") unless plan.changes?
+
+    plan.stage!(actor: current_user)
+    return back_to_ship(alert: plan.errors.first) if plan.errors?
+
+    added = Ship.transaction do
+      # Lock order: the user, then the ship (Ships::Approve). A ship decided meanwhile gets nothing.
+      User.lock.find(@ship.user_id)
+      @ship.lock!
+      next false unless @ship.status_submitted?
+
+      plan.commit!(@ship)
+      true
+    end
+    back_to_ship(**(added ? { notice: "Screenshot added." } : { alert: "This ship has been reviewed already, so it can't get new screenshots." }))
+  ensure
+    plan&.finish!
+  end
+
   private
+
+  def back_to_ship(**flash) = redirect_to(ship_path(@ship), status: :see_other, **flash)
 
   def not_found = raise(ActionController::RoutingError, "Not Found")
 

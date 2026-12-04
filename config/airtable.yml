@@ -95,6 +95,10 @@ shared:
     # A create that timed out or got a 5xx may still have landed: wait this long, then look it up by "Battletown Ship ID" before creating again.
     settle_seconds: 120
     max_attempts: 8
+    # A ship whose own requests Airtable refuses as a whole (a 4xx) this many runs in a row, while other ships went through meanwhile, goes to a
+    # person (refused_422) instead of blocking the queue. Every such refusal still halts its run and shows on /admin/unified. When every ship is
+    # refused (the table changed), nothing is set aside: the runs keep halting until the config is fixed.
+    quarantine_after: 3
     backoff_cap_minutes: 60
     default_retry_after_seconds: 30
     halt_cooldown_minutes: 10

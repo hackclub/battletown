@@ -6,7 +6,7 @@ module Airtable
   # does nothing at all. A filled-in id that does not look like one fails at load, like the NPS config.
   class SubmissionConfig < Data.define(:base_id, :table_id, :fields, :allow_incomplete, :screenshot_url_ttl, :awaiting_signin_retry_hours,
                                  :awaiting_signin_max_days, :batch_size, :min_interval, :run_cap, :open_timeout, :read_timeout, :settle_seconds,
-                                 :max_attempts, :backoff_cap_minutes, :default_retry_after, :halt_cooldown_minutes, :base_url)
+                                 :max_attempts, :quarantine_after, :backoff_cap_minutes, :default_retry_after, :halt_cooldown_minutes, :base_url)
     # The fields a row can carry, by logical name, in Save Point's order (hackclub/savepoint AirtableFields.ship), plus our key.
     LOGICAL_FIELDS = %i[ship_id code_url playable_url first_name last_name email screenshot description github_username address_line_1 address_line_2
                         city state country zip birthday hours justification_hackatime justification_hackatime_id justification_deflation
@@ -49,6 +49,7 @@ module Airtable
         read_timeout: whole(raw, :read_timeout_seconds),
         settle_seconds: whole(raw, :settle_seconds),
         max_attempts: whole(raw, :max_attempts, max: 9), # the table allows 10 attempts; one is left for the final failure
+        quarantine_after: whole(raw, :quarantine_after, max: 100),
         backoff_cap_minutes: whole(raw, :backoff_cap_minutes),
         default_retry_after: whole(raw, :default_retry_after_seconds),
         halt_cooldown_minutes: whole(raw, :halt_cooldown_minutes),

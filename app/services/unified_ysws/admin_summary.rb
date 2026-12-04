@@ -14,7 +14,7 @@ module UnifiedYsws
 
     Row = Data.define(:id, :ship_id, :age, :error_code, :attempts)
     Sync = Data.define(:flag_on, :token, :configured, :blanks, :allow_incomplete, :never_filled, :counts, :in_flight, :oldest_pending_age,
-                       :last_pushed_at, :last_error_code, :awaiting_codes, :halt_reason, :halt_since, :review_rows, :failed_rows) do
+                       :last_pushed_at, :last_error_code, :awaiting_codes, :review_codes, :halt_reason, :halt_since, :review_rows, :failed_rows) do
       def attention? = counts.fetch(:failed).positive? || counts.fetch(:needs_review).positive? || halt_reason.present? || !configured
     end
 
@@ -31,6 +31,7 @@ module UnifiedYsws
         last_pushed_at: UnifiedAirtablePush.where(status: "pushed").maximum(:pushed_at),
         last_error_code: UnifiedAirtablePush.where.not(last_error_code: nil).where(status: %w[pending failed]).order(updated_at: :desc, id: :desc).pick(:last_error_code),
         awaiting_codes: UnifiedAirtablePush.where(status: "awaiting_signin").group(:last_error_code).count,
+        review_codes: UnifiedAirtablePush.where(status: "needs_review").group(:last_error_code).count,
         halt_reason: health&.reason, halt_since: health&.since,
         review_rows: rows("needs_review", now), failed_rows: rows("failed", now)
       )

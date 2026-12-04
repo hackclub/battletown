@@ -91,6 +91,15 @@
           They are tried again daily and as soon as the player signs in.
         </p>
       <% end %>
+      <% if sync.review_codes.any? %>
+        <p class="admin-dashboard__note" id="unified-review-codes">
+          Needs a person, by reason: <%= safe_join(sync.review_codes.map { |code, count| safe_join([ tag.code(code.to_s), ": #{count}" ]) }, "; ") %>.
+          <% if sync.review_codes.key?("screenshot_needs_consent") %>
+            <code>screenshot_needs_consent</code>: the ship's screenshots were uploaded before players were told the first one goes to Hack Club, so
+            none is sent.
+          <% end %>
+        </p>
+      <% end %>
       <% if sync.last_error_code.present? %>
         <p class="admin-dashboard__note">Last error code: <code><%= sync.last_error_code %></code>.</p>
       <% end %>
@@ -121,10 +130,12 @@
       <% if sync.review_rows.any? %>
         <h3 id="unified-review">Needs a person to look</h3>
         <p class="admin-dashboard__note">
-          <code>ambiguous_no_lookup</code> / <code>exhausted</code>: the create may have reached Airtable; search the submission table for
-          "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code>. <code>no_screenshot</code>, <code>screenshot_not_in_r2</code>,
-          <code>no_playable_url</code>, <code>no_email</code>, <code>signin_expired</code>: something the row needs is missing; fix it, then press
-          "It is not in Airtable" to try once more. Neither button changes Airtable.
+          <code>ambiguous_no_lookup</code> / <code>exhausted</code> / <code>duplicate_rows</code>: the create may have reached Airtable; search the
+          submission table for "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code>. <code>refused_422</code>: Airtable kept refusing this one
+          ship while others went through. <code>no_screenshot</code>, <code>screenshot_needs_consent</code>, <code>screenshot_not_in_r2</code>,
+          <code>no_playable_url</code>, <code>no_email</code>, <code>signin_expired</code>: something the row needs is missing. Fix the cause, then
+          press "Try again". A try never creates blindly: a ship a create was ever sent for is first looked up by its Ship ID, and created only if
+          it is not there. "It is in Airtable" just marks it done. Neither button changes Airtable.
         </p>
         <%= table_region("Ships that need a person") do %>
           <table class="table table--zebra admin-table">
@@ -139,7 +150,7 @@
                   <td><code><%= row.error_code || "none" %></code></td>
                   <td class="admin-nps__actions">
                     <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
-                    <%= button_to "It is not in Airtable", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is not in Airtable, try once more" %>
+                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by Ship ID first)" %>
                   </td>
                 </tr>
               <% end %>

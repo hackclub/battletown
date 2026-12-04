@@ -11,10 +11,12 @@
 #   pushed           created in Airtable (`airtable_record_id` says which row), or found there already
 #   failed           gave up after too many tries that surely created nothing; UnifiedYsws::Push.retry_failed puts it back
 #   skipped          never sent, and never will be: the ship is not approved any more, or it belongs to staff or a test player (`last_error_code`)
-#   needs_review     only a person can move it on: it MAY already be in Airtable, or something the row needs is missing (`last_error_code` says
-#                    what: no_screenshot, no_email ...); `resolve_as_pushed!` or `resolve_as_missing!`
-# `in_flight_at` is set (and committed) just before a create request and cleared on any definite answer, so a row that still has it was maybe
-# created: it is looked up by "Battletown Ship ID" (read only) before it is ever created again.
+#   needs_review     only a person can move it on: it MAY already be in Airtable, something the row needs is missing, or Airtable kept refusing
+#                    this one ship (`last_error_code` says what: exhausted, no_screenshot, screenshot_needs_consent, refused_422 ...);
+#                    `resolve_as_pushed!` or `resolve_as_missing!`
+# `in_flight_at` is set (and committed) just before a create request and cleared on any definite answer: it makes the next try wait the settle time.
+# `create_attempted_at` is set with it the first time and NEVER cleared: every later try of a row that has it begins with the exact lookup by
+# "Battletown Ship ID" (read only) and creates only when that finds nothing, whatever a person or a review did with the row in between.
 #
 # One row per ship and one per Airtable record (unique indexes). A row is never deleted to "undo" a push: Battletown cannot change or remove what it
 # created in Airtable (create only).
@@ -26,7 +28,8 @@ class UnifiedAirtablePush < ApplicationRecord
   # Why a row waits for a sign-in: no usable token, the token was refused, or Hack Club Auth has no name, birthday or address for them.
   SIGNIN_CODES = %w[no_credential hca_unauthorized hca_not_available missing_name missing_birthday missing_address].freeze
   # Why a row waits for a person, besides an unclear create: things signing in cannot fix.
-  REVIEW_CODES = %w[ambiguous_no_lookup exhausted signin_expired no_screenshot screenshot_not_in_r2 no_playable_url no_email duplicate_rows].freeze
+  REVIEW_CODES = %w[ambiguous_no_lookup exhausted signin_expired no_screenshot screenshot_needs_consent screenshot_not_in_r2 no_playable_url no_email
+                    duplicate_rows refused_422 refused_4xx].freeze
   ERROR_CODES = (%w[
     rate_limited unauthorized not_found unknown_field invalid_value invalid_request
     connection_failed connection_lost timeout server_error bad_response unexpected_status
@@ -49,15 +52,20 @@ class UnifiedAirtablePush < ApplicationRecord
   # Maybe created already: a create went out and nothing definite came back.
   scope :in_flight, -> { where(status: WAITING).where.not(in_flight_at: nil) }
 
+  # A create was sent for this ship at some point: it is looked up before any other create.
+  def create_attempted? = create_attempted_at.present?
+
   def self.counts = group(:status).count.reverse_merge(STATUSES.index_with(0))
 
   # A person checked Airtable by hand and the row is there: nothing more to create.
   def resolve_as_pushed!(now: Time.current)
-    update!(status: "pushed", pushed_at: now, in_flight_at: nil, awaiting_since: nil, last_error_code: nil)
+    update!(status: "pushed", pushed_at: now, in_flight_at: nil, awaiting_since: nil, refusals: 0, first_refused_at: nil, last_error_code: nil)
   end
 
-  # A person checked Airtable by hand and the row is not there (or fixed what was missing): one more try, which looks it up first if it may exist.
+  # A person asks for one more try (they did not find the row in Airtable, or fixed what was missing). It never creates blindly: a row a create
+  # was ever sent for keeps `create_attempted_at`, so the try begins with the exact "Battletown Ship ID" lookup and creates only if that finds nothing.
   def resolve_as_missing!(now: Time.current)
-    update!(status: "pending", attempts: 0, next_attempt_at: now, in_flight_at: nil, awaiting_since: nil, last_error_code: nil)
+    update!(status: "pending", attempts: 0, refusals: 0, first_refused_at: nil, next_attempt_at: now, in_flight_at: nil, awaiting_since: nil,
+            last_error_code: nil)
   end
 end
