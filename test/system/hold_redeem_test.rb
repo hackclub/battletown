@@ -13,9 +13,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     give_coins(@user, 500)
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
-    visit dashboard_path
-    click_sign_in_in_alert
-    assert_no_button "Sign in", wait: 10
+    sign_in_through_alert
   end
 
   teardown do
@@ -178,6 +176,14 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     assert_selector "dialog.modal--sticker[open] .redeem__button"
   end
 
+  # Both sound files are fetched and decoded by the open pop-up's hold-redeem controller.
+  SOUNDS_DECODED = <<~JS.freeze
+    (() => {
+      const controller = window.Stimulus.getControllerForElementAndIdentifier(document.querySelector("dialog[open] .redeem"), "hold-redeem")
+      return Boolean(controller?.buffers?.charge && controller?.buffers?.explosion)
+    })()
+  JS
+
   # The boom: the explosion file starts at the moment the burst appears (a spy on AudioBufferSourceNode.start and a MutationObserver on the dialog), and the burst
   # is a screen-sized layer, so the explosion gif is not cut off by the pop-up. With SHOTS_DIR set it also saves frames (charge at 70%, then 50, 300 and 800 ms into the
   # boom) at a desktop and a phone size, to look at.
@@ -196,9 +202,13 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
     sizes.each do |label, (width, height)|
       page.driver.browser.manage.window.resize_to(width, height)
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: false) # the window size is not the viewport size
-      button = find("dialog[open] .redeem__button")
       page.execute_script("window.__boom.starts = []; window.__boom.burstAt = null; document.querySelector('dialog[open] .redeem').dataset.holdRedeemTimeScaleValue = '1'")
-      page.driver.browser.action.move_to(button.native).click_and_hold.perform
+      # The charge-up file starts on the press only if it is decoded by then (hold-redeem#soundStart), and it is fetched when the pointer comes near
+      # (pointerenter): pressing in the same move left it undecoded on some CI runs ("the charge-up file started on the press", only the explosion's start).
+      find("dialog[open] .redeem__button").hover
+      wait_until("the sound files were never decoded", wait: 10) { page.evaluate_script(SOUNDS_DECODED) }
+      # Found again inside Capybara's retrying block rather than held across the waits above, so a node that left the document is looked up afresh.
+      page.document.synchronize { page.driver.browser.action.move_to(find("dialog[open] .redeem__button").native).click_and_hold.perform }
       sleep 1.05 # about 70% of the way
       shot("hold-70pct-#{label}")
       assert_selector "dialog[open] .redeem__button.is-fired", wait: 5
