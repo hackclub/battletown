@@ -12,7 +12,7 @@
         <label class="option" for="confirm-quest-<%= row.quest_id %>">
           <%= check_box_tag "confirmed_quest_ids[]", row.quest_id, false, id: "confirm-quest-#{row.quest_id}", disabled: counted || row.confirmed?, "aria-describedby": "confirm-quest-#{row.quest_id}-text" %>
           <span id="confirm-quest-<%= row.quest_id %>-text">
-            <strong><%= row.quest.title %></strong> <%= quest_tier_pill(row.quest) %>
+            <span class="quest-picker__head"><strong><%= row.quest.title %></strong> <%= quest_tier_pill(row.quest) %></span>
             <%= admin_badge("Counted on an earlier ship", "badge--muted") if counted %>
             <span class="small quest-checks__desc"><%= row.quest.description %></span>
           </span>

@@ -120,6 +120,19 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_equal [], attached
   end
 
+  test "an approved ship's page adds the quest bonus to the sum and names the confirmed quest with its percent" do
+    quest = make_quest(title: "Hard one", difficulty: "hard")
+    ship = submit_ship(@project)
+    ShipQuest.create!(ship: ship, quest: quest, user: @user)
+    Ships::Approve.call(ship: ship, reviewer: users(:new_user), approved_seconds: Ships::Approve.seconds_from_hours(ship, nil), confirmed_quest_ids: [ quest.id ], now: NOW)
+    sign_in_as @user
+    get ship_path(ship)
+
+    assert_response :success
+    assert_match(/quest bonus coins?/, response.body)
+    assert_match "Hard one (Hard · +45%)", response.body
+  end
+
   test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
     attached_quest = make_quest(title: "Attached one", difficulty: "hard")
     confirmed_quest = make_quest(title: "Confirmed one")

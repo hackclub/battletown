@@ -27,7 +27,7 @@ module Quests
     # What the ship form offers: today's quests and those within the attach window, newest first, plus any already on `ship` (so an
     # expired attachment of the draft stays visible and can be unticked). A quest already confirmed is left out: it counts once.
     def choices_for(ship = nil)
-      quests = Quest.attachable_on(today, window: @config.attach_window_days).without_content.order(starts_on: :desc, id: :asc).to_a
+      quests = Quest.attachable_on(today, window: @config.attach_window_days).without_content.to_a.sort_by { |quest| [ -quest.starts_on.jd, @config.tiers.index(quest.difficulty) || @config.tiers.size, quest.id ] }
       held = ship&.persisted? ? Quest.daily.without_content.where(id: ship.ship_quests.select(:quest_id)).to_a : []
       items_for((quests + held).uniq(&:id)).reject { |item| item.confirmed? }
     end

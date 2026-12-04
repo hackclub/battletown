@@ -55,3 +55,4 @@
 .quest-tier--easy { background: var(--color-surface); color: var(--color-ink-blue); border-color: var(--color-cream-edge); }
 .quest-tier--medium { background: var(--color-ink-blue); color: #fff; border-color: var(--color-ink-blue); }
 .quest-tier--hard { background: var(--color-pink); color: #fff; border-color: var(--color-pink-edge); }
+.quest-picker__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }

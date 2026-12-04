@@ -18,7 +18,7 @@
           <label class="option quest-picker__label" for="quest-pick-<%= item.quest.id %>">
             <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), id: "quest-pick-#{item.quest.id}", "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
             <span id="quest-pick-<%= item.quest.id %>-text" class="quest-picker__text">
-              <strong><%= item.quest.title %></strong> <%= quest_tier_pill(item.quest) %>
+              <span class="quest-picker__head"><strong><%= item.quest.title %></strong> <%= quest_tier_pill(item.quest) %></span>
               <span class="quest-picker__when muted"><%= item.quest.starts_on == board.today ? "Today" : item.quest.starts_on.strftime("%a %-d %b") %></span>
               <span class="quest-picker__desc"><%= item.quest.description %></span>
             </span>
