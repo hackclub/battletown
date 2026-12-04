@@ -1,0 +1,31 @@
+<%# locals: (config:, link:) -%>
+<%# "How it works:" and "Your invite link:" with the link in its field and the Copy button: the pop-up (crew_invites/new) and the crew page's "Invite a buddy" card show the same thing.
+    The wrapper that holds it carries data-controller="team-invite" (team_invite_controller.js copies the link). -%>
+  <div class="crew-invite__group">
+    <p class="crew-invite__label" id="crew-invite-how">How it works:</p>
+    <ul class="crew-invite__steps" aria-labelledby="crew-invite-how">
+      <li class="crew-invite__step">
+        <span class="crew-invite__chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1-1"/></svg></span>
+        <span class="crew-invite__step-text">Share your link</span>
+      </li>
+      <li class="crew-invite__step">
+        <span class="crew-invite__chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16.5 11l2 2 3.5-4"/></svg></span>
+        <span class="crew-invite__step-text">They ask to join, and you accept</span>
+      </li>
+      <li class="crew-invite__step">
+        <span class="crew-invite__chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.2 1 1.8 1.7 2C10.5 8 11 5.5 12 3z"/></svg></span>
+        <span class="crew-invite__step-text">You both earn <strong>+<%= team_bonus_percent_text(config) %>%</strong> on days you both code</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="crew-invite__group">
+    <p class="crew-invite__label" id="crew-invite-link-label">Your invite link:</p>
+    <div class="crew-invite__field" role="group" aria-labelledby="crew-invite-link-label">
+      <svg class="crew-invite__field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1-1"/></svg>
+      <%# The address is cut in the middle when it does not fit (a phone): the start shrinks with "...", the last characters stay (the same split team_invite_controller.js makes). -%>
+      <span class="crew-invite__url" data-team-invite-target="url"><% if link %><span class="crew-invite__url-head"><%= link[0...-8] %></span><span class="crew-invite__url-tail"><%= link[-8..] %></span><% else %>Making your link...<% end %></span>
+      <button type="button" class="btn btn--primary btn--sm crew-invite__copy" data-team-invite-target="copy" data-action="team-invite#copy"<%= " disabled".html_safe unless link %>>Copy</button>
+    </div>
+    <p class="crew-invite__note" role="status" data-team-invite-target="note"></p>
+  </div>

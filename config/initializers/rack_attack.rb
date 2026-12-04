@@ -65,11 +65,7 @@ class Rack::Attack
     req.ip if req.path.start_with?("/team/join/") || (req.path.start_with?("/team") && !req.get?)
   end
 
-  # The invite pop-up's search box asks once the person pauses typing: a generous limit per signed-in person, and a small one on
-  # making invites (the crew's own limit per hour is in game.yml).
-  throttle("crew-search/user", limit: 60, period: 1.minute) do |req|
-    req.session["user_id"].to_s.presence if req.get? && path_of(req) == "/team/invites/search"
-  end
+  # The invite pop-up asks for the crew's link once when it opens: a small limit per signed-in person.
   throttle("crew-invites/user", limit: 20, period: 1.minute) do |req|
     req.session["user_id"].to_s.presence if req.post? && path_of(req).start_with?("/team/invites")
   end

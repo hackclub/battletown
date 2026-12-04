@@ -2,9 +2,8 @@ require "application_system_test_case"
 require_relative "../support/bosses_helper"
 require_relative "../support/coins_helper"
 
-# The invite pop-up in a real browser (flag `team`): the "+" slot on the ground opens it, typing suggests people with the keyboard working, picking
-# someone shows the one button, and that button copies the ready-made message and opens the person's Slack profile in the same click. The clipboard
-# and window.open are replaced by recorders, so nothing is copied or opened for real.
+# The invite pop-up in a real browser (flag `team`): the "+" slot on the ground opens it, it shows the crew's link, and the Copy button copies it and says
+# "Copied". The clipboard and window.open are replaced by recorders, so nothing is copied or opened for real.
 class CrewInviteSystemTest < ApplicationSystemTestCase
   include BossesHelper
   include CoinsHelper
@@ -20,10 +19,6 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     Flipper.enable(:team)
     @user = users(:onboarded)
     @user.update!(prize_key: nil, pace_minutes: 120, coding_days: 127, coding_time: "18:00", time_zone: "UTC")
-    @ben = build_user
-    @ben.update_columns(profile_name: "Benji Builder", display_name: "Benji Builder", slack_id: "UBENJI000001", onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
-    @bea = build_user
-    @bea.update_columns(profile_name: "Bea Coder", display_name: "Bea Coder", slack_id: "UBEA00000002", onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
     make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000) unless Boss.live.exists?
     Order.create!(user: @user, prize_key: "signup_sticker", prize_name: "Free sticker", coins: 0, kind: "signup_sticker", idempotency_key: "sys-claim-#{@user.id}")
     OmniAuth.config.test_mode = true
@@ -40,52 +35,32 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  test "pick someone, then one click copies the message with their personal link and opens their Slack profile" do
+  test "the + slot opens the pop-up with the crew link, and Copy copies it and says Copied" do
     assert_selector "a.stage__slot", count: 2
     find("a.stage__slot", match: :first).click
     assert_selector "dialog#crew-invite-dialog[open]"
-    assert_selector "#crew-invite-search"
-    assert_text "You both earn +5% on days you both code."
+    assert_selector "h2", text: "Invite your crew"
+    assert_text "How it works:"
+    assert_text "They ask to join, and you accept"
+    assert_text "+5%"
+    assert_text "Your invite link:"
 
-    field = find("#crew-invite-search")
-    field.send_keys("be")
-    assert_selector "[role=option]", count: 2
-    assert_equal "true", field["aria-expanded"]
-    field.send_keys(:down, :down) # Bea Coder, then Benji Builder
-    assert_selector "[role=option][aria-selected=true]", text: "Benji Builder"
-    field.send_keys(:enter)
-
-    assert_selector ".crew-invite__name", text: "Benji Builder"
-    assert_no_selector "button[disabled]", text: "Copy message & open Slack DM"
-    assert_equal 1, TeamInvite.count
-    invite = TeamInvite.sole
-    assert_equal [ @user.id, @ben.id ], [ invite.inviter_id, invite.invitee_id ]
-
-    click_button "Copy message & open Slack DM"
-    assert_text "Message copied."
-    copied = page.evaluate_script("window.__copied")
-    opened = page.evaluate_script("window.__opened")
-    assert_equal 1, copied.size
-    assert_includes copied.first, "/team/invite/#{invite.token}"
-    assert_includes copied.first, "Benji"
-    assert_equal "https://hackclub.enterprise.slack.com/team/UBENJI000001", opened.first.first
-    assert_equal %w[copy open], page.evaluate_script("window.__order"), "both happen in the one click, the copy first"
-  end
-
-  test "Escape closes the suggestions first, and the copy link button gives the crew's general link" do
-    find("a.stage__slot", match: :first).click
-    field = find("#crew-invite-search")
-    field.send_keys("be")
-    assert_selector "[role=option]", count: 2
-    field.send_keys(:escape)
-    assert_no_selector "[role=option]"
-    assert_selector "dialog#crew-invite-dialog[open]", wait: 1
-
-    click_button "Copy link"
-    assert_text "Link copied."
+    assert_selector ".crew-invite__url-head", text: "/team/join/" # the link was asked for when the pop-up opened (no crew yet), which started one
     team = Team.sole
+    assert_equal [ @user.id ], team.memberships.pluck(:user_id)
+    click_button "Copy"
+    assert_selector "button.crew-invite__copy", text: "Copied"
     copied = page.evaluate_script("window.__copied")
     assert_equal 1, copied.size
     assert_match(%r{/team/join/#{team.invite_token}\z}, copied.first)
+    assert_equal [], page.evaluate_script("window.__opened"), "nothing else opens"
+    assert_selector "button.crew-invite__copy", text: "Copy", exact_text: true, wait: 4
+  end
+
+  test "Escape closes the pop-up" do
+    find("a.stage__slot", match: :first).click
+    assert_selector "dialog#crew-invite-dialog[open]"
+    page.send_keys(:escape)
+    assert_no_selector "dialog#crew-invite-dialog[open]"
   end
 end

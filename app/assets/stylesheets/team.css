@@ -6,30 +6,44 @@
 
 @media (min-width: 48rem) { .dash-team { order: 1; grid-column: 1 / -1; } }
 
-/* The invite pop-up (crew_invites/new, crew_invite_controller.js), top to bottom: the bonus line, who to invite (a search box with suggestions under it), the picked
-   person with the one button, and "Copy link". Flat buttons, hard edges, even spacing (one gap, --space-4, between the parts). */
-.modal--crew .crew-invite { --stack-gap: var(--space-6); padding: 0; }
-.crew-invite__bonus { margin: 0; font-size: var(--text-lg); font-weight: 700; }
-.crew-invite__ask { display: grid; gap: var(--space-2); }
-.crew-invite__label { font-weight: 700; }
-.crew-invite__box { position: relative; }
-.crew-invite__input { inline-size: 100%; box-sizing: border-box; }
-.crew-invite__list { position: absolute; inset-inline: 0; inset-block-start: calc(100% + var(--space-1)); z-index: 5; display: grid; margin: 0; padding: var(--space-1); list-style: none;
-  max-block-size: 15rem; overflow-y: auto; border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-.crew-invite__list[hidden] { display: none; }
-.crew-invite__option { display: flex; align-items: center; gap: var(--space-3); min-block-size: var(--tap-size); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
-.crew-invite__option[aria-selected="true"], .crew-invite__option:hover { background: var(--color-sky-soft); }
-.crew-invite__option-name { min-inline-size: 0; overflow-wrap: anywhere; font-weight: 600; }
-.crew-invite__none { padding: var(--space-3); color: var(--color-text-muted); }
-.crew-invite__face { display: grid; place-items: center; flex: none; inline-size: 2.25rem; block-size: 2.25rem; overflow: hidden; border: 0; border-radius: var(--radius-full); font-weight: 700; line-height: 1; position: relative; }
-.crew-invite__face .avatar__img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
-.crew-invite__picked { display: grid; gap: var(--space-3); justify-items: stretch; }
-.crew-invite__picked[hidden] { display: none; }
-.crew-invite__who { display: flex; align-items: center; gap: var(--space-3); }
-.crew-invite__name { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--text-lg); font-weight: 700; }
-.crew-invite__link { display: grid; gap: var(--space-2); justify-items: start; padding-block-start: var(--space-6); border-block-start: 2px solid var(--color-border); }
-.crew-invite__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
-.crew-invite__link .input { inline-size: 100%; box-sizing: border-box; }
-.crew-invite__link .input[hidden] { display: none; }
-.crew-invite__ask[hidden] { display: none; }
-@media (max-width: 30rem) { .crew-invite__send { font-size: var(--text-base); } }
+/* The invite pop-up (crew_invites/new, team_invite_controller.js), laid out like Armand's reference (2026-12-04): a picture across the top, the title, "How it works:" with three
+   rows (a round icon and one line each), "Your invite link:" and the link in a rounded field with a Copy button inside. Cream sheet, flat colors, hard edges. Corners are
+   concentric: the picture's radius is the sheet's minus the sheet's padding, and the Copy button's is the field's minus the field's padding. Spacing is two steps only:
+   --space-3 inside a group (a label and what it labels, one row and the next), --space-6 between groups. */
+.modal.modal--goal.modal--crew { --sheet-pad: var(--space-3); --sheet-radius: var(--radius-lg); position: relative; background: var(--color-bg); max-block-size: calc(100dvh - var(--space-4)); }
+@media (min-width: 40.01rem) { .modal.modal--goal.modal--crew { max-block-size: calc(100dvh - var(--space-8)); } }
+.modal--crew .crew-sheet__close { inset: calc(var(--sheet-pad) + var(--space-2)) calc(var(--sheet-pad) + var(--space-2)) auto auto; }
+.crew-sheet__loading { padding: var(--space-8); }
+.crew-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--sheet-pad) var(--sheet-pad) var(--space-8); }
+.crew-invite > :not(.crew-invite__art) { margin-inline: var(--space-3); }
+.crew-invite__art { container-type: inline-size; position: relative; overflow: hidden; aspect-ratio: 16 / 7; border-radius: calc(var(--sheet-radius) - var(--sheet-pad)); background: var(--color-sky); isolation: isolate; }
+.crew-invite__hill { position: absolute; z-index: 0; inset: 48% 0 0; background: #11bcb3;
+  -webkit-mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; }
+.crew-invite__boss { position: absolute; z-index: 1; inset-block-end: 4%; inset-inline-end: 9%; block-size: 88%; inline-size: auto; }
+.crew-invite__crowd { position: absolute; z-index: 2; inset-block-end: 12%; inset-inline-start: 8%; display: flex; align-items: center; gap: var(--space-3); }
+.crew-invite__crowd .avatar { inline-size: clamp(2.5rem, 12cqi, 3.5rem); block-size: clamp(2.5rem, 12cqi, 3.5rem); border: 0; font-size: var(--text-lg); }
+.crew-invite__plus { display: grid; place-items: center; box-sizing: border-box; inline-size: clamp(2.5rem, 12cqi, 3.5rem); block-size: clamp(2.5rem, 12cqi, 3.5rem); border: 3px solid var(--color-bg); border-radius: var(--radius-full); color: var(--color-bg); }
+.crew-invite__plus svg { inline-size: 45%; block-size: 45%; display: block; }
+.crew-invite__title { margin: 0; color: var(--color-ink-blue); font-size: var(--text-2xl); line-height: 1; letter-spacing: var(--tracking-display); }
+.crew-invite__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.crew-invite__label { margin: 0; color: var(--color-text-muted); font-size: var(--text-base); }
+.crew-invite__steps { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.crew-invite__step { display: flex; align-items: center; gap: var(--space-3); }
+.crew-invite__chip { display: grid; place-items: center; flex: none; inline-size: var(--tap-size); block-size: var(--tap-size); border-radius: var(--radius-full); background: var(--color-sky); color: var(--color-ink-blue); }
+.crew-invite__chip svg { display: block; }
+.crew-invite__step-text { min-inline-size: 0; overflow-wrap: anywhere; color: var(--color-ink-blue); font-size: var(--text-base); line-height: 1.3; }
+.crew-invite__step-text strong { font-weight: 800; }
+.crew-invite__field { --field-pad: var(--space-2); display: flex; align-items: center; gap: var(--space-3); padding: var(--field-pad) var(--field-pad) var(--field-pad) var(--space-4); border-radius: var(--radius-lg);
+  background: var(--color-sky); box-shadow: 0 var(--space-1) 0 var(--color-sky-soft); color: var(--color-ink-blue); }
+.crew-invite__field-icon { flex: none; display: block; }
+.crew-invite__url { display: flex; flex: 1; min-inline-size: 0; font-size: var(--text-base); font-weight: 600; white-space: nowrap; user-select: all; }
+.crew-invite__url-head { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.crew-invite__url-tail { flex: none; }
+.crew-invite .crew-invite__copy { flex: none; min-inline-size: 5.5rem; border-radius: calc(var(--radius-lg) - var(--field-pad)); box-shadow: inset 0 -0.2em 0 var(--color-pink-edge); }
+.crew-invite .crew-invite__copy:disabled { opacity: 0.6; cursor: default; }
+.crew-invite__note { margin: 0; min-block-size: 1.3em; color: var(--color-text-muted); font-size: var(--text-sm); }
+.crew-invite__note:empty { display: none; }
+@media (max-width: 40rem) { .crew-invite__title { font-size: var(--text-xl); } .crew-invite__art { aspect-ratio: 16 / 8; } }
+/* On the crew page's "Invite a buddy" card the same parts sit in the card with no sheet padding around them. */
+.crew-invite.crew-invite--inline { padding: 0; }
+.crew-invite.crew-invite--inline > * { margin-inline: 0; }

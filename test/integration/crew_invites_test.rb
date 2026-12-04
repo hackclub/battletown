@@ -2,8 +2,8 @@ require "test_helper"
 require_relative "../support/coins_helper"
 require_relative "../support/bosses_helper"
 
-# The invite pop-up's server side and the two kinds of link (flag `team`): suggestions as you type, a personal invite only its invitee can use, the
-# crew's general link that makes a request someone in the crew accepts (in the app, or from the page the Slack DM links to), and a full crew blocking both.
+# The invite pop-up's server side (flag `team`): the pop-up with the crew's link, and the link making a request someone in the crew accepts (in the app, or
+# from the page the Slack DM links to), and a full crew blocking both.
 class CrewInvitesTest < ActionDispatch::IntegrationTest
   include CoinsHelper
   include BossesHelper
@@ -45,68 +45,55 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
 
   def json = JSON.parse(response.body)
 
-  def personal_invite_for(invitee, inviter: @ann)
-    Teams::Invites.invite!(inviter: inviter, invitee: invitee)
-  end
-
-  # --- suggestions ---
-
-  test "search suggests players by name as you type, never yourself, crew members or people with no Slack account" do
-    sign_in_as @ann
-    get search_crew_invites_path, params: { q: "bu" }
-    assert_response :success
-    assert_equal [ "Ben Builder" ], json.map { |result| result["name"] }
-    assert_equal [ @ben.public_slug ], json.map { |result| result["slug"] }
-    assert_no_match(/#{@ben.id}\b.*id/, response.body) # a result carries the profile address, never a row number
-    assert_equal %w[slug name initial tone avatar_url], json.first.keys
-
-    get search_crew_invites_path, params: { q: "Ann" }
-    assert_equal [], json, "you are not suggested to yourself"
-
-    Teams::Crew.create!(user: @cat)
-    get search_crew_invites_path, params: { q: "Cat" }
-    assert_equal [], json, "someone already in a crew cannot join another"
-
-    @dan.update_columns(slack_id: nil)
-    get search_crew_invites_path, params: { q: "Dan" }
-    assert_equal [], json
-
-    get search_crew_invites_path, params: { q: "B" }
-    assert_equal [], json, "one letter is not a search"
-  end
-
-  test "search treats wildcards as plain text" do
-    sign_in_as @ann
-    get search_crew_invites_path, params: { q: "%%" }
-    assert_equal [], json
-  end
-
-  test "search and the pop-up need a signed-in, onboarded person and the flag" do
-    get search_crew_invites_path, params: { q: "Ben" }
+  test "the pop-up and the link need a signed-in, onboarded person and the flag" do
+    get new_crew_invite_path
     assert_redirected_to root_path
     sign_in_as @ann
     Flipper.disable(:team)
-    get search_crew_invites_path, params: { q: "Ben" }
-    assert_response :not_found
     get new_crew_invite_path
     assert_response :not_found
-    post crew_invites_path, params: { slug: @ben.public_slug }
+    post link_crew_invites_path, as: :json
     assert_response :not_found
   end
 
   # --- the pop-up ---
 
-  test "the pop-up has the bonus line, the search box with its combobox roles and the copy link button" do
+  test "the pop-up is the reference layout: title, how it works in three rows, and the link with its Copy button" do
+    team = Teams::Crew.create!(user: @ann)
     sign_in_as @ann
     get new_crew_invite_path
     assert_response :success
-    assert_match(/You both earn \+5% on days you both code\./, response.body)
-    assert_select "label[for=crew-invite-search]", "Who do you want to invite?"
-    assert_select "input#crew-invite-search[role=combobox][aria-controls=crew-invite-list][aria-expanded=false]"
-    assert_select "ul#crew-invite-list[role=listbox]"
-    assert_select "button", text: "Copy message & open Slack DM"
-    assert_select "button", text: "Copy link"
+    assert_select "h2.crew-invite__title", "Invite your crew"
+    assert_select ".crew-invite__art"
+    assert_select ".crew-invite__label", text: "How it works:"
+    assert_select ".crew-invite__step", 3
+    assert_select ".crew-invite__step-text", text: "Share your link"
+    assert_select ".crew-invite__step-text", text: "They ask to join, and you accept"
+    assert_select ".crew-invite__step-text strong", "+5%"
+    assert_match(/You both earn/, response.body)
+    assert_select ".crew-invite__label", text: "Your invite link:"
+    link = team_join_url(team.invite_token)
+    assert_select ".crew-invite__url", text: link
+    assert_select "button.crew-invite__copy", text: "Copy"
+    assert_select "[data-team-invite-general-link-value=?]", link
+  end
+
+  test "with no crew yet the pop-up opens without starting one, and the link is asked for by the page" do
+    sign_in_as @ann
+    get new_crew_invite_path
+    assert_response :success
+    assert_select "button.crew-invite__copy[disabled]"
+    assert_select "[data-team-invite-link-url-value=?]", link_crew_invites_path
     assert_equal 0, Team.count, "opening the pop-up starts nothing"
+  end
+
+  test "there is no search, no personal invite and no message button any more" do
+    sign_in_as @ann
+    get new_crew_invite_path
+    assert_select "input[role=combobox]", 0
+    assert_no_match(/Slack DM|Who do you want to invite/, response.body)
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/team/invites/search") }
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/team/invite/#{"a" * 16}") }
   end
 
   test "the pop-up says so when the crew is full" do
@@ -115,127 +102,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     sign_in_as @ann
     get new_crew_invite_path
     assert_match(/Your crew is full/, response.body)
-    assert_select "input#crew-invite-search", 0
-  end
-
-  # --- a personal invite ---
-
-  test "picking someone makes a personal invite and answers with the message, their link and their Slack profile" do
-    sign_in_as @ann
-    assert_difference -> { TeamInvite.count }, 1 do
-      post crew_invites_path, params: { slug: @ben.public_slug }, as: :json
-    end
-    assert_response :success
-    invite = TeamInvite.last
-    assert_equal [ @ann.id, @ben.id ], [ invite.inviter_id, invite.invitee_id ]
-    assert_equal [ @ann.id ], Team.find(invite.team_id).memberships.pluck(:user_id), "the first invite starts the inviter's crew"
-    assert_equal team_invite_url(invite.token), json["link"]
-    assert_includes json["message"], team_invite_url(invite.token), "the message carries the personal link"
-    assert_includes json["message"], "Ben"
-    assert_includes json["message"], "+5%"
-    assert_equal "https://hackclub.enterprise.slack.com/team/UBEN00000002", json["slack_url"]
-    assert_in_delta Teams::Config.current.personal_invite_ttl_seconds.seconds.from_now.to_f, invite.expires_at.to_f, 5
-
-    assert_no_difference -> { TeamInvite.count } do
-      post crew_invites_path, params: { slug: @ben.public_slug }, as: :json
-    end
-    assert_equal team_invite_url(invite.token), json["link"], "asking again for the same person gives the same link"
-  end
-
-  test "you cannot invite yourself, someone in a crew, or an unknown person" do
-    sign_in_as @ann
-    post crew_invites_path, params: { slug: @ann.public_slug }, as: :json
-    assert_response :unprocessable_content
-    assert_match(/yourself/, json["error"])
-    Teams::Crew.create!(user: @ben)
-    post crew_invites_path, params: { slug: @ben.public_slug }, as: :json
-    assert_match(/already in a crew/, json["error"])
-    post crew_invites_path, params: { slug: "nobody-here" }, as: :json
-    assert_response :not_found
-    assert_equal 0, TeamInvite.count
-  end
-
-  test "a full crew makes no more personal invites" do
-    team = Teams::Crew.create!(user: @ann)
-    (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
-    sign_in_as @ann
-    post crew_invites_path, params: { slug: @ben.public_slug }, as: :json
-    assert_response :unprocessable_content
-    assert_match(/full/, json["error"])
-  end
-
-  test "personal invites are limited per hour" do
-    Teams::Crew.create!(user: @ann)
-    limit = Teams::Config.current.invites_per_hour
-    people = Array.new(limit + 1) { |n| onboarded_user("Person #{n}", "UPERSON#{n.to_s.rjust(4, '0')}") }
-    people.first(limit).each { |person| Teams::Invites.invite!(inviter: @ann, invitee: person) }
-    error = assert_raises(Teams::Invites::TooMany) { Teams::Invites.invite!(inviter: @ann, invitee: people.last) }
-    assert_match(/lot of invites/, error.message)
-  end
-
-  test "only the invitee can join with a personal invite, and it joins at once" do
-    invite = personal_invite_for(@ben)
-    switch_to @cat
-    get team_invite_path(invite.token)
-    assert_response :forbidden
-    assert_select "h1", "This invite is for someone else"
-    assert_no_match(/Ann Example|Ben Builder/, response.body, "the page names nobody")
-    post team_invite_path(invite.token)
-    assert_response :forbidden
-    assert_equal 1, invite.team.memberships.count
-    assert invite.reload.active?, "someone else trying it does not use it up"
-
-    switch_to @ben
-    get team_invite_path(invite.token)
-    assert_response :success
-    assert_select "h1", "Ann Example invited you to their crew"
-    post team_invite_path(invite.token)
-    assert_redirected_to team_path
-    assert_equal [ @ann.id, @ben.id ].sort, invite.team.memberships.pluck(:user_id).sort
-    assert_not_nil invite.reload.accepted_at
-    assert_equal 0, TeamJoinRequest.count, "no approval for a personal invite"
-  end
-
-  test "an expired, used or unknown personal invite is the plain 404" do
-    invite = personal_invite_for(@ben)
-    switch_to @ben
-    [ "x" * 16, "Z" * 24 ].each do |token|
-      get team_invite_path(token)
-      assert_response :not_found
-    end
-    invite.update_columns(expires_at: 1.minute.ago)
-    get team_invite_path(invite.token)
-    assert_response :not_found
-    post team_invite_path(invite.token)
-    assert_response :not_found
-    assert_equal 1, invite.team.memberships.count
-
-    fresh = Teams::Invites.invite!(inviter: @ann, invitee: @ben)
-    post team_invite_path(fresh.token)
-    assert_redirected_to team_path
-    delete leave_team_path
-    get team_invite_path(fresh.token)
-    assert_response :not_found, "a used invite does not work a second time"
-  end
-
-  test "a personal invite to a crew that filled up meanwhile is refused with the reason" do
-    invite = personal_invite_for(@ben)
-    (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: invite.team.invite_token) }
-    switch_to @ben
-    get team_invite_path(invite.token)
-    assert_match(/This crew is full/, response.body)
-    post team_invite_path(invite.token)
-    assert_response :unprocessable_content
-    assert_equal Teams::Config.current.max_size, invite.team.memberships.count
-  end
-
-  test "someone who is already in a crew cannot use a personal invite" do
-    invite = personal_invite_for(@ben)
-    Teams::Crew.create!(user: @ben)
-    switch_to @ben
-    post team_invite_path(invite.token)
-    assert_response :unprocessable_content
-    assert_match(/already in a crew/, response.body)
+    assert_select ".crew-invite__copy", 0
   end
 
   # --- the general link ---
@@ -385,12 +252,11 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
 
   test "with the flag off the new routes are 404s" do
     team = Teams::Crew.create!(user: @ann)
-    invite = personal_invite_for(@ben)
     request = Teams::Invites.request_join!(user: @cat, token: team.invite_token)
     Flipper.disable(:team)
     sign_in_as @ann
-    { get: [ new_crew_invite_path, "/team/invite/#{invite.token}", "/team/requests/#{request.decision_token}" ],
-      post: [ crew_invites_path, link_crew_invites_path, "/team/invite/#{invite.token}" ], patch: [ "/team/requests/#{request.decision_token}" ] }.each do |verb, paths|
+    { get: [ new_crew_invite_path, "/team/requests/#{request.decision_token}" ],
+      post: [ link_crew_invites_path ], patch: [ "/team/requests/#{request.decision_token}" ] }.each do |verb, paths|
       paths.each do |path|
         send(verb, path)
         assert_response :not_found, "#{verb.upcase} #{path} must be a 404 while the flag is off"

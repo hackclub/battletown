@@ -1,48 +1,31 @@
-<%# The invite pop-up's content (and, without JavaScript, a plain page), laid out top to bottom like Armand's sketch (2026-12-04): the bonus in one line, "Who do you
-    want to invite?" with a search box that suggests players as you type, and "Copy link" at the bottom. Picking someone makes their personal link (only they can join with
-    it) and shows ONE button that copies a ready-made message and opens their Slack profile. "Copy link" is the crew's general link: whoever opens it asks to join and
-    someone in the crew accepts. crew_invite_controller.js does the rest. -%>
-<% content_for :title, "Invite someone" %>
+<%# The invite pop-up's content (and, without JavaScript, a plain page), laid out like Armand's reference (2026-12-04, "Invite & Profit"): a picture across the top, a big title,
+    "How it works:" with three one-line rows (a round icon each), "Your invite link:" and the link in a rounded field with a Copy button inside it. The link is the
+    crew's own link: whoever opens it asks to join and someone in the crew accepts. team_invite_controller.js copies it (and asks for it when the person has no crew yet,
+    which starts their crew). The picture is Battletown's own: the sky and hill, the weekly boss, and you with two empty places (the same "+" circles as on the ground). -%>
+<% content_for :title, "Invite your crew" %>
 <turbo-frame id="crew_invite" class="goal-frame">
-  <div class="crew-invite stack"
+  <div class="crew-invite"
        data-controller="team-invite"
-       data-team-invite-search-url-value="<%= search_crew_invites_path %>"
-       data-team-invite-create-url-value="<%= crew_invites_path %>"
        data-team-invite-link-url-value="<%= link_crew_invites_path %>"
        data-team-invite-general-link-value="<%= @general_link %>">
+    <div class="crew-invite__art" aria-hidden="true">
+      <span class="crew-invite__hill"></span>
+      <%= image_tag "design/boss-weekly.webp", alt: "", class: "crew-invite__boss", width: 1000, height: 965, decoding: "async" %>
+      <span class="crew-invite__crowd">
+        <%= profile_avatar(current_user.public_name.first.to_s.upcase, Profiles::Presenter.tone_for(current_user.public_slug), size: :lg) %>
+        <span class="crew-invite__plus"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg></span>
+        <span class="crew-invite__plus"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg></span>
+      </span>
+    </div>
+
+    <h2 class="crew-invite__title">Invite your crew</h2>
+
     <% if @cooldown %>
       <p class="alert alert--warning">You left a crew recently. You can start or join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
     <% elsif @slots <= 0 %>
       <p class="alert alert--warning">Your crew is full (<%= @config.max_size %> of <%= @config.max_size %> people).</p>
     <% else %>
-      <p class="crew-invite__bonus">You both earn +<%= team_bonus_percent_text(@config) %>% on days you both code.</p>
-
-      <div class="crew-invite__ask" data-team-invite-target="ask">
-        <label for="crew-invite-search" class="crew-invite__label">Who do you want to invite?</label>
-        <div class="crew-invite__box">
-          <input id="crew-invite-search" class="input crew-invite__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
-                 aria-controls="crew-invite-list" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Search by name"
-                 data-team-invite-target="input" data-action="input->team-invite#type keydown->team-invite#keys">
-          <ul id="crew-invite-list" class="crew-invite__list" role="listbox" aria-label="Players" hidden data-team-invite-target="list"></ul>
-        </div>
-        <p class="visually-hidden" role="status" data-team-invite-target="live"></p>
-      </div>
-
-      <div class="crew-invite__picked" hidden data-team-invite-target="picked">
-        <div class="crew-invite__who">
-          <span class="crew-invite__face avatar" aria-hidden="true" data-team-invite-target="face"></span>
-          <span class="crew-invite__name" data-team-invite-target="name"></span>
-          <button type="button" class="btn btn--ghost btn--sm" data-action="team-invite#change">Change</button>
-        </div>
-        <button type="button" class="btn btn--primary btn--lg crew-invite__send" data-team-invite-target="send" data-action="team-invite#send" disabled>Copy message &amp; open Slack DM</button>
-        <p class="crew-invite__note" role="status" data-team-invite-target="note"></p>
-      </div>
-
-      <div class="crew-invite__link">
-        <button type="button" class="btn crew-invite__copy" data-team-invite-target="copyLink" data-action="team-invite#copyLink">Copy link</button>
-        <p class="crew-invite__note" role="status" data-team-invite-target="linkNote">Anyone who opens it asks to join, and you accept them.</p>
-        <input class="input" type="text" readonly hidden aria-label="Crew link" data-team-invite-target="linkField">
-      </div>
+      <%= render "crew_invites/share", config: @config, link: @general_link %>
     <% end %>
   </div>
 </turbo-frame>

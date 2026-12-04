@@ -946,22 +946,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.index ["user_id"], name: "index_team_cooldowns_on_user_id", unique: true
   end
 
-  create_table "team_invites", force: :cascade do |t|
-    t.bigint "team_id", null: false
-    t.bigint "inviter_id", null: false
-    t.bigint "invitee_id", null: false
-    t.string "token", limit: 32, null: false
-    t.datetime "expires_at", null: false
-    t.datetime "accepted_at"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["invitee_id"], name: "index_team_invites_on_invitee_id"
-    t.index ["inviter_id"], name: "index_team_invites_on_inviter_id"
-    t.index ["team_id"], name: "index_team_invites_on_team_id"
-    t.index ["token"], name: "index_team_invites_on_token", unique: true
-    t.check_constraint "char_length(token::text) >= 16 AND char_length(token::text) <= 32", name: "team_invites_token_check"
-  end
-
   create_table "team_join_requests", force: :cascade do |t|
     t.bigint "team_id", null: false
     t.bigint "user_id", null: false
@@ -1197,9 +1181,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
   add_foreign_key "slack_profiles", "users", on_delete: :cascade
   add_foreign_key "team_cooldowns", "users", on_delete: :cascade
-  add_foreign_key "team_invites", "teams", on_delete: :cascade
-  add_foreign_key "team_invites", "users", column: "invitee_id", on_delete: :cascade
-  add_foreign_key "team_invites", "users", column: "inviter_id", on_delete: :cascade
   add_foreign_key "team_join_requests", "teams", on_delete: :cascade
   add_foreign_key "team_join_requests", "users", column: "decided_by_id", on_delete: :cascade
   add_foreign_key "team_join_requests", "users", on_delete: :cascade

@@ -50,7 +50,6 @@ module EveryTableRows
     crew = Team.create!(name: "Guard crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: crew, user: user, joined_at: Time.current)
     TeamCooldown.create!(user: user, left_at: Time.current)
-    TeamInvite.create!(team: crew, inviter: user, invitee: users(:new_user), token: Team.new_token, expires_at: 1.day.from_now)
     TeamJoinRequest.create!(team: crew, user: user, decided_by: users(:new_user), status: "declined", decided_at: Time.current)
     TeamPayout.create!(user: user, ship: Ship.find_by!(user_id: user.id), team: crew, coins: 1, matched_days: 1)
     UnifiedAirtablePush.find_or_create_by!(ship: Ship.find_by!(user_id: user.id)) # the outbox row of a ship's push to the Unified YSWS DB; reaches the person through the ship

@@ -52,7 +52,7 @@ module Teams
       end
     end
 
-    # Puts `user` in `team`: the one place a person becomes a member, whichever way they were let in (the old open link, a personal invite, an
+    # Puts `user` in `team`: the one place a person becomes a member, whichever way they were let in (an
     # accepted request). The caller holds the user's row lock and then the crew's. Cancels the person's other open join requests.
     def seat!(user:, team:, now:, config:, whose: :you)
       raise AlreadyInCrew, (whose == :you ? "You are already in a crew. Leave it first to join another." : "They are already in a crew.") if TeamMembership.exists?(user_id: user.id)

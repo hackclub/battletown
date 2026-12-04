@@ -44,17 +44,14 @@
       </section>
     <% end %>
 
-    <section class="card stack" aria-labelledby="invite-title" data-controller="clipboard">
+    <section class="card stack" aria-labelledby="invite-title">
       <h2 id="invite-title" class="card__title">Invite a buddy</h2>
-      <p><%= link_to "Invite someone by name", new_crew_invite_path, class: "btn btn--primary" %></p>
       <% if team.invite_active? %>
-        <p>Or share the crew link. Anyone who opens it has to be accepted by someone in the crew before they join. It works until <strong><%= crew_time(team.invite_expires_at) %></strong>.</p>
-        <div class="field">
-          <label for="invite-link">Invite link</label>
-          <input id="invite-link" class="input" type="text" readonly value="<%= team_join_url(team.invite_token) %>" data-clipboard-target="source" autocomplete="off" spellcheck="false">
+        <%# The same "how it works" and link field as the invite pop-up (crew_invites/_share). -%>
+        <div class="crew-invite crew-invite--inline" data-controller="team-invite" data-team-invite-link-url-value="<%= link_crew_invites_path %>" data-team-invite-general-link-value="<%= team_join_url(team.invite_token) %>">
+          <%= render "crew_invites/share", config: Teams::Config.current, link: team_join_url(team.invite_token) %>
         </div>
-        <p><button type="button" class="btn btn--primary" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy link</button>
-          <span class="small muted" role="status" data-clipboard-target="status"></span></p>
+        <p class="muted small">The link works until <strong><%= crew_time(team.invite_expires_at) %></strong>.</p>
       <% else %>
         <p class="alert alert--warning">The invite link has expired. Make a new one to invite a buddy.</p>
       <% end %>
@@ -86,7 +83,7 @@
     <section class="card stack" aria-labelledby="start-title">
       <h2 id="start-title" class="card__title">Start a crew</h2>
       <ul class="list">
-        <li>Invite a friend by name: you copy a ready-made message with their own link and it opens their Slack profile. Or share the crew's link, and you accept whoever asks to join.</li>
+        <li>Share your crew's link, and you accept whoever asks to join.</li>
         <li>Up to <%= @summary.max_size %> people per crew, one crew at a time.</li>
         <li>You see each other's display names and nothing else.</li>
         <li>When staff approve one of your ships, each day on which a crewmate also coded gets a <%= percent %>% coin bonus on your hours that day.</li>
@@ -103,7 +100,7 @@
           <div><%= form.submit "Start a crew", class: "btn btn--primary btn--lg" %></div>
         <% end %>
       <% end %>
-      <p class="muted small">Got an invite link from a friend? Open it while you are signed in to Battletown. Or <%= link_to "invite someone by name", new_crew_invite_path %>, which starts your crew.</p>
+      <p class="muted small">Got an invite link from a friend? Open it while you are signed in to Battletown. Or <%= link_to "get your own crew link", new_crew_invite_path %>, which starts your crew.</p>
     </section>
   <% end %>
 </div>

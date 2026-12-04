@@ -1,18 +1,13 @@
 module Teams
-  # The two ways into a crew besides the first member starting it (flag `team`; Teams::Crew still makes and seats members):
+  # How people get into a crew besides the first member starting it (flag `team`; Teams::Crew still makes and seats members):
   #
-  #   personal invite  A crew member picks one person. `invite!` makes a TeamInvite bound to that person (their user), with its own
-  #                    random token and expiry (`personal_invite_ttl_days`). Only that person can use it (`accept_personal!`: anyone else,
-  #                    signed in or not, gets NotForYou and the invite stays unused), and using it joins at once, with no approval.
-  #   general link     The crew's own invite_token (the link "Copy link" gives). Opening it does not join: `request_join!` makes a
+  #   the crew's link  The crew's own invite_token (the link the invite pop-up shows). Opening it does not join: `request_join!` makes a
   #                    TeamJoinRequest, and any member of the crew answers it with `decide!`, in the app or from the Slack DM the crew's
-  #                    founder gets (a signed link to a confirm page: the app's Slack bot has chat:write only, so no buttons).
+  #                    founder gets (a link to a confirm page: the app's Slack bot has chat:write only, so no buttons).
   #
-  # The first invite from a person with no crew starts their crew (Crew.create!). Everything runs under the user row lock and then the crew
-  # lock, like Crew, so a full crew can never be overfilled. A full crew refuses personal invites, requests and accepts, with a sentence.
+  # Starting the link of a person with no crew starts their crew (Crew.create!). Everything runs under the user row lock and then the crew
+  # lock, like Crew, so a full crew can never be overfilled. A full crew refuses requests and accepts, with a sentence.
   module Invites
-    class NotForYou < Crew::Error; end
-    class CannotInvite < Crew::Error; end
     class TooMany < Crew::Error; end
     class AlreadyAnswered < Crew::Error; end
 
@@ -27,26 +22,7 @@ module Teams
       config.max_size - [ size, 1 ].max
     end
 
-    # A personal invite from `inviter` to `invitee`. Reuses the inviter's still-open invite to the same person (so pressing the button twice
-    # gives the same link). Raises a Crew::Error with a friendly sentence when it cannot be made.
-    def invite!(inviter:, invitee:, now: Time.current, config: Config.current)
-      Crew.ensure_enabled!
-      raise CannotInvite, "You cannot invite yourself." if inviter.id == invitee.id
-      raise CannotInvite, "They are not on Battletown yet." unless invitee.onboarded?
-      raise CannotInvite, "They are already in a crew." if TeamMembership.exists?(user_id: invitee.id)
-      raise TooMany, "That is a lot of invites in a short time. Try again a little later." if recent_invites(inviter, now) >= config.invites_per_hour
-
-      inviter.with_lock do
-        membership = TeamMembership.find_by(user_id: inviter.id)
-        team = membership ? Team.lock.find(membership.team_id) : Crew.create!(user: inviter, now: now, config: config)
-        raise Crew::Full, "Your crew is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
-
-        TeamInvite.open.find_by(team_id: team.id, inviter_id: inviter.id, invitee_id: invitee.id) ||
-          TeamInvite.create!(team: team, inviter: inviter, invitee: invitee, token: Team.new_token, expires_at: now + config.personal_invite_ttl_seconds)
-      end
-    end
-
-    # The crew's general link for the person's own crew, starting a crew when they have none.
+    # The crew's link for the person's own crew, starting a crew when they have none.
     def general_link_team!(user, now: Time.current, config: Config.current)
       Crew.ensure_enabled!
       user.with_lock do
@@ -57,32 +33,7 @@ module Teams
       end
     end
 
-    # The invite for a token from a link, or nil (malformed tokens never touch the database).
-    def find_invite(token)
-      return unless token.is_a?(String) && token.match?(Team::TOKEN_FORMAT)
-
-      TeamInvite.includes(:team, :inviter, :invitee).find_by(token: token)
-    end
-
-    # Joins `user` through their personal invite. The invitee only; immediate.
-    def accept_personal!(user:, token:, now: Time.current, config: Config.current)
-      Crew.ensure_enabled!
-      found = find_invite(token)
-      raise Crew::InviteInvalid, "This invite does not work any more. Ask your buddy for a new one." unless found&.active?(now)
-      raise NotForYou, "This invite is for someone else." unless found.invitee_id == user.id
-
-      user.with_lock do
-        invite = TeamInvite.lock.find(found.id)
-        raise Crew::InviteInvalid, "This invite does not work any more. Ask your buddy for a new one." unless invite.active?(now)
-
-        team = Team.lock.find(invite.team_id)
-        Crew.seat!(user: user, team: team, now: now, config: config)
-        invite.update!(accepted_at: now)
-        team
-      end
-    end
-
-    # Someone opened the crew's general link: asks to join (nothing is joined yet). The same person asking twice gets the same request.
+    # Someone opened the crew's link: asks to join (nothing is joined yet). The same person asking twice gets the same request.
     def request_join!(user:, token:, now: Time.current, config: Config.current)
       Crew.ensure_enabled!
       user.with_lock do
@@ -137,21 +88,6 @@ module Teams
       TeamJoinRequest.pending.where(team_id: team.id, user_id: user.id).where("created_at > ?", now - config.request_ttl_seconds).first
     end
 
-    # The text copied for the invitee: the configured message with their first name, their personal link and the bonus.
-    def message_for(invite, link:, config: Config.current)
-      name = invite.invitee.public_name.to_s.split.first.presence || "there"
-      config.invite_message.gsub(/\{(name|link|percent)\}/) do
-        { "name" => name, "link" => link, "percent" => format("%g", config.bonus_bps / 100.0) }.fetch(Regexp.last_match(1))
-      end
-    end
-
-    # The Slack profile page of the invitee (it has the Message button): the same address the stage's circles use.
-    def slack_url(user)
-      Bosses::Fighters::SLACK_PROFILE_URL + user.slack_id if user.slack_id.to_s.match?(/\A[A-Z0-9]{6,20}\z/)
-    end
-
-    def recent_invites(inviter, now) = TeamInvite.where(inviter_id: inviter.id).where("created_at > ?", now - 1.hour).count
-
     def renew(request, now, config)
       request.update!(created_at: now, updated_at: now)
       announce(request)
@@ -162,6 +98,6 @@ module Teams
     def announce(request)
       ActiveSupport::Notifications.instrument("crew_join_requested.battletown", request_id: request.id)
     end
-    private_class_method :recent_invites, :renew, :announce
+    private_class_method :renew, :announce
   end
 end

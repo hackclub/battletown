@@ -1,23 +1,16 @@
-<%# The "invite someone" pop-up (flag `team`). Built like the "Change goal" pop-up (dashboard/_pace_dialog): a native <dialog> with its title and close button drawn at once and
-    one empty Turbo Frame "crew_invite". ANY link with data-turbo-frame="crew_invite" opens it and loads GET /team/invites/new (new_crew_invite_path) into the frame:
-    the "+" slots on the stage use it, and so can any other button on a page that renders this partial, for example
+<%# The "invite your crew" pop-up (flag `team`). Built like the "Change goal" pop-up (dashboard/_pace_dialog): a native <dialog> and one empty Turbo Frame "crew_invite".
+    ANY link with data-turbo-frame="crew_invite" opens it and loads GET /team/invites/new (new_crew_invite_path) into the frame: the "+" slots on the stage use it,
+    and so can any other button on a page that renders this partial, for example
       <%= link_to "Invite someone", new_crew_invite_path, data: { turbo_frame: "crew_invite" } %>
-    (render "crew_invites/dialog" once on that page). Without JavaScript the same link is a plain page. The frame's content and the search, pick and copy
-    behavior are crew_invites/new and crew_invite_controller.js. -%>
-<dialog id="crew-invite-dialog" class="modal modal--goal modal--crew on-light" aria-labelledby="crew-invite-title" closedby="any"
+    (render "crew_invites/dialog" once on that page). Without JavaScript the same link is a plain page. The frame's content (the picture on top, the title, how it
+    works and the link with its Copy button) is crew_invites/new; the copying is team_invite_controller.js. The close button floats over the picture. -%>
+<dialog id="crew-invite-dialog" class="modal modal--goal modal--crew on-light" aria-label="Invite your crew" closedby="any"
         data-controller="modal" data-modal-frame-value="crew_invite" data-modal-return-focus-value=".stage__slot"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
-  <div class="settings-sheet">
-    <header class="settings-sheet__head">
-      <h2 class="settings-sheet__title" id="crew-invite-title">Invite someone to join your crew</h2>
-      <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close" aria-label="Close the invite" data-action="modal#close">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </header>
-    <div class="settings-sheet__body">
-      <turbo-frame id="crew_invite" class="goal-frame">
-        <p class="modal__loading" role="status">Loading...</p>
-      </turbo-frame>
-    </div>
-  </div>
+  <button type="button" class="btn btn--ghost shop-sheet__close crew-sheet__close" aria-label="Close the invite" data-action="modal#close">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <turbo-frame id="crew_invite" class="goal-frame">
+    <p class="modal__loading crew-sheet__loading" role="status">Loading...</p>
+  </turbo-frame>
 </dialog>
