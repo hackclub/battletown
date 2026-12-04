@@ -28,6 +28,7 @@ preferences: "container (preferences[kind], email_preferences[kind]): notificati
 value: "inside answer[...], which is filtered whole"
 values: "inside answer[...], which is filtered whole"
 score: "inside nps[...], which is filtered whole"
+decision: "enum: accept or decline on a crew join request (team_requests#update)"
 remove: "inside images[n][...], which is filtered whole (a tick to drop a screenshot)"
 carrier: "inside tracking[...], which is filtered whole"
 number: "inside tracking[...], which is filtered whole"

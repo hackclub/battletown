@@ -5,11 +5,11 @@
 <% content_for :title, "Invite someone" %>
 <turbo-frame id="crew_invite" class="goal-frame">
   <div class="crew-invite stack"
-       data-controller="crew-invite"
-       data-crew-invite-search-url-value="<%= search_crew_invites_path %>"
-       data-crew-invite-create-url-value="<%= crew_invites_path %>"
-       data-crew-invite-link-url-value="<%= link_crew_invites_path %>"
-       data-crew-invite-general-link-value="<%= @general_link %>">
+       data-controller="team-invite"
+       data-team-invite-search-url-value="<%= search_crew_invites_path %>"
+       data-team-invite-create-url-value="<%= crew_invites_path %>"
+       data-team-invite-link-url-value="<%= link_crew_invites_path %>"
+       data-team-invite-general-link-value="<%= @general_link %>">
     <% if @cooldown %>
       <p class="alert alert--warning">You left a crew recently. You can start or join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
     <% elsif @slots <= 0 %>
@@ -17,31 +17,31 @@
     <% else %>
       <p class="crew-invite__bonus">You both earn +<%= team_bonus_percent_text(@config) %>% on days you both code.</p>
 
-      <div class="crew-invite__ask" data-crew-invite-target="ask">
+      <div class="crew-invite__ask" data-team-invite-target="ask">
         <label for="crew-invite-search" class="crew-invite__label">Who do you want to invite?</label>
         <div class="crew-invite__box">
           <input id="crew-invite-search" class="input crew-invite__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
                  aria-controls="crew-invite-list" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Search by name"
-                 data-crew-invite-target="input" data-action="input->crew-invite#type keydown->crew-invite#keys">
-          <ul id="crew-invite-list" class="crew-invite__list" role="listbox" aria-label="Players" hidden data-crew-invite-target="list"></ul>
+                 data-team-invite-target="input" data-action="input->team-invite#type keydown->team-invite#keys">
+          <ul id="crew-invite-list" class="crew-invite__list" role="listbox" aria-label="Players" hidden data-team-invite-target="list"></ul>
         </div>
-        <p class="visually-hidden" role="status" data-crew-invite-target="live"></p>
+        <p class="visually-hidden" role="status" data-team-invite-target="live"></p>
       </div>
 
-      <div class="crew-invite__picked" hidden data-crew-invite-target="picked">
+      <div class="crew-invite__picked" hidden data-team-invite-target="picked">
         <div class="crew-invite__who">
-          <span class="crew-invite__face avatar" aria-hidden="true" data-crew-invite-target="face"></span>
-          <span class="crew-invite__name" data-crew-invite-target="name"></span>
-          <button type="button" class="btn btn--ghost btn--sm" data-action="crew-invite#change">Change</button>
+          <span class="crew-invite__face avatar" aria-hidden="true" data-team-invite-target="face"></span>
+          <span class="crew-invite__name" data-team-invite-target="name"></span>
+          <button type="button" class="btn btn--ghost btn--sm" data-action="team-invite#change">Change</button>
         </div>
-        <button type="button" class="btn btn--primary btn--lg crew-invite__send" data-crew-invite-target="send" data-action="crew-invite#send" disabled>Copy message &amp; open Slack DM</button>
-        <p class="crew-invite__note" role="status" data-crew-invite-target="note"></p>
+        <button type="button" class="btn btn--primary btn--lg crew-invite__send" data-team-invite-target="send" data-action="team-invite#send" disabled>Copy message &amp; open Slack DM</button>
+        <p class="crew-invite__note" role="status" data-team-invite-target="note"></p>
       </div>
 
       <div class="crew-invite__link">
-        <button type="button" class="btn crew-invite__copy" data-crew-invite-target="copyLink" data-action="crew-invite#copyLink">Copy link</button>
-        <p class="crew-invite__note" role="status" data-crew-invite-target="linkNote">Anyone who opens it asks to join, and you accept them.</p>
-        <input class="input" type="text" readonly hidden aria-label="Crew link" data-crew-invite-target="linkField">
+        <button type="button" class="btn crew-invite__copy" data-team-invite-target="copyLink" data-action="team-invite#copyLink">Copy link</button>
+        <p class="crew-invite__note" role="status" data-team-invite-target="linkNote">Anyone who opens it asks to join, and you accept them.</p>
+        <input class="input" type="text" readonly hidden aria-label="Crew link" data-team-invite-target="linkField">
       </div>
     <% end %>
   </div>

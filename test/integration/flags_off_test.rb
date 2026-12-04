@@ -16,7 +16,9 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
   # (`returning`, `eligibility_gate`) change behaviour of existing pages only. A new flagged route must be listed here.
   FLAG_ROUTES = {
     team: [ %w[GET /team], %w[POST /team], %w[PATCH /team], %w[PUT /team], %w[POST /team/invite], %w[DELETE /team/leave],
-            %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id] ],
+            %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id],
+            %w[GET /team/invite/:token], %w[POST /team/invite/:token], %w[GET /team/requests/:token], %w[PATCH /team/requests/:token],
+            %w[GET /team/invites/new], %w[POST /team/invites], %w[GET /team/invites/search], %w[POST /team/invites/link] ],
     quests: [ %w[GET /admin/quests], %w[POST /admin/quests], %w[GET /admin/quests/new], %w[GET /admin/quests/:id/edit],
               %w[PATCH /admin/quests/:id], %w[PUT /admin/quests/:id] ],
     returning: [],
@@ -39,14 +41,14 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.
   FLAGGED_CONTROLLERS = {
-    "teams" => :team, "team_joins" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
+    "teams" => :team, "team_joins" => :team, "team_invites" => :team, "team_requests" => :team, "crew_invites" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
     "admin/email_notifications" => :email, "admin/nps" => :nps, "nps_responses" => :nps_prompt
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
-  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions teams team_memberships team_payouts team_cooldowns
+  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions teams team_memberships team_payouts team_cooldowns team_invites team_join_requests
                       welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes].freeze
 
   setup do

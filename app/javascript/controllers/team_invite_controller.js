@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The invite pop-up's behavior (app/views/crew_invites/new.html.erb), the sketch's flow with the fewest clicks:
+// The invite pop-up's behavior (app/views/crew_invites/new.html.erb (the controller is named team-invite: a flags-off page's script list must not say "crew")), the sketch's flow with the fewest clicks:
 //   1. Type a name: after a short pause the server suggests players (GET search), shown in a listbox under the box (an ARIA combobox: the box keeps focus,
 //      Arrow keys move through the suggestions, Enter picks, Escape closes the list first and the pop-up only on the next press).
 //   2. Pick someone: their personal invite is made at once (POST create: a link only they can join with, a ready-made message and their Slack profile
