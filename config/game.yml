@@ -240,7 +240,7 @@ shared:
         name: Week 4 keychain # TODO(merch): final name and image (a second keychain design)
         description: A second Battletown keychain, a new design.
         emoji: "\U0001F511"
-        image: prizes/placeholder/aula-f75.webp # TODO(merch): a shop picture stands in until the designer's art exists
+        image: prizes/placeholder/8bitdo-ultimate-2.webp # TODO(merch): a shop picture stands in until the designer's art exists
 
   # The spending eligibility gate (app/services/eligibility/**), read through Eligibility::Config. Only used while the
   # Flipper flag `eligibility_gate` is on; with it off, spending needs verification only, exactly as before.
