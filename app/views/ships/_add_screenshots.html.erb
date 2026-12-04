@@ -1,17 +1,18 @@
 <%# Adding a screenshot to one's own ship while it waits for review (flags `ship_screenshots` and `unified_airtable`: ShipImagesController#create).
-    Only empty slots; the copy is the same consent text as the ship form. Locals: ship %>
+    Only empty slots; the notice is the ship form's, with its version as proof it was shown (UnifiedYsws::Consent). Locals: ship %>
 <% config = ShipImages::Config.current %>
 <% images = ship.images.to_a %>
-<% taken = images.map(&:position) %>
-<% free = (1..config.max_files).to_a - taken %>
+<% free = (1..config.max_files).to_a - images.map(&:position) %>
+<% shared = UnifiedYsws::Consent.chosen(images) %>
 <% if free.any? %>
   <section class="card stack ship-add-shots" aria-labelledby="ship-add-shots-heading">
     <h2 id="ship-add-shots-heading" class="card__title">Add a screenshot</h2>
-    <% if images.none?(&:hack_club_consent_at) %>
+    <% unless shared %>
       <p><strong>Your ship needs a screenshot before it can be sent to Hack Club.</strong> You can add one while it waits for review.</p>
     <% end %>
-    <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it, and when your ship is approved the first one goes to Hack Club with it, like every You Ship, We Ship project. Screenshots added before this note was here are never sent.</p>
+    <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it, and when your ship is approved the screenshot marked "Goes to Hack Club if approved" above goes to Hack Club with it, like every You Ship, We Ship project. Screenshots added before this note was here are never sent.</p>
     <%= form_with url: ship_images_path(ship), method: :post, multipart: true, class: "stack", data: { turbo: false } do %>
+      <%= hidden_field_tag UnifiedYsws::Consent::FIELD, UnifiedYsws::Consent.version, id: nil %>
       <div class="field">
         <%= label_tag "ship-add-shot-file", "Choose a picture" %>
         <%= file_field_tag "images[#{free.first}][file]", id: "ship-add-shot-file", accept: "image/png,image/jpeg,image/webp,image/gif", "aria-describedby": "ship-add-shots-hint" %>
@@ -22,5 +23,14 @@
       </div>
       <%= submit_tag "Add screenshot", class: "btn btn--primary" %>
     <% end %>
+  </section>
+<% elsif !shared %>
+  <section class="card stack ship-add-shots" aria-labelledby="ship-add-shots-heading">
+    <h2 id="ship-add-shots-heading" class="card__title">Your ship needs a screenshot for Hack Club</h2>
+    <p id="ship-add-shots-full">
+      All <%= config.max_files %> screenshot slots are full, and none of these screenshots can go to Hack Club: they were added before the note that
+      says so. A ship waiting for review can't swap pictures. To send one, withdraw this ship (its hours go back into your next ship) and submit it
+      again with a new screenshot, or ask the review team to remove one so you can add a new one here.
+    </p>
   </section>
 <% end %>

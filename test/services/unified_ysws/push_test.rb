@@ -130,8 +130,8 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_empty @fake.requests + @unified.requests
     assert_empty @hca.requests_for("GET", "/api/v1/me")
     assert_equal [ "pending", 0 ], [ push_of(ship).status, push_of(ship).attempts ]
-    assert_not Airtable::SubmissionConfig.current.configured?, "the shipped config is blank until the owner makes the base"
-    assert_equal :not_configured, UnifiedYsws::Push.health.reason
+    with_submission_config(blank) { assert_equal :not_configured, UnifiedYsws::Push.health.reason }
+    with_submission_config(blank_submission_config) { assert_equal :not_configured, UnifiedYsws::Push.health.reason }
   end
 
   test "with no token the run does nothing, says so, and leaves every row pending" do
@@ -603,7 +603,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_equal 0, UnifiedYsws::Push.backfill(apply: true).created
   end
 
-  test "the rake tasks: the backfill prints counts only; a push that is not configured is a failed, recorded run" do
+  test "the rake tasks: the backfill prints counts only; a push with a blank config is a failed, recorded run" do
     Rails.application.load_tasks unless Rake::Task.task_defined?("unified:push")
     approved_ship(queued: false)
 
@@ -611,13 +611,15 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_equal "unified:backfill dry run (APPLY=1 to write) to_create=1 created=0 excluded_staff_and_test=0 without_consented_screenshot=0\n", out
 
     exited = nil
-    out, = capture_io do
-      Rake::Task["unified:push"].tap(&:reenable).invoke
-    rescue SystemExit => error
-      exited = error
+    out, = with_submission_config(blank_submission_config) do
+      capture_io do
+        Rake::Task["unified:push"].tap(&:reenable).invoke
+      rescue SystemExit => error
+        exited = error
+      end
     end
     assert_includes out, "unified:push"
-    assert_equal 1, exited.status, "the shipped config is blank: a halted run, so the monitor goes red"
+    assert_equal 1, exited.status, "a blank config is a halted run, so the monitor goes red"
     assert_equal [ "failed", 1, 1 ], JobRun.find_by!(name: "unified:push").then { |run| [ run.status, run.counts["idle"], run.counts["halted"] ] }
 
     out, = capture_io { Rake::Task["unified:retry_failed"].tap(&:reenable).invoke }

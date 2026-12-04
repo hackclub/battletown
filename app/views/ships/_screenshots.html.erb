@@ -1,24 +1,31 @@
 <%# The screenshots on a ship (flag `ship_screenshots`). Only the owner's ship page and the staff review page render this; nothing else embeds them.
-    Locals: ship, staff (true on the review page: adds the remove button) %>
+    Locals: ship, staff (true on the review page: adds the remove button)
+    While the Unified YSWS push is on, each picture says whether it goes to Hack Club: exactly the one UnifiedYsws::Consent.chosen picks, the same
+    rule the push uses, is marked "Goes to Hack Club if approved"; every other is "Not shared". %>
 <% images = ship.images.to_a %>
 <%= render "admin/ships/unified_screenshot_note", ship: ship, images: images if local_assigns[:staff] %>
 <% if images.any? %>
+  <% pushing = Features.enabled?(:unified_airtable) %>
+  <% chosen = UnifiedYsws::Consent.chosen(images) %>
   <section class="<%= local_assigns[:staff] ? 'card admin-panel' : 'card' %> ship-shots stack" aria-labelledby="ship-shots-heading-<%= ship.id %>">
     <h2 id="ship-shots-heading-<%= ship.id %>" class="card__title">Screenshots</h2>
-    <% shared = images.any?(&:hack_club_consent_at) %>
-    <p class="field__hint">
-      <% if local_assigns[:staff] %>
-        Only the teen and staff can see these here<%= "; the first one the teen added under the Hack Club note goes to Hack Club with the approved ship" if shared %>. Remove one if it shows personal details or anything inappropriate.
-      <% else %>
-        <%= shared ? "The Battletown review team sees these. When your ship is approved, the first one you added under the Hack Club note goes to Hack Club with it." : "Only you and the Battletown review team can see these." %>
-      <% end %>
-    </p>
+    <% if chosen %>
+      <p class="field__hint">
+        <%= local_assigns[:staff] ? "Only the teen and staff can see these here, except the one marked \"Goes to Hack Club if approved\", which goes to Hack Club with the approved ship. Remove one if it shows personal details or anything inappropriate." :
+                                    "The Battletown review team sees these. When your ship is approved, the screenshot marked \"Goes to Hack Club if approved\" goes to Hack Club with it; the others are not shared." %>
+      </p>
+    <% else %>
+      <p class="field__hint"><%= local_assigns[:staff] ? "Only the teen and staff can see these. Remove one if it shows personal details or anything inappropriate." : "Only you and the Battletown review team can see these." %></p>
+    <% end %>
     <ul class="ship-shots__list">
       <% images.each do |image| %>
-        <li class="ship-shots__item">
+        <li class="ship-shots__item" id="ship-shot-<%= image.position %>">
           <%= link_to ship_image_path(ship, image.position), target: "_blank", rel: "noopener", class: "ship-shots__link" do %>
             <%= image_tag ship_image_path(ship, image.position), alt: image.alt_text, width: image.width, height: image.height, class: "ship-images__thumb", loading: "lazy" %>
             <span class="visually-hidden">(full size, opens in a new tab)</span>
+          <% end %>
+          <% if pushing || chosen %>
+            <p class="small ship-shots__sharing"><%= image == chosen ? "Goes to Hack Club if approved" : "Not shared" %></p>
           <% end %>
           <% if local_assigns[:staff] %>
             <%= button_to "Remove screenshot #{image.position}", admin_ship_image_path(ship_id: ship.id, position: image.position), method: :delete, class: "btn btn--sm btn--danger",

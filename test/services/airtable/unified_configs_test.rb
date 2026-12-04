@@ -11,16 +11,28 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
 
   def raw = YAML.safe_load_file(Rails.root.join("config/airtable.yml"), aliases: true).dig("shared", "unified_submissions").deep_symbolize_keys
 
-  test "the shipped submission config is blank until the owner makes the base, and says which ids are missing" do
-    config = Airtable::SubmissionConfig.current
+  # The ids as the owner has them before making the base: every one blank. Built here, not read from the committed file, so pasting the real
+  # ids into config/airtable.yml changes no test.
+  def blank_raw = raw.merge(base_id: "", table_id: "", fields: Airtable::SubmissionConfig::LOGICAL_FIELDS.index_with(""))
+
+  test "a blank submission config loads, is not configured, says which ids are missing, and no client can be built with it" do
+    config = Airtable::SubmissionConfig.from_hash(blank_raw)
 
     assert_not config.configured?
     assert_equal [ "base_id", "table_id", *Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s) ], config.blanks
-    assert_equal false, config.allow_incomplete
-    assert_equal 3600, config.screenshot_url_ttl
-    assert_equal [ 24, 14 ], [ config.awaiting_signin_retry_hours, config.awaiting_signin_max_days ]
+    assert_equal [ "table_id", "ship_id" ], Airtable::SubmissionConfig.from_hash(blank_raw.merge(base_id: "appTESTSUBMISSION",
+                                                                                                   fields: SUBMISSION_FIELDS.except(:ship_id))).blanks
     assert @config.configured?, "the test's made-up ids fill every blank"
     assert_raises(ArgumentError) { Airtable::Client.new(config: config) }
+  end
+
+  test "the committed config file has exactly the documented keys, each id blank or well formed (it does not have to be blank)" do
+    committed = Airtable::SubmissionConfig.from_hash(raw) # raises on any id that does not look like one
+
+    assert_equal Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s).sort, raw[:fields].keys.map(&:to_s).sort
+    assert_equal (committed.blanks - %w[base_id table_id]).sort, raw[:fields].select { |_, id| id.to_s.strip.empty? }.keys.map(&:to_s).sort
+    assert_equal false, committed.allow_incomplete, "incomplete rows are never sent unless the owner decides otherwise"
+    assert_operator committed.screenshot_consent_version, :>=, 1
   end
 
   test "every field has its exact name for the setup spec, and a filled-in id that does not look like one fails at load" do

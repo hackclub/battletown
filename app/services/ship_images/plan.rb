@@ -71,6 +71,9 @@ module ShipImages
 
     def errors? = @errors.any?
 
+    # True when the plan adds or replaces a picture with a new upload.
+    def adds? = @replacements.any?
+
     # True when committing would change anything.
     def changes? = [ @replacements, @removals, @alt_changes, @carried ].any?(&:present?)
 

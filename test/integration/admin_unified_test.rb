@@ -60,7 +60,7 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     unsure = approved_ship(user, repo: "https://github.com/octo/game-2", status: "needs_review", attempts: 8, last_error_code: "ambiguous_no_lookup")
     sign_in_admin
 
-    get admin_unified_path
+    with_submission_config(blank_submission_config) { get admin_unified_path }
 
     assert_response :success
     assert_select ".admin-nps__panel .badge", text: "Push switch (unified_airtable): off"
@@ -94,12 +94,12 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     sign_in_admin
     ENV.delete("AIRTABLE_TOKEN")
 
-    with_unified_flag { get admin_unified_path }
+    with_submission_config(blank_submission_config) { with_unified_flag { get admin_unified_path } }
 
     assert_select ".admin-nps__panel .badge", text: "Push switch (unified_airtable): on"
     assert_select ".admin-nps__panel .badge", text: "Token: no"
     assert_select ".admin-nps__halt", text: /not set up yet/, message: "the base comes first"
-    stub_method(Airtable::SubmissionConfig, :current, ->(*) { @config }) { with_unified_flag { get admin_unified_path } }
+    with_unified_flag { get admin_unified_path } # the test's configured base
     assert_select ".admin-nps__halt", text: /no token/
     assert_select "#unified-not-configured", count: 0
   end

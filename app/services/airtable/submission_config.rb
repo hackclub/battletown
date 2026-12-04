@@ -4,7 +4,7 @@ module Airtable
   #
   # The base is made by the owner, so the ids may be BLANK: a blank id is allowed here and makes the config `configured?` false, and the push then
   # does nothing at all. A filled-in id that does not look like one fails at load, like the NPS config.
-  class SubmissionConfig < Data.define(:base_id, :table_id, :fields, :allow_incomplete, :screenshot_url_ttl, :awaiting_signin_retry_hours,
+  class SubmissionConfig < Data.define(:base_id, :table_id, :fields, :allow_incomplete, :screenshot_url_ttl, :screenshot_consent_version, :awaiting_signin_retry_hours,
                                  :awaiting_signin_max_days, :batch_size, :min_interval, :run_cap, :open_timeout, :read_timeout, :settle_seconds,
                                  :max_attempts, :quarantine_after, :backoff_cap_minutes, :default_retry_after, :halt_cooldown_minutes, :base_url)
     # The fields a row can carry, by logical name, in Save Point's order (hackclub/savepoint AirtableFields.ship), plus our key.
@@ -40,6 +40,7 @@ module Airtable
         fields: field_ids(raw.fetch(:fields)),
         allow_incomplete: raw.fetch(:allow_incomplete) == true,
         screenshot_url_ttl: whole(raw, :screenshot_url_ttl_seconds, max: 7 * 24 * 3600),
+        screenshot_consent_version: whole(raw, :screenshot_consent_version, max: 1000),
         awaiting_signin_retry_hours: whole(raw, :awaiting_signin_retry_hours),
         awaiting_signin_max_days: whole(raw, :awaiting_signin_max_days),
         batch_size: whole(raw, :batch_size, max: 1), # one ship per request

@@ -22,12 +22,14 @@ class ShipImagesController < ApplicationController
   end
 
   # The owner adds screenshots to their ship while it waits for review, into empty slots only (ShipImages::Plan `additions_only`). Only while
-  # the Unified YSWS push is on, whose rows need a screenshot the player agreed may go to Hack Club: the form says so, and the picture is stamped
-  # with that consent. Anyone else, another state or the flag off: the plain 404.
+  # the Unified YSWS push is on, whose rows need a screenshot the player agreed may go to Hack Club: the form shows the notice with its version,
+  # and the picture is stamped with consent only when that version comes back. Anyone else, another state or the flag off: the plain 404.
   def create
     not_found unless @ship.user_id == current_user.id && @ship.status_submitted? && Features.enabled?(:unified_airtable)
 
-    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: true, additions_only: true)
+    # Consent only with proof the notice was on the page that sent this (UnifiedYsws::Consent); without it the picture is kept and never shared.
+    consent = UnifiedYsws::Consent.given?(params)
+    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: consent, additions_only: true)
     return back_to_ship(alert: plan.errors.first) if plan.errors?
     return back_to_ship(alert: "Choose a picture to add.") unless plan.changes?
 
@@ -43,7 +45,9 @@ class ShipImagesController < ApplicationController
       plan.commit!(@ship)
       true
     end
-    back_to_ship(**(added ? { notice: "Screenshot added." } : { alert: "This ship has been reviewed already, so it can't get new screenshots." }))
+    return back_to_ship(alert: "This ship has been reviewed already, so it can't get new screenshots.") unless added
+
+    back_to_ship(**(consent ? { notice: "Screenshot added." } : { alert: "Screenshot added. #{ShipsController::UNCONSENTED_NOTE}" }))
   ensure
     plan&.finish!
   end

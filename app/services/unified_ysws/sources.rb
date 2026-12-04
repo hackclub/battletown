@@ -44,14 +44,13 @@ module UnifiedYsws
     # uploaded under the old promise ("Only you and the Battletown review team can see these") is NEVER sent: a ship with only those waits for a
     # person (screenshot_needs_consent). One in Postgres cannot be linked to (`r2:backfill` moves it).
     def screenshot_key(ship)
-      images = ShipImage.where(ship_id: ship.id).order(:position).select(:id, :storage_key, :hack_club_consent_at).to_a
+      images = ShipImage.where(ship_id: ship.id).order(:position).select(:id, :position, :storage_key, :hack_club_consent_at).to_a
       raise Problem.new("no_screenshot", :review) if images.empty?
 
-      consented = images.select(&:hack_club_consent_at)
-      raise Problem.new("screenshot_needs_consent", :review) if consented.empty?
-
-      image = consented.find { |candidate| candidate.storage_key.present? }
-      raise Problem.new("screenshot_not_in_r2", :review) unless image
+      # The same choice the owner's screenshot list marks "Goes to Hack Club if approved" (one definition: UnifiedYsws::Consent.chosen).
+      image = Consent.chosen(images)
+      raise Problem.new("screenshot_needs_consent", :review) unless image
+      raise Problem.new("screenshot_not_in_r2", :review) if image.storage_key.blank?
 
       image.storage_key
     end

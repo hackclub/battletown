@@ -29,10 +29,14 @@ module UnifiedAirtableHelper
     include R2StubHelper # its own setup, teardown and ActiveJob::TestHelper
 
     setup do
-      base = Airtable::SubmissionConfig.current
+      # Every test sets the submission config it runs with: a configured one here (made-up ids), a blank one where a test asks for it
+      # (`blank_submission_config`). None depends on what is committed in config/airtable.yml, so pasting the real ids there changes no test.
+      @config_was = Airtable::SubmissionConfig.instance_variable_get(:@current)
+      base = Airtable::SubmissionConfig.from_hash(Rails.application.config_for(:airtable).fetch(:unified_submissions))
       @config = base.with(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION", fields: SUBMISSION_FIELDS)
       @fake = FakeAirtable.new(@config)
       @config = @config.with(base_url: @fake.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1, settle_seconds: 120)
+      Airtable::SubmissionConfig.instance_variable_set(:@current, @config)
       @unified = FakeAirtable.new(Airtable::UnifiedLookupConfig.current)
       @lookup_config = Airtable::UnifiedLookupConfig.current.with(base_url: @unified.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1)
       @hca = FakeHca.new(sub: "ident!example")
@@ -50,6 +54,7 @@ module UnifiedAirtableHelper
       violations = @fake.violations.map { |request| "submission #{request.verb} #{request.path}" } +
                    @unified.violations.map { |request| "unified #{request.verb} #{request.path}" }
       [ @fake, @unified, @hca ].each(&:stop)
+      Airtable::SubmissionConfig.instance_variable_set(:@current, @config_was)
       Rails.configuration.x.hca.issuer = @hca_issuer_was
       Rails.cache = @was_cache
       ENV["AIRTABLE_TOKEN"] = @was_env
@@ -111,10 +116,16 @@ module UnifiedAirtableHelper
 
   def with_unified_flag(&block) = with_feature(:unified_airtable, &block)
 
-  # The push's health as it would be with the test's (configured) submission base: the shipped config is blank, which is a halt of its own.
-  def health
-    result = nil
-    stub_method(Airtable::SubmissionConfig, :current, ->(*) { @config }) { result = UnifiedYsws::Push.health }
-    result
+  def health = UnifiedYsws::Push.health
+
+  # The submission config with no base, table or field ids: what the owner has before making the base.
+  def blank_submission_config = @config.with(base_id: "", table_id: "", fields: {})
+
+  # Runs the block with `config` as Airtable::SubmissionConfig.current (the test's configured one is put back after).
+  def with_submission_config(config)
+    Airtable::SubmissionConfig.instance_variable_set(:@current, config)
+    yield
+  ensure
+    Airtable::SubmissionConfig.instance_variable_set(:@current, @config)
   end
 end
