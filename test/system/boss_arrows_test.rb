@@ -56,7 +56,8 @@ class BossArrowsSystemTest < ApplicationSystemTestCase
   # The page aims each arrow from the circle's box as it is at that moment, bob and all (an infinite animation of up to about 9px), and this test measures
   # with every bob at rest: an aim taken mid-bob put the tip that far off, which at 390px could be just past the edge of the body (`Expected 3 to be > 128`:
   # an edge pixel, on every failed CI run). So hold every bob and the boss's breathing at rest, let the circles finish gliding to their size, and have the
-  # page aim again from there (it aims on a window resize) before measuring.
+  # page aim again from there (it aims on a window resize) before measuring. The measurement below aims once more, but it reads the picture's box before it
+  # pauses the breathing, and it would also catch a circle still gliding to its new size: both are at rest by then.
   def aim_at_rest
     wait_until("the boss's picture never loaded") { page.evaluate_script("(() => { const img = document.querySelector('.stage__art'); return img.complete && img.naturalWidth > 0 })()") }
     assert_no_selector ".stage__fan--entering, .stage__fan--leaving" # their pop and shrink are not at rest at a time of 0
@@ -82,7 +83,11 @@ class BossArrowsSystemTest < ApplicationSystemTestCase
           const context = canvas.getContext("2d"); context.drawImage(img, 0, 0)
           const scale = Math.min(art.width / img.naturalWidth, art.height / img.naturalHeight)
           const ox = art.left + (art.width - img.naturalWidth * scale) / 2, oy = art.top + (art.height - img.naturalHeight * scale) / 2
-          document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0 }) // every bob at rest
+          document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0 }) // every bob and the boss's breathing at rest
+          // The script aimed while those were moving (the boss's picture breathes, the circles bob), so its last aim was made from a different frame than the
+          // one measured below. Make it aim again from this resting frame and wait for it (it aims in the next animation frame).
+          window.dispatchEvent(new Event("resize"))
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           return [...document.querySelectorAll(".stage__fan--hit-ship, .stage__fan--hit-code")].map((fan) => {
             const r = fan.getBoundingClientRect(), s = getComputedStyle(fan)
             const tx = parseFloat(s.getPropertyValue("--tx")), ty = parseFloat(s.getPropertyValue("--ty"))
