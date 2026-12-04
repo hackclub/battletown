@@ -122,7 +122,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/background-image:\s*linear-gradient/, base)
     assert_match(/border-inline-start:\s*2px dashed/, base)
     lane = rule(".stage__preview-lane")
-    assert_match(/clip-path:\s*polygon\(5% 0, 95% 0, 100% 100%, 0 100%\)/, lane, "it leans with the bar: the lane has the bar's own slanted shape")
+    assert_match(/clip-path:\s*polygon\(5% 0, 95% 0, 100% var\(--bar-h\), 100% 100%, 0 100%, 0 var\(--bar-h\)\)/, lane, "it leans with the bar: the lane has the bar's own slanted shape, and the same straight foot")
     assert_match(/grid-area:\s*bar/, lane, "in the bar's own cell, over it")
     assert_match(/pointer-events:\s*none/, lane)
     assert_match(/^\.stage__preview\[hidden\]\s*\{\s*display:\s*none/m, CSS)
@@ -150,7 +150,7 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/position:\s*absolute/, base)
     assert_match(/inset-inline-start:\s*calc\(100% \* \(var\(--left\) - var\(--preview\)\) \/ 100\)/, base)
     assert_match(/inline-size:\s*calc\(100% \* var\(--preview\) \/ 100\)/, base)
-    assert_match(/block-size:\s*var\(--bar-h\)/, rule(".stage__preview-lane"), "the lane is exactly as tall as the bar")
+    assert_match(/block-size:\s*calc\(var\(--bar-h\) \+ var\(--bar-edge\)\)/, rule(".stage__preview-lane"), "the lane is exactly as tall as the bar, which reaches down to the floor of the lips")
   end
 
   test "the segment is LIGHTER than the health fill, can be told from the fill and from the track, and its edge and the plates' words read on it" do
@@ -224,7 +224,9 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
   # (found by hand in Chrome at 1786px, 1440px and 390px).
   test "the banner is a slab: a straight darker side under the bar's flat bottom, its ends under the bottom corners (the same technique as .slab-btn)" do
     foot = rule(".stage__bar-wrap::before")
-    assert_match(/background:\s*color-mix\(in oklab, var\(--color-hp-fill\) 87%, black\)/, foot, "the face's own pink, darker, as the raised button does it")
+    assert_match(/color-mix\(in oklab, var\(--color-hp-fill\) 87%, black\)/, foot, "the health left's own pink, darker, as the raised button does it")
+    assert_match(/color-mix\(in oklab, var\(--depth-pending\) 87%, black\)/, foot, "the pending damage's lip is a darker shade of its own (stripe) pink")
+    assert_no_match(/--color-hp-empty/, foot, "the lost health has no lip")
     assert_no_match(/clip-path/, foot, "a plain box: no slant, so no end can stick out past the bottom corners")
     assert_match(/inset:\s*calc\(100% - 1px\) 0 calc\(var\(--bar-edge\) \* -1\)/, foot, "from the bar's bottom edge, full width, --bar-edge deep")
     assert_no_match(/grid-area/, foot, "no grid area: its box is the whole wrap, so it cannot be placed from a row that is taller than the bar")
