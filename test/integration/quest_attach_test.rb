@@ -146,17 +146,103 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     get dashboard_path
 
     assert_response :success
-    assert_select ".quest-today__item", 3
-    assert_select ".quest-today__item--attached .quest-tier--hard", text: "Hard · +45%"
-    assert_select ".quest-today__item--open .quest-tier--medium", text: "Medium · +30%"
-    assert_select ".quest-today__item--attached .quest-today__chip", text: /On your ship/
-    assert_select ".quest-today__item--confirmed .quest-today__chip", text: /Confirmed/
-    assert_select ".quest-today__item--open .quest-today__chip", text: /Not attached/
+    assert_select ".stage__quest-rows .quest-row", 3
+    assert_select "dialog.modal--quests .quest-row", 3, "the same rows are in the pop-up sheet for narrow windows"
+    assert_select ".stage__quest-rows .quest-row--attached .quest-row__percent", text: "Adds +45%"
+    assert_select ".stage__quest-rows .quest-row--attached .quest-row__tier", text: "Hard"
+    assert_select ".stage__quest-rows .quest-row--open .quest-row__percent", text: "Adds +30%"
+    assert_select ".stage__quest-rows .quest-row--attached .quest-row__btn", text: /On your ship/
+    assert_select ".stage__quest-rows .quest-row--confirmed .quest-row__btn", text: /Confirmed/
+    assert_select ".stage__quest-rows .quest-row--open button", text: "Set active"
+    assert_select ".quest-today", 0, "the big card under the stage is gone"
     assert_match open_quest.title, response.body
     assert_no_match(/Yesterday only/, response.body)
 
     Flipper.disable(:quests)
     get dashboard_path
-    assert_select ".quest-today", 0
+    assert_select ".stage__quests", 0
+  end
+
+  def set_active(quest, delete: false, row: true)
+    headers = row ? { "X-Quest-Row" => "1" } : {}
+    delete ? delete(quest_active_path(quest), headers: headers) : post(quest_active_path(quest), headers: headers)
+  end
+
+  test "Set active marks a quest, the row comes back as Active, and tapping again turns it off" do
+    quest = make_quest(title: "Add a duck")
+    sign_in_as @user
+    set_active(quest)
+    assert_response :success
+    assert_equal [ quest.id ], ActiveQuest.where(user_id: @user.id).pluck(:quest_id)
+    assert_select "li.quest-row--active .quest-row__btn--on[aria-pressed=true]", text: /Active/
+
+    get dashboard_path
+    assert_select ".stage__quest-rows .quest-row--active", 1
+    assert_select ".stage__quests-count", text: "1"
+
+    set_active(quest, delete: true)
+    assert_response :success
+    assert_equal 0, ActiveQuest.where(user_id: @user.id).count
+    assert_select "li.quest-row--open button", text: "Set active"
+  end
+
+  test "without JavaScript the form posts and the dashboard redraws" do
+    quest = make_quest
+    sign_in_as @user
+    set_active(quest, row: false)
+    assert_redirected_to dashboard_path
+    assert_equal 1, ActiveQuest.where(user_id: @user.id).count
+  end
+
+  test "at most 3 quests can be active, a fourth is refused with the reason, and the row keeps its button" do
+    quests = Array.new(4) { make_quest }
+    sign_in_as @user
+    quests.first(3).each { |quest| set_active(quest) }
+    set_active(quests.last)
+
+    assert_response :unprocessable_content
+    assert_select ".quest-row__error", text: /3 active quests at once/
+    assert_equal 3, ActiveQuest.where(user_id: @user.id).count
+  end
+
+  test "an expired quest, a future one, or one a reviewer already counted cannot be set active" do
+    old = make_quest(starts_on: TODAY - 4)
+    future = make_quest(starts_on: TODAY + 1)
+    counted = make_quest
+    ShipQuest.create!(ship: submit_ship(@project), quest: counted, user: @user, confirmed_at: Time.current)
+    sign_in_as @user
+    [ old, future, counted ].each do |quest|
+      set_active(quest)
+      assert_response :unprocessable_content
+    end
+    assert_equal 0, ActiveQuest.count
+  end
+
+  test "active quests are ticked on the next ship form, still editable, and used up when the ship is saved" do
+    a = make_quest(title: "Active one", difficulty: "easy")
+    b = make_quest(title: "Active two", difficulty: "hard")
+    other = make_quest(title: "Not active")
+    sign_in_as @user
+    set_active(a)
+    set_active(b)
+    get new_project_ship_path(@project)
+    assert_select "input[name='quest_ids[]'][value='#{a.id}'][checked]"
+    assert_select "input[name='quest_ids[]'][value='#{b.id}'][checked]"
+    assert_select "input[name='quest_ids[]'][value='#{other.id}'][checked]", 0
+
+    ship_form([ a.id, other.id ]) # one untick, one tick of their own
+    assert_equal [ a.id, other.id ], attached
+    assert_equal [ b.id ], ActiveQuest.where(user_id: @user.id).pluck(:quest_id), "only the quests the ship carries are used up"
+  end
+
+  test "nobody can set another player's quest state, signed-out visitors are sent to sign in, and the flag off is a 404" do
+    quest = make_quest
+    post quest_active_path(quest)
+    assert_response :redirect
+    sign_in_as @user
+    Flipper.disable(:quests)
+    post quest_active_path(quest)
+    assert_response :not_found
+    assert_equal 0, ActiveQuest.count
   end
 end

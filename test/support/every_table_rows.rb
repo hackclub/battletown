@@ -45,6 +45,7 @@ module EveryTableRows
     daily_quest = Quest.new(starts_on: guard_week, title: "Guard daily", description: "guard words").tap { |quest| quest.save!(validate: false) }
     ShipQuest.create!(ship: Ship.find_by!(user_id: user.id), quest: daily_quest, user: user, confirmed_at: Time.current,
                       coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
+    ActiveQuest.create!(user: user, quest: daily_quest, created_at: Time.current)
     QuestCompletion.create!(user: user, quest: guard_quest, completed_at: Time.current, coin_transaction: CoinTransaction.find_by!(user: user, idempotency_key: "guard-#{user.id}"))
     PlinkoDrop.create!(user: user, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "guard-drop-#{user.id}")
     PlinkoPlayer.create!(user: user, nickname: "Guard Otter #{user.id}", leaderboard_opt_in: true)

@@ -21,6 +21,7 @@ bulk: "container (bulk[...]): the week-at-once quest form; its text fields are f
 rows: "container (bulk[rows][day][slot][...]): quest text fields, filtered on their own"
 day: "a date (YYYY-MM-DD) the quest schedule links to"
 difficulty: "a quest's difficulty (enum: easy, medium or hard)"
+quest_id: "database id of the quest a player sets active or inactive on the dashboard"
 quest_ids: "database ids of the quests a player ticks on the ship form"
 confirmed_quest_ids: "database ids of the quests a reviewer ticks on the approve form"
 shop_item: "container (shop_item[...]): every field inside is classified on its own"

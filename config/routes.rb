@@ -67,6 +67,9 @@ Rails.application.routes.draw do
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # A quest's picture (flag `quests`; signed in only).
   get "quests/:id/image", to: "quest_images#show", as: :quest_image, format: false, constraints: { id: /\d+/ }
+  # "Set active" on the dashboard's quest rows (flag `quests`, checked by the controller): POST marks a quest active, DELETE takes the mark off.
+  post "quests/:quest_id/active", to: "active_quests#create", as: :quest_active, format: false, constraints: { quest_id: /\d+/ }
+  delete "quests/:quest_id/active", to: "active_quests#destroy", format: false, constraints: { quest_id: /\d+/ }
   # A boss's own picture (a staff upload). Public (the landing page and dashboard show the boss), same-origin, cached privately and revalidated by ETag.
   get "bosses/:id/art", to: "boss_arts#show", as: :boss_art, format: false, constraints: { id: /\d+/ }
   # GET /shop/orders is the "Your orders" pop-up's frame (a Turbo Frame request for "orders"); any other GET of it, and the old /orders addresses,

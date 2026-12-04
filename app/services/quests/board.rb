@@ -3,11 +3,12 @@ module Quests
   # for THEM. Never another person's progress. Read by the dashboard and the ship form; nothing is stored.
   #
   # A quest's state for a player is :confirmed (a reviewer already counted it, so it can't pay again), :attached (on a ship of theirs that is a
-  # draft or waiting for review) or :open. An expired quest is never offered, except one already attached to the ship being edited.
+  # draft or waiting for review), :active (set active on the dashboard, to be preselected on their next ship) or :open. An expired quest is never offered, except one already attached to the ship being edited.
   class Board
     Item = Data.define(:quest, :state, :ship_id) do
       def confirmed? = state == :confirmed
       def attached? = state == :attached
+      def active? = state == :active
       def open? = state == :open
     end
 
@@ -32,6 +33,31 @@ module Quests
       items_for((quests + held).uniq(&:id)).reject { |item| item.confirmed? }
     end
 
+    # The player's active quests that can still be attached (live today or inside the window, not counted before), in the order they were set.
+    def active_ids
+      ActiveQuest.where(user_id: @user.id, quest_id: Quest.attachable_on(today, window: @config.attach_window_days).select(:id))
+                 .where.not(quest_id: ShipQuest.confirmed.where(user_id: @user.id).select(:quest_id)).order(:created_at, :id).pluck(:quest_id)
+    end
+
+    def item_for(quest) = items_for([ quest ]).first
+
+    # Sets a quest active. Returns nil when it worked (or already was), else the reason in words.
+    def activate(quest)
+      return "That quest isn't open any more." unless Quest.attachable_on(today, window: @config.attach_window_days).exists?(id: quest.id)
+      return "A reviewer already counted that quest for you." if ShipQuest.confirmed.exists?(user_id: @user.id, quest_id: quest.id)
+
+      ActiveRecord::Base.transaction do
+        @user.lock!
+        ids = active_ids
+        return nil if ids.include?(quest.id)
+        return "You can have #{@config.max_per_ship} active quests at once. Turn one off first." if ids.size >= @config.max_per_ship
+
+        ActiveQuest.create!(user_id: @user.id, quest_id: quest.id, created_at: Time.current)
+      end
+      @active_ids = nil
+      nil
+    end
+
     # Quest ids attached to this ship now.
     def attached_ids(ship) = ship&.persisted? ? ship.ship_quests.pluck(:quest_id) : []
 
@@ -47,8 +73,9 @@ module Quests
     def items_for(quests)
       confirmed = ShipQuest.confirmed.where(user_id: @user.id, quest_id: quests.map(&:id)).pluck(:quest_id)
       attached = open_attachments
+      active = active_ids
       quests.map do |quest|
-        state = if confirmed.include?(quest.id) then :confirmed elsif attached.key?(quest.id) then :attached else :open end
+        state = if confirmed.include?(quest.id) then :confirmed elsif attached.key?(quest.id) then :attached elsif active.include?(quest.id) then :active else :open end
         Item.new(quest: quest, state: state, ship_id: attached[quest.id]&.first)
       end
     end

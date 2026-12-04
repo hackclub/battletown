@@ -3,7 +3,8 @@
 <% config = Quests::Config.current %>
 <% board = Quests::Board.for(current_user) %>
 <% choices = board.choices_for(ship) %>
-<% ticked = params[:quest_ids].nil? ? board.attached_ids(ship) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
+<%# A new ship starts with the quests set active on the dashboard ticked (still editable); a saved one shows what it carries. -%>
+<% ticked = params[:quest_ids].nil? ? (ship&.persisted? ? board.attached_ids(ship) : board.active_ids) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
 <fieldset class="field quest-picker" aria-describedby="quest-picker-hint">
   <legend>Quests (optional)</legend>
   <p class="field__hint" id="quest-picker-hint">Did you do a quest? Pick up to <%= config.max_per_ship %> and the reviewer checks each one. Every quest they confirm adds its percent (<%= quest_percents_text(config) %>, by difficulty) to the coins of your first <%= config.bonus_hours_cap %> approved hours. A quest counts once.</p>

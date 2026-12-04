@@ -46,7 +46,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
-  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions ship_quests teams team_memberships team_payouts team_cooldowns
+  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions ship_quests active_quests teams team_memberships team_payouts team_cooldowns
                       welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes].freeze
 
   setup do

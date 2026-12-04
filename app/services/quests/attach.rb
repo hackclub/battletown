@@ -26,6 +26,8 @@ module Quests
 
       ship.ship_quests.unconfirmed.where.not(quest_id: keep).destroy_all
       (keep - ship.ship_quests.pluck(:quest_id)).each { |id| ship.ship_quests.create!(user_id: ship.user_id, quest_id: id) }
+      # The quests set active on the dashboard are used up by the ship that carries them (the ship's own rows are what a reviewer confirms).
+      ActiveQuest.where(user_id: ship.user_id, quest_id: keep).delete_all
       keep
     end
   end

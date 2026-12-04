@@ -10,9 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_180200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "active_quests", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "quest_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["quest_id"], name: "index_active_quests_on_quest_id"
+    t.index ["user_id", "quest_id"], name: "index_active_quests_on_user_id_and_quest_id", unique: true
+    t.index ["user_id"], name: "index_active_quests_on_user_id"
+  end
 
   create_table "address_offers", force: :cascade do |t|
     t.bigint "user_id", null: false
@@ -1138,6 +1147,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_180200) do
     t.check_constraint "screenshot IS NULL OR octet_length(screenshot) <= 5000000", name: "ysws_ships_screenshot_size_check"
   end
 
+  add_foreign_key "active_quests", "quests", on_delete: :cascade
+  add_foreign_key "active_quests", "users", on_delete: :cascade
   add_foreign_key "address_offers", "users", on_delete: :cascade
   add_foreign_key "admin_audit_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "analytics_events", "analytics_visits", column: "visit_id", on_delete: :cascade
