@@ -54,7 +54,7 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
 
   [ 320, 390 ].each do |width|
     test "at #{width}px wide the note is under the bar, a 60-letter name is above it, and nothing is wider than the screen" do
-      page.driver.browser.manage.window.resize_to(width, 900)
+      resize_viewport_to(width, 900)
       assert_selector "p.stage__announce", text: /has appeared/
       box = layout
 
@@ -87,7 +87,7 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
   # element is on top at the middle of each plate: it must be the plate's own text, not the bar or the lane.
   [ [ 1440, 900 ], [ 1280, 720 ], [ 390, 844 ] ].each do |width, height|
     test "at #{width}px wide the boss's name and health are painted on top of the banner" do
-      page.driver.browser.manage.window.resize_to(width, height)
+      resize_viewport_to(width, height)
       assert_selector "p.stage__announce", text: /has appeared/
       painted = page.evaluate_script(<<~JS)
         (() => {
@@ -112,7 +112,7 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
   [ [ 1512, 900 ], [ 1280, 720 ], [ 390, 844 ] ].each do |width, height|
     test "at #{width}x#{height} the boss's name is the topmost element at its spot while the lighter segment lies under it" do
       unshipped_projects(80, seconds: 24 * HOUR, prefix: "big")
-      page.driver.browser.manage.window.resize_to(width, height)
+      resize_viewport_to(width, height)
       visit dashboard_path
       assert_selector "p.stage__announce", text: /has appeared/
       page.execute_script('document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close())')
@@ -151,7 +151,7 @@ class BossStageLayoutSystemTest < ApplicationSystemTestCase
     test "twelve fighters stand apart at #{width}x#{height}" do
       Rails.cache.clear
       12.times { |index| fighter("crowd#{index}", seconds: 900 + (index * 700), now: Time.current, ago: 30.minutes) }
-      page.driver.browser.manage.window.resize_to(width, height)
+      resize_viewport_to(width, height)
       visit dashboard_path
       assert_selector ".stage__fan", minimum: 12
       boxes = page.evaluate_script(<<~JS)
