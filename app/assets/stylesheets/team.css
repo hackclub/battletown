@@ -8,7 +8,7 @@
 
 /* The invite pop-up (crew_invites/new, crew_invite_controller.js), top to bottom: the bonus line, who to invite (a search box with suggestions under it), the picked
    person with the one button, and "Copy link". Flat buttons, hard edges, even spacing (one gap, --space-4, between the parts). */
-.modal--crew .crew-invite { --stack-gap: var(--space-6); padding: var(--space-6) var(--space-6) var(--space-6); }
+.modal--crew .crew-invite { --stack-gap: var(--space-6); padding: 0; }
 .crew-invite__bonus { margin: 0; font-size: var(--text-lg); font-weight: 700; }
 .crew-invite__ask { display: grid; gap: var(--space-2); }
 .crew-invite__label { font-weight: 700; }
