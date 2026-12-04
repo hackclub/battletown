@@ -1,12 +1,14 @@
 <%# The Settings pop-up, opened from the gear menu (layouts/_account_menu) on the dashboard and the Armoury: a native <dialog> with the title and the close button
     drawn at once, and one empty Turbo Frame. The gear menu's Settings link (data-turbo-frame="settings", its href is the real page) loads GET /settings into the
     frame the first time it is opened, and modal_controller.js opens the dialog on the same click, so the person sees it at once with "Loading..." while the
-    page answers. Nothing is fetched until then, so the dashboard and the Armoury stay light. The frame is emptied again when the pop-up closes, so the next
-    open shows what is saved. It sits after the gear's <details>, not inside it (a closed <details> hides everything in it), and its focus goes back to the gear
+    page answers. The page itself holds none of it, so the dashboard and the Armoury stay light. The frame is emptied again when the pop-up closes, so the next
+    open shows what is saved. To open at once, the frame is fetched in the background after the page has loaded, and again when the gear is reached for
+    once that copy is gone or a minute old (data-modal-preload-value, data-modal-src-value: see modal_controller.js); the click then shows that copy. It sits after the gear's <details>, not inside it (a closed <details> hides everything in it), and its focus goes back to the gear
     when it closes. Same sheet family as the Armoury's item pop-up (shop.css, settings.css). -%>
 <dialog class="modal modal--settings on-light" aria-labelledby="settings-title" closedby="any"
         data-controller="modal" data-modal-frame-value="settings" data-modal-return-focus-value="summary" data-modal-discard-message-value="Close Settings and lose the changes you have not saved?"
-        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
+        data-modal-preload-value="true" data-modal-src-value="<%= settings_path %>"
+        data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded click@document->modal#intent pointerover@document->modal#intent:passive turbo:before-fetch-request->modal#markPreload turbo:fetch-request-error->modal#preloadFailed turbo:before-fetch-response->modal#preloadAnswered turbo:before-prefetch@document->modal#skipPrefetch pageshow@window->modal#pageShown">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
       <h2 class="settings-sheet__title" id="settings-title">Settings</h2>
