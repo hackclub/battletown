@@ -116,8 +116,8 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
     assert_operator shown.dig("preview", "width"), :<=, shown.dig("bar", "width") * 0.08
   end
 
-  test "the stripes march when motion is allowed, and nonsense from the server throws no error" do
-    assert_equal "stage-preview-march", page.evaluate_script("getComputedStyle(document.querySelector('.stage__preview')).animationName")
+  test "the stripes stand still even when motion is allowed, and nonsense from the server throws no error" do
+    assert_equal "none", page.evaluate_script("getComputedStyle(document.querySelector('.stage__preview')).animationName")
     push({ preview: "lots", fighters: [] })
     push({ preview: { percent: "x" } })
     push({ health_percent: "x", preview: { percent: -3 } })
