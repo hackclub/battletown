@@ -38,6 +38,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     nil # no page to clear (the browser never loaded one, or it is gone)
   end
 
+  # Press the Sign in button of the "sign in to continue" alert a signed-out visit was sent home with. The button is in the alert's toast: until the page's
+  # scripts have run, the no-JavaScript card is held invisible for a second (toasts.css), then Notyf builds the toast and animates it in. On a loaded CI
+  # runner that takes longer than Capybara's default wait, so wait for the button for much longer (it returns the moment the button is there).
+  def click_sign_in_in_alert
+    using_wait_time(15) { click_button "Sign in" }
+  end
+
   # The welcome splash covers the first onboarding step; a click skips it.
   def skip_welcome
     find(".transition--welcome").click if page.has_css?(".transition--welcome", wait: 2)

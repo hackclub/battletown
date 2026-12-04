@@ -69,7 +69,11 @@ class BossArrowsSystemTest < ApplicationSystemTestCase
           const context = canvas.getContext("2d"); context.drawImage(img, 0, 0)
           const scale = Math.min(art.width / img.naturalWidth, art.height / img.naturalHeight)
           const ox = art.left + (art.width - img.naturalWidth * scale) / 2, oy = art.top + (art.height - img.naturalHeight * scale) / 2
-          document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0 }) // every bob at rest
+          document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0 }) // every bob and the boss's breathing at rest
+          // The script aimed while those were moving (the boss's picture breathes, the circles bob), so its last aim was made from a different frame than the
+          // one measured below. Make it aim again from this resting frame and wait for it (it aims in the next animation frame).
+          window.dispatchEvent(new Event("resize"))
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           return [...document.querySelectorAll(".stage__fan--hit-ship, .stage__fan--hit-code")].map((fan) => {
             const r = fan.getBoundingClientRect(), s = getComputedStyle(fan)
             const tx = parseFloat(s.getPropertyValue("--tx")), ty = parseFloat(s.getPropertyValue("--ty"))

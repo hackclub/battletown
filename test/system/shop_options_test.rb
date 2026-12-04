@@ -19,7 +19,7 @@ class ShopOptionsSystemTest < ApplicationSystemTestCase
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     visit dashboard_path
-    click_button "Sign in"
+    click_sign_in_in_alert
     assert_no_button "Sign in", wait: 10 # signed in before the next visit: the click's navigation is not waited for
     visit shop_item_path("tshirt")
   end
