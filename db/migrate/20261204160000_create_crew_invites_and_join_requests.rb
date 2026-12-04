@@ -29,7 +29,7 @@ class CreateCrewInvitesAndJoinRequests < ActiveRecord::Migration[8.1]
       t.references :user, null: false, foreign_key: { on_delete: :cascade }
       t.string :token, limit: 32, null: false
       t.string :status, limit: 12, null: false, default: "pending"
-      t.references :decided_by, foreign_key: { to_table: :users, on_delete: :nullify }
+      t.references :decided_by, foreign_key: { to_table: :users, on_delete: :cascade }
       t.datetime :decided_at
       t.timestamps
       t.index :token, unique: true

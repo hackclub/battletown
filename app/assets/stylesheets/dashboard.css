@@ -419,10 +419,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__slot:hover { background: rgb(255 255 255 / 0.3); color: #fff; }
 .stage__slot:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 /* With "+" slots beside you, the two clusters stand a little further out, so the slots have room between them and you (the live script measures real positions, so arrows still land). */
-.stage__ring--slots .stage__fan--p1, .stage__ring--slots .stage__fan--p3, .stage__ring--slots .stage__fan--p5,
-.stage__ring--slots .stage__fan--p7, .stage__ring--slots .stage__fan--p9, .stage__ring--slots .stage__fan--p11 { --x: calc(10% - var(--u) * 0.7); }
-.stage__ring--slots .stage__fan--p2, .stage__ring--slots .stage__fan--p4, .stage__ring--slots .stage__fan--p6,
-.stage__ring--slots .stage__fan--p8, .stage__ring--slots .stage__fan--p10, .stage__ring--slots .stage__fan--p12 { --x: calc(90% + var(--u) * 0.7); }
+.stage__ring--slots :is(.stage__fan--p1, .stage__fan--p3, .stage__fan--p5, .stage__fan--p7, .stage__fan--p9, .stage__fan--p11) { --x: calc(10% - var(--u) * 0.7); }
+.stage__ring--slots :is(.stage__fan--p2, .stage__fan--p4, .stage__fan--p6, .stage__fan--p8, .stage__fan--p10, .stage__fan--p12) { --x: calc(90% + var(--u) * 0.7); }
 .stage__slot-plus { inline-size: 52%; block-size: 52%; display: block; }
 
 /* Two classes: profiles.css (loaded after this file) styles .avatar with a border and sizes of its own. */

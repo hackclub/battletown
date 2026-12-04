@@ -1201,7 +1201,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   add_foreign_key "team_invites", "users", column: "invitee_id", on_delete: :cascade
   add_foreign_key "team_invites", "users", column: "inviter_id", on_delete: :cascade
   add_foreign_key "team_join_requests", "teams", on_delete: :cascade
-  add_foreign_key "team_join_requests", "users", column: "decided_by_id", on_delete: :nullify
+  add_foreign_key "team_join_requests", "users", column: "decided_by_id", on_delete: :cascade
   add_foreign_key "team_join_requests", "users", on_delete: :cascade
   add_foreign_key "team_memberships", "teams", on_delete: :cascade
   add_foreign_key "team_memberships", "users", on_delete: :cascade
