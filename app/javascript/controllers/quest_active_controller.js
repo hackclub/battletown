@@ -26,6 +26,7 @@ export default class extends Controller {
     document.querySelectorAll(`[data-quest-row="${questId}"]`).forEach((row) => {
       const copy = fresh.cloneNode(true)
       row.replaceWith(copy)
+      if (copy.classList.contains("quest-row--active")) { copy.classList.add("quest-row--just-set"); setTimeout(() => copy.classList.remove("quest-row--just-set"), 900) } // the one-time flourish of an active look (quests.css)
     })
     this.refreshCount()
     const focusRoot = dialogOpen ? document.querySelector("dialog[open]") : document

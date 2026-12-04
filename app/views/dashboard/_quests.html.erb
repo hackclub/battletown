@@ -5,8 +5,8 @@
 <% config = Quests::Config.current %>
 <% if items.any? %>
   <% active_count = items.count(&:active?) %>
-  <%# TEMPORARY, demo only (removed before merge): ?active_look=a|b|c picks one of three looks for an active row. -%>
-  <div class="stage__quests" data-controller="quest-sheet"<%= raw %( data-active-look="#{params[:active_look]}") if Rails.env.development? && %w[a b c].include?(params[:active_look]) %>>
+  <%# TEMPORARY, demo only (removed before merge): ?active_look=1..4 picks one of four looks for an active row. -%>
+  <div class="stage__quests" data-controller="quest-sheet"<%= raw %( data-active-look="#{params[:active_look]}") if Rails.env.development? && %w[1 2 3 4].include?(params[:active_look]) %>>
     <section class="stage__quest-rows" aria-labelledby="stage-quests-title">
       <h2 id="stage-quests-title" class="visually-hidden">Today's quests</h2>
       <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>

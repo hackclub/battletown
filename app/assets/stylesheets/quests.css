@@ -44,29 +44,43 @@
 .quest-row__form { display: grid; margin: 0; }
 .quest-row__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.35em; min-inline-size: 6.5rem; /* "Set active" and "Active" are the same width, so toggling does not move the button */ box-sizing: border-box; padding: 0.5em 0.7em 0.55em; border: 0; border-radius: var(--quest-btn-radius); /* concentric with the row corner: the row's radius less the gap to the row edge (never below 0) */
-  position: relative; isolation: isolate; background: var(--quest-green-ring); color: #fff; font: 400 1rem/1.1 var(--font-display); font-synthesis: none; white-space: nowrap; cursor: pointer; box-shadow: 0 0.25rem 0 var(--quest-green-edge);
+  --btn-face: var(--quest-green); --btn-ring: var(--quest-green-ring); --btn-edge: var(--quest-green-edge); --btn-outline: var(--quest-outline); --btn-edge-h: 0.25rem;
+  position: relative; isolation: isolate; background: var(--btn-ring); color: #fff; font: 400 1rem/1.1 var(--font-display); font-synthesis: none; white-space: nowrap; cursor: pointer; box-shadow: 0 var(--btn-edge-h) 0 var(--btn-edge);
   /* The display font has one weight, so the letters get an outline (0.1em outside them: the stroke is 0.2em wide and the white fill is painted over its inner half) instead of a faked bold. */
-  -webkit-text-stroke: 0.2em var(--quest-outline); paint-order: stroke fill; stroke-linejoin: round;
-  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+  -webkit-text-stroke: 0.2em var(--btn-outline); paint-order: stroke fill; stroke-linejoin: round;
 }
-.quest-row__btn::before { content: ""; position: absolute; inset: var(--quest-btn-ring); z-index: -1; border-radius: var(--quest-btn-face-radius); background: var(--quest-green); } /* the face: inset by the ring's width, so its corners are the button's less that width */
+.quest-row__btn::before { content: ""; position: absolute; inset: var(--quest-btn-ring); z-index: -1; border-radius: var(--quest-btn-face-radius); background: var(--btn-face); } /* the face: inset by the ring's width, so its corners are the button's less that width */
 .quest-row__btn:hover { filter: brightness(1.04); }
 .quest-row__btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .quest-row__btn:disabled { opacity: 0.7; cursor: progress; }
-/* Active: pressed in (the edge is gone and the button sits lower), a darker green and a check mark. */
-.quest-row__btn--on { background: color-mix(in srgb, var(--quest-green-on) 85%, black); box-shadow: 0 0.05rem 0 var(--quest-green-edge); -webkit-text-stroke-color: color-mix(in srgb, var(--quest-green-on) 60%, black); }
-/* Pressed: the face is the darker green with its dark ring; the button stays where it is (a shift would break the even gap to the row edge). */
-.quest-row__btn--on::before { background: var(--quest-green-on); }
+/* Active: the same bright button with a check mark (no dark green, nothing pressed in); the row's look when active is chosen by the temporary ?active_look below. */
 /* On a ship / confirmed: words, not a button. */
 .quest-row__btn--static::before { display: none; }
 .quest-row__btn--static { background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 0.2rem 0 var(--color-cream-edge); cursor: default; -webkit-text-stroke: 0; }
 .quest-row--confirmed .quest-row__btn--static { background: var(--color-ink-blue); color: #fff; box-shadow: 0 0.2rem 0 color-mix(in srgb, var(--color-ink-blue) 60%, black); -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-ink-blue) 55%, black); }
-/* TEMPORARY, demo only (removed before merge): three looks for an active row, picked with ?active_look=a|b|c. Without it an active row looks like any other; the Active button shows the state. */
-[data-active-look="a"] .quest-row--active { background: color-mix(in srgb, var(--quest-green) 15%, var(--color-bg)); box-shadow: 0 var(--quest-lip) 0 var(--quest-green-edge); }
-[data-active-look="a"] .quest-row--active .quest-row__tab::after { box-shadow: 0 var(--quest-lip) 0 var(--quest-green-edge); }
-[data-active-look="b"] .quest-row--active { box-shadow: 0 0 0 3px var(--quest-green-edge), 0 var(--quest-lip) 0 3px var(--quest-green-edge); } /* the frame is outside the row, so its corners are the row's radius plus 3px and the row keeps its size */
-[data-active-look="b"] .quest-row--active .quest-row__tab::after { box-shadow: 0 var(--quest-lip) 0 var(--quest-green-edge); }
-[data-active-look="c"] .quest-row--active { --quest-tab: var(--quest-green); --quest-tab-band: #4cbf2e; --quest-tab-lip: #35a01f; }
+/* TEMPORARY, demo only (removed before merge): four looks for an active row, picked with ?active_look=1..4. Without it an active row looks like any other and its button says "Active" with a check. */
+/* 1 Gold: the button turns gold with a taller hard edge, and a burst of sparkles plays once when it is set. */
+[data-active-look="1"] .quest-row__btn--on { --btn-face: #ffd23f; --btn-ring: #f2b705; --btn-edge: #c98a0a; --btn-outline: #a86a00; --btn-edge-h: 0.45rem; }
+/* 2 Sticker: a tilted ACTIVE tag on the row's top-left corner; the button becomes a cream "Active" with green letters. */
+[data-active-look="2"] .quest-row--active::after { content: "ACTIVE"; position: absolute; z-index: 3; inset-block-start: -0.55rem; inset-inline-start: -0.5rem; transform: rotate(-9deg); padding: 0.1rem 0.55rem 0.15rem; border: 2px solid var(--color-ink-blue); border-radius: 0.4rem; background: #fff; color: var(--color-ink-blue); font: 400 0.8rem/1.1 var(--font-display); letter-spacing: 0.04em; box-shadow: 0.15rem 0.15rem 0 var(--color-ink-blue); pointer-events: none; }
+[data-active-look="2"] .quest-row__btn--on { --btn-face: #fffbe8; --btn-ring: var(--color-cream-edge); --btn-edge: var(--color-cream-edge); color: var(--quest-green-edge); -webkit-text-stroke: 0; }
+/* 3 Lift and glow: the whole row lifts on a taller hard edge, a pulsing star sits on its tab, and the button bounces once when it is set. */
+[data-active-look="3"] .quest-row--active { --quest-lip: 0.5rem; transform: translateY(-0.2rem); }
+[data-active-look="3"] .quest-row--active .quest-row__tab::before { content: "\2605"; position: absolute; z-index: 2; inset-block-start: 0.2rem; inset-inline-start: 0.45rem; color: #fff; font: 400 1rem/1 var(--font-display); -webkit-text-stroke: 0.2em #c98a0a; paint-order: stroke fill; animation: quest-pulse 1.4s ease-in-out infinite; }
+[data-active-look="3"] .quest-row--just-set .quest-row__btn { animation: quest-bounce 0.5s ease-out; }
+/* 4 Ribbon: a bright pink band runs along the row's top edge, following its corners (an inset hard shadow of the row's own shape). */
+[data-active-look="4"] .quest-row--active::before { content: ""; position: absolute; z-index: 3; inset: 0; border-radius: var(--quest-radius); box-shadow: inset 0 0.4rem 0 var(--color-pink); pointer-events: none; }
+/* The sparkle burst on a button that was just set (look 1), once. */
+.quest-row__btn::after { content: none; }
+[data-active-look="1"] .quest-row--just-set .quest-row__btn::after { content: ""; position: absolute; z-index: 2; inset: -0.9rem; pointer-events: none; background:
+    radial-gradient(circle, #fff 0 3px, transparent 4px) 12% 18% / 14px 14px no-repeat, radial-gradient(circle, #ff9d00 0 4px, transparent 5px) 88% 12% / 18px 18px no-repeat,
+    radial-gradient(circle, #fff 0 3px, transparent 4px) 94% 70% / 14px 14px no-repeat, radial-gradient(circle, #ff4d94 0 4px, transparent 5px) 8% 82% / 18px 18px no-repeat,
+    radial-gradient(circle, #fff 0 4px, transparent 5px) 50% 2% / 18px 18px no-repeat, radial-gradient(circle, #ff9d00 0 3px, transparent 4px) 52% 98% / 14px 14px no-repeat;
+  animation: quest-sparkle 0.9s ease-out forwards; }
+@keyframes quest-sparkle { from { opacity: 1; transform: scale(0.55); } to { opacity: 0; transform: scale(1.25); } }
+@keyframes quest-pulse { 50% { transform: scale(1.25); } }
+@keyframes quest-bounce { 30% { transform: translateY(-0.35rem); } 60% { transform: translateY(0.05rem); } }
+@media (prefers-reduced-motion: reduce) { .quest-row--just-set .quest-row__btn, .quest-row--just-set .quest-row__btn::after, .quest-row--active .quest-row__tab::before { animation: none !important; } }
 .quest-row__error { grid-column: 1 / -1; margin: 0; border-radius: 0 0 var(--quest-radius) var(--quest-radius); padding: var(--space-1) var(--space-3) var(--space-2); background: var(--color-pink); color: #fff; font-size: var(--text-sm); font-weight: 700; }
 
 /* On the stage: the rows from 90rem, the "Quests" button below it. */
