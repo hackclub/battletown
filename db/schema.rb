@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -210,6 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.datetime "created_at", null: false
     t.integer "personal_goal_minutes"
     t.integer "personal_goal_streak"
+    t.datetime "last_mark_at"
     t.index ["user_id", "local_date"], name: "index_daily_results_on_user_id_and_local_date", unique: true
     t.check_constraint "NOT (bonus_bps > 0 AND NOT quick_met)", name: "daily_results_bonus_needs_quick_check"
     t.check_constraint "NOT (bonus_bps > 0 AND streak_15 = 0)", name: "daily_results_bonus_needs_streak_check"
@@ -222,6 +223,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "personal_goal_streak IS NULL OR personal_goal_streak >= 0", name: "daily_results_personal_goal_streak_check"
     t.check_constraint "raw_seconds >= 0 AND raw_seconds <= 86400", name: "daily_results_raw_seconds_check"
     t.check_constraint "streak_15 >= 0 AND goal_streak >= 0 AND days_since_freeze >= 0", name: "daily_results_counters_check"
+  end
+
+  create_table "day_marks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "local_date", null: false
+    t.datetime "reached_at", null: false
+    t.string "source", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "local_date"], name: "index_day_marks_on_user_id_and_local_date", unique: true
+    t.index ["user_id"], name: "index_day_marks_on_user_id"
+    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying, 'sync'::character varying]::text[])", name: "day_marks_source_check"
   end
 
   create_table "flipper_features", force: :cascade do |t|
@@ -1120,6 +1133,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
+  add_foreign_key "day_marks", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade
   add_foreign_key "hackatime_links", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade

@@ -47,6 +47,22 @@ module Hackatime
       rows
     end
 
+    # The instant the user's coding on `date` (the frozen window of that date, linked projects only) reached `needed` seconds, from Hackatime's
+    # heartbeat spans (`read` scope, the one Battletown already asks for). One call. nil when there is no connection, no window, no linked project,
+    # or the spans do not add up to `needed` (Hours::Marks then falls back to the sync time). Errors from the client propagate.
+    def mark_instant(user:, date:, needed:)
+      connection = user.hackatime_connection
+      return nil if connection.nil? || connection.needs_reconnect?
+
+      window = HackatimeDayWindow.find_by(user_id: user.id, local_date: date, hackatime_uid: connection.hackatime_uid.to_s)
+      projects = HackatimeLink.where(user_id: user.id).pluck(:hackatime_project)
+      return nil if window.nil? || window.empty? || projects.empty?
+
+      body = @client_factory.call(connection).get_json("/api/v1/users/my/heartbeats/spans",
+        start_date: window.starts_at.utc.iso8601(3), end_date: (window.ends_at - END_MARGIN).utc.iso8601(3), filter_by_project: projects.join(","))
+      SpanMark.instant(body["spans"], needed: needed)
+    end
+
     private
 
     # Only a window frozen under the Hackatime account linked now: after a switch, the dates already frozen under the

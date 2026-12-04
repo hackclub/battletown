@@ -6,6 +6,12 @@ module Game
   # is kept, it does not increment, no bonus). The freeze is re-earned after `freeze_regen_days` consecutive qualifying
   # days since it was used (cap 1).
   #
+  # Cooldown (`config.cooldown_seconds`, streaks.cooldown_hours): a day counts for the 15-minute streak only when its quick mark was reached
+  # at least the cooldown after the previous COUNTED day's mark (`State#last_mark_at`), so coding at 11:45pm and again at 12:05am is one
+  # streak day. A day that reached its mark inside the cooldown is a missed day like any other (the freeze rules are unchanged). Any time of
+  # day is otherwise fine: the gap is between two marks, not a calendar rule. Either instant missing (a day settled before marks were
+  # recorded, or the previous counted day has none) satisfies the gap. The goal streaks do not use the cooldown.
+  #
   # Daily-goal streak (`goal_streak`): a day counts at >= goal_seconds, the game's goal. Only a counter: no bonus, no
   # freeze, a miss resets it. `goal_met` (stored on daily_results) is what the weekly merch track awards on, so it always
   # stays on the game's goal.
@@ -15,13 +21,16 @@ module Game
   # awarded on it. A state built without it (a row settled before players could choose) carries its goal_streak, since
   # the player's goal was the game's then.
   module StreakCalculator
-    State = Data.define(:streak_15, :goal_streak, :freeze_available, :days_since_freeze, :own_goal_streak) do
-      def initialize(streak_15:, goal_streak:, freeze_available:, days_since_freeze:, own_goal_streak: nil)
+    State = Data.define(:streak_15, :goal_streak, :freeze_available, :days_since_freeze, :own_goal_streak, :last_mark_at) do
+      def initialize(streak_15:, goal_streak:, freeze_available:, days_since_freeze:, own_goal_streak: nil, last_mark_at: nil)
         super(streak_15: streak_15, goal_streak: goal_streak, freeze_available: freeze_available, days_since_freeze: days_since_freeze,
-              own_goal_streak: own_goal_streak.nil? ? goal_streak : own_goal_streak)
+              own_goal_streak: own_goal_streak.nil? ? goal_streak : own_goal_streak, last_mark_at: last_mark_at)
       end
     end
-    Day = Data.define(:raw_seconds)
+    # `mark_at` is the instant the day's coding reached the quick mark (a Time), nil when unknown.
+    Day = Data.define(:raw_seconds, :mark_at) do
+      def initialize(raw_seconds:, mark_at: nil) = super
+    end
     Result = Data.define(:state, :quick_met, :goal_met, :freeze_used, :bonus_bps, :own_goal_met)
 
     module_function
@@ -34,16 +43,17 @@ module Game
     # for that day (the game's goal by default).
     def step(state, day, config: Config.current, own_goal_seconds: nil)
       raw = (day.is_a?(Day) ? day.raw_seconds : day).to_i.clamp(0..)
-      quick_met = raw >= config.quick_seconds
+      mark_at = day.mark_at if day.is_a?(Day)
+      quick_met = raw >= config.quick_seconds && cooldown_over?(state.last_mark_at, mark_at, config)
       goal_met = raw >= config.goal_seconds
       goal_streak = goal_met ? state.goal_streak + 1 : 0
       own_goal_met = raw >= (own_goal_seconds || config.goal_seconds)
-      goals = { goal_streak: goal_streak, own_goal_streak: own_goal_met ? state.own_goal_streak + 1 : 0 }
+      goals = { goal_streak: goal_streak, own_goal_streak: own_goal_met ? state.own_goal_streak + 1 : 0, last_mark_at: state.last_mark_at }
 
       if quick_met
         streak = state.streak_15 + 1
         available, since = regenerate(state, config)
-        next_state = State.new(streak_15: streak, freeze_available: available, days_since_freeze: since, **goals)
+        next_state = State.new(streak_15: streak, freeze_available: available, days_since_freeze: since, **goals.merge(last_mark_at: mark_at))
         Result.new(state: next_state, quick_met: true, goal_met: goal_met, freeze_used: false, bonus_bps: BonusRamp.bps(streak, config: config),
                    own_goal_met: own_goal_met)
       elsif state.streak_15.positive? && state.freeze_available
@@ -53,6 +63,21 @@ module Game
         next_state = State.new(streak_15: 0, freeze_available: state.freeze_available, days_since_freeze: 0, **goals)
         Result.new(state: next_state, quick_met: false, goal_met: goal_met, freeze_used: false, bonus_bps: 0, own_goal_met: own_goal_met)
       end
+    end
+
+    # True when a day whose mark came at `mark_at` is clear of the cooldown after `last_mark_at`. Unknown instants never block.
+    def cooldown_over?(last_mark_at, mark_at, config)
+      return true if last_mark_at.nil? || mark_at.nil?
+
+      mark_at >= last_mark_at + config.cooldown_seconds
+    end
+
+    # When the next streak day can start counting (the last counted mark plus the cooldown), or nil with no cooldown in effect. The
+    # dashboard's "next day opens at" reads this; it may already be in the past.
+    def cooldown_ends_at(state, config: Config.current)
+      return nil if state.last_mark_at.nil? || config.cooldown_seconds.zero?
+
+      state.last_mark_at + config.cooldown_seconds
     end
 
     # Folds `step` over days in date order (each a Day or raw seconds) and returns one Result per day. The player's own goal

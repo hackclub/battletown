@@ -10,9 +10,9 @@ module Game
   # coins_per_hour x the multiplier, must be a whole number of coins an hour (10 x 0.8 = 8 is fine, 10 x 0.75 is not).
   # The streak bonus on a day is a share of that day's coins, so it can be a fraction until the payout rounds it once.
   Config = Data.define(:coins_per_hour, :deflation_after_seconds, :deflation_multiplier_milli, :quick_seconds,
-                       :goal_seconds, :grace_seconds, :freeze_regen_days, :freeze_starts_available, :ramp_bps) do
+                       :goal_seconds, :cooldown_seconds, :grace_seconds, :freeze_regen_days, :freeze_starts_available, :ramp_bps) do
     def initialize(**fields)
-      %i[coins_per_hour deflation_after_seconds deflation_multiplier_milli quick_seconds goal_seconds grace_seconds freeze_regen_days].each do |name|
+      %i[coins_per_hour deflation_after_seconds deflation_multiplier_milli quick_seconds goal_seconds cooldown_seconds grace_seconds freeze_regen_days].each do |name|
         raise ArgumentError, "Game::Config #{name} must be an Integer, got #{fields[name].inspect}" unless fields[name].is_a?(Integer)
       end
       unless Array(fields[:ramp_bps]).all?(Integer)
@@ -45,6 +45,7 @@ module Game
         deflation_multiplier_milli: scaled(coins.fetch(:deflation_multiplier), 1000, "coins.deflation_multiplier", 1..1000),
         quick_seconds: positive_integer(streaks.fetch(:quick_minutes), "streaks.quick_minutes") * 60,
         goal_seconds: positive_integer(streaks.fetch(:goal_minutes), "streaks.goal_minutes") * 60,
+        cooldown_seconds: non_negative_integer(streaks.fetch(:cooldown_hours), "streaks.cooldown_hours") * 3600,
         grace_seconds: non_negative_integer(streaks.fetch(:grace_hours), "streaks.grace_hours") * 3600,
         freeze_regen_days: positive_integer(streaks.fetch(:freeze_regen_days), "streaks.freeze_regen_days"),
         freeze_starts_available: streaks.fetch(:freeze_starts_available) == true,
