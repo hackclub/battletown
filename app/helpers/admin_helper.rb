@@ -3,6 +3,10 @@ module AdminHelper
   # The merch-claim queue's three statuses (orders have six: OrderStatusHelper::ORDER_STATUS_BADGES).
   ORDER_BADGES = { "requested" => "badge--warning", "fulfilled" => "badge--success", "cancelled" => "badge--muted" }.freeze
 
+  # Who did an audited change when the row has no staff member: "System" for a change the app made itself (AdminAudit.record_system!, metadata
+  # `by: "system"`: simulated time taken off an account that is no longer staff), else "Former staff member" (the actor was deleted).
+  def admin_audit_missing_actor(event) = event.metadata.is_a?(Hash) && event.metadata["by"] == "system" ? "System" : "Former staff member"
+
   # A table that scrolls sideways inside its own box on a phone instead of the page. The wrapper is focusable and named so
   # keyboard users can scroll it (axe: scrollable-region-focusable).
   def table_region(label, &block)

@@ -40,12 +40,16 @@ module Notifications
     # in name order with its own query, so preloading them would not save one.)
     def candidates
       Project.live.joins(:user).merge(User.where.not(onboarded_at: nil).where.not(slack_id: [ nil, "" ]))
-             .where(id: HackatimeLink.select(:project_id)).includes(:user)
+             .where(id: HackatimeLink.real.select(:project_id)).includes(:user) # the staff simulation's made-up link is not a real one
     end
 
-    # Queues the reminder for the highest threshold the project's window has reached. True when a new row was made.
+    # Queues the reminder for the highest threshold the project's window has reached. True when a new row was made. A staff member's
+    # simulated time (StaffSimulation) never counts toward a threshold (the window is read without it), and nothing at all is queued for a
+    # staff member while it is on their account, so neither a reminder nor its once-per-window key is spent on time that was never coded.
     def check(project, now)
-      coded = Ships::Window.call(project).seconds
+      return false if project.user.admin? && StaffSimulation.active?(project.user)
+
+      coded = Ships::Window.call(project, simulated: false).seconds
       index = thresholds.rindex { |seconds| coded >= seconds }
       return false unless index
 

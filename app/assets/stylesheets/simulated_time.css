@@ -1,0 +1,73 @@
+/*
+ * Staff only: simulated time on your own account (StaffSimulation). The gear menu's "Staff: add time" item, its pop-up
+ * (admin/simulated_times/_dialog: the Settings pop-up's sheet, settings.css, with an orange title band so it reads as a staff tool) and the
+ * dashboard chip that says simulated time is on the account (admin/simulated_times/_chip, in the .admin-only staff frame, staff.css).
+ */
+
+/* The menu item: the staff orange, like the other admin-only controls. */
+.account-menu__item--staff { color: var(--color-admin-ink); }
+.account-menu__item--staff:hover { background: var(--color-admin-bg); color: var(--color-admin-ink); }
+
+/* The pop-up: the Settings sheet (settings.css .modal--settings), full screen on a phone and a centred sheet from 48rem. */
+.modal--simtime {
+  inline-size: 100vw;
+  max-inline-size: none;
+  block-size: 100dvh;
+  max-block-size: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-page);
+  box-shadow: none;
+  overflow: hidden;
+  --color-text-muted: var(--color-muted-on-light);
+}
+.modal--simtime[open] { display: grid; grid-template-rows: minmax(0, 1fr); }
+.modal--simtime::backdrop { background: rgb(6 16 46 / 0.78); }
+.modal--simtime .btn--ghost { --btn-fg: var(--color-ink-blue); }
+.modal--simtime .simtime-sheet__head { background: linear-gradient(112deg, var(--color-admin) 0 64%, var(--color-admin-ink) 64%); box-shadow: 0 0.3rem 0 var(--color-admin-ink); }
+@media (min-width: 48rem) {
+  .modal--simtime { inline-size: min(40rem, calc(100vw - var(--space-8))); block-size: auto; max-block-size: min(48rem, calc(100dvh - var(--space-8))); margin: auto; border-radius: var(--radius-lg); border-bottom: var(--border-chunky) solid var(--color-admin-border); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal--simtime[open] { animation: settings-in 0.2s ease-out; }
+}
+
+/* The panel (a page of its own, or the pop-up's frame). */
+.simtime-frame { display: grid; gap: var(--space-6); }
+.simtime-frame > * { margin: 0; }
+.simtime-frame .alert { margin: 0; }
+.simtime-frame__now { font-size: var(--text-base); }
+.simtime-frame__section + .simtime-frame__section { padding-top: var(--space-6); border-top: 0.25rem dashed var(--color-sky-soft); }
+.simtime-frame__title { margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.simtime-frame__target { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.simtime-frame__target .radio { display: flex; align-items: baseline; gap: var(--space-2); }
+.simtime-frame__target code { overflow-wrap: anywhere; }
+.simtime-frame__date { max-inline-size: 12rem; }
+.simtime-frame__minutes { max-inline-size: 7rem; }
+.simtime-frame__presets { flex-wrap: wrap; }
+.simtime-frame__days { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding-inline-start: var(--space-6); }
+.simtime-frame__about summary { cursor: pointer; font-weight: 700; }
+.simtime-frame__about ul { margin: var(--space-2) 0 0; padding-inline-start: var(--space-6); }
+.simtime-frame .settings-saved:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* The chip on the dashboard: bottom centre, always on screen, clear of the coins, the boss bar and the gear at the top and of Orpheus (bottom right) on a phone. */
+.simtime-chip {
+  position: fixed;
+  z-index: 20;
+  inset-block-end: var(--space-3);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 9rem);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 0.2rem 0 var(--color-admin-border), 0 0.4rem 1.2rem rgb(6 16 46 / 0.25);
+}
+.simtime-chip__link { color: var(--color-admin-ink); font-weight: 700; white-space: nowrap; }
+@media (max-width: 47.99rem) {
+  .simtime-chip { inset-inline-start: var(--space-2); translate: none; max-inline-size: calc(100vw - 5.5rem); text-align: start; }
+}

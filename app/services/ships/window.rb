@@ -17,6 +17,10 @@ module Ships
   # `hackatime_projects` is every name linked to the project when the window was read: Ships::Submit freezes it on
   # the ship as the names that ship covers up to its `end_date`.
   #
+  # `simulated: false` leaves a staff member's simulated time (HourEntry.staff_simulation) out: for readers that act in the real world on the
+  # window (the ship reminders, which message the person and spend their idempotency key). The ship page and Ships::Submit read it with the
+  # simulated time in (a staff member sees it on a draft; sending is refused while it is there, StaffSimulation.blocks?).
+  #
   # `hours_since_previous_ship_before_window` is the hours already counted toward the 6 hour deflation threshold
   # before this window starts. The window is everything since the previous ship, so it is always 0 here; it is returned
   # so the value Coins::ApproveShip needs has one obvious owner.
@@ -38,12 +42,13 @@ module Ships
       [ Hours::Days.first_counted_date(user), config.project_time_from ].compact.max
     end
 
-    def call(project, config: Ships::Config.current)
+    def call(project, config: Ships::Config.current, simulated: true)
       names = project.hackatime_links.order(:hackatime_project).pluck(:hackatime_project)
       return build({}, names) if names.empty?
 
       covered = covered_until(project, names)
       entries = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
+      entries = entries.without_staff_simulation unless simulated
       entries = names.map do |name|
         scope = entries.where(hackatime_project: name)
         covered[name] ? scope.where("local_date > ?", covered[name]) : scope

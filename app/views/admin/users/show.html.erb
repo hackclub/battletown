@@ -14,6 +14,10 @@
       <div class="alert alert--warning admin-warning" role="note">
         <p class="alert__title admin-warning__title">This is your own account</p>
         <p><%= AdminUsers::Adjustment::OWN_ACCOUNT_MESSAGE %></p>
+        <p>To see what players see, you can put simulated time on your own account (marked as simulated, and removed in one click).</p>
+      </div>
+      <div class="admin-actions" role="group" aria-label="Changes you can make">
+        <%= link_to "Add time to my account", admin_simulated_time_path, class: "btn" %>
       </div>
     <% else %>
       <div class="admin-actions" role="group" aria-label="Changes you can make">
@@ -248,7 +252,7 @@
               <% profile.audit_events.each do |event| %>
                 <tr>
                   <td><%= event.created_at.utc.strftime("%-d %b %Y %H:%M") %></td>
-                  <td><%= event.actor ? admin_person_name(event.actor.display_name, event.actor_id) : "Former staff member" %></td>
+                  <td><%= event.actor ? admin_person_name(event.actor.display_name, event.actor_id) : admin_audit_missing_actor(event) %></td>
                   <th scope="row"><%= event.action.tr("_", " ").capitalize %></th>
                   <td><%= event.metadata.map { |key, value| "#{key.tr('_', ' ')}: #{value.nil? ? 'none' : value}" }.join(", ") %></td>
                 </tr>

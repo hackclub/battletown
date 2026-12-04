@@ -36,6 +36,12 @@ module MerchTrack
     def initialize(msg = "Get a project shipped and approved to claim your reward.") = super
   end
 
+  # A staff member with simulated time on their own account (StaffSimulation), or simulated time on a day of the week being claimed: the
+  # claim is real merch, so it waits for the reset.
+  class SimulatedTime < Error
+    def initialize(msg = "Remove simulated time first: a merch claim is real, and simulated staff time doesn't count for it.") = super
+  end
+
   class NotFulfillable < Error
     def initialize(msg = "That claim can't be marked fulfilled.") = super
   end

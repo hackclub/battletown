@@ -38,6 +38,7 @@ class OnboardingsController < ApplicationController
   # Sends the user to the furthest step they have unlocked.
   def show
     return redirect_to dashboard_path if current_user&.onboarded?
+    return redirect_to(import_destination(current_user)) if signed_in? && import_destination(current_user) # ships from another YSWS to choose from first
 
     redirect_to onboarding_step_path(STEPS.fetch(unlocked_index))
   end
@@ -46,6 +47,7 @@ class OnboardingsController < ApplicationController
     @transition = transition_for_step
     return pass_step if passed_without_a_screen?
 
+    @import_help = session.delete(:import_help) if signed_in? # "Shipped to Crescent with another email?", once, after a /crescent sign-in that matched nothing
     track_event(:onboarding_step_viewed, once_per_visit: true, step: @step) unless current_user&.onboarded?
     OWN_PAGE.include?(@step) ? render(@step) : render("generic")
   end
@@ -279,6 +281,8 @@ class OnboardingsController < ApplicationController
   def after_save_path
     return onboarding_step_path("schedule", edit: (1 if current_user&.onboarded?)) if switching_prize_from_schedule?
     return dashboard_path if current_user&.onboarded?
+    # Someone who picked a project from another YSWS (Crescent) goes from the prize screen to the rules, not through the quiz.
+    return crescent_rules_path if @step == "prize" && YswsImport::Choice.for(current_user)&.step == :pledge
 
     # The transition plays once, on the page that loads next (it is read and cleared there, so reloading or going back
     # never replays it).
