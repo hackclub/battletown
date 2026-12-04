@@ -1,0 +1,138 @@
+require "test_helper"
+require_relative "../../support/unified_airtable_helper"
+
+# An approved ship as the row of Battletown's YSWS submission table, field by field (Save Point's field set), and what it must never carry.
+class UnifiedYsws::RowTest < ActiveSupport::TestCase
+  include UnifiedAirtableHelper
+
+  F = UnifiedAirtableHelper::FIELD
+  L = UnifiedAirtableHelper::LOOKUP
+  URL = "https://r2.example.invalid/signed?X-Amz-Signature=abc".freeze
+
+  def row(ship, who: identity, url: URL, lookup: nil, app_url: APP_URL, config: @config)
+    UnifiedYsws::Row.fields(ship, identity: who, screenshot_url: url, lookup: lookup, config: config, app_url: app_url)
+  end
+
+  def lookup_for(ship, records, email: "pat.example@example.com")
+    UnifiedYsws::Lookup.new(records, ship: ship, key: UnifiedYsws::CodeUrl.key(ship.repo_url), email: email, config: @lookup_config)
+  end
+
+  test "every field of Save Point's row, from the ship and from Hack Club Auth, and the box ticked because it is complete" do
+    user = unified_player
+    HackatimeConnection.create!(user: user, hackatime_uid: "4242", access_token: "token", scopes: "profile read", connected_at: NOW)
+    ship = approved_ship(user)
+
+    fields = row(ship)
+
+    assert_equal "ship-#{ship.id}", fields[F[:ship_id]]
+    assert_equal "https://github.com/octo/space-farm", fields[F[:code_url]]
+    assert_equal "https://octo.example.org/space-farm", fields[F[:playable_url]]
+    assert_equal [ "Pat", "Example", "pat.example@example.com" ], fields.values_at(F[:first_name], F[:last_name], F[:email])
+    assert_equal [ { "url" => URL } ], fields[F[:screenshot]]
+    assert_equal "Built the cow physics.", fields[F[:description]]
+    assert_equal [ "Home Example Street", "Unit 9", "Exampleville", "EX", "US", "12345" ],
+                 fields.values_at(F[:address_line_1], F[:address_line_2], F[:city], F[:state], F[:country], F[:zip])
+    assert_equal "2010-05-04", fields[F[:birthday]]
+    assert_in_delta 4.5, fields[F[:hours]]
+    assert_equal "space-farm 11/20/2026-11/24/2026", fields[F[:justification_hackatime]]
+    assert_equal "4242", fields[F[:justification_hackatime_id]]
+    assert_equal "Deflated from 5 to 4.5 hours by the Battletown reviewer. Battletown's review form records the approved hours, not a reason for the cut.",
+                 fields[F[:justification_deflation]]
+    assert_equal "Approved in Battletown on 12/2/2026: 4.5 hours of the 5 hours Hackatime counted on this project from 11/20/2026 to 11/24/2026. " \
+                 "Each Battletown ship claims only the time since the project's previous ship. Review in Battletown: https://battletown.example.org/admin/ships/#{ship.id}",
+                 fields[F[:justification_additional]]
+    assert_equal true, fields[F[:submit_to_unified]]
+    assert_not fields.key?(F[:duplicate_justification]), "nothing to justify"
+  end
+
+  test "never sent: the GitHub username (not the repo owner), the phone number, the Slack id, the display name, the account email" do
+    user = unified_player(email: "account-only@example.com")
+    ship = approved_ship(user)
+
+    fields = row(ship)
+
+    assert_not fields.key?(F[:github_username]), "Hack Club Auth has no GitHub username, and the repo owner (octo) may be somebody else"
+    dump = fields.to_json
+    [ "+15555550199", "U0SECRETSLACK", "U0EXAMPLE", "Player Example", "account-only@example.com", user.hca_uid, "octo\"" ].each { |secret| assert_not_includes dump, secret }
+    assert_empty fields.keys - @config.fields.values, "only mapped fields"
+  end
+
+  test "an incomplete row is never ticked: each missing piece is named" do
+    ship = approved_ship(demo: nil)
+
+    assert_equal %w[no_screenshot no_playable_url no_email missing_name missing_birthday missing_address],
+                 UnifiedYsws::Row.missing(ship, identity(email: nil, first_name: nil, birthday: nil, address: nil), nil)
+    assert_equal false, row(ship)[F[:submit_to_unified]]
+    assert_empty UnifiedYsws::Row.missing(approved_ship, identity, URL)
+  end
+
+  test "rounded to two decimals; a ship approved at its coded time has no deflation" do
+    ship = approved_ship(coded: 3601 * 3, approved: 3601 * 3)
+
+    fields = row(ship)
+
+    assert_in_delta 3.0, fields[F[:hours]]
+    assert_not fields.key?(F[:justification_deflation])
+  end
+
+  test "without Hackatime projects, a connection or APP_URL those are left out" do
+    ship = approved_ship(hackatime: [])
+
+    fields = row(ship, app_url: nil)
+
+    assert_not fields.key?(F[:justification_hackatime])
+    assert_not fields.key?(F[:justification_hackatime_id])
+    assert_not_includes fields[F[:justification_additional]], "Review in Battletown"
+    assert_nil UnifiedYsws::Row.review_link(ship, "http://insecure.example.org")
+  end
+
+  test "the description is rich text: Markdown punctuation is escaped line by line" do
+    ship = approved_ship(description: "# Not a heading\n*stars* and [links](x)\r\n1. not a list")
+
+    assert_equal "\\# Not a heading\n\\*stars\\* and \\[links\\](x)\n1\\. not a list", row(ship)[F[:description]]
+  end
+
+  test "the duplicate justification names other programs' records of the same code URL, never the people in them" do
+    ship = approved_ship
+    records = [
+      { "id" => "rec00000000000001", "fields" => { L[:code_url] => "https://github.com/Octo/space-farm.git", L[:program] => [ "recJAMEGAM000000" ],
+                                                  L[:program_name] => "jame gam", L[:approved_at] => "2026-10-31", L[:hours] => 13.48, L[:email] => "someone@example.com" } },
+      { "id" => "rec00000000000002", "fields" => { L[:code_url] => "https://github.com/octo/space-farm-two", L[:program] => [ "recOTHER0000000" ],
+                                                  L[:program_name] => "Other", L[:approved_at] => "2026-10-01", L[:hours] => 2 } }
+    ]
+
+    text = row(ship, lookup: lookup_for(ship, records))[F[:duplicate_justification]]
+
+    assert_equal "This code URL is already in the Unified YSWS DB: jame gam (approved 10/31/2026, 13.48 hours). Battletown counts only Hackatime time " \
+                 "from 11/20/2026 to 11/24/2026, the dates of this ship, so time those records counted before then is not claimed again.", text
+    assert_not_includes text, "someone@example.com"
+    assert_not_includes text, "Other", "a longer URL that only contains this one is a different project"
+  end
+
+  test "a later ship of the same project says which earlier Battletown ships it follows" do
+    user = unified_player
+    first = approved_ship(user, from: Date.new(2026, 11, 10), to: Date.new(2026, 11, 12), coded: 3 * 3600, approved: 3 * 3600, reviewed_at: NOW - 10.days, queued: false)
+    later = approved_ship(user, project: first.project)
+
+    assert_equal "This updates an earlier Battletown ship of this project (approved 11/23/2026, 3 hours from 11/10/2026-11/12/2026). " \
+                 "This record claims only the 4.5 hours from 11/20/2026-11/24/2026, which no earlier ship claimed.", row(later)[F[:duplicate_justification]]
+  end
+
+  test "a teammate's Battletown row of the same repo is mentioned without naming them; the same person's is not a teammate" do
+    ship = approved_ship
+    records = [ { "id" => "rec00000000000003", "fields" => { L[:code_url] => ship.repo_url, L[:program] => [ @lookup_config.program_record_id ], L[:program_name] => "Battletown",
+                                                            L[:approved_at] => "2026-11-30", L[:hours] => 2, L[:email] => "friend@example.com" } } ]
+
+    text = row(ship, lookup: lookup_for(ship, records))[F[:duplicate_justification]]
+
+    assert_includes text, "for another Battletown player on the same repo (Battletown (approved 11/30/2026, 2 hours))"
+    assert_not_includes text, "friend@example.com"
+    assert_empty lookup_for(ship, records, email: "Friend@Example.com").teammates
+  end
+
+  test "code URLs are compared the way Save Point compares them" do
+    assert_equal "github.com/octo/space-farm", UnifiedYsws::CodeUrl.key("https://www.GitHub.com/Octo/space-farm.git/tree/main?x=1#y")
+    assert_nil UnifiedYsws::CodeUrl.key("https://x.io"), "too short to search for"
+    assert_nil UnifiedYsws::CodeUrl.key(%(https://example.org/a"b)), "never anything that could end the formula's string"
+  end
+end

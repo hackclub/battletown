@@ -68,6 +68,15 @@ module ImageStore
       end
     end
 
+    # A GET link to the object that works for `expires_in` seconds, signed here (no request is made). Only for the push of approved ships to the
+    # YSWS submission base, whose Screenshot field Airtable fills by fetching the link once (UnifiedYsws::Push); never stored, shown or logged.
+    def presigned_get_url(key, expires_in:)
+      guard do
+        client = sdk
+        Aws::S3::Presigner.new(client: client).presigned_url(:get_object, bucket: bucket, key: object_key(key), expires_in: expires_in)
+      end
+    end
+
     # Head of the object, or nil when it does not exist.
     def head(key)
       guard do

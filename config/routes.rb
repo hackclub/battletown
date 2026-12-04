@@ -97,6 +97,8 @@ Rails.application.routes.draw do
   constraints Features::Constraint.new(:ship_screenshots) do
     get "ships/:ship_id/images/:position", to: "ship_images#show", as: :ship_image, format: false,
                                            constraints: { ship_id: /\d+/, position: /[1-3]/ }
+    # Adding a screenshot to one's own ship while it waits for review (only while the Unified YSWS push is on: its rows need one).
+    post "ships/:ship_id/images", to: "ship_images#create", as: :ship_images, format: false, constraints: { ship_id: /\d+/ }
   end
 
   # The one Settings page (signed in and onboarded; only the current user's own choices): Notifications (#notifications) and Profile
@@ -219,6 +221,11 @@ Rails.application.routes.draw do
     get "audit", to: "audit#index", as: :audit
     # Image storage in R2: counts only, read-only (nothing to audit).
     get "r2", to: "r2#show", as: :r2, format: false
+    # The push of approved ships to the Unified YSWS Projects DB: counts and ids, shown whatever its flag says. The two POSTs change Battletown's own
+    # outbox only (never Airtable) and write the audit row first.
+    get "unified", to: "unified#show", as: :unified, format: false
+    post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
+    post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
     # Crescent matches: find someone's ships by the email they used there and attach them to a Battletown account by hand; the lookup's status.
     resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: "crescent" do
       post :sync, on: :collection

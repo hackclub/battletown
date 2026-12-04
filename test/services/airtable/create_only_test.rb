@@ -1,7 +1,7 @@
 require "test_helper"
 
-# The base is shared and not ours to change: the only thing Battletown may send to Airtable is a new row in the NPS table (and a read-only
-# lookup of one it made). This fails the day anything in app/ or lib/ learns another way to write, however it is spelled.
+# The base is shared and not ours to change: the only thing Battletown may send to Airtable is a new row (an NPS answer, an approved ship) and
+# read-only lookups. This fails the day anything in app/ or lib/ learns another way to write, however it is spelled.
 class Airtable::CreateOnlyTest < ActiveSupport::TestCase
   ROOTS = %w[app lib config].freeze
   # Ways to change or remove something over HTTP, or to say "upsert" to Airtable.
@@ -43,5 +43,19 @@ class Airtable::CreateOnlyTest < ActiveSupport::TestCase
     assert_equal Airtable::Config::LOGICAL_FIELDS.map(&:to_s).sort, raw["fields"].keys.sort
     assert(raw["fields"].values.all? { |id| id.match?(/\Afld[A-Za-z0-9]{14}\z/) })
     assert_raises(ArgumentError) { Airtable::Config.from_hash(raw.deep_symbolize_keys.merge(fields: { brand_new: "fldAAAAAAAAAAAAAA" })) }
+  end
+
+  test "the approved-ships configs: the submission base has every field named (blank until the base exists), the Unified lookup is read only" do
+    yaml = YAML.safe_load_file(Rails.root.join("config/airtable.yml"), aliases: true)["shared"]
+    submissions = yaml["unified_submissions"]
+    lookup = yaml["unified_lookup"]
+
+    assert_equal Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s).sort, submissions["fields"].keys.sort
+    assert(submissions["fields"].values.all? { |id| id.to_s.empty? || id.match?(/\Afld[A-Za-z0-9]{14}\z/) })
+    assert_equal false, submissions["allow_incomplete"], "incomplete rows are never sent unless the owner says so"
+    assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(submissions.deep_symbolize_keys.merge(fields: submissions["fields"].merge("brand_new" => "")).deep_symbolize_keys) }
+    assert_equal Airtable::UnifiedLookupConfig::LOGICAL_FIELDS.map(&:to_s).sort, lookup["fields"].keys.sort
+    assert Airtable::UnifiedLookupConfig.current.read_only?
+    assert_not_equal Airtable::UnifiedLookupConfig.current.base_id, Airtable::SubmissionConfig.current.base_id
   end
 end

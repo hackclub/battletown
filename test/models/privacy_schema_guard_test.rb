@@ -164,9 +164,10 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     through_projects = %w[link_suggestions project_reviews] # a crew with no members left is swept by Privacy::Deleter
     through_orders = %w[order_events order_option_selections] # the history and the chosen options of an order go with the order (ON DELETE CASCADE); order_addresses also has its own user_id key
     through_nps_answers = %w[nps_airtable_pushes] # the outbox row of an answer's push to Airtable (ON DELETE CASCADE from nps_responses); it holds no email and no text
+    through_ships = %w[unified_airtable_pushes] # the outbox row of an approved ship's push to the Unified YSWS DB (ON DELETE CASCADE from ships); it holds no email, URL or text
     swept = %w[teams]
     through_subject = %w[admin_audit_events] # no foreign key: Privacy::Deleter removes the audit rows whose subject is the person
-    assert_equal (referencing + through_projects + through_orders + through_nps_answers + swept + through_subject + [ "users" ]).sort, deleted.keys.sort,
+    assert_equal (referencing + through_projects + through_orders + through_nps_answers + through_ships + swept + through_subject + [ "users" ]).sort, deleted.keys.sort,
                  "add a row for the new table to this test so its count is proven (every table that references users must show up)"
   end
 end

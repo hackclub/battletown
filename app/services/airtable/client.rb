@@ -2,16 +2,21 @@ require "net/http"
 require "json"
 
 module Airtable
-  # The whole of Battletown's contact with Airtable, and deliberately small: it can CREATE rows in the NPS table and do ONE read-only
-  # lookup of a row it created. There is no update, upsert, delete or schema method here, and `request` refuses every verb but GET and POST
-  # and every path but the NPS table's records path. The base is shared with other programs: we do not change what is in it, only add rows.
-  # test/services/airtable/create_only_test.rb fails if anything in app/ or lib/ grows another way to write.
+  # The whole of Battletown's contact with Airtable, and deliberately small: it can CREATE rows in one table and READ rows back. There is no
+  # update, upsert, delete or schema method here, and `request` refuses every verb but GET and POST and every path but the records path of the
+  # table its config names: the NPS table of the Unified YSWS Projects DB (Airtable::Config), Battletown's own submission table
+  # (Airtable::SubmissionConfig), or the Unified "Approved Projects" table for a read (Airtable::UnifiedLookupConfig, which is read only: a create
+  # with it is refused). We do not change what is in a base, only add rows. test/services/airtable/create_only_test.rb fails if anything in app/
+  # or lib/ grows another way to write.
   #
   #   client = Airtable::Client.new
   #   client.create_records([ { "fldScore" => 9 } ])   # => [ "recXXXXXXXXXXXXXX" ] (ids, in the order sent)
-  #   client.find_by_marker("bt-nps-3f9a1c2b7d4e8a60") # => "recXXXXXXXXXXXXXX" or nil
+  #   client.find_by_marker("bt-nps-3f9a1c2b7d4e8a60") # => "recXXXXXXXXXXXXXX" or nil (NPS rows)
+  #   Airtable::Client.new(config: Airtable::SubmissionConfig.current).find_by_field_value(:ship_id, "ship-42") # => [ "rec..." ] (exact key)
+  #   Airtable::Client.new(config: Airtable::UnifiedLookupConfig.current).find_by_code_url("github.com/someone/game")
+  #                                                    # => [ { "id" => "rec...", "fields" => { "fld..." => ... } } ] (read only)
   #
-  # This app only ever CREATES rows in the NPS table (plus the read-only look-up of its own marker) and never uses the token for anything else:
+  # This app only ever CREATES rows (NPS answers, approved ships) plus those read-only look-ups, and never uses the token for anything else:
   # the token is shared with other uses outside this app (ENV["AIRTABLE_TOKEN"], the one and only name it is read from).
   #
   # The token comes from ENV["AIRTABLE_TOKEN"] at construction, goes only into the Authorization header, and
@@ -23,6 +28,8 @@ module Airtable
     MAX_RETRY_AFTER = 3600
     RECORD_ID = /\Arec[A-Za-z0-9]{14}\z/
     MARKER = /\A[a-z0-9-]{1,40}\z/
+    # A normalised code URL ("github.com/owner/repo"): it goes inside a formula's quotes, so only characters that cannot end it.
+    CODE_KEY = %r{\A[a-z0-9][a-z0-9./_-]{7,250}\z}
     LOOPBACK = %w[127.0.0.1 ::1 localhost].freeze
     # Raised before a connection exists: nothing was sent.
     CONNECT_ERRORS = [ SocketError, SystemCallError, Net::OpenTimeout, OpenSSL::SSL::SSLError, IOError ].freeze
@@ -40,6 +47,7 @@ module Airtable
       @token = token.to_s.strip.presence
       @uri = URI.parse(config.base_url)
       raise ArgumentError, "Airtable must be reached over https" unless @uri.is_a?(URI::HTTPS) || (@uri.is_a?(URI::HTTP) && LOOPBACK.include?(@uri.host))
+      raise ArgumentError, "the Airtable base and table are not set" if config.base_id.blank? || config.table_id.blank?
 
       @pacer = pacer || Pacer.shared(config.min_interval)
     end
@@ -47,6 +55,7 @@ module Airtable
     # Creates one row per element of `rows` (hashes of field id => value, at most batch_size of them) in one request. Returns the new
     # record ids in the order sent. Atomic on Airtable's side: a refusal creates none of them.
     def create_records(rows)
+      raise ArgumentError, "this config is read only: nothing may be created with it" if read_only?
       raise ArgumentError, "between 1 and #{@config.batch_size} rows per request" unless rows.size.between?(1, @config.batch_size)
 
       body = { "typecast" => false, "records" => rows.map { |fields| { "fields" => fields } } }.to_json
@@ -71,6 +80,46 @@ module Airtable
       raise Error::ServerError.new(code: "bad_response", status: 200) unless id.to_s.match?(RECORD_ID)
 
       id
+    end
+
+    # Read-only: the ids of the rows whose field `logical` (a field id from the config) is exactly `value`, at most 2 (two would mean a duplicate).
+    # The formula names the field by its ID, so a renamed field still matches, and the value is a short key ("ship-42") that is escaped anyway. Asks
+    # back for that one field only, so nothing personal ever comes back. The submission table's "Battletown Ship ID" (SubmissionConfig).
+    def find_by_field_value(logical, value)
+      id = @config.respond_to?(:fields) && @config.field(logical)
+      raise ArgumentError, "no field is mapped for #{logical}" unless id.to_s.match?(/\Afld[A-Za-z0-9]{14}\z/)
+      raise ArgumentError, "the value must be a short key of letters, digits and dashes" unless value.to_s.match?(MARKER)
+
+      escaped = value.to_s.gsub("\\") { "\\\\" }.gsub('"') { '\\"' }
+      query = URI.encode_www_form(
+        [ [ "filterByFormula", %({#{id}} = "#{escaped}") ], [ "maxRecords", 2 ], [ "returnFieldsByFieldId", "true" ], [ "fields[]", id ] ]
+      )
+      records_in(send_request("GET", query: query)).map do |record|
+        record_id = record["id"]
+        raise Error::ServerError.new(code: "bad_response", status: 200) unless record_id.to_s.match?(RECORD_ID)
+
+        record_id
+      end
+    end
+
+    # Read-only: the rows whose code URL contains `key` (a normalised code URL, UnifiedYsws::CodeUrl.key), at most lookup_max_records of them,
+    # with only the fields the duplicate justification needs. The Unified "Approved Projects" table (UnifiedLookupConfig), as Save Point reads it.
+    # What comes back is used in memory for one ship and never stored or logged.
+    def find_by_code_url(key)
+      raise ArgumentError, "the code URL key must be a normalised URL" unless key.to_s.match?(CODE_KEY)
+      raise ArgumentError, "this config has no code URL field" unless @config.respond_to?(:code_url_field_name)
+
+      wanted = %i[code_url program approved_at hours email program_name].filter_map { |name| @config.field(name) }
+      query = URI.encode_www_form(
+        [ [ "filterByFormula", %(FIND("#{key}", LOWER({#{@config.code_url_field_name}}))) ], [ "maxRecords", @config.lookup_max_records ],
+          [ "returnFieldsByFieldId", "true" ], *wanted.map { |id| [ "fields[]", id ] } ]
+      )
+      records_in(send_request("GET", query: query)).map do |record|
+        id = record["id"]
+        raise Error::ServerError.new(code: "bad_response", status: 200) unless id.to_s.match?(RECORD_ID)
+
+        { "id" => id, "fields" => record["fields"].is_a?(Hash) ? record["fields"].slice(*wanted) : {} }
+      end
     end
 
     # Read-only: every row of the approved-projects table whose program name (a rollup) contains `program`, as { "id" => ..., "fields" => {...} }.
@@ -137,9 +186,13 @@ module Airtable
 
     private
 
-    # The one place a request leaves this class. Anything but a create or a read of the NPS records path is refused before the network.
+    def read_only? = @config.respond_to?(:read_only?) && @config.read_only?
+
+    # The one place a request leaves this class. Anything but a create or a read of the configured table's records path (or, for the
+    # read-only import, the path it names) is refused before the network.
     def send_request(verb, body: nil, query: nil, path: @config.records_path)
       raise ArgumentError, "Airtable::Client only creates and reads" unless VERBS.include?(verb)
+      raise ArgumentError, "this config is read only" if verb == "POST" && read_only?
       raise Error::NoToken unless @token
 
       @pacer.wait!

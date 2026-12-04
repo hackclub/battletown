@@ -1,0 +1,163 @@
+<% content_for :title, "Admin Unified YSWS push" %>
+<%# Counts, codes and ids only (UnifiedYsws::AdminSummary): no person, no name, email, birthday or address, no URL, no description, never the token.
+    Nothing here talks to Airtable or Hack Club Auth. %>
+<% sync = @sync %>
+<% halt_notes = {
+     not_configured: "The submission base is not set up yet, so nothing is being sent and approved ships are waiting. Make the base (docs/unified-airtable-setup.md) and paste its ids into config/airtable.yml (unified_submissions).",
+     no_token: "There is no token, so nothing is being sent and approved ships are waiting. Set AIRTABLE_TOKEN on Orchard.",
+     unauthorized: "Airtable refused the token. Check that it is current and has records read and write on the submission base, and records read on the Unified YSWS Projects DB.",
+     schema_drift: "Airtable refused a request as a whole (422): a field is missing or renamed, a value or a formula does not fit the table. Check config/airtable.yml against the base (we never add or change fields from here).",
+     invalid_request: "Airtable refused a request as a whole. Check config/airtable.yml against the base.",
+     not_found: "Airtable could not find a base or table. Check the ids in config/airtable.yml.",
+     screenshot_store: "Image storage (R2) is not set up, so no screenshot link can be made. Ships are waiting."
+   } %>
+<% code_words = {
+     "no_credential" => "no usable Hack Club Auth sign-in", "hca_unauthorized" => "Hack Club Auth refused the sign-in token",
+     "hca_not_available" => "Hack Club Auth would not share the details", "missing_name" => "no first or last name in Hack Club Auth",
+     "missing_birthday" => "no birthday in Hack Club Auth", "missing_address" => "no full primary address in Hack Club Auth"
+   } %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page admin-nps") do %>
+    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
+    <header class="page-header">
+      <h1>Unified YSWS push</h1>
+      <p class="admin-dashboard__note">
+        Each approved ship becomes one new row in Battletown's YSWS submission base, with "Automation - Submit to Unified YSWS" ticked, the way
+        Save Point's approved ships do; that base's automation copies it into the Unified YSWS Projects DB. The player's name, email, birthday and
+        address are read from Hack Club Auth at that moment and are never kept here. Battletown only ever creates rows: a row that needs changing or
+        removing is fixed by hand in Airtable. Rejected ships are never sent. Counts and outbox numbers only.
+      </p>
+    </header>
+
+    <% unless sync.configured %>
+      <p class="alert alert--warning" role="status" id="unified-not-configured">
+        <strong>The submission base is not set up.</strong> Nothing is read or sent until every id is in config/airtable.yml
+        (<code>unified_submissions</code>). Still blank: <%= safe_join(sync.blanks.map { |name| tag.code(name) }, ", ") %>.
+      </p>
+    <% end %>
+
+    <section aria-labelledby="unified-sync" class="admin-nps__panel">
+      <h2 id="unified-sync">Push</h2>
+      <p class="admin-nps__flags">
+        <%= admin_badge("Push switch (unified_airtable): #{sync.flag_on ? 'on' : 'off'}", sync.flag_on ? "badge--success" : "badge--muted") %>
+        <%= admin_badge("Token: #{sync.token ? 'yes' : 'no'}", sync.token ? "badge--success" : "badge--danger") %>
+        <%= admin_badge("Submission base: #{sync.configured ? 'set' : 'not set up'}", sync.configured ? "badge--success" : "badge--danger") %>
+        <%= admin_badge("Incomplete rows: #{sync.allow_incomplete ? 'sent unticked' : 'never sent'}", sync.allow_incomplete ? "badge--danger" : "badge--muted") %>
+      </p>
+      <% if sync.halt_reason.present? %>
+        <p class="admin-nps__halt" role="status" id="unified-halt"><strong>The push is stopped.</strong> <%= halt_notes.fetch(sync.halt_reason, "See the runbook.") %></p>
+      <% end %>
+      <p class="admin-dashboard__note" id="unified-never-filled">
+        <strong>Never filled:</strong> <%= sync.never_filled.map { |field, why| "#{field} (#{why})" }.to_sentence %>.
+      </p>
+
+      <dl class="admin-stat grid">
+        <div class="card card--tight admin-stat__item">
+          <dt>Waiting</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:pending)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Waiting for the player to sign in</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_signin)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Pushed</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:pushed)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Failed</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Needs a person to look</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:needs_review)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Skipped (not sent)</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:skipped)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Oldest ship waiting</dt>
+          <dd><%= sync.oldest_pending_age ? distance_of_time_in_words(0, sync.oldest_pending_age) : "None" %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
+          <dt>Last push that worked</dt>
+          <dd><%= sync.last_pushed_at ? tag.time(sync.last_pushed_at.utc.strftime("%-d %b %H:%M UTC"), datetime: sync.last_pushed_at.utc.iso8601) : "Never" %></dd>
+        </div>
+      </dl>
+      <% if sync.awaiting_codes.any? %>
+        <p class="admin-dashboard__note" id="unified-awaiting">
+          Waiting for a sign-in, by reason: <%= sync.awaiting_codes.map { |code, count| "#{code_words.fetch(code.to_s, code.to_s)}: #{count}" }.join("; ") %>.
+          They are tried again daily and as soon as the player signs in.
+        </p>
+      <% end %>
+      <% if sync.review_codes.any? %>
+        <p class="admin-dashboard__note" id="unified-review-codes">
+          Needs a person, by reason: <%= safe_join(sync.review_codes.map { |code, count| safe_join([ tag.code(code.to_s), ": #{count}" ]) }, "; ") %>.
+          <% if sync.review_codes.key?("screenshot_needs_consent") %>
+            <code>screenshot_needs_consent</code>: the ship's screenshots were uploaded before players were told the first one goes to Hack Club, so
+            none is sent.
+          <% end %>
+        </p>
+      <% end %>
+      <% if sync.last_error_code.present? %>
+        <p class="admin-dashboard__note">Last error code: <code><%= sync.last_error_code %></code>.</p>
+      <% end %>
+
+      <% if sync.counts.fetch(:failed).positive? %>
+        <h3 id="unified-failed">Failed ships</h3>
+        <p class="admin-dashboard__note">Nothing was created for these. Fix the cause first, then retry. Each retry is written to the staff access log.</p>
+        <%= table_region("Failed ships") do %>
+          <table class="table table--zebra admin-table">
+            <caption>Failed ships, by outbox number</caption>
+            <thead><tr><th scope="col">Outbox</th><th scope="col">Ship</th><th scope="col">Waiting for</th><th scope="col">Tries</th><th scope="col">Code</th></tr></thead>
+            <tbody>
+              <% sync.failed_rows.each do |row| %>
+                <tr>
+                  <th scope="row">#<%= row.id %></th>
+                  <td><%= link_to "Ship #{row.ship_id}", admin_ship_path(row.ship_id) %></td>
+                  <td><%= distance_of_time_in_words(0, row.age) %></td>
+                  <td class="num admin-table__num"><%= row.attempts %></td>
+                  <td><code><%= row.error_code || "none" %></code></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+        <p class="admin-nps__actions"><%= button_to "Retry failed ships", admin_unified_retry_path, class: "btn btn--sm", form: { data: { turbo: false } } %></p>
+      <% end %>
+
+      <% if sync.review_rows.any? %>
+        <h3 id="unified-review">Needs a person to look</h3>
+        <p class="admin-dashboard__note">
+          <code>ambiguous_no_lookup</code> / <code>exhausted</code> / <code>duplicate_rows</code>: the create may have reached Airtable; search the
+          submission table for "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code>. <code>refused_422</code>: Airtable kept refusing this one
+          ship while others went through. <code>simulated_time</code>: the ship's dates hold a staff member's simulated time; it is never sent. <code>no_screenshot</code>, <code>screenshot_needs_consent</code>, <code>screenshot_not_in_r2</code>,
+          <code>no_playable_url</code>, <code>no_email</code>, <code>signin_expired</code>: something the row needs is missing. Fix the cause, then
+          press "Try again". A try never creates blindly: a ship a create was ever sent for is first looked up by its Ship ID, and created only if
+          it is not there. "It is in Airtable" just marks it done. Neither button changes Airtable.
+        </p>
+        <%= table_region("Ships that need a person") do %>
+          <table class="table table--zebra admin-table">
+            <caption>Ships that need a person, by outbox number</caption>
+            <thead><tr><th scope="col">Outbox</th><th scope="col">Ship</th><th scope="col">Waiting for</th><th scope="col">Code</th><th scope="col">What you found</th></tr></thead>
+            <tbody>
+              <% sync.review_rows.each do |row| %>
+                <tr>
+                  <th scope="row">#<%= row.id %></th>
+                  <td><%= link_to "Ship #{row.ship_id}", admin_ship_path(row.ship_id) %></td>
+                  <td><%= distance_of_time_in_words(0, row.age) %></td>
+                  <td><code><%= row.error_code || "none" %></code></td>
+                  <td class="admin-nps__actions">
+                    <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
+                    <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by Ship ID first)" %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

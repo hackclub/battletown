@@ -5,7 +5,8 @@ require "digest"
 # says where its bytes ARE; the Flipper flag `r2_storage` only decides where NEW bytes go (`write_mode`). So switching the flag never strands a
 # picture, and a backfill is just "move rows from one state to the other".
 #
-# Pictures are still served THROUGH THE APP (the bucket is private: no public URL, no signed URL, nothing a browser could reach). By the time a
+# Pictures are still served THROUGH THE APP (the bucket is private: no public URL, no signed URL, nothing a browser could reach; the one exception is
+# `presigned_get_url`, a one-hour link Airtable fetches once when an approved ship is sent to the YSWS submission base). By the time a
 # picture gets here it is already the re-encoded WebP that ShipImages::Processor made: the original file and its name were never kept.
 #
 #   ImageStore.write_mode(actor)            # :postgres (flag off) or :r2 (flag on; raises NotConfigured when R2 is not set up: fail closed)
@@ -105,6 +106,18 @@ module ImageStore
   def head(key, profile: :interactive)
     check_key!(key)
     client(profile).head(key)
+  end
+
+  # The one exception to "no signed URL" (owner decision 2026-12-03): a short-lived GET link to a ship's screenshot, made at push time for the YSWS
+  # submission base (Airtable copies the file when it creates the row). Signed locally, never stored, shown or logged. Raises NotConfigured.
+  MAX_SIGNED_SECONDS = 7 * 24 * 3600 # S3's own ceiling
+
+  def presigned_get_url(key, expires_in:, profile: :batch)
+    check_key!(key)
+    raise Refused, :bad_expiry unless expires_in.is_a?(Integer) && expires_in.between?(1, MAX_SIGNED_SECONDS)
+    raise NotConfigured unless configured?
+
+    client(profile).presigned_get_url(key, expires_in: expires_in)
   end
 
   def delete(key, profile: :batch)
