@@ -812,9 +812,9 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
   font: inherit;
   text-align: start;
 }
-/* Each boost in the plate is its own button (it opens its own pop-up): a chip with a hard edge, flat, radius concentric inside the plate. */
-.stage__earning-open { padding: 0.125rem var(--space-2); border: 0; border-radius: var(--inner); background: var(--color-surface); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; min-block-size: 1.75rem; text-decoration: underline; text-underline-offset: 0.2em; }
-.stage__earning-open:hover { background: var(--color-cream-edge); }
+/* Each boost in the plate is its own button (it opens its own pop-up): underlined text with a roomy hit area, so the plate still reads as one line. */
+.stage__earning-open { padding: 0.25rem 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+.stage__earning-open:hover { color: var(--color-link-on-light); }
 .stage__earning-main { font-size: var(--text-sm); font-weight: 700; }
 .stage__earning-rate { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; }
 .stage__earning-parts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--color-navy); } /* explicit: the stage swaps the muted and link colors for its dark bands */
@@ -822,23 +822,15 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__earning-merch { font-size: var(--text-sm); font-weight: 700; color: var(--color-link-on-light); }
 .stage__earning.has-news::after { content: ""; position: absolute; inset-block-start: -0.25rem; inset-inline-end: -0.25rem; inline-size: 0.75rem; block-size: 0.75rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
 
-/* Your boosts pop-up: three groups on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */
+/* The boost pop-ups (streak, crew, free merch): one boost each on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */
 .boosts { gap: var(--space-8); }
 .boosts > * { margin: 0; }
-.boosts__total, .boosts__group { display: grid; gap: var(--space-2); padding-block-end: var(--space-8); border-block-end: 2px solid var(--color-border); }
-/* The total stays pinned at the top while the groups scroll under it, so a group never reads as the whole sheet. */
-.modal--boosts .settings-sheet__body { padding-block-start: 0; }
-.boosts__total { position: sticky; inset-block-start: 0; z-index: 1; padding-block: var(--space-4) var(--space-4); background: var(--color-page); }
-/* Merch is not coins, so it sits last as its own panel. */
-.boosts__group[data-testid=boost-merch] { padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
-.boosts__group:last-child { border-block-end: 0; padding-block-end: 0; }
-.boosts__total > *, .boosts__group > * { margin: 0; }
-.boosts__total-rate { font-size: var(--text-2xl); }
-.boosts__sum { font-weight: 700; }
-.boosts__hint { color: var(--color-text-muted); }
+.boosts__group { display: grid; gap: var(--space-2); }
+.boosts__group > * { margin: 0; }
 .boosts__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); color: var(--color-navy); }
 .boosts__big { font-weight: 700; font-size: var(--text-lg); }
 .boosts__counted.is-counted { color: var(--color-success); font-weight: 700; }
+.boosts__actions { display: flex; }
 .boosts__nudge { font-weight: 700; }
 .boosts__members { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .boosts__member { display: flex; justify-content: space-between; gap: var(--space-3); }
