@@ -25,7 +25,10 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/users/:user_id/hours/confirm" => "the confirm step of an hours adjustment: it only shows the summary; the write is POST .../hours",
     "POST /admin/users/:user_id/coins/confirm" => "the confirm step of a coin adjustment: it only shows the summary; the write is POST .../coins",
     "POST /admin/analytics/refresh" => "only drops the cached analytics numbers (a new cache version); nothing about anyone changes",
-    "POST /admin/crescent/sync" => "only queues the background copy of the Crescent ships from Airtable into a local table; nothing about anyone changes"
+    "POST /admin/crescent/sync" => "only queues the background copy of the Crescent ships from Airtable into a local table; nothing about anyone changes",
+    "POST /admin/ships/next" => "opens the next waiting ship and moves the review queue's soft lock (Ships::Claim); the decision is audited when it is made",
+    "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
+    "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
   }.freeze
 
   setup do

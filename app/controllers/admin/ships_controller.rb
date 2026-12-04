@@ -1,16 +1,27 @@
 module Admin
-  # The staff review queue: waiting ships first (oldest first), a status filter, one ship with its context, and the
-  # approve / reject decisions. A ship that is not waiting any more (withdrawn, or decided by another admin) is
-  # reported, never changed. Drafts are the teen's own and are never listed.
+  # The staff review queue, after Save Point's: the waiting ships, oldest first, with how long each has waited and who is reviewing it; "Review
+  # next" (a POST) opens the oldest waiting ship nobody holds and claims it (Ships::Claim); after a decision the next one opens at once, until the
+  # queue is empty. Skip passes a ship for this session. A ship that is not waiting any more (withdrawn, or decided by another admin) is reported,
+  # never changed. Drafts are the teen's own and are never listed.
+  #
+  # Looking is never claiming: a ship page opened from a link only shows who has it and offers "Start review" (a POST). A decision works for the
+  # holder and on a ship nobody holds; on a ship another reviewer holds it is refused and the page comes back with what was typed, offering to take
+  # over and decide in one step.
   class ShipsController < BaseController
     FILTERS = %w[submitted approved rejected withdrawn].freeze
+    ALL = "all".freeze
     LIMIT = 100
+    # A waiting ship's age badge: muted under a day, a warning from a day, danger from three days.
+    LATE = 1.day
+    VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show approve reject]
+    before_action :set_ship, only: %i[show approve reject skip claim]
+    before_action :refuse_while_held, only: %i[approve reject]
 
     def index
-      @status = params[:status].to_s.presence_in(FILTERS)
-      scope = visible.includes(:user, :project)
+      # The queue is the waiting ships unless another status (or all) is asked for.
+      @status = params[:status].to_s == ALL ? nil : (params[:status].to_s.presence_in(FILTERS) || "submitted")
+      scope = visible.includes(:user, :project, :claimed_by)
       scope = scope.where(status: @status) if @status
       # Only ships whose teen said they started from a tutorial (the tutorial guard); combines with the status.
       @tutorial = params[:tutorial].to_s == "1"
@@ -20,10 +31,43 @@ module Admin
       # count follows the status chosen), so no chip promises ships that are not there.
       @counts = (@tutorial ? visible.where(tutorial_based: true) : visible).group(:status).count
       @tutorial_count = visible.where(tutorial_based: true).then { |tutorials| @status ? tutorials.where(status: @status) : tutorials }.count
+      # The whole queue, live, whatever the filters: how many wait, since when, and how many someone has open now.
+      @waiting, @oldest_submitted_at, @being_reviewed = Ship.waiting.pick(
+        Arel.sql("COUNT(*)"), Arel.sql("MIN(ships.submitted_at)"),
+        Arel.sql(Ship.sanitize_sql_array([ "COUNT(*) FILTER (WHERE ships.claimed_by_id IS NOT NULL AND ships.claimed_at > ?)", Time.current - Ships::Claim::TTL ]))
+      )
+      @skipped = prune_skipped
     end
 
     def show
       load_context
+    end
+
+    # Review next: the oldest waiting ship this reviewer can take. `reset` forgets the ships skipped in this session first.
+    def review_next
+      session.delete(:skipped_ships) if params[:reset].present?
+      open_next
+    end
+
+    # Not now: forget this ship for the session, let go of it, and open the next one.
+    def skip
+      session[:skipped_ships] = (skipped_ids - [ @ship.id ] + [ @ship.id ]).last(Ships::Claim::SKIP_LIMIT)
+      Ships::Claim.release(@ship, reviewer: current_user)
+      open_next
+    end
+
+    # Start review (claim a ship nobody holds, or renew your own claim), or with take_over=1 take it over from someone else. Never a decision.
+    def claim
+      take_over = params[:take_over].to_s == "1"
+      if @ship.user_id == current_user.id
+        redirect_to admin_ship_path(@ship), alert: Ships::Approve::OWN_SHIP_MESSAGE, status: :see_other
+      elsif Ships::Claim.acquire(@ship, current_user, force: take_over)
+        redirect_to admin_ship_path(@ship), notice: take_over ? "You have taken over this review." : "You are reviewing this ship. Others see it as yours for #{helpers.pluralize(Ships::Claim::TTL.in_minutes.to_i, 'minute')}.", status: :see_other
+      elsif !Ship.waiting.exists?(id: @ship.id)
+        redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
+      else
+        redirect_to admin_ship_path(@ship), alert: "#{holder_name(@ship.reload)} has just started reviewing this ship.", status: :see_other
+      end
     end
 
     def approve
@@ -35,10 +79,11 @@ module Admin
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
                              metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins })
+          Ships::Claim.release(@ship)
         end
       end
       if result.approved?
-        redirect_to admin_ship_path(@ship), notice: approved_notice(result), status: :see_other
+        open_next(notice: approved_notice(result))
       else
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end
@@ -50,11 +95,14 @@ module Admin
       reason = Ships::Reject.reason_from(preset: params[:reason_preset], note: params[:reason_note])
       result = ActiveRecord::Base.transaction do
         Ships::Reject.call(ship: @ship, reviewer: current_user, reason: reason).tap do |done|
-          AdminAudit.record!(actor: current_user, action: "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id }) if done.rejected?
+          next unless done.rejected?
+
+          AdminAudit.record!(actor: current_user, action: "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
+          Ships::Claim.release(@ship)
         end
       end
       if result.rejected?
-        redirect_to admin_ships_path, notice: result.ship.hours_spent? ? "Ship rejected. Its boss had already been defeated, so its hours are spent and cannot be shipped again." : "Ship rejected. The teen can fix it and ship again.", status: :see_other
+        open_next(notice: result.ship.hours_spent? ? "Ship rejected. Its boss had already been defeated, so its hours are spent and cannot be shipped again." : "Ship rejected. The teen can fix it and ship again.")
       else
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end
@@ -68,7 +116,52 @@ module Admin
 
     def visible = Ship.where.not(status: "draft")
 
-    def set_ship = @ship = visible.includes(:user, :project, :reviewer).find(params[:id])
+    def set_ship = @ship = visible.includes(:user, :project, :reviewer, :claimed_by).find(params[:id])
+
+    # Another reviewer holds this ship: nothing is decided, and the page comes back (422) with the hours, reason and note just typed, and forms
+    # that take over and decide in one step (take_over=1). The holder, and anyone on a ship nobody holds, decides as usual (a decided ship has no
+    # claim, so it still gets the usual "no longer waiting").
+    def refuse_while_held
+      return unless Ships::Claim.held_by_other?(@ship, current_user)
+      return Ships::Claim.acquire(@ship, current_user, force: true) if params[:take_over].to_s == "1"
+
+      @refused = true
+      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      flash.now[:alert] = "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. What you typed is kept below: take over and decide, or leave it to them."
+      load_context
+      render :show, status: :unprocessable_content
+    end
+
+    def text(key) = params[key].is_a?(String) ? params[key] : ""
+
+    # The ships skipped this session that are still waiting (the others are dropped from the session), for "Start again (N skipped)".
+    def prune_skipped
+      return 0 if skipped_ids.empty?
+
+      session[:skipped_ships] = Ship.waiting.where(id: skipped_ids).pluck(:id)
+      session[:skipped_ships].size
+    end
+
+    # The next ship for this reviewer, or the queue with a message saying why there is none.
+    def open_next(notice: nil)
+      ship = Ships::Claim.next_for(current_user, skip: skipped_ids)
+      return redirect_to(admin_ship_path(ship), notice: notice, status: :see_other) if ship
+
+      redirect_to admin_ships_path, notice: [ notice, empty_message ].compact.join(" "), status: :see_other
+    end
+
+    def empty_message
+      counts = Ships::Claim.blocked_counts(current_user, skip: skipped_ids)
+      return "The queue is empty: no ship is waiting for review." if counts[:waiting].zero?
+
+      reasons = { held: "being reviewed by someone else", mine: "already open by you", skipped: "skipped by you", own: "your own" }
+                .filter_map { |key, words| "#{counts[key]} #{words}" if counts[key].positive? }
+      "Nothing left for you to review: #{helpers.pluralize(counts[:waiting], 'ship')} waiting (#{reasons.to_sentence})."
+    end
+
+    def skipped_ids = Array(session[:skipped_ships]).grep(Integer)
+
+    def holder_name(ship) = ship.claimed_by&.display_name.presence || "Another reviewer"
 
     def load_context
       @unsettled = Ships::Approve.unsettled_dates(@ship)
@@ -76,6 +169,15 @@ module Admin
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
       @breakdown = @ship.coin_breakdown if @ship.status_approved?
+      load_queue_place if @ship.status_submitted?
+    end
+
+    # Where this ship sits in the queue (oldest first) and its neighbours, for "3 of 12 waiting" and Previous / Next.
+    def load_queue_place
+      key = [ @ship.submitted_at, @ship.id ]
+      @queue_total, @queue_position = Ship.waiting.pick(Arel.sql("COUNT(*)"), Arel.sql(Ship.sanitize_sql_array([ "COUNT(*) FILTER (WHERE (ships.submitted_at, ships.id) <= (?, ?))", *key ])))
+      @queue_previous_id = Ship.waiting.where("(ships.submitted_at, ships.id) < (?, ?)", *key).order(submitted_at: :desc, id: :desc).pick(:id)
+      @queue_next_id = Ship.waiting.where("(ships.submitted_at, ships.id) > (?, ?)", *key).order(:submitted_at, :id).pick(:id)
     end
 
     def approved_notice(result)
