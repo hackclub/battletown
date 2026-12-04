@@ -23,9 +23,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     @order = buy(@user, "keychain")
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
-    visit dashboard_path
-    click_sign_in_in_alert
-    assert_current_path dashboard_path
+    sign_in_through_alert
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())") # the welcome pop-ups open over it
   end
 
@@ -68,6 +66,8 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_equal "?orders=1", search
     find("dialog.modal--orders button[aria-label='Close your orders']").click
     assert_no_selector "dialog.modal--orders[open]"
+    # The parameter goes in the dialog's close event (modal#closed), a task after dialog.close(): the dialog can be closed while the address still has it.
+    assert_current_path dashboard_path # path and query: waits until ?orders=1 is gone
     assert_equal "", search
     assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName"), "focus goes to the gear (the pop-up was not opened from it)"
     assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # emptied for the next open

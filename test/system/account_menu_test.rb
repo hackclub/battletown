@@ -8,10 +8,11 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     @user.update!(profile_name: "Maya")
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
-    visit dashboard_path # signed out: sent home with a "sign in to continue" alert that carries a Sign in button
-    click_sign_in_in_alert
-    assert_current_path dashboard_path # the gear is in the corner of the dashboard
+    sign_in_through_alert # the gear is in the corner of the dashboard
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())") # the welcome pop-ups open over it
+    # The controller sets aria-expanded when it connects. A key pressed before that opens the <details> natively but never moves focus in,
+    # so wait for it before any test presses a key (on a slow CI runner the script can still be starting when the page looks ready).
+    assert_selector ".account-menu__button[aria-expanded='false']"
   end
 
   teardown do
@@ -27,9 +28,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
 
   # Focus moves in a task after the key press (the details element's toggle event), so look for a moment rather than once.
   def assert_focus(text, message = nil)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
-    sleep 0.05 until focused_text == text || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-    assert_equal text, focused_text, message
+    wait_until("#{message || "focus"}: expected #{text.inspect}, got #{focused_text.inspect}", wait: 10) { focused_text == text }
   end
 
   def press(key) = page.driver.browser.action.send_keys(key).perform
@@ -108,9 +107,10 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     button.send_keys(:enter)
     assert_focus "Settings"
     press(:arrow_up) # from Settings, wraps to Sign out
-    assert_equal "Sign out", focused_text
+    assert_focus "Sign out"
     press(:enter)
-    assert_no_selector ".account-menu"
+    # The form is sent and the signed-out page loads: more than Capybara's default wait on a loaded runner.
+    assert_no_selector ".account-menu", wait: 10
   end
 
   test "a mouse click opens it without moving focus into it" do

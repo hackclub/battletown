@@ -1,7 +1,10 @@
 name: PR upkeep
 
-# Keeps open pull requests moving: brings branches up to date with main, turns on
-# auto-merge for non-major Dependabot bumps, and goes red when a PR looks stuck.
+# Keeps open pull requests moving: turns on auto-merge for non-major Dependabot bumps,
+# and goes red when a PR looks stuck. It does NOT merge main into PR branches: main does
+# not require branches to be up to date, and a push made as github-actions[bot] starts CI
+# runs that GitHub holds as "action required" until a maintainer approves them, which
+# blocked auto-merge (PRs 150 and 152, 2026-12-04).
 # It never comments on PRs. The report goes to the job summary only.
 
 on:
@@ -18,7 +21,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
 
 # One run at a time; queued runs wait instead of racing each other.
 concurrency:
@@ -35,23 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Update branches that are behind main
-        run: |
-          gh pr list --base main --state open --draft=false --json "$PR_FIELDS" \
-            --jq '.[] | select(.mergeable == "MERGEABLE") | [.number, .headRepositoryOwner.login, .headRefName] | @tsv' |
-          while IFS=$'\t' read -r number owner branch; do
-            behind=$(gh api "repos/$GH_REPO/compare/main...$owner:$branch" --jq .behind_by 2>/dev/null || echo 0)
-            if [ "$behind" -gt 0 ]; then
-              echo "PR #$number is $behind commits behind main, updating"
-              if gh pr update-branch "$number"; then
-                # Pushes made with GITHUB_TOKEN start no CI run, so dispatch one.
-                gh workflow run ci.yml --ref "$branch" || echo "::warning::Could not start CI for PR #$number"
-              else
-                echo "::warning::Could not update PR #$number"
-              fi
-            fi
-          done
-
       - name: Auto-merge Dependabot PRs that are not major bumps
         run: |
           gh pr list --state open --author "app/dependabot" --json "$PR_FIELDS" \
