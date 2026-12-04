@@ -24,8 +24,8 @@
   <% end %>
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
-  <%# Under it hangs one slot (dashboard/_corner): the free sticker's bar or claim link while the sticker is on offer, then the streaks. -%>
-  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/corner", d: d, unlock: sticker_unlock %></div>
+  <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
+  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %></div>
 
   <div class="stage__top">
     <% if boss.state == :none %>
@@ -44,6 +44,16 @@
           <span class="stage__preview-lane" aria-hidden="true">
             <span class="stage__preview" data-boss-fighters-target="preview" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>></span>
           </span>
+          <%# The same segment as something to point at: a button over it (focusable, so a tap on a phone and the keyboard open it as well as the pointer) with
+              a card that says in words what it is and how much (Bosses::Presenter#preview_text, kept current by boss_fighters_controller.js). The segment itself
+              is clipped to the bar's shape, so the card cannot live inside it. Hidden with the segment. Its place is the segment's (--left, --preview, set by the controller). -%>
+          <div class="stage__preview-tip-lane" data-boss-fighters-target="previewHit" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>>
+            <button type="button" class="stage__preview-hit" aria-label="Coded but not shipped yet" aria-describedby="stage-preview-tip"></button>
+            <span class="stage__tip stage__preview-tip" id="stage-preview-tip" role="tooltip">
+              <strong class="stage__tip-title">Coded, not shipped yet</strong>
+              <span data-boss-fighters-target="previewTip"><%= boss.preview_text %></span>
+            </span>
+          </div>
           <%# The boss's name and what is left (as on a fighting game's health bar). Said once for assistive tech, in the label and the summary. On a wide
               screen both sit on the bar (a long name is cut short with an ellipsis, its whole text in the tooltip); on a phone the name takes its own
               lines above the bar, so even a 60-letter name is read in full, and only the short "HP left" stays on the bar. -%>
@@ -66,6 +76,11 @@
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
+    <%# The streak multiplier (Presenter#streak_multiplier, "1.09×"): a chip pinned to the coin tag's top right corner (outside the flow, so it never moves
+        the layout). Only while a streak runs. Read as its own sentence, after the balance. -%>
+    <% if (multiplier = d.streak_multiplier) %>
+      <span class="badge stage__multiplier" data-testid="streak-multiplier"><span aria-hidden="true"><%= multiplier %></span><span class="visually-hidden">Streak multiplier <%= multiplier.delete_suffix("×") %>.</span></span>
+    <% end %>
   </div>
 
   <% if boss.state != :none %>

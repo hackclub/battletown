@@ -1,11 +1,11 @@
-<%# locals: (sticker:) -%>
+<%# locals: (unlock:) -%>
 <%# The free sticker on the stage, under the gear (top right): while it is locked a small "Free sticker" bar of coded minutes toward the unlock
     (stickers.unlock_minutes, Shop::StickerUnlock), and once unlocked one link that opens the claim pop-up (the sticker's own page when the page has no pop-up). Nothing at all once it is claimed or when staff took
-    the sticker off. boss_fighters_controller.js redraws it from the live poll (the payload's `sticker`). The pop-up (_sticker_modal) only exists once unlocked.
-    `sticker` is Shop::StickerUnlock#live_payload (dashboard/_corner reads it once; nil renders nothing). Its plate is the corner's shared one (.corner-plate). -%>
+    the sticker off. boss_fighters_controller.js redraws it from the live poll (the payload's `sticker`). The pop-up (_sticker_modal) only exists once unlocked. -%>
+<% sticker = unlock.live_payload %>
 <% if sticker %>
   <div class="sticker-gate" data-boss-fighters-target="sticker">
-    <div class="sticker-gate__locked corner-plate corner-plate--meter progress progress--sm" data-boss-fighters-target="stickerLocked" <%= "hidden" if sticker[:unlocked] %>>
+    <div class="sticker-gate__locked progress progress--sm" data-boss-fighters-target="stickerLocked" <%= "hidden" if sticker[:unlocked] %>>
       <div class="progress__head">
         <label for="sticker-gate-bar" class="progress__label sticker-gate__label">Free sticker<span class="visually-hidden"> unlock</span></label>
         <span id="sticker-gate-text" class="progress__text sticker-gate__text" data-boss-fighters-target="stickerText"><%= sticker[:text] %></span>
@@ -13,7 +13,7 @@
       <progress id="sticker-gate-bar" class="progress__bar sticker-gate__bar" max="<%= sticker[:target] %>" value="<%= sticker[:minutes] %>" aria-describedby="sticker-gate-text"
                 aria-valuetext="<%= sticker[:label] %>" data-boss-fighters-target="stickerBar"><%= sticker[:label] %></progress>
     </div>
-    <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "sticker-gate__claim corner-plate", hidden: !sticker[:unlocked],
+    <%= link_to "Claim your free sticker", new_shop_sticker_path, class: "sticker-gate__claim", hidden: !sticker[:unlocked],
                           data: { controller: "shop-item", action: "shop-item#open", shop_item_dialog_param: "sticker-offer-dialog", boss_fighters_target: "stickerClaim" } %>
     <p class="visually-hidden" role="status" data-boss-fighters-target="stickerNote"></p>
   </div>
