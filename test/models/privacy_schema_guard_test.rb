@@ -19,6 +19,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
   NOT_PERSONAL = {
     "order_addresses.phone_number" => "encrypted; the row cascades from users (order_addresses.user_id) and from the order",
     "order_addresses.hca_address_id" => "an opaque Hack Club Auth address id, not an address; the row cascades from users",
+    "ysws_ships.email" => "the Crescent program's own record of the email a ship was approved under: a read-only copy of that Airtable table (YswsImport::Sync), not Battletown data about an account, and rebuilt from Airtable by the sync, so removal belongs at the source",
     "slack_profiles.display_name" => "the Slack display name of a player who uses it (sanitised, 30 characters); the row cascades from users (slack_profiles.user_id) and is wiped when the choice is turned off"
   }.freeze
 

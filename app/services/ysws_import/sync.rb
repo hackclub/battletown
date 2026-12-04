@@ -3,7 +3,7 @@ module YswsImport
   # dashboard card and staff search all read the local table through Source::Local). Run by the CrescentSyncJob (hourly through `rake crescent:sync`
   # from cron, and by kick_if_stale from sign-ins and boot when the copy is older than STALE_AFTER or empty), and by the admin's "Sync now".
   #
-  # It upserts by record id and never deletes: a sync that fails (Airtable down, rate limited, slow) changes nothing, so the old rows keep serving.
+  # It adds or updates rows by record id and never deletes: a sync that fails (Airtable down, rate limited, slow) changes nothing, so the old rows keep serving.
   # The Airtable source's breaker and single flight apply, so a failure is not retried for a minute (longer after a 429) and two syncs never
   # overlap. Screenshots are fetched here, a few per run (Airtable's links expire within hours), and held as WebP in the row; the importer reads
   # them from there. A ship whose picture could not be fetched is tried again after a day.
@@ -23,31 +23,45 @@ module YswsImport
     module_function
 
     # One recorded run (JobRun "crescent:sync"). Returns the Result, or :skipped when the breaker is open or another sync is running. Raises when
-    # Airtable fails, after recording the failure.
+    # Airtable fails, after recording the failure. The rake task wraps `perform` in its own JobRun.record (the cron table's rule).
     def run(source: YswsImport.remote, program: Program.find("crescent"))
-      return :skipped if Source::Airtable.breaker_open?
+      return :skipped if skip?
 
-      outcome = :skipped
-      JobRun.record(JOB) do |counts|
-        outcome = call(source: source, program: program)
-        counts.merge!(fetched: outcome.fetched, created: outcome.created, screenshots: outcome.screenshots)
-      rescue Source::Airtable::Busy
-        outcome = :skipped
-      end
-      outcome
+      JobRun.record(JOB) { |counts| perform(counts, source: source, program: program) }
     end
+
+    def skip? = Source::Airtable.breaker_open?
+
+    # The body of a run: fills `counts`, returns the Result or :skipped (not recorded as a success: see ok_runs).
+    def perform(counts, source: YswsImport.remote, program: Program.find("crescent"))
+      outcome = call(source: source, program: program)
+      counts.merge!(fetched: outcome.fetched, created: outcome.created, screenshots: outcome.screenshots)
+      outcome
+    rescue Source::Airtable::Busy
+      counts[:skipped] = 1
+      :skipped
+    end
+
+    # Finished successful runs that did something (a run that found another sync going is not a sync).
+    def ok_runs = JobRun.where(name: JOB, status: "ok").where("counts->>'skipped' IS NULL")
 
     def call(source: YswsImport.remote, program: Program.find("crescent"))
       pairs = source.all_ships(program: program).uniq { |_email, ship| ship.record_id }
       now = Time.current
-      before = YswsShip.where(ysws: program.key).count
-      YswsShip.upsert_all(pairs.map { |email, ship| row(program, email, ship, now) }, unique_by: %i[ysws record_id]) if pairs.any?
-      created = YswsShip.where(ysws: program.key).count - before
+      held = YswsShip.where(ysws: program.key).select(YswsShip.column_names - [ "screenshot" ]).index_by(&:record_id) # never the picture bytes
+      created = 0
+      YswsShip.transaction do
+        pairs.each do |email, ship|
+          record = held[ship.record_id] || YswsShip.new(ysws: program.key, record_id: ship.record_id).tap { created += 1 }
+          record.assign_attributes(attributes_for(program, email, ship, now))
+          record.save!
+        end
+      end
       Result.new(fetched: pairs.size, created: created, screenshots: fetch_screenshots(source, program, pairs.map(&:last), now))
     end
 
-    def row(program, email, ship, now)
-      { ysws: program.key, record_id: ship.record_id, email: email.first(254), title: ship.title.presence&.first(100) || program.fallback_title,
+    def attributes_for(program, email, ship, now)
+      { email: email.first(254), title: ship.title.presence&.first(100) || program.fallback_title,
         description: ship.description, code_url: ship.code_url&.first(300), playable_url: ship.playable_url&.first(300),
         approved_on: ship.approved_on, hours: ship.hours, synced_at: now }
     end
@@ -69,14 +83,14 @@ module YswsImport
 
     # The newest finished run, for the admin page: { at:, ok:, error:, last_ok_at: } or nil when it never ran.
     def last_run
-      last = JobRun.where(name: JOB).where.not(finished_at: nil).order(started_at: :desc).first
+      last = JobRun.where(name: JOB).where.not(finished_at: nil).where("counts->>'skipped' IS NULL").order(started_at: :desc).first
       return unless last
 
-      { at: last.finished_at, ok: last.ok?, error: last.error_class, last_ok_at: JobRun.where(name: JOB, status: "ok").maximum(:finished_at) }
+      { at: last.finished_at, ok: last.ok?, error: last.error_class, last_ok_at: ok_runs.maximum(:finished_at) }
     end
 
     def stale?(now: Time.current)
-      last = JobRun.where(name: JOB, status: "ok").maximum(:finished_at)
+      last = ok_runs.maximum(:finished_at)
       last.nil? || last < now - STALE_AFTER
     end
 

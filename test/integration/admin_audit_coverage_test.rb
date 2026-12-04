@@ -24,7 +24,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   NOT_AUDITED = {
     "POST /admin/users/:user_id/hours/confirm" => "the confirm step of an hours adjustment: it only shows the summary; the write is POST .../hours",
     "POST /admin/users/:user_id/coins/confirm" => "the confirm step of a coin adjustment: it only shows the summary; the write is POST .../coins",
-    "POST /admin/analytics/refresh" => "only drops the cached analytics numbers (a new cache version); nothing about anyone changes"
+    "POST /admin/analytics/refresh" => "only drops the cached analytics numbers (a new cache version); nothing about anyone changes",
+    "POST /admin/crescent/sync" => "only queues the background copy of the Crescent ships from Airtable into a local table; nothing about anyone changes"
   }.freeze
 
   setup do

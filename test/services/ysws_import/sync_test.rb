@@ -63,6 +63,18 @@ class YswsImportSyncTest < ActiveSupport::TestCase
     assert YswsImport::Sync.last_run[:ok]
   end
 
+  test "a sync fetches a screenshot once and keeps it; a failed picture is not retried for a day" do
+    png = YswsImport::Fake.picture(1, 2, 3)
+    remote = FakeRemote.new([ [ "a@example.com", crescent_ship("rec1", picture: true) ], [ "b@example.com", crescent_ship("rec2", picture: true) ] ])
+    remote.define_singleton_method(:screenshot_bytes) { |ship, timeout: nil| ship.record_id == "rec1" ? png : nil }
+    assert_equal 1, YswsImport::Sync.call(source: remote).screenshots
+    assert YswsShip.find_by!(record_id: "rec1").screenshot.present?
+    assert_nil YswsShip.find_by!(record_id: "rec2").screenshot
+    assert_not_nil YswsShip.find_by!(record_id: "rec2").screenshot_tried_at
+    assert_equal 0, YswsImport::Sync.call(source: remote).screenshots
+    assert YswsShip.find_by!(record_id: "rec1").screenshot.present? # an update never wipes it
+  end
+
   test "a sync is skipped while the breaker is open" do
     YswsImport::Source::Airtable.trip_breaker!(StandardError.new)
     remote = FakeRemote.new
