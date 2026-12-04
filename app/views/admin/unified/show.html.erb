@@ -132,7 +132,7 @@
         <p class="admin-dashboard__note">
           <code>ambiguous_no_lookup</code> / <code>exhausted</code> / <code>duplicate_rows</code>: the create may have reached Airtable; search the
           submission table for "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code>. <code>refused_422</code>: Airtable kept refusing this one
-          ship while others went through. <code>no_screenshot</code>, <code>screenshot_needs_consent</code>, <code>screenshot_not_in_r2</code>,
+          ship while others went through. <code>simulated_time</code>: the ship's dates hold a staff member's simulated time; it is never sent. <code>no_screenshot</code>, <code>screenshot_needs_consent</code>, <code>screenshot_not_in_r2</code>,
           <code>no_playable_url</code>, <code>no_email</code>, <code>signin_expired</code>: something the row needs is missing. Fix the cause, then
           press "Try again". A try never creates blindly: a ship a create was ever sent for is first looked up by its Ship ID, and created only if
           it is not there. "It is in Airtable" just marks it done. Neither button changes Airtable.

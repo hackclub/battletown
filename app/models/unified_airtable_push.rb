@@ -29,7 +29,7 @@ class UnifiedAirtablePush < ApplicationRecord
   SIGNIN_CODES = %w[no_credential hca_unauthorized hca_not_available missing_name missing_birthday missing_address].freeze
   # Why a row waits for a person, besides an unclear create: things signing in cannot fix.
   REVIEW_CODES = %w[ambiguous_no_lookup exhausted signin_expired no_screenshot screenshot_needs_consent screenshot_not_in_r2 no_playable_url no_email
-                    duplicate_rows refused_422 refused_4xx].freeze
+                    duplicate_rows refused_422 refused_4xx simulated_time].freeze
   ERROR_CODES = (%w[
     rate_limited unauthorized not_found unknown_field invalid_value invalid_request
     connection_failed connection_lost timeout server_error bad_response unexpected_status

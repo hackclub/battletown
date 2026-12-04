@@ -21,7 +21,7 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     assert_not config.configured?
     assert_equal [ "base_id", "table_id", *Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s) ], config.blanks
     assert_equal [ "table_id", "ship_id" ], Airtable::SubmissionConfig.from_hash(blank_raw.merge(base_id: "appTESTSUBMISSION",
-                                                                                                   fields: SUBMISSION_FIELDS.except(:ship_id))).blanks
+                                                                                                   fields: SUBMISSION_FIELDS.merge(ship_id: ""))).blanks
     assert @config.configured?, "the test's made-up ids fill every blank"
     assert_raises(ArgumentError) { Airtable::Client.new(config: config) }
   end

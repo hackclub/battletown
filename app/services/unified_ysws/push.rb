@@ -230,6 +230,9 @@ module UnifiedYsws
       ship = push.ship
       return skip(push, "not_approved") unless ship.status_approved?
       return skip(push, "excluded_player") if ship.user.analytics_excluded?
+      # Belt and braces: a ship whose window holds a staff member's simulated time (StaffSimulation) is never sent, whatever else let it through
+      # (Ships::Submit already refuses to send one for review). A person looks.
+      return review(push, push.attempts, "simulated_time") if simulated?(ship)
       return review(push, push.attempts, "no_playable_url") if ship.demo_url.blank? && !@config.allow_incomplete
 
       screenshot_key = source(push) { Sources.screenshot_key(ship) } or return
@@ -242,6 +245,11 @@ module UnifiedYsws
       url = source(push) { Sources.screenshot_url(screenshot_key, @config.screenshot_url_ttl) } or return
       fields = build(push, ship, identity, url, lookup) or return
       create(push, fields)
+    end
+
+    def simulated?(ship)
+      Array(ship.hackatime_projects).include?(StaffSimulation::PROJECT_NAME) ||
+        StaffSimulation.entries(ship.user).where(local_date: ship.window_start_date..ship.window_end_date).exists?
     end
 
     # Runs a source; a Problem becomes the row's status (a sign-in, a person, a later try or a halt) and nil is returned.

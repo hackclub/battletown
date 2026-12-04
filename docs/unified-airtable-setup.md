@@ -140,6 +140,8 @@ Every key must be filled. Fields Battletown never fills (GitHub Username) still 
    - a ship cannot be submitted without a screenshot uploaded under that note;
    - a player can add one to a ship that is already waiting for review.
 
+   Consent is bound to the notice the player actually saw. The notice's forms carry its version (`screenshot_consent_version` in `config/airtable.yml`), and a picture counts as consented only when that version comes back while the push is on. An old tab or a page restored from the browser's cache does not count. The owner's ship page marks the one picture that will be sent ("Goes to Hack Club if approved"); the others say "Not shared".
+
    Screenshots uploaded earlier, under "Only you and the Battletown review team can see these", are **never** sent. A ship with only those waits on `/admin/unified` as `screenshot_needs_consent`, and the review page tells reviewers so.
 3. `bin/rails unified:backfill` (dry run) prints how many approved ships would be queued.
 4. Turn on `unified_airtable` at `/admin/flipper`, add the cron line `bin/rails unified:push` every 5 minutes, and watch `/admin/unified`.

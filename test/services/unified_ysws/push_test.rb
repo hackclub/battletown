@@ -466,6 +466,33 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_not_includes @fake.requests.map(&:body).join, ShipImage.find_by!(ship: old_only).storage_key
   end
 
+  test "the picture the push sends is exactly the one the owner's list marks (one rule: UnifiedYsws::Consent.chosen)" do
+    ship = approved_ship(screenshot: :old_consent)
+    add_screenshot(ship, :r2, position: 3)
+    add_screenshot(ship, :r2, position: 2)
+
+    unified_run
+
+    marked = UnifiedYsws::Consent.chosen(ShipImage.without_content.where(ship_id: ship.id).to_a)
+    assert_equal 2, marked.position, "the first consented slot, not the first slot"
+    assert_includes @fake.rows.sole[:fields][F[:screenshot]].sole["url"], marked.storage_key
+  end
+
+  test "a ship whose window holds simulated staff time is never sent, even if it got approved: a person looks" do
+    player = unified_player
+    ship = approved_ship(player)
+    HourEntry.create!(user: player, local_date: ship.window_start_date, seconds: 600, source: "adjustment", note: "Staff simulation: not real coding time",
+                      created_by: StaffSimulation.created_by_for(player), idempotency_key: "sim-#{ship.id}")
+    linked = approved_ship(repo: "https://github.com/octo/moon-base", hackatime: [ StaffSimulation::PROJECT_NAME ])
+    clean = approved_ship(repo: "https://github.com/octo/clean-one")
+
+    unified_run
+
+    assert_equal [ %w[needs_review simulated_time], %w[needs_review simulated_time] ], [ ship, linked ].map { |one| [ push_of(one).status, push_of(one).last_error_code ] }
+    assert_equal "pushed", push_of(clean).status
+    assert_equal 1, @fake.rows.size
+  end
+
   test "the backfill counts ships whose screenshots predate the consent, and the push never attaches theirs" do
     old_only = approved_ship(screenshot: :old_consent, queued: false)
     approved_ship(repo: "https://github.com/octo/moon-base", queued: false)
