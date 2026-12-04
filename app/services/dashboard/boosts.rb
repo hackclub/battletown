@@ -1,16 +1,13 @@
 module Dashboard
-  # Everything the earning line and its "Your boosts" pop-up say, as ready-made values and sentences (the views have no rules of their own).
+  # Everything the compact streak and free-merch tracks under the coin tag and their pop-ups say, as ready-made values and sentences (the views have no rules of their own).
   # Built from the page's Dashboard::Presenter so the line, the streak card and the payout read the same streak numbers:
   #
-  #   rate    Game::EarningRate: base + streak + crew (+ quest), additive, with the part still locked today kept apart
   #   streak  the 15-minute streak card: days, today's bonus, the next step up, whether today has counted, the freeze, a broken streak
   #   crew    (flag `team`) Teams::Today: members and who has coded today, whether today's bonus is unlocked, the invite link
   #   merch   (flag `merch_track`) MerchTrack::Panel: this week's item, progress, claim or what blocks it, and next week's teaser
   #
   # Merch is never part of the coins an hour: it is its own line. Every number comes from Game::Config, Teams::Config and the merch config.
   class Boosts
-    Piece = Data.define(:text, :active, :key)
-
     Streak = Data.define(:state, :days, :headline, :today_text, :next_text, :counted_text, :counted, :freeze_text, :freeze_ready, :freeze_help,
                          :broken_text)
 
@@ -34,44 +31,6 @@ module Dashboard
       @presenter = presenter
     end
 
-    # --- the earning line ---
-
-    def rate
-      @rate ||= Game::EarningRate.for(user, streak_bps: streak_bps_today, streak_active: snapshot.quick_today_met, crew: crew)
-    end
-
-    def coins_text = "#{rate.coins_per_hour} #{rate.coins_per_hour == 1 ? 'coin' : 'coins'}/hr"
-
-    # "10 base", "+20% streak", "+5% crew", "+30% quests", the locked ones marked so the view can mute them.
-    def pieces
-      @pieces ||= [ Piece.new(text: "#{rate.base} base", active: true, key: :base) ] + rate.parts.filter_map do |part|
-        next if part.bps.zero? && !part.active
-
-        Piece.new(text: "+#{Presenter.percent_text(part.bps)} #{PART_NAMES.fetch(part.key)}", active: part.active, key: part.key)
-      end
-    end
-
-    PART_NAMES = { streak: "streak", crew: "crew", quest: "quests" }.freeze
-
-    # One short line on what would raise the rate right now, or nil when everything is unlocked.
-    def raise_hint
-      locked = rate.parts.find { |part| !part.active && part.bps.positive? }
-      return unless locked
-
-      percent = Presenter.percent_text(locked.bps)
-      case locked.key
-      when :streak then "Code #{Presenter.minutes_text(minutes_to_quick)} more to add +#{percent}."
-      when :crew then "+#{percent} more once a crewmate codes today."
-      end
-    end
-
-    # Free merch is not coins: a separate line, only with the flag on and an item this week.
-    def merch_line
-      return unless merch
-
-      merch.status.state.in?(%i[claimable]) ? "Free merch earned. Claim it" : "+ free merch this week"
-    end
-
     # --- the streak card ---
 
     def streak
@@ -89,22 +48,23 @@ module Dashboard
 
     def crew_bonus_text = Presenter.percent_text(Teams::Config.current.bonus_bps)
 
-    # The headings of the pop-up's groups, each with its own bonus: "Streak +15.7%", "Crew +5%", "Free merch".
-    def streak_heading
-      part = rate.parts.find { |candidate| candidate.key == :streak }
-      part && part.bps.positive? ? "Streak +#{Presenter.percent_text(part.bps)}" : "Streak"
-    end
+    # The headings of the pop-ups, each with its own bonus: "Streak +15.7%" (what a day coded today pays), "Crew +5%", "Free merch".
+    def streak_heading = "Streak +#{Presenter.percent_text(streak_bps_today)}"
 
     def crew_heading = "Crew +#{crew_bonus_text}"
 
+    # The marked days sit evenly along the bar (not in proportion to the days, so the labels never crowd), and the fill reaches the last marked day passed plus
+    # the share of the way to the next one.
     def streak_track
       max = config.ramp_bps.size
       days = streak.days
       days_marked = MILESTONE_DAYS.select { |day| day < max } + [ max ]
-      marks = days_marked.map do |day|
-        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), reached: days >= day, position: (day * 100.0 / max).round(2))
+      count = days_marked.size
+      marks = days_marked.each_with_index.map do |day, index|
+        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), reached: days >= day,
+                      position: ((index + 1) * 100.0 / count).round(2))
       end
-      StreakTrack.new(days: days, max_day: max, fill_percent: ([ days, max ].min * 100.0 / max).round(2), milestones: marks, ends_at: local_midnight(presenter.today_date + 1))
+      StreakTrack.new(days: days, max_day: max, fill_percent: even_fill(days, days_marked), milestones: marks, ends_at: local_midnight(presenter.today_date + 1))
     end
 
     # --- the merch track ---
@@ -142,6 +102,18 @@ module Dashboard
     def attention? = merch&.status&.can_claim? || false
 
     private
+
+    # Percent of an evenly spaced bar that `days` reaches, with `marked` the marked days in order (the bar starts at day 0).
+    def even_fill(days, marked)
+      return 100.0 if days >= marked.last
+
+      before = 0
+      marked.each_with_index do |day, index|
+        return ((index + (days - before).to_f / (day - before)) * 100.0 / marked.size).round(2) if days < day
+
+        before = day
+      end
+    end
 
     # The start of a local date in the player's zone: when the day before it ends.
     def local_midnight(date) = Hours::Days.zone(user.time_zone).local(date.year, date.month, date.day)

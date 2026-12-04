@@ -1,0 +1,35 @@
+<%# locals: (d:) -%>
+<%# The boost card under the coin tag: one card with the compact streak track, the compact free-merch track (flag `merch_track`) and, with the `team` flag, a crew
+    row. Each row is one button: a small header (icon, title, the time left in a dark pill) over the track, and it opens that boost's pop-up. Every sentence and number
+    comes from Dashboard::Boosts. Concentric corners: the card's radius is the row radius plus its padding. -%>
+<% boosts = d.boosts %>
+<% streak = boosts.streak %>
+<% streak_ends = boosts.streak_track.ends_at %>
+<div class="boost-card" data-testid="boost-card">
+  <button type="button" class="boost-row" data-testid="streak-track" aria-haspopup="dialog" aria-label="Streak: <%= Dashboard::Presenter.days_text(streak.days) %>. Open the streak details"
+          data-action="shop-item#open" data-shop-item-dialog-param="streak-dialog">
+    <span class="boost-row__head">
+      <%= render "shared/flame", filled: streak.counted, css: "boost-row__icon boost-row__flame" %><span class="boost-row__title">Streak</span>
+      <span class="track__clock track__clock--small"><%= boost_countdown(streak_ends, now: d.now, short: true) %> left</span>
+    </span>
+    <%= render "dashboard/streak_track", d: d, compact: true %>
+  </button>
+  <% if boosts.merch %>
+    <button type="button" class="<%= class_names("boost-row", "has-news": boosts.attention?) %>" data-testid="merch-track" aria-haspopup="dialog" aria-label="Free merch: <%= boosts.merch.status.count_text %>. Open the free merch details"
+            data-action="shop-item#open" data-shop-item-dialog-param="merch-dialog">
+      <span class="boost-row__head">
+        <span class="boost-row__title">Free merch</span>
+        <span class="track__clock track__clock--small"><%= boost_countdown(boosts.merch_week.ends_at, now: d.now, short: true) %> left</span>
+      </span>
+      <%= render "dashboard/merch_track", d: d, compact: true %>
+    </button>
+  <% end %>
+  <% if boosts.crew %>
+    <button type="button" class="boost-row boost-row--crew" data-testid="crew-row" aria-haspopup="dialog" data-action="shop-item#open" data-shop-item-dialog-param="crew-dialog">
+      <span class="boost-row__head">
+        <span class="boost-row__title">Crew</span>
+        <span class="<%= class_names("track__clock", "track__clock--small", "track__clock--muted": !boosts.crew.unlocked?) %>">+<%= boosts.crew_bonus_text %> <%= boosts.crew.unlocked? ? "today" : "locked" %></span>
+      </span>
+    </button>
+  <% end %>
+</div>

@@ -25,7 +25,19 @@
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
   <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
-  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %></div>
+  <%# The streak button sits in the gear's own row, directly left of it (so nothing below moves): the flame (filled orange once today has counted, a grey outline
+      before) and the streak's day count, opening the streak pop-up (dashboard/_streak_dialog), the same one the earning plate opens. -%>
+  <% streak = d.boosts.streak %>
+  <div class="stage__gear">
+    <div class="stage__gear-row">
+      <button type="button" class="stage__streak" data-testid="streak-button" aria-haspopup="dialog" aria-label="Streak: <%= Dashboard::Presenter.days_text(streak.days) %><%= ", today has counted" if streak.counted %>"
+              data-action="shop-item#open" data-shop-item-dialog-param="streak-dialog">
+        <%= render "shared/flame", filled: streak.counted, css: "stage__streak-flame" %><span class="stage__streak-count"><%= streak.days %></span>
+      </button>
+      <%= render "layouts/account_menu", name: account_menu_name, admin: true %>
+    </div>
+    <%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %>
+  </div>
 
   <div class="stage__top">
     <% if boss.state == :none %>
@@ -75,32 +87,9 @@
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
-    <%# The earning plate (Dashboard::Boosts, Game::EarningRate): what an approved hour pays right now, with the boosts that make it up. The plate is the one
-        summary; each boost in it (streak, crew, free merch) is its own button that opens its own pop-up (dashboard/_streak_dialog, _crew_dialog,
-        _merch_dialog). Replaces the old streak-only multiplier chip, so the page never shows two different boost numbers. -%>
-    <% boosts = d.boosts %>
-    <% crew_shown = false %>
-    <div class="<%= class_names("stage__earning", "has-news": boosts.attention?) %>" data-testid="earning-line">
-      <span class="stage__earning-main"><span class="stage__earning-label">You're earning</span> <strong class="stage__earning-rate"><%= boosts.coins_text %></strong></span>
-      <span class="stage__earning-parts">
-        <% boosts.pieces.each do |piece| %>
-          <% dialog = { streak: "streak-dialog", crew: ("crew-dialog" if boosts.crew) }[piece.key] %>
-          <% crew_shown = true if piece.key == :crew && dialog %>
-          <% if dialog %>
-            <button type="button" class="<%= class_names("stage__earning-part", "stage__earning-open", "is-locked": !piece.active) %>" aria-haspopup="dialog"
-                    data-action="shop-item#open" data-shop-item-dialog-param="<%= dialog %>"><%= piece.text %></button>
-          <% else %>
-            <span class="<%= class_names("stage__earning-part", "is-locked": !piece.active) %>"><%= piece.text %></span>
-          <% end %>
-        <% end %>
-        <% if boosts.crew && !crew_shown %>
-          <button type="button" class="stage__earning-part stage__earning-open is-locked" aria-haspopup="dialog" data-action="shop-item#open" data-shop-item-dialog-param="crew-dialog">+<%= boosts.crew_bonus_text %> crew</button>
-        <% end %>
-        <% if boosts.merch_line %>
-          <button type="button" class="stage__earning-part stage__earning-open stage__earning-merch" aria-haspopup="dialog" data-action="shop-item#open" data-shop-item-dialog-param="merch-dialog"><%= boosts.merch_line %></button>
-        <% end %>
-      </span>
-    </div>
+    <%# The boost card under the coin tag (dashboard/_boost_card): the compact streak and free-merch tracks (and, with the `team` flag, the crew) in one card,
+        each row tappable and opening its own pop-up (dashboard/_streak_dialog, _merch_dialog, _crew_dialog). -%>
+    <%= render "dashboard/boost_card", d: d %>
   </div>
 
   <% if boss.state != :none %>

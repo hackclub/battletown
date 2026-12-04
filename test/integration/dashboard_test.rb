@@ -923,12 +923,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog#pace-dialog h2#pace-dialog-title", "How long can you code each day?"
   end
 
-  test "the earning line sits under the coin tag and replaces the old streak chip: one number, in words for assistive tech" do
+  test "the boost card sits under the coin tag and replaces the old streak chip and the earning plate: the streak track opens the streak pop-up" do
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "[data-testid=streak-multiplier]", 0, "the streak-only chip is gone"
-    assert_select ".stage__prize-area > .stage__coins + .stage__earning[data-testid=earning-line]", 1
-    assert_select ".stage__earning-rate", "10 coins/hr"
+    assert_select "[data-testid=earning-line], .stage__earning", 0, "the earning plate is gone"
+    assert_select ".stage__prize-area > .stage__coins + .boost-card[data-testid=boost-card]", 1
 
     add_hours(@user, @today - 1, 900)
     add_hours(@user, @today - 2, 900)
@@ -936,8 +936,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     add_hours(@user, @today, 900)
     DailyResult.where(user_id: @user.id).delete_all # the first visit settled those days with no time
     get dashboard_path
-    assert_select ".stage__earning-parts", /10 base.*\+9\.2% streak/m
-    assert_select ".stage__earning-rate", "11 coins/hr"
+    assert_select ".boost-card [data-testid=streak-days]", "4"
+    assert_select "dialog#streak-dialog h2", /Streak \+9\.2%/
     assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
   end
 

@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../support/merch_helper"
 
-# The dashboard's earning line and its "Your boosts" pop-up (streak, crew, free merch), the Armoury's free-merch line, the onboarding crew step and the
+# The dashboard's boost card (the compact streak and free-merch tracks under the coin tag) and their pop-ups (streak, crew, free merch), the Armoury's free-merch line, the onboarding crew step and the
 # approval message breakdown, each with its flag on and off. The clock is fixed inside each test (travel_to).
 class EarningBoostsTest < ActionDispatch::IntegrationTest
   include MerchHelper
@@ -39,30 +39,34 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     team
   end
 
-  # --- the earning line ---
+  # --- the boost card ---
 
-  test "the line sits under the coin tag with the base and the locked first streak step, and opens the pop-up" do
+  test "the card sits under the coin tag with the streak track, opens the streak pop-up, and there is no earning plate" do
     travel_to(MID_WEEK) do
       dashboard
-      assert_select ".stage__prize-area .stage__earning[data-testid=earning-line]", 1
-      assert_select ".stage__earning-rate", "10 coins/hr"
-      assert_select ".stage__earning-part", text: "10 base"
-      assert_select ".stage__earning-part.is-locked", text: "+5% streak"
-      assert_select ".stage__earning-merch", 0, "no merch line with the flag off"
+      assert_select ".stage__prize-area .boost-card[data-testid=boost-card]", 1
+      assert_select ".boost-card button[data-testid=streak-track][data-shop-item-dialog-param=streak-dialog]", 1
+      assert_select ".boost-card .boost-row__title", text: "Streak"
+      assert_select ".boost-card .track__clock", /left/
+      assert_select ".boost-card .track__marker", 4, "the streak's four marked days"
+      assert_select ".boost-card [data-testid=merch-track]", 0, "no merch row with the flag off"
+      assert_select ".boost-card [data-testid=crew-row]", 0, "no crew row with the flag off"
+      assert_select "[data-testid=earning-line], .stage__earning", 0, "the earning plate is gone"
       assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
-      assert_select ".stage__earning button[data-shop-item-dialog-param=streak-dialog]", 1, "the streak part opens its own pop-up"
       assert_select "dialog#crew-dialog", 0, "the crew pop-up is behind its flag"
       assert_select "dialog#merch-dialog", 0, "the merch pop-up is behind its flag"
       assert_select "dialog#streak-dialog [data-testid=boost-crew], dialog#streak-dialog [data-testid=boost-merch]", 0, "no pop-up shows another boost"
     end
   end
 
-  test "with merch on, the line carries a separate free merch line and the number is unchanged" do
+  test "with merch on, the card has a Free merch row with its own track, opening the merch pop-up" do
     travel_to(MID_WEEK) do
       with_feature(:merch_track) do
         dashboard
-        assert_select ".stage__earning-merch", "+ free merch this week"
-        assert_select ".stage__earning-rate", "10 coins/hr"
+        assert_select ".boost-card button[data-testid=merch-track][data-shop-item-dialog-param=merch-dialog]", 1
+        assert_select ".boost-card [data-testid=merch-track] .boost-row__title", "Free merch"
+        assert_select ".boost-card [data-testid=merch-track] .track__marker", 5
+        assert_select ".boost-card [data-testid=merch-track] .track__clock", /left/
       end
     end
   end
@@ -79,6 +83,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         assert_select "[data-testid=boost-merch] .track__marker.is-reached", 3
         assert_select "[data-testid=boost-merch] .track__fill[data-goal-mark-percent-value='60.0']", 1
         assert_select "[data-testid=boost-merch] .track__time[data-controller=countdown]", 1
+        assert_select "[data-testid=boost-merch] .track__clock", /left this week/
         assert_select "[data-testid=boost-merch] .merch-count__rule", /A goal day is a day you code 60 minutes or more/
         assert_select "[data-testid=boost-merch] .merch-day", 0, "the day dots are the track now"
         assert_select "[data-testid=boost-merch] .track__gift", 1, "no art for the week: a plain gift mark at the bar's end, never an emoji"
@@ -97,10 +102,30 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       assert_select "#streak-dialog .track__badge--flame [data-testid=streak-days]", "9"
       assert_select "#streak-dialog .track__marker", 4
       assert_select "#streak-dialog .track__marker.is-reached", 2, "days 3 and 7 are reached, 10 and 14 are not"
-      assert_select "#streak-dialog .track__label-value", text: "+#{Game::Config.current.ramp_bps.last / 100}%", count: 1
+      assert_equal %w[3 7 10 14], css_select("#streak-dialog .track__label > span:first-child").map { |node| node.text.strip }, "one short label a marker: just the day number"
+      assert_match(/pays \+#{Game::Config.current.ramp_bps.last / 100}%\z/, css_select("#streak-dialog .track__label .visually-hidden").last.text.strip, "the bonus stays for screen readers")
       assert_select "#streak-dialog .track__time[data-controller=countdown]", 1
+      assert_select "#streak-dialog .track__clock", /left today/
+      assert_select "#streak-dialog .track__marker[data-goal-mark-percent-value='25.0']", 1, "evenly spaced: a quarter of the way for the first of four"
       assert_select "#streak-dialog .track__fill[data-goal-mark-percent-value]", 1
       assert_select "#streak-dialog .badge", /freeze/i
+    end
+  end
+
+  test "a streak button sits in the gear's row with the flame and the day count, and opens the one streak pop-up" do
+    travel_to(MID_WEEK) do
+      (1..9).each { |back| add_hours(@user, Date.new(2026, 11, 18) - back, 1200) }
+      DailyResult.where(user_id: @user.id).delete_all
+      dashboard
+      assert_select ".stage__gear-row > button.stage__streak[data-testid=streak-button][data-shop-item-dialog-param=streak-dialog] + details.account-menu", 1
+      assert_select ".stage__streak .stage__streak-flame--off", 1, "today has not counted yet"
+      assert_select ".stage__streak .stage__streak-count", "9"
+      assert_select ".stage__streak[aria-label='Streak: 9 days']", 1
+      assert_select "dialog#streak-dialog", 1, "the button and the card's streak row open the same pop-up"
+      add_hours(@user, Date.new(2026, 11, 18), 1200)
+      get dashboard_path
+      assert_select ".stage__streak .stage__streak-flame--on", 1
+      assert_select ".stage__streak .stage__streak-count", "10"
     end
   end
 
@@ -140,8 +165,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       with_feature(:merch_track) do
         dashboard
         assert_select "[data-testid=boost-merch] form[action^='#{merch_claim_path(starts_on: WEEK_START.iso8601)}'] button", "Claim this reward"
-        assert_select ".stage__earning-merch", "Free merch earned. Claim it"
-        assert_select ".stage__earning.has-news", 1
+        assert_select ".boost-card [data-testid=merch-track].has-news", 1
       end
     end
   end
@@ -205,14 +229,14 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         add_hours(@user, Date.new(2026, 11, 18), 1200)
         dashboard
         assert_select "[data-testid=boost-crew] .boosts__nudge", /nudge a crewmate to unlock \+5%/
-        assert_select ".stage__earning-part.is-locked", text: "+5% crew"
+        assert_select ".boost-card [data-testid=crew-row] .track__clock--muted", /locked/
 
         add_hours(mate, Date.new(2026, 11, 18), 2400)
         get dashboard_path
         assert_select "[data-testid=boost-crew] .boosts__big", "+5% unlocked today"
         assert_select "[data-testid=boost-crew] .boosts__member.is-coded", 2
         assert_select "[data-testid=boost-crew] .boosts__member", text: /Ben Example\s*coded today/
-        assert_select ".stage__earning-part:not(.is-locked)", text: "+5% crew"
+        assert_select ".boost-card [data-testid=crew-row] .track__clock:not(.track__clock--muted)", /\+5% today/
         assert_no_match(/\b40 min|2400/, css_select("[data-testid=boost-crew]").to_s, "no minutes about a crewmate")
       end
     end
@@ -230,12 +254,12 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the crew group and the dashboard line leave the crew out with the flag off, even for someone in a crew" do
+  test "the crew group and the card's crew row leave the crew out with the flag off, even for someone in a crew" do
     crew_of(@user, users(:new_user))
     travel_to(MID_WEEK) do
       dashboard
       assert_select "[data-testid=boost-crew]", 0
-      assert_no_match(/crew/i, css_select(".stage__earning").to_s)
+      assert_no_match(/crew/i, css_select(".boost-card").to_s)
     end
   end
 

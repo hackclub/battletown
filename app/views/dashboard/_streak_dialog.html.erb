@@ -1,20 +1,13 @@
 <%# locals: (d:) -%>
-<%# The streak pop-up, opened by the streak part of the earning plate, built as a track like the game's: the time left today to keep it, a flame badge with the
-    streak's day count, and a gold bar that runs to the ramp's last day with a few marked days, each with the bonus it pays. Under it, today and the freeze. -%>
+<%# The streak pop-up, opened by the streak row of the boost card and the streak button by the gear. Built as a track like the game's: the time left today to keep it, a
+    flame badge with the streak's day count, and the gold bar over four evenly spaced marked days. The header carries what a day coded today pays; under the track
+    are today, the next step and the freeze, with the exact figures. -%>
 <% boosts = d.boosts %>
 <% streak = boosts.streak %>
 <% track = boosts.streak_track %>
-<%= render layout: "dashboard/boost_sheet", locals: { id: "streak-dialog", title: "Streak", icon: render("shared/flame", filled: true, css: "track__title-flame") } do %>
+<%= render layout: "dashboard/boost_sheet", locals: { id: "streak-dialog", title: boosts.streak_heading, icon: render("shared/flame", filled: true, css: "track__title-flame") } do %>
   <section class="boosts__group" data-testid="boost-streak">
-    <%= render layout: "dashboard/boost_track", locals: { fill: track.fill_percent, badge_class: "track__badge--flame",
-          clock: safe_join([ tag.span("Time left today ", class: "visually-hidden"), boost_countdown(track.ends_at, now: d.now) ]),
-          badge: safe_join([ render("shared/flame", filled: true, css: "track__badge-flame"), tag.b(track.days, class: "track__badge-count", data: { testid: "streak-days" }) ]) } do %>
-      <% track.milestones.each do |mark| %>
-        <%= render "dashboard/track_marker", position: mark.position, reached: mark.reached,
-              icon: render("shared/flame", filled: mark.reached, css: "track__flame"),
-              label: safe_join([ tag.span("Day #{mark.day}", class: "track__label-day"), tag.span("+#{mark.percent_text}", class: "track__label-value") ]) %>
-      <% end %>
-    <% end %>
+    <%= render "dashboard/streak_track", d: d, clock: safe_join([ boost_countdown(track.ends_at, now: d.now), " left today" ]) %>
     <p class="boosts__big"><%= streak.headline %></p>
     <% if streak.state == :broken %>
       <p><%= streak.broken_text %></p>

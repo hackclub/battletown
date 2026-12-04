@@ -22,49 +22,48 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     Dashboard::Presenter.new(user: @user, now: now).boosts
   end
 
-  # --- the earning line ---
+  # --- the headings and the tracks ---
 
-  test "a new player earns the base and is told what the first streak step is worth" do
+  test "a new player: the streak heading is the first step's bonus and the track is empty" do
     result = boosts
-    assert_equal "10 coins/hr", result.coins_text
-    assert_equal [ "10 base", "+5% streak" ], result.pieces.map(&:text)
-    assert_equal [ true, false ], result.pieces.map(&:active)
-    assert_equal "Code 15 minutes more to add +5%.", result.raise_hint
+    assert_equal "Streak +5%", result.streak_heading
+    track = result.streak_track
+    assert_equal 0, track.days
+    assert_equal 0.0, track.fill_percent
+    assert_equal [ 3, 7, 10, 14 ], track.milestones.map(&:day)
+    assert_equal [ 25.0, 50.0, 75.0, 100.0 ], track.milestones.map(&:position), "evenly spaced, not in proportion to the days"
+    assert_equal [ false ] * 4, track.milestones.map(&:reached)
   end
 
-  test "day 14 and beyond with today counted: the top of the ramp, in the line" do
+  test "the fill reaches the last marked day passed plus the share of the way to the next one" do
+    code((TODAY - 4)..TODAY) # day 5: two of the four days from 3 to 7
+    track = boosts.streak_track
+    assert_equal 5, track.days
+    assert_equal 37.5, track.fill_percent # 25% for day 3, then half of the next 25%
+    assert_equal [ true, false, false, false ], track.milestones.map(&:reached)
+  end
+
+  test "day 14 and beyond: the top of the ramp, a full bar, every marker reached" do
     code((TODAY - 20)..TODAY)
     result = boosts
-    assert_equal "12 coins/hr", result.coins_text
-    assert_equal [ "10 base", "+20% streak" ], result.pieces.map(&:text)
-    assert_nil result.raise_hint
+    assert_equal "Streak +20%", result.streak_heading
+    assert_equal 100.0, result.streak_track.fill_percent
+    assert_equal [ true ] * 4, result.streak_track.milestones.map(&:reached)
   end
 
-  test "today not coded yet on a long streak: the streak part waits, so the line says the base" do
-    code((TODAY - 20)..(TODAY - 1))
-    result = boosts
-    assert_equal "10 coins/hr", result.coins_text
-    assert_equal false, result.pieces.last.active
-    assert_equal "+20% streak", result.pieces.last.text
-  end
-
-  test "crew adds to the streak: only once a crewmate has coded, and not at all with the flag off" do
+  test "the crew heading names its bonus, and crew is nil with the flag off, even in a crew" do
     mate = build_user(created_on: TODAY - 30)
     team = Team.create!(invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: team, user: @user, joined_at: TODAY - 10)
     TeamMembership.create!(team: team, user: mate, joined_at: TODAY - 10)
     code((TODAY - 20)..TODAY)
     assert_nil boosts.crew, "flag off"
-    assert_equal [ "10 base", "+20% streak" ], boosts.pieces.map(&:text)
 
     with_feature(:team) do
-      assert_equal [ "10 base", "+20% streak", "+5% crew" ], boosts.pieces.map(&:text)
-      assert_equal 12, boosts.rate.coins_per_hour, "nobody else has coded: the crew part is locked"
+      assert_equal "Crew +5%", boosts.crew_heading
       assert boosts.crew.waiting_on_crewmates?
-      assert_equal "+5% more once a crewmate codes today.", boosts.raise_hint
 
       add_hours(mate, TODAY, 900)
-      assert_equal 13, boosts.rate.coins_per_hour # 25% of 10 is 2.5, a half rounds up
       assert boosts.crew.unlocked?
     end
   end
@@ -142,13 +141,13 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
 
   # --- the merch card ---
 
-  test "free merch is a separate line, only with the flag on, and never part of the coins an hour" do
-    assert_nil boosts.merch_line
+  test "free merch is only with the flag on, and its track has one step a goal day" do
+    assert_nil boosts.merch
     with_feature(:merch_track) do
       result = boosts
-      assert_equal "+ free merch this week", result.merch_line
-      assert_equal "10 coins/hr", result.coins_text
       assert_equal "Week 1 sticker", result.merch.status.item.name
+      assert_equal 5, result.merch_week.steps.size
+      assert_equal [ 20.0, 40.0, 60.0, 80.0, 100.0 ], result.merch_week.steps.map(&:position)
     end
   end
 

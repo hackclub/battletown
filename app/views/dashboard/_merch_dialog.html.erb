@@ -6,22 +6,9 @@
 <% boosts = d.boosts %>
 <% merch = boosts.merch %>
 <% week = boosts.merch_week %>
-<% item = merch.status.item %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "merch-dialog", title: "Free merch" } do %>
   <section class="boosts__group" data-testid="boost-merch">
-    <%= render layout: "dashboard/boost_track", locals: { fill: week.fill_percent, badge_class: "track__badge--days",
-          clock: safe_join([ tag.span("Time left this week ", class: "visually-hidden"), boost_countdown(week.ends_at, now: d.now) ]),
-          badge: tag.b(week.met, class: "track__badge-count", data: { testid: "merch-days" }) } do %>
-      <% week.steps.each do |step| %>
-        <% icon = if step.last
-                    merch_item_art(item, picture: true) || render("dashboard/gift_mark")
-                  else
-                    tag.span("", class: "track__coin")
-                  end %>
-        <%= render "dashboard/track_marker", position: step.position, reached: step.reached, icon: icon,
-              label: safe_join([ tag.span("Day", class: "track__label-day"), tag.span(step.number, class: "track__label-value") ]) %>
-      <% end %>
-    <% end %>
+    <%= render "dashboard/merch_track", d: d, clock: safe_join([ boost_countdown(week.ends_at, now: d.now), " left this week" ]) %>
     <%= render "merch/status", status: merch.status, from: "dashboard", days_left: boosts.merch_days_left, compact: true %>
     <% if merch.waiting.positive? %><p class="muted small"><%= merch.waiting_text %> <%= link_to "See all weeks", merch_path %></p><% end %>
     <% teaser = boosts.merch_teaser %>

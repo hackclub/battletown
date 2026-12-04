@@ -799,35 +799,32 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__edit-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
 
-/* The earning line under the coin tag (dashboard/_stage, Dashboard::Boosts): a flat cream plate with a hard shadow, three short lines: "You're earning 12
-   coins/hr", the sum (10 base, +20% streak, +5% crew; a boost still locked today is muted) and, only with the merch track on, "+ free merch this week".
-   It is the button that opens the Your boosts pop-up. Concentric corners: the plate's radius is the chip radius plus its padding. */
+/* The boost card under the coin tag (dashboard/_boost_card, Dashboard::Boosts): one flat cream card with a hard shadow holding the compact streak and free-merch
+   tracks (and the crew row), each row one button that opens its pop-up. Concentric corners: the card's radius is the row's radius plus the card's padding. */
 .stage__prize-area { flex-direction: column; gap: var(--space-2); }
-.stage__earning {
+.boost-card {
   --pad: var(--space-2);
-  --inner: var(--radius-sm);
-  position: relative;
+  --inner: var(--radius-md);
   display: grid;
-  gap: 0.125rem;
-  justify-items: start;
-  padding: var(--pad) var(--space-3);
-  border: 0;
+  gap: var(--space-1);
+  inline-size: min(100%, 15rem);
+  padding: var(--pad);
   border-radius: calc(var(--inner) + var(--pad));
   background: var(--color-bg);
   color: var(--color-navy);
   box-shadow: 0 0.2rem 0 var(--color-cream-edge);
-  font: inherit;
-  text-align: start;
 }
-/* Each boost in the plate is its own button (it opens its own pop-up): underlined text with a roomy hit area, so the plate still reads as one line. */
-.stage__earning-open { padding: 0.25rem 0; margin-block: -0.25rem; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
-.stage__earning-open:hover { color: var(--color-link-on-light); }
-.stage__earning-main { font-size: var(--text-sm); font-weight: 700; }
-.stage__earning-rate { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; }
-.stage__earning-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--color-navy); } /* explicit: the stage swaps the muted and link colors for its dark bands */
-.stage__earning-part.is-locked { opacity: 0.55; }
-.stage__earning-merch { font-size: var(--text-sm); font-weight: 700; color: var(--color-link-on-light); }
-.stage__earning.has-news::after { content: ""; position: absolute; inset-block-start: -0.25rem; inset-inline-end: -0.25rem; inline-size: 0.75rem; block-size: 0.75rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+.boost-row { position: relative; display: grid; gap: 0.25rem; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--inner); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color 0.15s ease; }
+.boost-row:hover { background: color-mix(in srgb, var(--color-navy) 8%, transparent); }
+.boost-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.boost-row__head { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+.boost-row__icon { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.boost-row__flame--off { color: var(--flame-off); }
+.boost-row__flame--on { color: var(--flame); }
+.boost-row__title { font-size: var(--text-sm); font-weight: 700; line-height: 1.25; }
+.boost-row__head .track__clock { margin-inline-start: auto; }
+.boost-row.has-news::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 0.625rem; block-size: 0.625rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+.boost-row--crew { padding-block: var(--space-1); }
 
 /* The boost pop-ups (streak, crew, free merch): one boost each on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */
 .boosts { gap: var(--space-8); }
@@ -864,8 +861,8 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .track__badge--flame .track__badge-count { margin-block-start: 0.5rem; }
 .track__badge--days { border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: 0 0.2rem 0 var(--color-yellow-edge); }
 .track__title-flame { inline-size: 1.5rem; block-size: 1.5rem; margin-inline-end: var(--space-2); color: var(--flame); flex: none; }
-.track__lane { position: relative; margin-inline-end: 1.75rem; padding-block: calc((var(--track-badge) - var(--track-bar)) / 2) 3.25rem; }
-.track__bar { position: relative; block-size: var(--track-bar); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-navy) 60%, var(--color-page)); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); overflow: hidden; }
+.track__lane { display: block; position: relative; margin-inline-end: 1.75rem; padding-block: calc((var(--track-badge) - var(--track-bar)) / 2) 3.25rem; }
+.track__bar { display: block; position: relative; block-size: var(--track-bar); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-navy) 60%, var(--color-page)); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); overflow: hidden; }
 .track__fill { display: none; block-size: 100%; border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: inset 0 -0.25rem 0 var(--color-yellow-edge); }
 .track__fill.is-marked { display: block; inline-size: calc(var(--mark) * 1%); }
 .track__marker { display: none; }
@@ -881,6 +878,28 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .track__gift { inline-size: 100%; block-size: 100%; color: var(--color-bg); }
 .track__gift-ribbon { fill: var(--color-yellow); }
 .track__label { display: grid; justify-items: center; min-inline-size: 2.5rem; padding: 0.125rem var(--space-1); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.track__label-day { font-size: 0.75rem; font-weight: 400; opacity: 0.8; }
 .merch-item--plain { display: block; }
 .track__time { font-variant-numeric: tabular-nums; }
+
+/* The streak button (dashboard/_stage), directly left of the gear in the same row: the same height and tint as the gear, a pill whose ends are the gear's round
+   ends, a hard edge under it like the other stage buttons. The flame is filled orange once today has counted and a grey outline before. */
+.stage__gear-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.stage__streak { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; block-size: var(--tap-size); min-inline-size: var(--tap-size); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 0.15s ease; }
+.stage__streak:hover { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
+.stage__streak:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.stage__streak-flame { flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.stage__streak-flame--off { color: var(--flame-off); }
+.stage__streak-flame--on { color: var(--flame); }
+
+/* The compact track on the boost card: a smaller badge, bar and icons, the same even spacing and one day-number pill under each marker. */
+.track__clock--small { gap: 0.25rem; padding: 0.0625rem var(--space-2); font-size: 0.75rem; line-height: 1.4; white-space: nowrap; }
+.track__clock--muted { opacity: 0.7; }
+.track--compact { --track-bar: 0.625rem; --track-badge: 2rem; --track-icon: 1.25rem; gap: 0; }
+.track--compact .track__row { gap: var(--space-2); }
+.track--compact .track__badge-count { font-size: var(--text-sm); }
+.track--compact .track__badge--flame .track__badge-count { margin-block-start: 0.25rem; }
+.track--compact .track__lane { margin-inline-end: 0.5rem; padding-block-end: 1.75rem; }
+.track--compact .track__bar { box-shadow: 0 0.15rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); }
+.track--compact .track__icon { padding: 0.125rem; box-shadow: 0 0.1rem 0 color-mix(in srgb, var(--color-navy) 40%, var(--color-page)); }
+.track--compact .track__coin { inline-size: 0.5rem; block-size: 0.5rem; }
+.track--compact .track__label { min-inline-size: 1.25rem; padding: 0 0.25rem; border-radius: var(--radius-sm); font-size: 0.6875rem; line-height: 1.3; }

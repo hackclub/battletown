@@ -1,0 +1,11 @@
+<%# locals: (d:, compact: false, clock: nil) -%>
+<%# The streak track: a flame badge with the day count, a gold bar over four evenly spaced marked days (3, 7, 10, 14), a flame on each (orange once reached,
+    a grey outline before) and the day number under it. -%>
+<% track = d.boosts.streak_track %>
+<%= render layout: "dashboard/boost_track", locals: { fill: track.fill_percent, badge_class: "track__badge--flame", compact: compact, clock: clock,
+      badge: safe_join([ render("shared/flame", filled: true, css: "track__badge-flame"), tag.b(track.days, class: "track__badge-count", data: { testid: "streak-days" }) ]) } do %>
+  <% track.milestones.each do |mark| %>
+    <%= render "dashboard/track_marker", position: mark.position, reached: mark.reached, icon: render("shared/flame", filled: mark.reached, css: "track__flame"),
+          label: safe_join([ tag.span(mark.day), tag.span(" pays +#{mark.percent_text}", class: "visually-hidden") ]) %>
+  <% end %>
+<% end %>
