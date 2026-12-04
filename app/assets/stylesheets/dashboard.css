@@ -550,7 +550,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-streak-mark.is-done { background: var(--color-yellow); box-shadow: 0 0 0 1px var(--color-yellow-edge); }
 .goal-streak-mark.is-done .goal-streak-mark__label { color: var(--color-yellow); }
 /* The flame in front of the label (shared/_flame, Fluent "Fire"): grey outline before the day counts, filled orange once it has. */
-.goal-streak-mark__label { display: flex; align-items: center; gap: 0.125rem; }
+.goal-streak-mark__label { display: flex; align-items: center; gap: 0.125rem; inset-inline-start: 50%; margin-inline-start: -0.5625rem; } /* the flame, not the whole label, is centered on the line; the text sits beside it */
 .goal-streak-mark__flame { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
 .goal-streak-mark__flame--off { color: var(--flame-off); }
 .goal-streak-mark__flame--on { color: var(--flame); }
