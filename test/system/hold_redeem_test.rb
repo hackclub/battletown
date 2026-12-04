@@ -207,7 +207,7 @@ class HoldRedeemSystemTest < ApplicationSystemTestCase
       # (pointerenter): pressing in the same move left it undecoded on some CI runs ("the charge-up file started on the press", only the explosion's start).
       find("dialog[open] .redeem__button").hover
       wait_until("the sound files were never decoded", wait: 10) { page.evaluate_script(SOUNDS_DECODED) }
-      # Found again inside Capybara's retrying block, not held from before the viewport change: a node the page dropped meanwhile is looked up afresh.
+      # Found again inside Capybara's retrying block rather than held across the waits above, so a node that left the document is looked up afresh.
       page.document.synchronize { page.driver.browser.action.move_to(find("dialog[open] .redeem__button").native).click_and_hold.perform }
       sleep 1.05 # about 70% of the way
       shot("hold-70pct-#{label}")

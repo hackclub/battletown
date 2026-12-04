@@ -15,9 +15,9 @@ module ChromeResetWithoutWildcardOrigin
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
 
-# Chrome 158's chromedriver reports an element whose document was replaced by a navigation (a reload, a second visit of the same page) as "unknown
-# error: unhandled inspector error: Node with given id does not belong to the document" instead of a stale element reference, so Capybara's waiting
-# finders gave up at once instead of finding the element again (hold_redeem_test's boom, shop_options_test's short-of-coins test). Call it what it is.
+# Chrome 158's chromedriver reports an element whose document was replaced by a navigation as "unknown error: unhandled inspector error: Node with given
+# id does not belong to the document" instead of a stale element reference, so Capybara's waiting finders gave up at once instead of looking again: on
+# CI it hit tests across hold_redeem_test and shop_options_test, whose setup looked for the Sign in button while its click was still navigating.
 module ChromeDetachedNodeIsStale
   def error
     ex = super
@@ -70,7 +70,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # Signs in the way a signed-out player does after a "sign in to continue" alert: the dashboard sends them home, where the alert's toast carries a Sign
   # in button (set OmniAuth.config.mock_auth[:hack_club] first). Signed out again right before the visit, as a session cookie answered late for the test
-  # before (see sign_out_browser) skipped the alert and left no button to click.
+  # before (see sign_out_browser) skipped the alert and left no button to click. The address is waited for before any element is looked up, as looking
+  # for the button while the click was still navigating raised chromedriver's "does not belong to the document" (see ChromeDetachedNodeIsStale).
   def sign_in_through_alert
     sign_out_browser
     visit dashboard_path
