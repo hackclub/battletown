@@ -60,13 +60,14 @@
   --quest-lip-color: #0aa3c2;
   --quest-tab-lip: #0aa3c2;
   --quest-stripe-a: #dff6fd; --quest-stripe-b: #b3eafb;
-  --quest-stripe-period: 4rem; /* the horizontal distance from one stripe to the next like it: the drift moves the stripes by exactly this, so the loop has no jump */
+  --quest-row-h: 4.6rem; /* set per size where the row's height is fixed (stage, sheet) */
+  --quest-stripe-period: calc(var(--quest-row-h) * 0.6); /* Armand's frame: each band is 0.3 of the row height wide, so the period (one light band and one dark) is 0.6. The drift moves the stripes by exactly this, so the loop has no jump */
 }
 .quest-row__stripes { position: absolute; inset: 0; z-index: 0; border-radius: var(--quest-radius); overflow: hidden; pointer-events: none; }
 .quest-row__stripes::before {
   content: ""; position: absolute; inset: 0;
-  /* 60deg slant ("/"): the gradient runs at 120deg, so the horizontal period is the across-stripe period divided by sin(120deg) (0.866). One period is 4rem here: 3.4641rem across. */
-  background: repeating-linear-gradient(120deg, var(--quest-stripe-a) 0 1.7321rem, var(--quest-stripe-b) 1.7321rem 3.4641rem) 0 0 / var(--quest-stripe-period) 100% repeat-x;
+  /* 60deg slant ("/"): the gradient runs at 120deg, so the across-stripe period is the horizontal one times sin(120deg) (0.866); each color is half of it (0.433). */
+  background: repeating-linear-gradient(120deg, var(--quest-stripe-a) 0 calc(var(--quest-stripe-period) * 0.433), var(--quest-stripe-b) calc(var(--quest-stripe-period) * 0.433) calc(var(--quest-stripe-period) * 0.866)) 0 0 / var(--quest-stripe-period) 100% repeat-x;
   animation: quest-drift 7s linear infinite;
 }
 .quest-row--active .quest-row__tab, .quest-row--active .quest-row__text, .quest-row--active .quest-row__action { z-index: 1; }
@@ -120,7 +121,7 @@
   .stage__quest-rows .quest-row__title { line-height: 1.1; }
   .stage__quest-rows .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.7rem); }
   .stage__quest-rows .quest-row__title { font-size: var(--text-lg); }
-  .stage__quest-rows .quest-row { min-block-size: 4.6rem; } /* every row is this tall: a one-line title and two lines of description (the length limits on quests keep the copy inside) */
+  .stage__quest-rows .quest-row { --quest-row-h: 4.6rem; min-block-size: var(--quest-row-h); } /* every row is this tall: a one-line title and two lines of description (the length limits on quests keep the copy inside) */
   .stage__quest-rows { display: block; inline-size: 100%; margin-block-start: clamp(2.5rem, 3vw, 5rem); } /* a bit below the banner's level, over the sky and the hill beside the boss */
   .stage__quests-open { display: none; }
 }
@@ -131,7 +132,7 @@
   .stage__quest-rows .quest-row__desc { font-size: 0.75rem; }
   .stage__quest-rows .quest-row__btn { font-size: 0.875rem; padding-inline: 0.55em; min-inline-size: 5.25rem; }
   .stage__quest-rows .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.5rem); }
-  .stage__quest-rows .quest-row { min-block-size: 4.1rem; }
+  .stage__quest-rows .quest-row { --quest-row-h: 4.1rem; min-block-size: var(--quest-row-h); }
   .stage__quest-rows .quest-list { gap: 0.5rem; }
   .stage__quest-rows { margin-block-start: 4.6rem; } /* below the boss-announcement line, which wraps to two lines at this width */
 }
@@ -139,12 +140,12 @@
   .stage__quest-rows .quest-row__percent { font-size: var(--text-xl); }
   .stage__quest-rows .quest-row__title { font-size: var(--text-md); }
   .stage__quest-rows .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 1.4rem); }
-  .stage__quest-rows .quest-row { min-block-size: 4.9rem; }
+  .stage__quest-rows .quest-row { --quest-row-h: 4.9rem; min-block-size: var(--quest-row-h); }
 }
 /* The sheet (the goal pop-up's frame, with the rows inside): the rows stack at the sheet's width; the cap is the dialog's own. */
 .modal--quests .quest-sheet__lead { margin: 0 0 var(--space-3); color: var(--color-ink-blue); }
 .modal--quests .quest-list { gap: var(--space-3); }
-.modal--quests .quest-row { --quest-gap: 0.5rem; min-block-size: 7.5rem; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tab text" "tab action"; }
+.modal--quests .quest-row { --quest-gap: 0.5rem; --quest-row-h: 7.5rem; min-block-size: var(--quest-row-h); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "tab text" "tab action"; }
 .modal--quests .quest-row__tab { grid-area: tab; }
 .modal--quests .quest-row__text { grid-area: text; padding-inline-end: var(--quest-gap); padding-block-end: 0; }
 .modal--quests .quest-row__action { grid-area: action; justify-self: end; padding-block-start: 0.25rem; }
