@@ -6,9 +6,9 @@
 <% quest = item.quest %>
 <li class="quest-row quest-row--<%= item.state %>" data-quest-row="<%= quest.id %>" data-controller="quest-active">
   <div class="quest-row__tab">
-    <svg class="quest-row__curve" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path class="quest-row__curve-fill" d="M0 0H6C18 30 -2 70 10 100H0Z"/>
-      <path class="quest-row__curve-line" d="M6 0C18 30 -2 70 10 100" vector-effect="non-scaling-stroke"/>
+    <svg class="quest-row__wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="quest-row__wave-band" d="M0 0H100C100 50 82 50 82 100H0Z"/>
+      <path class="quest-row__wave-fill" d="M0 0H96.4C96.4 50 78.4 50 78.4 100H0Z"/>
     </svg>
     <span class="quest-row__percent"><span class="visually-hidden">Adds </span>+<%= quest.bonus_percent %>%</span>
     <span class="quest-row__tier"><%= quest.difficulty.capitalize %></span>
