@@ -117,10 +117,10 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_no_match(/\.stage__preview[^{]*\{[^}]*\b(animation|transition)\s*:/, outside)
   end
 
-  test "without motion it is still a lighter, striped segment with a dashed edge: not told by opacity alone" do
+  test "without motion it is still a lighter, striped segment : not told by opacity alone" do
     base = rule(".stage__preview")
     assert_match(/background-image:\s*linear-gradient/, base)
-    assert_match(/border-inline-start:\s*2px dashed/, base)
+    assert_no_match(/border-inline-start/, base)
     lane = rule(".stage__preview-lane")
     assert_match(/clip-path:\s*polygon\(5% 0, 95% 0, 100% var\(--bar-h\), 100% 100%, 0 100%, 0 var\(--bar-h\)\)/, lane, "it leans with the bar: the lane has the bar's own slanted shape, and the same straight foot")
     assert_match(/grid-area:\s*bar/, lane, "in the bar's own cell, over it")
@@ -169,10 +169,9 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
       assert_operator luminance(stripe), :>, luminance(fill), "lighter than the health it is made of"
       assert_operator DesignSystem::Contrast.ratio(stripe, fill), :>=, 1.3, "against the fill"
       assert_operator DesignSystem::Contrast.ratio(stripe, track), :>=, 3, "against the empty track"
-      assert_operator DesignSystem::Contrast.ratio(deep, stripe), :>=, DesignSystem::Contrast::LARGE, "the dashed edge against the stripe"
     end
     assert_operator DesignSystem::Contrast.ratio(light, dark), :>, 1.1, "the stripes differ"
-    assert_match(/border-inline-start:\s*2px dashed var\(--color-hp-outline\)/, rule(".stage__preview"))
+    assert_no_match(/border-inline-start/, rule(".stage__preview"), "no line at the segment's edge")
     # Cream on the light stripes would not read, so the plates' words are outlined in the deep pink: that is what they are read against.
     assert_operator DesignSystem::Contrast.ratio(cream, deep), :>=, DesignSystem::Contrast::TEXT
     plate = rule(".stage__plate")

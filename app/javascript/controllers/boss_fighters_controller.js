@@ -540,7 +540,6 @@ export default class extends Controller {
     const pending = shown ? Math.min(left, Math.max(0, Number(this.previewTarget.dataset.percent) || 0)) : 0
     wrap.style.setProperty("--depth-a", String(left - pending))
     wrap.style.setProperty("--depth-b", String(left))
-    wrap.classList.toggle("stage__bar-wrap--pending-from-start", pending > 0 && left - pending < 0.5)
   }
 
   // The boss took damage: a short flash on its bar (motion only; the bar itself glides by its CSS transition).

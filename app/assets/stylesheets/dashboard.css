@@ -142,10 +142,9 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   box-sizing: border-box;
   background-image: linear-gradient(45deg, var(--preview-a) 25%, var(--preview-b) 25% 50%, var(--preview-a) 50% 75%, var(--preview-b) 75%);
   background-size: 1.5rem 1.5rem;
-  border-inline-start: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes; only where the segment starts, so at full health its far end is the bar's own clean slant */
+  /* No dashed edge (Armand, 2026-12-04: "get rid of this little line"): the stripes and the step down say where the segment starts. */
 }
 .stage__preview[hidden] { display: none; }
-.stage__bar-wrap--pending-from-start .stage__preview { border-inline-start: 0; } /* the segment starts at the bar's own end: no dashed edge there (it would stick out below the slant) */
 /* The striped segment's card (hover, keyboard focus, or a tap on a phone, which focuses the button). The lane is the whole bar's width and unclipped so the card has room;
    only the button over the segment takes the pointer. The card is the pink with white words and a HARD shadow (no blur), one short line that hugs its words, and
    centered under the segment, kept inside the bar's two ends. It reuses the fighters' .stage__tip card, recolored. */
