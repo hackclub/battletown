@@ -29,8 +29,12 @@ module SettingsPage
     render "settings/show", status: status
   end
 
+  # The pop-up's content is fetched in the background once the dashboard has loaded (modal_controller.js, preload), so this stays a plain read:
+  # no write, no analytics event. The two flags the sections ask about are read in one query, and the switches of both channels in another.
   def load_page
-    @settings = Notifications::Preferences.visible_settings(current_user)
+    Features.preload(*Notifications::Preferences::FEATURE_KINDS.values, :email)
+    @off_by_channel = Notifications::Preferences.off_by_channel(current_user)
+    @settings = Notifications::Preferences.visible_settings(current_user, off: @off_by_channel[Notifications::Preferences::SLACK])
     @config = Notifications::Config.current
     load_email_settings
   end
@@ -38,7 +42,8 @@ module SettingsPage
   def load_email_settings
     return unless feature?(:email)
 
-    @email_settings = Notifications::Preferences.visible_settings(current_user, channel: Notifications::Preferences::EMAIL)
+    @email_settings = Notifications::Preferences.visible_settings(current_user, channel: Notifications::Preferences::EMAIL,
+                                                                  off: @off_by_channel[Notifications::Preferences::EMAIL])
     @email_config = Notifications::Email::Config.current
     @email_on = !current_user.email_opted_out?
     @email_address_ok = Notifications::Email.valid_address?(current_user.email)

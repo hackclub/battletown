@@ -76,6 +76,10 @@ turbo-frame[id^="settings_"] { display: block; }
   .settings-sheet__head { padding-inline-start: var(--space-8); }
   .settings-sheet__body { padding: var(--space-8); }
   .settings-frame .settings__actions .btn, .settings-frame .notification-settings__actions .btn { flex: 0 1 auto; }
+  /* Opened before its content is there (the background copy is not back yet): the centred sheet starts near the height it will have, so the content
+     does not make it jump. Settings always fills the sheet's maximum; a list of orders is at least a card or two. */
+  .modal--settings .modal__loading { min-block-size: 40rem; }
+  .modal--orders .modal__loading { min-block-size: 16rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .modal--settings[open], .modal--orders[open] { animation: settings-in 0.2s ease-out; }
