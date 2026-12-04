@@ -9,8 +9,17 @@ module Onboarding
 
     module_function
 
+    # config/game.yml's two onboarding values, parsed once per process. Rails.application.config_for reads and parses the whole YAML file on every
+    # call (about a millisecond), and one Settings render or pace step asks for these some twenty times. The file only changes with a deploy,
+    # which starts new processes, and it is the same for everyone (ProcessCache: a null store in tests, so a test that changes it still sees it).
+    def program_config
+      ProcessCache.fetch("onboarding/daily_time/program_config/v1") do
+        Rails.application.config_for(:game).fetch(:onboarding, {}).to_h.slice(:program_ends_on, :program_length_stand_in_days)
+      end
+    end
+
     def ends_on
-      raw = ENV["ONBOARDING_PROGRAM_ENDS_ON"].presence || Rails.application.config_for(:game).dig(:onboarding, :program_ends_on).presence
+      raw = ENV["ONBOARDING_PROGRAM_ENDS_ON"].presence || program_config[:program_ends_on].presence
       raw.is_a?(Date) ? raw : Date.iso8601(raw.to_s)
     rescue ArgumentError, TypeError
       nil
@@ -26,7 +35,7 @@ module Onboarding
     def card_days(today: Time.zone.today, ends_on: self.ends_on)
       return days_left(today: today, ends_on: ends_on) if ends_on
 
-      Rails.application.config_for(:game).dig(:onboarding, :program_length_stand_in_days).to_i.then { |days| days if days.positive? }
+      program_config[:program_length_stand_in_days].to_i.then { |days| days if days.positive? }
     end
 
     # True when the end date is real (set), false while the stand-in is used.

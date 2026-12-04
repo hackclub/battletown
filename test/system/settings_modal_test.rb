@@ -61,4 +61,39 @@ class SettingsModalSystemTest < ApplicationSystemTestCase
     click_link "Settings"
     within("dialog.modal--settings") { assert_field "Daily reminder time", with: "21:45" }
   end
+
+  # Counts the Turbo fetches made for the pop-up's frame from now on (the preload's and a click's alike).
+  COUNT_FRAME_FETCHES = <<~JS.freeze
+    window.settingsFrameFetches = 0
+    document.addEventListener("turbo:before-fetch-request", (event) => { if (event.target.id === "settings") window.settingsFrameFetches++ })
+  JS
+
+  test "Settings is fetched in the background after the dashboard has loaded, opens with no request, and after a save the next open shows it" do
+    assert_selector "dialog.modal--settings:not([open]) turbo-frame#settings[complete] #notifications-heading", visible: :all, wait: 10
+    started_after_load = page.evaluate_script(<<~JS)
+      (() => {
+        const load = performance.getEntriesByType("navigation")[0].loadEventEnd
+        return performance.getEntriesByType("resource").filter((entry) => new URL(entry.name).pathname === "/settings").map((entry) => entry.startTime >= load)
+      })()
+    JS
+    assert_equal [ true ], started_after_load, "one background request, started after the page's load event"
+    page.execute_script(COUNT_FRAME_FETCHES)
+
+    gear.click
+    click_link "Settings"
+    assert_selector "dialog.modal--settings[open] #notifications-heading", text: "Notifications", wait: 0.5
+    assert_equal 0, page.evaluate_script("window.settingsFrameFetches"), "the click shows the copy already there"
+    within("dialog.modal--settings") do
+      fill_in "Daily reminder time", with: Time.utc(2026, 1, 1, 7, 15)
+      click_button "Save notification settings"
+      assert_selector "#notifications .settings-saved", text: "Saved"
+    end
+    page.driver.browser.action.send_keys(:escape).perform
+    assert_no_selector "dialog.modal--settings[open]"
+    assert_equal "SUMMARY", page.evaluate_script("document.activeElement.tagName")
+
+    gear.click # reaching for the gear fetches it again: the copy went when the pop-up closed
+    click_link "Settings"
+    within("dialog.modal--settings[open]") { assert_field "Daily reminder time", with: "07:15" }
+  end
 end
