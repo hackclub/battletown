@@ -84,10 +84,18 @@ class SessionsController < ApplicationController
     Hca::DevFake.connect!(user) # a fake token, so the checkout's address dropdown works without Hack Club Auth (development only)
     matched = YswsImport::Matcher.call(user)
     session[:import_help] = true if !matched && params[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
+    return redirect_to(dev_login_target) if request.get?
+
     redirect_after_sign_in(user)
   end
 
   private
+
+  # The GET dev login's ?to=: a local path only (one leading "/", never "//" or "/\"), else the dashboard.
+  def dev_login_target
+    to = params[:to].to_s
+    to.start_with?("/") && !to.start_with?("//", "/\\") ? to : dashboard_path
+  end
 
   # Keeps the sign-in access token for the checkout's address lookup and the YSWS submission push (HcaCredential). It is a convenience:
   # whatever goes wrong here (no token, no address scope, the database) is logged as a class name only, never the token, and sign-in carries on.

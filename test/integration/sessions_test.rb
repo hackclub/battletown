@@ -120,4 +120,37 @@ class SessionsTest < ActionDispatch::IntegrationTest
     end
     assert_equal "haven", User.find_by!(hca_uid: "dev-user").referral_source
   end
+
+  test "GET dev login is a 404 outside development" do
+    assert_no_difference "User.count" do
+      get "/dev_login", params: { to: "/dashboard" }
+    end
+    assert_response :not_found
+    assert_nil session[:user_id]
+  end
+
+  test "GET dev login signs in and redirects to a local path in development" do
+    original = Rails.env
+    begin
+      Rails.env = "development"
+      get "/dev_login", params: { to: "/dashboard" }
+    ensure
+      Rails.env = original
+    end
+    assert_redirected_to "/dashboard"
+    assert_equal User.find_by!(hca_uid: "dev-user").id, session[:user_id]
+  end
+
+  test "GET dev login refuses a non-local destination" do
+    [ "//evil.example", "https://evil.example", "/\\evil.example", "" ].each do |to|
+      original = Rails.env
+      begin
+        Rails.env = "development"
+        get "/dev_login", params: { to: to }
+      ensure
+        Rails.env = original
+      end
+      assert_redirected_to "/dashboard", "to=#{to.inspect}"
+    end
+  end
 end
