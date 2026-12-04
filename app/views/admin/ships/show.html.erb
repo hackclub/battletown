@@ -109,7 +109,10 @@
           <dt>Submitted</dt><dd><%= ship.submitted_at.utc.strftime("%b %-d, %Y %H:%M UTC") %></dd>
           <% if ship.status_approved? %>
             <dt>Approved</dt><dd><%= ship_hours(ship.approved_seconds) %> by <%= ship.reviewer&.display_name.presence || "a former reviewer" %></dd>
-            <dt>Credited</dt><dd><%= @breakdown[:base] %> base + <%= @breakdown[:bonus] %> streak bonus = <%= @breakdown[:total] %> coins</dd>
+            <dt>Credited</dt><dd><%= @breakdown[:base] %> base + <%= @breakdown[:bonus] %> streak bonus<%= " + #{@breakdown[:quests]} quest bonus" if @breakdown[:quests].positive? %> = <%= @breakdown[:total] %> coins</dd>
+            <% if feature?(:quests, ship.user) && @attached_quests.any? %>
+              <dt>Quests</dt><dd><%= safe_join(@attached_quests.map { |row| tag.span("#{row.quest.title}#{row.confirmed? ? ' (confirmed)' : ' (not confirmed)'}", class: "chip-name") }, " ") %></dd>
+            <% end %>
             <% if ship.payout_note.present? %><dt>Payout note</dt><dd><%= ship.payout_note %></dd><% end %>
           <% elsif ship.status_rejected? %>
             <dt>Rejected</dt><dd><%= ship.rejection_reason %></dd>
@@ -156,6 +159,7 @@
               <%= form.number_field :approved_hours, value: form_values[:approved_hours].presence, class: "input", data: { shortcut: "a" }, min: config.step_seconds / 3600.0, max: (ship.coded_seconds / 3600.0).floor(2), step: config.step_seconds / 3600.0, placeholder: (ship.coded_seconds / 3600.0).round(2), "aria-describedby": "approve-hint" %>
               <span id="approve-hint" class="field__hint admin-form__hint">Can only be lowered, in steps of <%= pluralize(format("%g", config.step_seconds / 3600.0), "hour") %>. Approving credits coins once, however many times it is pressed.</span>
             </div>
+            <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
             <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary") %></div>
           <% end %>
         </section>

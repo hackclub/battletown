@@ -1,0 +1,34 @@
+<%# Locals: board (Quests::Board), project_id (the player's active project, or nil). Today's quests on the dashboard (flag `quests`): the
+    viewer's own state only (attached to a ship of theirs, or confirmed by a reviewer), never anyone else's. State is always words, never color alone.
+    Styles: quests.css. -%>
+<% config = Quests::Config.current %>
+<% items = board.today_items %>
+<section class="card quest-today" aria-labelledby="quest-today-title">
+  <header class="quest-today__head">
+    <h2 id="quest-today-title" class="quest-today__title">Today's quests</h2>
+    <p class="quest-today__lead">Attach up to <%= config.max_per_ship %> to a ship. A reviewer checks each one, and every one they confirm adds <%= config.bonus_percent %>% to the coins of your first <%= config.bonus_hours_cap %> approved hours.</p>
+  </header>
+  <% if items.empty? %>
+    <p class="quest-today__empty">No quests today. New ones go live every day.</p>
+  <% else %>
+    <ul class="quest-today__list">
+      <% items.each do |item| %>
+        <li class="quest-today__item quest-today__item--<%= item.state %>">
+          <% if item.quest.image? %>
+            <%= image_tag item.quest.image_path, alt: "", class: "quest-today__image", width: 56, height: 56, loading: "lazy" %>
+          <% end %>
+          <div class="quest-today__text">
+            <h3 class="quest-today__name"><%= item.quest.title %></h3>
+            <p class="quest-today__desc"><%= item.quest.description %></p>
+          </div>
+          <span class="quest-today__chip quest-today__chip--<%= item.state %>">
+            <%= { confirmed: "Confirmed", attached: "On your ship", open: "Not attached" }.fetch(item.state) %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+    <% if project_id && items.any?(&:open?) %>
+      <p class="quest-today__cta"><%= link_to "Attach them to your next ship", new_project_ship_path(project_id), class: "btn btn--primary" %></p>
+    <% end %>
+  <% end %>
+</section>

@@ -1,12 +1,51 @@
-/* The weekly quest card on the dashboard (app/views/quests/_card.html.erb). Everything shared (card, badge, progress) comes
-   from components.css; this only writes the head row, the spacing and the page-grid placement. Tokens only. */
-.quest-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
-.quest-card__eyebrow { margin: 0; }
-.quest-card__description { margin-bottom: var(--space-4); }
-.quest-card__progress { margin-bottom: var(--space-4); }
-.quest-card__reward { margin-bottom: var(--space-3); }
-.quest-card__message { margin-bottom: 0; font-weight: 700; }
-.quest-card__days { margin: var(--space-2) 0 0; }
+/* Daily quests: the dashboard's "Today's quests" panel (app/views/dashboard/_quests.html.erb), the ship form's quest picker, and the admin
+   schedule, forms and review checkboxes. Shared pieces (card, badge, button, field) come from components.css. Tokens only; hard edges, no soft shadows;
+   white text on pink; every state is words as well as a color. */
 
-/* The dashboard grid (dashboard.css) is one column on a phone and two from 48rem: the quest sits under the boss, full width. */
-@media (min-width: 48rem) { .dashboard > .quest-card { grid-column: 1 / -1; } }
+/* ---- Dashboard ---- */
+.quest-today-wrap { width: 100%; max-width: 64rem; margin-inline: auto; padding: var(--space-6) var(--space-4) var(--space-8); }
+.quest-today { box-shadow: none; display: grid; gap: var(--space-4); }
+.quest-today__title { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-ink-blue); }
+.quest-today__lead { margin: var(--space-1) 0 0; max-width: 46rem; }
+.quest-today__empty { margin: 0; }
+.quest-today__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.quest-today__item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-bg); border-bottom: 0.25rem solid var(--color-cream-edge); }
+.quest-today__item:not(:has(.quest-today__image)) { grid-template-columns: 1fr auto; }
+.quest-today__image { width: 3.5rem; height: 3.5rem; border-radius: var(--radius-sm); object-fit: cover; }
+.quest-today__name { margin: 0; font-family: var(--font-display); font-size: var(--text-md); color: var(--color-ink-blue); }
+.quest-today__desc { margin: var(--space-1) 0 0; }
+.quest-today__chip { padding: 0.25em 0.8em 0.3em; border-radius: var(--radius-full); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; border-bottom: 0.15rem solid transparent; }
+.quest-today__chip--open { background: var(--color-surface); color: var(--color-ink-blue); border-color: var(--color-cream-edge); }
+.quest-today__chip--attached { background: var(--color-pink); color: #fff; border-color: var(--color-pink-edge); }
+.quest-today__chip--confirmed { background: var(--color-ink-blue); color: #fff; border-color: var(--color-ink-blue); }
+.quest-today__cta { margin: 0; }
+@media (max-width: 36rem) {
+  .quest-today__item, .quest-today__item:not(:has(.quest-today__image)) { grid-template-columns: 1fr; }
+  .quest-today__chip { justify-self: start; }
+}
+
+/* ---- Ship form picker ---- */
+.quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.quest-picker__item { border-radius: var(--radius-md); background: var(--color-bg); border-bottom: 0.2rem solid var(--color-cream-edge); padding-inline: var(--space-3); }
+.quest-picker__text { display: grid; gap: var(--space-1); }
+.quest-picker__desc { font-weight: 400; }
+
+/* ---- Admin ---- */
+.quest-schedule { display: grid; gap: var(--space-3); margin-block: var(--space-6); }
+.quest-day { box-shadow: none; }
+.quest-day--needs { border-bottom-color: var(--color-pink-edge); }
+.quest-day__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.quest-day__date { margin: 0; font-family: var(--font-display); font-size: var(--text-md); }
+.quest-day__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.quest-day__item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-top: 1px solid var(--color-cream-edge); }
+.quest-day__item:not(:has(.quest-day__thumb)) { grid-template-columns: 1fr auto; }
+.quest-day__thumb { border-radius: var(--radius-sm); object-fit: cover; }
+.quest-day__text p { margin: 0; }
+.quest-day__actions { display: flex; gap: var(--space-2); align-items: center; }
+.quest-day__form { display: inline; margin: 0; }
+.quest-form__preview { display: block; margin-block: var(--space-2); border-radius: var(--radius-sm); }
+.quest-bulk__day { margin: 0; padding: var(--space-3); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); display: grid; gap: var(--space-3); }
+.quest-bulk__row { display: grid; gap: var(--space-2); }
+@media (min-width: 48rem) { .quest-bulk__row { grid-template-columns: 1fr 2fr; } }
+.quest-checks__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.quest-checks__desc { display: block; font-weight: 400; }

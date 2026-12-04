@@ -61,11 +61,11 @@ class JobScheduleTest < ActiveSupport::TestCase
   end
 
   test "a task behind a flag that is off is off, not never_run or stale, until the flag is on" do
-    ran("quests:evaluate", at: NOW - 5.hours)
+    ran("returning:evaluate", at: NOW - 5.hours)
 
-    assert_equal :off, entry("quests:evaluate").state
+    assert_equal :off, entry("returning:evaluate").state
     assert_equal :off, entry("team:pay_pending").state
-    with_feature(:quests) { assert_equal :stale, entry("quests:evaluate").state }
+    with_feature(:returning) { assert_equal :stale, entry("returning:evaluate").state }
     with_feature(:team) { assert_equal :never_run, entry("team:pay_pending").state }
   end
 

@@ -1,0 +1,23 @@
+<%# locals: (ship:, attached:, already_counted:, form:) -%>
+<%# The quests the player attached, one checkbox each. Only ticked ones pay (Quests::Bonus). A quest already counted for this player on an
+    earlier ship can't be ticked: it counts once. -%>
+<% config = Quests::Config.current %>
+<fieldset class="field quest-checks" aria-describedby="quest-checks-hint">
+  <legend>Quests the player attached</legend>
+  <p id="quest-checks-hint" class="field__hint admin-form__hint">Tick each quest this ship really did. Each ticked quest adds <%= config.bonus_percent %>% to the coins of the first <%= config.bonus_hours_cap %> approved hours (<%= config.max_per_ship %> at most). Unticked quests pay nothing.</p>
+  <ul class="quest-checks__list">
+    <% attached.each do |row| %>
+      <% counted = already_counted.include?(row.quest_id) %>
+      <li class="quest-checks__item">
+        <label class="option" for="confirm-quest-<%= row.quest_id %>">
+          <%= check_box_tag "confirmed_quest_ids[]", row.quest_id, false, id: "confirm-quest-#{row.quest_id}", disabled: counted || row.confirmed?, "aria-describedby": "confirm-quest-#{row.quest_id}-text" %>
+          <span id="confirm-quest-<%= row.quest_id %>-text">
+            <strong><%= row.quest.title %></strong>
+            <%= admin_badge("Counted on an earlier ship", "badge--muted") if counted %>
+            <span class="small quest-checks__desc"><%= row.quest.description %></span>
+          </span>
+        </label>
+      </li>
+    <% end %>
+  </ul>
+</fieldset>

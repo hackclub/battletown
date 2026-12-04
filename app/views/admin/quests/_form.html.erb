@@ -1,35 +1,33 @@
-<%# locals: (quest:, url:, method:, weeks: nil) -%>
+<%# locals: (quest:, url:, method:) -%>
 <% config = Quests::Config.current %>
 <% if quest.errors.any? %>
   <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: quest.errors.full_messages.map { |message| [ message, nil ] } %>
 <% end %>
 
 <div class="card admin-form-card">
-  <%= form_with model: quest, url: url, method: method, class: "admin-form stack" do |form| %>
-    <% if weeks %>
-      <div class="field">
-        <%= form.label :starts_on, "Week" %>
-        <%= form.select :starts_on, weeks.map { |week| [ "Week #{week.number}: #{week.starts_on.strftime('%a %-d %b')} to #{week.ends_on.strftime('%a %-d %b %Y')}", week.starts_on ] }, { include_blank: "Choose a week" }, class: "select", required: true, "aria-describedby": "quest-week-hint" %>
-        <span id="quest-week-hint" class="field__hint admin-form__hint">Only weeks that are not over and have no quest yet. The week cannot be changed later.</span>
-      </div>
-    <% end %>
+  <%= form_with model: quest, url: url, method: method, multipart: true, class: "admin-form stack" do |form| %>
     <div class="field">
-      <%= form.label :goal_key, "Goal" %>
-      <%= form.select :goal_key, config.menu.map { |goal| [ goal.title_for("N", config.quick_minutes), goal.key ] }, {}, class: "select", "aria-describedby": "quest-goal-hint" %>
-      <span id="quest-goal-hint" class="field__hint admin-form__hint">The words people see come from the goal and its number.</span>
+      <%= form.label :starts_on, "Day it goes live" %>
+      <%= form.date_field :starts_on, class: "input", required: true, min: Quest.latest_zone_today.iso8601, "aria-describedby": "quest-day-hint" %>
+      <span id="quest-day-hint" class="field__hint admin-form__hint">It goes live for each player when this date begins in their own time zone. You can change or delete it until then.</span>
     </div>
     <div class="field">
-      <%= form.label :target, "Number (for goals that count days)" %>
-      <%= form.number_field :target, value: quest.goal_params["target"], class: "input", min: 1, max: 7, step: 1, "aria-describedby": "quest-target-hint" %>
-      <span id="quest-target-hint" class="field__hint admin-form__hint">
-        <% ranges = config.menu.select(&:targeted?).map { |goal| "#{goal.key.humanize.downcase} #{goal.target_range.min} to #{goal.target_range.max}" } %>
-        Needed for <%= ranges.to_sentence %>. Leave it empty for the other goals.
-      </span>
+      <%= form.label :title, "Title (up to #{config.title_max_chars} characters)" %>
+      <%= form.text_field :title, class: "input", maxlength: config.title_max_chars, required: true, autocomplete: "off", placeholder: "Add a duck to your project" %>
     </div>
     <div class="field">
-      <%= form.label :reward_coins, "Reward (coins)" %>
-      <%= form.number_field :reward_coins, class: "input", min: 1, max: config.max_reward_coins, step: 1, required: true, "aria-describedby": "quest-reward-hint" %>
-      <span id="quest-reward-hint" class="field__hint admin-form__hint">Flat, paid with each finisher's next approved ship. Up to <%= config.max_reward_coins %> coins.</span>
+      <%= form.label :description, "Description (up to #{config.description_max_chars} characters)" %>
+      <%= form.text_area :description, class: "textarea", rows: 4, maxlength: config.description_max_chars, required: true, "aria-describedby": "quest-description-hint", placeholder: "Add a feature involving ducks to the project you ship today." %>
+      <span id="quest-description-hint" class="field__hint admin-form__hint">Say what the player should add. The reviewer reads it and decides whether the ship really did it.</span>
+    </div>
+    <div class="field">
+      <%= form.label :image, "Picture (optional)" %>
+      <% if quest.image? && quest.persisted? %>
+        <%= image_tag quest.image_path, alt: "The quest's picture", class: "quest-form__preview", width: 96 %>
+        <label class="option"><%= check_box_tag "quest[remove_image]", "1", false, id: "quest-remove-image" %> Remove the picture</label>
+      <% end %>
+      <%= form.file_field :image, accept: "image/png,image/jpeg,image/webp,image/gif", "aria-describedby": "quest-image-hint" %>
+      <span id="quest-image-hint" class="field__hint admin-form__hint">PNG, JPEG, WebP or GIF, up to <%= number_with_precision(ShopItems::Config.current.max_upload_bytes / 1_000_000.0, precision: 1, strip_insignificant_zeros: true) %> MB. It is shrunk and re-saved as WebP.</span>
     </div>
     <div class="cluster">
       <%= form.submit "Save quest", class: "btn btn--primary" %>

@@ -1,16 +1,11 @@
-<% content_for :title, "New quest" %>
+<% content_for :title, "Write a quest" %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the weekly quests", admin_quests_path %></p>
+    <p class="admin-back"><%= link_to "Back to the schedule", admin_quests_path %></p>
     <header class="page-header">
-      <h1>Set a quest</h1>
-      <p class="admin-dashboard__note">Pick the week, one goal from the menu and the reward. The quest is checked automatically; nobody reviews it by hand.</p>
+      <h1>Write a quest</h1>
+      <p class="admin-dashboard__note">One challenge for one day. Writing a whole week? <%= link_to "Add a week at once", bulk_admin_quests_path %>.</p>
     </header>
-    <% weeks = Quest.open_weeks.to_a %>
-    <% if weeks.empty? %>
-      <p class="alert">Every upcoming week already has a quest.</p>
-    <% else %>
-      <%= render "form", quest: @quest, url: admin_quests_path, method: :post, weeks: weeks %>
-    <% end %>
+    <%= render "form", quest: @quest, url: admin_quests_path, method: :post %>
   <% end %>
 </div>

@@ -1,21 +1,7 @@
 module Quests
-  # The copy and limits of one goal. `target_range` is nil for a goal that is a single step.
-  GoalCopy = Data.define(:key, :title, :description, :unit, :target_range, :default_target) do
-    def targeted? = !target_range.nil?
-
-    # "Code on 3 different days", with the quest's own number filled in.
-    def title_for(target, minutes) = format_copy(title, target, minutes)
-
-    def description_for(target, minutes) = format_copy(description, target, minutes)
-
-    private
-
-    def format_copy(text, target, minutes) = format(text, target: target, minutes: minutes)
-  end
-
-  # Tunables and copy from config/game.yml under `quests:`. Read through `Quests::Config.current`; `reset!` and
-  # `from_hash` let tests build a variant. Numbers are converted to integers once, here.
-  Config = Data.define(:default_reward_coins, :max_reward_coins, :allowed_goals, :grace_days, :goals) do
+  # Tunables from config/game.yml under `quests:`. Read through `Quests::Config.current`; `reset!` and `from_hash` let tests build a
+  # variant. Numbers are checked once, here, and kept as integers (the percent is also kept as basis points so no float enters a payout).
+  Config = Data.define(:bonus_percent, :max_per_ship, :bonus_hours_cap, :attach_window_days, :per_day, :title_max_chars, :description_max_chars) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game).fetch(:quests))
     end
@@ -25,47 +11,28 @@ module Quests
     end
 
     def self.from_hash(raw)
-      goals = raw.fetch(:goals).to_h { |key, goal| [ key.to_s, build_goal(key.to_s, goal) ] }
-      allowed = Array(raw.fetch(:allowed_goals)).map(&:to_s)
-      default = integer(raw.fetch(:default_reward_coins), "quests.default_reward_coins", 1)
-      max = integer(raw.fetch(:max_reward_coins), "quests.max_reward_coins", 1)
-      raise ArgumentError, "game.yml: quests.max_reward_coins can be at most #{Quest::REWARD_CEILING}" if max > Quest::REWARD_CEILING
-      raise ArgumentError, "game.yml: quests.default_reward_coins must not be above max_reward_coins" if default > max
-      raise ArgumentError, "game.yml: quests.allowed_goals needs at least one goal" if allowed.empty?
-      unknown = (allowed + goals.keys) - Goals::KEYS
-      raise ArgumentError, "game.yml: quests has unknown goals #{unknown.join(', ')}" if unknown.any?
-      raise ArgumentError, "game.yml: every allowed quest goal needs copy under quests.goals" unless (allowed - goals.keys).empty?
-
-      new(default_reward_coins: default, max_reward_coins: max, allowed_goals: allowed.freeze,
-          grace_days: integer(raw.fetch(:evaluate_grace_days), "quests.evaluate_grace_days", 0), goals: goals.freeze)
+      new(bonus_percent: integer(raw.fetch(:bonus_percent), "quests.bonus_percent", 1, 100),
+          max_per_ship: integer(raw.fetch(:max_per_ship), "quests.max_per_ship", 1, 10),
+          bonus_hours_cap: integer(raw.fetch(:bonus_hours_cap), "quests.bonus_hours_cap", 1, 100),
+          attach_window_days: integer(raw.fetch(:attach_window_days), "quests.attach_window_days", 0, 60),
+          per_day: integer(raw.fetch(:per_day), "quests.per_day", 1, 20),
+          title_max_chars: integer(raw.fetch(:title_max_chars), "quests.title_max_chars", 1, 80),
+          description_max_chars: integer(raw.fetch(:description_max_chars), "quests.description_max_chars", 1, 2000))
     end
 
-    def self.build_goal(key, raw)
-      range = raw[:target]
-      min = max = nil
-      if range
-        min = integer(range.fetch(:min), "quests.goals.#{key}.target.min", 1)
-        max = integer(range.fetch(:max), "quests.goals.#{key}.target.max", min)
-      end
-      default = range ? integer(range.fetch(:default), "quests.goals.#{key}.target.default", min) : nil
-      raise ArgumentError, "game.yml: quests.goals.#{key}.target.default is out of range" if default && default > max
-
-      GoalCopy.new(key: key, title: raw.fetch(:title).to_s, description: raw.fetch(:description).to_s, unit: raw[:unit]&.to_s,
-               target_range: range ? (min..max) : nil, default_target: default)
-    end
-
-    def self.integer(value, name, minimum)
-      raise ArgumentError, "game.yml: #{name} must be an integer of at least #{minimum}" unless value.is_a?(Integer) && value >= minimum
+    def self.integer(value, name, minimum, maximum)
+      raise ArgumentError, "game.yml: #{name} must be an integer from #{minimum} to #{maximum}" unless value.is_a?(Integer) && value.between?(minimum, maximum)
 
       value
     end
-    private_class_method :build_goal, :integer
+    private_class_method :integer
 
-    def goal(key) = goals.fetch(key.to_s)
+    # One quest's bonus in basis points of the base coins it covers (30% is 3000).
+    def bonus_bps = bonus_percent * 100
 
-    # The menu the admin form offers, in config order.
-    def menu = allowed_goals.map { |key| goal(key) }
+    def bonus_seconds_cap = bonus_hours_cap * 3600
 
-    def quick_minutes = Game::Config.current.quick_seconds / 60
+    # The most a ship can gain, in percent (3 quests of 30% is 90).
+    def max_percent = bonus_percent * max_per_ship
   end
 end

@@ -191,7 +191,6 @@ shared:
       reason: { enum: [ missing_scope, invalid_auth, no_token, ratelimited, not_found, error, image_rejected ] }
     settings_saved:
       section: { enum: [ notifications, profile, schedule, hackatime ] }
-    quest_completed:
-      goal_key: { key: true }
+    quest_confirmed: {}   # a reviewer confirmed a quest on a ship
     team_joined: {}
     plinko_dropped: {}
