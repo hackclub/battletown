@@ -27,6 +27,7 @@ module MerchTrack
         existing = MerchClaim.find_by(user_id: @user.id, week_starts_on: @week.starts_on)
         next Result.new(claim: existing, created: false) if existing
 
+        check_simulation! # again under the row lock, which simulated time is added under too: none can arrive between the check and the claim
         check_rules!
         claim = MerchClaim.create!(user: @user, week_starts_on: @week.starts_on, item_key: item.key, item_name: item.name, status: "requested", claimed_at: @now)
         Result.new(claim: claim, created: true)

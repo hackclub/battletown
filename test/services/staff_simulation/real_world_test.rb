@@ -207,4 +207,71 @@ class StaffSimulation::RealWorldTest < ActiveSupport::TestCase
     assert_match(/ship waiting for review/, error.message)
     assert_equal 0, StaffSimulation.entries(@staff).count
   end
+
+  # --- round 3: races on the claims, and the ship reminders ---
+
+  # Makes simulated time arrive on `user` just as `user.with_lock` is taken (a Change#add! that commits between a claim's first check and its lock).
+  def simulated_time_arrives_at_the_lock!(user, date)
+    arrived = false
+    tag = StaffSimulation.created_by_for(user)
+    user.define_singleton_method(:with_lock) do |*args, &block|
+      unless arrived
+        arrived = true
+        HourEntry.create!(user: self, local_date: date, seconds: 1800, source: "adjustment", note: AdminUsers::SimulatedHours::REASON, created_by: tag,
+                          idempotency_key: "staff_sim:#{SecureRandom.hex(16)}")
+      end
+      super(*args, &block)
+    end
+    user
+  end
+
+  test "simulated time that arrives as the sticker claim takes its lock is seen: the claim is refused and no order is made" do
+    unlock_sticker!(@staff)
+    staff = simulated_time_arrives_at_the_lock!(@staff.reload, TODAY)
+    assert_raises(Shop::SimulatedTime) { Shop::ClaimSticker.call(user: staff) }
+    assert_equal 0, Order.where(user_id: @staff.id).count
+  end
+
+  test "simulated time that arrives as the merch claim takes its lock is seen: the claim is refused and nothing is created" do
+    travel_to MerchHelper::AFTER_WEEK
+    user = claimant
+    staff!(user)
+    user = simulated_time_arrives_at_the_lock!(user.reload, MerchHelper::WEEK_START + 2)
+    assert_raises(MerchTrack::SimulatedTime) do
+      with_feature(:merch_track) { MerchTrack::Claim.call(user: user, week: Game::Weeks.for(MerchHelper::WEEK_START), now: MerchHelper::AFTER_WEEK, config: config) }
+    end
+    assert_equal 0, MerchClaim.where(user_id: user.id).count
+  end
+
+  test "simulated hours on a project with a real link send no ship reminder and spend no key; after the reset real hours still get it" do
+    @staff.update_columns(slack_id: "U0STAFF02", onboarded_at: Time.utc(2026, 11, 1, 13))
+    project = make_project(@staff, name: "Real One", hackatime: "real-one")
+    project.update_columns(active: true)
+    simulate!(minutes: "360", date: TODAY - 1)
+    assert_equal 6 * HOUR, Ships::Window.call(project).seconds, "the ship page shows it"
+    assert_equal 0, Ships::Window.call(project, simulated: false).seconds
+
+    Notifications::ShipReminders.scan(now: NOW)
+    no_longer_staff! # a former staff member with the rows still on: the window is read without them anyway
+    Notifications::ShipReminders.scan(now: NOW)
+    assert_equal 0, Notification.where(user_id: @staff.id).count, "no reminder queued, no key spent"
+
+    staff!(@staff)
+    StaffSimulation::Change.new(staff: @staff.reload, token: token).reset!
+    code(@staff, TODAY - 1, 5 * HOUR, hackatime: "real-one")
+    Notifications::ShipReminders.scan(now: NOW)
+    row = Notification.where(user_id: @staff.id).sole
+    assert_equal [ "ship_reminder", project.id ], [ row.kind, row.subject_id ]
+    assert_equal Notifications::ShipReminders.key(project, "ship_reminder", 5 * HOUR), row.idempotency_key
+  end
+
+  test "a staff member with simulated time on gets no ship reminder at all, even for real hours over the mark" do
+    @staff.update_columns(slack_id: "U0STAFF03", onboarded_at: Time.utc(2026, 11, 1, 13))
+    project = make_project(@staff, name: "Real One", hackatime: "real-one")
+    code(@staff, TODAY - 2, 5 * HOUR, hackatime: "real-one")
+    simulate!(minutes: "30", date: TODAY - 1, target: "none")
+    Notifications::ShipReminders.scan(now: NOW)
+    assert_equal 0, Notification.where(user_id: @staff.id).count
+    assert project.persisted?
+  end
 end

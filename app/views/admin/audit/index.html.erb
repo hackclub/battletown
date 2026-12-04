@@ -48,7 +48,7 @@
             <% @events.each do |event| %>
               <tr id="event-<%= event.id %>">
                 <td><%= event.created_at.utc.strftime("%-d %b %Y %H:%M:%S") %></td>
-                <td><%= event.actor ? (event.actor.display_name.presence || "Staff ##{event.actor_id}") : (event.metadata["by"] == "system" ? "System" : "Former staff member") %></td>
+                <td><%= event.actor ? (event.actor.display_name.presence || "Staff ##{event.actor_id}") : admin_audit_missing_actor(event) %></td>
                 <th scope="row"><%= event.action.tr("_", " ").capitalize %></th>
                 <td>
                   <% if event.subject_type == "User" && @linkable_users.include?(event.subject_id) %>

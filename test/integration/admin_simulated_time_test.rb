@@ -183,6 +183,30 @@ class AdminSimulatedTimeTest < ActionDispatch::IntegrationTest
     assert_equal 0, Bosses::Damage.for(Boss.live.first)
   end
 
+  # --- the audit trail ---
+
+  test "a system removal reads as System on /admin/audit and on the person's page; a deleted staff member still reads as a former one" do
+    as_admin(@staff)
+    post admin_simulated_time_path, params: add_params(minutes: "30")
+    ENV["ADMIN_HCA_UIDS"] = "someone-else"
+    StaffSimulation.remove_all!(@player.reload, trigger: "rake") # nothing to take out: no row
+    StaffSimulation.remove_all!(@staff.reload, trigger: "rake")
+    AdminAuditEvent.create!(actor: nil, action: "hours_adjusted", subject_type: "User", subject_id: @staff.id, metadata: { seconds: 60 }, created_at: Time.current)
+    ENV["ADMIN_HCA_UIDS"] = [ @staff.hca_uid, @player.hca_uid ].join(",")
+
+    sign_in_as @player
+    [ admin_audit_path, admin_user_path(@staff) ].each do |path|
+      get path
+      assert_response :success
+      removed = css_select("tr").find { |row| row.text.include?("Simulated time removed") }
+      assert removed, "#{path} lists the removal"
+      assert_includes removed.text, "System", path
+      assert_not_includes removed.text, "Former staff member", path
+      adjusted = css_select("tr").find { |row| row.text.include?("Hours adjusted") }
+      assert_includes adjusted.text, "Former staff member", path
+    end
+  end
+
   # --- CSRF, the throttle, the logs ---
 
   test "every write needs a CSRF token from staff, and a player without one still gets the 404" do
