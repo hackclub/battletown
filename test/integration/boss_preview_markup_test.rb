@@ -62,6 +62,21 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_select "#stage-boss-summary", text: "Boss at full health, no hits yet, 100 of 100 HP left."
   end
 
+  test "the segment has a card a pointer, a tap or the keyboard opens, with the sentence in words" do
+    unshipped_projects(3)
+    stage
+
+    assert_select ".stage__bar-wrap > .stage__preview-tip-lane[data-boss-fighters-target=previewHit] > button.stage__preview-hit[type=button]", 1
+    assert_select ".stage__preview-tip-lane:not([hidden]) .stage__preview-tip[role=tooltip] [data-boss-fighters-target=previewTip]", text: /the boss would lose about 6 more HP, 6% of its health/
+  end
+
+  test "without a segment its card is hidden too" do
+    unshipped_project("tiny", seconds: 600)
+    stage
+
+    assert_select ".stage__preview-tip-lane[hidden]", 1
+  end
+
   test "a segment that would be enough says so, and the bar leaves it where the damage ends" do
     ship_damage(users(:new_user), 95 * HOUR) # 95% dealt
     unshipped_projects(3, seconds: 5 * HOUR)
@@ -90,13 +105,12 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
 
   # ---- the style sheet ----
 
-  test "the stripes move only inside the reduced-motion block, and the width glides there too" do
+  test "the stripes never animate, and the width glides only inside the reduced-motion block" do
     block = motion_block
-    assert_match(/\.stage__preview\s*\{[^}]*animation:\s*stage-preview-march[^}]*infinite/m, block)
     assert_match(/\.stage__preview\s*\{[^}]*transition:[^}]*inline-size[^}]*\}/m, block)
-    assert_match(/@keyframes stage-preview-march/, CSS)
+    assert_no_match(/stage-preview-march/, CSS, "the stripes' animation is gone, keyframes and rule")
+    assert_no_match(/\.stage__preview\s*\{[^}]*\banimation\s*:/m, CSS)
     outside = CSS.sub(block, "")
-    assert_no_match(/stage-preview-march\s+\d/, outside, "no animation outside the block")
     assert_no_match(/\banimation\s*:|\btransition\s*:/, outside)
     assert_no_match(/\.stage__preview[^{]*\{[^}]*\b(animation|transition)\s*:/, outside)
   end
@@ -155,12 +169,11 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/paint-order:\s*stroke fill/, plate)
   end
 
-  test "the segment has a gentle shimmer and stripes that only move with motion, and stand still without" do
+  test "the segment is static stripes, with no shimmer and no animation" do
     base = rule(".stage__preview")
-    assert_match(/background-image:[^;]*linear-gradient\(100deg[^;]*linear-gradient\(45deg/m, base, "a shimmer over the stripes")
-    keyframes = CSS[/@keyframes stage-preview-march\s*\{.*?\}\s*\}/m].to_s
-    assert_match(/from\s*\{[^}]*,[^}]*\}/, keyframes, "both layers move")
-    assert_no_match(/\banimation\s*:/, base, "the base rule does not animate (reduced motion)")
+    assert_match(/background-image:\s*linear-gradient\(45deg/, base, "the stripes")
+    assert_no_match(/100deg/, base, "no shimmer layer")
+    assert_no_match(/\banimation\s*:/, base)
   end
 
   # ---- the phone layout ----
@@ -198,20 +211,13 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
   # The bar is clipped to a slanted shape, and a clip-path makes it a stacking context that paints ABOVE any plain in-flow sibling. The plates, static with no
   # z-index, were painted under it: all the markup was there and nothing showed. Only a browser really paints, so this pins the things that make the order right
   # (found by hand in Chrome at 1786px, 1440px and 390px).
-  test "the banner's foot is one slanted shape behind the bar, not a drop-shadow of it (whose end stepped in and left the bar's tip hanging out)" do
+  test "the banner is a slab: a straight darker side under the bar's flat bottom, its ends under the bottom corners (the same technique as .slab-btn)" do
     foot = rule(".stage__bar-wrap::before")
-    assert_match(/background:\s*var\(--color-hp-outline\)/, foot, "a darker shade of the bar's own pink")
-    assert_match(/clip-path:\s*polygon/, foot)
+    assert_match(/background:\s*color-mix\(in oklab, var\(--color-hp-fill\) 87%, black\)/, foot, "the face's own pink, darker, as the raised button does it")
+    assert_no_match(/clip-path/, foot, "a plain box: no slant, so no end can stick out past the bottom corners")
+    assert_match(/inset:\s*calc\(100% - 1px\) 0 calc\(var\(--bar-edge\) \* -1\)/, foot, "from the bar's bottom edge, full width, --bar-edge deep")
     assert_match(/z-index:\s*-1/, foot, "behind the bar, inside the box (the box isolates its layers)")
-    assert_no_match(/blur|drop-shadow/, rule(".stage__health"))
-    assert_no_match(/blur/, foot)
-    # Its corners carry the bar's slanted sides straight on down: 5% of the width per bar height, over a foot of 8% of the bar height.
-    assert_match(/calc\(var\(--bar-h\) \* -0\.08\)/, foot, "the foot is 8% of the bar's height")
-    grow = 0.05 * 0.08 # the box grows by this share of the width on each side
-    wide = 1 + 2 * grow
-    corners = foot[/polygon\(([^)]*)\)/, 1].scan(/([\d.]+)%/).flatten.map(&:to_f)
-    assert_in_delta (0.05 + grow) / wide * 100, corners[0], 0.001
-    assert_in_delta (0.95 + grow) / wide * 100, corners[1], 0.001
+    assert_no_match(/blur|drop-shadow/, foot + rule(".stage__health"))
   end
 
   test "the plates come after the bar and the lighter segment in the markup, and are placed above both by z-index" do

@@ -62,6 +62,7 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
 
   test "it is visible after the real damage, inside the bar, and the page says it once in words" do
     assert_selector ".stage__preview[data-percent='6']:not([hidden])"
+    settle # the segment glides from the bar's left end to its place for 400 ms after the page loads
     shown = boxes
     assert_operator shown.dig("preview", "width"), :>, 0
     assert_operator shown.dig("preview", "left"), :>, shown.dig("bar", "left")
@@ -116,8 +117,8 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
     assert_operator shown.dig("preview", "width"), :<=, shown.dig("bar", "width") * 0.08
   end
 
-  test "the stripes march when motion is allowed, and nonsense from the server throws no error" do
-    assert_equal "stage-preview-march", page.evaluate_script("getComputedStyle(document.querySelector('.stage__preview')).animationName")
+  test "the stripes stand still even when motion is allowed, and nonsense from the server throws no error" do
+    assert_equal "none", page.evaluate_script("getComputedStyle(document.querySelector('.stage__preview')).animationName")
     push({ preview: "lots", fighters: [] })
     push({ preview: { percent: "x" } })
     push({ health_percent: "x", preview: { percent: -3 } })
