@@ -142,24 +142,28 @@ export default class extends Controller {
   }
 
   // The point on the painted body an arrow should land on, as {x, y} in the page: the nearest cell of the body to the circle, pulled a third of the way
-  // toward the body's middle so the arrow's tip is inside the figure and not on its outline.
-  bodyTarget(mask, art, cx, cy) {
+  // toward the body's middle so the arrow's tip is inside the figure and not on its outline. An arrow cannot be shorter than minReach (from the circle's
+  // middle to its tip), so a circle that sits over the body aims at the nearest cell at least that far away; a nearer one would be overshot onto empty space.
+  bodyTarget(mask, art, cx, cy, minReach = 0) {
     const scale = Math.min(art.width / mask.width, art.height / mask.height) // the picture is drawn with object-fit: contain
     const ox = art.left + (art.width - mask.width * scale) / 2
     const oy = art.top + (art.height - mask.height * scale) / 2
     const mx = (cx - ox) / scale
     const my = (cy - oy) / scale
-    let best = -1, bestDistance = Infinity
+    const minimum = (minReach / scale) ** 2
+    let best = -1, bestDistance = Infinity, nearest = -1, nearestDistance = Infinity
     for (let i = 0; i < mask.cells.length; i++) {
       if (!mask.cells[i]) continue
       const d = (i % mask.width + 0.5 - mx) ** 2 + (Math.floor(i / mask.width) + 0.5 - my) ** 2
-      if (d < bestDistance) { bestDistance = d; best = i }
+      if (d < nearestDistance) { nearestDistance = d; nearest = i }
+      if (d >= minimum && d < bestDistance) { bestDistance = d; best = i }
     }
+    if (best < 0) best = nearest // the whole body is nearer than the arrow is long
     let tx = best % mask.width + 0.5
     let ty = Math.floor(best / mask.width) + 0.5
     const px = tx + (mask.cx - tx) * 0.33
     const py = ty + (mask.cy - ty) * 0.33
-    if (mask.cells[Math.floor(py) * mask.width + Math.floor(px)]) { tx = px; ty = py }
+    if (mask.cells[Math.floor(py) * mask.width + Math.floor(px)] && (px - mx) ** 2 + (py - my) ** 2 >= minimum) { tx = px; ty = py }
     return { x: ox + tx * scale, y: oy + ty * scale }
   }
 
@@ -178,9 +182,10 @@ export default class extends Controller {
       if (!box.width) return
       const cx = box.left + box.width / 2
       const cy = box.top + box.height / 2
+      const arrow = box.width * (fan.classList.contains("stage__fan--hit-ship") ? 1.1 : fan.classList.contains("stage__fan--hit-code") ? 0.8 : 0.9)
       let target
       if (mask?.cells) {
-        target = this.bodyTarget(mask, art, cx, cy)
+        target = this.bodyTarget(mask, art, cx, cy, box.width / 2 + arrow * 0.4)
       } else {
         target = { x: Math.min(Math.max(cx, left), right), y: Math.min(Math.max(cy, top), bottom) }
       }
@@ -188,7 +193,6 @@ export default class extends Controller {
       const dy = target.y - cy
       const distance = Math.hypot(dx, dy)
       if (distance < 1) return
-      const arrow = box.width * (fan.classList.contains("stage__fan--hit-ship") ? 1.1 : fan.classList.contains("stage__fan--hit-code") ? 0.8 : 0.9)
       // The arrow's head is 0.4 of its size from its middle, so its middle stops that far short of the target and the head lands on it.
       const gap = Math.max(distance - box.width / 2 - arrow * 0.4, 0)
       fan.style.setProperty("--tx", (dx / distance).toFixed(3))
