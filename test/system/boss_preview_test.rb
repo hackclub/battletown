@@ -62,6 +62,7 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
 
   test "it is visible after the real damage, inside the bar, and the page says it once in words" do
     assert_selector ".stage__preview[data-percent='6']:not([hidden])"
+    settle # the segment glides from the bar's left end to its place for 400 ms after the page loads
     shown = boxes
     assert_operator shown.dig("preview", "width"), :>, 0
     assert_operator shown.dig("preview", "left"), :>, shown.dig("bar", "left")

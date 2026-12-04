@@ -124,7 +124,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* The striped segment's card (hover, keyboard focus, or a tap on a phone, which focuses the button). The lane is the whole bar's width and unclipped so the card has room;
    only the button over the segment takes the pointer. The card is the pink with white words and a HARD shadow (no blur), as wide as the bar allows up to 18rem, and
    centered under the segment, kept inside the bar's two ends. It reuses the fighters' .stage__tip card, recolored. */
-.stage__preview-tip-lane { position: relative; z-index: 3; grid-area: bar; align-self: start; block-size: var(--bar-h); pointer-events: none; --tip-w: min(18rem, 100%); --mid: calc(var(--left, 0) - var(--preview, 0) / 2); }
+.stage__preview-tip-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: var(--bar-h); pointer-events: none; --tip-w: min(18rem, 100%); --mid: calc(var(--left, 0) - var(--preview, 0) / 2); }
 .stage__preview-tip-lane[hidden] { display: none; }
 .stage__preview-hit {
   position: absolute;
