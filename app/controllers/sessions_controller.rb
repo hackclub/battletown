@@ -27,7 +27,8 @@ class SessionsController < ApplicationController
     SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in
     SlackProfiles.refresh_later(user) # a background fetch when one is due; never waits, never fails the sign-in
     track_sign_in(new_user, had_draft: draft.started?)
-    matched = YswsImport::Matcher.call(user) # their ships from another YSWS, by email, whatever page they signed in from; never raises
+    matched = YswsImport::Matcher.call(user) # their ships from another YSWS, by email in the local copy (no Airtable call), whatever page they signed in from; never raises
+    YswsImport::Sync.kick_if_stale # starts the background copy from Airtable when it is empty or old; never waits, never raises
     session[:import_help] = true if !matched && request.env["omniauth.params"].to_h[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
     redirect_after_sign_in(user)
   rescue ActiveRecord::RecordInvalid => e

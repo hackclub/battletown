@@ -1,6 +1,7 @@
 # People who shipped in another Hack Club YSWS (Crescent first, Terra later) and keep building in Battletown.
 #
-#   YswsImport::Matcher.call(user)          # at sign-in: finds their approved ships by Hack Club email and stores them (ImportedShip)
+#   YswsImport::Matcher.call(user)          # at sign-in: finds their approved ships by Hack Club email (in the local YswsShip copy) and stores them (ImportedShip)
+#   YswsImport::Sync.call                   # the background copy of the program's ships from Airtable, about hourly (the only Airtable reader)
 #   YswsImport::Importer.attach!(user:, program:, ships:)   # the same, for staff attaching by hand
 #   YswsImport::Choice.for(user)            # where the person stands: nothing to offer, a pick to make, or a project already picked
 #   YswsImport::Bonus.credit!(user)         # the one-time coins, when the import path's onboarding finishes
@@ -33,12 +34,21 @@ module YswsImport
   class << self
     attr_writer :source
 
-    # The Airtable lookup when a token exists (or in production, where no token fails closed: every lookup raises Airtable::Error::NoToken, which the
-    # matcher treats as "nothing found"); otherwise the fake one, which finds nothing outside development.
+    # What every web request asks: the local copy of the program's ships (YswsShip, kept by YswsImport::Sync), never Airtable. In development
+    # without a token, and in tests, the fake one, which finds nothing outside development.
     def source
-      @source ||= (!Rails.env.test? && (Rails.env.production? || Airtable::Client.token?)) ? Source::Airtable.new : Fake.new
+      @source ||= real? ? Source::Local.new : Fake.new
     end
 
-    def reset! = @source = nil
+    # The Airtable source the background sync reads (Sync only; no request ever uses it).
+    def remote
+      @remote ||= Source::Airtable.new
+    end
+
+    def real? = !Rails.env.test? && (Rails.env.production? || Airtable::Client.token?)
+
+    def reset!
+      @source = @remote = nil
+    end
   end
 end

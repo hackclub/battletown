@@ -1,8 +1,8 @@
 module Admin
   # /admin/crescent: staff find someone's Crescent ships by the email they used there and attach them to a Battletown account by hand (for people whose
   # Crescent email is not their Hack Club one). Attaching writes the ships to that account (YswsImport::Importer) and an audit row first (ids and
-  # counts, never the email). It also shows whether the Airtable lookup works: "Crescent lookup: OK, N ships", or the error code, so the live token's
-  # scopes can be checked after a deploy. Read-only against Airtable.
+  # counts, never the email). It reads the local copy of the Crescent ships (YswsShip) and shows how many it holds and when it was last synced from
+  # Airtable, or the last error; "Sync now" queues a sync in the background (YswsImport::Sync). Read-only against Airtable.
   class YswsImportsController < BaseController
     PROGRAM = "crescent".freeze
 
@@ -10,11 +10,17 @@ module Admin
 
     def show
       @status = lookup_status
+      @sync_status = sync_status
       @query = params[:q].to_s.strip.downcase.presence
       return unless @query
 
       @ships = lookup { YswsImport.source.ships_for(@query, program: program) }
       @held_by = ImportedShip.where(ysws: PROGRAM, record_id: @ships.map(&:record_id)).index_by(&:record_id) if @ships
+    end
+
+    def sync
+      CrescentSyncJob.perform_later
+      redirect_to admin_ysws_imports_path, notice: "Sync started. It runs in the background; reload in a minute to see the result.", status: :see_other
     end
 
     def create
@@ -52,7 +58,7 @@ module Admin
       nil
     end
 
-    # The status line: "Crescent lookup: OK, 290 ships", or what went wrong.
+    # The status line: "Crescent lookup: OK, 290 ships", or what went wrong; then when the copy was last synced from Airtable, or the last error.
     def lookup_status
       rows, with_email = YswsImport.source.status(program: program)
       return "#{program.ysws_name} lookup: failed (ships came back without an email field, so no one can be matched)" if rows.positive? && with_email.zero?
@@ -60,6 +66,14 @@ module Admin
       "#{program.ysws_name} lookup: OK, #{rows} #{'ship'.pluralize(rows)}#{' (fake data)' if YswsImport.source.is_a?(YswsImport::Fake)}"
     rescue StandardError => error
       "#{program.ysws_name} lookup: failed (#{error.respond_to?(:code) ? error.code : error.class.name})"
+    end
+
+    def sync_status
+      run = YswsImport::Sync.last_run
+      return "Never synced from Airtable yet." unless run
+
+      synced = run[:last_ok_at] ? "Last synced #{run[:last_ok_at].utc.strftime('%-d %b %Y %H:%M')} UTC." : "Never synced successfully."
+      run[:ok] ? synced : "#{synced} Last attempt failed (#{run[:error]}) at #{run[:at].utc.strftime('%-d %b %Y %H:%M')} UTC; the older copy is still in use."
     end
 
     def attached_notice(result, target)

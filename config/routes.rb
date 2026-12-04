@@ -222,7 +222,9 @@ Rails.application.routes.draw do
     # Image storage in R2: counts only, read-only (nothing to audit).
     get "r2", to: "r2#show", as: :r2, format: false
     # Crescent matches: find someone's ships by the email they used there and attach them to a Battletown account by hand; the lookup's status.
-    resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: "crescent"
+    resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: "crescent" do
+      post :sync, on: :collection
+    end
     resources :users, only: %i[index show], constraints: { id: /\d{1,12}/ } do
       scope constraints: { user_id: /\d{1,12}/ } do
         resource :hours_adjustment, path: "hours", only: %i[new create], controller: "user_hours_adjustments" do

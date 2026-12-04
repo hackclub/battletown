@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_200200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1067,6 +1067,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_200200) do
     t.index ["user_id", "starts_on"], name: "index_welcome_back_windows_on_user_id_and_starts_on", unique: true
     t.check_constraint "ends_on >= starts_on", name: "welcome_back_windows_dates_check"
     t.check_constraint "idle_days >= 1", name: "welcome_back_windows_idle_days_check"
+  end
+
+  create_table "ysws_ships", force: :cascade do |t|
+    t.string "ysws", limit: 40, null: false
+    t.string "record_id", limit: 40, null: false
+    t.string "email", limit: 254, null: false
+    t.string "title", limit: 100, null: false
+    t.text "description"
+    t.string "code_url", limit: 300
+    t.string "playable_url", limit: 300
+    t.date "approved_on"
+    t.decimal "hours", precision: 7, scale: 2
+    t.binary "screenshot"
+    t.datetime "screenshot_tried_at"
+    t.datetime "synced_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ysws", "email"], name: "index_ysws_ships_on_ysws_and_email"
+    t.index ["ysws", "record_id"], name: "index_ysws_ships_on_ysws_and_record_id", unique: true
+    t.check_constraint "screenshot IS NULL OR octet_length(screenshot) <= 5000000", name: "ysws_ships_screenshot_size_check"
   end
 
   add_foreign_key "address_offers", "users", on_delete: :cascade

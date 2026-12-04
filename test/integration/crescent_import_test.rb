@@ -139,4 +139,37 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     get "/dashboard"
     assert_select ".crescent-offer"
   end
+
+  # The web never asks Airtable: with the local source in use, sign-in, the onboarding decision and the dashboard make no Airtable object call and no HTTP.
+  module NoHttp
+    def start(*, &) = Thread.current[:no_http] ? raise("HTTP during a request") : super
+    def request(*, &) = Thread.current[:no_http] ? raise("HTTP during a request") : super
+  end
+  Net::HTTP.prepend(NoHttp)
+
+  class Tripwire
+    def method_missing(name, *) = raise("Airtable asked during a request: #{name}")
+    def respond_to_missing?(*) = true
+  end
+
+  test "sign-in, the onboarding decision and the dashboard never ask Airtable" do
+    YswsShip.create!(ysws: "crescent", record_id: "rec1", email: "new@example.com", title: "Local One", synced_at: Time.current)
+    YswsShip.create!(ysws: "crescent", record_id: "rec2", email: "done@example.com", title: "Local Two", synced_at: Time.current)
+    YswsImport.source = YswsImport::Source::Local.new
+    YswsImport.instance_variable_set(:@remote, Tripwire.new)
+    Thread.current[:no_http] = true
+    begin
+      sign_in_as(@new)
+      get "/onboarding/prize"
+      assert_equal 1, @new.reload.imported_ships.count
+      delete "/logout" rescue nil
+      sign_in_as(@old)
+      get "/dashboard"
+      assert_response :success
+      assert_equal 1, @old.reload.imported_ships.count
+    ensure
+      Thread.current[:no_http] = false
+      YswsImport.reset!
+    end
+  end
 end

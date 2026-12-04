@@ -6,6 +6,8 @@
       <h1>Crescent matches</h1>
       <p class="admin-dashboard__note">Find someone's Crescent ships by the email they used there, then attach them to a Battletown account.</p>
       <p class="admin-dashboard__note" id="crescent-lookup-status"><strong><%= @status %></strong></p>
+      <p class="admin-dashboard__note" id="crescent-sync-status"><%= @sync_status %> The copy syncs about every hour.</p>
+      <%= button_to "Sync now", sync_admin_ysws_imports_path, method: :post, class: "btn" %>
     </header>
 
     <%= form_with url: admin_ysws_imports_path, method: :get, class: "card card--tight admin-form admin-form--inline", role: "search" do %>

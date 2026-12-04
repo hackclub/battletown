@@ -3,19 +3,18 @@ module YswsImport
   # Source::Airtable reads the Unified YSWS base; Fake needs nothing.
   module Source
     # Reads config/airtable.yml's approved-projects table through the one Airtable client. Read-only. The program's rows are fetched whole
-    # (a few hundred, only the named fields) and kept 5 minutes in this process, then matched by email here, so the lookup does not depend on
-    # how Airtable names its email field in a formula.
+    # (a few hundred, only the named fields) and indexed by email here, so nothing depends on how Airtable names its email field in a formula.
+    # Only YswsImport::Sync uses it: web requests read the local copy (Source::Local).
     class Airtable
-      CACHE_FOR = 5.minutes
       # Airtable failed (down, rate limited, slow): every lookup says "unavailable" at once for this long, or for the 429's Retry-After if longer,
-      # so an outage costs each sign-in nothing instead of up to 20 pages of timeouts. Shared by every instance in this process.
+      # so an outage costs nothing but one failed sync per minute at most (the sync runs hourly). Shared by every instance in this process.
       BREAKER_FOR = 60.seconds
-      # The most one lookup (the whole table fetch, all pages) may take on the sign-in path. Over it counts as a failure.
-      DEADLINE = 5.seconds
+      # The most one table fetch (all pages) may take. Over it counts as a failure.
+      DEADLINE = 60.seconds
 
-      # Raised instead of an answer while the breaker is open or a fetch failed. Never "no match": callers must not record a failed lookup as a
-      # finished one (the Matcher stamps ysws_import_checked_at only after an answer).
+      # Raised instead of rows while the breaker is open, another fetch is running, or a fetch failed.
       class Unavailable < StandardError; end
+      class Busy < Unavailable; end
 
       FILL_LOCK = Mutex.new
       BREAKER = { until: nil }
@@ -33,11 +32,20 @@ module YswsImport
         @program = program
       end
 
-      def ships_for(email, program: @program)
-        key = email.to_s.strip.downcase
-        return [] if key.blank?
+      # Every approved ship of the program with an email, as [[email, Ship], ...]: the whole table, fetched whole (a few hundred rows). Used only by
+      # YswsImport::Sync, in the background. Failures open the breaker (see below) and raise Unavailable; nothing failed is returned as an answer.
+      def all_ships(program: @program, deadline: DEADLINE)
+        raise Unavailable, "breaker_open" if self.class.breaker_open?
+        raise Busy, "busy" unless FILL_LOCK.try_lock # single flight: one fetch at a time, the rest do not queue
 
-        by_email(program).fetch(key, [])
+        begin
+          Timeout.timeout(deadline) { rows_with_email(program) }
+        rescue StandardError => error
+          self.class.trip_breaker!(error)
+          raise Unavailable, error.class.name
+        ensure
+          FILL_LOCK.unlock
+        end
       end
 
       # [rows, rows_with_an_email] for the staff status line, always fresh.
@@ -52,36 +60,11 @@ module YswsImport
 
       def client = @client ||= ::Airtable::Client.new
 
-      # One thread fills a cold cache (the rest wait for the lock, then find it warm or the breaker open). Any failure opens the breaker and raises
-      # Unavailable; nothing failed is cached as an answer.
-      def by_email(program)
-        key = "ysws_import/rows/v1/#{program.key}"
-        cached = ProcessCache.store.read(key)
-        return cached if cached
-        raise Unavailable, "breaker_open" if self.class.breaker_open?
-
-        FILL_LOCK.synchronize do
-          ProcessCache.fetch(key, expires_in: CACHE_FOR) do
-            raise Unavailable, "breaker_open" if self.class.breaker_open?
-
-            begin
-              Timeout.timeout(DEADLINE) { index_rows(program) }
-            rescue StandardError => error
-              self.class.trip_breaker!(error)
-              raise Unavailable, error.class.name
-            end
-          end
-        end
-      end
-
-      def index_rows(program)
-        # A plain hash (no default proc): the cache copies what it stores, and a hash with a block cannot be copied.
-        index = {}
-        fetch_rows(program).each do |row|
+      def rows_with_email(program)
+        fetch_rows(program).filter_map do |row|
           email = email_of(row)
-          (index[email] ||= []) << ship_of(row, program) if email.present?
+          [ email, ship_of(row, program) ] if email.present?
         end
-        index
       end
 
       def fetch_rows(program) = client.list_program_rows(program: program.ysws_name)
