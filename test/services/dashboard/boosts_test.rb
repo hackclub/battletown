@@ -33,8 +33,25 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     assert_equal [ 3, 7, 10, 14 ], track.milestones.map(&:day)
     assert_equal [ 25.0, 50.0, 75.0, 100.0 ], track.milestones.map(&:position), "evenly spaced, not in proportion to the days"
     assert_equal [ false ] * 4, track.milestones.map(&:reached)
-    assert_equal [ "+8%", "+12%", "+16%", "+20%" ], track.milestones.map(&:bonus_text), "whole percents: more days, a bigger bonus"
-    assert_equal "0 days \u00b7 +5%", result.streak_summary
+    assert_equal [ "+8%", "+12%", "+15%", "+20%" ], track.milestones.map(&:bonus_text), "whole percents: more days, a bigger bonus"
+    assert_equal "0 days \u00b7 +0%", result.streak_summary
+  end
+
+  test "the header's percent never contradicts the markers: at least the last reached marker's, always below the next unreached one's" do
+    rows = (1..16).map do |days|
+      HourEntry.where(user_id: @user.id).delete_all
+      DailyResult.where(user_id: @user.id).delete_all
+      code((TODAY - (days - 1))..TODAY)
+      result = boosts
+      header = result.streak_summary[/\+(\d+)%/, 1].to_i
+      marks = result.streak_track.milestones
+      reached = marks.select(&:reached).map { |mark| mark.bonus_text[/\d+/].to_i }.max || 0
+      upcoming = marks.reject(&:reached).map { |mark| mark.bonus_text[/\d+/].to_i }.min
+      assert_operator header, :>=, reached, "#{days} days: header #{header}% under a reached marker (#{reached}%)"
+      assert_operator header, :<, upcoming, "#{days} days: header #{header}% reaches the next marker (#{upcoming}%)" if upcoming
+      [ days, result.streak_summary, reached, upcoming ]
+    end
+    puts rows.map(&:inspect) if ENV["PRINT_TABLE"]
   end
 
   test "the fill reaches the last marked day passed plus the share of the way to the next one" do

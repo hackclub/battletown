@@ -51,8 +51,10 @@ module Dashboard
     # The headings of the pop-ups, each with its own bonus: "Streak +15.7%" (what a day coded today pays), "Crew +5%", "Free merch".
     def streak_heading = "Streak +#{Presenter.percent_text(streak_bps_today)}"
 
-    # The short line on the dashboard's streak track, "4 days · +8%": the days so far and what a day coded today pays, in whole percents (the pop-up has the exact figure).
-    def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{whole_percent(streak_bps_today)}"
+    # The short line on the dashboard's streak track, "4 days · +8%": the days so far and what a day coded today pays, in whole percents rounded down (the pop-up has the exact figure).
+    # It shows the level the streak has REACHED (the ramp's value for its last day, rounded down), so it never reaches an unreached marker's label: at 9 days it says +14%, and the
+    # Day 10 marker (+15%) lights only when day 10 is in. What a day coded today pays stays exact in the pop-up's title.
+    def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{whole_percent(streak_level_bps)}"
 
     def crew_heading = "Crew +#{crew_bonus_text}"
 
@@ -133,7 +135,13 @@ module Dashboard
 
     # What a day coded today earns on the streak: the ramp for the day it would be (today's streak day), with the welcome-back floor.
     # "+8%": basis points in whole percents, for the labels on the track (the exact figure stays in the pop-up's text).
-    def whole_percent(bps) = "+#{(bps / 100.0).round}%"
+    def whole_percent(bps) = "+#{bps / 100}%"
+
+    # The ramp's value for the streak's last day (0 before the first day), in basis points.
+    def streak_level_bps
+      days = streak.days
+      days.zero? ? 0 : config.ramp_bps.fetch([ days, config.ramp_bps.size ].min - 1)
+    end
 
     def streak_bps_today = presenter.projected_streak_bps(snapshot.carried_quick + 1, presenter.today_date)
 

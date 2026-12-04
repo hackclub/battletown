@@ -104,10 +104,10 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       assert_select "#streak-dialog .track__marker", 4
       assert_select "#streak-dialog .track__marker.is-reached", 2, "days 3 and 7 are reached, 10 and 14 are not"
       bps = Game::Config.current.ramp_bps
-      assert_equal [ 3, 7, 10, 14 ].map { |day| "+#{(bps.fetch(day - 1) / 100.0).round}%" }, css_select("#streak-dialog .track__label").map { |node| node.text.strip }, "each pill shows what that day unlocks, in whole percents"
+      assert_equal [ 3, 7, 10, 14 ].map { |day| "+#{bps.fetch(day - 1) / 100}%" }, css_select("#streak-dialog .track__label").map { |node| node.text.strip }, "each pill shows what that day unlocks, in whole percents, rounded down"
       assert_equal [ "Day 3", "Day 7", "Day 10", "Day 14" ], css_select("#streak-dialog .track__caption").map { |node| node.text.strip }, "its day in small text under the pill"
       assert_select "#streak-dialog .track__clock[data-controller=countdown][data-countdown-remaining-value]", 1
-      assert_select "#streak-dialog .track__clock", /Code in \d+h \d+m to keep your streak/
+      assert_select "#streak-dialog .track__clock", /\A\s*\d+h \d+m left today\z/
       assert_select "#streak-dialog .track__clock.is-urgent", 0, "noon: plenty of time left"
       assert_select "#streak-dialog .track__marker[data-goal-mark-percent-value='25.0']", 1, "evenly spaced: a quarter of the way for the first of four"
       assert_select "#streak-dialog .track__fill[data-goal-mark-percent-value]", 1
@@ -138,7 +138,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       DailyResult.where(user_id: @user.id).delete_all
       dashboard
       assert_select ".boost-card [data-testid=streak-track] .track__clock.is-urgent", /Code in 1h 30m/
-      assert_select "#streak-dialog .track__clock.is-urgent", /Code in 1h 30m to keep your streak/
+      assert_select "#streak-dialog .track__clock.is-urgent", /1h 30m left today/
 
       add_hours(@user, Date.new(2026, 11, 18), 1200)
       get dashboard_path
