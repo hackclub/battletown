@@ -85,7 +85,7 @@ class SessionsController < ApplicationController
     Hca::DevFake.connect_hackatime!(user) # a fake Hackatime link, so sign-in never chains to the real Hackatime OAuth (development only)
     matched = YswsImport::Matcher.call(user)
     session[:import_help] = true if !matched && params[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
-    return redirect_to(dev_login_target) if request.get?
+    return redirect_to(dev_login_target) unless request.post?
 
     redirect_after_sign_in(user)
   end
