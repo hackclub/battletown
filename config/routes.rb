@@ -191,6 +191,7 @@ Rails.application.routes.draw do
   resource :hackatime, only: [ :show, :destroy ], controller: "hackatime_connections"
   delete "logout", to: "sessions#destroy"
   post "dev_login", to: "sessions#dev_login"
+  get "dev_login", to: "sessions#dev_login", as: :dev_login_link # development only: a link that signs in, then goes to ?to=/local/path
 
   # Development-only tools (404 everywhere else, enforced in the controller).
   namespace :dev do
