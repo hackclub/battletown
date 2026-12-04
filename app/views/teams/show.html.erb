@@ -26,10 +26,29 @@
       <% end %>
     </section>
 
+    <% if @requests.any? %>
+      <section class="card stack" aria-labelledby="requests-title">
+        <h2 id="requests-title" class="card__title">People who asked to join</h2>
+        <ul class="list team__requests">
+          <% @requests.each do |request| %>
+            <li class="cluster cluster--between">
+              <span><%= crew_member_name(request.user) %></span>
+              <span class="cluster">
+                <%= button_to "Accept", team_request_path(request.decision_token), method: :patch, params: { decision: "accept" }, class: "btn btn--primary btn--sm", form: { data: { turbo: false } } %>
+                <%= button_to "Decline", team_request_path(request.decision_token), method: :patch, params: { decision: "decline" }, class: "btn btn--ghost btn--sm", form: { data: { turbo: false } } %>
+              </span>
+            </li>
+          <% end %>
+        </ul>
+        <p class="muted small">Anyone in the crew can answer. Whoever answers first decides.</p>
+      </section>
+    <% end %>
+
     <section class="card stack" aria-labelledby="invite-title" data-controller="clipboard">
       <h2 id="invite-title" class="card__title">Invite a buddy</h2>
+      <p><%= link_to "Invite someone by name", new_crew_invite_path, class: "btn btn--primary" %></p>
       <% if team.invite_active? %>
-        <p>Only share this link with people you know. Anyone who has it can join until <strong><%= crew_time(team.invite_expires_at) %></strong>.</p>
+        <p>Or share the crew link. Anyone who opens it has to be accepted by someone in the crew before they join. It works until <strong><%= crew_time(team.invite_expires_at) %></strong>.</p>
         <div class="field">
           <label for="invite-link">Invite link</label>
           <input id="invite-link" class="input" type="text" readonly value="<%= team_join_url(team.invite_token) %>" data-clipboard-target="source" autocomplete="off" spellcheck="false">
@@ -67,7 +86,7 @@
     <section class="card stack" aria-labelledby="start-title">
       <h2 id="start-title" class="card__title">Start a crew</h2>
       <ul class="list">
-        <li>You get a private invite link. Send it yourself to friends you know (Slack, in person). There is no search and no list of people.</li>
+        <li>Invite a friend by name: you copy a ready-made message with their own link and it opens their Slack profile. Or share the crew's link, and you accept whoever asks to join.</li>
         <li>Up to <%= @summary.max_size %> people per crew, one crew at a time.</li>
         <li>You see each other's display names and nothing else.</li>
         <li>When staff approve one of your ships, each day on which a crewmate also coded gets a <%= percent %>% coin bonus on your hours that day.</li>
@@ -84,7 +103,7 @@
           <div><%= form.submit "Start a crew", class: "btn btn--primary btn--lg" %></div>
         <% end %>
       <% end %>
-      <p class="muted small">Got an invite link from a friend? Open it while you are signed in to Battletown.</p>
+      <p class="muted small">Got an invite link from a friend? Open it while you are signed in to Battletown. Or <%= link_to "invite someone by name", new_crew_invite_path %>, which starts your crew.</p>
     </section>
   <% end %>
 </div>

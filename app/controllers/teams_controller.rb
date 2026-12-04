@@ -8,6 +8,7 @@ class TeamsController < ApplicationController
   def show
     @summary = Teams::Summary.for(current_user)
     if @summary.in_crew?
+      @requests = Teams::Invites.pending_requests_for(current_user).to_a
       @members = TeamMembership.where(team_id: @summary.team.id).includes(:user).order(:joined_at, :id).map(&:user)
     else
       @cooldown = TeamCooldown.find_by(user_id: current_user.id)

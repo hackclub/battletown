@@ -1,0 +1,23 @@
+<%# A join request, for a member of the crew: Accept or Decline. The link in the Slack DM lands here. Names the person who asked by their display name only. -%>
+<% content_for :title, "Crew join request" %>
+<% name = crew_member_name(@asker) %>
+<div class="container team stack stack--lg">
+  <header class="page-header">
+    <p class="eyebrow">Crew request</p>
+    <h1><%= name %> would like to join your crew</h1>
+    <p class="lead">They opened your crew's link. Anyone in the crew can answer. If you accept, they join straight away and you will earn a <%= team_bonus_percent_text %>% bonus on days you both code.</p>
+  </header>
+
+  <section class="card stack" aria-labelledby="request-title">
+    <h2 id="request-title" class="card__title">Your crew has <%= @member_count %> of <%= Teams::Config.current.max_size %> people</h2>
+    <% if @request.pending? %>
+      <div class="cluster">
+        <%= button_to "Accept #{name}", team_request_path(params[:token]), method: :patch, params: { decision: "accept" }, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } %>
+        <%= button_to "Decline", team_request_path(params[:token]), method: :patch, params: { decision: "decline" }, class: "btn btn--ghost", form: { data: { turbo: false } } %>
+      </div>
+    <% else %>
+      <p class="alert" role="status">This request was already answered.</p>
+      <div class="cluster"><%= link_to "Your crew page", team_path, class: "btn btn--ghost" %></div>
+    <% end %>
+  </section>
+</div>

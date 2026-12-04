@@ -407,6 +407,24 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__fan--la0 { --la: 0; } .stage__fan--la1 { --la: 1; } .stage__fan--la2 { --la: 2; } .stage__fan--la3 { --la: 3; } .stage__fan--la4 { --la: 4; } .stage__fan--la5 { --la: 5; } .stage__fan--la6 { --la: 6; } .stage__fan--la7 { --la: 7; }
 .stage__fan--lb0 { --lb: 0; } .stage__fan--lb1 { --lb: 1; } .stage__fan--lb2 { --lb: 2; } .stage__fan--lb3 { --lb: 3; } .stage__fan--lb4 { --lb: 4; } .stage__fan--lb5 { --lb: 5; } .stage__fan--lb6 { --lb: 6; }
 
+/* Empty crew places (flag `team`, dashboard/_stage): white "+" circles standing on the ground to the left and right of you, in the ring's bottom row. Each is as big as
+   a fighter's circle (--u); the middle of the slot sits one slot, one gap and half of your own circle (place 0's size) away from the middle of the ring, on the same
+   line as you (98% of the ring's height). Flat: a white outline and plus on a faint wash of the ground, no shadow. They open the invite pop-up. */
+.stage__slots { --slot: var(--u); --you: max(calc(var(--u-old) * 1.45), calc(var(--u) * 1.2)); position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.stage__slot-item { position: absolute; inset-block-start: 98%; inline-size: var(--slot); block-size: var(--slot); margin-block-start: calc(var(--slot) / -2); }
+.stage__slot-item--left { inset-inline-start: calc(50% - var(--you) / 2 - var(--u) * 0.3 - var(--slot)); }
+.stage__slot-item--right { inset-inline-start: calc(50% + var(--you) / 2 + var(--u) * 0.3); }
+.stage__slot { display: grid; place-items: center; inline-size: 100%; block-size: 100%; box-sizing: border-box; border: 3px solid #fff; border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 0.16); color: #fff; pointer-events: auto; text-decoration: none; }
+.stage__slot:hover { background: rgb(255 255 255 / 0.3); color: #fff; }
+.stage__slot:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* With "+" slots beside you, the two clusters stand a little further out, so the slots have room between them and you (the live script measures real positions, so arrows still land). */
+.stage__ring--slots .stage__fan--p1, .stage__ring--slots .stage__fan--p3, .stage__ring--slots .stage__fan--p5,
+.stage__ring--slots .stage__fan--p7, .stage__ring--slots .stage__fan--p9, .stage__ring--slots .stage__fan--p11 { --x: calc(10% - var(--u) * 0.7); }
+.stage__ring--slots .stage__fan--p2, .stage__ring--slots .stage__fan--p4, .stage__ring--slots .stage__fan--p6,
+.stage__ring--slots .stage__fan--p8, .stage__ring--slots .stage__fan--p10, .stage__ring--slots .stage__fan--p12 { --x: calc(90% + var(--u) * 0.7); }
+.stage__slot-plus { inline-size: 52%; block-size: 52%; display: block; }
+
 /* Two classes: profiles.css (loaded after this file) styles .avatar with a border and sizes of its own. */
 .stage__fan .stage__fighter {
   position: relative;

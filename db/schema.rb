@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -405,7 +405,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.string "channel", default: "slack_dm", null: false
     t.index ["user_id", "kind", "channel"], name: "index_notification_preferences_on_user_kind_channel", unique: true
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notification_preferences_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text])", name: "notification_preferences_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying]::text[])", name: "notification_preferences_kind_check"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -429,7 +429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "notifications_attempts_check"
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notifications_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text])", name: "notifications_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying]::text[])", name: "notifications_kind_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "notifications_last_error_code_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
@@ -472,7 +472,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "doing_well IS NULL OR char_length(doing_well::text) <= 300", name: "nps_responses_doing_well_length_check"
     t.check_constraint "improve IS NULL OR char_length(improve::text) <= 300", name: "nps_responses_improve_length_check"
     t.check_constraint "score >= 0 AND score <= 10", name: "nps_responses_score_check"
-    t.check_constraint "source::text = ANY (ARRAY['slack_dm'::character varying, 'orpheus'::character varying, 'strip'::character varying]::text[])", name: "nps_responses_source_check"
+    t.check_constraint "source::text = ANY (ARRAY['slack_dm'::character varying::text, 'orpheus'::character varying::text, 'strip'::character varying::text])", name: "nps_responses_source_check"
   end
 
   create_table "nps_states", force: :cascade do |t|
@@ -790,7 +790,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.boolean "hours_spent", default: false, null: false
     t.bigint "claimed_by_id"
     t.datetime "claimed_at"
-    t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY ((ARRAY['submitted'::character varying, 'approved'::character varying])::text[]))"
+    t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text]))"
@@ -946,6 +946,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.index ["user_id"], name: "index_team_cooldowns_on_user_id", unique: true
   end
 
+  create_table "team_invites", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "inviter_id", null: false
+    t.bigint "invitee_id", null: false
+    t.string "token", limit: 32, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["invitee_id"], name: "index_team_invites_on_invitee_id"
+    t.index ["inviter_id"], name: "index_team_invites_on_inviter_id"
+    t.index ["team_id"], name: "index_team_invites_on_team_id"
+    t.index ["token"], name: "index_team_invites_on_token", unique: true
+    t.check_constraint "char_length(token::text) >= 16 AND char_length(token::text) <= 32", name: "team_invites_token_check"
+  end
+
+  create_table "team_join_requests", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "user_id", null: false
+    t.string "token", limit: 32, null: false
+    t.string "status", limit: 12, default: "pending", null: false
+    t.bigint "decided_by_id"
+    t.datetime "decided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["decided_by_id"], name: "index_team_join_requests_on_decided_by_id"
+    t.index ["team_id", "user_id"], name: "index_team_join_requests_one_pending", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["team_id"], name: "index_team_join_requests_on_team_id"
+    t.index ["token"], name: "index_team_join_requests_on_token", unique: true
+    t.index ["user_id"], name: "index_team_join_requests_on_user_id"
+    t.check_constraint "char_length(token::text) >= 16 AND char_length(token::text) <= 32", name: "team_join_requests_token_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'declined'::character varying]::text[])", name: "team_join_requests_status_check"
+  end
+
   create_table "team_memberships", force: :cascade do |t|
     t.bigint "team_id", null: false
     t.bigint "user_id", null: false
@@ -1010,7 +1044,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "unified_airtable_pushes_attempts_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "unified_airtable_pushes_error_code_check"
     t.check_constraint "refusals >= 0 AND refusals <= 100 AND (refusals = 0) = (first_refused_at IS NULL)", name: "unified_airtable_pushes_refusals_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'pushed'::character varying, 'failed'::character varying, 'skipped'::character varying, 'needs_review'::character varying, 'awaiting_signin'::character varying]::text[])", name: "unified_airtable_pushes_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'pushed'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text, 'needs_review'::character varying::text, 'awaiting_signin'::character varying::text])", name: "unified_airtable_pushes_status_check"
   end
 
   create_table "user_notes", force: :cascade do |t|
@@ -1163,6 +1197,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
   add_foreign_key "slack_profiles", "users", on_delete: :cascade
   add_foreign_key "team_cooldowns", "users", on_delete: :cascade
+  add_foreign_key "team_invites", "teams", on_delete: :cascade
+  add_foreign_key "team_invites", "users", column: "invitee_id", on_delete: :cascade
+  add_foreign_key "team_invites", "users", column: "inviter_id", on_delete: :cascade
+  add_foreign_key "team_join_requests", "teams", on_delete: :cascade
+  add_foreign_key "team_join_requests", "users", column: "decided_by_id", on_delete: :nullify
+  add_foreign_key "team_join_requests", "users", on_delete: :cascade
   add_foreign_key "team_memberships", "teams", on_delete: :cascade
   add_foreign_key "team_memberships", "users", on_delete: :cascade
   add_foreign_key "team_payouts", "ships", on_delete: :cascade

@@ -201,13 +201,13 @@ class TeamTest < ActionDispatch::IntegrationTest
 
   # --- the invite link ---
 
-  test "the invite page names the inviter's display name, says what is shared, and joins only on the button" do
+  test "the invite page names the inviter's display name, says what is shared, and the button only asks to join" do
     team = start_crew
     sign_in_as @ben
     get team_join_path(team.invite_token)
 
     assert_response :success
-    assert_select "h1", "Join Ann Example's crew?"
+    assert_select "h1", "Ask to join Ann Example's crew?"
     assert_match(/display name/, response.body)
     assert_match(/no hours, coins, Slack id or email/, response.body)
     assert_no_match(/ann.private@example.com|UANNPRIVATE1/, response.body)
@@ -216,8 +216,11 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_equal "noindex", response.headers["X-Robots-Tag"]
 
     post team_join_path(team.invite_token)
-    assert_redirected_to team_path
-    assert_equal 2, team.memberships.count
+    assert_redirected_to team_join_path(team.invite_token)
+    assert_equal 1, team.memberships.count, "the general link only asks: someone in the crew has to accept"
+    assert_equal [ @ben.id ], TeamJoinRequest.pending.where(team_id: team.id).pluck(:user_id)
+    follow_redirect!
+    assert_select "h1", "Waiting for Ann Example to accept you"
   end
 
   test "the invite link needs a signed-in, onboarded person and shows nothing to anyone else" do

@@ -1,0 +1,48 @@
+<%# The invite pop-up's content (and, without JavaScript, a plain page), laid out top to bottom like Armand's sketch (2026-12-04): the bonus in one line, "Who do you
+    want to invite?" with a search box that suggests players as you type, and "Copy link" at the bottom. Picking someone makes their personal link (only they can join with
+    it) and shows ONE button that copies a ready-made message and opens their Slack profile. "Copy link" is the crew's general link: whoever opens it asks to join and
+    someone in the crew accepts. crew_invite_controller.js does the rest. -%>
+<% content_for :title, "Invite someone" %>
+<turbo-frame id="crew_invite" class="goal-frame">
+  <div class="crew-invite stack"
+       data-controller="crew-invite"
+       data-crew-invite-search-url-value="<%= search_crew_invites_path %>"
+       data-crew-invite-create-url-value="<%= crew_invites_path %>"
+       data-crew-invite-link-url-value="<%= link_crew_invites_path %>"
+       data-crew-invite-general-link-value="<%= @general_link %>">
+    <% if @cooldown %>
+      <p class="alert alert--warning">You left a crew recently. You can start or join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
+    <% elsif @slots <= 0 %>
+      <p class="alert alert--warning">Your crew is full (<%= @config.max_size %> of <%= @config.max_size %> people).</p>
+    <% else %>
+      <p class="crew-invite__bonus">You both earn +<%= team_bonus_percent_text(@config) %>% on days you both code.</p>
+
+      <div class="crew-invite__ask" data-crew-invite-target="ask">
+        <label for="crew-invite-search" class="crew-invite__label">Who do you want to invite?</label>
+        <div class="crew-invite__box">
+          <input id="crew-invite-search" class="input crew-invite__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-controls="crew-invite-list" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Search by name"
+                 data-crew-invite-target="input" data-action="input->crew-invite#type keydown->crew-invite#keys">
+          <ul id="crew-invite-list" class="crew-invite__list" role="listbox" aria-label="Players" hidden data-crew-invite-target="list"></ul>
+        </div>
+        <p class="visually-hidden" role="status" data-crew-invite-target="live"></p>
+      </div>
+
+      <div class="crew-invite__picked" hidden data-crew-invite-target="picked">
+        <div class="crew-invite__who">
+          <span class="crew-invite__face avatar" aria-hidden="true" data-crew-invite-target="face"></span>
+          <span class="crew-invite__name" data-crew-invite-target="name"></span>
+          <button type="button" class="btn btn--ghost btn--sm" data-action="crew-invite#change">Change</button>
+        </div>
+        <button type="button" class="btn btn--primary btn--lg crew-invite__send" data-crew-invite-target="send" data-action="crew-invite#send" disabled>Copy message &amp; open Slack DM</button>
+        <p class="crew-invite__note" role="status" data-crew-invite-target="note"></p>
+      </div>
+
+      <div class="crew-invite__link">
+        <button type="button" class="btn crew-invite__copy" data-crew-invite-target="copyLink" data-action="crew-invite#copyLink">Copy link</button>
+        <p class="crew-invite__note" role="status" data-crew-invite-target="linkNote">Anyone who opens it asks to join, and you accept them.</p>
+        <input class="input" type="text" readonly hidden aria-label="Crew link" data-crew-invite-target="linkField">
+      </div>
+    <% end %>
+  </div>
+</turbo-frame>

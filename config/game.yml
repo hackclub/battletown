@@ -273,6 +273,15 @@ shared:
     invite_ttl_hours: 72
     # team:pay_pending only looks at ships approved within this many days.
     pay_pending_days: 3
+    # A personal invite (made for one person, only they can join with it, joining is immediate) works for this many days.
+    personal_invite_ttl_days: 7
+    # A join request (someone opened the crew's general link) stays open for a crew member to answer for this many days.
+    request_ttl_days: 7
+    # Slow-downs per person: personal invites made in an hour, and join requests open at once.
+    invites_per_hour: 20
+    open_requests_per_person: 3
+    # The message copied for the person you pick. {name} is their first name or handle, {link} their personal link, {percent} the bonus.
+    invite_message: "Hey {name}! Want to join my crew on Battletown? When we both code on the same day we each earn +{percent}% coins. Here is your personal invite link: {link}"
 
   # Plinko, the daily toy (app/services/plinko/**, read through Plinko::Config), behind the `plinko` flag. It never
   # awards coins or prizes: balls come from counted coded time and give points, nothing else.

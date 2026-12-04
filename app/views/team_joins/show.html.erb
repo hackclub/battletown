@@ -4,7 +4,7 @@
 <div class="container team stack stack--lg">
   <header class="page-header">
     <p class="eyebrow">Crew invite</p>
-    <h1>Join <%= crew_member_name(@inviter) %>'s crew?</h1>
+    <h1><%= @pending_request ? "Waiting for #{crew_member_name(@inviter)} to accept you" : "Ask to join #{crew_member_name(@inviter)}'s crew?" %></h1>
     <p class="lead">A crew is a few friends who code on the same days. When you and a crewmate both code on a day, your hours that day earn a <%= percent %>% coin bonus when a ship is approved.</p>
   </header>
 
@@ -15,13 +15,16 @@
       <li>You see the display names of the others the same way.</li>
       <li>You can leave at any time. Coins you already earned stay yours. After you leave there is a <%= Teams::Config.current.leave_cooldown_seconds / 3600 %> hour wait before joining another crew.</li>
     </ul>
-    <p class="muted small">This crew has <%= @member_count %> of <%= Teams::Config.current.max_size %> people.</p>
+    <p class="muted small">Joining needs a yes from someone in the crew. This crew has <%= @member_count %> of <%= Teams::Config.current.max_size %> people.</p>
 
     <% if @error %>
       <p class="alert alert--danger" role="alert"><%= @error %></p>
     <% end %>
 
-    <% if @current_crew %>
+    <% if @pending_request %>
+      <p class="alert" role="status">You asked to join. Someone in the crew will accept or decline, and you will see it on <%= link_to "your crew page", team_path %> once they do.</p>
+      <div class="cluster"><%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %></div>
+    <% elsif @current_crew %>
       <p class="alert alert--warning">You are already in a crew. Leave it first (on <%= link_to "your crew page", team_path %>) if you want to join this one.</p>
     <% elsif @cooldown %>
       <p class="alert alert--warning">You left a crew recently. You can join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
@@ -29,7 +32,7 @@
       <p class="alert alert--warning">This crew is full.</p>
     <% else %>
       <div class="cluster">
-        <%= button_to "Join this crew", team_join_path(params[:token]), method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } %>
+        <%= button_to "Ask to join", team_join_path(params[:token]), method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } %>
         <%= link_to "No thanks", dashboard_path, class: "btn btn--ghost" %>
       </div>
     <% end %>

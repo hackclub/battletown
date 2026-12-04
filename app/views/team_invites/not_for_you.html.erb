@@ -1,0 +1,9 @@
+<%# Signed in as someone the invite was not made for. Says nothing about who it was for or who made it. -%>
+<% content_for :title, "This invite is for someone else" %>
+<div class="container team stack stack--lg">
+  <div class="empty">
+    <h1 class="empty__title">This invite is for someone else</h1>
+    <p class="empty__text">Crew invites like this one are made for one person, so it will not work from your account. If you would like to join, ask them to send you your own invite, or to share their crew's link.</p>
+    <div class="empty__actions"><%= link_to "Go to your dashboard", dashboard_path, class: "btn btn--primary" %></div>
+  </div>
+</div>

@@ -20,6 +20,9 @@ module Notifications
     # The buyer's own order page (the only place a tracking number is shown; it never goes in a message).
     def order(order) = absolute(routes.order_path(order))
 
+    # The confirm page for a crew join request (signed, so it carries no row number): shows who asked and the Accept and Decline buttons.
+    def crew_request(request) = absolute(routes.team_request_path(request.decision_token))
+
     # Email only: the notification settings (a section of the Settings page) and the signed unsubscribe page (GET shows it, POST acts).
     def settings = absolute(routes.settings_path(anchor: "notifications"))
 
