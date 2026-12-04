@@ -194,7 +194,6 @@ export default class extends Controller {
       fan.style.setProperty("--tx", (dx / distance).toFixed(3))
       fan.style.setProperty("--ty", (dy / distance).toFixed(3))
       fan.style.setProperty("--gap", `${gap.toFixed(1)}px`)
-      fan.style.setProperty("--hit", `${(distance - box.width / 2).toFixed(1)}px`) // from the circle's edge to the landing point: where the spark is
     })
   }
 

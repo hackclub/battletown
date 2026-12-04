@@ -145,7 +145,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     assert_select "tbody td", text: "Casey Teen"
     assert_select "tbody td.num", text: "2 hours"
     assert_select "tbody td", text: "1 ship (1 waiting)"
-    assert_select "tbody td", text: "Unreviewed"
+    assert_select "tbody td", text: "Not marked"
     [ "casey@example.test", "U0CASEY", @teen.hca_uid, "done@example.test" ].each { |secret| assert_not_includes response.body, secret }
   end
 
@@ -207,7 +207,7 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
 
     get "/admin/projects"
     assert_select ".admin-filter", text: "All (3)"
-    assert_select ".admin-filter", text: "Unreviewed (1)"
+    assert_select ".admin-filter", text: "Not marked (1)"
     assert_select ".admin-filter", text: "Flagged (1)"
     assert_select ".admin-filter", text: "Reviewed OK (1)"
 
@@ -683,28 +683,25 @@ class AdminProjectsTest < ActionDispatch::IntegrationTest
     assert_equal "approved", ship.reload.status
   end
 
-  test "the dashboard shows how many projects wait for review and how many are flagged, as a link to the queue" do
+  test "the dashboard's project review card counts flagged projects and never calls a project waiting for review" do
     others = more_projects(3)
     Projects::Review.flag(project: others[0], reviewer: @admin, details: "x")
     Projects::Review.ok(project: others[1], reviewer: @admin)
     sign_in_admin
     get "/admin"
     assert_select ".admin-only a[href='/admin/projects']", "Project review"
-    assert_select ".admin-link .badge", text: "2 projects waiting for review"
     assert_select ".admin-link .badge", text: "1 flagged"
+    assert_select ".admin-link .badge", text: /project.*waiting for review/, count: 0
     assert_select "h2", text: "Review"
     assert_not_includes response.body, "Bulk 0"
   end
 
-  test "the dashboard singular and zero cases" do
+  test "the dashboard zero flagged case" do
     Project.where.not(id: @project.id).destroy_all
     sign_in_admin
     get "/admin"
-    assert_select ".admin-link .badge", text: "1 project waiting for review"
-    assert_select ".admin-link .badge", text: "0 flagged"
-    Projects::Review.ok(project: @project, reviewer: @admin)
-    get "/admin"
-    assert_select ".admin-link .badge", text: "0 projects waiting for review"
+    assert_select ".admin-link .badge.badge--muted", text: "0 flagged"
+    assert_select ".admin-link .badge", text: "0 waiting"
   end
 
   test "the dashboard counts are one aggregate query, not one per project" do
