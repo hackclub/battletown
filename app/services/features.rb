@@ -46,6 +46,17 @@ module Features
       false
     end
 
+    # Reads several flags in one query for the rest of the request (Flipper's per-request memo), for a page that knows which ones it will ask
+    # about: `Features.preload(:email, :returning)` then each `enabled?` costs nothing. Never fails the page: a read error leaves each flag to
+    # be read (and to fail safe) on its own.
+    def preload(*names)
+      Flipper.preload(names.map { |name| validate!(name) })
+      nil
+    rescue ActiveRecord::ActiveRecordError => error
+      Rails.logger.error("Features: could not preload flags: #{error.class}")
+      nil
+    end
+
     # The flag's symbol, or ArgumentError for a name that is not in KNOWN.
     def validate!(name)
       key = name.to_s.to_sym
