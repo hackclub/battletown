@@ -134,14 +134,18 @@ module StaffSimulation
 
   # Settled streak days are final for players; for the staff member's own simulated account they are worked out again from `from` on, so
   # a back-dated fill shows as a streak and the reset brings the real one back. Deletes this person's daily_results and welcome-back windows
-  # from `from` on and settles again (both are derived from the ledger by Game::Settle). Returns whether anything was re-settled.
+  # from `from` on and settles again (both are derived from the ledger by Game::Settle). Each day keeps the pace it was first settled with
+  # (personal_goal_minutes, NULL included), so a pace changed since never rewrites it and the reset gives back the same rows. Returns whether
+  # anything was re-settled.
   def resettle!(user, from)
     last = DailyResult.where(user_id: user.id).maximum(:local_date)
     return false unless last && from <= last
 
-    DailyResult.where(user_id: user.id, local_date: from..).delete_all
+    days = DailyResult.where(user_id: user.id, local_date: from..)
+    paces = days.pluck(:local_date, :personal_goal_minutes).to_h
+    days.delete_all
     WelcomeBackWindow.where(user_id: user.id, starts_on: from..).delete_all
-    Game::Settle.call(user)
+    Game::Settle.call(user, paces: paces)
     true
   end
 

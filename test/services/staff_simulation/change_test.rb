@@ -175,6 +175,61 @@ class StaffSimulation::ChangeTest < ActiveSupport::TestCase
     [ "0", "15", "x" ].each { |days| assert_raises(StaffSimulation::Change::Invalid) { change(days: days).fill! } }
   end
 
+  # --- the pace on settled days (daily_results.personal_goal_minutes / personal_goal_streak) ---
+
+  SETTLED_FIELDS = %w[local_date raw_seconds quick_met goal_met freeze_used streak_15 goal_streak freeze_available days_since_freeze bonus_bps
+                      personal_goal_minutes personal_goal_streak].freeze
+
+  def settled_days = DailyResult.where(user_id: @staff.id).chronological.map { |row| row.attributes.slice(*SETTLED_FIELDS) }
+
+  test "with a pace set, fill re-settles the days against that pace and the reset gives back exactly the rows there were" do
+    @staff.update_columns(pace_minutes: 30)
+    ((TODAY - 4)..(TODAY - 1)).each { |day| HourEntry.create!(user: @staff, local_date: day, seconds: 40 * 60, source: "manual", note: "real", idempotency_key: "pace-#{day}") }
+    Game::Settle.call(@staff)
+    before = settled_days
+    assert_equal [ 30 ], before.map { |row| row["personal_goal_minutes"] }.uniq
+    assert_equal [ 1, 2, 3, 4 ], before.last(4).map { |row| row["personal_goal_streak"] }
+
+    change(days: "7").fill!
+    add(minutes: "60", date: (TODAY - 6).iso8601, target: "none")
+    during = settled_days
+    assert_equal [ 30 ], during.map { |row| row["personal_goal_minutes"] }.uniq, "re-settled days keep the pace"
+    assert_equal [ 1, 0, 1, 2, 3, 4 ], during.last(6).map { |row| row["personal_goal_streak"] }, "the 60-minute day meets the pace, a 15-minute one does not"
+
+    change.reset!
+    assert_equal before, settled_days
+  end
+
+  test "a pace changed since a day settled never rewrites it, through a fill and the reset; a day settled for the first time takes today's pace" do
+    @staff.update_columns(pace_minutes: 30)
+    Game::Settle.call(@staff, through: NOW - 1.day)
+    before = settled_days
+    assert_equal TODAY - 2, before.last["local_date"]
+    @staff.update_columns(pace_minutes: 90)
+
+    change(days: "5").fill!
+    rows = settled_days.index_by { |row| row["local_date"] }
+    assert_equal 30, rows.fetch(TODAY - 2)["personal_goal_minutes"]
+    assert_equal 90, rows.fetch(TODAY - 1)["personal_goal_minutes"], "yesterday settled for the first time now, at the pace now"
+
+    change.reset!
+    assert_equal before, settled_days.reject { |row| row["local_date"] == TODAY - 1 }
+    assert_equal 90, settled_days.last["personal_goal_minutes"]
+  end
+
+  test "days settled before paces were stored stay NULL through a fill and the reset, and still count against the game's goal" do
+    Game::Settle.call(@staff)
+    DailyResult.where(user_id: @staff.id).update_all(personal_goal_minutes: nil, personal_goal_streak: nil) # rows from before the column was written
+    @staff.update_columns(pace_minutes: 30)
+    before = settled_days
+
+    change(days: "3").fill!
+    assert_equal [ nil ], settled_days.map { |row| row["personal_goal_minutes"] }.uniq
+    assert_equal [ nil ], settled_days.map { |row| row["personal_goal_streak"] }.uniq
+    change.reset!
+    assert_equal before, settled_days
+  end
+
   # --- reset ---
 
   test "reset takes every simulated minute back out per date and project, removes the made-up link and brings the real streak back" do
