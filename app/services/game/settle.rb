@@ -21,6 +21,9 @@ module Game
   # `through:` is the instant "now" (a Time); every date settled by then is written. `source:` is any object that
   # answers `seconds_by_date(user, range) => { Date => seconds }` (see Game::HoursSource).
   #
+  # `marks:` ({ Date => Time }, default DayMark.reached_by_date) is the instant each day's coding reached the quick mark, for the streak cooldown
+  # (StreakCalculator). A date missing from it has no known instant and satisfies the cooldown.
+  #
   # `paces:` ({ Date => minutes or nil }) is only for a staff member's own days being settled again (StaffSimulation.resettle!): a day in it keeps
   # the pace it was first settled with (nil: settled before paces were stored, so it stays NULL and counts against the game's goal, as such
   # rows do), so a pace changed since never rewrites a settled day. Days not in it, and every call without it, take the pace in effect now.
@@ -28,7 +31,7 @@ module Game
     module_function
 
     # Returns the DailyResult rows written by this call (empty when nothing was due).
-    def call(user, through: Time.current, source: nil, config: Config.current, paces: nil)
+    def call(user, through: Time.current, source: nil, config: Config.current, paces: nil, marks: nil)
       raise ArgumentError, "through: must be a Time, got #{through.class}" unless through.respond_to?(:in_time_zone) && !through.is_a?(Date)
 
       zone = Days.zone(user.time_zone)
@@ -44,19 +47,20 @@ module Game
 
         state = DailyResult.where(user_id: user.id).chronological.last&.streak_state || StreakCalculator.initial_state(config: config)
         seconds = source.seconds_by_date(user, first..target)
+        marks ||= DayMark.reached_by_date(user, first..target)
         returning = ReturningBoost::Tracker.new(user, before: first) if Features.enabled?(:returning)
         pace_minutes = user.daily_goal_minutes(config: config)
         (first..target).each do |date|
           previous = state
           day_pace = paces&.key?(date) ? paces[date] : pace_minutes
-          result = StreakCalculator.step(state, seconds.fetch(date, 0), config: config, own_goal_seconds: day_pace ? day_pace * 60 : config.goal_seconds)
+          result = StreakCalculator.step(state, StreakCalculator::Day.new(raw_seconds: seconds.fetch(date, 0), mark_at: marks[date]), config: config, own_goal_seconds: day_pace ? day_pace * 60 : config.goal_seconds)
           state = result.state
           bonus_bps = returning ? returning.bonus_for(date, result) : result.bonus_bps
           written << DailyResult.create!(
             user: user, local_date: date, raw_seconds: seconds.fetch(date, 0).to_i.clamp(0..86_400),
             quick_met: result.quick_met, goal_met: result.goal_met, freeze_used: result.freeze_used,
             streak_15: state.streak_15, goal_streak: state.goal_streak, freeze_available: state.freeze_available,
-            days_since_freeze: state.days_since_freeze, bonus_bps: bonus_bps,
+            days_since_freeze: state.days_since_freeze, last_mark_at: state.last_mark_at, bonus_bps: bonus_bps,
             personal_goal_minutes: day_pace, personal_goal_streak: (state.own_goal_streak if day_pace)
           )
           Analytics::Product.day_settled(user, date, previous, result)

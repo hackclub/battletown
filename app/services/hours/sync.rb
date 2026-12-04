@@ -50,6 +50,7 @@ module Hours
       end
 
       summary = rows.reduce(Summary.empty) { |total, day| total + sync_day(user, day) }
+      Marks.record(user, rows.map(&:date), source: source)
       Rails.logger.warn("hours.sync skipped_negative=#{summary.skipped_negative}") if summary.skipped_negative.positive?
       summary
     end

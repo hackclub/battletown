@@ -12,5 +12,11 @@ module Hackatime
     def daily_seconds(user:, from: nil, to: nil)
       raise NotImplementedError, "#{self.class} must implement daily_seconds(user:, from:, to:)"
     end
+
+    # Optional: the instant the user's coding on the local `date` reached `needed` seconds, as a Time, or nil when the source cannot say
+    # (the default). Hours::Marks falls back to the time of the sync that first saw the total. Used by the streak cooldown.
+    def mark_instant(user:, date:, needed:)
+      nil
+    end
   end
 end
