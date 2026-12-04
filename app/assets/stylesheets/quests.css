@@ -23,7 +23,7 @@
   --quest-green-ring: #58c13a; /* the slightly darker ring just inside the button's edge */
   --quest-outline: #3f8f26; /* the dark green outline around the button's letters */
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; gap: 0 var(--quest-gap);
-  border-radius: var(--quest-radius); background: var(--color-bg); box-shadow: 0 var(--quest-lip) 0 var(--color-cream-edge);
+  border-radius: var(--quest-radius); background: var(--color-bg); box-shadow: 0 var(--quest-lip) 0 var(--quest-lip-color, var(--color-cream-edge)); isolation: isolate;
   color: var(--color-ink-blue); list-style: none; text-align: start;
 }
 .quest-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -53,34 +53,52 @@
 .quest-row__btn:hover { filter: brightness(1.04); }
 .quest-row__btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .quest-row__btn:disabled { opacity: 0.7; cursor: progress; }
-/* Active: the same bright button with a check mark (no dark green, nothing pressed in); the row's look when active is chosen by the temporary ?active_look below. */
+/* Active (Armand's Frame 64, 2026-12-04): the row turns light blue with slanted stripes that drift slowly to the right; the tab goes bright cyan with a pale glow behind the
+   percent and a deeper-blue band at the wave; the lip under the whole row is teal; the button is just the word "Active" in blue with a white outline. Only transform, clip-path and
+   background-position move. Setting it active sweeps the stripes in from the left (350ms); turning it off sweeps them back out (200ms, .quest-row--leaving, see quest_active_controller.js). */
+.quest-row--active {
+  --quest-lip-color: #0aa3c2;
+  --quest-tab-lip: #0aa3c2;
+  --quest-stripe-a: #dff6fd; --quest-stripe-b: #b3eafb;
+  --quest-stripe-period: 4rem; /* the horizontal distance from one stripe to the next like it: the drift moves the stripes by exactly this, so the loop has no jump */
+}
+.quest-row__stripes { position: absolute; inset: 0; z-index: 0; border-radius: var(--quest-radius); overflow: hidden; pointer-events: none; }
+.quest-row__stripes::before {
+  content: ""; position: absolute; inset: 0;
+  /* 60deg slant ("/"): the gradient runs at 120deg, so the horizontal period is the across-stripe period divided by sin(120deg) (0.866). One period is 4rem here: 3.4641rem across. */
+  background: repeating-linear-gradient(120deg, var(--quest-stripe-a) 0 1.7321rem, var(--quest-stripe-b) 1.7321rem 3.4641rem) 0 0 / var(--quest-stripe-period) 100% repeat-x;
+  animation: quest-drift 7s linear infinite;
+}
+.quest-row--active .quest-row__tab, .quest-row--active .quest-row__text, .quest-row--active .quest-row__action { z-index: 1; }
+.quest-row__wave--on { display: none; }
+.quest-row--active .quest-row__wave--on { display: block; }
+.quest-row--active .quest-row__wave-band--on { fill: #0f9cf5; }
+.quest-row--active .quest-row__wave-fill--on { fill: #00cfff; }
+.quest-row--active:not(.quest-row--just-set):not(.quest-row--leaving) .quest-row__wave:not(.quest-row__wave--on) { visibility: hidden; } /* the cyan one has covered the yellow */
+/* The pale glow behind the percent. It fades to nothing before the wave, so it needs no clip. */
+.quest-row--active .quest-row__tab::before { content: ""; position: absolute; inset: 0 0.9rem 0 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse closest-side at 50% 52%, #f1fbb9 0%, #d9f6c4 35%, rgb(190 244 225 / 0.4) 65%, rgb(0 207 255 / 0) 100%); }
+.quest-row--active .quest-row__percent { z-index: 2; color: #fff; -webkit-text-stroke: 0.2em #1a1a6e; paint-order: stroke fill; stroke-linejoin: round; }
+.quest-row__btn--on { background: none; box-shadow: none; color: #5b7fe0; font-size: 1.3rem; -webkit-text-stroke: 0.24em #fff; padding: 0.2em 0.4em; border-radius: var(--quest-btn-radius); }
+.quest-row__btn--on::before { display: none; }
+.quest-row__btn--on:hover { filter: brightness(1.08); }
+.quest-row--just-set .quest-row__stripes { animation: quest-reveal 350ms cubic-bezier(0.33, 0.7, 0.4, 1) both; }
+.quest-row--just-set .quest-row__wave--on { animation: quest-reveal-tab 160ms cubic-bezier(0.33, 0.7, 0.4, 1) both; }
+.quest-row--just-set { animation: quest-lip-in 350ms ease-out; }
+.quest-row--just-set .quest-row__tab::after { animation: quest-tab-lip-in 350ms ease-out; }
+.quest-row--leaving .quest-row__stripes { animation: quest-reveal 200ms ease-in reverse both; }
+.quest-row--leaving .quest-row__wave--on { animation: quest-reveal-tab 200ms ease-in reverse both; }
+.quest-row--leaving { animation: quest-lip-in 200ms ease-in reverse both; }
+.quest-row--leaving .quest-row__tab::after { animation: quest-tab-lip-in 200ms ease-in reverse both; }
+@keyframes quest-drift { to { background-position-x: var(--quest-stripe-period); } }
+@keyframes quest-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes quest-reveal-tab { from { clip-path: inset(0 100% 0 0 round var(--quest-radius) 0 0 var(--quest-radius)); } to { clip-path: inset(0 0 0 0 round var(--quest-radius) 0 0 var(--quest-radius)); } }
+@keyframes quest-lip-in { from { box-shadow: 0 var(--quest-lip) 0 var(--color-cream-edge); } }
+@keyframes quest-tab-lip-in { from { box-shadow: 0 var(--quest-lip) 0 #cf9710; } }
+@media (prefers-reduced-motion: reduce) { .quest-row__stripes::before, .quest-row--just-set, .quest-row--just-set *, .quest-row--leaving, .quest-row--leaving * { animation: none !important; } }
 /* On a ship / confirmed: words, not a button. */
 .quest-row__btn--static::before { display: none; }
 .quest-row__btn--static { background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 0.2rem 0 var(--color-cream-edge); cursor: default; -webkit-text-stroke: 0; }
 .quest-row--confirmed .quest-row__btn--static { background: var(--color-ink-blue); color: #fff; box-shadow: 0 0.2rem 0 color-mix(in srgb, var(--color-ink-blue) 60%, black); -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-ink-blue) 55%, black); }
-/* TEMPORARY, demo only (removed before merge): four looks for an active row, picked with ?active_look=1..4. Without it an active row looks like any other and its button says "Active" with a check. */
-/* 1 Gold: the button turns gold with a taller hard edge, and a burst of sparkles plays once when it is set. */
-[data-active-look="1"] .quest-row__btn--on { --btn-face: #ffd23f; --btn-ring: #f2b705; --btn-edge: #c98a0a; --btn-outline: #a86a00; --btn-edge-h: 0.45rem; }
-/* 2 Sticker: a tilted ACTIVE tag on the row's top-left corner; the button becomes a cream "Active" with green letters. */
-[data-active-look="2"] .quest-row--active::after { content: "ACTIVE"; position: absolute; z-index: 3; inset-block-start: -0.55rem; inset-inline-start: -0.5rem; transform: rotate(-9deg); padding: 0.1rem 0.55rem 0.15rem; border: 2px solid var(--color-ink-blue); border-radius: 0.4rem; background: #fff; color: var(--color-ink-blue); font: 400 0.8rem/1.1 var(--font-display); letter-spacing: 0.04em; box-shadow: 0.15rem 0.15rem 0 var(--color-ink-blue); pointer-events: none; }
-[data-active-look="2"] .quest-row__btn--on { --btn-face: #fffbe8; --btn-ring: var(--color-cream-edge); --btn-edge: var(--color-cream-edge); color: var(--quest-green-edge); -webkit-text-stroke: 0; }
-/* 3 Lift and glow: the whole row lifts on a taller hard edge, a pulsing star sits on its tab, and the button bounces once when it is set. */
-[data-active-look="3"] .quest-row--active { --quest-lip: 0.5rem; transform: translateY(-0.2rem); }
-[data-active-look="3"] .quest-row--active .quest-row__tab::before { content: "\2605"; position: absolute; z-index: 2; inset-block-start: 0.2rem; inset-inline-start: 0.45rem; color: #fff; font: 400 1rem/1 var(--font-display); -webkit-text-stroke: 0.2em #c98a0a; paint-order: stroke fill; animation: quest-pulse 1.4s ease-in-out infinite; }
-[data-active-look="3"] .quest-row--just-set .quest-row__btn { animation: quest-bounce 0.5s ease-out; }
-/* 4 Ribbon: a bright pink band runs along the row's top edge, following its corners (an inset hard shadow of the row's own shape). */
-[data-active-look="4"] .quest-row--active::before { content: ""; position: absolute; z-index: 3; inset: 0; border-radius: var(--quest-radius); box-shadow: inset 0 0.4rem 0 var(--color-pink); pointer-events: none; }
-/* The sparkle burst on a button that was just set (look 1), once. */
-.quest-row__btn::after { content: none; }
-[data-active-look="1"] .quest-row--just-set .quest-row__btn::after { content: ""; position: absolute; z-index: 2; inset: -0.9rem; pointer-events: none; background:
-    radial-gradient(circle, #fff 0 3px, transparent 4px) 12% 18% / 14px 14px no-repeat, radial-gradient(circle, #ff9d00 0 4px, transparent 5px) 88% 12% / 18px 18px no-repeat,
-    radial-gradient(circle, #fff 0 3px, transparent 4px) 94% 70% / 14px 14px no-repeat, radial-gradient(circle, #ff4d94 0 4px, transparent 5px) 8% 82% / 18px 18px no-repeat,
-    radial-gradient(circle, #fff 0 4px, transparent 5px) 50% 2% / 18px 18px no-repeat, radial-gradient(circle, #ff9d00 0 3px, transparent 4px) 52% 98% / 14px 14px no-repeat;
-  animation: quest-sparkle 0.9s ease-out forwards; }
-@keyframes quest-sparkle { from { opacity: 1; transform: scale(0.55); } to { opacity: 0; transform: scale(1.25); } }
-@keyframes quest-pulse { 50% { transform: scale(1.25); } }
-@keyframes quest-bounce { 30% { transform: translateY(-0.35rem); } 60% { transform: translateY(0.05rem); } }
-@media (prefers-reduced-motion: reduce) { .quest-row--just-set .quest-row__btn, .quest-row--just-set .quest-row__btn::after, .quest-row--active .quest-row__tab::before { animation: none !important; } }
 .quest-row__error { grid-column: 1 / -1; margin: 0; border-radius: 0 0 var(--quest-radius) var(--quest-radius); padding: var(--space-1) var(--space-3) var(--space-2); background: var(--color-pink); color: #fff; font-size: var(--text-sm); font-weight: 700; }
 
 /* On the stage: the rows from 90rem, the "Quests" button below it. */

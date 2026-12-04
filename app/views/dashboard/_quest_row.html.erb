@@ -5,11 +5,18 @@
     State is always words as well as color. Styles: quests.css. The answer to the button (ActiveQuestsController) is this same row. -%>
 <% quest = item.quest %>
 <li class="quest-row quest-row--<%= item.state %>" data-quest-row="<%= quest.id %>" data-controller="quest-active">
+  <% if item.state == :active %><span class="quest-row__stripes" aria-hidden="true"></span><% end %>
   <div class="quest-row__tab">
     <svg class="quest-row__wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <path class="quest-row__wave-band" d="M0 0H100C100 50 82 50 82 100H0Z"/>
       <path class="quest-row__wave-fill" d="M0 0H96.4C96.4 50 78.4 50 78.4 100H0Z"/>
     </svg>
+    <% if item.state == :active %>
+      <svg class="quest-row__wave quest-row__wave--on" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="quest-row__wave-band--on" d="M0 0H100C100 50 82 50 82 100H0Z"/>
+        <path class="quest-row__wave-fill--on" d="M0 0H96.4C96.4 50 78.4 50 78.4 100H0Z"/>
+      </svg>
+    <% end %>
     <span class="quest-row__percent"><span class="visually-hidden">Adds </span>+<%= quest.bonus_percent %>%</span>
     <span class="quest-row__tier"><%= quest.difficulty.capitalize %></span>
   </div>
@@ -25,7 +32,6 @@
     <% when :active %>
       <%= button_to quest_active_path(quest), method: :delete, class: "quest-row__btn quest-row__btn--on", aria: { pressed: "true", label: "#{quest.title} is active. Turn it off" },
                     form: { class: "quest-row__form", data: { action: "submit->quest-active#submit" } } do %>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
         Active
       <% end %>
     <% when :attached %>

@@ -23,10 +23,19 @@ export default class extends Controller {
     template.innerHTML = html.trim()
     const fresh = template.content.firstElementChild
     const dialogOpen = this.element.closest("dialog")
+    // Turning an active row off: the stripes sweep back out (200ms, quests.css) before the plain row replaces it.
+    const leaving = [...document.querySelectorAll(`[data-quest-row="${questId}"]`)].filter((row) => row.classList.contains("quest-row--active") && !fresh.classList.contains("quest-row--active"))
+    if (leaving.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      leaving.forEach((row) => row.classList.add("quest-row--leaving"))
+      await new Promise((resolve) => setTimeout(resolve, 200))
+    }
     document.querySelectorAll(`[data-quest-row="${questId}"]`).forEach((row) => {
       const copy = fresh.cloneNode(true)
       row.replaceWith(copy)
-      if (copy.classList.contains("quest-row--active")) { copy.classList.add("quest-row--just-set"); setTimeout(() => copy.classList.remove("quest-row--just-set"), 900) } // the one-time flourish of an active look (quests.css)
+      if (copy.classList.contains("quest-row--active")) { // setting it active: the stripes sweep in from the left (350ms, quests.css); the class is dropped once it has played
+        copy.classList.add("quest-row--just-set")
+        setTimeout(() => copy.classList.remove("quest-row--just-set"), 700)
+      }
     })
     this.refreshCount()
     const focusRoot = dialogOpen ? document.querySelector("dialog[open]") : document
