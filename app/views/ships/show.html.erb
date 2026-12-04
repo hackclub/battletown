@@ -19,7 +19,7 @@
       </p>
       <% confirmed_quests = @breakdown[:quests].positive? ? @ship.ship_quests.confirmed.includes(:quest).order(:id) : [] %>
       <% if confirmed_quests.any? %>
-        <p class="ship-result__line">Quests the reviewer confirmed: <%= safe_join(confirmed_quests.map { |row| tag.strong("#{row.quest.title} (#{row.quest.difficulty_label})") }, " ") %>. Each one added its percent to the coins of your first <%= Quests::Config.current.bonus_hours_cap %> approved hours.</p>
+        <p class="ship-result__line">Quests the reviewer confirmed: <%= safe_join(confirmed_quests.map { |row| safe_join([ tag.strong(row.quest.title), quest_tier_pill(row.quest) ], " ") }, ", ") %>. Each one added its percent to the coins of your first <%= Quests::Config.current.bonus_hours_cap %> approved hours.</p>
       <% end %>
       <% if feature?(:team) && @ship.team_payout&.coins.to_i.positive? %>
         <p class="ship-result__line">Plus <strong><%= @ship.team_payout.coins %> <%= "coin".pluralize(@ship.team_payout.coins) %></strong> crew bonus, paid separately, for days a crewmate coded too.</p>

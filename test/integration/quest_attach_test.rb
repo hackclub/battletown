@@ -130,7 +130,8 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match(/quest bonus coins?/, response.body)
-    assert_match "Hard one (Hard · +45%)", response.body
+    assert_select ".ship-result strong", text: "Hard one"
+    assert_select ".ship-result .quest-tier--hard", text: "Hard · +45%"
   end
 
   test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
