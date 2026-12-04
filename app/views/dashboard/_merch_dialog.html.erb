@@ -5,7 +5,6 @@
 <% merch = boosts.merch %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "merch-dialog", title: "Free merch" } do %>
   <section class="boosts__group" data-testid="boost-merch">
-    <p class="boosts__big"><%= boosts.merch_heading_line %></p>
     <%= render "merch/status", status: merch.status, from: "dashboard", item_art: true, days_left: boosts.merch_days_left %>
     <% if merch.waiting.positive? %><p class="muted small"><%= merch.waiting_text %> <%= link_to "See all weeks", merch_path %></p><% end %>
     <% teaser = boosts.merch_teaser %>

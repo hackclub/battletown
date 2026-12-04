@@ -85,12 +85,6 @@ module Dashboard
 
     def crew_heading = "Crew +#{crew_bonus_text}"
 
-    # "Week 4 keychain · 3 of 5 days", the merch group's own line (merch is not coins, so it never joins the number above).
-    def merch_heading_line
-      status = merch.status
-      "#{status.item.name} · #{status.count_text}"
-    end
-
     # --- the merch track ---
 
     def merch

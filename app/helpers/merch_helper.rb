@@ -51,8 +51,9 @@ module MerchHelper
   # but not added yet falls back to the emoji, so the placeholders never break a page.
   def merch_item_art(item, picture: true)
     file = item.image
-    if picture && file && Rails.root.join("app/assets/images/merch", file).file?
-      image_tag("merch/#{file}", alt: "", class: "merch-item__picture", width: 96, height: 96, loading: "lazy")
+    path = file.include?("/") ? file : "merch/#{file}" if file
+    if picture && path && Rails.root.join("app/assets/images", path).file?
+      image_tag(path, alt: "", class: "merch-item__picture", width: 96, height: 96, loading: "lazy")
     else
       tag.span(item.emoji, class: "merch-item__emoji", aria: { hidden: true })
     end

@@ -3,13 +3,13 @@ module MerchTrack
   # tests build variants with `Config.from_hash(...)` or `current.with(...)`.
   class Config < Data.define(:days_required, :claim_requires_ship, :after_last_week, :items)
     # One reward. `key` is stored on the claim; `name` is copied onto it so a retired item still reads properly.
-    # `image` is optional: the file name of a picture in app/assets/images/merch (e.g. "keychain_week_2.webp"). Without one the card shows the emoji.
+    # `image` is optional: the file name of a picture in app/assets/images/merch (e.g. "keychain_week_2.webp"), or a path under app/assets/images when it has a slash (e.g. "prizes/placeholder/8bitdo-pro-2.webp", a shop picture). Without one the card shows the emoji.
     Item = Data.define(:key, :name, :description, :emoji, :image) do
       def initialize(key:, name:, description:, emoji:, image: nil) = super
     end
 
     AFTER_LAST = %w[none repeat_last].freeze
-    IMAGE_FORMAT = /\A[A-Za-z0-9_-]+\.(webp|png|jpg|jpeg|svg)\z/
+    IMAGE_FORMAT = %r{\A[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\.(webp|png|jpg|jpeg|svg)\z}
     KEY_FORMAT = /\A[a-z0-9_]{1,60}\z/
     NAME_MAX = 60
     DESCRIPTION_MAX = 160
@@ -45,7 +45,7 @@ module MerchTrack
         raise ArgumentError, "game.yml: merch_track item key #{item.key.inspect} is not lowercase letters, digits and underscores" unless item.key.match?(KEY_FORMAT)
         raise ArgumentError, "game.yml: merch_track item #{item.key} needs a name of up to #{NAME_MAX} characters" unless (1..NAME_MAX).cover?(item.name.length)
         raise ArgumentError, "game.yml: merch_track item #{item.key} description is too long" if item.description.length > DESCRIPTION_MAX
-        raise ArgumentError, "game.yml: merch_track item #{item.key} image must be a plain file name" if item.image && !item.image.match?(IMAGE_FORMAT)
+        raise ArgumentError, "game.yml: merch_track item #{item.key} image must be a plain file name or a path under app/assets/images" if item.image && !item.image.match?(IMAGE_FORMAT)
 
         item
       end
