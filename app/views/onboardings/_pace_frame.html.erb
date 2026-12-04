@@ -1,0 +1,30 @@
+<%# The schedule step for an onboarded player, inside the dashboard's "Change goal" pop-up (dashboard/_pace_dialog, Turbo Frame "pace"), saved by the same
+    OnboardingsController#update. The pop-up carries the question as its title.
+      * Two or more paces finish the chosen prize in time: the step's own form (onboardings/_schedule_pace: the pace slider with "You'll get your <prize>
+        by <date>").
+      * Fewer (a big prize late in the program): plain choices with a Save button (dashboard/_pace_choices), the player's own pace among them.
+      * Nothing to choose (their pace is the only one): just their goal. The dashboard hides Change goal then (Presenter#pace_changeable?).
+    A save draws this again with a "Saved" line that marks the page behind as changed (data-modal-target="changed"), so closing the pop-up brings the goal
+    bar and the prize date up to date. -%>
+<% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
+<% offered = onboarding_offered_paces(prize) %>
+<%# The saved pace, never the one a refused save left in memory (a forged 0 or "abc" is not a choice; the error says so above the form). -%>
+<% saved_pace = subject.pace_minutes_in_database %>
+<% choices = (offered + [ saved_pace ]).compact.uniq.sort %>
+<turbo-frame id="pace" class="goal-frame">
+  <div class="goal-form stack">
+    <% if @saved_message %>
+      <p class="settings-saved" role="status" tabindex="-1" data-controller="settings-saved" data-modal-target="changed">
+        <svg class="settings-saved__tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        <span><%= @saved_message %></span>
+      </p>
+    <% end %>
+    <% if offered.size > 1 %>
+      <%= render "onboardings/schedule_pace", submit_label: "Save" %>
+    <% elsif choices.size > 1 %>
+      <%= render "dashboard/pace_choices", prize: prize, choices: choices, current: saved_pace || choices.first %>
+    <% else %>
+      <p class="goal-form__only">Your daily goal is <%= pace_text(saved_pace || User::PACE_DEFAULT) %> a day.</p>
+    <% end %>
+  </div>
+</turbo-frame>

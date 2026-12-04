@@ -195,16 +195,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
-  create_table "daily_goals", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.date "personal_goal_starts_on", null: false
-    t.integer "personal_goal_minutes", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["user_id", "personal_goal_starts_on"], name: "index_daily_goals_on_user_id_and_personal_goal_starts_on", unique: true
-    t.check_constraint "personal_goal_minutes >= 1 AND personal_goal_minutes <= 1440", name: "daily_goals_minutes_check"
-  end
-
   create_table "daily_results", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "local_date", null: false
@@ -1084,7 +1074,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
-  add_foreign_key "daily_goals", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade

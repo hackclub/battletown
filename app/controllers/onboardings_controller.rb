@@ -25,7 +25,10 @@ class OnboardingsController < ApplicationController
     "found" => %i[heard_about]
   }.freeze
 
-  helper_method :subject, :answers, :hackatime_required?
+  helper_method :subject, :answers, :hackatime_required?, :pace_frame?
+
+  # The dashboard's "Change goal" pop-up (dashboard/_pace_dialog) loads the schedule step into this Turbo Frame.
+  PACE_FRAME = "pace".freeze
 
   # Back must ask the server every time, so someone who has finished can never land on an old onboarding page (below).
   before_action -> { response.headers["Cache-Control"] = "no-store" }
@@ -57,6 +60,8 @@ class OnboardingsController < ApplicationController
     if save_step
       track_step_saved
       Notifications::Scheduler.refresh(current_user) if @step == "schedule" && signed_in?
+      return render_pace_frame if pace_frame?
+
       redirect_to after_save_path, notice: (current_user&.onboarded? ? "Saved." : nil)
     else
       render @step, status: :unprocessable_content
@@ -64,6 +69,15 @@ class OnboardingsController < ApplicationController
   end
 
   private
+
+  # An onboarded player changing their pace (their daily goal) from the dashboard's pop-up: the request comes from its Turbo Frame.
+  def pace_frame? = @step == "schedule" && current_user&.onboarded? && turbo_frame_request_id.to_s == PACE_FRAME
+
+  # The pop-up stays open: the frame is drawn again with a "Saved" line (no flash, so nothing turns up on the next full page).
+  def render_pace_frame
+    @saved_message = "Saved. Your daily goal is #{helpers.pace_text(current_user.pace)} a day."
+    render "schedule"
+  end
 
   # Hackatime is how coding time counts, so the account step is finished only with a working connection. Someone who is
   # already in (editing their plan later) is not stopped by it. HACKATIME_REQUIRED=0 (config.x.hackatime.required) makes the
