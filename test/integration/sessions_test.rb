@@ -141,6 +141,34 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_equal User.find_by!(hca_uid: "dev-user").id, session[:user_id]
   end
 
+  test "dev login gives the dev user a fake Hackatime link so it never chains to Hackatime (POST and GET)" do
+    original_chain = Rails.configuration.x.hackatime.sign_in_chain
+    original = Rails.env
+    user = nil
+    begin
+      Rails.configuration.x.hackatime.sign_in_chain = true
+      Rails.env = "development"
+      post "/dev_login"
+      assert_no_match(/sign-in\/hackatime/, response.location.to_s)
+      user = User.find_by!(hca_uid: "dev-user")
+      assert_match HackatimeConnection::UID_FORMAT, user.hackatime_connection.hackatime_uid
+
+      user.hackatime_connection.update!(needs_reconnect: true)
+      get "/dev_login", params: { to: "/dashboard" }
+    ensure
+      Rails.env = original
+      Rails.configuration.x.hackatime.sign_in_chain = original_chain
+    end
+    assert_redirected_to "/dashboard"
+    assert_not user.reload.hackatime_connection.needs_reconnect?
+  end
+
+  test "dev Hackatime fake is a no-op outside development" do
+    user = User.create!(hca_uid: "someone")
+    assert_nil Hca::DevFake.connect_hackatime!(user)
+    assert_nil user.reload.hackatime_connection
+  end
+
   test "GET dev login refuses a non-local destination" do
     [ "//evil.example", "https://evil.example", "/\\evil.example", "" ].each do |to|
       original = Rails.env
