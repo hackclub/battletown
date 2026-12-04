@@ -87,6 +87,12 @@ class YswsImportSourceBreakerTest < ActiveSupport::TestCase
     assert_not YswsImport::Source::Airtable.breaker_open?
   end
 
+  test "the trimmed email is read from the field's real name, which the table config asks for" do
+    client = CountingClient.new(rows: [ { "id" => "rec1", "fields" => { "Email - Trimmed & Lowercased" => "t@example.com", "Email" => "Other@Example.com" } } ])
+    assert_equal [ "t@example.com" ], source(client).all_ships.map(&:first)
+    assert_includes Airtable::Config.projects.email_fields, "Email - Trimmed & Lowercased"
+  end
+
   test "a second fetch while one runs is skipped, not queued" do
     client = CountingClient.new(rows: [], delay: 0.3)
     airtable = source(client)

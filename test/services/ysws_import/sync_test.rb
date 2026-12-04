@@ -57,10 +57,31 @@ class YswsImportSyncTest < ActiveSupport::TestCase
     last = YswsImport::Sync.last_run
     assert_not last[:ok]
     assert_equal "YswsImport::Source::Airtable::Unavailable", last[:error]
+    assert_equal "Airtable::Error::Timeout", last[:reason]
     assert_not_nil last[:last_ok_at]
     remote.error = nil
     YswsImport::Sync.run(source: remote)
     assert YswsImport::Sync.last_run[:ok]
+  end
+
+  test "a failed sync records the Airtable code and status, never the token" do
+    ENV["AIRTABLE_TOKEN"] = "patSECRET.token123"
+    airtable = YswsImport::Source::Airtable.new(client: Struct.new(:error) { def list_program_rows(program:) = raise(error) }.new(Airtable::Error::NotFound.new))
+    log = StringIO.new
+    original, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
+    begin
+      YswsImport.instance_variable_set(:@remote, airtable)
+      CrescentSyncJob.perform_now
+    ensure
+      YswsImport.reset!
+      Rails.logger = original
+    end
+    last = YswsImport::Sync.last_run
+    assert_equal "not_found (404)", last[:reason]
+    assert_includes log.string, "not_found (404)"
+    assert_no_match(/patSECRET/, log.string + last.to_s)
+  ensure
+    ENV.delete("AIRTABLE_TOKEN")
   end
 
   test "a sync fetches a screenshot once and keeps it; a failed picture is not retried for a day" do

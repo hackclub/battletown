@@ -13,7 +13,16 @@ module YswsImport
       DEADLINE = 60.seconds
 
       # Raised instead of rows while the breaker is open, another fetch is running, or a fetch failed.
-      class Unavailable < StandardError; end
+      # Its message is a safe reason for the admin page and the log: the Airtable error's code and HTTP status ("not_found (404)"), else the inner
+      # class name. Never a token, a URL or a field value (Airtable::Error's own message is only its code and status).
+      class Unavailable < StandardError
+        def self.reason_for(error)
+          reason = error.is_a?(::Airtable::Error) ? [ error.code, ("(#{error.status})" if error.status) ].compact.join(" ") : error.class.name.to_s
+          reason.gsub(/[^A-Za-z0-9_:() ]/, "").first(80).presence || "unknown"
+        end
+
+        def safe_reason = message
+      end
       class Busy < Unavailable; end
 
       FILL_LOCK = Mutex.new
@@ -42,7 +51,7 @@ module YswsImport
           Timeout.timeout(deadline) { rows_with_email(program) }
         rescue StandardError => error
           self.class.trip_breaker!(error)
-          raise Unavailable, error.class.name
+          raise Unavailable, Unavailable.reason_for(error)
         ensure
           FILL_LOCK.unlock
         end
@@ -78,7 +87,7 @@ module YswsImport
       def normal(name) = name.to_s.downcase.gsub(/[^a-z0-9]/, "")
 
       def email_of(row)
-        value = field(row, "Email (Trimmed, Lowercased)") || field(row, "Email")
+        value = field(row, "Email - Trimmed & Lowercased") || field(row, "Email")
         value.to_s.strip.downcase.presence
       end
 
