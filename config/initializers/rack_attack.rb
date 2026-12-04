@@ -87,8 +87,9 @@ class Rack::Attack
   # costs nothing but the 413. A multipart post with NO Content-Length (a chunked body, which no browser form sends) is
   # refused the same way, because Rack would otherwise spool the whole body to disk before the app could look at it; the
   # per-file limit is checked again on the temp file in ShipImages::Processor. A format suffix or a trailing slash does not
-  # get around the path match (Rails routes /ships/5.json to the same action). Uploads are also limited per address.
-  SHIP_FORM_PATH = %r{\A/{0,3}(?:projects/\d+/ships|ships/\d+)(?:\.\w+)?/?\z}
+  # get around the path match (Rails routes /ships/5.json to the same action). Uploads are also limited per address. The same rules cover
+  # POST /ships/:id/images (a screenshot added to a ship waiting for review while the Unified YSWS push is on).
+  SHIP_FORM_PATH = %r{\A/{0,3}(?:projects/\d+/ships|ships/\d+(?:/images)?)(?:\.\w+)?/?\z}
   SIZE_RULE = "ship-images/size".freeze
 
   def self.ship_upload?(req)

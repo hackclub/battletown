@@ -102,6 +102,15 @@ class ShipsController < ApplicationController
     plan = image_plan(ship)
     return render_image_errors(ship, plan) if plan&.errors?
 
+    # Every ship that will be sent to the YSWS submission base needs a screenshot (flags `ship_screenshots` and `unified_airtable` both on).
+    if submitting && plan && screenshot_required? && plan.consented_count_after.zero?
+      plan.errors << if plan.count_after.zero? then "Add at least one screenshot of your project before you submit it."
+      elsif plan.adds? && !UnifiedYsws::Consent.given?(params) then UnifiedYsws::Consent.unshared_note(ship)
+      else "Add at least one new screenshot before you submit it. Screenshots added before this page said they go to Hack Club are never sent there."
+      end
+      return render_image_errors(ship, plan)
+    end
+
     # With the flag `r2_storage` on, the new pictures are put to R2 NOW, before the ship's transaction (which holds locks and must not wait on the
     # network). A failed put is a message in `errors` and nothing is saved; `finish!` below cleans up whichever way the save goes.
     plan&.stage!(actor: current_user)
@@ -113,6 +122,7 @@ class ShipsController < ApplicationController
                                shown_names: shown_hackatime_names)
     if saved.persisted? && saved.errors.empty? && @project.errors.empty?
       notice = submitting ? "Ship submitted. A staff member will review it." : "Draft saved."
+      notice += " #{UnifiedYsws::Consent.unshared_note(saved)}" if plan&.adds? && screenshot_required? && !UnifiedYsws::Consent.given?(params)
       redirect_to ship_path(saved), notice: notice, status: :see_other
     else
       @ship = saved
@@ -161,8 +171,15 @@ class ShipsController < ApplicationController
   def image_plan(ship)
     return unless feature?(:ship_screenshots)
 
-    ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship)
+    # Consent only with proof the notice was on the page that sent this (UnifiedYsws::Consent): never from the flag alone.
+    ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship,
+                           hack_club_consent: screenshot_required? && UnifiedYsws::Consent.given?(params))
   end
+
+  # A screenshot is needed to submit while approved ships go to the YSWS submission base, whose rows need one (UnifiedYsws::Push). Only with
+  # the screenshot upload on too: with `ship_screenshots` off there is no way to add one, and nothing is asked.
+  def screenshot_required? = feature?(:ship_screenshots) && Features.enabled?(:unified_airtable)
+  helper_method :screenshot_required?
 
   # "Fix and ship again": the rejected ship (the teen's own, in this project) whose screenshots are offered again.
   def carry_source

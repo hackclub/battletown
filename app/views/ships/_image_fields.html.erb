@@ -4,8 +4,15 @@
 <% existing = source ? source.images.index_by(&:position) : {} %>
 <%= hidden_field_tag :from, carry.id, id: nil if carry %>
 <fieldset class="field ship-images">
-  <legend>Screenshots (optional)</legend>
-  <p class="field__hint" id="ship-images-hint">Add up to <%= config.max_files %> screenshots so reviewers can see what you made (optional). Please leave out your face, address, passwords and anyone else's personal info. Only you and the Battletown review team can see these.</p>
+  <% if screenshot_required? %>
+    <legend>Screenshots (at least one)</legend>
+    <p class="field__hint" id="ship-images-hint">Add at least one screenshot, and up to <%= config.max_files %>, so reviewers can see what you made. Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees them, and when your ship is approved the first screenshot you add with this note on the page goes to Hack Club with it, like every You Ship, We Ship project. Your ship page marks which one.</p>
+    <%# The proof that this notice was shown (UnifiedYsws::Consent): only here, never in the branch below. %>
+    <%= hidden_field_tag UnifiedYsws::Consent::FIELD, UnifiedYsws::Consent.version, id: nil %>
+  <% else %>
+    <legend>Screenshots (optional)</legend>
+    <p class="field__hint" id="ship-images-hint">Add up to <%= config.max_files %> screenshots so reviewers can see what you made (optional). Please leave out your face, address, passwords and anyone else's personal info. Only you and the Battletown review team can see these.</p>
+  <% end %>
   <p class="field__hint" id="ship-images-types">PNG, JPEG, WebP or GIF, up to <%= number_with_precision(config.max_upload_bytes / 1_000_000.0, precision: 1, strip_insignificant_zeros: true) %> MB each. We shrink each one and remove hidden details such as where it was taken. If this page shows an error, choose your files again.</p>
   <ol class="ship-images__slots">
     <% (1..config.max_files).each do |position| %>

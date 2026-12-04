@@ -141,6 +141,14 @@ module Bosses
       "If everyone shipped the hours they have coded so far, the boss would lose about #{shown[:hp]} more HP, #{share} of its health."
     end
 
+    # The card's one short line (the hover/tap tip over the segment): the same fact as `preview_text`, in a few words. nil when there is no preview.
+    def preview_tip
+      return unless (shown = preview)
+      return "Enough coded to defeat the boss, not shipped yet" if shown[:would_defeat]
+
+      "#{shown[:hp]} HP coded, not shipped yet"
+    end
+
     # What the visually hidden sentence beside the bar holds on load: the summary, then the preview sentence when there is one.
     def stage_summary = [ summary, preview_text ].compact.join(" ")
 
@@ -220,7 +228,7 @@ module Bosses
       { state: state, boss_id: boss_id, boss_name: boss_name, art: art_payload, health_percent: health_percent, damage_percent: damage_percent,
         health_text: health_text, hp_total: hp_total, hp_left: hp_left, hp_per_hour: hp_per_hour, hp_text: hp_text, summary: summary,
         community_text: community_text, total: fighter_count, shippers: shipper_count, fighters: fighters.map { |circle| circle_payload(circle) },
-        preview: preview, preview_text: preview_text }
+        preview: preview, preview_text: preview_text, preview_tip: preview_tip }
     end
 
     private

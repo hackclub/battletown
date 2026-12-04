@@ -1,0 +1,177 @@
+module UnifiedYsws
+  # An approved ship as the new row of Battletown's "YSWS Project Submission" table: a hash of FIELD ID => value, and nothing else, built at push
+  # time and sent in one request. It mirrors Save Point's row (hackclub/savepoint, AirtableFields.ship) field for field:
+  #   Battletown Ship ID                    "ship-<id>": the exact key a lookup after an unclear failure uses (our addition, Save Point's is save_point_id)
+  #   Code URL, Playable URL, Description   the ship's repo link, demo link and description (Markdown escaped: the field is rich text)
+  #   First Name, Last Name, Email,         from Hack Club Auth at push time (Hca::Me.identity, the player's stored sign-in token), never stored
+  #   Birthday, Address (Line 1/2), City,
+  #   State / Province, ZIP / Postal Code,
+  #   Country
+  #   Screenshot                            a one-hour signed link to the ship's first screenshot in R2; Airtable copies the file when it makes the row
+  #   Optional - Override Hours Spent       the ship's approved hours, to two decimals (each Battletown ship covers only the time since the last one)
+  #   Justification - Hackatime ...         "name M/D/YYYY-M/D/YYYY, ..." and the Hackatime id, as the template asks
+  #   Justification - Deflation ...         only when fewer hours were approved than coded
+  #   Justification - Additional ...        the approval and a link to the ship's staff page
+  #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
+  #   Automation - Submit to Unified YSWS   true when the row is complete (always, unless `allow_incomplete` lets an incomplete one through unticked)
+  # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else), "Justification - Specific Technical Features"
+  # and "Justification - Alternate Tracking Method" (Battletown's review form asks for neither), and "Optional - Override Hours Spent
+  # Justification" (left empty, as Save Point leaves it, so the template's formula joins the Justification fields). Never sent anywhere: the
+  # phone number, the Slack id, the display name, the time zone, an order address.
+  module Row
+    module_function
+
+    # `identity` is a Hca::Me::Identity, `screenshot_url` the signed link, `lookup` the read-only lookup of the code URL in the Unified YSWS DB
+    # (UnifiedYsws::Lookup), or nil when it found nothing to say.
+    def fields(ship, identity:, screenshot_url:, lookup: nil, config: Airtable::SubmissionConfig.current, app_url: ENV["APP_URL"])
+      address = identity&.address
+      row = {
+        ship_id: key(ship),
+        code_url: ship.repo_url.presence,
+        playable_url: ship.demo_url.presence,
+        first_name: identity&.first_name,
+        last_name: identity&.last_name,
+        email: identity&.email,
+        screenshot: ([ { "url" => screenshot_url } ] if screenshot_url.present?),
+        description: rich_text(ship.description),
+        address_line_1: address&.line_1,
+        address_line_2: address&.line_2,
+        city: address&.city,
+        state: address&.state,
+        country: address&.country,
+        zip: address&.postal_code,
+        birthday: identity&.birthday&.iso8601,
+        hours: hours(ship),
+        justification_hackatime: hackatime_projects(ship),
+        justification_hackatime_id: ship.user.hackatime_connection&.hackatime_uid,
+        justification_deflation: deflation(ship),
+        justification_additional: additional(ship, app_url),
+        duplicate_justification: duplicate_justification(ship, lookup)
+      }
+      fields = row.each_with_object({}) do |(name, value), mapped|
+        id = config.field(name)
+        mapped[id] = value if id && !value.nil?
+      end
+      # A checkbox goes after the nil filter, as Save Point puts it after compact_blank: false is a value.
+      fields[config.field(:submit_to_unified)] = missing(ship, identity, screenshot_url).empty? if config.field(:submit_to_unified)
+      fields
+    end
+
+    # What Save Point's complete row has and this one would lack, as short codes (empty when complete). The push turns each into a status
+    # before anything is built; this is the last word on the checkbox.
+    def missing(ship, identity, screenshot_url)
+      address = identity&.address
+      [
+        ("no_screenshot" if screenshot_url.blank?),
+        ("no_playable_url" if ship.demo_url.blank?),
+        ("no_email" if identity&.email.blank?),
+        ("missing_name" if identity&.first_name.blank? || identity&.last_name.blank?),
+        ("missing_birthday" if identity&.birthday.nil?),
+        ("missing_address" unless address && [ address.line_1, address.city, address.postal_code, address.country ].all?(&:present?))
+      ].compact
+    end
+
+    def key(ship) = "ship-#{ship.id}"
+
+    # The ship's approved hours, rounded to two decimals as Save Point rounds them.
+    def hours(ship) = (ship.approved_seconds.to_i / 3600.0).round(2)
+
+    # The description is a rich text field, which reads Markdown: punctuation that would turn into formatting gets a backslash, line by line,
+    # so the words arrive as typed (the same escaping as the NPS answers, Nps::AirtableRow).
+    def rich_text(text)
+      return nil if text.blank?
+
+      text.to_s.gsub(/\r\n?/, "\n").split("\n", -1).map do |line|
+        escaped = line.gsub(Nps::AirtableRow::MARKDOWN) { |char| "\\#{char}" }
+        escaped.sub(Nps::AirtableRow::LINE_START) { |start| start.match?(/\A\d/) ? start.sub(/[.)]\z/) { |mark| "\\#{mark}" } : "\\#{start}" }
+      end.join("\n")
+    end
+
+    # "7/20/2026", the date format of the template's descriptions and of Save Point's rows.
+    def us_date(date) = date.strftime("%-m/%-d/%Y")
+
+    def date_range(ship) = "#{us_date(ship.window_start_date)}-#{us_date(ship.window_end_date)}"
+
+    def hours_text(hours)
+      number = format("%.2f", hours).sub(/\.?0+\z/, "")
+      "#{number} #{number == '1' ? 'hour' : 'hours'}"
+    end
+
+    # "space-farm 11/20/2026-11/24/2026, art 11/20/2026-11/24/2026", as the field's description in the template asks.
+    def hackatime_projects(ship)
+      names = Array(ship.hackatime_projects).compact_blank
+      names.map { |name| "#{name} #{date_range(ship)}" }.join(", ").presence
+    end
+
+    def deflation(ship)
+      approved = hours(ship)
+      coded = (ship.coded_seconds.to_i / 3600.0).round(2)
+      return unless approved < coded
+
+      "Deflated from #{format('%g', coded)} to #{hours_text(approved)} by the Battletown reviewer. Battletown's review form records the approved hours, " \
+        "not a reason for the cut."
+    end
+
+    def additional(ship, app_url)
+      approved = hours(ship)
+      coded = (ship.coded_seconds.to_i / 3600.0).round(2)
+      parts = [ "Approved in Battletown on #{us_date(ship.reviewed_at.utc.to_date)}: #{hours_text(approved)} of the #{hours_text(coded)} Hackatime counted " \
+                "on this project from #{us_date(ship.window_start_date)} to #{us_date(ship.window_end_date)}. Each Battletown ship claims only the time " \
+                "since the project's previous ship." ]
+      link = review_link(ship, app_url)
+      parts << "Review in Battletown: #{link}" if link
+      parts.join(" ")
+    end
+
+    # Filled when the code URL is already on a record, as Save Point does (D-003, D-156): in the Unified YSWS DB from another program, an earlier
+    # approved Battletown ship of the same project, or a Battletown row of another person on the same repo (a teammate, never named).
+    def duplicate_justification(ship, lookup)
+      parts = []
+      others = lookup ? lookup.others : []
+      if others.any?
+        parts << "This code URL is already in the Unified YSWS DB: #{others.map { |entry| record_text(entry) }.join('; ')}."
+        parts << "Battletown counts only Hackatime time from #{us_date(ship.window_start_date)} to #{us_date(ship.window_end_date)}, the dates of this ship, " \
+                 "so time those records counted before then is not claimed again."
+      end
+      earlier = earlier_ships(ship)
+      if earlier.any?
+        parts << "This updates #{earlier.size == 1 ? 'an earlier Battletown ship' : "#{earlier.size} earlier Battletown ships"} of this project " \
+                 "(#{earlier.map { |other| "approved #{us_date(other.reviewed_at.utc.to_date)}, #{hours_text(hours(other))} from #{date_range(other)}" }.join('; ')})."
+        parts << "This record claims only the #{hours_text(hours(ship))} from #{date_range(ship)}, which no earlier ship claimed."
+      end
+      teammates = lookup ? lookup.teammates : []
+      if teammates.any?
+        parts << "This code URL is also in the Unified YSWS DB for another Battletown player on the same repo " \
+                 "(#{teammates.map { |entry| record_text(entry) }.join('; ')}). This record is a different person and claims only their own Hackatime time, #{date_range(ship)}."
+      end
+      parts.join(" ").presence
+    end
+
+    # Approved Battletown ships of the same project made before this one: their windows never overlap (Ships::Window).
+    def earlier_ships(ship)
+      Ship.where(project_id: ship.project_id, status: "approved").where(id: ...ship.id).order(:id).to_a
+    end
+
+    def record_text(entry)
+      date = parse_date(entry.approved_at)
+      details = [ (date ? "approved #{us_date(date)}" : "approval date unknown"), (entry.hours ? hours_text(entry.hours) : "hours unknown") ]
+      "#{entry.program_names.join(', ').presence || 'unknown program'} (#{details.join(', ')})"
+    end
+
+    def parse_date(value)
+      Date.iso8601(value.to_s)
+    rescue Date::Error
+      nil
+    end
+
+    # The ship's staff page, as Save Point links its own: only when the app's public URL is set (production), never a made-up host.
+    def review_link(ship, app_url)
+      base = URI.parse(app_url.to_s.strip)
+      return unless base.is_a?(URI::HTTPS) && base.host.present?
+
+      Rails.application.routes.url_helpers.admin_ship_url(ship, host: base.host, protocol: "https", port: base.port == 443 ? nil : base.port)
+    rescue URI::InvalidURIError
+      nil
+    end
+  end
+end

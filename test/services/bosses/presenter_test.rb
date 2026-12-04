@@ -16,7 +16,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
   WEEK_TWO = Time.utc(2026, 11, 25, 12)
   X10 = 10_000
 
-  PUBLIC_KEYS = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text].freeze
+  PUBLIC_KEYS = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text preview_tip].freeze
   VIEWER_KEYS = %i[damage_text own_key arena_text].freeze
 
   setup do
@@ -394,6 +394,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     assert_equal({ percent: 12, hp: 60, would_defeat: false }, payload[:preview])
     assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 60 more HP, 12% of its health.", payload[:preview_text]
     assert_equal "Boss at full health, no hits yet, 500 of 500 HP left.", payload[:summary], "the summary itself is unchanged"
+    assert_equal "60 HP coded, not shipped yet", payload[:preview_tip], "the card's one short line"
     assert_equal "#{payload[:summary]} #{payload[:preview_text]}", presenter.stage_summary
     text = payload.to_json
     assert_no_match(/"projects"|"seconds"|"count"/, JSON.generate(payload[:preview]))
@@ -417,6 +418,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
 
     assert_equal({ percent: 40, hp: 200, would_defeat: true }, presenter.preview)
     assert_equal "Everyone's unshipped hours together would be enough to defeat the boss.", presenter.preview_text
+    assert_equal "Enough coded to defeat the boss, not shipped yet", presenter.preview_tip
     assert_equal 100, presenter.damage_percent + presenter.preview[:percent]
   end
 
@@ -427,6 +429,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
 
     assert_equal 0, presenter.preview[:percent]
     assert_equal "If everyone shipped the hours they have coded so far, the boss would lose about 30 more HP, less than 1% of its health.", presenter.preview_text
+    assert_equal "30 HP coded, not shipped yet", presenter.preview_tip
   end
 
   test "one player's unshipped hours are enough for the segment (there is no minimum number of players), and the payload names nobody" do
@@ -448,6 +451,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
 
     assert_nil payload[:preview]
     assert_nil payload[:preview_text]
+    assert_nil payload[:preview_tip]
     assert_equal presenter.summary, presenter.stage_summary
     assert payload.key?(:preview), "the key is always there, null when there is nothing"
   end
@@ -466,12 +470,13 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
     presenter = present(user: nil)
     assert_nil presenter.preview
     assert_nil presenter.preview_text
+    assert_nil presenter.preview_tip
     assert_nil presenter.public_payload[:preview]
   end
 
   test "the same segment is in the payload for every viewer" do
     unshipped_projects(3)
-    assert_equal present(user: nil).public_payload.slice(:preview, :preview_text), present.live_payload.slice(:preview, :preview_text)
+    assert_equal present(user: nil).public_payload.slice(:preview, :preview_text, :preview_tip), present.live_payload.slice(:preview, :preview_text, :preview_tip)
   end
 
   test "the payload of an empty database is still well formed" do

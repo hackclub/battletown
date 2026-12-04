@@ -23,6 +23,9 @@ module Features
     nps_prompt: "NPS prompt in the app (Orpheus)",
     # The push of survey answers to Airtable (needs `nps`). Off: no outbox rows, no requests; waiting rows stay.
     nps_airtable: "NPS push to Airtable",
+    # The push of approved ships to the YSWS submission base in Airtable (Save Point's path into Unified), create only (UnifiedYsws::Push). Off: no outbox rows, no requests;
+    # waiting rows stay. The staff page /admin/unified shows its state either way.
+    unified_airtable: "Approved ships push to the Unified YSWS DB",
     # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
     shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",

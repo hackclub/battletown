@@ -99,7 +99,8 @@ module Airtable
 
     def records_path = self.class.records_path_for(base_id, table_id)
 
-    # The records path of any table (the read-only approved-projects lookup, YswsImport, uses the same host and pacing).
+    # The one place the API's records path is spelled: any table (the Unified push's submission and lookup configs, and the read-only
+    # approved-projects import, YswsImport, use the same host and pacing).
     def self.records_path_for(base_id, table_id)
       raise ArgumentError, "not an Airtable base and table id" unless base_id.to_s.match?(/\Aapp[A-Za-z0-9]{14}\z/) && table_id.to_s.match?(/\Atbl[A-Za-z0-9]{14}\z/)
 

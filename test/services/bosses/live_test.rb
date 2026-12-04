@@ -12,7 +12,7 @@ class Bosses::LiveTest < ActiveSupport::TestCase
   # Fields that must never be in what goes to every open dashboard.
   PRIVATE = %w[email hca_uid slack_id display_name real_name user_id damage_text seconds minutes].freeze
   # The whole of a push, pinned: a stray key (above all a name or a per-person number) fails the test that uses it.
-  PUSH_KEYS = %w[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text at].freeze
+  PUSH_KEYS = %w[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text preview_tip at].freeze
 
   setup do
     @today = Time.current.utc.to_date
@@ -91,14 +91,14 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     poll = Bosses::Presenter.new(user: @user).live_payload
     assert_equal poll[:fighters].map { |fighter| fighter.except(:you, :title, :label, :hint) },
                  live[:fighters].map { |fighter| fighter.except(:you, :title, :label, :hint) }
-    shared = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers preview preview_text]
+    shared = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers preview preview_text preview_tip]
     assert_equal poll.slice(*shared), live.slice(*shared)
   end
 
   test "the push carries the lighter segment, the same as the poll, and null when there is none" do
     Bosses::Live.publish(@boss)
     assert_nil sent.last["preview"], "nothing is unshipped"
-    assert sent.last.key?("preview") && sent.last.key?("preview_text")
+    assert sent.last.key?("preview") && sent.last.key?("preview_text") && sent.last.key?("preview_tip")
 
     @pubsub.clear
     Rails.cache.clear
@@ -109,7 +109,7 @@ class Bosses::LiveTest < ActiveSupport::TestCase
     Bosses::Live.publish(@boss)
     push = sent.last
     assert_equal({ "percent" => 15, "hp" => 3, "would_defeat" => false }, push["preview"])
-    assert_equal Bosses::Presenter.new(user: @user).live_payload.slice(:preview, :preview_text).deep_stringify_keys, push.slice("preview", "preview_text")
+    assert_equal Bosses::Presenter.new(user: @user).live_payload.slice(:preview, :preview_text, :preview_tip).deep_stringify_keys, push.slice("preview", "preview_text", "preview_tip")
   end
 
   test "a ship drops the shared figure first, so its hours are never counted as damage and as unshipped in one broadcast" do
