@@ -722,7 +722,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_180100) do
     t.string "image_sha256", limit: 64
     t.index ["starts_on"], name: "index_quests_on_starts_on"
     t.check_constraint "ends_on >= starts_on", name: "quests_dates_check"
-    t.check_constraint "goal_key IS NULL OR (goal_key::text = ANY (ARRAY['code_days'::character varying, 'streak_days'::character varying, 'ship_project'::character varying, 'link_hackatime'::character varying, 'add_project'::character varying]::text[]))", name: "quests_goal_key_check"
+    t.check_constraint "goal_key IS NULL OR (goal_key::text = ANY (ARRAY['code_days'::character varying::text, 'streak_days'::character varying::text, 'ship_project'::character varying::text, 'link_hackatime'::character varying::text, 'add_project'::character varying::text]))", name: "quests_goal_key_check"
     t.check_constraint "image_content IS NULL OR image_sha256 IS NOT NULL AND image_width > 0 AND image_height > 0", name: "quests_image_check"
     t.check_constraint "jsonb_typeof(goal_params) = 'object'::text", name: "quests_goal_params_check"
     t.check_constraint "legacy OR char_length(btrim(title::text)) >= 1 AND char_length(btrim(title::text)) <= 80 AND char_length(btrim(description)) >= 1", name: "quests_daily_text_check"
@@ -1180,7 +1180,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_180100) do
   add_foreign_key "quest_completions", "users", on_delete: :cascade
   add_foreign_key "ship_images", "ships", on_delete: :cascade
   add_foreign_key "ship_images", "users", on_delete: :cascade
-  add_foreign_key "ship_quests", "coin_transactions", on_delete: :nullify
+  add_foreign_key "ship_quests", "coin_transactions", on_delete: :cascade
   add_foreign_key "ship_quests", "quests", on_delete: :cascade
   add_foreign_key "ship_quests", "ships", on_delete: :cascade
   add_foreign_key "ship_quests", "users", on_delete: :cascade

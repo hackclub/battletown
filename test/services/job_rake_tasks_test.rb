@@ -48,7 +48,7 @@ class JobRakeTasksTest < ActiveSupport::TestCase
   test "a task behind a flag that is off records that it skipped" do
     out, = run_task("returning:evaluate")
 
-    assert_equal "returning:evaluate skipped (the returning flag is off)\n", out
+    assert_equal "returning:evaluate flag_off=true\n", out
     assert_equal({ "skipped" => 1 }, JobRun.find_by!(name: "returning:evaluate").counts)
   end
 

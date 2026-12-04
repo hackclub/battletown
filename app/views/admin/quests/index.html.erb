@@ -46,7 +46,7 @@
                     </div>
                     <div class="quest-day__actions">
                       <% if quest.started? %>
-                        <%= admin_badge(date == @today ? "Live" : "Gone live", "badge--info") %>
+                        <%= admin_badge(date > @today ? "Live in early time zones" : (date == @today ? "Live" : "Gone live"), "badge--info") %>
                       <% else %>
                         <%= link_to "Edit", edit_admin_quest_path(quest), class: "btn btn--sm", "aria-label": "Edit #{quest.title}" %>
                         <%= button_to "Delete", admin_quest_path(quest), method: :delete, class: "btn btn--sm btn--danger", form: { class: "quest-day__form" }, "aria-label": "Delete #{quest.title}", data: { turbo_confirm: "Delete this quest? Nobody has seen it yet." } %>

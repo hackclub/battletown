@@ -48,7 +48,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal @reviewer, ship.reviewer
     assert_equal NOW, ship.reviewed_at
     assert_equal [ 30, 2 ], [ result.credit.base_coins, result.credit.bonus_coins ]
-    assert_equal({ base: 30, bonus: 2, total: 32 }, ship.coin_breakdown)
+    assert_equal({ base: 30, bonus: 2, quests: 0, total: 32 }, ship.coin_breakdown)
     assert_equal [ "ship_approval", "streak_bonus" ], ledger.map(&:kind)
     assert_equal [ [ "Ship", ship.id ] ] * 2, ledger.map { |row| [ row.reference_type, row.reference_id ] }
     assert_equal 32, Coins::Balance.total(@user)

@@ -79,7 +79,7 @@ module Admin
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
                              metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
-                                       quest_ids: done.quests.paid.map(&:quest_id), quest_coins: done.quests.coins })
+                                       quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
           Ships::Claim.release(@ship)
         end
       end
@@ -172,8 +172,9 @@ module Admin
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
-      @attached_quests = @ship.ship_quests.includes(:quest).order(:id).to_a
-      @already_counted = ShipQuest.confirmed.where(user_id: @ship.user_id).where.not(ship_id: @ship.id).pluck(:quest_id)
+      quests_on = Features.enabled?(:quests, @ship.user)
+      @attached_quests = quests_on ? @ship.ship_quests.includes(:quest).order(:id).to_a : []
+      @already_counted = quests_on ? ShipQuest.confirmed.where(user_id: @ship.user_id).where.not(ship_id: @ship.id).pluck(:quest_id) : []
       @breakdown = @ship.coin_breakdown if @ship.status_approved?
       load_queue_place if @ship.status_submitted?
     end

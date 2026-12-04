@@ -1,0 +1,145 @@
+require "test_helper"
+require_relative "../support/ships_test_support"
+require_relative "../support/quests_helper"
+
+# The player side of daily quests: the ship form's picker, attaching at submit (cap, expiry, once per player) and the dashboard card.
+class QuestAttachTest < ActionDispatch::IntegrationTest
+  include ShipsTestSupport
+  include QuestsHelper
+
+  D = ->(day) { Date.new(2026, 11, day) }
+
+  setup do
+    OmniAuth.config.test_mode = true
+    @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
+    Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
+    Flipper.enable(:quests)
+    travel_to NOW
+    @user = users(:onboarded)
+    @user.update_columns(created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1), time_zone: "UTC")
+    @project = make_project(@user)
+    (13..15).each { |day| code(@user, D[day], 3600) }
+  end
+
+  teardown do
+    travel_back
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:hack_club] = nil
+    Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = @detailed
+  end
+
+  def sign_in_as(user)
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
+    post "/auth/hack_club"
+    follow_redirect!
+  end
+
+  def ship_form(quest_ids, action: "submit")
+    params = { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: action }
+    params[:quest_ids] = [ "" ] + Array(quest_ids).map(&:to_s) unless quest_ids.nil?
+    post project_ships_path(@project), params: params
+  end
+
+  def attached = ShipQuest.where(user_id: @user.id).order(:id).map(&:quest_id)
+
+  test "the ship form offers live and recent quests, never expired or future ones, with a checkbox each" do
+    live = make_quest(starts_on: TODAY, title: "Live today")
+    recent = make_quest(starts_on: TODAY - 3, title: "Three days ago")
+    expired = make_quest(starts_on: TODAY - 4, title: "Four days ago")
+    future = make_quest(starts_on: TODAY + 1, title: "Tomorrow")
+    sign_in_as @user
+    get new_project_ship_path(@project)
+
+    assert_response :success
+    assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
+    assert_select "input[type=checkbox][name='quest_ids[]'][value='#{recent.id}']"
+    assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
+    assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
+    assert_no_match(/Tomorrow/, response.body)
+  end
+
+  test "ticked quests are attached to the ship, unconfirmed, and the cap of 3 holds" do
+    quests = Array.new(4) { make_quest }
+    sign_in_as @user
+    ship_form(quests.map(&:id))
+
+    ship = Ship.order(:id).last
+    assert_equal "submitted", ship.status
+    assert_equal quests.first(3).map(&:id), attached
+    assert_equal [ ship.id ], ShipQuest.pluck(:ship_id).uniq
+    assert_equal 0, ShipQuest.confirmed.count
+  end
+
+  test "an expired quest cannot be attached even if a form sends its id" do
+    old = make_quest(starts_on: TODAY - 4)
+    fresh = make_quest
+    sign_in_as @user
+    ship_form([ old.id, fresh.id ])
+
+    assert_equal [ fresh.id ], attached
+  end
+
+  test "a draft keeps its quests, they can be changed, and a form with no quest field leaves them alone" do
+    a = make_quest
+    b = make_quest
+    sign_in_as @user
+    ship_form([ a.id ], action: "draft")
+    draft = Ship.order(:id).last
+    assert_equal [ a.id ], attached
+
+    patch ship_path(draft), params: { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "draft", quest_ids: [ "", b.id.to_s ] }
+    assert_equal [ b.id ], attached
+
+    patch ship_path(draft), params: { ship: { description: "Built the cow physics again." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "draft" }
+    assert_equal [ b.id ], attached, "nothing about quests was sent, nothing changes"
+
+    patch ship_path(draft), params: { ship: { description: "Built the cow physics again." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "draft", quest_ids: [ "" ] }
+    assert_equal [], attached, "every box unticked clears them"
+  end
+
+  test "a quest a reviewer already confirmed for the player does nothing when attached to a later ship" do
+    quest = make_quest
+    first_project = make_project(@user, name: "Earlier", hackatime: "earlier")
+    code(@user, D[14], 3600, hackatime: "earlier")
+    earlier = submit_ship(first_project)
+    ShipQuest.create!(ship: earlier, quest: quest, user: @user, confirmed_at: Time.current)
+    sign_in_as @user
+    ship_form([ quest.id ])
+
+    assert_equal [ earlier.id ], ShipQuest.where(quest_id: quest.id).pluck(:ship_id)
+  end
+
+  test "nothing is attached or shown while the flag is off" do
+    quest = make_quest
+    Flipper.disable(:quests)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "input[name='quest_ids[]']", 0
+    ship_form([ quest.id ])
+    assert_equal [], attached
+  end
+
+  test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
+    attached_quest = make_quest(title: "Attached one")
+    confirmed_quest = make_quest(title: "Confirmed one")
+    open_quest = make_quest(title: "Open one")
+    make_quest(starts_on: TODAY - 1, title: "Yesterday only")
+    ship = submit_ship(@project)
+    ShipQuest.create!(ship: ship, quest: attached_quest, user: @user)
+    ShipQuest.create!(ship: ship, quest: confirmed_quest, user: @user, confirmed_at: Time.current)
+    sign_in_as @user
+    get dashboard_path
+
+    assert_response :success
+    assert_select ".quest-today__item", 3
+    assert_select ".quest-today__item--attached .quest-today__chip", text: /On your ship/
+    assert_select ".quest-today__item--confirmed .quest-today__chip", text: /Confirmed/
+    assert_select ".quest-today__item--open .quest-today__chip", text: /Not attached/
+    assert_match open_quest.title, response.body
+    assert_no_match(/Yesterday only/, response.body)
+
+    Flipper.disable(:quests)
+    get dashboard_path
+    assert_select ".quest-today", 0
+  end
+end

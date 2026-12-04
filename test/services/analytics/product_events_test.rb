@@ -404,19 +404,17 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_equal 0, events(:notification_sent).where(user_id: other.id).count, "an adapter that does not deliver sends nothing"
   end
 
-  test "a finished quest records quest_completed once" do
+  test "a quest a reviewer confirms records quest_confirmed once" do
     user = quest_user
-    quest = make_quest(goal_key: "code_days", target: 2)
-    with_feature(:quests) do
-      code_at(user, WEEK_START, 900)
-      code_at(user, WEEK_START + 1, 900)
-      Quests::Evaluate.call(user)
-      Quests::Evaluate.call(user)
-    end
+    quest = make_quest
+    project = Project.create!(user: user, name: "Duck Game", kind: "game")
+    ship = Ship.create!(user: user, project: project, status: "approved", description: "Ducks.", repo_url: "https://github.com/a/b", coded_seconds: 3600, approved_seconds: 3600,
+                        window_start_date: WEEK_START, window_end_date: WEEK_START, daily_seconds: { WEEK_START.iso8601 => 3600 }, submitted_at: NOW, reviewed_at: NOW, tutorial_based: false)
+    row = ShipQuest.create!(ship: ship, quest: quest, user: user, confirmed_at: NOW)
+    2.times { Analytics::Product.quest_confirmed(row) }
 
-    assert_equal({ "goal_key" => "code_days" }, only(:quest_completed).props)
-    assert_equal user.id, only(:quest_completed).user_id
-    assert_equal 1, quest.completions.count
+    assert_equal({}, only(:quest_confirmed).props)
+    assert_equal user.id, only(:quest_confirmed).user_id
   end
 
   test "joining a crew records team_joined" do
@@ -517,7 +515,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     fired = File.read(Rails.root.join("app/services/analytics/product.rb")).scan(/Analytics\.track\(:(\w+)/).flatten.uniq
     assert_empty fired - declared
     assert_empty %w[ship_submitted ship_approved ship_rejected ship_withdrawn boss_hit boss_defeated boss_spawned order_placed purchase_refused first_hours_credited quick_day_reached
-                    daily_goal_reached streak_extended streak_broken freeze_used pace_set notification_sent notification_failed nps_answered quest_completed
+                    daily_goal_reached streak_extended streak_broken freeze_used pace_set notification_sent notification_failed nps_answered quest_confirmed
                     team_joined plinko_dropped] - fired # (the four order_* events are named by the order's action, and have their own test)
   end
 end

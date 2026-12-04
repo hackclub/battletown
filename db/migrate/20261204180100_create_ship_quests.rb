@@ -8,7 +8,7 @@ class CreateShipQuests < ActiveRecord::Migration[8.1]
       t.references :quest, null: false, foreign_key: { on_delete: :cascade }
       t.references :user, null: false, foreign_key: { on_delete: :cascade }
       t.datetime :confirmed_at
-      t.references :coin_transaction, foreign_key: { on_delete: :nullify }
+      t.references :coin_transaction, foreign_key: { on_delete: :cascade }
       t.timestamps
     end
     add_index :ship_quests, %i[ship_id quest_id], unique: true

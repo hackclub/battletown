@@ -37,7 +37,7 @@ module Admin
     end
 
     def edit
-      return redirect_to(admin_quests_path, alert: "That quest has already gone live, so it can't be changed.", status: :see_other) if @quest.started?
+      redirect_to(admin_quests_path, alert: "That quest has already gone live, so it can't be changed.", status: :see_other) if @quest.started?
     end
 
     def update
@@ -84,7 +84,7 @@ module Admin
 
       ActiveRecord::Base.transaction do
         @built.each(&:save!)
-        AdminAudit.record!(actor: current_user, action: "quests_bulk_created", subject: @built.first, metadata: { quest_ids: @built.map(&:id), count: @built.size, from: @start.iso8601 })
+        AdminAudit.record!(actor: current_user, action: "quests_bulk_created", subject: @built.first, metadata: { quest_ids: @built.map(&:id).join(","), quests_made: @built.size, first_day: @start.iso8601 })
       end
       redirect_to admin_quests_path, notice: "Saved #{helpers.pluralize(@built.size, 'quest')} from #{@start.strftime('%A %-d %B')}.", status: :see_other
     rescue ActiveRecord::RecordInvalid => error
