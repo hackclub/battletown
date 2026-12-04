@@ -182,11 +182,11 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
     code(@user, D[7], 6 * HOUR)
     calls = 0
     original = Ships::Window.method(:call)
-    Ships::Window.define_singleton_method(:call) do |project|
+    Ships::Window.define_singleton_method(:call) do |project, **options|
       calls += 1
       raise "boom" if calls == 1
 
-      original.call(project)
+      original.call(project, **options)
     end
     logs = capture_logs { scan }
     assert_includes logs, "notifications.ship_reminders error=RuntimeError"

@@ -46,6 +46,13 @@ module Ships
       end
     end
     class NotEditable < Refused; end
+    # A staff member has simulated time on their own account (StaffSimulation): sending a ship for review would put it on the live boss,
+    # which everybody shares, so it is refused until the simulated time is reset. A draft is fine (the ship page shows the hours). Someone who
+    # is no longer staff is never refused: StaffSimulation.blocks? takes their leftover simulated rows out first (a system removal).
+    class SimulatedTime < Refused
+      def initialize(message = "You have simulated staff time on your account, and a ship sent with it would hurt the live boss " \
+                               "for everyone. Reset the simulated time first (gear menu, Staff: add time), then ship your real time.") = super
+    end
     # The boss chain lock was not free in time (a defeat is being recorded): nothing was saved, try again in a moment.
     class Busy < Refused
       def initialize(message = "busy, try again in a moment") = super
@@ -79,6 +86,8 @@ module Ships
         # projects must not read the same uncovered hours at once (a link can move between them meanwhile).
         User.lock.find(@project.user_id)
         @project.lock!
+        # Before the window is read: a former staff member's leftover simulated rows go now, a staff member with simulated time is refused below.
+        @simulated = StaffSimulation.blocks?(@project.user, trigger: "ship_submit")
         # Details first: a ship built on the project (prepare_ship) would be validated with it, half filled in.
         details = save_details
         ship, refusal = attempt { prepare_ship }
@@ -138,6 +147,7 @@ module Ships
       raise NoHackatimeLink, "link a Hackatime project first" unless @project.hackatime_links.exists?
       raise NoHours, "no coded time since the last ship" if window.empty?
       raise TooFewHours, "not enough coded time yet" if @submit && window.seconds < @config.min_seconds
+      raise SimulatedTime if @submit && @simulated
     end
 
     # The project's details and links, when the caller sent them; nil otherwise.

@@ -22,6 +22,8 @@ module AdminAudit
     hours_adjusted
     coins_adjusted
     user_note_added
+    time_simulated
+    simulated_time_removed
   ].freeze
   # The survey page: who wrote an answer (opening it), and the two ways staff change the Airtable push's outbox (a retry of refused answers,
   # settling one that may have landed). Ids, counts and the outcome only: never an email, a text or a token.
@@ -115,6 +117,14 @@ module AdminAudit
     type, id = subject_parts(subject)
     AdminAuditEvent.create!(actor: actor, action: action.to_s, subject_type: type, subject_id: id,
                             metadata: Metadata.normalise(metadata), created_at: Time.current)
+  end
+
+  # A change the app made by itself (no staff member did it): the actor is empty and the metadata says `by: "system"`. Used when simulated time
+  # is taken off an account that is no longer staff (StaffSimulation.remove_all!).
+  def record_system!(action:, subject:, metadata: {})
+    type, id = subject_parts(subject)
+    AdminAuditEvent.create!(actor: nil, action: action.to_s, subject_type: type, subject_id: id,
+                            metadata: Metadata.normalise(metadata.merge(by: "system")), created_at: Time.current)
   end
 
   # Like record!, but writes nothing when the same actor already recorded the same action on the same subject within
