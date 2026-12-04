@@ -53,13 +53,26 @@ class BossArrowsSystemTest < ApplicationSystemTestCase
     end
   end
 
+  # The page aims each arrow from the circle's box as it is at that moment, bob and all (an infinite animation of up to about 9px), and this test measures
+  # with every bob at rest: an aim taken mid-bob put the tip that far off, which at 390px could be just past the edge of the body (`Expected 3 to be > 128`:
+  # an edge pixel, on every failed CI run). So hold every bob and the boss's breathing at rest, let the circles finish gliding to their size, and have the
+  # page aim again from there (it aims on a window resize) before measuring.
+  def aim_at_rest
+    wait_until("the boss's picture never loaded") { page.evaluate_script("(() => { const img = document.querySelector('.stage__art'); return img.complete && img.naturalWidth > 0 })()") }
+    assert_no_selector ".stage__fan--entering, .stage__fan--leaving" # their pop and shrink are not at rest at a time of 0
+    page.execute_script("document.getAnimations().forEach((a) => { if (a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity) { a.pause(); a.currentTime = 0 } })")
+    wait_for_stable_layout(".stage__art, .stage__fan")
+    page.execute_script("window.dispatchEvent(new Event('resize'))")
+    wait_for_stable_layout(".stage__art, .stage__fan") # two frames: the aim runs in the first
+  end
+
   [ [ 1440, 900 ], [ 390, 844 ] ].each do |width, height|
     test "at #{width}px wide every arrow ends inside the boss's painted body" do
       add_fighters("arrow", 7)
       sign_in
-      page.driver.browser.manage.window.resize_to(width, height)
+      resize_viewport_to(width, height) # the viewport, not the window: headless Chrome's viewport is not the window's size
       assert_selector ".stage__fan--hit-ship", minimum: 1
-      sleep 1.5 # the circles glide to their size, and the script aims once they stop
+      aim_at_rest
       tips = page.evaluate_script(<<~JS)
         (async () => {
           const img = document.querySelector(".stage__art")

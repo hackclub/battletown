@@ -7,9 +7,7 @@ class SettingsModalSystemTest < ApplicationSystemTestCase
     @user = users(:onboarded)
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
-    visit dashboard_path
-    click_button "Sign in"
-    assert_current_path dashboard_path
+    sign_in_through_alert
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())") # the welcome pop-ups open over it
   end
 

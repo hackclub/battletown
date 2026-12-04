@@ -47,12 +47,12 @@ class BossPreviewSystemTest < ApplicationSystemTestCase
     JS
   end
 
-  # The width once the segment has stopped gliding (400 ms; `getAnimations` also makes the browser notice a change made a moment ago, so a glide that
-  # has not started yet is not mistaken for a finished one). The stripes' own animation is not a transition and keeps running.
+  # The width once the segment has stopped gliding (400 ms). The server writes data-percent into the page, but the segment sits still at the bar's left
+  # end until boss_fighters_controller connects and sets its place (--left, --preview): a measurement taken before that saw no glide and read the
+  # segment's left as the bar's (`Expected 364 to be > 364`), so wait for the controller's numbers, then for the boxes to hold still.
   def settle
-    deadline = Time.current + 3
-    gliding = "document.querySelector('.stage__preview').getAnimations().some((animation) => animation instanceof CSSTransition)"
-    sleep 0.05 while page.evaluate_script(gliding) && Time.current < deadline
+    assert_selector ".stage__preview[style*='--preview']", visible: :all
+    wait_for_stable_layout(".stage__preview, #stage-boss-health")
   end
 
   def preview_width

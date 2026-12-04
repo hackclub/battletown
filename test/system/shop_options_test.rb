@@ -18,9 +18,7 @@ class ShopOptionsSystemTest < ApplicationSystemTestCase
     Flipper.enable(:shop_options)
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
-    visit dashboard_path
-    click_button "Sign in"
-    assert_no_button "Sign in", wait: 10 # signed in before the next visit: the click's navigation is not waited for
+    sign_in_through_alert # waits for the dashboard, so the sign-in is done before the next visit
     visit shop_item_path("tshirt")
   end
 
