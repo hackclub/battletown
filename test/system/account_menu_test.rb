@@ -9,7 +9,7 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
     OmniAuth.config.test_mode = true
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @user.hca_uid, extra: { raw_info: {} })
     visit dashboard_path # signed out: sent home with a "sign in to continue" alert that carries a Sign in button
-    click_button "Sign in"
+    click_sign_in_in_alert
     assert_current_path dashboard_path # the gear is in the corner of the dashboard
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())") # the welcome pop-ups open over it
   end
