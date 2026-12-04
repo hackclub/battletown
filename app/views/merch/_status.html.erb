@@ -1,26 +1,35 @@
-<%# locals: (status:, from: "merch") -%>
+<%# locals: (status:, from: "merch", item_art: false, days_left: nil, compact: false) -%>
 <%# One week for the signed-in person: seven day dots (each with a text alternative), "N of 5 days", the week's item,
-    and either the claim button or the reason it is locked. Used by the dashboard card and every row of /merch. -%>
+    and either the claim button or the reason it is locked. Used by the dashboard's boosts pop-up (item_art: the item's picture, days_left: the line "N days left this week") and every row of /merch.
+    `compact` (the dashboard's free-merch pop-up, which draws the days and the count as a track above this) leaves out the day dots, their legend, the big count and the item's picture. -%>
 <% progress = status.progress %>
 <% item = status.item %>
 <div class="merch-status merch-status--<%= status.state %>">
-  <ol class="merch-days" aria-label="Goal days this week">
-    <% progress.days.each do |day| %>
-      <li class="merch-day merch-day--<%= day.state %><%= ' is-today' if day.today %>">
-        <span class="merch-day__dot" aria-hidden="true"><%= merch_day_mark(day) %></span>
-        <span class="merch-day__name" aria-hidden="true"><%= day.date.strftime("%a") %></span>
-        <span class="visually-hidden"><%= merch_day_text(day) %></span>
-      </li>
-    <% end %>
-  </ol>
-  <p class="merch-legend" aria-hidden="true">✓ goal met &middot; … still counting &middot; – no goal that day</p>
+  <% if compact %>
+    <p class="merch-count__rule"><%= status.goal_rule_text %></p>
+    <p class="merch-item merch-item--plain">
+      <span class="merch-item__text"><strong><%= item.name %></strong><% if item.description.present? %><br><span class="merch-item__desc"><%= item.description %></span><% end %></span>
+    </p>
+  <% else %>
+    <ol class="merch-days" aria-label="Goal days this week">
+      <% progress.days.each do |day| %>
+        <li class="merch-day merch-day--<%= day.state %><%= ' is-today' if day.today %>">
+          <span class="merch-day__dot" aria-hidden="true"><%= merch_day_mark(day) %></span>
+          <span class="merch-day__name" aria-hidden="true"><%= day.date.strftime("%a") %></span>
+          <span class="visually-hidden"><%= merch_day_text(day) %></span>
+        </li>
+      <% end %>
+    </ol>
+    <% legend = merch_legend(progress) %>
+    <% if legend.present? %><p class="merch-legend" aria-hidden="true"><%= legend %></p><% end %>
 
-  <p class="merch-count"><strong><%= status.count_text %></strong> <span class="merch-count__rule"><%= status.goal_rule_text %></span></p>
+    <p class="merch-count"><strong><%= status.count_text %></strong><%= " · #{days_left}" if days_left %> <span class="merch-count__rule"><%= status.goal_rule_text %></span></p>
 
-  <p class="merch-item">
-    <span class="merch-item__emoji" aria-hidden="true"><%= item.emoji %></span>
-    <span class="merch-item__text"><strong><%= item.name %></strong><% if item.description.present? %><br><span class="merch-item__desc"><%= item.description %></span><% end %></span>
-  </p>
+    <p class="merch-item">
+      <%= merch_item_art(item, picture: item_art) %>
+      <span class="merch-item__text"><strong><%= item.name %></strong><% if item.description.present? %><br><span class="merch-item__desc"><%= item.description %></span><% end %></span>
+    </p>
+  <% end %>
 
   <p class="merch-message"><%= status.message %></p>
 
@@ -29,7 +38,7 @@
   <% elsif status.state == :needs_recheck %>
     <div class="merch-note"><%= render "shared/signup_button", label: "Sign in again", css: "btn btn--sm", return_to: request.path %></div>
   <% elsif status.state == :needs_ship %>
-    <p class="merch-note"><%= link_to "Go to your dashboard", dashboard_path %> to ship something.</p>
+    <p class="merch-note"><%= link_to "Ship a project", (from == "dashboard" ? projects_path : dashboard_path) %> and get it approved to unlock this.</p>
   <% end %>
 
   <% if status.can_claim? %>

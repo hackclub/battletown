@@ -32,8 +32,9 @@ module Notifications
         ship = user.ships.find_by(id: row.subject_id, status: "approved")
         return nil unless ship
 
+        breakdown = ship.coin_lines
         { project: Message.short(ship.project.display_name), hours: Message.hours_text(ship.approved_seconds),
-          coins: ship.coin_breakdown[:total], locked: !user.verification_verified?, verify_url: ShopHelper::VERIFY_URL,
+          coins: breakdown[:earned], lines: Message.breakdown_lines(breakdown), crew_pending: Message.crew_bonus_pending?(ship, user), locked: !user.verification_verified?, verify_url: ShopHelper::VERIFY_URL,
           link: Links.ship(ship) }
       end
 

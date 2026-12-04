@@ -1,5 +1,13 @@
 <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;">Your ship was approved</h1>
 <p style="margin:0 0 12px;">Good news: your ship of <strong><%= @values[:project] %></strong> was approved for <%= @values[:hours] %> hours and you earned <strong><%= @values[:coins] %> coins</strong>.</p>
+<% if @values[:lines] && @values[:lines].size > 1 %>
+  <ul style="margin:0 0 12px;padding-left:20px;">
+    <% @values[:lines].each do |label, amount| %><li><%= label.capitalize %>: <strong><%= amount %></strong></li><% end %>
+  </ul>
+<% end %>
+<% if @values[:crew_pending] %>
+  <p style="margin:0 0 12px;">Your crew bonus is paid once your days have settled.</p>
+<% end %>
 <% if @values[:locked] %>
   <p style="margin:0 0 12px;">Your coins unlock when you <a href="<%= @values[:verify_url] %>" style="color:#a8481a;">verify your identity with Hack Club</a>. You keep earning in the meantime.</p>
 <% end %>

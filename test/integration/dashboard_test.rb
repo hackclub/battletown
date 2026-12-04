@@ -83,7 +83,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "h1.visually-hidden", count: 1, text: "Dashboard"
     assert_equal [ "stage" ], css_select("main .dashboard > section").map { |node| node["class"].to_s.split.first }
-    assert_equal [ "h1", "section", "dialog" ], css_select("main .dashboard > *").map(&:name), "the prize's pop-up is the only thing beside the stage"
+    assert_equal [ "h1", "section", "dialog", "dialog" ], css_select("main .dashboard > *").map(&:name), "the prize's pop-up and the streak pop-up are the only things beside the stage"
     assert_select "footer", 0
     %w[dash-today dash-project dash-coins dash-hackatime dash-prize dash-team dash-streak dash-returning dash-firstrun boss-card].each do |old|
       assert_select ".#{old}", 0, "the old #{old} section is gone"
@@ -923,19 +923,35 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog#pace-dialog h2#pace-dialog-title", "How long can you code each day?"
   end
 
-  test "the multiplier chip sits on the coin tag only while a streak runs, with its number in words for assistive tech" do
+  test "the boost card sits under the coin tag and replaces the old streak chip and the earning plate: the streak track opens the streak pop-up" do
     goal_bar_player!(pace: 60)
     dashboard
-    assert_select "[data-testid=streak-multiplier]", 0, "no streak, no chip"
+    assert_select "[data-testid=streak-multiplier]", 0, "the streak-only chip is gone"
+    assert_select "[data-testid=earning-line], .stage__earning", 0, "the earning plate is gone"
+    assert_select ".stage__prize-area > .stage__coins + .boost-card[data-testid=boost-card]", 1
 
     add_hours(@user, @today - 1, 900)
     add_hours(@user, @today - 2, 900)
     add_hours(@user, @today - 3, 900)
+    add_hours(@user, @today, 900)
     DailyResult.where(user_id: @user.id).delete_all # the first visit settled those days with no time
     get dashboard_path
-    assert_select ".stage__prize-area > .stage__coins + .badge.stage__multiplier[data-testid=streak-multiplier]", 1
-    assert_select ".stage__multiplier span[aria-hidden=true]", "1.09×"
-    assert_select ".stage__multiplier .visually-hidden", "Streak multiplier 1.09."
+    assert_select ".boost-card [data-testid=streak-days]", "4"
+    assert_select ".boost-card [data-testid=streak-summary]", /\A4 days \u00b7 \+\d+%\z/
+    assert_select "dialog#streak-dialog h2", /Streak \+9\.2%/
+    assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
+  end
+
+  test "the daily bar's 15-minute mark carries the flame: grey outline before the day counts, filled orange once it has" do
+    goal_bar_player!(pace: 60)
+    dashboard
+    assert_select ".goal-streak-mark:not(.is-done) .goal-streak-mark__flame--off", 1
+    assert_select ".goal-streak-mark__flame--on", 0
+    add_hours(@user, @today, 900)
+    DailyResult.where(user_id: @user.id).delete_all
+    get dashboard_path
+    assert_select ".goal-streak-mark.is-done .goal-streak-mark__flame--on", 1
+    assert_select ".goal-streak-mark__flame--off", 0
   end
 
   # The owner: "it was also really wordy ... we can remove all the text and just add a multiplier". The words of the old streak card, its bonus sentence
@@ -958,7 +974,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
       DailyResult.where(user_id: @user.id).delete_all
       get dashboard_path
       assert_response :success
-      REMOVED_COPY.each { |pattern| assert_no_match pattern, response.body, "state #{index}: #{pattern.inspect} is back" }
+      # The boosts pop-up (Armand, 2026-12-04) says streak words on purpose; the stage itself still never does.
+      stage_only = response.body.gsub(%r{<dialog id="(?:streak|crew|merch)-dialog".*?</dialog>}m, "")
+      REMOVED_COPY.each { |pattern| assert_no_match pattern, stage_only, "state #{index}: #{pattern.inspect} is back" }
     end
   end
 

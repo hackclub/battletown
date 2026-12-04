@@ -130,17 +130,33 @@ class Ship < ApplicationRecord
   # What approval credited, read from the ledger: { base:, bonus:, total: } in coins (zeros before approval).
   # Uses the preloaded `coin_transactions` when the list loaded them, so a page of ships is one query, not one each.
   def coin_breakdown
-    rows = if coin_transactions.loaded?
-      coin_transactions.select { |row| row.user_id == user_id }.map { |row| [ row.kind, row.amount ] }
-    else
-      CoinTransaction.where(user_id: user_id, reference_type: self.class.name, reference_id: id).pluck(:kind, :amount)
-    end
+    rows = ledger_rows
     base = rows.sum { |kind, amount| kind == "ship_approval" ? amount : 0 }
     bonus = rows.sum { |kind, amount| kind == "streak_bonus" ? amount : 0 }
     { base: base, bonus: bonus, total: base + bonus }
   end
 
+  # The ledger kinds that are boosts on top of the base coins, besides the streak bonus: the crew bonus (flag `team`, Teams::PayShip, which can land a
+  # little after approval) and the quest bonus (the quests branch pays one quest_reward row per confirmed quest, keyed quest:<id>:ship:<id>).
+  BOOST_KINDS = { crew: "team_bonus", quest: "quest_reward" }.freeze
+
+  # coin_breakdown plus the boosts, for the approval message: { base:, bonus:, crew:, quest:, earned: } where earned is every row that references the ship.
+  def coin_lines
+    rows = ledger_rows
+    sum = ->(kind) { rows.sum { |row_kind, amount| row_kind == kind ? amount : 0 } }
+    lines = { base: sum.call("ship_approval"), bonus: sum.call("streak_bonus"), crew: sum.call(BOOST_KINDS.fetch(:crew)), quest: sum.call(BOOST_KINDS.fetch(:quest)) }
+    lines.merge(earned: lines.values.sum)
+  end
+
   private
+
+  def ledger_rows
+    if coin_transactions.loaded?
+      coin_transactions.select { |row| row.user_id == user_id }.map { |row| [ row.kind, row.amount ] }
+    else
+      CoinTransaction.where(user_id: user_id, reference_type: self.class.name, reference_id: id).pluck(:kind, :amount)
+    end
+  end
 
   def queue_image_objects
     # Lock EVERY screenshot row, not only the ones that have a key now: the backfill sets a key with an UPDATE, which then waits for this transaction

@@ -66,7 +66,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
     assert_match pattern, focused, message
   end
 
-  test "at 390x844 the page never scrolls and the multiplier chip stays on the screen, clear of the gear, whatever the streak" do
+  test "at 390x844 the page never scrolls and the boost card stays on the screen, clear of the gear, whatever the streak" do
     viewport!(390, 844)
     STATES.each do |name, state|
       streak_state!(state)
@@ -77,7 +77,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
           const box = (selector) => { const el = document.querySelector(selector); if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
           const root = document.documentElement
           return { scroll: root.scrollHeight, client: root.clientHeight, wide: root.scrollWidth - root.clientWidth,
-                   chip: box("[data-testid=streak-multiplier]"), gear: box(".account-menu__button--gear") }
+                   chip: box("[data-testid=boost-card]"), gear: box(".account-menu__button--gear") }
         })()
       JS
       assert_operator sizes["scroll"], :<=, sizes["client"], "#{name}: the page is #{sizes["scroll"] - sizes["client"]}px taller than the window"
@@ -85,11 +85,11 @@ class GoalBarSystemTest < ApplicationSystemTestCase
       chip = sizes["chip"]
       next unless chip
 
-      assert_operator chip["left"], :>=, 0, "#{name}: the chip is on the screen"
-      assert_operator chip["right"], :<=, 390, "#{name}: the chip is on the screen"
+      assert_operator chip["left"], :>=, 0, "#{name}: the card is on the screen"
+      assert_operator chip["right"], :<=, 390, "#{name}: the card is on the screen"
       gear = sizes["gear"]
       apart = chip["right"] <= gear["left"] || gear["right"] <= chip["left"] || chip["bottom"] <= gear["top"] || gear["bottom"] <= chip["top"]
-      assert apart, "#{name}: the chip covers the gear"
+      assert apart, "#{name}: the card covers the gear"
     end
   end
 
