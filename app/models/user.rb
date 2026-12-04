@@ -36,8 +36,6 @@ class User < ApplicationRecord
   has_many :address_offers, dependent: nil
   # Deleted by the database (ON DELETE CASCADE).
   has_many :merch_claims, dependent: nil
-  # The player's own daily goal, one row per change (Game::DailyGoals); deleted by the database (ON DELETE CASCADE).
-  has_many :daily_goals, dependent: nil
   # Private staff notes about this person; deleted by the database (ON DELETE CASCADE).
   has_many :user_notes, dependent: nil
 
@@ -112,6 +110,10 @@ class User < ApplicationRecord
 
   # The daily pace in minutes: the chosen one, else the default.
   def pace = pace_minutes || PACE_DEFAULT
+
+  # The player's daily goal in minutes: their pace (onboarding's "How long can you code each day?", changed later from the dashboard's Change goal
+  # pop-up or Settings), else the game's own daily goal (streaks.goal_minutes). What today's goal bar, the goal streak and Game::Settle use.
+  def daily_goal_minutes(config: Game::Config.current) = pace_minutes || config.goal_minutes
 
   # The "no email at all" switch (Notifications::Email, behind the `email` flag): set by the settings page and by the
   # one-click unsubscribe link in every email.

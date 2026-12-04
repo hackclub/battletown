@@ -11,12 +11,13 @@ module Dashboard
   #
   # "Commit" is a pacing mark for now (a nudge to commit once for every hour of coding); it is not checked against GitHub.
   # The goal bar's ticks (`ticks`) sit at every full hour below the player's daily goal (a commit each) and at the goal, which is
-  # where the player ships. A goal of an hour or less has one tick at its end, "commit + ship".
+  # where the player ships. A goal of an hour or less has one tick at its end, "commit + ship". The daily goal is the player's pace.
+  # `streak_tick` is the 15-minute streak's mark on the same bar.
   class Stage
     Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
     # `cta` is :fix (the latest ship was sent back and not reshipped), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
-    View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks)
+    View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks, :streak_tick)
 
     def self.for(presenter) = new(presenter).view
 
@@ -25,7 +26,7 @@ module Dashboard
     end
 
     def view
-      View.new(phase: phase, headline: headline, cta: cta, cta_label: cta_label, reason: reason, ticks: ticks)
+      View.new(phase: phase, headline: headline, cta: cta, cta_label: cta_label, reason: reason, ticks: ticks, streak_tick: streak_tick)
     end
 
     private
@@ -137,10 +138,19 @@ module Dashboard
         Tick.new(key: :commit, percent: percent(at, goal), label: "#{at / HOUR}h · commit", short_label: "#{at / HOUR}h", done: seconds >= at)
       end
       marks << if hours.empty?
-        Tick.new(key: :ship, percent: 100.0, label: "commit + ship", short_label: "ship", done: seconds >= goal)
+        Tick.new(key: :ship, percent: 100.0, label: "goal · commit + ship", short_label: "goal", done: seconds >= goal)
       else
-        Tick.new(key: :ship, percent: 100.0, label: "ship", short_label: "ship", done: seconds >= goal)
+        Tick.new(key: :ship, percent: 100.0, label: "goal · ship", short_label: "goal", done: seconds >= goal)
       end
+    end
+
+    # The 15-minute streak's mark on the same bar (streaks.quick_minutes, "15m"), done once today has reached it. Nil when the goal is no longer
+    # than the mark (a 15-minute pace): the bar's end is the mark then.
+    def streak_tick
+      quick = config.quick_seconds
+      return if quick >= goal_seconds
+
+      Tick.new(key: :streak, percent: percent(quick, goal_seconds), label: "#{quick / 60}m", short_label: "#{quick / 60}m", done: seconds >= quick)
     end
 
     def percent(part, whole) = (part * 100.0 / whole).round(2)

@@ -8,6 +8,9 @@ export default class extends Controller {
 
   connect() {
     this.bodyTarget.hidden = false
+    // Loaded into a Turbo Frame (the dashboard's Change goal and Settings pop-ups), the page's HTML is parsed with scripting off, so the <noscript> rows
+    // become real radio buttons in the form: the checked one would be posted after the hidden field and win. With JavaScript the slider is the control.
+    this.element.querySelectorAll("noscript input").forEach((input) => { input.disabled = true })
     this.sync(false) // a restored form (Back) may hold another stop than the server rendered: the range is the truth
   }
 

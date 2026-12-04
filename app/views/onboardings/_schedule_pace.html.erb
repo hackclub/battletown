@@ -30,7 +30,7 @@
 
   <%# No time zone is asked: the browser reports its own, and the server maps and checks it. %>
   <%= hidden_field_tag "user[time_zone]", subject.time_zone, id: nil, data: { browser_time_zone_target: "field" } %>
-  <% if paces.size > 1 %><div class="onboarding__actions onboarding__actions--center"><%= f.button onboarding_label("Continue"), class: "btn btn--primary btn--lg" %></div><% end %>
+  <% if paces.size > 1 %><div class="onboarding__actions onboarding__actions--center"><%= f.button onboarding_label(local_assigns.fetch(:submit_label, "Continue")), class: "btn btn--primary btn--lg" %></div><% end %>
 <% end %>
 <% if paces.empty? && prize %>
   <%# Picking one swaps the prize and comes back to this step (stay=schedule), where its paces are offered. %>

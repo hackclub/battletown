@@ -292,7 +292,7 @@ module OnboardingsHelper
   # The slider's second line: "You'll get your 8BitDo Ultimate 2C by December 2", the same date the plan repeats. When the pace cannot earn the prize
   # by the end of the program it says nothing (such a pace is never offered); nil when there is no paid prize to count toward.
   def onboarding_days_text(prize, minutes)
-    return unless prize && prize.hours.to_f.positive?
+    return unless prize && prize.hours.to_f.positive? && minutes.is_a?(Numeric) && minutes.positive?
     return unless Onboarding::DailyTime.reachable?(prize.hours, minutes)
 
     "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"

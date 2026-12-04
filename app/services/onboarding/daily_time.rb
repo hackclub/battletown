@@ -93,6 +93,8 @@ module Onboarding
     # Can `minutes` a day earn a prize of `hours` by the end of the program? The end date when one is set, else the stand-in length (card_days).
     # True only when there is no length at all.
     def reachable?(hours, minutes, today: Time.zone.today, ends_on: self.ends_on)
+      return false unless minutes.is_a?(Numeric) && minutes.positive? # no time a day earns nothing (and a forged 0 must never divide)
+
       days = card_days(today: today, ends_on: ends_on)
       return true unless days
       return false unless days.positive?

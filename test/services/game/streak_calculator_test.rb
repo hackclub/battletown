@@ -144,7 +144,7 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     assert_equal Calc.replay([ QUICK ] * 5).last, rest.last
   end
 
-  test "the personal goal streak counts against the player's own goal; goal_met and goal_streak stay on the game's" do
+  test "the goal streak against the player's own goal (their pace) counts on its own; goal_met and goal_streak stay on the game's" do
     state = Calc.initial_state
     low = Calc.step(state, 1800, own_goal_seconds: 1800)
     assert low.own_goal_met
