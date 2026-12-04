@@ -48,7 +48,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       assert_select ".boost-card button[data-testid=streak-track][data-shop-item-dialog-param=streak-dialog]", 1
       assert_select ".boost-card [data-testid=streak-summary]", /\A0 days \u00b7 \+\d+%\z/, "the days so far and the bonus a day pays today"
       assert_select ".boost-card .track__marker .track__label", 4
-      assert_select ".boost-card .track__clock", /left/
+      assert_select ".boost-card [data-testid=streak-track] .track__clock", "Start today", "no streak yet: nothing to lose, so no countdown"
       assert_select ".boost-card .track__marker", 4, "the streak's four marked days"
       assert_select ".boost-card [data-testid=merch-track]", 0, "no merch row with the flag off"
       assert_select ".boost-card [data-testid=crew-row]", 0, "no crew row with the flag off"
@@ -67,7 +67,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         assert_select ".boost-card button[data-testid=merch-track][data-shop-item-dialog-param=merch-dialog]", 1
         assert_select ".boost-card [data-testid=merch-track] .boost-row__title", "Free merch"
         assert_select ".boost-card [data-testid=merch-track] .track__marker", 5
-        assert_select ".boost-card [data-testid=merch-track] .track__clock", /left/
+        assert_select ".boost-card [data-testid=merch-track] .track__clock", /\AWeek ends in \d+d \d+h\z/
       end
     end
   end
@@ -83,8 +83,8 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         assert_select "[data-testid=boost-merch] .track__marker", 5, "one step a goal day needed"
         assert_select "[data-testid=boost-merch] .track__marker.is-reached", 3
         assert_select "[data-testid=boost-merch] .track__fill[data-goal-mark-percent-value='60.0']", 1
-        assert_select "[data-testid=boost-merch] .track__time[data-controller=countdown]", 1
-        assert_select "[data-testid=boost-merch] .track__clock", /left this week/
+        assert_select "[data-testid=boost-merch] .track__clock[data-controller=countdown][data-countdown-remaining-value]", 1
+        assert_select "[data-testid=boost-merch] .track__clock", /Week ends in \d+d \d+h/
         assert_select "[data-testid=boost-merch] .merch-count__rule", /A goal day is a day you code 60 minutes or more/
         assert_select "[data-testid=boost-merch] .merch-day", 0, "the day dots are the track now"
         assert_select "[data-testid=boost-merch] .track__gift", 1, "no art for the week: a plain gift mark at the bar's end, never an emoji"
@@ -106,8 +106,9 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       bps = Game::Config.current.ramp_bps
       assert_equal [ 3, 7, 10, 14 ].map { |day| "+#{(bps.fetch(day - 1) / 100.0).round}%" }, css_select("#streak-dialog .track__label").map { |node| node.text.strip }, "each pill shows what that day unlocks, in whole percents"
       assert_equal [ "Day 3", "Day 7", "Day 10", "Day 14" ], css_select("#streak-dialog .track__caption").map { |node| node.text.strip }, "its day in small text under the pill"
-      assert_select "#streak-dialog .track__time[data-controller=countdown]", 1
-      assert_select "#streak-dialog .track__clock", /left today/
+      assert_select "#streak-dialog .track__clock[data-controller=countdown][data-countdown-remaining-value]", 1
+      assert_select "#streak-dialog .track__clock", /Code in \d+h \d+m to keep your streak/
+      assert_select "#streak-dialog .track__clock.is-urgent", 0, "noon: plenty of time left"
       assert_select "#streak-dialog .track__marker[data-goal-mark-percent-value='25.0']", 1, "evenly spaced: a quarter of the way for the first of four"
       assert_select "#streak-dialog .track__fill[data-goal-mark-percent-value]", 1
       assert_select "#streak-dialog .badge", /freeze/i
@@ -128,6 +129,22 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       get dashboard_path
       assert_select ".stage__streak .stage__streak-flame--on", 1
       assert_select ".stage__streak .stage__streak-count", "10"
+    end
+  end
+
+  test "a streak not yet counted turns urgent in the last 3 hours, and once today counts the pill is a calm check with no countdown" do
+    travel_to(Time.utc(2026, 11, 18, 22, 30)) do
+      (1..9).each { |back| add_hours(@user, Date.new(2026, 11, 18) - back, 1200) }
+      DailyResult.where(user_id: @user.id).delete_all
+      dashboard
+      assert_select ".boost-card [data-testid=streak-track] .track__clock.is-urgent", /Code in 1h 30m/
+      assert_select "#streak-dialog .track__clock.is-urgent", /Code in 1h 30m to keep your streak/
+
+      add_hours(@user, Date.new(2026, 11, 18), 1200)
+      get dashboard_path
+      assert_select ".boost-card [data-testid=streak-track] .track__clock--done", "Counted"
+      assert_select ".boost-card [data-testid=streak-track] .track__clock[data-controller=countdown]", 0, "nothing to count down once today has counted"
+      assert_select "#streak-dialog .track__clock--done", "Today counted"
     end
   end
 

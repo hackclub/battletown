@@ -8,7 +8,7 @@
 <% week = boosts.merch_week %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "merch-dialog", title: "Free merch" } do %>
   <section class="boosts__group" data-testid="boost-merch">
-    <%= render "dashboard/merch_track", d: d, clock: safe_join([ boost_countdown(week.ends_at, now: d.now), " left this week" ]) %>
+    <%= render "dashboard/merch_track", d: d, clock: boost_clock(week.ends_at, now: d.now, prefix: "Week ends in", icon: true) %>
     <%= render "merch/status", status: merch.status, from: "dashboard", days_left: boosts.merch_days_left, compact: true %>
     <% if merch.waiting.positive? %><p class="muted small"><%= merch.waiting_text %> <%= link_to "See all weeks", merch_path %></p><% end %>
     <% teaser = boosts.merch_teaser %>

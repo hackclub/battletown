@@ -4,10 +4,9 @@
     are today, the next step and the freeze, with the exact figures. -%>
 <% boosts = d.boosts %>
 <% streak = boosts.streak %>
-<% track = boosts.streak_track %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "streak-dialog", title: boosts.streak_heading, icon: render("shared/flame", filled: true, css: "track__title-flame") } do %>
   <section class="boosts__group" data-testid="boost-streak">
-    <%= render "dashboard/streak_track", d: d, clock: safe_join([ boost_countdown(track.ends_at, now: d.now), " left today" ]) %>
+    <%= render "dashboard/streak_track", d: d, clock: render("dashboard/streak_clock", d: d, long: true) %>
     <p class="boosts__big"><%= streak.headline %></p>
     <% if streak.state == :broken %>
       <p><%= streak.broken_text %></p>
