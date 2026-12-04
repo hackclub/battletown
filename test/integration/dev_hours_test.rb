@@ -123,6 +123,7 @@ class DevHoursTest < ActionDispatch::IntegrationTest
 
   test "the dashboard shows the dev add-time buttons only in development" do
     dev_login
+    HackatimeConnection.delete_all # the fake dev link would make the dashboard ask the real Hackatime
     User.find_by!(hca_uid: "dev-user").update_columns(onboarded_at: Time.current, onboarding_step: 6, prize_key: "tshirt")
     in_env("development") do
       get dashboard_path
