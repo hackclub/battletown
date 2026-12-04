@@ -21,6 +21,16 @@ class HourEntry < ApplicationRecord
           "WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project)")
   }
 
+  # Staff simulation (StaffSimulation, /admin/users/simulated-time): time a staff member put on their OWN account to see what players see. Those
+  # rows are `adjustment` rows tagged `created_by` "staff:simulation:<user id>" (the add and the reset alike, so they net out). They count for
+  # that staff member's own screens, and are left out of everything other people see or are paid from (the boss stage, crewmates' bonus,
+  # Plinko, quests, someone else's view of the profile streak).
+  # The pattern is always a bound value: written into SQL that is also sanitized with named binds, ":simulation" would read as a bind name.
+  STAFF_SIMULATION_PREFIX = "staff:simulation:".freeze
+  STAFF_SIMULATION_LIKE = "#{STAFF_SIMULATION_PREFIX}%".freeze
+  scope :staff_simulation, -> { where("hour_entries.created_by LIKE ?", STAFF_SIMULATION_LIKE) }
+  scope :without_staff_simulation, -> { where("hour_entries.created_by IS NULL OR hour_entries.created_by NOT LIKE ?", STAFF_SIMULATION_LIKE) }
+
   validates :source, inclusion: { in: SOURCES }
   validates :seconds, numericality: { only_integer: true, other_than: 0, in: -MAX_SECONDS..MAX_SECONDS }
   validates :seconds, numericality: { greater_than: 0, message: "must be positive unless the source is an adjustment" },

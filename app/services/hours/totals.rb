@@ -10,10 +10,11 @@ module Hours
   module Totals
     module_function
 
-    # { Date => seconds } for one user; dates without a row are absent.
-    def seconds_by_date(user, range)
-      counted_for(user, range).group(:local_date).sum(:seconds)
-                              .transform_values { |seconds| [ seconds, 0 ].max }.select { |_, seconds| seconds.positive? }
+    # { Date => seconds } for one user; dates without a row are absent. `simulated: false` leaves out a staff member's simulated time
+    # (HourEntry.staff_simulation): for what other people see or are paid from (a crewmate's bonus, Plinko).
+    def seconds_by_date(user, range, simulated: true)
+      counted_for(user, range, simulated: simulated).group(:local_date).sum(:seconds)
+                                                    .transform_values { |seconds| [ seconds, 0 ].max }.select { |_, seconds| seconds.positive? }
     end
 
     # Seconds one user has on one local date (0 when none).
@@ -40,9 +41,10 @@ module Hours
       HourEntry.where(user_id: user.id, local_date: range).group(:local_date).sum(:seconds)
     end
 
-    # One user's entries on counted dates inside `range` (a Date or a range).
-    def counted_for(user, range)
-      HourEntry.counted_toward_play.where(user_id: user.id, local_date: range).where(local_date: Days.first_counted_date(user)..)
+    # One user's entries on counted dates inside `range` (a Date or a range). `simulated: false` as in seconds_by_date.
+    def counted_for(user, range, simulated: true)
+      scope = HourEntry.counted_toward_play.where(user_id: user.id, local_date: range).where(local_date: Days.first_counted_date(user)..)
+      simulated ? scope : scope.without_staff_simulation
     end
 
     # Every user's entries on counted dates: the same rule as Days.first_counted_date, worked out in SQL from the

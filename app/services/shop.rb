@@ -40,6 +40,11 @@ module Shop
   # The free sticker before the player has coded enough (Shop::StickerUnlock). The message says how long is left.
   class StickerLocked < Error; end
 
+  # A staff member with simulated time on their own account (StaffSimulation): the free sticker is a real order, so it waits for the reset.
+  class SimulatedTime < Error
+    def initialize(msg = "Remove simulated time first: the free sticker is a real order, and simulated staff time doesn't count for it.") = super
+  end
+
   class AlreadyClaimed < Error
     def initialize(msg = "You've already claimed your free sticker.") = super
   end

@@ -195,14 +195,14 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer nav[aria-label=Legal]", 1
   end
 
-  test "an admin's gear menu has Admin between Settings and Sign out, on the dashboard and the Armoury" do
+  test "an admin's gear menu has Admin and Staff: add time between Settings and Sign out, on the dashboard and the Armoury" do
     me = users(:onboarded)
     make_admin(me)
     sign_in_as me
     get dashboard_path
-    assert_equal [ "Settings", "Admin", "Sign out" ], menu_items
+    assert_equal [ "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
     get shop_path
-    assert_equal [ "Dashboard", "Settings", "Admin", "Sign out" ], menu_items
+    assert_equal [ "Dashboard", "Settings", "Admin", "Staff: add time", "Sign out" ], menu_items
   end
 
   test "Your orders is in the gear menu only once the player has an order" do

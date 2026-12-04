@@ -8,7 +8,8 @@ module Bosses
   # A FIGHTER is a person whose entries in the hours ledger that were RECORDED (`hour_entries.recorded_at`, when the time arrived)
   # less than 24 hours ago add up to at least `Hours::Config#active_seconds` (15 minutes), counted across all their projects, so
   # one person is one circle. Only entries on COUNTED dates are read (Hours::Totals.counted: the sign-up cutoff), and nobody else
-  # is excluded (staff and simulated players count like anyone). Adjustments are entries like any other. An entry also has to be
+  # is excluded (staff and simulated players count like anyone), except a staff member's simulated time on their own account
+  # (HourEntry.staff_simulation), which is not real coding and never shows on the shared stage. Adjustments are entries like any other. An entry also has to be
   # dated on a day that "now" can be on somewhere (the UTC date, a day either way), so time backfilled from an old day when someone
   # links Hackatime does not show up as a day's work.
   #
@@ -124,7 +125,7 @@ module Bosses
     def load(boss, now)
       since = now - WINDOW
       day = now.utc.to_date
-      per_user = Hours::Totals.counted.where(local_date: (day - 1)..(day + 1)).where("hour_entries.recorded_at > ?", since)
+      per_user = Hours::Totals.counted.without_staff_simulation.where(local_date: (day - 1)..(day + 1)).where("hour_entries.recorded_at > ?", since)
                               .joins("LEFT JOIN slack_profiles ON slack_profiles.user_id = users.id")
                               .group("users.id").having("SUM(hour_entries.seconds) >= ?", Hours::Config.current.active_seconds)
                               .select("users.id AS user_id, users.profile_name, users.public_slug, users.slack_id, " \

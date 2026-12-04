@@ -39,7 +39,9 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     end
     assert_equal [ %w[GET /admin/audit], %w[GET /admin/users], %w[GET /admin/users/:id], %w[GET /admin/users/:user_id/coins/new],
                    %w[GET /admin/users/:user_id/hours/new], %w[POST /admin/users/:user_id/coins], %w[POST /admin/users/:user_id/coins/confirm],
-                   %w[POST /admin/users/:user_id/hours], %w[POST /admin/users/:user_id/hours/confirm], %w[POST /admin/users/:user_id/notes] ].sort, found.sort
+                   %w[POST /admin/users/:user_id/hours], %w[POST /admin/users/:user_id/hours/confirm], %w[POST /admin/users/:user_id/notes],
+                   %w[GET /admin/users/simulated-time], %w[POST /admin/users/simulated-time], %w[DELETE /admin/users/simulated-time],
+                   %w[POST /admin/users/simulated-time/fill] ].sort, found.sort
     ENV["ADMIN_HCA_UIDS"] = "someone-else"
     [ nil, @staff ].each do |visitor|
       sign_in_as(visitor) if visitor

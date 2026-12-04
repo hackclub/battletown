@@ -61,9 +61,10 @@ module Teams
       first_counted = Hours::Days.first_counted_date(user)
       eligible = by_date.keys.select { |date| date >= first_counted && Game::Days.settled?(date, earner_zone, now) }
 
+      # A crewmate's simulated staff time (StaffSimulation) is not real coding, so it never earns someone else coins.
       mates = TeamMembership.where(team_id: membership.team_id).where.not(user_id: user.id).includes(:user).map do |other|
         Bonus::Member.new(joined_at: other.joined_at, zone: Hours::Days.zone(other.user.time_zone),
-                          seconds_by_date: Hours::Totals.seconds_by_date(other.user, range))
+                          seconds_by_date: Hours::Totals.seconds_by_date(other.user, range, simulated: false))
       end
       earner = Bonus::Member.new(joined_at: membership.joined_at, zone: earner_zone, seconds_by_date: by_date)
       Bonus.call(approved_seconds: ship.approved_seconds, coded_seconds_by_date: by_date, earner: earner, crewmates: mates,

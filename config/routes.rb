@@ -211,6 +211,11 @@ Rails.application.routes.draw do
     get "unified", to: "unified#show", as: :unified, format: false
     post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
     post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
+    # Staff only: simulated time on your OWN account (StaffSimulation), never anyone else's, so no :id. Under /admin/users so that prefix's
+    # write throttle covers it (rack_attack.rb); the users' own routes take digits only, so the literal segment never meets them.
+    resource :simulated_time, path: "users/simulated-time", only: %i[show create destroy], controller: "simulated_times", format: false do
+      post :fill
+    end
     resources :users, only: %i[index show], constraints: { id: /\d{1,12}/ } do
       scope constraints: { user_id: /\d{1,12}/ } do
         resource :hours_adjustment, path: "hours", only: %i[new create], controller: "user_hours_adjustments" do

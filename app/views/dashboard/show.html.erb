@@ -19,3 +19,6 @@
 <%= render "dashboard/sticker_modal", sticker: @sticker, spend_state: current_user.spend_state if @sticker && !turbo_frame_request? %>
 <%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
 <%= render "dashboard/simulator" if dev_simulator? %>
+<%# Staff only: the "simulated time on your account" chip (StaffSimulation), so a screenshot is never mistaken for real data. -%>
+<% simulated = current_user.admin? && !turbo_frame_request? ? StaffSimulation.net_seconds(current_user) : 0 %>
+<%= render "admin/simulated_times/chip", seconds: simulated if simulated.positive? %>

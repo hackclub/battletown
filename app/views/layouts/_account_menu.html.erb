@@ -2,6 +2,8 @@
 <%# The Settings and "Your orders" pop-ups (and the data-turbo-frame on their menu items) are for a whole page, never for a Turbo Frame response (the dashboard's frame responses carry no dialogs). -%>
 <% settings_modal = current_user&.onboarded? && !turbo_frame_request? -%>
 <% has_orders = current_user && current_user.orders.exists? -%>
+<%# Staff only: "Staff: add time" opens the simulated-time pop-up (admin/simulated_times/_dialog). Never rendered for anyone else. -%>
+<% simulate = settings_modal && admin && current_user.admin? -%>
 <%# The settings gear at the top right of the dashboard and the Armoury (the two pages with no footer links): a menu with Settings and Sign out. A native
     <details>, so it opens and closes without JavaScript; the account-menu Stimulus controller adds Escape, a click outside, the arrow keys
     and aria-expanded. `name` is ProfilesHelper#account_menu_name. `admin: true` adds the Admin link for an admin. `dashboard: true` adds a way
@@ -23,6 +25,7 @@
       <%# With JavaScript Settings opens as a pop-up over this page (settings/_dialog below); the link is still the real page, for everything else. -%>
       <%= nav_link "Settings", settings_path, css: "account-menu__item", role: "menuitem", data: (settings_modal ? { turbo_frame: "settings" } : {}) %>
       <%= nav_link "Admin", admin_root_path, section: "/admin", css: "account-menu__item", role: "menuitem" if admin && current_user.admin? %>
+      <%= link_to "Staff: add time", admin_simulated_time_path, class: "account-menu__item account-menu__item--staff", role: "menuitem", data: { turbo_frame: "simulated_time" } if simulate %>
       <%= button_to "Sign out", logout_path, method: :delete, class: "account-menu__item", role: "menuitem", form_class: "account-menu__form" %>
     </div>
   </div>
@@ -30,3 +33,4 @@
 <%= render "settings/dialog" if settings_modal %>
 <%# Always there with the gear (not only once there is an order), so /dashboard?orders=1 says "No orders yet" instead of doing nothing. -%>
 <%= render "orders/dialog" if settings_modal %>
+<%= render "admin/simulated_times/dialog" if simulate %>

@@ -21,11 +21,13 @@ module MerchTrack
       raise Unavailable unless Features.enabled?(:merch_track)
 
       item = Track.item_for(@week, config: @config) or raise NoReward
+      check_simulation! # before the claim's transaction, so a former staff member's removal stays even if the claim is then refused
       settle
       @user.with_lock do
         existing = MerchClaim.find_by(user_id: @user.id, week_starts_on: @week.starts_on)
         next Result.new(claim: existing, created: false) if existing
 
+        check_simulation! # again under the row lock, which simulated time is added under too: none can arrive between the check and the claim
         check_rules!
         claim = MerchClaim.create!(user: @user, week_starts_on: @week.starts_on, item_key: item.key, item_name: item.name, status: "requested", claimed_at: @now)
         Result.new(claim: claim, created: true)
@@ -44,6 +46,13 @@ module MerchTrack
       when :needs_recheck then raise NeedsRecheck
       when :needs_ship then raise NeedsShip
       end
+    end
+
+    # Staff with simulated time on the account wait for the reset (someone no longer staff has the leftover rows taken out first, which
+    # re-settles their days from the real ledger), and no day of the claimed week may still carry simulated time (StaffSimulation).
+    def check_simulation!
+      raise SimulatedTime if StaffSimulation.blocks?(@user, trigger: "merch_claim")
+      raise SimulatedTime if StaffSimulation.simulated_on?(@user, @week.starts_on..@week.ends_on)
     end
 
     # A day that has just closed may not be settled yet; settling is idempotent and never lets a failure block the claim
