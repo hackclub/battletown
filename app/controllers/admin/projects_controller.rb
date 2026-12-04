@@ -1,6 +1,9 @@
 module Admin
-  # Staff project review: a paginated queue of every project (filters, search, sort), one project with its context and review
+  # Staff project review: a paginated list of every project (filters, search, sort), one project with its context and review
   # history, and the review writes (OK, flag, clear, note; Projects::Review). Staff only; nothing here changes what a teen can do.
+  # It is a staff tool for looking at any project, shipped or not, and NOT the review queue: what waits for a decision is the
+  # submitted ships (Admin::ShipsController). "Not marked" (review_status unreviewed) is the default state of every project and is
+  # never counted as waiting; the `waiting` filter lists exactly the projects with a ship in the queue.
   # Viewing is not logged; every write is (inside Projects::Review). The queue shows the owner's display name only (never email,
   # Slack id or Hack Club Auth id). Search terms travel in the query string `q`, which is filtered from request logs.
   class ProjectsController < BaseController
@@ -14,6 +17,9 @@ module Admin
     # Fixed SQL, picked by the whitelisted yes/no value (nothing from the request is ever put into a query string).
     SHIPPED_SQL = { "yes" => "EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status <> 'draft')",
                     "no" => "NOT EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status <> 'draft')" }.freeze
+    # A ship sent for review and not decided yet. At most one per project (the one-open-ship index), so this count equals the ships waiting.
+    WAITING_SQL = { "yes" => "EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status = 'submitted')",
+                    "no" => "NOT EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status = 'submitted')" }.freeze
     # The staff simulation's made-up link (HackatimeLink::STAFF_SIMULATION_NAME) is not a real link, so it never counts as one here.
     REAL_LINK_SQL = "SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id AND hackatime_links.hackatime_project <> '#{HackatimeLink::STAFF_SIMULATION_NAME}'".freeze
     LINKED_SQL = { "yes" => "EXISTS (#{REAL_LINK_SQL})", "no" => "NOT EXISTS (#{REAL_LINK_SQL})" }.freeze
@@ -32,7 +38,10 @@ module Admin
                                     .select("projects.*, COALESCE(coded.coded_seconds, 0) AS coded_seconds")
                                     .includes(:user).reorder(Arel.sql(SORTS.fetch(@filters[:sort])))).to_a
       @ship_counts = ship_counts(@projects)
-      @review_counts = Project.group(:review_status).count
+      # One query for both rows of chips: projects by review state, and how many of each have a ship waiting.
+      counts = Project.group(:review_status).pluck(:review_status, Arel.sql("COUNT(*)"), Arel.sql("COUNT(*) FILTER (WHERE #{WAITING_SQL.fetch('yes')})"))
+      @review_counts = counts.to_h { |status, total, _| [ status, total ] }
+      @waiting_count = counts.sum { |_, _, waiting| waiting }
     end
 
     def show
@@ -76,6 +85,7 @@ module Admin
         review: text(:review).presence_in(REVIEW_FILTERS),
         status: text(:status).presence_in(STATUS_FILTERS),
         shipped: text(:shipped).presence_in(YES_NO),
+        waiting: text(:waiting).presence_in(YES_NO),
         linked: text(:linked).presence_in(YES_NO),
         sort: text(:sort).presence_in(SORTS.keys) || "newest",
         q: search_text
@@ -86,6 +96,7 @@ module Admin
       scope = scope.where(review_status: @filters[:review]) if @filters[:review]
       scope = scope.where(status: @filters[:status]) if @filters[:status]
       scope = scope.where(SHIPPED_SQL.fetch(@filters[:shipped])) if @filters[:shipped]
+      scope = scope.where(WAITING_SQL.fetch(@filters[:waiting])) if @filters[:waiting]
       scope = scope.where(LINKED_SQL.fetch(@filters[:linked])) if @filters[:linked]
       return scope unless @filters[:q]
 

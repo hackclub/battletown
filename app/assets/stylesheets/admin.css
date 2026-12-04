@@ -126,6 +126,14 @@
 /* Ship queue filters: one pill button per status; the current one is filled and carries aria-current. */
 .admin-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
+/* Review queue: the live summary, Review next, and on a ship page its place in the queue and the soft lock */
+.admin-queue { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
+.admin-queue__summary { margin: 0; }
+.admin-queue__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.admin-queue__form { display: inline; margin: 0; }
+.admin-queue [aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.admin-queue__keys { flex-basis: 100%; margin: 0; }
+
 /* Review page */
 .admin-dl { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-4); }
 .admin-dl dt { font-weight: 700; }

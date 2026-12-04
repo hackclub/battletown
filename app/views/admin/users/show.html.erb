@@ -122,7 +122,7 @@
                             <%= admin_ship_badge(ship) %>
                             <%= ship_hours(ship.coded_seconds) %> coded<%= ", #{ship_hours(ship.approved_seconds)} approved" if ship.approved_seconds %>
                             <% unless ship.status == "draft" %>
-                              <%= link_to "Open", admin_ship_path(ship), "aria-label": "Open the review page for #{project.display_name}, ship ##{ship.id}" %>
+                              <%= link_to "Open", admin_ship_path(ship), data: { turbo_prefetch: false }, "aria-label": "Open the review page for #{project.display_name}, ship ##{ship.id}" %>
                             <% end %>
                           </li>
                         <% end %>
