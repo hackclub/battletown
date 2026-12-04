@@ -791,3 +791,55 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__edit:hover .stage__edit-name, .stage__edit:focus-visible .stage__edit-name { text-decoration: underline; text-underline-offset: 0.2em; }
 .stage__edit-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
+
+/* The earning line under the coin tag (dashboard/_stage, Dashboard::Boosts): a flat cream plate with a hard shadow, three short lines: "You're earning 12
+   coins/hr", the sum (10 base, +20% streak, +5% crew; a boost still locked today is muted) and, only with the merch track on, "+ free merch this week".
+   It is the button that opens the Your boosts pop-up. Concentric corners: the plate's radius is the chip radius plus its padding. */
+.stage__prize-area { flex-direction: column; gap: var(--space-2); }
+.stage__earning {
+  --pad: var(--space-2);
+  --inner: var(--radius-sm);
+  position: relative;
+  display: grid;
+  gap: 0.125rem;
+  justify-items: start;
+  padding: var(--pad) var(--space-3);
+  border: 0;
+  border-radius: calc(var(--inner) + var(--pad));
+  background: var(--color-bg);
+  color: var(--color-navy);
+  box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.stage__earning:hover { background: var(--color-surface); }
+.stage__earning-main { font-size: var(--text-sm); font-weight: 700; }
+.stage__earning-rate { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; }
+.stage__earning-parts { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
+.stage__earning-part + .stage__earning-part::before { content: "+"; margin-inline-end: var(--space-1); color: var(--color-text-muted); }
+.stage__earning-part.is-locked { opacity: 0.6; }
+.stage__earning-merch { font-size: var(--text-sm); font-weight: 700; color: var(--color-link); }
+.stage__earning.has-news::after { content: ""; position: absolute; inset-block-start: -0.25rem; inset-inline-end: -0.25rem; inline-size: 0.75rem; block-size: 0.75rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+
+/* Your boosts pop-up: three groups on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */
+.boosts { gap: var(--space-6); }
+.boosts > * { margin: 0; }
+.boosts__total, .boosts__group { display: grid; gap: var(--space-2); padding-block-end: var(--space-6); border-block-end: 2px solid var(--color-border); }
+.boosts__group:last-child { border-block-end: 0; padding-block-end: 0; }
+.boosts__total > *, .boosts__group > * { margin: 0; }
+.boosts__total-rate { font-size: var(--text-2xl); }
+.boosts__sum { font-weight: 700; }
+.boosts__hint { color: var(--color-text-muted); }
+.boosts__title { font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+.boosts__big { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+.boosts__counted.is-counted { color: var(--color-success); font-weight: 700; }
+.boosts__nudge { font-weight: 700; }
+.boosts__members { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.boosts__member { display: flex; justify-content: space-between; gap: var(--space-3); }
+.boosts__member-state { color: var(--color-text-muted); }
+.boosts__member.is-coded .boosts__member-state { color: var(--color-success); font-weight: 700; }
+.boosts__invite { display: grid; gap: var(--space-1); justify-items: start; }
+.boosts__invite .input { inline-size: 100%; }
+.boosts .merch-item__picture { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-full); object-fit: cover; }
+.shop-free-merch { margin: 0; color: var(--color-text-muted); }

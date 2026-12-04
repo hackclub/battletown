@@ -79,7 +79,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
           const box = (selector) => { const el = document.querySelector(selector); if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
           const root = document.documentElement
           return { scroll: root.scrollHeight, client: root.clientHeight, wide: root.scrollWidth - root.clientWidth,
-                   chip: box("[data-testid=streak-multiplier]"), gear: box(".account-menu__button--gear") }
+                   chip: box("[data-testid=earning-line]"), gear: box(".account-menu__button--gear") }
         })()
       JS
       assert_operator sizes["scroll"], :<=, sizes["client"], "#{name}: the page is #{sizes["scroll"] - sizes["client"]}px taller than the window"

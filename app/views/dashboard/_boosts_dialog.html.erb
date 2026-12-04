@@ -1,0 +1,60 @@
+<%# locals: (d:) -%>
+<%# The "Your boosts" pop-up, opened by the earning line under the coin tag (dashboard/_stage). One sheet, three short groups, so the dashboard itself stays calm:
+    the streak (always), the crew (flag `team`) and the free merch track (flag `merch_track`). Built like the Settings and Change goal pop-ups: a native
+    <dialog> on the site's modal controller with the settings sheet inside, opened by shop_item_controller.js (the dashboard root). Every sentence and number
+    comes from Dashboard::Boosts; the merch group is the /merch page's own status partial. Styles: dashboard.css (.boosts, .modal--goal). -%>
+<% boosts = d.boosts %>
+<% rate = boosts.rate %>
+<% streak = boosts.streak %>
+<% crew = boosts.crew %>
+<% merch = boosts.merch %>
+<dialog id="boosts-dialog" class="modal modal--goal modal--boosts on-light" aria-labelledby="boosts-dialog-title" closedby="any"
+        data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+  <div class="settings-sheet">
+    <header class="settings-sheet__head">
+      <h2 class="settings-sheet__title" id="boosts-dialog-title">Your boosts</h2>
+      <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close" aria-label="Close your boosts" data-action="modal#close">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="settings-sheet__body boosts stack">
+      <%# The line again, with the sum worked out: what each approved hour pays, and what is still locked today. -%>
+      <section class="boosts__total" aria-labelledby="boosts-total-title">
+        <h3 id="boosts-total-title" class="boosts__total-rate"><span class="visually-hidden">You're earning </span><%= boosts.coins_text %></h3>
+        <p class="boosts__sum"><%= boosts.pieces.map { |piece| piece.text }.join(" · ") %></p>
+        <% if boosts.raise_hint %><p class="boosts__hint"><%= boosts.raise_hint %></p><% end %>
+        <% if boosts.merch_line %><p class="boosts__merch-line"><%= boosts.merch_line %> <span class="muted">(not coins, so it is not in the number above)</span></p><% end %>
+      </section>
+
+      <section class="boosts__group" aria-labelledby="boosts-streak-title" data-testid="boost-streak">
+        <h3 id="boosts-streak-title" class="boosts__title"><%= Game::Config.current.quick_seconds / 60 %>-minute streak</h3>
+        <p class="boosts__big"><%= streak.headline %></p>
+        <% if streak.state == :broken %>
+          <p><%= streak.broken_text %></p>
+        <% end %>
+        <p><strong><%= streak.today_text %></strong></p>
+        <p class="<%= class_names("boosts__counted", "is-counted": streak.counted) %>"><%= streak.counted_text %></p>
+        <p class="muted"><%= streak.next_text %></p>
+        <p class="boosts__freeze"><span class="badge <%= streak.freeze_ready ? "badge--success" : "badge--muted" %>"><%= streak.freeze_text %></span></p>
+        <p class="muted small"><%= streak.freeze_help %></p>
+      </section>
+
+      <% if crew %>
+        <%= render "dashboard/boosts_crew", boosts: boosts, crew: crew %>
+      <% end %>
+
+      <% if merch %>
+        <section class="boosts__group" aria-labelledby="boosts-merch-title" data-testid="boost-merch">
+          <h3 id="boosts-merch-title" class="boosts__title">Free merch this week</h3>
+          <%= render "merch/status", status: merch.status, from: "dashboard", item_art: true, days_left: boosts.merch_days_left %>
+          <% if merch.waiting.positive? %><p class="muted small"><%= merch.waiting_text %> <%= link_to "See all weeks", merch_path %></p><% end %>
+          <% teaser = boosts.merch_teaser %>
+          <% if teaser %>
+            <p class="boosts__teaser muted small">Next week, from <%= teaser.starts_on.strftime("%A %-d %B") %>: <strong><%= teaser.item.name %></strong>.
+              <%= link_to "All weeks", merch_path %></p>
+          <% end %>
+        </section>
+      <% end %>
+    </div>
+  </div>
+</dialog>

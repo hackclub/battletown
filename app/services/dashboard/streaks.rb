@@ -13,7 +13,7 @@ module Dashboard
   # Reads only the given user's own rows. Returns a Snapshot of plain values.
   class Streaks
     Snapshot = Data.define(:today_seconds, :carried_quick, :carried_goal, :quick_today_met, :goal_today_met,
-                           :best_quick, :best_goal, :freeze_ready, :freeze_used_on, :last_day_frozen) do
+                           :best_quick, :best_goal, :freeze_ready, :freeze_used_on, :last_day_frozen, :days_since_freeze) do
       # Streak day counts as they stand now: today counts once it has reached its mark.
       def quick_days = carried_quick + (quick_today_met ? 1 : 0)
 
@@ -52,7 +52,7 @@ module Dashboard
       snapshot = Snapshot.new(today_seconds: today_seconds, carried_quick: state.streak_15, carried_goal: state.goal_streak,
                               quick_today_met: today_seconds >= @config.quick_seconds, goal_today_met: today_seconds >= @config.goal_seconds,
                               best_quick: best_quick.to_i, best_goal: best_goal.to_i, freeze_ready: state.freeze_available,
-                              freeze_used_on: freeze_on, last_day_frozen: last_frozen)
+                              freeze_used_on: freeze_on, last_day_frozen: last_frozen, days_since_freeze: state.days_since_freeze)
       snapshot.with(best_quick: [ snapshot.best_quick, snapshot.quick_days ].max, best_goal: [ snapshot.best_goal, snapshot.goal_days ].max)
     end
   end

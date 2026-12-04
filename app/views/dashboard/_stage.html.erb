@@ -75,11 +75,17 @@
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
-    <%# The streak multiplier (Presenter#streak_multiplier, "1.09×"): a chip pinned to the coin tag's top right corner (outside the flow, so it never moves
-        the layout). Only while a streak runs. Read as its own sentence, after the balance. -%>
-    <% if (multiplier = d.streak_multiplier) %>
-      <span class="badge stage__multiplier" data-testid="streak-multiplier"><span aria-hidden="true"><%= multiplier %></span><span class="visually-hidden">Streak multiplier <%= multiplier.delete_suffix("×") %>.</span></span>
-    <% end %>
+    <%# The earning line (Dashboard::Boosts, Game::EarningRate): what an approved hour pays right now, with the boosts that make it up. It opens the
+        "Your boosts" pop-up (dashboard/_boosts_dialog). Replaces the old streak-only multiplier chip, so the page never shows two different boost numbers. -%>
+    <% boosts = d.boosts %>
+    <button type="button" class="stage__earning<%= " has-news" if boosts.attention? %>" data-testid="earning-line" aria-haspopup="dialog"
+            data-action="shop-item#open" data-shop-item-dialog-param="boosts-dialog">
+      <span class="stage__earning-main"><span class="stage__earning-label">You're earning</span> <strong class="stage__earning-rate"><%= boosts.coins_text %></strong></span>
+      <span class="stage__earning-parts">
+        <% boosts.pieces.each do |piece| %><span class="<%= class_names("stage__earning-part", "is-locked": !piece.active) %>"><%= piece.text %></span><% end %>
+      </span>
+      <% if boosts.merch_line %><span class="stage__earning-merch"><%= boosts.merch_line %></span><% end %>
+    </button>
   </div>
 
   <% if boss.state != :none %>

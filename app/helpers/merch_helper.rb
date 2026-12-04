@@ -38,4 +38,15 @@ module MerchHelper
 
   # "13 Nov to 19 Nov", for a Game::Weeks::Week.
   def merch_week_range(week) = "#{week.starts_on.strftime('%-d %b')} to #{week.ends_on.strftime('%-d %b')}"
+
+  # The item's picture (app/assets/images/merch/<image>) when it has one that exists, else its emoji in the round badge. A picture named in game.yml
+  # but not added yet falls back to the emoji, so the placeholders never break a page.
+  def merch_item_art(item, picture: true)
+    file = item.image
+    if picture && file && Rails.root.join("app/assets/images/merch", file).file?
+      image_tag("merch/#{file}", alt: "", class: "merch-item__picture", width: 96, height: 96, loading: "lazy")
+    else
+      tag.span(item.emoji, class: "merch-item__emoji", aria: { hidden: true })
+    end
+  end
 end

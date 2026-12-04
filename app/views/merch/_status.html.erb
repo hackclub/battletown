@@ -1,6 +1,6 @@
-<%# locals: (status:, from: "merch") -%>
+<%# locals: (status:, from: "merch", item_art: false, days_left: nil) -%>
 <%# One week for the signed-in person: seven day dots (each with a text alternative), "N of 5 days", the week's item,
-    and either the claim button or the reason it is locked. Used by the dashboard card and every row of /merch. -%>
+    and either the claim button or the reason it is locked. Used by the dashboard's boosts pop-up (item_art: the item's picture, days_left: the line "N days left this week") and every row of /merch. -%>
 <% progress = status.progress %>
 <% item = status.item %>
 <div class="merch-status merch-status--<%= status.state %>">
@@ -15,10 +15,10 @@
   </ol>
   <p class="merch-legend" aria-hidden="true">✓ goal met &middot; … still counting &middot; – no goal that day</p>
 
-  <p class="merch-count"><strong><%= status.count_text %></strong> <span class="merch-count__rule"><%= status.goal_rule_text %></span></p>
+  <p class="merch-count"><strong><%= status.count_text %></strong><%= " · #{days_left}" if days_left %> <span class="merch-count__rule"><%= status.goal_rule_text %></span></p>
 
   <p class="merch-item">
-    <span class="merch-item__emoji" aria-hidden="true"><%= item.emoji %></span>
+    <%= merch_item_art(item, picture: item_art) %>
     <span class="merch-item__text"><strong><%= item.name %></strong><% if item.description.present? %><br><span class="merch-item__desc"><%= item.description %></span><% end %></span>
   </p>
 
@@ -29,7 +29,7 @@
   <% elsif status.state == :needs_recheck %>
     <div class="merch-note"><%= render "shared/signup_button", label: "Sign in again", css: "btn btn--sm", return_to: request.path %></div>
   <% elsif status.state == :needs_ship %>
-    <p class="merch-note"><%= link_to "Go to your dashboard", dashboard_path %> to ship something.</p>
+    <p class="merch-note"><%= link_to "Ship a project", (from == "dashboard" ? projects_path : dashboard_path) %> and get it approved to unlock this.</p>
   <% end %>
 
   <% if status.can_claim? %>

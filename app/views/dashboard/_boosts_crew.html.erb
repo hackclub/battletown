@@ -1,0 +1,45 @@
+<%# locals: (boosts:, crew:) -%>
+<%# The crew group of the boosts pop-up (flag `team`, only rendered with it on). No crew: what it is worth and a button to start one (the crew page then has
+    the invite link). In a crew: who has coded today (a yes or no each, never minutes: Teams::Today), whether today's bonus is unlocked, a nudge when you
+    have coded and nobody else has, and the invite link to share (the crew page's own link and the clipboard controller). -%>
+<% percent = boosts.crew_bonus_text %>
+<section class="boosts__group" aria-labelledby="boosts-crew-title" data-testid="boost-crew">
+  <h3 id="boosts-crew-title" class="boosts__title">Crew</h3>
+  <% if crew.in_crew? %>
+    <% team = crew.team %>
+    <p class="boosts__big"><%= crew.unlocked? ? "+#{percent}% unlocked today" : "+#{percent}% not unlocked yet" %></p>
+    <ul class="boosts__members" aria-label="Your crew">
+      <% crew.members.each do |member| %>
+        <li class="<%= class_names("boosts__member", "is-coded": member.coded) %>">
+          <span class="boosts__member-name"><%= member.name %><%= " (you)" if member.you %></span>
+          <span class="boosts__member-state"><%= member.coded ? "coded today" : "not yet" %></span>
+        </li>
+      <% end %>
+    </ul>
+    <% if crew.size < 2 %>
+      <p>You are the only one here so far. Send the link below to a buddy.</p>
+    <% elsif crew.waiting_on_crewmates? %>
+      <p class="boosts__nudge">You have coded today. Nobody else has yet, so nudge a crewmate to unlock +<%= percent %>%.</p>
+    <% elsif !crew.unlocked? %>
+      <p class="muted">Today's +<%= percent %>% unlocks when you and a crewmate both code <%= Hours::Config.current.active_seconds / 60 %> minutes.</p>
+    <% end %>
+    <% if crew.full? %>
+      <p class="muted small">Your crew is full (<%= crew.size %> of <%= crew.max_size %>), so nobody else can join.</p>
+    <% elsif team.invite_active? %>
+      <div class="boosts__invite" data-controller="clipboard">
+        <label for="boosts-invite-link" class="small muted">Invite link, to share in Slack</label>
+        <input id="boosts-invite-link" class="input" type="text" readonly value="<%= team_join_url(team.invite_token) %>" data-clipboard-target="source" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn btn--primary btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy link</button>
+        <span class="small muted" role="status" data-clipboard-target="status"></span>
+      </div>
+    <% else %>
+      <p class="muted small">Your invite link has expired. <%= link_to "Make a new one", team_path %>.</p>
+    <% end %>
+    <p class="small"><%= link_to "Manage your crew", team_path %></p>
+  <% else %>
+    <p class="boosts__big">Earn +<%= percent %>% on days a crewmate codes too</p>
+    <p class="muted">Start a crew of up to <%= crew.max_size %>, then share its invite link in Slack. It is optional, and coding is never blocked.</p>
+    <%= button_to "Start a crew", team_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+    <p class="muted small">Got an invite link from a friend? Open it while you are signed in.</p>
+  <% end %>
+</section>

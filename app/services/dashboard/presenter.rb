@@ -118,6 +118,16 @@ module Dashboard
       @streak_multiplier = running && bps.positive? ? format("%.2f×", Rational(10_000 + bps, 10_000).round(2)) : nil
     end
 
+    # --- the earning boosts (Dashboard::Boosts): the earning line under the coin tag and its pop-up ---
+
+    def boosts = @boosts ||= Boosts.new(self)
+
+    # The settled-plus-live streak picture, and the streak bonus a day with this streak day is projected to earn on this date (the ramp with the
+    # welcome-back floor). Read by Boosts, so the earning line and the streak card use the very numbers the payout does.
+    def streak_snapshot = streaks
+
+    def projected_streak_bps(streak_day, date) = projected_bps(streak_day, date)
+
     # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the chosen prize
     # (Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the prize catalogue the page has already loaded: no query.
     def pace_choices
