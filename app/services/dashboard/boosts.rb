@@ -140,8 +140,7 @@ module Dashboard
 
     # Today's bonus, in words: what a qualifying day today pays (bonus_message of the presenter says "once the day closes"; this is the number).
     def today_text(snap)
-      percent = Presenter.percent_text(streak_bps_today)
-      snap.quick_today_met ? "Today's bonus: +#{percent}" : "Code #{quick_minutes} minutes today for +#{percent}"
+      "Today's bonus: +#{Presenter.percent_text(streak_bps_today)}" if snap.quick_today_met
     end
 
     # The step up: tomorrow's bonus, and where the ramp tops out ("+13.1% tomorrow, 20% max at day 14").
@@ -160,8 +159,8 @@ module Dashboard
     def counted_text(snap)
       return "Today has counted." if snap.quick_today_met
 
-      keep = snap.carried_quick.positive? ? "to keep your streak" : "to start your streak"
-      "Code #{Presenter.minutes_text(minutes_to_quick)} more #{keep}."
+      keep = snap.carried_quick.positive? ? "keep your streak" : "start a streak"
+      "Code #{Presenter.minutes_text(minutes_to_quick)} more to #{keep} and earn +#{Presenter.percent_text(streak_bps_today)} today."
     end
 
     # "1 freeze ready", or when it is spent, the coding days in a row that bring it back (it counts qualifying days, not calendar days).
@@ -179,7 +178,7 @@ module Dashboard
       lost = DailyResult.where(user_id: user.id).where("streak_15 > 0").chronological.last&.streak_15 || snapshot.best_quick
       first = Presenter.percent_text(config.ramp_bps.first)
       top = Presenter.percent_text(config.ramp_bps.last)
-      "You lost a #{Presenter.days_text(lost)} streak. A new one starts at +#{first} on day 1 and is back to the #{top} max by day #{config.ramp_bps.size}."
+      "You lost a #{lost}-day streak. A new one starts at +#{first} on day 1 and is back to the #{top} max by day #{config.ramp_bps.size}."
     end
   end
 end

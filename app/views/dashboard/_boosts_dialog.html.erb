@@ -23,7 +23,7 @@
         <h3 id="boosts-total-title" class="boosts__total-rate"><span class="visually-hidden">You're earning </span><%= boosts.coins_text %></h3>
         <p class="boosts__sum"><%= boosts.pieces.map { |piece| piece.text }.join(" · ") %></p>
         <% if boosts.raise_hint %><p class="boosts__hint"><%= boosts.raise_hint %></p><% end %>
-        <% if boosts.merch_line %><p class="boosts__merch-line"><%= boosts.merch_line %> <span class="muted">(not coins, so it is not in the number above)</span></p><% end %>
+        <% if boosts.merch_line %><p class="boosts__merch-line"><%= boosts.merch_line %> <span class="muted">Not coins, so not in the number.</span></p><% end %>
       </section>
 
       <section class="boosts__group" aria-labelledby="boosts-streak-title" data-testid="boost-streak">
@@ -32,7 +32,7 @@
         <% if streak.state == :broken %>
           <p><%= streak.broken_text %></p>
         <% end %>
-        <p><strong><%= streak.today_text %></strong></p>
+        <% if streak.today_text %><p><strong><%= streak.today_text %></strong></p><% end %>
         <p class="<%= class_names("boosts__counted", "is-counted": streak.counted) %>"><%= streak.counted_text %></p>
         <p class="muted"><%= streak.next_text %></p>
         <p class="boosts__freeze"><span class="badge <%= streak.freeze_ready ? "badge--success" : "badge--muted" %>"><%= streak.freeze_text %></span></p>

@@ -1,0 +1,30 @@
+<%# The optional crew step (flag `team`): "Code with a friend?". On a day you code and a crewmate codes too, the bonus is paid on your hours. Three ways on:
+    start a crew (its invite link is on the dashboard afterwards), join one with an invite link or code, or skip, which is the plainest button so nobody
+    feels they have to. Every button moves on; nothing here is required (OnboardingsController#update_crew). -%>
+<%= render layout: "onboardings/frame", locals: { step: "crew" } do %>
+  <% percent = team_bonus_percent_text %>
+  <div class="crew-step stack">
+    <p class="onboarding__hint">Earn <strong>+<%= percent %>%</strong> on days a crewmate codes too. A crew is up to <%= Teams::Config.current.max_size %> people, and you can do this later from the dashboard.</p>
+    <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false }, class: "crew-step__form" do %>
+      <%= hidden_field_tag :crew_action, "create", id: nil %>
+      <div class="onboarding__actions onboarding__actions--center">
+        <%= button_tag "Start a crew", class: "btn btn--primary btn--lg" %>
+      </div>
+    <% end %>
+    <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false }, class: "crew-step__form stack stack--sm" do %>
+      <%= hidden_field_tag :crew_action, "join", id: nil %>
+      <div class="field">
+        <%= label_tag :crew_invite, "Got an invite link or code from a friend?" %>
+        <%= text_field_tag :invite, nil, id: "crew_invite", class: "input", autocomplete: "off", spellcheck: false, placeholder: "Paste it here" %>
+      </div>
+      <div class="onboarding__actions onboarding__actions--center">
+        <%= button_tag "Join their crew", class: "btn btn--lg" %>
+      </div>
+    <% end %>
+    <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false }, class: "crew-step__form" do %>
+      <div class="onboarding__actions onboarding__actions--center">
+        <%= button_tag "Skip for now", class: "btn btn--ghost" %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

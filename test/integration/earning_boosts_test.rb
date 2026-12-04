@@ -1,0 +1,312 @@
+require "test_helper"
+require_relative "../support/merch_helper"
+
+# The dashboard's earning line and its "Your boosts" pop-up (streak, crew, free merch), the Armoury's free-merch line, the onboarding crew step and the
+# approval message breakdown, each with its flag on and off. The clock is fixed inside each test (travel_to).
+class EarningBoostsTest < ActionDispatch::IntegrationTest
+  include MerchHelper
+
+  MID_WEEK = Time.utc(2026, 11, 18, 12) # a Wednesday: week 1 is Friday 13 to Thursday 19 November
+
+  setup do
+    OmniAuth.config.test_mode = true
+    @user = users(:onboarded)
+    @user.update_columns(created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1), display_name: "Ann Example")
+  end
+
+  teardown do
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:hack_club] = nil
+  end
+
+  def sign_in_as(user)
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
+    post "/auth/hack_club"
+    follow_redirect!
+  end
+
+  def dashboard(user = @user)
+    sign_in_as user
+    get dashboard_path
+    assert_response :success
+  end
+
+  def pop_up = css_select("dialog#boosts-dialog").first
+
+  def crew_of(*members)
+    team = Team.create!(invite_token: Team.new_token, invite_expires_at: 3.days.from_now)
+    members.each { |member| TeamMembership.create!(team: team, user: member, joined_at: Time.utc(2026, 11, 2)) }
+    team
+  end
+
+  # --- the earning line ---
+
+  test "the line sits under the coin tag with the base and the locked first streak step, and opens the pop-up" do
+    travel_to(MID_WEEK) do
+      dashboard
+      assert_select ".stage__prize-area button.stage__earning[data-testid=earning-line]", 1
+      assert_select ".stage__earning-rate", "10 coins/hr"
+      assert_select ".stage__earning-part", text: "10 base"
+      assert_select ".stage__earning-part.is-locked", text: "+5% streak"
+      assert_select ".stage__earning-merch", 0, "no merch line with the flag off"
+      assert_select "dialog#boosts-dialog [data-testid=boost-streak]", 1
+      assert_select "dialog#boosts-dialog [data-testid=boost-crew]", 0, "the crew group is behind its flag"
+      assert_select "dialog#boosts-dialog [data-testid=boost-merch]", 0, "the merch group is behind its flag"
+    end
+  end
+
+  test "with merch on, the line carries a separate free merch line and the number is unchanged" do
+    travel_to(MID_WEEK) do
+      with_feature(:merch_track) do
+        dashboard
+        assert_select ".stage__earning-merch", "+ free merch this week"
+        assert_select ".stage__earning-rate", "10 coins/hr"
+      end
+    end
+  end
+
+  # --- the merch group ---
+
+  test "merch at 3 of 5: the days counted, the days left and no claim button" do
+    goal_days(@user, 3)
+    travel_to(MID_WEEK) do
+      with_feature(:merch_track) do
+        dashboard
+        assert_select "[data-testid=boost-merch] .merch-count strong", "3 of 5 days"
+        assert_select "[data-testid=boost-merch] .merch-count", /2 days left this week/
+        assert_select "[data-testid=boost-merch] .merch-day--met", 3
+        assert_select "[data-testid=boost-merch] form[action*='/merch/weeks/']", 0
+        assert_select "[data-testid=boost-merch] .merch-item__text strong", "Week 1 sticker"
+        assert_select "[data-testid=boost-merch] .boosts__teaser", /Week 2 keychain/
+      end
+    end
+  end
+
+  test "merch earned but no approved ship: it says so and links to where a ship starts" do
+    goal_days(@user, 5)
+    verified!(@user)
+    travel_to(MID_WEEK) do
+      with_feature(:merch_track) do
+        dashboard
+        assert_select "[data-testid=boost-merch] .merch-status--needs_ship", 1
+        assert_select "[data-testid=boost-merch] .merch-message", /Ship a project and get it approved/
+        assert_select "[data-testid=boost-merch] a[href='#{projects_path}']", "Ship a project"
+        assert_select "[data-testid=boost-merch] form[action*='/merch/weeks/']", 0
+      end
+    end
+  end
+
+  test "merch earned but not verified: it says so and links to the verify page" do
+    goal_days(@user, 5)
+    approved_ship!(@user)
+    @user.update_columns(verification_status: "needs_submission")
+    travel_to(MID_WEEK) do
+      with_feature(:merch_track) do
+        dashboard
+        assert_select "[data-testid=boost-merch] .merch-status--needs_verification", 1
+        assert_select "[data-testid=boost-merch] a[href='#{ShopHelper::VERIFY_URL}']", 1
+        assert_select "[data-testid=boost-merch] form[action*='/merch/weeks/']", 0
+      end
+    end
+  end
+
+  test "merch earned and clear to claim: the claim button shows, and the line says to claim it" do
+    goal_days(@user, 5)
+    verified!(@user)
+    approved_ship!(@user)
+    travel_to(MID_WEEK) do
+      with_feature(:merch_track) do
+        dashboard
+        assert_select "[data-testid=boost-merch] form[action^='#{merch_claim_path(starts_on: WEEK_START.iso8601)}'] button", "Claim this reward"
+        assert_select ".stage__earning-merch", "Free merch earned. Claim it"
+        assert_select "button.stage__earning.has-news", 1
+      end
+    end
+  end
+
+  test "the next week's teaser is gone when there is no next item" do
+    travel_to(Time.utc(2026, 12, 4, 12)) do # week 4 begins today and is the last item in the list
+      with_feature(:merch_track) do
+        dashboard
+        assert_select "[data-testid=boost-merch] .boosts__teaser", 0
+      end
+    end
+  end
+
+  test "the Armoury has a small Free merch line linking to the merch page, only with the flag on" do
+    travel_to(MID_WEEK) do
+      sign_in_as @user
+      get shop_path
+      assert_select "[data-testid=shop-free-merch]", 0
+      with_feature(:merch_track) do
+        get shop_path
+        assert_select "[data-testid=shop-free-merch] a[href='#{merch_path}']", 1
+      end
+    end
+  end
+
+  # --- the crew group ---
+
+  test "no crew: the offer, a Start a crew button, and no members" do
+    travel_to(MID_WEEK) do
+      with_feature(:team) do
+        dashboard
+        assert_select "[data-testid=boost-crew] .boosts__big", "Earn +5% on days a crewmate codes too"
+        assert_select "[data-testid=boost-crew] form[action='#{team_path}'] button", "Start a crew"
+        assert_select "[data-testid=boost-crew] .boosts__members", 0
+      end
+    end
+  end
+
+  test "in a crew where nobody has coded: not unlocked, the invite link to share, and no nudge" do
+    mate = users(:new_user)
+    team = crew_of(@user, mate)
+    travel_to(MID_WEEK) do
+      with_feature(:team) do
+        dashboard
+        assert_select "[data-testid=boost-crew] .boosts__big", "+5% not unlocked yet"
+        assert_select "[data-testid=boost-crew] .boosts__member", 2
+        assert_select "[data-testid=boost-crew] input[value='#{team_join_url(team.invite_token)}']", 1
+        assert_select "[data-testid=boost-crew] .boosts__nudge", 0
+      end
+    end
+  end
+
+  test "you coded and no crewmate has: the nudge; a crewmate coded too: today's bonus is unlocked, shown as a yes or no and never minutes" do
+    mate = users(:new_user)
+    mate.update_columns(display_name: "Ben Example", created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
+    crew_of(@user, mate)
+    travel_to(MID_WEEK) do
+      with_feature(:team) do
+        add_hours(@user, Date.new(2026, 11, 18), 1200)
+        dashboard
+        assert_select "[data-testid=boost-crew] .boosts__nudge", /nudge a crewmate to unlock \+5%/
+        assert_select ".stage__earning-part.is-locked", text: "+5% crew"
+
+        add_hours(mate, Date.new(2026, 11, 18), 2400)
+        get dashboard_path
+        assert_select "[data-testid=boost-crew] .boosts__big", "+5% unlocked today"
+        assert_select "[data-testid=boost-crew] .boosts__member.is-coded", 2
+        assert_select "[data-testid=boost-crew] .boosts__member", text: /Ben Example\s*coded today/
+        assert_select ".stage__earning-part:not(.is-locked)", text: "+5% crew"
+        assert_no_match(/\b40 min|2400/, css_select("[data-testid=boost-crew]").to_s, "no minutes about a crewmate")
+      end
+    end
+  end
+
+  test "a full crew says so and offers no invite link" do
+    members = [ @user ] + Array.new(Teams::Config.current.max_size - 1) { build_user(created_on: Date.new(2026, 11, 1)) }
+    crew_of(*members)
+    travel_to(MID_WEEK) do
+      with_feature(:team) do
+        dashboard
+        assert_select "[data-testid=boost-crew]", /Your crew is full/
+        assert_select "[data-testid=boost-crew] input[readonly]", 0
+      end
+    end
+  end
+
+  test "the crew group and the dashboard line leave the crew out with the flag off, even for someone in a crew" do
+    crew_of(@user, users(:new_user))
+    travel_to(MID_WEEK) do
+      dashboard
+      assert_select "[data-testid=boost-crew]", 0
+      assert_no_match(/crew/i, css_select(".stage__earning").to_s)
+    end
+  end
+
+  # --- the onboarding crew step ---
+
+  def onboarding_player
+    user = users(:new_user)
+    user.update!(onboarding_step: 6, prize_key: "tshirt", heard_about: "A friend", onboarded_at: nil)
+    HackatimeConnection.create!(user: user, hackatime_uid: "8181", access_token: "t" * 20, scopes: "profile read", connected_at: Time.current) if user.hackatime_connection.nil?
+    sign_in_as user
+    user
+  end
+
+  test "the crew step does not exist while the flag is off: the flow goes from the last question to the end" do
+    assert_equal "celebrate", Onboarding::Flow.next_key("found", {}, signed_in: true)
+    onboarding_player
+    get onboarding_step_path("crew")
+    assert_redirected_to onboarding_step_path("celebrate")
+  end
+
+  test "with the flag on the crew step comes after the last question, and skipping it moves on without a crew" do
+    with_feature(:team) do
+      assert_equal "crew", Onboarding::Flow.next_key("found", {}, signed_in: true)
+      user = onboarding_player
+      get onboarding_step_path("crew")
+      assert_response :success
+      assert_select "button", "Start a crew"
+      assert_select "button", "Skip for now"
+      patch onboarding_step_path("crew")
+      assert_redirected_to onboarding_step_path("celebrate")
+      assert_not TeamMembership.exists?(user_id: user.id)
+    end
+  end
+
+  test "starting a crew in onboarding makes one and moves on; a pasted invite link joins another" do
+    with_feature(:team) do
+      user = onboarding_player
+      patch onboarding_step_path("crew"), params: { crew_action: "create" }
+      assert_redirected_to onboarding_step_path("celebrate")
+      assert TeamMembership.exists?(user_id: user.id)
+    end
+    with_feature(:team) do
+      delete logout_path
+      owner = build_user(created_on: Date.new(2026, 11, 1))
+      team = Teams::Crew.create!(user: owner)
+      user = onboarding_player
+      TeamMembership.where(user_id: user.id).destroy_all # the first half of this test put them in a crew
+      patch onboarding_step_path("crew"), params: { crew_action: "join", invite: "https://battletown.example/team/join/#{team.invite_token}" }
+      assert_redirected_to onboarding_step_path("celebrate")
+      assert_equal team.id, TeamMembership.find_by!(user_id: user.id).team_id
+    end
+  end
+
+  test "a bad or full invite is said on the same step and nothing is joined; the step can still be skipped" do
+    with_feature(:team) do
+      user = onboarding_player
+      patch onboarding_step_path("crew"), params: { crew_action: "join", invite: "not-a-real-code" }
+      assert_response :unprocessable_content
+      assert_select ".onboarding__flash", /does not work/
+      assert_not TeamMembership.exists?(user_id: user.id)
+      patch onboarding_step_path("crew")
+      assert_redirected_to onboarding_step_path("celebrate")
+    end
+  end
+
+  test "someone already in a crew is not asked" do
+    with_feature(:team) do
+      user = onboarding_player
+      crew_of(user)
+      get onboarding_step_path("crew")
+      assert_redirected_to onboarding_step_path("celebrate")
+    end
+  end
+
+  # --- the approval message ---
+
+  test "the approval message breaks the coins into base, streak and crew lines, and says when the crew bonus is still to come" do
+    @user.update_columns(slack_id: "UANN0000001")
+    ship = approved_ship!(@user)
+    Coins::Ledger.credit(user: @user, amount: 40, kind: "ship_approval", idempotency_key: "t:base", reference: ship, created_by: "test")
+    Coins::Ledger.credit(user: @user, amount: 8, kind: "streak_bonus", idempotency_key: "t:streak", reference: ship, created_by: "test")
+    row = Notifications::Outbox.enqueue(user: @user, kind: "ship_approved", subject_id: ship.id, key: "t:n", now: MID_WEEK)
+    text = Notifications::Message.build(row, @user)
+    assert_includes text, "you earned 48 coins! That is 40 base + 8 streak bonus."
+    assert_no_match(/crew bonus/, text, "flag off: no word about the crew")
+
+    with_feature(:team) do
+      crew_of(@user, users(:new_user))
+      assert_includes Notifications::Message.build(row, @user), "Your crew bonus is paid once your days have settled."
+      Coins::Ledger.credit(user: @user, amount: 3, kind: "team_bonus", idempotency_key: "t:crew", reference: ship, created_by: "test")
+      TeamPayout.create!(user: @user, ship: ship, team_id: TeamMembership.find_by!(user_id: @user.id).team_id, coins: 3, matched_days: 1)
+      paid = Notifications::Message.build(row, @user)
+      assert_includes paid, "you earned 51 coins! That is 40 base + 8 streak bonus + 3 crew bonus."
+      assert_no_match(/paid once/, paid)
+    end
+    assert_equal 48, ship.coin_breakdown[:total], "total keeps its meaning: base plus streak bonus"
+  end
+end

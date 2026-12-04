@@ -816,10 +816,9 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__earning:hover { background: var(--color-surface); }
 .stage__earning-main { font-size: var(--text-sm); font-weight: 700; }
 .stage__earning-rate { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; letter-spacing: var(--tracking-heading); font-variant-numeric: tabular-nums; }
-.stage__earning-parts { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
-.stage__earning-part + .stage__earning-part::before { content: "+"; margin-inline-end: var(--space-1); color: var(--color-text-muted); }
-.stage__earning-part.is-locked { opacity: 0.6; }
-.stage__earning-merch { font-size: var(--text-sm); font-weight: 700; color: var(--color-link); }
+.stage__earning-parts { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--color-navy); } /* explicit: the stage swaps the muted and link colors for its dark bands */
+.stage__earning-part.is-locked { opacity: 0.55; }
+.stage__earning-merch { font-size: var(--text-sm); font-weight: 700; color: var(--color-link-on-light); }
 .stage__earning.has-news::after { content: ""; position: absolute; inset-block-start: -0.25rem; inset-inline-end: -0.25rem; inline-size: 0.75rem; block-size: 0.75rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
 
 /* Your boosts pop-up: three groups on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */

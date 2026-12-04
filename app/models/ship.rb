@@ -127,7 +127,13 @@ class Ship < ApplicationRecord
   # The local dates that carried coded time (what the payout is spread over).
   def window_dates = daily_seconds_by_date.keys
 
-  # What approval credited, read from the ledger: { base:, bonus:, total: } in coins (zeros before approval).
+  # The ledger kinds that are boosts on top of the base coins, besides the streak bonus: the crew bonus (flag `team`, Teams::PayShip, which can land a
+  # little after approval) and the quest bonus (flag `quests`; the kind is read by name, so it counts as soon as that change writes it).
+  BOOST_KINDS = { crew: "team_bonus", quest: "quest_bonus" }.freeze
+
+  # What approval credited, read from the ledger, in coins (zeros before approval): { base:, bonus:, total:, crew:, quest:, earned: }.
+  # `bonus` is the streak bonus and `total` stays base + streak bonus, as it always was (the admin and ship pages and the tests read it);
+  # `earned` is every row that references the ship, boosts included.
   # Uses the preloaded `coin_transactions` when the list loaded them, so a page of ships is one query, not one each.
   def coin_breakdown
     rows = if coin_transactions.loaded?
@@ -135,9 +141,12 @@ class Ship < ApplicationRecord
     else
       CoinTransaction.where(user_id: user_id, reference_type: self.class.name, reference_id: id).pluck(:kind, :amount)
     end
-    base = rows.sum { |kind, amount| kind == "ship_approval" ? amount : 0 }
-    bonus = rows.sum { |kind, amount| kind == "streak_bonus" ? amount : 0 }
-    { base: base, bonus: bonus, total: base + bonus }
+    sum = ->(kind) { rows.sum { |row_kind, amount| row_kind == kind ? amount : 0 } }
+    base = sum.call("ship_approval")
+    bonus = sum.call("streak_bonus")
+    crew = sum.call(BOOST_KINDS.fetch(:crew))
+    quest = sum.call(BOOST_KINDS.fetch(:quest))
+    { base: base, bonus: bonus, total: base + bonus, crew: crew, quest: quest, earned: base + bonus + crew + quest }
   end
 
   private

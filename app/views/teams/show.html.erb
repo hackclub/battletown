@@ -1,4 +1,4 @@
-<%# Your crew (flag `team`). Crewmates are shown by display name only: no hours, coins, Slack ids or emails. -%>
+<%# Your crew (flag `team`). Crewmates are shown by display name and a coded-today yes or no only: no hours, coins, Slack ids or emails. -%>
 <% content_for :title, "Your crew" %>
 <% percent = team_bonus_percent_text %>
 <div class="container team stack stack--lg">
@@ -15,7 +15,7 @@
         <h2 id="crew-title" class="card__title"><%= team.name.presence || "Your crew" %></h2>
         <span class="badge badge--info"><%= @summary.member_count %> of <%= @summary.max_size %> people</span>
       </div>
-      <p class="muted small">Everyone in the crew sees each other's display name, and nothing else: no hours, no coins, no Slack or email.</p>
+      <p class="muted small">Everyone in the crew sees each other's display name and whether they have coded today (a yes or no, never how long), and nothing else: no hours, no coins, no Slack or email.</p>
       <ul class="list team__members">
         <% @members.each do |member| %>
           <li><%= crew_member_name(member) %><%= " (you)" if member.id == current_user.id %></li>
@@ -69,7 +69,7 @@
       <ul class="list">
         <li>You get a private invite link. Send it yourself to friends you know (Slack, in person). There is no search and no list of people.</li>
         <li>Up to <%= @summary.max_size %> people per crew, one crew at a time.</li>
-        <li>You see each other's display names and nothing else.</li>
+        <li>You see each other's display names and whether each of you has coded today, and nothing else.</li>
         <li>When staff approve one of your ships, each day on which a crewmate also coded gets a <%= percent %>% coin bonus on your hours that day.</li>
       </ul>
       <% if @cooldown %>

@@ -7,7 +7,7 @@
   <h3 id="boosts-crew-title" class="boosts__title">Crew</h3>
   <% if crew.in_crew? %>
     <% team = crew.team %>
-    <p class="boosts__big"><%= crew.unlocked? ? "+#{percent}% unlocked today" : "+#{percent}% not unlocked yet" %></p>
+    <p class="boosts__big"><%= crew.unlocked? ? "+#{percent} unlocked today" : "+#{percent} not unlocked yet" %></p>
     <ul class="boosts__members" aria-label="Your crew">
       <% crew.members.each do |member| %>
         <li class="<%= class_names("boosts__member", "is-coded": member.coded) %>">
@@ -19,9 +19,9 @@
     <% if crew.size < 2 %>
       <p>You are the only one here so far. Send the link below to a buddy.</p>
     <% elsif crew.waiting_on_crewmates? %>
-      <p class="boosts__nudge">You have coded today. Nobody else has yet, so nudge a crewmate to unlock +<%= percent %>%.</p>
+      <p class="boosts__nudge">You have coded today. Nobody else has yet, so nudge a crewmate to unlock +<%= percent %>.</p>
     <% elsif !crew.unlocked? %>
-      <p class="muted">Today's +<%= percent %>% unlocks when you and a crewmate both code <%= Hours::Config.current.active_seconds / 60 %> minutes.</p>
+      <p class="muted">Today's +<%= percent %> unlocks when you and a crewmate both code <%= Hours::Config.current.active_seconds / 60 %> minutes.</p>
     <% end %>
     <% if crew.full? %>
       <p class="muted small">Your crew is full (<%= crew.size %> of <%= crew.max_size %>), so nobody else can join.</p>
@@ -37,7 +37,7 @@
     <% end %>
     <p class="small"><%= link_to "Manage your crew", team_path %></p>
   <% else %>
-    <p class="boosts__big">Earn +<%= percent %>% on days a crewmate codes too</p>
+    <p class="boosts__big">Earn +<%= percent %> on days a crewmate codes too</p>
     <p class="muted">Start a crew of up to <%= crew.max_size %>, then share its invite link in Slack. It is optional, and coding is never blocked.</p>
     <%= button_to "Start a crew", team_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
     <p class="muted small">Got an invite link from a friend? Open it while you are signed in.</p>
