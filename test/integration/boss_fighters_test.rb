@@ -57,7 +57,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "application/json", response.media_type
     assert_includes response.headers["Cache-Control"], "private"
-    assert_equal %w[arena_text art boss_id boss_name community_text damage_percent damage_text fighters health_percent health_text hp_left hp_per_hour hp_text hp_total own_key preview preview_text shippers state sticker summary total], json.keys.sort
+    assert_equal %w[arena_text art boss_id boss_name community_text damage_percent damage_text fighters health_percent health_text hp_left hp_per_hour hp_text hp_total own_key preview preview_text preview_tip shippers state sticker summary total], json.keys.sort
     assert_equal [ "in_progress", @boss.name, 90, "90/100", 2, 1 ], json.values_at("state", "boss_name", "health_percent", "health_text", "total", "shippers")
     assert_equal [ 100, 90, "1", "90 of 100 HP left", 10 ], json.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text", "damage_percent")
     assert_match(/2 people coded in the last day\. 1 of them shipped\./, json["arena_text"])
@@ -205,7 +205,8 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert json.key?("preview")
     assert_nil json["preview"]
     assert_nil json["preview_text"]
-    plain = json.except("preview", "preview_text")
+    assert_nil json["preview_tip"]
+    plain = json.except("preview", "preview_text", "preview_tip")
 
     unshipped_project("solo", seconds: 6 * HOUR) # one player, 6 hours at 1 HP an hour on a 100 HP boss
     get boss_fighters_path
@@ -214,7 +215,8 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "pvsolo"
     assert_not_includes response.body, "Real Name solo"
     assert_match(/about 6 more HP, 6% of its health\./, json["preview_text"])
-    assert_equal plain, json.except("preview", "preview_text", "summary").merge("summary" => plain["summary"]), "nothing else moved"
+    assert_equal "6 HP coded, not shipped yet", json["preview_tip"]
+    assert_equal plain, json.except("preview", "preview_text", "preview_tip", "summary").merge("summary" => plain["summary"]), "nothing else moved"
     assert_not_includes response.body, "private.example.org"
   end
 

@@ -67,7 +67,9 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     stage
 
     assert_select ".stage__bar-wrap > .stage__preview-tip-lane[data-boss-fighters-target=previewHit] > button.stage__preview-hit[type=button]", 1
-    assert_select ".stage__preview-tip-lane:not([hidden]) .stage__preview-tip[role=tooltip] [data-boss-fighters-target=previewTip]", text: /the boss would lose about 6 more HP, 6% of its health/
+    assert_select ".stage__preview-tip-lane:not([hidden]) .stage__preview-tip[role=tooltip] [data-boss-fighters-target=previewTip]", text: "6 HP coded, not shipped yet"
+    assert_select ".stage__preview-tip .stage__tip-title", 0, "the card is one line, with no separate title"
+    assert_match(/the boss would lose about 6 more HP, 6% of its health/, css_select(".stage__preview-hit").first["aria-label"], "the button carries the full sentence")
   end
 
   test "without a segment its card is hidden too" do
@@ -216,6 +218,8 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/background:\s*color-mix\(in oklab, var\(--color-hp-fill\) 87%, black\)/, foot, "the face's own pink, darker, as the raised button does it")
     assert_no_match(/clip-path/, foot, "a plain box: no slant, so no end can stick out past the bottom corners")
     assert_match(/inset:\s*calc\(100% - 1px\) 0 calc\(var\(--bar-edge\) \* -1\)/, foot, "from the bar's bottom edge, full width, --bar-edge deep")
+    assert_no_match(/grid-area/, foot, "no grid area: its box is the whole wrap, so it cannot be placed from a row that is taller than the bar")
+    assert_match(/grid-template-rows:\s*var\(--bar-h\)/, rule(".stage__bar-wrap"), "the bar's row is fixed to the bar's height, so the wrap's bottom is the bar's bottom")
     assert_match(/z-index:\s*-1/, foot, "behind the bar, inside the box (the box isolates its layers)")
     assert_no_match(/blur|drop-shadow/, foot + rule(".stage__health"))
   end

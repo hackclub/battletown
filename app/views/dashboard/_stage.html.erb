@@ -45,13 +45,12 @@
             <span class="stage__preview" data-boss-fighters-target="preview" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>></span>
           </span>
           <%# The same segment as something to point at: a button over it (focusable, so a tap on a phone and the keyboard open it as well as the pointer) with
-              a card that says in words what it is and how much (Bosses::Presenter#preview_text, kept current by boss_fighters_controller.js). The segment itself
+              a card that says in words what it is and how much (Bosses::Presenter#preview_tip, one short line, kept current by boss_fighters_controller.js). The segment itself
               is clipped to the bar's shape, so the card cannot live inside it. Hidden with the segment. Its place is the segment's (--left, --preview, set by the controller). -%>
           <div class="stage__preview-tip-lane" data-boss-fighters-target="previewHit" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>>
-            <button type="button" class="stage__preview-hit" aria-label="Coded but not shipped yet" aria-describedby="stage-preview-tip"></button>
+            <button type="button" class="stage__preview-hit" aria-label="<%= boss.preview_text || "Coded but not shipped yet" %>" aria-describedby="stage-preview-tip"></button>
             <span class="stage__tip stage__preview-tip" id="stage-preview-tip" role="tooltip">
-              <strong class="stage__tip-title">Coded, not shipped yet</strong>
-              <span data-boss-fighters-target="previewTip"><%= boss.preview_text %></span>
+              <span data-boss-fighters-target="previewTip"><%= boss.preview_tip %></span>
             </span>
           </div>
           <%# The boss's name and what is left (as on a fighting game's health bar). Said once for assistive tech, in the label and the summary. On a wide
