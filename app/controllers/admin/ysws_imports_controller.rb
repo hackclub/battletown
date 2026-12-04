@@ -73,7 +73,7 @@ module Admin
       return "Never synced from Airtable yet." unless run
 
       synced = run[:last_ok_at] ? "Last synced #{run[:last_ok_at].utc.strftime('%-d %b %Y %H:%M')} UTC." : "Never synced successfully."
-      run[:ok] ? synced : "#{synced} Last attempt failed (#{run[:error]}) at #{run[:at].utc.strftime('%-d %b %Y %H:%M')} UTC; the older copy is still in use."
+      run[:ok] ? synced : "#{synced} Last attempt failed: #{run[:reason].presence || run[:error]} at #{run[:at].utc.strftime('%-d %b %Y %H:%M')} UTC; the older copy is still in use."
     end
 
     def attached_notice(result, target)

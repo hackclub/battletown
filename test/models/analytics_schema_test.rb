@@ -14,7 +14,7 @@ class AnalyticsSchemaTest < ActiveSupport::TestCase
     "analytics_events" => %w[id name props occurred_at visit_id user_id dedupe_key],
     "analytics_site_days" => %w[id user_id day],
     "analytics_daily_snapshots" => %w[id day key value],
-    "job_runs" => %w[id name started_at finished_at status error_class counts]
+    "job_runs" => %w[id name started_at finished_at status error_class error_reason counts]
   }.freeze
   PERSONAL_NAME = /ip|agent|ua\b|referrer(?!_kind)|referer|landing|url|path|query|email|name$|slack|hca|address|phone|birth|locale|language|geo|city|country|lat|lng|zone|screen|fingerprint|ident|comment|note|idea|text|body/
 
@@ -25,7 +25,7 @@ class AnalyticsSchemaTest < ActiveSupport::TestCase
   end
 
   test "no analytics column is named like personal data" do
-    allowed = %w[name referrer_kind entry_route error_class] # event/job names are catalogue keys; the others are enums or controller#action
+    allowed = %w[name referrer_kind entry_route error_class error_reason] # event/job names are catalogue keys; the others are enums or controller#action
     COLUMNS.each do |table, columns|
       (columns - allowed).each { |column| assert_no_match(PERSONAL_NAME, column, "#{table}.#{column}") }
     end

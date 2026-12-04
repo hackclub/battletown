@@ -10,7 +10,7 @@ class JobRun < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
 
   # Wraps a task body: writes a `running` row, yields a hash for the body to fill with the numbers it prints, then writes `ok` or `failed`
-  # (the exception's class name, never its message) and lets the exception, `exit 1` or `abort` carry on exactly as before, so a scheduled
+  # (the exception's class name, and its `safe_reason` when it has one, never its message) and lets the exception, `exit 1` or `abort` carry on exactly as before, so a scheduled
   # run's exit code does not change. Recording is best effort: if the row cannot be written the task still runs, and a failure is logged by class.
   #
   #   JobRun.record("game:settle") do |counts|
@@ -54,6 +54,7 @@ class JobRun < ApplicationRecord
 
     passed = error.nil? || (error.is_a?(SystemExit) && error.success?)
     run.update!(finished_at: Time.current, status: passed ? "ok" : "failed", error_class: passed ? nil : error.class.name.to_s.first(80),
+                error_reason: passed ? nil : error.try(:safe_reason)&.to_s&.first(80),
                 counts: clean_counts(counts))
   rescue StandardError => problem
     Rails.logger.error("JobRun: could not record the end of #{run.name}: #{problem.class}")
