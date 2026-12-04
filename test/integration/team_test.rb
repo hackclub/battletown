@@ -53,8 +53,8 @@ class TeamTest < ActionDispatch::IntegrationTest
 
     [ nil, @ann, @ben ].each do |visitor|
       switch_to(visitor) if visitor
-      { get: [ "/team", "/team/join/#{token}", "/admin/teams" ], post: [ "/team/invite", "/team/join/#{token}" ],
-        patch: [ "/team" ], delete: [ "/team/leave", "/admin/teams/#{team.id}" ] }.each do |verb, paths|
+      { get: [ "/team", "/team/join/#{token}", "/admin/teams" ], post: [ "/team/join/#{token}" ],
+        delete: [ "/team/leave", "/admin/teams/#{team.id}" ] }.each do |verb, paths|
         paths.each do |path|
           send(verb, path)
           assert_response :not_found, "#{verb.upcase} #{path} must be a 404 while the flag is off"
@@ -107,7 +107,7 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", "Invite your crew"
     assert_match(/5%/, response.body)
-    assert_select ".crew-invite__manage", 0, "no crew yet: nothing to rename or leave"
+    assert_select ".crew-invite__manage", 0, "no crew yet: nothing to leave"
     assert_equal 0, Team.count
     post link_crew_invites_path, as: :json
     assert_equal 1, Team.count
@@ -122,7 +122,7 @@ class TeamTest < ActionDispatch::IntegrationTest
     get new_crew_invite_path
 
     assert_response :success
-    assert_select "ul[aria-label='People in your crew'] li", 2
+    assert_select "ul[aria-labelledby=crew-invite-people] li", 2
     assert_match(/Ann Example \(you\)/, response.body)
     assert_match(/Ben Example/, response.body)
     # Look at what a person reads (visible text), not the markup: CSRF tokens, nonces and invite links in it are random
@@ -147,23 +147,6 @@ class TeamTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "any member can make a new invite link from the pop-up, which kills the old one" do
-    team = start_crew
-    old = team.invite_token
-    sign_in_as @ann
-    post invite_team_path
-    assert_redirected_to new_crew_invite_path
-    follow_redirect!
-    assert_match(/new invite link/, response.body)
-    assert_not_equal old, team.reload.invite_token
-
-    switch_to(@ben)
-    get team_join_path(old)
-    assert_response :not_found
-    get team_join_path(team.invite_token)
-    assert_response :success
-  end
-
   test "leaving takes the member out, says coins stay, and the cooldown stops an instant new crew" do
     team = start_crew
     Teams::Crew.join!(user: @ben, token: team.invite_token)
@@ -179,20 +162,6 @@ class TeamTest < ActionDispatch::IntegrationTest
     post link_crew_invites_path, as: :json
     assert_response :unprocessable_content
     assert_equal 1, Team.count
-  end
-
-  test "the pop-up renames only your own crew, with a friendly message for a name that is too long" do
-    mine = start_crew(@ann, name: "Before")
-    theirs = start_crew(@ben, name: "Theirs")
-    sign_in_as @ann
-    patch team_path, params: { team: { name: "After" }, id: theirs.id }
-    assert_redirected_to new_crew_invite_path
-    assert_equal "After", mine.reload.name
-    assert_equal "Theirs", theirs.reload.name
-    patch team_path, params: { team: { name: "x" * 60 } }
-    follow_redirect!
-    assert_match(/up to 40 characters/, response.body)
-    assert_equal "After", mine.reload.name
   end
 
   # --- the invite link ---
@@ -283,7 +252,7 @@ class TeamTest < ActionDispatch::IntegrationTest
 
   # --- the ship page and the admin list ---
 
-  test "the pop-up shows the crew size and the person's own bonus coins" do
+  test "the pop-up shows the crew size, with no name, bonus line, new-link button or name form" do
     team = start_crew
     sign_in_as @ann
     get new_crew_invite_path
@@ -291,10 +260,12 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_select ".crew-invite__label", text: "Your invite link:"
 
     Teams::Crew.join!(user: @ben, token: team.invite_token)
-    ship = approved_ship_with_team_bonus
+    approved_ship_with_team_bonus
     get new_crew_invite_path
     assert_select ".badge", text: "2 of 5 people"
-    assert_select ".crew-invite__bonus strong", text: "#{ship.team_payout.coins} #{'coin'.pluralize(ship.team_payout.coins)}"
+    assert_no_match(/from your crew so far|Make a new link|Crew name|Save name/, response.body)
+    assert_select "input[name='team[name]']", 0
+    assert_select "form[action='/team/invite']", 0
   end
 
   test "an approved ship shows the crew bonus as its own line" do

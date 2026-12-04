@@ -1,7 +1,6 @@
 <%# The crew pop-up's body (and, without JavaScript, a plain page), the one place a crew is managed (Armand, 2026-12-04: "this page should not exist"). Top to bottom,
-    under the picture and title (crew_invites/_head, fixed in the dialog while this scrolls): the people in the crew, who asked to join (Accept and Decline, only
-    when somebody did), how it works and the crew's link with its Copy button and "Make a new link", the bonus earned, and the quiet ones last: the crew's name and
-    leaving. The forms answer (TeamsController, TeamRequestsController) by showing this again with a message. A crew member leaving or accepting somebody changes what
+    under the picture and title (crew_invites/_head, fixed in the dialog while this scrolls): one list, the people in the crew and then the people who asked to
+    join (Accept and Decline), how it works and the crew's link with its Copy button, and leaving last. The forms answer (TeamsController, TeamRequestsController) by showing this again with a message. A crew member leaving or accepting somebody changes what
     the dashboard behind shows, so the "changed" marker has the dashboard load again when the pop-up closes. team_invite_controller.js copies the link (and asks for
     it when the person has no crew yet, which starts their crew). -%>
 <% content_for :title, "Invite your crew" %>
@@ -19,57 +18,38 @@
     <% if @team %>
       <div class="crew-invite__group">
         <div class="crew-invite__row">
-          <p class="crew-invite__label"><%= @team.name.presence || "Your crew" %>:</p>
+          <p class="crew-invite__label" id="crew-invite-people">Your crew:</p>
           <span class="badge badge--info"><%= @summary.member_count %> of <%= @summary.max_size %> people</span>
         </div>
-        <ul class="crew-invite__steps" aria-label="People in your crew">
+        <ul class="crew-invite__steps" aria-labelledby="crew-invite-people">
           <% @members.each do |member| %>
             <li class="crew-invite__step">
               <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(member).first.to_s.upcase, Profiles::Presenter.tone_for(member.public_slug), size: :md) %></span>
               <span class="crew-invite__step-text"><%= crew_member_name(member) %><%= " (you)" if member.id == current_user.id %></span>
             </li>
           <% end %>
+          <% @requests.each do |request| %>
+            <li class="crew-invite__step crew-invite__request">
+              <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(request.user).first.to_s.upcase, Profiles::Presenter.tone_for(request.user.public_slug), size: :md) %></span>
+              <span class="crew-invite__step-text"><%= crew_member_name(request.user) %><span class="crew-invite__asked">asked to join</span></span>
+              <span class="crew-invite__actions">
+                <%= button_to "Accept", team_request_path(request.decision_token), method: :patch, params: { decision: "accept" }, class: "btn btn--primary btn--sm", form_class: "crew-invite__form" %>
+                <%= button_to "Decline", team_request_path(request.decision_token), method: :patch, params: { decision: "decline" }, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form" %>
+              </span>
+            </li>
+          <% end %>
         </ul>
       </div>
-
-      <% if @requests.any? %>
-        <div class="crew-invite__group">
-          <p class="crew-invite__label" id="crew-invite-requests">People who asked to join:</p>
-          <ul class="crew-invite__steps" aria-labelledby="crew-invite-requests">
-            <% @requests.each do |request| %>
-              <li class="crew-invite__step crew-invite__request">
-                <span class="crew-invite__chip crew-invite__chip--face"><%= profile_avatar(crew_member_name(request.user).first.to_s.upcase, Profiles::Presenter.tone_for(request.user.public_slug), size: :md) %></span>
-                <span class="crew-invite__step-text"><%= crew_member_name(request.user) %></span>
-                <span class="crew-invite__actions">
-                  <%= button_to "Accept", team_request_path(request.decision_token), method: :patch, params: { decision: "accept" }, class: "btn btn--primary btn--sm", form_class: "crew-invite__form" %>
-                  <%= button_to "Decline", team_request_path(request.decision_token), method: :patch, params: { decision: "decline" }, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form" %>
-                </span>
-              </li>
-            <% end %>
-          </ul>
-        </div>
-      <% end %>
     <% end %>
 
     <% if @cooldown %>
       <p class="alert alert--warning">You left a crew recently. You can start or join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
-    <% elsif @slots <= 0 %>
-      <p class="alert alert--warning">Your crew is full (<%= @config.max_size %> of <%= @config.max_size %> people).</p>
-    <% else %>
-      <%= render "crew_invites/share", config: @config, link: @general_link, renew: @team.present? %>
+    <% elsif @slots.positive? %>
+      <%= render "crew_invites/share", config: @config, link: @general_link %>
     <% end %>
 
     <% if @team %>
-      <p class="crew-invite__note crew-invite__bonus">You have earned <strong><%= crew_coins(@summary.bonus_coins) %></strong> from your crew so far.</p>
-
       <div class="crew-invite__group crew-invite__manage">
-        <%= form_with scope: :team, url: team_path, method: :patch, class: "crew-invite__rename" do |form| %>
-          <%= form.label :name, "Crew name (optional)", class: "crew-invite__label" %>
-          <div class="crew-invite__rename-row">
-            <%= form.text_field :name, value: @team.name, maxlength: Team::NAME_MAX, class: "input", autocomplete: "off" %>
-            <%= form.submit "Save name", class: "btn btn--ghost btn--sm" %>
-          </div>
-        <% end %>
         <%= button_to "Leave crew", leave_team_path, method: :delete, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form",
                       form: { data: { turbo_confirm: "Leave this crew? You can join another one after #{@config.leave_cooldown_seconds / 3600} hours." } } %>
       </div>

@@ -96,13 +96,15 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/team/invite/#{"a" * 16}") }
   end
 
-  test "the pop-up says so when the crew is full" do
+  test "a full crew shows no notice and no invite link, only the list with its pill" do
     team = Teams::Crew.create!(user: @ann)
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
     sign_in_as @ann
     get new_crew_invite_path
-    assert_match(/Your crew is full/, response.body)
+    assert_no_match(/Your crew is full/, response.body)
     assert_select ".crew-invite__copy", 0
+    assert_select ".badge", text: "5 of 5 people"
+    assert_select "button", text: "Leave crew"
   end
 
   # --- the general link ---
@@ -154,11 +156,12 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     sign_in_as @ann
     get new_crew_invite_path
     assert_select ".crew-invite__request", 0
-    assert_select "#crew-invite-requests", 0
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     get new_crew_invite_path
-    assert_select "#crew-invite-requests", text: "People who asked to join:"
-    assert_select ".crew-invite__request", text: /Ben Builder/
+    assert_no_match(/People who asked to join/, response.body)
+    assert_select ".crew-invite__label", text: "Your crew:", count: 1
+    assert_select ".crew-invite__steps[aria-labelledby=crew-invite-people] > li", 2, "the member, then the person who asked, in one list"
+    assert_select ".crew-invite__steps[aria-labelledby=crew-invite-people] > li:last-child.crew-invite__request", text: /Ben Builder\s*asked to join/
     assert_select ".crew-invite__request form[action='#{team_request_path(request.decision_token)}']", 2
     assert_select ".crew-invite__request input[name=decision][value=accept], .crew-invite__request input[name=decision][value=decline]", 2
   end

@@ -1,4 +1,4 @@
-<%# locals: (config:, link:, renew: false) -%>
+<%# locals: (config:, link:) -%>
 <%# "How it works:" and "Your invite link:" with the link in its field and the Copy button: the crew pop-up (crew_invites/new) shows them.
     The wrapper that holds it carries data-controller="team-invite" (team_invite_controller.js copies the link). -%>
   <div class="crew-invite__group">
@@ -28,8 +28,4 @@
       <button type="button" class="btn btn--primary btn--sm crew-invite__copy" data-team-invite-target="copy" data-action="team-invite#copy"<%= " disabled".html_safe unless link %>>Copy</button>
     </div>
     <p class="crew-invite__note" role="status" data-team-invite-target="note"></p>
-    <% if renew %>
-      <%= button_to "Make a new link", invite_team_path, method: :post, class: "btn btn--ghost btn--sm", form_class: "crew-invite__form",
-                    form: { data: { turbo_confirm: "Make a new link? The old one will stop working." } } %>
-    <% end %>
   </div>

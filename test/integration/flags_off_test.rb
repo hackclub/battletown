@@ -15,7 +15,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
   # Every route that exists only while its flag is on, as the router draws them: [verb, path]. The two flags without routes
   # (`returning`, `eligibility_gate`) change behaviour of existing pages only. A new flagged route must be listed here.
   FLAG_ROUTES = {
-    team: [ %w[GET /team], %w[PATCH /team], %w[PUT /team], %w[POST /team/invite], %w[DELETE /team/leave],
+    team: [ %w[GET /team], %w[DELETE /team/leave],
             %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id],
             %w[GET /team/requests/:token], %w[PATCH /team/requests/:token],
             %w[GET /team/invites/new], %w[POST /team/invites/link] ],

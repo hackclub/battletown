@@ -73,7 +73,7 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     visit dashboard_path(crew: 1)
     page.execute_script("document.querySelectorAll('dialog[open]:not(#crew-invite-dialog)').forEach((dialog) => dialog.close())")
     assert_selector "dialog#crew-invite-dialog[open]"
-    assert_text "People who asked to join:"
+    assert_selector ".crew-invite__request", text: "asked to join"
     [ team, request, ben ]
   end
 
@@ -123,7 +123,7 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     find(".stage__fan--you a.stage__fighter[data-crew]").click
     assert_selector "dialog#crew-invite-dialog[open]"
     assert_selector ".badge", text: "5 of 5 people"
-    assert_text "Your crew is full"
+    assert_no_text "Your crew is full"
     assert_selector ".crew-invite__crowd .avatar", count: 5, visible: :all
     assert_no_selector ".crew-invite__crowd .crew-invite__plus"
     assert_button "Leave crew"

@@ -138,8 +138,7 @@ Rails.application.routes.draw do
   # Crews, the "team bonus" (flag `team`): the routes do not exist while it is off. Always the signed-in person's own crew;
   # /team/join/<token> is the crew's general link (opening it asks to join) (a plain 404 for any token that does not work). Admin list at /admin/teams.
   constraints Features::Constraint.new(:team) do
-    resource :team, only: %i[show update] do
-      post :invite
+    resource :team, only: %i[show] do
       delete :leave
     end
     get "team/join/:token", to: "team_joins#show", as: :team_join, constraints: { token: Team::TOKEN_FORMAT_PATH }

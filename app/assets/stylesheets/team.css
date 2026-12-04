@@ -51,16 +51,12 @@ turbo-frame.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr);
 .crew-invite__step-text { flex: 1; }
 .crew-invite__request { flex-wrap: wrap; }
 .crew-invite__request .crew-invite__step-text { min-inline-size: 6rem; }
+.crew-invite__asked { display: block; color: var(--color-text-muted); font-size: var(--text-sm); }
 .crew-invite__actions { display: flex; gap: var(--space-2); }
 .crew-invite__form { display: inline-block; margin: 0; }
-.crew-invite__bonus { margin-block: 0; }
-.crew-invite__manage { gap: var(--space-3); padding-block-start: var(--space-6); border-block-start: 2px solid var(--color-sky); }
-.crew-invite__rename { display: grid; gap: var(--space-3); margin: 0; }
-.crew-invite__rename-row { display: flex; gap: var(--space-2); }
-.crew-invite__rename-row .input { flex: 1; min-inline-size: 0; }
+.crew-invite__manage { gap: var(--space-3); }
 .crew-invite__manage .crew-invite__form { justify-self: start; }
-.crew-invite__group > .crew-invite__form { justify-self: start; }
-/* The quiet text buttons that stand alone ("Make a new link", "Leave crew") line up with the labels above them, not with their own padding. */
-.crew-invite__group > .crew-invite__form .btn, .crew-invite__manage > .crew-invite__form .btn { margin-inline-start: calc(-1em - 2px); }
+/* The quiet text buttons that stand alone ("Leave crew") line up with the labels above them, not with their own padding. */
+.crew-invite__manage > .crew-invite__form .btn { margin-inline-start: calc(-1em - 2px); }
 /* A little air under the fixed title, so what scrolls under it is not cut right at the letters. */
 .crew-sheet__head { padding-block-end: var(--space-3); }
