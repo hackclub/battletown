@@ -16,14 +16,14 @@ module Dashboard
     # The streak pop-up's track: days so far on a bar that runs to the ramp's last day, with a few marked days and the bonus each pays, and the end
     # of the player's local day (when a day not yet counted runs out).
     StreakTrack = Data.define(:days, :max_day, :fill_percent, :milestones, :ends_at)
-    Milestone = Data.define(:day, :percent_text, :bonus_text, :reached, :position)
+    Milestone = Data.define(:day, :percent_text, :bonus_text, :reached, :position, :next)
 
     # The free-merch pop-up's track: goal days met this week on a bar of one step per day needed, and the end of the merch week in the player's zone.
     MerchWeek = Data.define(:met, :required, :fill_percent, :steps, :ends_at)
     Step = Data.define(:number, :reached, :position, :last)
 
-    # The days of the ramp worth marking on the bar (the last day is always marked): the early step, the midpoint, the run-in to the top.
-    MILESTONE_DAYS = [ 3, 7, 10 ].freeze
+    # The fixed days of the ramp marked on the bar (the last day is always marked): the early step and the midpoint. A moving marker for the next day joins them.
+    MILESTONE_DAYS = [ 3, 7 ].freeze
 
     attr_reader :presenter
 
@@ -53,21 +53,24 @@ module Dashboard
 
     # The short line on the dashboard's streak track, "4 days · +8%": the days so far and what a day coded today pays, in whole percents rounded down (the pop-up has the exact figure).
     # It shows the level the streak has REACHED (the ramp's value for its last day, rounded down), so it never reaches an unreached marker's label: at 9 days it says +14%, and the
-    # Day 10 marker (+15%) lights only when day 10 is in. What a day coded today pays stays exact in the pop-up's title.
+    # next-day marker (Day 10, +15%) lights only when day 10 is in. What a day coded today pays stays exact in the pop-up's title.
     def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{whole_percent(streak_level_bps)}"
 
     def crew_heading = "Crew +#{crew_bonus_text}"
 
-    # The marked days sit evenly along the bar (not in proportion to the days, so the labels never crowd), and the fill reaches the last marked day passed plus
-    # the share of the way to the next one.
+    # The marked days sit evenly along the bar, in day order (not in proportion to the days, so the labels never crowd), and the fill reaches the last marked day passed
+    # plus the share of the way to the next one. Day 3, 7 and the last day are fixed; a moving marker for the next day (the streak's days + 1: today when today has not
+    # counted, tomorrow when it has) joins them and is flagged `next`. When the next day IS a fixed day that marker is the target (one marker, not two); past the last day
+    # there is no next marker.
     def streak_track
       max = config.ramp_bps.size
       days = streak.days
-      days_marked = MILESTONE_DAYS.select { |day| day < max } + [ max ]
+      upcoming = days + 1
+      days_marked = (MILESTONE_DAYS.select { |day| day < max } + [ max ] + (upcoming <= max ? [ upcoming ] : [])).uniq.sort
       count = days_marked.size
       marks = days_marked.each_with_index.map do |day, index|
         Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), bonus_text: whole_percent(config.ramp_bps.fetch(day - 1)), reached: days >= day,
-                      position: ((index + 1) * 100.0 / count).round(2))
+                      position: ((index + 1) * 100.0 / count).round(2), next: day == upcoming)
       end
       StreakTrack.new(days: days, max_day: max, fill_percent: even_fill(days, days_marked), milestones: marks, ends_at: local_midnight(presenter.today_date + 1))
     end

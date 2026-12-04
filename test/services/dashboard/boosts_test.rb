@@ -30,10 +30,11 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     track = result.streak_track
     assert_equal 0, track.days
     assert_equal 0.0, track.fill_percent
-    assert_equal [ 3, 7, 10, 14 ], track.milestones.map(&:day)
+    assert_equal [ 1, 3, 7, 14 ], track.milestones.map(&:day), "no streak: the next day is day 1, ahead of the fixed 3, 7 and 14"
     assert_equal [ 25.0, 50.0, 75.0, 100.0 ], track.milestones.map(&:position), "evenly spaced, not in proportion to the days"
     assert_equal [ false ] * 4, track.milestones.map(&:reached)
-    assert_equal [ "+8%", "+12%", "+15%", "+20%" ], track.milestones.map(&:bonus_text), "whole percents: more days, a bigger bonus"
+    assert_equal [ true, false, false, false ], track.milestones.map(&:next)
+    assert_equal [ "+5%", "+8%", "+12%", "+20%" ], track.milestones.map(&:bonus_text), "whole percents: more days, a bigger bonus"
     assert_equal "0 days \u00b7 +0%", result.streak_summary
   end
 
@@ -58,7 +59,8 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     code((TODAY - 4)..TODAY) # day 5: two of the four days from 3 to 7
     track = boosts.streak_track
     assert_equal 5, track.days
-    assert_equal 37.5, track.fill_percent # 25% for day 3, then half of the next 25%
+    assert_equal [ 3, 6, 7, 14 ], track.milestones.map(&:day), "the next day (6) sits between the fixed 3 and 7"
+    assert_equal 41.67, track.fill_percent # 25% for day 3, then two of the three days to the next marked day (6) across the next 25%
     assert_equal [ true, false, false, false ], track.milestones.map(&:reached)
   end
 
@@ -67,7 +69,32 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     result = boosts
     assert_equal "Streak +20%", result.streak_heading
     assert_equal 100.0, result.streak_track.fill_percent
-    assert_equal [ true ] * 4, result.streak_track.milestones.map(&:reached)
+    assert_equal [ 3, 7, 14 ], result.streak_track.milestones.map(&:day), "past the last day there is no next-day marker"
+    assert_equal [ true ] * 3, result.streak_track.milestones.map(&:reached)
+    assert_equal [ false ] * 3, result.streak_track.milestones.map(&:next)
+  end
+
+  test "the next-day marker is the streak's next day with its exact ramp bonus, between the fixed days; on a fixed day there is one marker, not two" do
+    ramp = Game::Config.current.ramp_bps
+    expected = { 0 => [ 1, 3, 7, 14 ], 1 => [ 2, 3, 7, 14 ], 2 => [ 3, 7, 14 ], 5 => [ 3, 6, 7, 14 ], 6 => [ 3, 7, 14 ], 7 => [ 3, 7, 8, 14 ], 9 => [ 3, 7, 10, 14 ],
+                 11 => [ 3, 7, 12, 14 ], 12 => [ 3, 7, 13, 14 ], 13 => [ 3, 7, 14 ], 14 => [ 3, 7, 14 ] }
+    expected.each do |days, shown|
+      HourEntry.where(user_id: @user.id).delete_all
+      DailyResult.where(user_id: @user.id).delete_all
+      code((TODAY - (days - 1))..TODAY) if days.positive?
+      track = boosts.streak_track
+      assert_equal shown, track.milestones.map(&:day), "streak #{days}"
+      assert_equal shown.size, track.milestones.map(&:day).uniq.size
+      target = track.milestones.find(&:next)
+      if days >= 14
+        assert_nil target
+      else
+        assert_equal days + 1, target.day, "streak #{days}: the next day"
+        assert_equal "+#{ramp.fetch(days) / 100}%", target.bonus_text
+        assert_not target.reached
+      end
+      assert_equal (1..shown.size).map { |i| (i * 100.0 / shown.size).round(2) }, track.milestones.map(&:position)
+    end
   end
 
   test "the crew heading names its bonus, and crew is nil with the flag off, even in a crew" do
