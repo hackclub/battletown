@@ -54,6 +54,24 @@ module Bosses
     # The circle keys of these people for this boss (the viewer's crew: the page makes their circles open the crew pop-up). Empty without a boss.
     def crew_keys(user_ids) = boss ? user_ids.map { |id| Fighters.key_for(id, boss) } : []
 
+    # The order of the stage's ground (dashboard/_stage): you in front of the boss's feet, then your crew (everybody who coded, and everybody who did not, drawn
+    # at rest), then everybody else who coded. Returns [you_circle, [[crew_circle, at_rest], ...], other_circles]; the crew is at most `places` people, the
+    # rest of a bigger crew stand with the others. Only the page draws the resting circles: the live payload stays the people who coded.
+    def stage_lineup(crew_user_ids, places: 4)
+      circles = stage_fighters
+      you = circles.find(&:you)
+      ids = crew_user_ids.reject { |id| id == @user&.id }.first(places)
+      return [ you, [], circles.reject(&:you) ] if !boss || ids.empty?
+
+      keys = ids.to_h { |id| [ Fighters.key_for(id, boss), id ] }
+      users = User.where(id: ids).index_by(&:id)
+      crew = keys.filter_map do |key, id|
+        circle = circles.find { |candidate| candidate.key == key }
+        circle ? [ circle, false ] : (users[id] && [ circle_for(users[id], key), true ])
+      end
+      [ you, crew, circles.reject { |circle| circle.you || keys.key?(circle.key) } ]
+    end
+
     def art_path = boss&.art_path
 
     # What a page needs to draw the boss's picture, as plain values for the live payload (JSON cannot use image_tag): the built-in picture goes
@@ -188,11 +206,14 @@ module Bosses
 
     # The viewer's own circle when they have not coded in the last 24 hours (so Bosses::Fighters has none for them): the same name, color and picture
     # as everybody sees on their profile, no coded time, no hit.
-    def own_circle
-      row = SlackProfile.for(@user)
-      slug = @user.public_slug
-      Fighters::Circle.new(key: viewer_key, name: @user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), size: 1, tier: :idle, minutes: 0, you: true,
-                           avatar: row&.picture_version, slack_id: @user.slack_id.presence)
+    def own_circle = circle_for(@user, viewer_key, you: true)
+
+    # A circle for somebody who has not coded in the last 24 hours (a crewmate, or you): their name, color and picture, no coded time, no hit.
+    def circle_for(user, key, you: false)
+      row = SlackProfile.for(user)
+      slug = user.public_slug
+      Fighters::Circle.new(key: key, name: user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), size: 1, tier: :idle, minutes: 0, you: you,
+                           avatar: row&.picture_version, slack_id: user.slack_id.presence)
     end
 
     # How many people coded at least 15 minutes in the last 24 hours, and how many of them shipped to this boss in that time. Counts of

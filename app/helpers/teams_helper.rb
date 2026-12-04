@@ -9,24 +9,29 @@ module TeamsHelper
 
   def crew_coins(amount) = "#{number_with_delimiter(amount)} #{amount == 1 ? 'coin' : 'coins'}"
 
-  # The circle keys of the person's crewmates (and their own) for the boss on the stage: those circles open the crew pop-up, so a full crew, which has no "+"
-  # places, still has a way in. [] while the flag is off or without a crew.
-  def crew_stage_keys(presenter, user = current_user)
+  # The user ids of the person's crew in the order they joined (their own among them); [] while the flag is off or without a crew.
+  def crew_user_ids(user = current_user)
     return [] unless user && Features.enabled?(:team)
 
     team_id = TeamMembership.where(user_id: user.id).pick(:team_id)
-    team_id ? presenter.crew_keys(TeamMembership.where(team_id: team_id).pluck(:user_id)) : []
+    team_id ? TeamMembership.where(team_id: team_id).order(:created_at, :id).pluck(:user_id) : []
   end
 
-  # The most empty "+" crew slots drawn on the dashboard ground beside the player (the stage stays calm; the pop-up says the rest).
-  CREW_SLOTS_SHOWN = 2
+  # The circle keys of the person's crewmates (and their own) for the boss on the stage: those circles open the crew pop-up, so a full crew, which has no "+"
+  # places, still has a way in. [] while the flag is off or without a crew.
+  def crew_stage_keys(presenter, user = current_user)
+    presenter.crew_keys(crew_user_ids(user))
+  end
 
-  # How many "+" slots the stage shows: none while the flag is off or the person cannot invite (cooling down after leaving), else the open places in
-  # their crew (a person with no crew would start one), at most CREW_SLOTS_SHOWN.
+  # How many "+" places the stage shows beside you: none while the flag is off or the person cannot invite (cooling down after leaving), else every open place in
+  # their crew (a person with no crew would start one). They stand right after your crewmates (dashboard/_stage).
   def crew_stage_slots(user = current_user)
     return 0 unless user && Features.enabled?(:team)
     return 0 if !TeamMembership.exists?(user_id: user.id) && TeamCooldown.where(user_id: user.id).where("left_at > ?", Time.current - Teams::Config.current.leave_cooldown_seconds).exists?
 
-    [ Teams::Invites.open_slots(user), CREW_SLOTS_SHOWN ].min.clamp(0, CREW_SLOTS_SHOWN)
+    Teams::Invites.open_slots(user).clamp(0, STAGE_CREW_PLACES)
   end
+
+  # The places beside you on the ground (c1 to c4, dashboard.css): your crew first, then the "+" places. A crew holds at most five people, you and four more.
+  STAGE_CREW_PLACES = 4
 end

@@ -36,12 +36,11 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
   end
 
   test "the + slot opens the pop-up with the crew link, and Copy copies it and says Copied" do
-    assert_selector "a.stage__slot", count: 2
+    assert_selector "a.stage__slot", count: 4
     find("a.stage__slot", match: :first).click
     assert_selector "dialog#crew-invite-dialog[open]"
     assert_selector "h2", text: "Invite your crew"
-    assert_text "How it works:"
-    assert_text "They ask to join, and you accept"
+    assert_no_text "How it works:"
     assert_text "+5%"
     assert_text "Your invite link:"
 

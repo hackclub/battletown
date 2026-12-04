@@ -544,8 +544,13 @@ export default class extends Controller {
     // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
     const own = this.element.dataset.bossLiveOwnKeyValue
     if (own) wanted.add(own)
+    // Your crewmates stay on the ground whether or not they coded in the last day (the page draws them at rest); one who is not listed any more goes to rest.
+    const listed = new Set(fighters.map((fighter) => fighter.key))
+    const crewKeys = new Set(this.crewKeysValue)
+    crewKeys.forEach((key) => wanted.add(key))
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
+      else if (crewKeys.has(key) && key !== own && !listed.has(key)) this.rest(li)
     })
     // Places in use: the ones kept (`used`), and the ones kept or still shrinking away (`busy`). A newcomer takes a place nobody holds; only when every
     // place is busy with a circle that is on its way out does it take that circle's place (they overlap for a moment). Counting the leaving ones as
@@ -577,6 +582,17 @@ export default class extends Controller {
       }
     })
     this.spreadFighters()
+  }
+
+  // A crewmate who has not coded in the last day: dimmed and still, with the words that say so.
+  rest(li) {
+    li.classList.add("stage__fan--rest")
+    ;[...li.classList].filter((name) => /^stage__fan--(hit-\w+)$/.test(name)).forEach((name) => li.classList.remove(name))
+    const detail = "has not coded in the last day yet"
+    const title = li.querySelector(".stage__tip-title")
+    const line = li.querySelector('.stage__tip [data-line="detail"]')
+    if (line) { this.setText(line, detail); line.hidden = false }
+    li.querySelector(".stage__fighter")?.setAttribute("aria-label", `Your crew: ${title?.textContent || ""}: ${detail}.`)
   }
 
   slotOf(li) {
@@ -745,6 +761,7 @@ export default class extends Controller {
     li.classList.add(`stage__fan--s${Math.min(5, Math.max(1, Number(fighter.size) || 1))}`)
     if (fighter.tier === "ship" || fighter.tier === "code") li.classList.add(`stage__fan--hit-${fighter.tier}`)
     if (fighter.you) li.classList.add("stage__fan--you")
+    li.classList.remove("stage__fan--rest") // they coded: back at full strength
 
     const circle = li.querySelector(".stage__fighter")
     circle.setAttribute("aria-label", (circle.dataset.crew ? "Your crew: " : "") + String(fighter.label || ""))

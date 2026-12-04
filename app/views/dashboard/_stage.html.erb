@@ -94,18 +94,24 @@
           boss (see Bosses::Fighters). Hover or focus shows a card; boss_fighters_controller.js keeps it all live. -%>
       <%# The ring is the boss's picture box (the circles' places are measured from its edges, and the lunge stops at them): the circles
           sit in a ring around it, outside it, never over the picture. -%>
+      <%# The order on the ground (Bosses::Presenter#stage_lineup): you in front of the boss's feet (place 0), then your crew beside you, alternately left and right (places c1
+          to c4: everybody in it, one who has not coded in the last day dimmed), then the "+" places for the rest of the crew, and everybody else who coded in the two clusters
+          (places p1 to p12, odd on the left and even on the right). -%>
       <% crew_slots = crew_stage_slots %>
-      <div class="stage__ring<%= " stage__ring--cutout" if art_path.start_with?("design/") %><%= " stage__ring--slots" if crew_slots.positive? %>" data-boss-fighters-target="ring">
+      <% you, crew, others = crew_on ? boss.stage_lineup(crew_user_ids) : [ nil, [], boss.stage_fighters.reject(&:you) ] %>
+      <% you ||= boss.stage_fighters.find(&:you) %>
+      <% crew_slots = [ crew_slots, TeamsHelper::STAGE_CREW_PLACES - crew.size ].min.clamp(0, TeamsHelper::STAGE_CREW_PLACES) %>
+      <div class="stage__ring<%= " stage__ring--cutout" if art_path.start_with?("design/") %><%= " stage__ring--crew" if crew_on && you %>" data-boss-fighters-target="ring">
         <ul class="stage__crowd" aria-label="People fighting the boss" tabindex="-1" data-boss-fighters-target="crowd">
-          <%# You stand in front of the boss's feet (place 0); everybody else takes places 1 to 12 in order, odd on the left and even on the right. -%>
-          <% place = 0 %>
-          <% boss.stage_fighters.each do |circle| %><% place += 1 unless circle.you %><%= render "dashboard/fighter", circle: circle, slot: (circle.you ? 0 : place), crew: (crew_on && (circle.you || crew_keys.include?(circle.key))) %><% end %>
+          <% if you %><%= render "dashboard/fighter", circle: you, slot: 0, crew: crew_on %><% end %>
+          <% crew.each_with_index do |(circle, rest), index| %><%= render "dashboard/fighter", circle: circle, slot: "c#{index + 1}", crew: true, rest: rest %><% end %>
+          <% others.each_with_index do |circle, index| %><%= render "dashboard/fighter", circle: circle, slot: index + 1, crew: false %><% end %>
         </ul>
-        <%# Empty crew places (flag `team`): white "+" circles beside you, each opening the invite pop-up (crew_invites/_dialog, rendered by the page). -%>
+        <%# Empty crew places (flag `team`): white "+" circles right after your crewmates, each opening the invite pop-up (crew_invites/_dialog, rendered by the page). -%>
         <% if crew_slots.positive? %>
           <ul class="stage__slots" aria-label="Empty places in your crew">
             <% crew_slots.times do |index| %>
-              <li class="stage__slot-item stage__slot-item--<%= index.zero? ? "left" : "right" %>">
+              <li class="stage__slot-item stage__fan--c<%= crew.size + index + 1 %>">
                 <%= link_to new_crew_invite_path, class: "stage__slot", data: { turbo_frame: "crew_invite" }, "aria-label": "Invite someone to your crew" do %>
                   <%= render "crew_invites/plus" %>
                 <% end %>

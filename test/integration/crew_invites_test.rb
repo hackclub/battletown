@@ -58,17 +58,15 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
 
   # --- the pop-up ---
 
-  test "the pop-up is the reference layout: title, how it works in three rows, and the link with its Copy button" do
+  test "the pop-up is the reference layout: title, the one bonus row, and the link with its Copy button" do
     team = Teams::Crew.create!(user: @ann)
     sign_in_as @ann
     get new_crew_invite_path
     assert_response :success
     assert_select "h2.crew-invite__title", "Invite your crew"
     assert_select ".crew-invite__art"
-    assert_select ".crew-invite__label", text: "How it works:"
-    assert_select "ul[aria-labelledby=crew-invite-how] .crew-invite__step", 3
-    assert_select ".crew-invite__step-text", text: "Share your link"
-    assert_select ".crew-invite__step-text", text: "They ask to join, and you accept"
+    assert_no_match(/How it works|Share your link|They ask to join, and you accept/, response.body)
+    assert_select "ul[aria-label='What the crew earns'] .crew-invite__step", 1
     assert_select ".crew-invite__step-text strong", "+5%"
     assert_match(/You both earn/, response.body)
     assert_select ".crew-invite__label", text: "Your invite link:"
@@ -296,7 +294,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
 
     Flipper.enable(:team)
     get dashboard_path
-    assert_select "a.stage__slot[href='#{new_crew_invite_path}'][data-turbo-frame=crew_invite]", 2
+    assert_select "a.stage__slot[href='#{new_crew_invite_path}'][data-turbo-frame=crew_invite]", 4, "no crew yet: every place but yours is open"
     assert_select "#crew-invite-dialog"
 
     team = Teams::Crew.create!(user: @ann)
@@ -306,5 +304,31 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     Teams::Crew.join!(user: build_user, token: team.invite_token)
     get dashboard_path
     assert_select ".stage__slot", 0
+  end
+
+  test "your crew stands beside you first, a crewmate who has not coded dimmed, then the + places, then everybody else" do
+    boss = make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    team = Teams::Crew.create!(user: @ann)
+    mate = build_user
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    sign_in_as @ann
+    get dashboard_path
+    assert_select ".stage__crowd .stage__fan--p0", 1
+    assert_select ".stage__crowd .stage__fan--c1.stage__fan--rest a[data-crew]", 1, "the crewmate who has not coded is there, at rest, and opens the pop-up"
+    assert_select ".stage__fan--c2", 1, "the first + place comes right after the crew"
+    assert_select "li.stage__slot-item", 3
+    assert_select ".stage__fan--c1.stage__fan--rest", text: /has not coded in the last day yet/
+    assert boss
+  end
+
+  test "a full crew of five stands beside you on four places, with no + places" do
+    make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    team = Teams::Crew.create!(user: @ann)
+    (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
+    sign_in_as @ann
+    get dashboard_path
+    assert_select ".stage__crowd .stage__fan--c1, .stage__crowd .stage__fan--c2, .stage__crowd .stage__fan--c3, .stage__crowd .stage__fan--c4", 4
+    assert_select ".stage__slot", 0
+    assert_select ".stage__crowd a[data-crew]", 5
   end
 end
