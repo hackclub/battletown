@@ -33,6 +33,8 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     assert_equal [ 3, 7, 10, 14 ], track.milestones.map(&:day)
     assert_equal [ 25.0, 50.0, 75.0, 100.0 ], track.milestones.map(&:position), "evenly spaced, not in proportion to the days"
     assert_equal [ false ] * 4, track.milestones.map(&:reached)
+    assert_equal [ "+8%", "+12%", "+16%", "+20%" ], track.milestones.map(&:bonus_text), "whole percents: more days, a bigger bonus"
+    assert_equal "0 days \u00b7 +5%", result.streak_summary
   end
 
   test "the fill reaches the last marked day passed plus the share of the way to the next one" do

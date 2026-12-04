@@ -937,6 +937,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     DailyResult.where(user_id: @user.id).delete_all # the first visit settled those days with no time
     get dashboard_path
     assert_select ".boost-card [data-testid=streak-days]", "4"
+    assert_select ".boost-card [data-testid=streak-summary]", /\A4 days \u00b7 \+\d+%\z/
     assert_select "dialog#streak-dialog h2", /Streak \+9\.2%/
     assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
   end

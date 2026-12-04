@@ -46,7 +46,8 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       dashboard
       assert_select ".stage__prize-area .boost-card[data-testid=boost-card]", 1
       assert_select ".boost-card button[data-testid=streak-track][data-shop-item-dialog-param=streak-dialog]", 1
-      assert_select ".boost-card .boost-row__title", text: "Streak"
+      assert_select ".boost-card [data-testid=streak-summary]", /\A0 days \u00b7 \+\d+%\z/, "the days so far and the bonus a day pays today"
+      assert_select ".boost-card .track__marker .track__label", 4
       assert_select ".boost-card .track__clock", /left/
       assert_select ".boost-card .track__marker", 4, "the streak's four marked days"
       assert_select ".boost-card [data-testid=merch-track]", 0, "no merch row with the flag off"
@@ -102,8 +103,9 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       assert_select "#streak-dialog .track__badge--flame [data-testid=streak-days]", "9"
       assert_select "#streak-dialog .track__marker", 4
       assert_select "#streak-dialog .track__marker.is-reached", 2, "days 3 and 7 are reached, 10 and 14 are not"
-      assert_equal %w[3 7 10 14], css_select("#streak-dialog .track__label > span:first-child").map { |node| node.text.strip }, "one short label a marker: just the day number"
-      assert_match(/pays \+#{Game::Config.current.ramp_bps.last / 100}%\z/, css_select("#streak-dialog .track__label .visually-hidden").last.text.strip, "the bonus stays for screen readers")
+      bps = Game::Config.current.ramp_bps
+      assert_equal [ 3, 7, 10, 14 ].map { |day| "+#{(bps.fetch(day - 1) / 100.0).round}%" }, css_select("#streak-dialog .track__label").map { |node| node.text.strip }, "each pill shows what that day unlocks, in whole percents"
+      assert_equal [ "Day 3", "Day 7", "Day 10", "Day 14" ], css_select("#streak-dialog .track__caption").map { |node| node.text.strip }, "its day in small text under the pill"
       assert_select "#streak-dialog .track__time[data-controller=countdown]", 1
       assert_select "#streak-dialog .track__clock", /left today/
       assert_select "#streak-dialog .track__marker[data-goal-mark-percent-value='25.0']", 1, "evenly spaced: a quarter of the way for the first of four"

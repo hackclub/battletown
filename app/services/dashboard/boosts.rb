@@ -16,7 +16,7 @@ module Dashboard
     # The streak pop-up's track: days so far on a bar that runs to the ramp's last day, with a few marked days and the bonus each pays, and the end
     # of the player's local day (when a day not yet counted runs out).
     StreakTrack = Data.define(:days, :max_day, :fill_percent, :milestones, :ends_at)
-    Milestone = Data.define(:day, :percent_text, :reached, :position)
+    Milestone = Data.define(:day, :percent_text, :bonus_text, :reached, :position)
 
     # The free-merch pop-up's track: goal days met this week on a bar of one step per day needed, and the end of the merch week in the player's zone.
     MerchWeek = Data.define(:met, :required, :fill_percent, :steps, :ends_at)
@@ -51,6 +51,9 @@ module Dashboard
     # The headings of the pop-ups, each with its own bonus: "Streak +15.7%" (what a day coded today pays), "Crew +5%", "Free merch".
     def streak_heading = "Streak +#{Presenter.percent_text(streak_bps_today)}"
 
+    # The short line on the dashboard's streak track, "4 days · +8%": the days so far and what a day coded today pays, in whole percents (the pop-up has the exact figure).
+    def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{whole_percent(streak_bps_today)}"
+
     def crew_heading = "Crew +#{crew_bonus_text}"
 
     # The marked days sit evenly along the bar (not in proportion to the days, so the labels never crowd), and the fill reaches the last marked day passed plus
@@ -61,7 +64,7 @@ module Dashboard
       days_marked = MILESTONE_DAYS.select { |day| day < max } + [ max ]
       count = days_marked.size
       marks = days_marked.each_with_index.map do |day, index|
-        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), reached: days >= day,
+        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), bonus_text: whole_percent(config.ramp_bps.fetch(day - 1)), reached: days >= day,
                       position: ((index + 1) * 100.0 / count).round(2))
       end
       StreakTrack.new(days: days, max_day: max, fill_percent: even_fill(days, days_marked), milestones: marks, ends_at: local_midnight(presenter.today_date + 1))
@@ -129,6 +132,9 @@ module Dashboard
     def minutes_to_quick = [ ((config.quick_seconds - snapshot.today_seconds) / 60.0).ceil, 1 ].max
 
     # What a day coded today earns on the streak: the ramp for the day it would be (today's streak day), with the welcome-back floor.
+    # "+8%": basis points in whole percents, for the labels on the track (the exact figure stays in the pop-up's text).
+    def whole_percent(bps) = "+#{(bps / 100.0).round}%"
+
     def streak_bps_today = presenter.projected_streak_bps(snapshot.carried_quick + 1, presenter.today_date)
 
     def build_streak

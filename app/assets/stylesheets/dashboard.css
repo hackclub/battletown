@@ -932,3 +932,29 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boost-card .boost-row__title { font-size: var(--text-md); }
 @media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-lg); } }
 .boost-card .boost-row__title { line-height: 1; }
+
+/* The streak track teaches the multiplier: each marker's pill carries the bonus that day unlocks ("+8%"), with its day in small text under the pill. A reached marker is lit (the
+   flame's orange, navy text), an unreached one dim, so more days visibly means a bigger bonus. */
+.track__marker .track__label { opacity: 0.72; }
+.track__marker.is-reached .track__label { opacity: 1; background: var(--flame); color: var(--color-navy); box-shadow: 0 0.1rem 0 color-mix(in srgb, var(--flame) 55%, var(--color-navy)); }
+.track__caption { color: var(--color-navy); font-size: 0.75rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.boost-card .track__caption { color: var(--color-primary-contrast); -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); paint-order: stroke fill; font-size: 0.625rem; }
+.track--compact .track__label { padding-inline: 0.1875rem; font-size: 0.625rem; }
+.track--compact .track__lane:has(.track__caption) { padding-block-end: 2.25rem; }
+@media (min-width: 64rem) {
+  .boost-card .track__caption { font-size: 0.75rem; }
+  .track--compact .track__label { padding-inline: 0.25rem; font-size: 0.75rem; letter-spacing: -0.01em; }
+  .track--compact .track__lane:has(.track__caption) { padding-block-end: 3.25rem; }
+}
+
+/* Phone: the streak line stays on one line and the card stacks tighter, so the page still does not scroll. */
+.boost-card .boost-row__title { white-space: nowrap; }
+@media (max-width: 63.99rem) {
+  .boost-card { gap: 0; }
+  .boost-card .boost-row { padding-block: 0; gap: 0; }
+  .boost-card .boost-row__title { font-size: var(--text-base); }
+  .track--compact { --track-badge: 1.5rem; --track-icon: 1.125rem; }
+  .track--compact .track__marker.is-marked { gap: 0; }
+  .track--compact .track__lane:has(.track__caption) { padding-block-end: 1.875rem; }
+  .track--compact .track__lane { padding-block-end: 1.375rem; }
+}

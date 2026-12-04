@@ -6,10 +6,10 @@
 <% streak = boosts.streak %>
 <% streak_ends = boosts.streak_track.ends_at %>
 <div class="boost-card" data-testid="boost-card">
-  <button type="button" class="boost-row" data-testid="streak-track" aria-haspopup="dialog" aria-label="Streak: <%= Dashboard::Presenter.days_text(streak.days) %>. Open the streak details"
+  <button type="button" class="boost-row" data-testid="streak-track" aria-haspopup="dialog" aria-label="Streak: <%= boosts.streak_summary %> a day coded today. Open the streak details"
           data-action="shop-item#open" data-shop-item-dialog-param="streak-dialog">
     <span class="boost-row__head">
-      <%= render "shared/flame", filled: streak.counted, css: "boost-row__icon boost-row__flame" %><span class="boost-row__title">Streak</span>
+      <%= render "shared/flame", filled: streak.counted, css: "boost-row__icon boost-row__flame" %><span class="boost-row__title" data-testid="streak-summary"><%= boosts.streak_summary %></span>
       <span class="track__clock track__clock--small"><%= boost_countdown(streak_ends, now: d.now, short: true) %> left</span>
     </span>
     <%= render "dashboard/streak_track", d: d, compact: true %>
