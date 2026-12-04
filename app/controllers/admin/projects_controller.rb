@@ -20,8 +20,9 @@ module Admin
     # A ship sent for review and not decided yet. At most one per project (the one-open-ship index), so this count equals the ships waiting.
     WAITING_SQL = { "yes" => "EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status = 'submitted')",
                     "no" => "NOT EXISTS (SELECT 1 FROM ships WHERE ships.project_id = projects.id AND ships.status = 'submitted')" }.freeze
-    LINKED_SQL = { "yes" => "EXISTS (SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id)",
-                   "no" => "NOT EXISTS (SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id)" }.freeze
+    # The staff simulation's made-up link (HackatimeLink::STAFF_SIMULATION_NAME) is not a real link, so it never counts as one here.
+    REAL_LINK_SQL = "SELECT 1 FROM hackatime_links WHERE hackatime_links.project_id = projects.id AND hackatime_links.hackatime_project <> '#{HackatimeLink::STAFF_SIMULATION_NAME}'".freeze
+    LINKED_SQL = { "yes" => "EXISTS (#{REAL_LINK_SQL})", "no" => "NOT EXISTS (#{REAL_LINK_SQL})" }.freeze
     HISTORY_LIMIT = 100
     SHIPS_LIMIT = 50
     NOTICES = { ok: "Marked OK.", flag: "Flagged. Nothing changes for the teen; staff see the flag.", clear: "Flag cleared.", note: "Note added." }.freeze

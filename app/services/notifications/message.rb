@@ -63,7 +63,7 @@ module Notifications
     def ship_reminder(row, user)
       project = user.projects.live.find_by(id: row.subject_id)
       threshold = ShipReminders.threshold_seconds(row.kind)
-      return nil unless project && Ships::Window.call(project).seconds >= threshold
+      return nil unless project && Ships::Window.call(project, simulated: false).seconds >= threshold # real time only (StaffSimulation)
 
       { project: short(project.display_name), hours: hours_text(threshold), link: Links.ship_form(project.id) }
     end

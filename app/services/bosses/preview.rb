@@ -41,7 +41,8 @@ module Bosses
 
     # `links` is every Hackatime name of an active project that could take a ship, with its owner's first counted date. `covered` is the last
     # date of a counting ship per name. `daily` is the net seconds per project and date after those cutoffs, positive days only (as Window
-    # sums them). `per_project` keeps the projects with at least the minimum.
+    # sums them). `per_project` keeps the projects with at least the minimum. A staff member's simulated time (HourEntry.staff_simulation) is
+    # left out even if they stop being staff before it is reset.
     SQL = <<~SQL.squish.freeze
       WITH links AS (
         SELECT hackatime_links.project_id, projects.user_id, hackatime_links.hackatime_project AS name,
@@ -65,6 +66,7 @@ module Bosses
         FROM links
         JOIN hour_entries ON hour_entries.user_id = links.user_id AND hour_entries.hackatime_project = links.name
                          AND hour_entries.local_date >= links.first_date
+                         AND (hour_entries.created_by IS NULL OR hour_entries.created_by NOT LIKE :staff_simulation)
         LEFT JOIN covered ON covered.project_id = links.project_id AND covered.name = links.name
         WHERE covered.until_date IS NULL OR hour_entries.local_date > covered.until_date
         GROUP BY links.project_id, links.user_id, hour_entries.local_date
@@ -152,7 +154,8 @@ module Bosses
 
     def sql_for(ships_config, hours_config)
       bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
-                                                            min_seconds: ships_config.min_seconds } ])
+                                                            min_seconds: ships_config.min_seconds,
+                                                            staff_simulation: HourEntry::STAFF_SIMULATION_LIKE } ])
       bound.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
     end
 

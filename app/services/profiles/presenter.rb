@@ -82,8 +82,18 @@ module Profiles
     # The number of fallen bosses they earned the Boss slayer badge on.
     def bosses_slain = @bosses_slain ||= Bosses::Damage.slain_count(user)
 
-    # Days in a row of 15 minutes of coding, as it stands now (today counts once it has reached 15 minutes).
-    def streak_days = @streak_days ||= Dashboard::Streaks.call(user: user, today: Hours::Days.today(user, now: now)).quick_days
+    # Days in a row of 15 minutes of coding, as it stands now (today counts once it has reached 15 minutes). Someone else looking at a staff
+    # member who has simulated time on their account (StaffSimulation) sees the streak without it; the owner sees what their dashboard shows.
+    def streak_days
+      @streak_days ||= begin
+        today = Hours::Days.today(user, now: now)
+        if !own? && StaffSimulation.active?(user)
+          StaffSimulation.real_streak_days(user, today: today)
+        else
+          Dashboard::Streaks.call(user: user, today: today).quick_days
+        end
+      end
+    end
 
     # --- projects ---
 

@@ -76,6 +76,9 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     {
       "POST /admin/users/:user_id/hours" => [ "hours_adjusted", -> { post admin_user_hours_adjustment_path(@teen), params: { direction: "add", date: "2026-11-10", minutes: "30", reason: "Hackatime missed a session", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],
       "POST /admin/users/:user_id/coins" => [ "coins_adjusted", -> { post admin_user_coin_adjustment_path(@teen), params: { direction: "add", coins: "25", reason: "Missing ship payout", token: AdminUsers::Adjustment.new_token, confirmed: "1" } } ],
+      "POST /admin/users/simulated-time" => [ "time_simulated", -> { post admin_simulated_time_path, params: { minutes: "15", date: Hours::Days.today(@admin).iso8601, target: "none", token: AdminUsers::Adjustment.new_token } } ],
+      "POST /admin/users/simulated-time/fill" => [ "time_simulated", -> { post fill_admin_simulated_time_path, params: { days: "3", target: "none", token: AdminUsers::Adjustment.new_token } } ],
+      "DELETE /admin/users/simulated-time" => [ "simulated_time_removed", -> { delete admin_simulated_time_path, params: { token: AdminUsers::Adjustment.new_token } } ],
       "POST /admin/users/:user_id/notes" => [ "user_note_added", -> { post admin_user_notes_path(@teen), params: { note: "Wrote to them about missing hours." } } ],
       "POST /admin/nps/:id/reveal" => [ "nps_comment_author_viewed", -> { post admin_nps_reveal_path(NpsResponse.create!(user: @teen, score: 3, comment: "words", answered_at: Time.current, prompt_window_date: Date.current)) } ],
       "POST /admin/nps/airtable_retry" => [ "nps_airtable_retry", -> { post admin_nps_airtable_retry_path } ],
