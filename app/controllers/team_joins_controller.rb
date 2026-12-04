@@ -10,7 +10,7 @@ class TeamJoinsController < ApplicationController
   before_action :set_team
 
   def show
-    return redirect_to(team_path, notice: "You are already in this crew.") if own_crew?
+    return redirect_to(dashboard_path(crew: 1), notice: "You are already in this crew.") if own_crew?
 
     load_state
   end

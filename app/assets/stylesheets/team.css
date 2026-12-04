@@ -1,21 +1,21 @@
-/* Crews (app/views/teams/**, team_joins/**, dashboard/_team). The shared components do almost everything; this only keeps the
-   invite link readable on a phone and places the dashboard card in the page grid. Tokens only. */
-.team .team__members { margin: 0; padding-left: var(--space-6); }
-.team .team__members li { padding-block: var(--space-1); overflow-wrap: anywhere; }
-.team input[readonly] { overflow: hidden; text-overflow: ellipsis; }
+/* The crew pop-up and the pages of joining a crew (app/views/crew_invites/**, team_joins/**). Tokens only. */
 
-@media (min-width: 48rem) { .dash-team { order: 1; grid-column: 1 / -1; } }
-
-/* The invite pop-up (crew_invites/new, team_invite_controller.js), laid out like Armand's reference (2026-12-04): a picture across the top, the title, "How it works:" with three
-   rows (a round icon and one line each), "Your invite link:" and the link in a rounded field with a Copy button inside. Cream sheet, flat colors, hard edges. Corners are
+/* The crew pop-up (crew_invites/**, team_invite_controller.js), laid out like Armand's reference (2026-12-04): a picture and the title that stay at the top while the rest scrolls, then
+   rows (a round chip and one line each: the crew's people, who asked to join, how it works), "Your invite link:" with the link in a rounded field and a Copy button inside, and the quiet ones last. Cream sheet, flat colors, hard edges. Corners are
    concentric: the picture's radius is the sheet's minus the sheet's padding, and the Copy button's is the field's minus the field's padding. Spacing is two steps only:
    --space-3 inside a group (a label and what it labels, one row and the next), --space-6 between groups. */
 .modal.modal--goal.modal--crew { --sheet-pad: var(--space-3); --sheet-radius: var(--radius-lg); position: relative; background: var(--color-bg); max-block-size: calc(100dvh - var(--space-4)); }
 @media (min-width: 40.01rem) { .modal.modal--goal.modal--crew { max-block-size: calc(100dvh - var(--space-8)); } }
-.modal--crew .crew-sheet__close { inset: calc(var(--sheet-pad) + var(--space-2)) calc(var(--sheet-pad) + var(--space-2)) auto auto; }
+/* The close button sits inside the picture, the same inset from its top and right edges (the sheet's padding plus --space-3), and its focus ring stays inside the button. */
+.modal--crew .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
+.modal--crew .crew-sheet__close:focus-visible { outline-offset: -3px; }
+.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; }
+.crew-sheet__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--sheet-pad) var(--sheet-pad) 0; }
+.crew-sheet__head .crew-invite__title { margin-inline: var(--space-3); outline: none; }
+.crew-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
 .crew-sheet__loading { padding: var(--space-8); }
-.crew-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--sheet-pad) var(--sheet-pad) var(--space-8); }
-.crew-invite > :not(.crew-invite__art) { margin-inline: var(--space-3); }
+.crew-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--space-6) var(--sheet-pad) var(--space-8); }
+.crew-invite > * { margin-inline: var(--space-3); }
 .crew-invite__art { container-type: inline-size; position: relative; overflow: hidden; aspect-ratio: 16 / 7; border-radius: calc(var(--sheet-radius) - var(--sheet-pad)); background: var(--color-sky); isolation: isolate; }
 .crew-invite__hill { position: absolute; z-index: 0; inset: 48% 0 0; background: #11bcb3;
   -webkit-mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; }
@@ -41,9 +41,25 @@
 .crew-invite__url-tail { flex: none; }
 .crew-invite .crew-invite__copy { flex: none; min-inline-size: 5.5rem; border-radius: calc(var(--radius-lg) - var(--field-pad)); box-shadow: inset 0 -0.2em 0 var(--color-pink-edge); }
 .crew-invite .crew-invite__copy:disabled { opacity: 0.6; cursor: default; }
-.crew-invite__note { margin: 0; min-block-size: 1.3em; color: var(--color-text-muted); font-size: var(--text-sm); }
+.crew-invite__note { margin-block: 0; min-block-size: 1.3em; color: var(--color-text-muted); font-size: var(--text-sm); }
 .crew-invite__note:empty { display: none; }
 @media (max-width: 40rem) { .crew-invite__title { font-size: var(--text-xl); } .crew-invite__art { aspect-ratio: 16 / 8; } }
-/* On the crew page's "Invite a buddy" card the same parts sit in the card with no sheet padding around them. */
-.crew-invite.crew-invite--inline { padding: 0; }
-.crew-invite.crew-invite--inline > * { margin-inline: 0; }
+.crew-invite__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.crew-invite__chip--face { background: none; }
+.crew-invite__chip--face .avatar { inline-size: 100%; block-size: 100%; border: 0; font-size: var(--text-base); }
+.crew-invite__step-text { flex: 1; }
+.crew-invite__request { flex-wrap: wrap; }
+.crew-invite__request .crew-invite__step-text { min-inline-size: 6rem; }
+.crew-invite__actions { display: flex; gap: var(--space-2); }
+.crew-invite__form { display: inline-block; margin: 0; }
+.crew-invite__bonus { margin-block: 0; }
+.crew-invite__manage { gap: var(--space-3); padding-block-start: var(--space-6); border-block-start: 2px solid var(--color-sky); }
+.crew-invite__rename { display: grid; gap: var(--space-3); margin: 0; }
+.crew-invite__rename-row { display: flex; gap: var(--space-2); }
+.crew-invite__rename-row .input { flex: 1; min-inline-size: 0; }
+.crew-invite__manage .crew-invite__form { justify-self: start; }
+.crew-invite__group > .crew-invite__form { justify-self: start; }
+/* The quiet text buttons that stand alone ("Make a new link", "Leave crew") line up with the labels above them, not with their own padding. */
+.crew-invite__group > .crew-invite__form .btn, .crew-invite__manage > .crew-invite__form .btn { margin-inline-start: calc(-1em - 2px); }
+/* A little air under the fixed title, so what scrolls under it is not cut right at the letters. */
+.crew-sheet__head { padding-block-end: var(--space-3); }

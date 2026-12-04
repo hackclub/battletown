@@ -138,13 +138,13 @@ Rails.application.routes.draw do
   # Crews, the "team bonus" (flag `team`): the routes do not exist while it is off. Always the signed-in person's own crew;
   # /team/join/<token> is the crew's general link (opening it asks to join) (a plain 404 for any token that does not work). Admin list at /admin/teams.
   constraints Features::Constraint.new(:team) do
-    resource :team, only: %i[show create update] do
+    resource :team, only: %i[show update] do
       post :invite
       delete :leave
     end
     get "team/join/:token", to: "team_joins#show", as: :team_join, constraints: { token: Team::TOKEN_FORMAT_PATH }
     post "team/join/:token", to: "team_joins#create", constraints: { token: Team::TOKEN_FORMAT_PATH }
-    # A join request's confirm page (the link in the Slack DM and on the crew page).
+    # A join request's address (GET sends a member to the crew pop-up; PATCH is the pop-up's Accept and Decline).
     get "team/requests/:token", to: "team_requests#show", as: :team_request, constraints: { token: %r{[^/]+} }
     patch "team/requests/:token", to: "team_requests#update", constraints: { token: %r{[^/]+} }
     # The invite pop-up: new_crew_invite_path is the page (and the Turbo Frame "crew_invite" its pop-up loads); link gives the crew's link (starting the crew when there is none).

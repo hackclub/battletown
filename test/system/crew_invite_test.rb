@@ -63,4 +63,53 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     page.send_keys(:escape)
     assert_no_selector "dialog#crew-invite-dialog[open]"
   end
+
+  # The dashboard address the Slack message and every old crew address land on: it opens the pop-up by itself, and a request is answered in it.
+  def open_crew_with_request
+    team = Teams::Crew.create!(user: @user)
+    ben = build_user
+    ben.update_columns(profile_name: "Benji Builder", display_name: "Benji Builder", slack_id: "UBENJI000001", onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
+    request = Teams::Invites.request_join!(user: ben, token: team.invite_token)
+    visit dashboard_path(crew: 1)
+    page.execute_script("document.querySelectorAll('dialog[open]:not(#crew-invite-dialog)').forEach((dialog) => dialog.close())")
+    assert_selector "dialog#crew-invite-dialog[open]"
+    assert_text "People who asked to join:"
+    [ team, request, ben ]
+  end
+
+  test "dashboard?crew=1 opens the pop-up, and Accept in it adds the person to the crew" do
+    team, request, _ben = open_crew_with_request
+    assert_selector ".crew-invite__request", text: "Benji Builder"
+    assert_selector ".badge", text: "1 of 5 people"
+    within("#crew-invite-dialog") { click_button "Accept" }
+    assert_text "Benji Builder joined your crew"
+    assert_no_selector ".crew-invite__request"
+    assert_selector ".badge", text: "2 of 5 people"
+    assert_equal 2, team.memberships.count
+    assert_equal "accepted", request.reload.status
+  end
+
+  test "Decline in the pop-up leaves the person out" do
+    team, request, _ben = open_crew_with_request
+    within("#crew-invite-dialog") { click_button "Decline" }
+    assert_text "You declined Benji Builder"
+    assert_no_selector ".crew-invite__request"
+    assert_equal 1, team.memberships.count
+    assert_equal "declined", request.reload.status
+  end
+
+  test "the close button sits inside the picture with the same inset from its top and right edges" do
+    find("a.stage__slot", match: :first).click
+    assert_selector "dialog#crew-invite-dialog[open] .crew-invite__title"
+    gap = page.evaluate_script(<<~JS)
+      (() => {
+        const art = document.querySelector("#crew-invite-dialog .crew-invite__art").getBoundingClientRect()
+        const close = document.querySelector("#crew-invite-dialog .crew-sheet__close").getBoundingClientRect()
+        return { top: close.top - art.top, right: art.right - close.right, bottom: art.bottom - close.bottom, left: close.left - art.left }
+      })()
+    JS
+    assert_operator gap["top"], :>=, 8, "inside the picture, not on its edge"
+    assert_operator gap["right"], :>=, 8
+    assert_in_delta gap["top"], gap["right"], 1, "the same inset from the top and the right"
+  end
 end

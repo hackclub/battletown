@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../support/coins_helper"
 require_relative "../support/ships_test_support"
 
-# The crew pages, the invite link, the ship page line and the admin list, with the `team` flag on and off.
+# The crew pop-up, the invite link, the ship page line and the admin list, with the `team` flag on and off.
 class TeamTest < ActionDispatch::IntegrationTest
   include CoinsHelper
   include ShipsTestSupport
@@ -53,7 +53,7 @@ class TeamTest < ActionDispatch::IntegrationTest
 
     [ nil, @ann, @ben ].each do |visitor|
       switch_to(visitor) if visitor
-      { get: [ "/team", "/team/join/#{token}", "/admin/teams" ], post: [ "/team", "/team/invite", "/team/join/#{token}" ],
+      { get: [ "/team", "/team/join/#{token}", "/admin/teams" ], post: [ "/team/invite", "/team/join/#{token}" ],
         patch: [ "/team" ], delete: [ "/team/leave", "/admin/teams/#{team.id}" ] }.each do |verb, paths|
         paths.each do |path|
           send(verb, path)
@@ -83,55 +83,46 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_no_match(/crew bonus/i, response.body)
   end
 
-  # --- the crew page ---
+  # --- the crew pop-up (there is no crew page: /team goes to the dashboard with the pop-up open) ---
 
-  test "signed-out and not-yet-onboarded visitors are turned away from the crew page" do
+  test "the old crew page address goes to the dashboard with the crew pop-up open, and the pop-up address needs a signed-in, onboarded person" do
     Flipper.enable(:team)
     get team_path
+    assert_redirected_to root_path
+    get new_crew_invite_path
     assert_redirected_to root_path
     @ben.update_columns(onboarded_at: nil, onboarding_step: 1)
     sign_in_as @ben
     get team_path
     assert_redirected_to onboarding_path
-  end
-
-  test "someone without a crew sees how it works and can start one with an optional name" do
-    Flipper.enable(:team)
-    sign_in_as @ann
+    @ben.update_columns(onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
     get team_path
-    assert_response :success
-    assert_select "h1", "Code with friends"
-    assert_match(/5%/, response.body)
-    assert_select "form[action='#{team_path}'] input[type=submit][value='Start a crew']"
-
-    post team_path, params: { team: { name: "Night owls" } }
-    assert_redirected_to team_path
-    follow_redirect!
-    assert_select "h2", "Night owls"
-    assert_equal "Night owls", TeamMembership.find_by!(user_id: @ann.id).team.name
-    assert_match %r{/team/join/#{Team::TOKEN_FORMAT_PATH.source}}, response.body
+    assert_redirected_to dashboard_path(crew: 1)
   end
 
-  test "a name that is too long is refused with a friendly message and no crew is left behind" do
+  test "the pop-up of someone without a crew says how it works and starts nothing until the link is asked for" do
     Flipper.enable(:team)
     sign_in_as @ann
-    post team_path, params: { team: { name: "x" * 60 } }
-    assert_redirected_to team_path
-    follow_redirect!
-    assert_match(/up to 40 characters/, response.body)
+    get new_crew_invite_path
+    assert_response :success
+    assert_select "h2", "Invite your crew"
+    assert_match(/5%/, response.body)
+    assert_select ".crew-invite__manage", 0, "no crew yet: nothing to rename or leave"
     assert_equal 0, Team.count
+    post link_crew_invites_path, as: :json
+    assert_equal 1, Team.count
   end
 
-  test "the crew page lists display names only: no email, Slack id, hours or coins of a crewmate" do
+  test "the pop-up lists display names only: no email, Slack id, hours or coins of a crewmate" do
     team = start_crew
     Teams::Crew.join!(user: @ben, token: team.invite_token)
     code(@ben, Date.new(2026, 11, 8), 5 * HOUR)
     Coins::Ledger.credit(user: @ben, amount: 4321, kind: "adjustment", idempotency_key: "leak-check")
     sign_in_as @ann
-    get team_path
+    get new_crew_invite_path
 
     assert_response :success
-    assert_select ".team__members li", 2
+    assert_select "ul[aria-label='People in your crew'] li", 2
     assert_match(/Ann Example \(you\)/, response.body)
     assert_match(/Ben Example/, response.body)
     # Look at what a person reads (visible text), not the markup: CSRF tokens, nonces and invite links in it are random
@@ -143,26 +134,27 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_no_match(/5 hours|\b5h\b|18000/, visible)
   end
 
-  test "nobody can open another crew's page: the page is always your own, and there is no id to change" do
+  test "nobody can open another crew's pop-up: it is always your own, and there is no id to change" do
     Flipper.enable(:team)
     start_crew(@ann, name: "Ann's secret crew")
     sign_in_as @ben
-    get team_path
+    get new_crew_invite_path
     assert_response :success
     assert_no_match(/Ann's secret crew|Ann Example/, response.body)
-    assert_select "h2", "Start a crew"
-    %w[/team/1 /teams /teams/1 /team/members /team/1/leave].each do |path|
+    %w[/team/1 /teams /teams/1 /team/members /team/1/leave /team/invite].each do |path|
       get path
       assert_response :not_found, "GET #{path}"
     end
   end
 
-  test "any member can make a new invite link, which kills the old one" do
+  test "any member can make a new invite link from the pop-up, which kills the old one" do
     team = start_crew
     old = team.invite_token
     sign_in_as @ann
     post invite_team_path
-    assert_redirected_to team_path
+    assert_redirected_to new_crew_invite_path
+    follow_redirect!
+    assert_match(/new invite link/, response.body)
     assert_not_equal old, team.reload.invite_token
 
     switch_to(@ben)
@@ -177,26 +169,30 @@ class TeamTest < ActionDispatch::IntegrationTest
     Teams::Crew.join!(user: @ben, token: team.invite_token)
     sign_in_as @ben
     delete leave_team_path
-    assert_redirected_to team_path
+    assert_redirected_to new_crew_invite_path
     follow_redirect!
     assert_match(/Coins you already earned stay yours/, response.body)
     assert_match(/You left a crew recently/, response.body)
+    assert_select "[data-modal-target=changed]", 1, "the dashboard behind is loaded again when the pop-up closes"
     assert_not TeamMembership.exists?(user_id: @ben.id)
-    assert_select "form[action='#{team_path}'] input[type=submit][value='Start a crew']", 0
 
-    post team_path
-    follow_redirect!
-    assert_match(/left a crew recently/, response.body)
+    post link_crew_invites_path, as: :json
+    assert_response :unprocessable_content
     assert_equal 1, Team.count
   end
 
-  test "renaming only changes your own crew" do
+  test "the pop-up renames only your own crew, with a friendly message for a name that is too long" do
     mine = start_crew(@ann, name: "Before")
     theirs = start_crew(@ben, name: "Theirs")
     sign_in_as @ann
     patch team_path, params: { team: { name: "After" }, id: theirs.id }
+    assert_redirected_to new_crew_invite_path
     assert_equal "After", mine.reload.name
     assert_equal "Theirs", theirs.reload.name
+    patch team_path, params: { team: { name: "x" * 60 } }
+    follow_redirect!
+    assert_match(/up to 40 characters/, response.body)
+    assert_equal "After", mine.reload.name
   end
 
   # --- the invite link ---
@@ -278,27 +274,27 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_match(/already in a crew/, response.body)
   end
 
-  test "someone already in the crew who opens its link is taken to the crew page" do
+  test "someone already in the crew who opens its link is taken to the dashboard with the crew pop-up open" do
     team = start_crew
     sign_in_as @ann
     get team_join_path(team.invite_token)
-    assert_redirected_to team_path
+    assert_redirected_to dashboard_path(crew: 1)
   end
 
   # --- the ship page and the admin list ---
 
-  test "the crew page shows the crew size and the person's own bonus coins" do
+  test "the pop-up shows the crew size and the person's own bonus coins" do
     team = start_crew
     sign_in_as @ann
-    get team_path
+    get new_crew_invite_path
     assert_select ".badge", text: "1 of 5 people"
-    assert_select "#invite-title", "Invite a buddy"
+    assert_select ".crew-invite__label", text: "Your invite link:"
 
     Teams::Crew.join!(user: @ben, token: team.invite_token)
     ship = approved_ship_with_team_bonus
-    get team_path
+    get new_crew_invite_path
     assert_select ".badge", text: "2 of 5 people"
-    assert_select "#bonus-title + p strong", text: "#{ship.team_payout.coins} #{'coin'.pluralize(ship.team_payout.coins)}"
+    assert_select ".crew-invite__bonus strong", text: "#{ship.team_payout.coins} #{'coin'.pluralize(ship.team_payout.coins)}"
   end
 
   test "an approved ship shows the crew bonus as its own line" do

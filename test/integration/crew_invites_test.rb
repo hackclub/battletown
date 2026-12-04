@@ -66,7 +66,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select "h2.crew-invite__title", "Invite your crew"
     assert_select ".crew-invite__art"
     assert_select ".crew-invite__label", text: "How it works:"
-    assert_select ".crew-invite__step", 3
+    assert_select "ul[aria-labelledby=crew-invite-how] .crew-invite__step", 3
     assert_select ".crew-invite__step-text", text: "Share your link"
     assert_select ".crew-invite__step-text", text: "They ask to join, and you accept"
     assert_select ".crew-invite__step-text strong", "+5%"
@@ -137,59 +137,76 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Waiting for Ann Example to accept you"
   end
 
-  test "the Slack message names who asked and links to the confirm page" do
+  test "the Slack message names who asked and links to the dashboard with the crew pop-up open" do
     team = Teams::Crew.create!(user: @ann)
-    request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
+    Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     row = Notification.find_by!(kind: "crew_join_request")
     text = Notifications::Message.build(row, @ann)
     assert_includes text, "Ben Builder would like to join your Battletown crew"
-    assert_includes text, "/team/requests/#{request.decision_token}"
-    request.update!(status: "declined")
+    assert_includes text, "/dashboard?crew=1"
+    assert_no_match(%r{/team/requests/}, text)
+    Teams::Invites.pending_requests_for(@ann).first.update!(status: "declined")
     assert_nil Notifications::Message.build(row, @ann), "an answered request sends nothing"
   end
 
-  test "a member accepts a request in the crew page and the person joins" do
+  test "the pop-up lists who asked with Accept and Decline, and the section is gone when nobody did" do
+    team = Teams::Crew.create!(user: @ann)
+    sign_in_as @ann
+    get new_crew_invite_path
+    assert_select ".crew-invite__request", 0
+    assert_select "#crew-invite-requests", 0
+    request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
+    get new_crew_invite_path
+    assert_select "#crew-invite-requests", text: "People who asked to join:"
+    assert_select ".crew-invite__request", text: /Ben Builder/
+    assert_select ".crew-invite__request form[action='#{team_request_path(request.decision_token)}']", 2
+    assert_select ".crew-invite__request input[name=decision][value=accept], .crew-invite__request input[name=decision][value=decline]", 2
+  end
+
+  test "a member accepts a request in the pop-up and the person joins" do
     team = Teams::Crew.create!(user: @ann)
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     sign_in_as @ann
-    get team_path
-    assert_select ".team__requests", text: /Ben Builder/
     patch team_request_path(request.decision_token), params: { decision: "accept" }
-    assert_redirected_to team_path
+    assert_redirected_to new_crew_invite_path
+    follow_redirect!
+    assert_match(/Ben Builder joined your crew/, response.body)
+    assert_select "[data-modal-target=changed]", 1
+    assert_select ".crew-invite__request", 0
     assert_equal [ @ann.id, @ben.id ].sort, team.memberships.pluck(:user_id).sort
     assert_equal [ "accepted", @ann.id ], [ request.reload.status, request.decided_by_id ]
   end
 
-  test "a member declines a request and the person does not join" do
+  test "a member declines a request in the pop-up and the person does not join" do
     team = Teams::Crew.create!(user: @ann)
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     sign_in_as @ann
     patch team_request_path(request.decision_token), params: { decision: "decline" }
-    assert_redirected_to team_path
+    assert_redirected_to new_crew_invite_path
+    follow_redirect!
+    assert_match(/You declined Ben Builder/, response.body)
     assert_equal 1, team.memberships.count
     assert_equal "declined", request.reload.status
-    get team_path
-    assert_select ".team__requests", 0
+    assert_select ".crew-invite__request", 0
   end
 
-  test "the page the Slack link opens shows who asked and accepts on the button, for any member of the crew" do
+  test "an old request address sends a member to the dashboard with the pop-up open, and any member can answer, the first answer wins" do
     team = Teams::Crew.create!(user: @ann)
     Teams::Crew.join!(user: @cat, token: team.invite_token)
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     switch_to @cat
     get team_request_path(request.decision_token)
-    assert_response :success
-    assert_select "h1", "Ben Builder would like to join your crew"
-    assert_equal 2, team.memberships.count, "just opening the link answers nothing"
+    assert_redirected_to dashboard_path(crew: 1)
+    assert_equal 2, team.memberships.count, "just opening the address answers nothing"
     patch team_request_path(request.decision_token), params: { decision: "accept" }
     assert_equal 3, team.memberships.count
-    get team_request_path(request.decision_token)
-    assert_match(/already answered/, response.body)
     patch team_request_path(request.decision_token), params: { decision: "decline" }
+    follow_redirect!
+    assert_match(/already answered/, response.body)
     assert_equal 3, team.memberships.count, "the first answer wins"
   end
 
-  test "the confirm page is a plain 404 for anyone outside the crew and for a bad or expired link" do
+  test "the request address is a plain 404 for anyone outside the crew and for a bad or expired token" do
     team = Teams::Crew.create!(user: @ann)
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     switch_to @cat
@@ -217,7 +234,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
     sign_in_as @ann
     patch team_request_path(request.decision_token), params: { decision: "accept" }
-    assert_redirected_to team_path
+    assert_redirected_to new_crew_invite_path
     follow_redirect!
     assert_match(/crew is full/, response.body)
     assert_equal "pending", request.reload.status

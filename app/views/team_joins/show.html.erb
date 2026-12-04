@@ -22,10 +22,10 @@
     <% end %>
 
     <% if @pending_request %>
-      <p class="alert" role="status">You asked to join. Someone in the crew will accept or decline, and you will see it on <%= link_to "your crew page", team_path %> once they do.</p>
+      <p class="alert" role="status">You asked to join. Someone in the crew will accept or decline, and the crew shows on your dashboard once they accept.</p>
       <div class="cluster"><%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %></div>
     <% elsif @current_crew %>
-      <p class="alert alert--warning">You are already in a crew. Leave it first (on <%= link_to "your crew page", team_path %>) if you want to join this one.</p>
+      <p class="alert alert--warning">You are already in a crew. Leave it first (in the <%= link_to "crew pop-up", dashboard_path(crew: 1) %> on your dashboard) if you want to join this one.</p>
     <% elsif @cooldown %>
       <p class="alert alert--warning">You left a crew recently. You can join another one from <%= crew_time(@cooldown.ends_at) %>.</p>
     <% elsif @member_count >= Teams::Config.current.max_size %>

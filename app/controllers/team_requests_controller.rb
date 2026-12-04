@@ -1,7 +1,6 @@
-# A crew join request's confirm page (/team/requests/<signed id>, flag `team`): who asked, with Accept and Decline. The address is signed (it carries
-# no row number and expires with the request), it is the link in the Slack DM and in the crew page's list, and it works only for people in that
-# crew: anyone else gets the same plain 404 as a bad link. Any member can answer; the first answer wins. The Slack bot cannot send buttons
-# (chat:write only), so this page is the confirmation the DM links to.
+# A crew join request's address (/team/requests/<token>, flag `team`). Accept and Decline are in the crew pop-up on the dashboard now (crew_invites/new lists the
+# requests with both buttons), so GET only sends a member there, and PATCH is what those two buttons send. The token is random and expires with the request;
+# it works only for people in that crew: anyone else gets the same plain 404 as a bad link. Any member can answer; the first answer wins.
 class TeamRequestsController < ApplicationController
   before_action { require_feature!(:team) }
   before_action :require_login, :require_onboarded
@@ -9,18 +8,17 @@ class TeamRequestsController < ApplicationController
   before_action :set_request
 
   def show
-    @asker = @request.user
-    @team = @request.team
-    @member_count = @team.memberships.count
+    redirect_to dashboard_path(crew: 1)
   end
 
   def update
     accept = params[:decision] == "accept"
     Teams::Invites.decide!(request: @request, by: current_user, accept: accept)
     name = helpers.crew_member_name(@request.user)
-    redirect_to team_path, notice: accept ? "#{name} joined your crew." : "You declined #{name}.", status: :see_other
+    flash[:changed] = true if accept # a new crewmate: the dashboard's empty places change
+    redirect_to new_crew_invite_path, notice: accept ? "#{name} joined your crew." : "You declined #{name}.", status: :see_other
   rescue Teams::Crew::Error => error
-    redirect_to team_path, alert: error.message, status: :see_other
+    redirect_to new_crew_invite_path, alert: error.message, status: :see_other
   end
 
   private

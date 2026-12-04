@@ -1,0 +1,15 @@
+<%# The crew pop-up's fixed top: Battletown's own picture (the sky and hill, the weekly boss, you and two empty places, the same "+" circles as on the ground)
+    and the title. In the dialog it stays while the rest scrolls (crew_invites/_dialog); as a plain page (no JavaScript) crew_invites/new draws it too. -%>
+<div class="crew-sheet__head">
+  <div class="crew-invite__art" aria-hidden="true">
+    <span class="crew-invite__hill"></span>
+    <%= image_tag "design/boss-weekly.webp", alt: "", class: "crew-invite__boss", width: 1000, height: 965, decoding: "async" %>
+    <span class="crew-invite__crowd">
+      <%= profile_avatar(current_user.public_name.first.to_s.upcase, Profiles::Presenter.tone_for(current_user.public_slug), size: :lg) %>
+      <span class="crew-invite__plus"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg></span>
+      <span class="crew-invite__plus"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false"><path d="M12 4v16M4 12h16"/></svg></span>
+    </span>
+  </div>
+  <%# The title is what the dialog is named by, and where focus lands when it opens (not on the close button). -%>
+  <h2 class="crew-invite__title" id="crew-invite-title" tabindex="-1" autofocus>Invite your crew</h2>
+</div>
