@@ -29,6 +29,7 @@ class User < ApplicationRecord
   }, default: :needs_submission, prefix: :verification
 
   has_many :projects, dependent: :destroy
+  has_many :imported_ships, dependent: :destroy # ships from another YSWS matched by email (YswsImport)
   has_many :hackatime_links, dependent: :destroy
   has_many :ships, dependent: :destroy
   has_many :link_suggestions, through: :projects

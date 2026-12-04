@@ -43,6 +43,21 @@ class ApplicationController < ActionController::Base
     analytics_link_visit(user, previous_token)
   end
 
+  # Where an unfinished person with ships from another YSWS (YswsImport) goes next, or nil when there is nothing to offer them: the choice
+  # between continuing a project and starting something new, or, once they picked, the normal prize screen and then the rules.
+  def import_destination(user, standing = YswsImport::Choice.for(user))
+    return unless standing
+
+    if standing.step == :projects then crescent_projects_path
+    elsif user.prize_key.blank? then onboarding_step_path("prize")
+    else crescent_rules_path
+    end
+  end
+
+  # The dashboard's one-time "import your Crescent projects" card (YswsImport::Offer), for someone who finished onboarding already. A local query.
+  def crescent_offer = (@crescent_offer ||= [ YswsImport::Offer.for(current_user) ]).first
+  helper_method :crescent_offer
+
   def require_login
     redirect_to root_path, alert: "Sign up with Hack Club to continue." unless signed_in?
   end

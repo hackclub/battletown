@@ -4,6 +4,8 @@
 <li class="card project <%= "project--active" if project.active? %> <%= "project--archived" if project.status_archived? %>">
   <div class="project__head">
     <h2 class="project__name"><%= project.display_name %></h2>
+    <%# Where a project came from: a Crescent project shows Crescent's own logo (small) where the card would otherwise say so. %>
+    <% if project.imported_ship %><%= image_tag "ysws/#{project.imported_ship.ysws}-logo-small.webp", alt: "From #{project.imported_ship.program&.ysws_name}", class: "project__origin", width: 240, height: 118 %><% end %>
     <% if project.active? %><span class="badge badge--active">Active project</span><% end %>
     <% if project.status_archived? %><span class="badge badge--muted">Archived</span><% end %>
   </div>

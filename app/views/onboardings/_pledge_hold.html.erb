@@ -1,0 +1,25 @@
+<%# locals: (path:, label:, note: nil, signing: nil) -%>
+<%# The hold-to-sign button of the pledge: pressing fills it left to right and a full fill posts the form to `path` (the sign-up request on the normal
+    pledge, the plain accept on the Crescent one). A plain press works without JavaScript and with reduced motion. `signing` replaces the hint shown once
+    the hold completes (the controller's default says "Signing in with Hack Club"). `note` is the small line under the button. -%>
+<div class="pledge__sign" data-controller="pledge-hold"<% if signing %> data-pledge-hold-signing-text-value="<%= signing %>"<% end %>>
+  <%# The landing hero's sticker fan (landing.css .hero__stickers), tucked behind the button the same way. Decoration only. %>
+  <div class="hero__cta pledge__cta">
+    <div class="hero__stickers" aria-hidden="true">
+      <%= image_tag "landing/sticker-hack-macintosh.svg", alt: "", class: "hero__sticker-img hero__sticker-img--mac", width: 335, height: 432 %>
+      <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "hero__sticker-img hero__sticker-img--red", width: 586, height: 311 %>
+      <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "hero__sticker-img hero__sticker-img--black", width: 399, height: 173 %>
+    </div>
+    <%= button_to path, method: :post, class: "slab-btn pledge__hold cta",
+          form: { data: { turbo: false, pledge_hold_target: "form" } },
+          data: { pledge_hold_target: "button",
+                  action: "pointerdown->pledge-hold#start pointerup->pledge-hold#end pointercancel->pledge-hold#end pointerleave->pledge-hold#end keydown->pledge-hold#key keyup->pledge-hold#keyEnd click->pledge-hold#click contextmenu->pledge-hold#click" } do %>
+      <span class="slab-btn__face pledge__face">
+        <span class="pledge__clip" aria-hidden="true"><span class="pledge__fill"></span></span>
+        <span class="pledge__label"><%= label %></span>
+      </span>
+    <% end %>
+  </div>
+  <% if note %><p class="pledge__stickers"><%= note %></p><% end %>
+  <p class="pledge__hint" aria-live="polite" data-pledge-hold-target="hint"></p>
+</div>

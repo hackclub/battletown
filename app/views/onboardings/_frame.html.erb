@@ -77,6 +77,8 @@
         </header>
 
         <%= yield %>
+        <%# After a /crescent sign-in that found no Crescent ship (OnboardingsController#step sets it once). %>
+        <% if @import_help %><p class="crescent-help">Shipped to Crescent with another email? Ask in #battletown.</p><% end %>
       </div>
     </div>
   </div>

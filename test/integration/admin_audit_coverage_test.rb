@@ -25,6 +25,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/users/:user_id/hours/confirm" => "the confirm step of an hours adjustment: it only shows the summary; the write is POST .../hours",
     "POST /admin/users/:user_id/coins/confirm" => "the confirm step of a coin adjustment: it only shows the summary; the write is POST .../coins",
     "POST /admin/analytics/refresh" => "only drops the cached analytics numbers (a new cache version); nothing about anyone changes",
+    "POST /admin/crescent/sync" => "only queues the background copy of the Crescent ships from Airtable into a local table; nothing about anyone changes",
     "POST /admin/ships/next" => "opens the next waiting ship and moves the review queue's soft lock (Ships::Claim); the decision is audited when it is made",
     "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
     "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
@@ -112,6 +113,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/names" => [ "boss_names_updated", -> { patch "/admin/bosses/names", params: { boss_names: { add: "Kevin the Kernel Panic" } } } ],
       "DELETE /admin/bosses/names" => [ "boss_names_cleared", -> { BossName.create!(name: "Doomed"); delete "/admin/bosses/names", params: { boss_names: { confirm: "remove" } } } ],
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
+      "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/short_links" => [ "short_link_created", -> { post "/admin/short_links", params: { short_link: { slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch" } } } ],
       "PATCH /admin/short_links/:id" => [ "short_link_updated", -> { patch "/admin/short_links/#{ShortLink.find_by!(slug: 'poster').id}", params: { short_link: { active: "0" } } } ],
       "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: weeks.first.iso8601, goal_key: "code_days", target: "3", reward_coins: "20" } } } ],
@@ -165,6 +167,14 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   def a_claim
     week = Game::Weeks.upcoming(8, from: Game::Weeks.event_start)[@claims = @claims.to_i + 1]
     MerchClaim.create!(user: @teen, week_starts_on: week.starts_on, item_key: "k#{SecureRandom.hex(3)}", item_name: "Sticker", claimed_at: Time.current)
+  end
+
+  # An admin attaches a Crescent email's ships to an account (the lookup is the test source's fake directory).
+  def crescent_attach
+    YswsImport::Fake.directory = { "someone@example.com" => [ YswsImport::Ship.new(record_id: "recAudit1", title: "Audit ship", description: nil, code_url: nil, playable_url: nil, screenshot_url: nil, approved_on: nil, hours: 1) ] }
+    post "/admin/crescent", params: { q: "someone@example.com", account: @teen.email }
+  ensure
+    YswsImport::Fake.reset!
   end
 
   def delete_screenshot

@@ -73,17 +73,77 @@ module Airtable
       id
     end
 
+    # Read-only: every row of the approved-projects table whose program name (a rollup) contains `program`, as { "id" => ..., "fields" => {...} }.
+    # Only the named fields come back. Follows Airtable's pages (at most MAX_PAGES). Raises Airtable::Error like every other call here.
+    MAX_PAGES = 20
+    ATTACHMENT_HOSTS = %w[airtableusercontent.com dl.airtable.com].freeze
+    MAX_ATTACHMENT_BYTES = 8_000_000
+
+    def list_program_rows(program:, table: Config.projects)
+      raise ArgumentError, "program must be plain letters, digits and spaces" unless program.to_s.match?(/\A[A-Za-z0-9 ]{1,40}\z/)
+
+      path = Config.records_path_for(table.base_id, table.table_id)
+      formula = %(FIND("#{program}", ARRAYJOIN({#{table.program_field}})))
+      fields = (table.fields + table.email_fields).uniq
+      rows = []
+      offset = nil
+      MAX_PAGES.times do
+        params = [ [ "filterByFormula", formula ], [ "pageSize", 100 ] ] + fields.map { |name| [ "fields[]", name ] }
+        params << [ "offset", offset ] if offset
+        response = send_request("GET", query: URI.encode_www_form(params), path: path)
+        rows.concat(records_in(response))
+        offset = parse(response)&.fetch("offset", nil)
+        break if offset.blank?
+      end
+      rows
+    end
+
+    # Read-only: the bytes of one attachment (a screenshot) from Airtable's file host. No token is sent (the links are signed), only https links to
+    # the allowed hosts are fetched, a redirect is not followed and a file over MAX_ATTACHMENT_BYTES is refused. Raises Airtable::Error.
+    def download_attachment(url, timeout: nil)
+      uri = URI.parse(url.to_s)
+      unless uri.is_a?(URI::HTTPS) && ATTACHMENT_HOSTS.any? { |host| uri.host == host || uri.host.to_s.end_with?(".#{host}") }
+        raise Error.new("bad_attachment_link")
+      end
+
+      @pacer.wait!
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.use_ssl = true
+      http.open_timeout = timeout || @config.open_timeout
+      http.read_timeout = timeout || @config.read_timeout
+      begin
+        http.start
+      rescue *CONNECT_ERRORS
+        raise Error::ConnectionFailed
+      end
+      response = begin
+        http.request(Net::HTTP::Get.new(uri.request_uri))
+      rescue Net::ReadTimeout, Net::WriteTimeout
+        raise Error::Timeout
+      rescue *TRANSPORT_ERRORS
+        raise Error.new("connection_lost")
+      end
+      raise Error::NotFound unless response.code.to_i == 200
+      raise Error.new("attachment_too_big") if response.body.to_s.bytesize > MAX_ATTACHMENT_BYTES
+
+      response.body.to_s.b
+    rescue URI::InvalidURIError
+      raise Error.new("bad_attachment_link")
+    ensure
+      http.finish if http&.started?
+    end
+
     def inspect = "#<#{self.class.name}>"
 
     private
 
     # The one place a request leaves this class. Anything but a create or a read of the NPS records path is refused before the network.
-    def send_request(verb, body: nil, query: nil)
+    def send_request(verb, body: nil, query: nil, path: @config.records_path)
       raise ArgumentError, "Airtable::Client only creates and reads" unless VERBS.include?(verb)
       raise Error::NoToken unless @token
 
       @pacer.wait!
-      request = (verb == "POST" ? Net::HTTP::Post : Net::HTTP::Get).new(query ? "#{@config.records_path}?#{query}" : @config.records_path)
+      request = (verb == "POST" ? Net::HTTP::Post : Net::HTTP::Get).new(query ? "#{path}?#{query}" : path)
       request["Authorization"] = "Bearer #{@token}"
       request["Accept"] = "application/json"
       if body

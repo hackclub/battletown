@@ -104,6 +104,7 @@ module AdminAudit
     merch_claim_cancelled
     merch_claim_week_resolved
     feature_flag_changed
+    ysws_ships_attached
   ].freeze
 
   ACTIONS = (USER_ACTIONS + NPS_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
