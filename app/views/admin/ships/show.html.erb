@@ -111,7 +111,7 @@
             <dt>Approved</dt><dd><%= ship_hours(ship.approved_seconds) %> by <%= ship.reviewer&.display_name.presence || "a former reviewer" %></dd>
             <dt>Credited</dt><dd><%= @breakdown[:base] %> base + <%= @breakdown[:bonus] %> streak bonus<%= " + #{@breakdown[:quests]} quest bonus" if @breakdown[:quests].positive? %> = <%= @breakdown[:total] %> coins</dd>
             <% if feature?(:quests, ship.user) && @attached_quests.any? %>
-              <dt>Quests</dt><dd><%= safe_join(@attached_quests.map { |row| tag.span("#{row.quest.title}#{row.confirmed? ? ' (confirmed)' : ' (not confirmed)'}", class: "chip-name") }, " ") %></dd>
+              <dt>Quests</dt><dd><%= safe_join(@attached_quests.map { |row| tag.span("#{row.quest.title} (#{row.quest.difficulty_label})#{row.confirmed? ? ', confirmed' : ', not confirmed'}", class: "chip-name") }, " ") %></dd>
             <% end %>
             <% if ship.payout_note.present? %><dt>Payout note</dt><dd><%= ship.payout_note %></dd><% end %>
           <% elsif ship.status_rejected? %>

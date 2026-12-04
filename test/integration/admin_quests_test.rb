@@ -40,7 +40,8 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
 
   test "the schedule marks empty days as needing quests and a covered day as covered" do
     as_admin(@admin)
-    3.times { |i| make_quest(starts_on: TODAY + 1, title: "Quest #{i}") }
+    %w[easy medium hard].each { |tier| make_quest(starts_on: TODAY + 1, title: "Quest #{tier}", difficulty: tier) }
+    make_quest(starts_on: TODAY + 3, title: "Only medium", difficulty: "medium")
     get "/admin/quests"
 
     assert_response :success
@@ -48,8 +49,13 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
       assert_match(/Covered/, heads.first.parent.text)
     end
     assert_select "#quest-day-#{(TODAY + 2).iso8601}" do |heads|
-      assert_match(/No quests yet: needs 3/, heads.first.parent.text)
+      assert_match(/No quests yet/, heads.first.parent.text)
     end
+    assert_select "#quest-day-#{(TODAY + 3).iso8601}" do |heads|
+      assert_match(/Needs an easy and a hard quest/, heads.first.parent.text, "a day missing tiers says which")
+    end
+    assert_select "a[href=?]", "/admin/quests/new?day=#{(TODAY + 3).iso8601}&difficulty=hard"
+    assert_match "Hard · +45%", response.body
     assert_match(/days? still need quests/, response.body)
   end
 
@@ -66,6 +72,20 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     get "/admin/quests"
     assert_match "Add a duck", response.body
     assert_match "Make it quack.", response.body
+  end
+
+  test "staff choose the difficulty of a quest; an unknown one is refused" do
+    as_admin(@admin)
+    post "/admin/quests", params: { quest: { starts_on: (TODAY + 2).iso8601, title: "Hard one", description: "Do it.", difficulty: "hard" } }
+    assert_equal "hard", Quest.daily.last.difficulty
+    assert_equal "hard", AdminAuditEvent.order(:id).last.metadata["difficulty"]
+    assert_no_difference -> { Quest.count } do
+      post "/admin/quests", params: { quest: { starts_on: (TODAY + 2).iso8601, title: "Odd", description: "Do it.", difficulty: "impossible" } }
+    end
+    assert_response :unprocessable_content
+    get "/admin/quests/new"
+    assert_select "select[name='quest[difficulty]'] option", 3
+    assert_select "select[name='quest[difficulty]'] option[selected]", text: /Medium/
   end
 
   test "a quest needs a title and a description, and cannot be scheduled on a day that is over" do
@@ -102,6 +122,7 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to "/admin/quests"
     assert_equal({ TODAY + 1 => 2, TODAY + 4 => 1 }, Quest.daily.group(:starts_on).count)
+    assert_equal [ "easy", "medium", "easy" ], Quest.daily.order(:starts_on, :id).pluck(:difficulty), "the three rows of a day are its easy, medium and hard quest"
     assert_equal "quests_bulk_created", AdminAuditEvent.order(:id).last.action
   end
 
@@ -129,6 +150,8 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     assert_equal "quest_deleted", AdminAuditEvent.order(:id).last.action
 
     live = make_quest(starts_on: TODAY, title: "Live now")
+    get "/admin/quests"
+    assert_no_match(/time zone/i, response.body, "the schedule says it in plain words, not with time zones")
     patch "/admin/quests/#{live.id}", params: { quest: { starts_on: TODAY.iso8601, title: "Changed", description: "x" } }
     assert_redirected_to "/admin/quests"
     assert_equal "Live now", live.reload.title

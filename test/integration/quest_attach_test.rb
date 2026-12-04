@@ -52,6 +52,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
+    assert_select ".quest-picker .quest-tier", text: "Medium · +30%"
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{recent.id}']"
     assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
     assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
@@ -120,7 +121,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
   end
 
   test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
-    attached_quest = make_quest(title: "Attached one")
+    attached_quest = make_quest(title: "Attached one", difficulty: "hard")
     confirmed_quest = make_quest(title: "Confirmed one")
     open_quest = make_quest(title: "Open one")
     make_quest(starts_on: TODAY - 1, title: "Yesterday only")
@@ -132,6 +133,8 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".quest-today__item", 3
+    assert_select ".quest-today__item--attached .quest-tier--hard", text: "Hard · +45%"
+    assert_select ".quest-today__item--open .quest-tier--medium", text: "Medium · +30%"
     assert_select ".quest-today__item--attached .quest-today__chip", text: /On your ship/
     assert_select ".quest-today__item--confirmed .quest-today__chip", text: /Confirmed/
     assert_select ".quest-today__item--open .quest-today__chip", text: /Not attached/

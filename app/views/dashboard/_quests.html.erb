@@ -6,7 +6,7 @@
 <section class="card quest-today" aria-labelledby="quest-today-title">
   <header class="quest-today__head">
     <h2 id="quest-today-title" class="quest-today__title">Today's quests</h2>
-    <p class="quest-today__lead">Attach up to <%= config.max_per_ship %> to a ship. A reviewer checks each one, and every one they confirm adds <%= config.bonus_percent %>% to the coins of your first <%= config.bonus_hours_cap %> approved hours.</p>
+    <p class="quest-today__lead">Attach up to <%= config.max_per_ship %> to a ship. A reviewer checks each one, and every one they confirm adds <%= quest_percents_text(config) %> (easy, medium or hard) to the coins of your first <%= config.bonus_hours_cap %> approved hours.</p>
   </header>
   <% if items.empty? %>
     <p class="quest-today__empty">No quests today. New ones go live every day.</p>
@@ -18,7 +18,7 @@
             <%= image_tag item.quest.image_path, alt: "", class: "quest-today__image", width: 56, height: 56, loading: "lazy" %>
           <% end %>
           <div class="quest-today__text">
-            <h3 class="quest-today__name"><%= item.quest.title %></h3>
+            <h3 class="quest-today__name"><%= item.quest.title %> <%= quest_tier_pill(item.quest) %></h3>
             <p class="quest-today__desc"><%= item.quest.description %></p>
           </div>
           <span class="quest-today__chip quest-today__chip--<%= item.state %>">

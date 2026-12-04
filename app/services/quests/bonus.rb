@@ -1,6 +1,6 @@
 module Quests
-  # Pays the quest bonus of ONE approved ship: each quest the reviewer confirmed adds `bonus_percent` (30) to the ship's coins, at most
-  # `max_per_ship` (3) of them, so +90% at most. Called by Ships::Approve inside the approval's own transaction, after the ship's base and
+  # Pays the quest bonus of ONE approved ship: each quest the reviewer confirmed adds its difficulty's percent (easy 15, medium 30, hard 45) to the ship's
+  # coins, at most `max_per_ship` (3) of them (one of each tier is +90%). Called by Ships::Approve inside the approval's own transaction, after the ship's base and
   # streak coins are written, and does nothing while the Flipper flag `quests` is off for that player. A rejected ship never gets here.
   #
   # ADDITIVE stacking: coins = base x (1 + streak + crew + quests). The streak bonus (Coins::ShipPayout) and the crew bonus (Teams::Bonus) are
@@ -27,26 +27,28 @@ module Quests
 
     # Whole coins one confirmed quest adds to a ship of `approved_seconds`: the base coins of the first `bonus_hours_cap` hours times the quest percent,
     # worked out exactly and rounded once (Coins::Conversion), a half rounding up.
-    def coins_per_quest(approved_seconds, config: Config.current, game_config: Game::Config.current)
+    def coins_per_quest(approved_seconds, difficulty, config: Config.current, game_config: Game::Config.current)
       covered = [ Integer(approved_seconds), config.bonus_seconds_cap ].min
       return 0 unless covered.positive?
 
       full = covered.clamp(0, game_config.deflation_after_seconds)
       units = Coins::Conversion.units(full_seconds: full, deflated_seconds: covered - full, config: game_config)
-      Coins::Conversion.round_units_to_coins(units * config.bonus_bps, scale: 10_000)
+      Coins::Conversion.round_units_to_coins(units * config.bonus_bps(difficulty), scale: 10_000)
     end
 
-    # The whole bonus of `quest_count` confirmed quests (what the pages preview): the per-quest amount times the count, capped.
-    def total_coins(approved_seconds, quest_count, config: Config.current, game_config: Game::Config.current)
-      coins_per_quest(approved_seconds, config: config, game_config: game_config) * [ quest_count, config.max_per_ship ].min
+    # The whole bonus of confirmed quests of these difficulties (what the pages preview): the sum of each one's amount, the best
+    # `max_per_ship` of them.
+    def total_coins(approved_seconds, difficulties, config: Config.current, game_config: Game::Config.current)
+      Array(difficulties).map { |difficulty| coins_per_quest(approved_seconds, difficulty, config: config, game_config: game_config) }
+                         .sort.reverse.first(config.max_per_ship).sum
     end
 
-    # The quest percent a player would get on a ship right now: the quests attached to their most-loaded open ship (a draft or waiting ship),
-    # each at the configured percent, at most max_per_ship of them. 0 while the `quests` flag is off for them. For the dashboard's earning line.
+    # The quest percent a player would get on a ship right now: the quests attached to their best open ship (a draft or waiting ship), each at
+    # its difficulty's percent, at most max_per_ship of them. 0 while the `quests` flag is off for them. For the dashboard's earning line.
     def percent_for(user, now: Time.current, config: Config.current)
       return 0 unless Features.enabled?(:quests, user)
 
-      Board.for(user, now: now, config: config).pending_count * config.bonus_percent
+      Board.for(user, now: now, config: config).pending_percent
     end
 
     # `confirmed_quest_ids` are the reviewer's ticks; only quests attached to this ship count. Returns a Result.
@@ -56,13 +58,13 @@ module Quests
       ticked = Array(confirmed_quest_ids).map { |id| Integer(id, exception: false) }.compact.uniq
       return Result.none if ticked.empty?
 
-      amount = coins_per_quest(ship.approved_seconds, config: config, game_config: game_config)
-      return Result.none unless amount.positive?
-
       ship.user.with_lock do
         counted_before = ShipQuest.confirmed.where(user_id: ship.user_id).where.not(ship_id: ship.id).pluck(:quest_id)
         rows = ShipQuest.where(ship_id: ship.id, quest_id: ticked).unconfirmed.includes(:quest).order(:id).reject { |row| counted_before.include?(row.quest_id) }
-        paid = rows.first(config.max_per_ship).map { |row| confirm(ship, row, amount, now) }
+        paid = rows.first(config.max_per_ship).filter_map do |row|
+          amount = coins_per_quest(ship.approved_seconds, row.quest.difficulty, config: config, game_config: game_config)
+          confirm(ship, row, amount, now) if amount.positive?
+        end
         Result.new(paid: paid, coins: paid.sum { |row| row.coin_transaction.amount })
       end
     end

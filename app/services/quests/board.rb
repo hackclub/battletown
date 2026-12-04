@@ -22,7 +22,7 @@ module Quests
     end
 
     # The quests that went live today, at most `per_day`.
-    def today_items = items_for(Quest.daily.without_content.where(starts_on: today).chronological.limit(@config.per_day))
+    def today_items = items_for(Quest.tier_order(Quest.daily.without_content.where(starts_on: today).chronological.limit(@config.per_day).to_a, config: @config))
 
     # What the ship form offers: today's quests and those within the attach window, newest first, plus any already on `ship` (so an
     # expired attachment of the draft stays visible and can be unticked). A quest already confirmed is left out: it counts once.
@@ -35,8 +35,12 @@ module Quests
     # Quest ids attached to this ship now.
     def attached_ids(ship) = ship&.persisted? ? ship.ship_quests.pluck(:quest_id) : []
 
-    # How many quests the most-loaded of the player's open ships carries (what would count if the reviewer confirmed them all), capped (for the "you're earning" line).
-    def pending_count = [ open_attachments.values.flatten.tally.values.max.to_i, @config.max_per_ship ].min
+    # The percent the best of the player's open ships would earn if the reviewer confirmed every quest on it (the biggest `max_per_ship`
+    # of them, each at its difficulty's percent): for the "you're earning" line.
+    def pending_percent
+      rows = ShipQuest.unconfirmed.joins(:ship, :quest).where(user_id: @user.id, ships: { status: %w[draft submitted] }).pluck(:ship_id, "quests.difficulty")
+      rows.group_by(&:first).values.map { |ship_rows| ship_rows.map { |(_, difficulty)| @config.percent(difficulty) }.sort.reverse.first(@config.max_per_ship).sum }.max.to_i
+    end
 
     private
 

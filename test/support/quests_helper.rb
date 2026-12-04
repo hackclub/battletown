@@ -11,8 +11,8 @@ module QuestsHelper
 
   # A hand-written daily quest that goes live on `starts_on`. Saved without validation so a test can make one that is already live or over
   # (the admin form could not: a quest can't be scheduled for a day that is over).
-  def make_quest(starts_on: TODAY, title: "Add a duck #{SecureRandom.hex(3)}", description: "Add a feature involving ducks to your project.")
-    Quest.new(starts_on: starts_on, title: title, description: description).tap { |quest| quest.save!(validate: false) }
+  def make_quest(starts_on: TODAY, title: "Add a duck #{SecureRandom.hex(3)}", description: "Add a feature involving ducks to your project.", difficulty: "medium")
+    Quest.new(starts_on: starts_on, title: title, description: description, difficulty: difficulty).tap { |quest| quest.save!(validate: false) }
   end
 
   # A signed-up, onboarded user whose sign-up date is before the quests.

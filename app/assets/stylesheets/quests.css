@@ -49,3 +49,9 @@
 @media (min-width: 48rem) { .quest-bulk__row { grid-template-columns: 1fr 2fr; } }
 .quest-checks__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .quest-checks__desc { display: block; font-weight: 400; }
+
+/* ---- Difficulty pill: words and a color, hard edge underneath (no soft shadow); white text on pink ---- */
+.quest-tier { display: inline-block; padding: 0.1em 0.65em 0.15em; border-radius: var(--radius-full); font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm); white-space: nowrap; vertical-align: middle; border-bottom: 0.15rem solid transparent; }
+.quest-tier--easy { background: var(--color-surface); color: var(--color-ink-blue); border-color: var(--color-cream-edge); }
+.quest-tier--medium { background: var(--color-ink-blue); color: #fff; border-color: var(--color-ink-blue); }
+.quest-tier--hard { background: var(--color-pink); color: #fff; border-color: var(--color-pink-edge); }

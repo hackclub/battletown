@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_180100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_180200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -720,6 +720,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_180100) do
     t.integer "image_width"
     t.integer "image_height"
     t.string "image_sha256", limit: 64
+    t.string "difficulty", default: "medium", null: false
     t.index ["starts_on"], name: "index_quests_on_starts_on"
     t.check_constraint "ends_on >= starts_on", name: "quests_dates_check"
     t.check_constraint "goal_key IS NULL OR (goal_key::text = ANY (ARRAY['code_days'::character varying::text, 'streak_days'::character varying::text, 'ship_project'::character varying::text, 'link_hackatime'::character varying::text, 'add_project'::character varying::text]))", name: "quests_goal_key_check"

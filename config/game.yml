@@ -172,11 +172,15 @@ shared:
   # Daily quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default). Staff write
   # each quest by hand (a title, a description, an optional picture) and pick the day it goes live; nothing is generated. A player
   # attaches quests to a ship when they submit it, and the reviewer ticks each one that was really done. Each ticked quest adds
-  # `bonus_percent` to that ship's coins, ADDITIVELY with the streak and crew bonuses: coins = base x (1 + streak + crew + quests).
+  # the quest percent (by difficulty) to that ship's coins, ADDITIVELY with the streak and crew bonuses: coins = base x (1 + streak + crew + quests).
   quests:
-    # What one confirmed quest adds, as a percent of the base coins it covers (a whole number: 30 is +30%).
-    bonus_percent: 30
-    # The most quests that can be attached to one ship, and so count on it (3 x 30% is +90% at most).
+    # What one confirmed quest adds, by its difficulty, as a percent of the base coins it covers (whole numbers: 30 is +30%). Staff
+    # choose a difficulty for every quest and aim for one of each a day, so these keys are also the tiers a day needs, in this order.
+    difficulties:
+      easy: 15
+      medium: 30
+      hard: 45
+    # The most quests that can be attached to one ship, and so count on it (one of each tier is +90%).
     max_per_ship: 3
     # The quest bonus only covers this many of the ship's approved hours (so it scales with real shipped time and cannot be farmed
     # with a tiny ship or a huge one). Hours past it earn normal pay. Counted at the full rate: while this is at most
@@ -184,9 +188,7 @@ shared:
     bonus_hours_cap: 5
     # A quest can be attached to a ship for this many days after the day it goes live (so a quest is open for that day plus this many).
     attach_window_days: 3
-    # How many new quests staff should schedule for each day. The schedule page marks a day with fewer as needing quests, and the
-    # dashboard shows at most this many "today" quests.
-    per_day: 3
+    # The schedule page marks a day that lacks a quest of any tier, and the dashboard shows today's quests (one per tier).
     # Limits for what staff write.
     title_max_chars: 80
     description_max_chars: 400

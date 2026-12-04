@@ -5,7 +5,7 @@
     <p class="admin-back"><%= link_to "Back to the schedule", admin_quests_path %></p>
     <header class="page-header">
       <h1>Add a week of quests</h1>
-      <p class="admin-dashboard__note">Write up to <%= config.per_day %> quests for each of seven days in a row. Leave a row empty to skip it. Nothing is saved unless every row you filled in is valid.</p>
+      <p class="admin-dashboard__note">Write an easy, a medium and a hard quest for each of seven days in a row. Leave a row empty to skip it. Nothing is saved unless every row you filled in is valid.</p>
     </header>
     <% if @bulk_error %>
       <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: [ [ @bulk_error, nil ] ] %>
@@ -24,11 +24,11 @@
               <% row = (@rows[offset.to_s] || {})[slot.to_s] || {} %>
               <div class="quest-bulk__row">
                 <div class="field">
-                  <%= label_tag "bulk-#{offset}-#{slot}-title", "Quest #{slot + 1} title" %>
+                  <%= label_tag "bulk-#{offset}-#{slot}-title", "#{config.label(config.tiers[slot])} quest: title" %>
                   <%= text_field_tag "bulk[rows][#{offset}][#{slot}][title]", row["title"], id: "bulk-#{offset}-#{slot}-title", class: "input", maxlength: config.title_max_chars, autocomplete: "off" %>
                 </div>
                 <div class="field">
-                  <%= label_tag "bulk-#{offset}-#{slot}-description", "Quest #{slot + 1} description" %>
+                  <%= label_tag "bulk-#{offset}-#{slot}-description", "#{config.label(config.tiers[slot])} quest: description" %>
                   <%= text_area_tag "bulk[rows][#{offset}][#{slot}][description]", row["description"], id: "bulk-#{offset}-#{slot}-description", class: "textarea", rows: 2, maxlength: config.description_max_chars %>
                 </div>
               </div>

@@ -1,9 +1,9 @@
 # A daily quest: a small feature challenge staff write by hand ("add a feature involving ducks to your project"), with a title, a
 # description, an optional picture and the day it goes live (`starts_on`; `ends_on` is the same day). Several can share a day
-# (config quests.per_day is how many staff should write). Nothing is generated.
+# (staff aim for one of each difficulty, config quests.difficulties). Nothing is generated.
 #
 # A player attaches quests to a ship at submission (ShipQuest, Quests::Attach) for `attach_window_days` after the day they go live, and a
-# reviewer confirms the ones really done (Quests::Bonus pays +30% each, up to 3). The old weekly quests (goal checks and flat coins) are
+# reviewer confirms the ones really done (Quests::Bonus pays each its difficulty percent, up to 3). The old weekly quests (goal checks and flat coins) are
 # kept as `legacy` rows: no screen, scope or payout reads them any more.
 #
 # A quest can be changed or deleted until its day has begun anywhere on Earth (`started?`, the same rule as a boss week, Game::Weeks.started?);
@@ -22,6 +22,7 @@ class Quest < ApplicationRecord
   validates :title, presence: true
   validates :description, presence: true
   validates :starts_on, presence: true
+  validates :difficulty, inclusion: { in: ->(_quest) { Quests::Config.current.tiers }, message: "is not one of the difficulties" }
   validate :text_fits_config
   validate :day_not_over, on: :create
   validate :day_fixed_once_started, on: :update
@@ -42,6 +43,16 @@ class Quest < ApplicationRecord
     return false if starts_on.nil?
 
     Game::Weeks.started?(self, now: now)
+  end
+
+  # What this quest adds when a reviewer confirms it, in percent, and the words a player and a reviewer see ("Hard · +45%").
+  def bonus_percent = Quests::Config.current.percent(difficulty)
+
+  def difficulty_label = Quests::Config.current.label(difficulty)
+
+  # Easiest first, then oldest first: how a day's quests are listed.
+  def self.tier_order(quests, config: Quests::Config.current)
+    quests.sort_by { |quest| [ config.tiers.index(quest.difficulty) || config.tiers.size, quest.id ] }
   end
 
   def image? = image_sha256.present?
@@ -82,7 +93,7 @@ class Quest < ApplicationRecord
   end
 
   def fixed_once_started
-    return unless changed.any? { |name| %w[title description image_sha256].include?(name) }
+    return unless changed.any? { |name| %w[title description image_sha256 difficulty].include?(name) }
 
     errors.add(:base, "This quest has already gone live, so it can't be changed") if started?
   end

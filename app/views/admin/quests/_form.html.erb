@@ -12,6 +12,11 @@
       <span id="quest-day-hint" class="field__hint admin-form__hint">It goes live for each player when this date begins in their own time zone. You can change or delete it until then.</span>
     </div>
     <div class="field">
+      <%= form.label :difficulty, "Difficulty" %>
+      <%= form.select :difficulty, config.tiers.map { |tier| [ config.label(tier), tier ] }, {}, class: "select", "aria-describedby": "quest-difficulty-hint" %>
+      <span id="quest-difficulty-hint" class="field__hint admin-form__hint">What a confirmed quest adds to the ship's coins. Aim for one of each difficulty every day.</span>
+    </div>
+    <div class="field">
       <%= form.label :title, "Title (up to #{config.title_max_chars} characters)" %>
       <%= form.text_field :title, class: "input", maxlength: config.title_max_chars, required: true, autocomplete: "off", placeholder: "Add a duck to your project" %>
     </div>

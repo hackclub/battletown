@@ -1,7 +1,7 @@
 module Admin
   # The daily quests (flag `quests`; a 404 while it is off, like every admin route for non-admins). Staff WRITE every quest by hand: a title, a
   # description, an optional picture and the day it goes live; nothing is generated. The index is the schedule: each upcoming day with its
-  # quests, and a day with fewer than `quests.per_day` marked as needing some. A quest is added one at a time (new) or a week at once (bulk), and
+  # quests, and a day that lacks an easy, a medium or a hard quest marked as needing one. A quest is added one at a time (new) or a week at once (bulk), and
   # can be edited or deleted until its day has gone live (the Quest model refuses it afterwards whatever the form says).
   class QuestsController < BaseController
     before_action { require_feature!(:quests) }
@@ -15,14 +15,16 @@ module Admin
       @today = Quest.latest_zone_today
       @days_ahead = params[:days].to_i.clamp(1, MAX_DAYS_AHEAD) if params[:days].present?
       @days_ahead ||= DAYS_AHEAD
-      @per_day = Quests::Config.current.per_day
+      @tiers = Quests::Config.current.tiers
       @range = (@today - PAST_DAYS)..(@today + @days_ahead - 1)
       @schedule = Quest.schedule(@range)
-      @needing = (@today..@range.end).count { |date| @schedule.fetch(date, []).size < @per_day }
+      @needing = (@today..@range.end).count { |date| missing_tiers(@schedule.fetch(date, [])).any? }
     end
 
     def new
-      @quest = Quest.new(starts_on: params[:day].present? ? safe_date(params[:day]) : first_open_day)
+      tiers = Quests::Config.current.tiers
+      @quest = Quest.new(starts_on: params[:day].present? ? safe_date(params[:day]) : first_open_day,
+                         difficulty: tiers.include?(params[:difficulty]) ? params[:difficulty] : Quests::Config.current.default_difficulty)
     end
 
     def create
@@ -71,7 +73,7 @@ module Admin
       @rows = {}
     end
 
-    # A week of quests at once: a start day and, for each of the 7 days, up to `per_day` title and description pairs. Rows with no title and
+    # A week of quests at once: a start day and, for each of the 7 days, up to one title and description pair per difficulty. Rows with no title and
     # no description are skipped. All or nothing: if any row is not valid, nothing is saved and the form comes back with what was typed.
     def create_bulk
       @start = safe_date(bulk_params[:starts_on]) || first_open_day
@@ -96,19 +98,27 @@ module Admin
 
     def set_quest = @quest = Quest.daily.find(params[:id])
 
-    def quest_params = params.expect(quest: %i[starts_on title description]).to_h
+    def quest_params = params.expect(quest: %i[starts_on title description difficulty]).to_h
 
     def bulk_params = params.fetch(:bulk, {}).permit(:starts_on, rows: {})
+
+    def tiers = Quests::Config.current.tiers
+
+    # The difficulties a day has no quest of yet (staff aim for one of each).
+    def missing_tiers(quests) = tiers - quests.map(&:difficulty)
 
     def built_quests
       @rows.flat_map do |day, slots|
         date = @start + day.to_i
         next [] unless slots.respond_to?(:values) && day.to_s.match?(/\A[0-6]\z/)
 
-        slots.values.filter_map do |row|
+        slots.filter_map do |slot, row|
+          slot_index = slot.to_i
+          next unless row.respond_to?(:key?) && slot_index.between?(0, tiers.size - 1)
+
           title = row["title"].to_s.strip
           description = row["description"].to_s.strip
-          Quest.new(starts_on: date, title: title, description: description) unless title.empty? && description.empty?
+          Quest.new(starts_on: date, title: title, description: description, difficulty: tiers.fetch(slot_index)) unless title.empty? && description.empty?
         end
       end
     end
@@ -116,8 +126,8 @@ module Admin
     # The first day with fewer than the wanted number of quests, from today on (where a new quest is most useful).
     def first_open_day
       today = Quest.latest_zone_today
-      counts = Quest.daily.where(starts_on: today..(today + 60)).group(:starts_on).count
-      (today..(today + 60)).find { |date| counts.fetch(date, 0) < Quests::Config.current.per_day } || today
+      counts = Quest.daily.where(starts_on: today..(today + 60)).group(:starts_on).distinct.count(:difficulty)
+      (today..(today + 60)).find { |date| counts.fetch(date, 0) < tiers.size } || today
     end
 
     def safe_date(text) = (Date.iso8601(text.to_s) rescue nil)
@@ -125,7 +135,7 @@ module Admin
     # The save and its audit row in one transaction (nothing is written when the quest is refused).
     def saved_and_audited(action)
       ActiveRecord::Base.transaction do
-        yield.tap { |ok| AdminAudit.record!(actor: current_user, action: action, subject: @quest, metadata: { quest_id: @quest.id, starts_on: @quest.starts_on.iso8601 }) if ok }
+        yield.tap { |ok| AdminAudit.record!(actor: current_user, action: action, subject: @quest, metadata: { quest_id: @quest.id, starts_on: @quest.starts_on.iso8601, difficulty: @quest.difficulty }) if ok }
       end
     end
 

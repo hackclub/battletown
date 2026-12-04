@@ -3,7 +3,7 @@ require_relative "../../support/coins_helper"
 require_relative "../../support/ships_test_support"
 require_relative "../../support/quests_helper"
 
-# The quest bonus: +30% per reviewer-confirmed quest on the first 5 approved hours of a ship, at most 3 quests, additive with the streak and
+# The quest bonus: easy +15%, medium +30%, hard +45% per reviewer-confirmed quest on the first 5 approved hours of a ship, at most 3 quests, additive with the streak and
 # crew bonuses, once per quest per player, nothing for a rejected ship.
 class Quests::BonusTest < ActiveSupport::TestCase
   include CoinsHelper
@@ -48,6 +48,37 @@ class Quests::BonusTest < ActiveSupport::TestCase
     assert ShipQuest.find_by!(ship: ship, quest: quests.first).confirmed?
   end
 
+  test "each tier pays its own percent of the first 5 hours: easy 15%, medium 30%, hard 45%" do
+    { "easy" => 8, "medium" => 15, "hard" => 23 }.each do |tier, coins|
+      assert_equal coins, Quests::Bonus.coins_per_quest(5 * 3600, tier), tier
+    end
+    quests = %w[easy medium hard].map { |tier| make_quest(difficulty: tier) }
+    ship, = ship_with(hours: 5, quests: quests)
+    result = approve(ship, quests)
+
+    assert_equal [ 8, 15, 23 ], quest_rows.pluck(:amount), "7.5 rounds half up to 8, 22.5 to 23"
+    assert_equal 46, result.quests.coins
+  end
+
+  test "mixed tiers add up: an easy and a hard quest on one ship are +60% of the base" do
+    quests = [ make_quest(difficulty: "easy"), make_quest(difficulty: "hard") ]
+    ship, = ship_with(hours: 4, quests: quests)
+    approve(ship, quests)
+
+    assert_equal 40, ship.reload.coin_breakdown[:base]
+    assert_equal [ 6, 18 ], quest_rows.pluck(:amount), "15% and 45% of 40"
+    assert_equal 24, quest_rows.sum(:amount)
+  end
+
+  test "the cap of 3 holds with mixed tiers, and a 1 hour ship scales each tier" do
+    quests = %w[easy medium hard easy].map { |tier| make_quest(difficulty: tier) }
+    ship, = ship_with(hours: 1, quests: quests)
+    approve(ship, quests)
+
+    assert_equal [ 2, 3, 5 ], quest_rows.pluck(:amount), "15%, 30% and 45% of 10 coins, rounded half up; the fourth quest pays nothing"
+    assert_equal 1, ShipQuest.unconfirmed.where(ship: ship).count
+  end
+
   test "an unticked quest pays nothing" do
     ship, quests = ship_with(hours: 5, quests: 2)
     approve(ship, [ quests.first ])
@@ -83,14 +114,16 @@ class Quests::BonusTest < ActiveSupport::TestCase
   end
 
   test "the covered hours are never deflated: the per quest amount is the same however the deflation is tuned past the cap" do
-    assert_equal 15, Quests::Bonus.coins_per_quest(5 * 3600)
-    assert_equal 15, Quests::Bonus.coins_per_quest(12 * 3600)
-    assert_equal 0, Quests::Bonus.coins_per_quest(0)
-    assert_equal 45, Quests::Bonus.total_coins(9 * 3600, 3)
-    assert_equal 45, Quests::Bonus.total_coins(9 * 3600, 7), "capped at the most a ship can carry"
+    assert_equal 15, Quests::Bonus.coins_per_quest(5 * 3600, "medium")
+    assert_equal 15, Quests::Bonus.coins_per_quest(12 * 3600, "medium")
+    assert_equal 0, Quests::Bonus.coins_per_quest(0, "medium")
+    assert_equal 45, Quests::Bonus.total_coins(9 * 3600, %w[medium medium medium])
+    assert_equal 45, Quests::Bonus.total_coins(9 * 3600, %w[medium] * 7), "capped at the most a ship can carry"
+    assert_equal 23 + 23 + 15, Quests::Bonus.total_coins(5 * 3600, %w[easy medium hard easy hard]), "the best three count"
+
     # If the cap were raised past the deflation threshold the extra covered hours would be paid at the deflated rate like the base they are a percent of.
     wide = Quests::Config.from_hash(Rails.application.config_for(:game).fetch(:quests).merge(bonus_hours_cap: 8))
-    assert_equal 23, Quests::Bonus.coins_per_quest(8 * 3600, config: wide), "6 h at 10 coins and 2 h at 8 is 76 coins; 30% of it is 22.8"
+    assert_equal 23, Quests::Bonus.coins_per_quest(8 * 3600, "medium", config: wide), "6 h at 10 coins and 2 h at 8 is 76 coins; 30% of it is 22.8"
   end
 
   test "it adds to the streak and crew bonuses and never multiplies them: coins = base x (1 + streak + crew + quests)" do
@@ -178,9 +211,9 @@ class Quests::BonusTest < ActiveSupport::TestCase
 
   test "percent_for is the percent the player would get on a ship right now, capped" do
     assert_equal 0, Quests::Bonus.percent_for(@user)
-    ship, = ship_with(hours: 5, quests: 2)
+    ship, = ship_with(hours: 5, quests: [ make_quest(difficulty: "easy"), make_quest(difficulty: "hard") ])
     assert_equal 60, Quests::Bonus.percent_for(@user)
-    4.times { ShipQuest.create!(ship: ship, quest: make_quest, user: @user) }
-    assert_equal 90, Quests::Bonus.percent_for(@user)
+    3.times { ShipQuest.create!(ship: ship, quest: make_quest(difficulty: "hard"), user: @user) }
+    assert_equal 135, Quests::Bonus.percent_for(@user), "the best three of the five: three hard quests"
   end
 end
