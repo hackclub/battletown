@@ -1,0 +1,47 @@
+<% content_for :title, "Add a week of quests" %>
+<% config = Quests::Config.current %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <p class="admin-back"><%= link_to "Back to the schedule", admin_quests_path %></p>
+    <header class="page-header">
+      <h1>Add a week of quests</h1>
+      <p class="admin-dashboard__note">Write an easy, a medium and a hard quest for each of seven days in a row. Leave a row empty to skip it. Nothing is saved unless every row you filled in is valid.</p>
+    </header>
+    <% if @bulk_error %>
+      <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: [ [ @bulk_error, nil ] ] %>
+    <% end %>
+    <div class="card admin-form-card">
+      <%= form_with url: bulk_admin_quests_path, method: :post, scope: :bulk, class: "admin-form stack" do |form| %>
+        <div class="field">
+          <%= form.label :starts_on, "First day" %>
+          <%= form.date_field :starts_on, value: @start.iso8601, class: "input", required: true, min: Quest.latest_zone_today.iso8601 %>
+        </div>
+        <% 7.times do |offset| %>
+          <% day = @start + offset %>
+          <fieldset class="quest-bulk__day">
+            <legend><%= day.strftime("%A %-d %B") %></legend>
+            <% config.per_day.times do |slot| %>
+              <% row = (@rows[offset.to_s] || {})[slot.to_s] || {} %>
+              <div class="quest-bulk__row">
+                <div class="field" data-controller="char-count" data-char-count-max-value="<%= config.title_max_chars %>">
+                  <%= label_tag "bulk-#{offset}-#{slot}-title", "#{config.label(config.tiers[slot])} quest: title (up to #{config.title_max_chars})" %>
+                  <%= text_field_tag "bulk[rows][#{offset}][#{slot}][title]", row["title"], id: "bulk-#{offset}-#{slot}-title", class: "input", maxlength: config.title_max_chars, autocomplete: "off", "aria-describedby": "bulk-#{offset}-#{slot}-title-count", data: { char_count_target: "input", action: "input->char-count#update" } %>
+                  <span id="bulk-<%= offset %>-<%= slot %>-title-count" class="field__hint admin-form__hint" data-char-count-target="out" aria-live="polite"></span>
+                </div>
+                <div class="field" data-controller="char-count" data-char-count-max-value="<%= config.description_max_chars %>">
+                  <%= label_tag "bulk-#{offset}-#{slot}-description", "#{config.label(config.tiers[slot])} quest: description (up to #{config.description_max_chars})" %>
+                  <%= text_area_tag "bulk[rows][#{offset}][#{slot}][description]", row["description"], id: "bulk-#{offset}-#{slot}-description", class: "textarea", rows: 2, maxlength: config.description_max_chars, "aria-describedby": "bulk-#{offset}-#{slot}-description-count", data: { char_count_target: "input", action: "input->char-count#update" } %>
+                  <span id="bulk-<%= offset %>-<%= slot %>-description-count" class="field__hint admin-form__hint" data-char-count-target="out" aria-live="polite"></span>
+                </div>
+              </div>
+            <% end %>
+          </fieldset>
+        <% end %>
+        <div class="cluster">
+          <%= form.submit "Save the week", class: "btn btn--primary" %>
+          <%= link_to "Cancel", admin_quests_path, class: "btn btn--ghost" %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

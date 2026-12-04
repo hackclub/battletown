@@ -125,8 +125,10 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/short_links" => [ "short_link_created", -> { post "/admin/short_links", params: { short_link: { slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch" } } } ],
       "PATCH /admin/short_links/:id" => [ "short_link_updated", -> { patch "/admin/short_links/#{ShortLink.find_by!(slug: 'poster').id}", params: { short_link: { active: "0" } } } ],
-      "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: weeks.first.iso8601, goal_key: "code_days", target: "3", reward_coins: "20" } } } ],
-      "PATCH /admin/quests/:id" => [ "quest_updated", -> { patch "/admin/quests/#{Quest.create!(starts_on: weeks.second, goal_key: "code_days", target: 3, reward_coins: 20).id}", params: { quest: { reward_coins: "25" } } } ],
+      "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: (Date.current + 3).iso8601, title: "Add a duck", description: "Ducks." } } } ],
+      "PATCH /admin/quests/:id" => [ "quest_updated", -> { patch "/admin/quests/#{a_future_quest.id}", params: { quest: { starts_on: (Date.current + 9).iso8601, title: "Add two ducks", description: "More ducks." } } } ],
+      "DELETE /admin/quests/:id" => [ "quest_deleted", -> { delete "/admin/quests/#{a_future_quest.id}" } ],
+      "POST /admin/quests/bulk" => [ "quests_bulk_created", -> { post "/admin/quests/bulk", params: { bulk: { starts_on: (Date.current + 4).iso8601, rows: { "0" => { "0" => { "title" => "Bulk duck", "description" => "Ducks." } } } } } } ],
       "DELETE /admin/teams/:id" => [ "crew_dissolved", -> { delete "/admin/teams/#{Team.create!(name: "Crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).id}" } ],
       "PATCH /admin/merch/:id/fulfill" => [ "merch_claim_fulfilled", -> { patch "/admin/merch/#{a_claim.id}/fulfill" } ],
       "PATCH /admin/merch/:id/cancel" => [ "merch_claim_cancelled", -> { patch "/admin/merch/#{a_claim.id}/cancel" } ],
@@ -164,6 +166,9 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     select!(order, shop.black)
     patch "/admin/orders/#{order.id}/options", params: { options: { colour: "red" }, expected_revision: "0", confirm_extra: "1" }
   end
+
+  # A daily quest that has not gone live (a week ahead, in any time zone).
+  def a_future_quest = Quest.create!(starts_on: Date.current + 7, title: "Future duck", description: "Ducks.")
 
   # The PUT twins of PATCH routes share the action.
   PUT_TWINS = {

@@ -72,7 +72,7 @@ class StaffSimulation::ExposureTest < ActiveSupport::TestCase
     Flipper.disable(:team)
   end
 
-  # --- Plinko and quests (a public weekly board; completions are never undone and pay real coins) ---
+  # --- Plinko (a public weekly board) ---
 
   test "simulated time earns no Plinko balls" do
     staff = staff!(users(:onboarded))
@@ -81,18 +81,6 @@ class StaffSimulation::ExposureTest < ActiveSupport::TestCase
     assert_equal 0, Plinko::Balls.for(staff).available
     HourEntry.create!(user: staff, local_date: today, seconds: 600, source: "manual", note: "real", idempotency_key: "real-plinko")
     assert_equal 2, Plinko::Balls.for(staff).available
-  end
-
-  test "simulated time completes no quest" do
-    travel_to QuestsHelper::NOW
-    quest = make_quest(target: 2)
-    staff = staff!(quest_user)
-    simulate(staff, WEEK_START, 900)
-    simulate(staff, WEEK_START + 1, 900)
-    assert_not Quests::Goals.check(staff, quest).complete?
-    code_at(staff, WEEK_START, 900)
-    code_at(staff, WEEK_START + 1, 900)
-    assert Quests::Goals.check(staff, quest).complete?
   end
 
   # --- the profile other players open ---

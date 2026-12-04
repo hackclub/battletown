@@ -1,0 +1,44 @@
+<%# locals: (item:, config:, error: nil) -%>
+<%# One of today's quests, drawn from Armand's frame (2026-12-04): a cream row with a hard darker-cream bottom edge, a yellow tab at the left with the bonus
+    big and a soft S-curved right edge, the title and a one-line description in the middle, and the green "Set active" button at the right. An active
+    quest is preselected on the player's next ship (still editable there); one already on a ship or counted by a reviewer says so instead and has no button.
+    State is always words as well as color. Styles: quests.css. The answer to the button (ActiveQuestsController) is this same row. -%>
+<% quest = item.quest %>
+<li class="quest-row quest-row--<%= item.state %>" data-quest-row="<%= quest.id %>" data-controller="quest-active">
+  <% if item.state == :active %><span class="quest-row__stripes" aria-hidden="true"></span><% end %>
+  <div class="quest-row__tab">
+    <svg class="quest-row__wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="quest-row__wave-band" d="M0 0H100C100 50 82 50 82 100H0Z"/>
+      <path class="quest-row__wave-fill" d="M0 0H96.4C96.4 50 78.4 50 78.4 100H0Z"/>
+    </svg>
+    <% if item.state == :active %>
+      <svg class="quest-row__wave quest-row__wave--on" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="quest-row__wave-band--on" d="M0 0H100C100 50 82 50 82 100H0Z"/>
+        <path class="quest-row__wave-fill--on" d="M0 0H96.4C96.4 50 78.4 50 78.4 100H0Z"/>
+      </svg>
+    <% end %>
+    <span class="quest-row__percent"><span class="visually-hidden">Adds </span>+<%= quest.bonus_percent %>%</span>
+    <span class="quest-row__tier"><%= quest.difficulty.capitalize %></span>
+  </div>
+  <div class="quest-row__text">
+    <h3 class="quest-row__title"><%= quest.title %></h3>
+    <p class="quest-row__desc"><%= quest.description %></p>
+  </div>
+  <div class="quest-row__action">
+    <% case item.state %>
+    <% when :open %>
+      <%= button_to "Set active", quest_active_path(quest), method: :post, class: "quest-row__btn", aria: { pressed: "false", label: "Set #{quest.title} active" },
+                    form: { class: "quest-row__form", data: { action: "submit->quest-active#submit" } } %>
+    <% when :active %>
+      <%= button_to quest_active_path(quest), method: :delete, class: "quest-row__btn quest-row__btn--on", aria: { pressed: "true", label: "#{quest.title} is active. Turn it off" },
+                    form: { class: "quest-row__form", data: { action: "submit->quest-active#submit" } } do %>
+        Active
+      <% end %>
+    <% when :attached %>
+      <span class="quest-row__btn quest-row__btn--static">On your ship</span>
+    <% when :confirmed %>
+      <span class="quest-row__btn quest-row__btn--static">Confirmed</span>
+    <% end %>
+  </div>
+  <% if error %><p class="quest-row__error" role="alert"><%= error %></p><% end %>
+</li>

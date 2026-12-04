@@ -86,16 +86,6 @@ class StaffSimulation::RealWorldTest < ActiveSupport::TestCase
     assert_empty project.hackatime_links
   end
 
-  test "the made-up link completes no link_hackatime quest" do
-    travel_to Time.utc(2026, 11, 16, 12)
-    quest = Quest.create!(starts_on: Date.new(2026, 11, 13), goal_key: "link_hackatime", reward_coins: 15)
-    project = Project.create!(user: @staff, name: "Mine", kind: "game")
-    project.hackatime_links.create!(user_id: @staff.id, hackatime_project: HackatimeLink::STAFF_SIMULATION_NAME, link_method: "manual")
-    assert_not Quests::Goals.check(@staff, quest).complete?
-    project.hackatime_links.create!(user_id: @staff.id, hackatime_project: "real-one", link_method: "manual")
-    assert Quests::Goals.check(@staff, quest).complete?
-  end
-
   test "the made-up link is no project_linked event" do
     player = build_user(created_on: Date.new(2026, 11, 1))
     project = Project.create!(user: player, name: "Mine", kind: "game")

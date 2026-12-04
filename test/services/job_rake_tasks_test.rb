@@ -46,10 +46,10 @@ class JobRakeTasksTest < ActiveSupport::TestCase
   end
 
   test "a task behind a flag that is off records that it skipped" do
-    out, = run_task("quests:evaluate")
+    out, = run_task("returning:evaluate")
 
-    assert_equal "quests:evaluate skipped (the quests flag is off)\n", out
-    assert_equal({ "skipped" => 1 }, JobRun.find_by!(name: "quests:evaluate").counts)
+    assert_equal "returning:evaluate flag_off=true\n", out
+    assert_equal({ "skipped" => 1 }, JobRun.find_by!(name: "returning:evaluate").counts)
   end
 
   test "notifications:dispatch records the numbers of both channels" do

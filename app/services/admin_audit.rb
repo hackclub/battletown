@@ -105,6 +105,8 @@ module AdminAudit
     short_link_updated
     quest_created
     quest_updated
+    quest_deleted
+    quests_bulk_created
     crew_dissolved
     merch_claim_fulfilled
     merch_claim_cancelled
