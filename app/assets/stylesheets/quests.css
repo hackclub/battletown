@@ -5,7 +5,7 @@
 /* ---- Dashboard: today's quests on the stage (dashboard/_quests, _quest_row) ----
    Drawn from Armand's frame (2026-12-04): a cream row with a hard darker-cream bottom edge, a yellow tab at the left whose right edge is a soft S-curve
    with a darker yellow stroke (the bonus big in it), the title and a one-line description, and a green "Set active" button with a hard darker-green edge.
-   From 90rem the rows stand in the right-hand column under the sticker button; narrower, one "Quests" button opens them in a sheet. */
+   From 64rem the rows stand in the right-hand column under the sticker button; narrower, one "Quests" button opens them in a sheet. */
 .quest-row {
   --quest-tab: #f7d44c;
   --quest-tab-line: #d9a91e;
@@ -18,11 +18,11 @@
   color: var(--color-ink-blue); list-style: none; text-align: start;
 }
 .quest-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.quest-row__tab { position: relative; display: grid; align-content: center; justify-items: center; min-inline-size: 4rem; padding: var(--space-2) 1.4rem var(--space-2) var(--space-3); background: var(--quest-tab); color: var(--quest-ink); }
+.quest-row__tab { position: relative; display: grid; align-content: center; justify-items: center; min-inline-size: 4.5rem; padding: var(--space-2) 1.4rem var(--space-2) var(--space-3); background: var(--quest-tab); color: var(--quest-ink); }
 .quest-row__curve { position: absolute; inset-block: 0; inset-inline-end: -1px; inline-size: 1.25rem; block-size: 100%; overflow: visible; transform: translateX(100%); pointer-events: none; }
 .quest-row__curve-fill { fill: var(--quest-tab); }
 .quest-row__curve-line { fill: none; stroke: var(--quest-tab-line); stroke-width: 2; }
-.quest-row__percent { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; }
+.quest-row__percent { font-family: var(--font-body); font-size: var(--text-xl); line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: lining-nums; white-space: nowrap; } /* the body font, not the display one: its 4 and 5 read as digits */
 .quest-row__tier { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* "Easy" is said for assistive tech; the tab shows the percent, as in the frame */
 .quest-row__text { display: grid; align-content: center; gap: 0.1rem; min-inline-size: 0; padding-block: var(--space-2); padding-inline-start: 0.5rem; }
 .quest-row__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-weight: 800; line-height: 1.15; color: var(--color-ink-blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -30,8 +30,8 @@
 .quest-row__action { display: grid; align-items: center; padding-inline-end: var(--space-3); padding-block: var(--space-2); }
 .quest-row__form { margin: 0; }
 .quest-row__btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.35em; min-inline-size: 6.25rem; box-sizing: border-box; padding: 0.55em 1em 0.6em; border: 0; border-radius: var(--radius-md);
-  background: var(--quest-green); color: #fff; font: 800 var(--text-sm)/1.1 var(--font-display); white-space: nowrap; cursor: pointer; box-shadow: 0 0.25rem 0 var(--quest-green-edge);
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35em; min-inline-size: 5.5rem; box-sizing: border-box; padding: 0.5em 0.8em 0.55em; border: 0; border-radius: var(--radius-md);
+  background: var(--quest-green); color: #fff; font: 800 1rem/1.1 var(--font-display); white-space: nowrap; cursor: pointer; box-shadow: 0 0.25rem 0 var(--quest-green-edge);
   transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
 }
 .quest-row__btn:hover { filter: brightness(1.04); }
@@ -56,15 +56,22 @@
 .stage__quests-open:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .stage__quests-count { display: inline-grid; place-items: center; min-inline-size: 1.25rem; block-size: 1.25rem; padding-inline: 0.3rem; border-radius: var(--radius-full); background: var(--quest-green, #66e044); color: #fff; font-size: var(--text-xs); font-weight: 800; box-sizing: border-box; }
 .stage__quests-count[hidden] { display: none; }
-@media (min-width: 90rem) {
-  .stage__quests { inline-size: clamp(22rem, 30vw, 34rem); max-inline-size: 100%; }
-  .stage__quest-rows { display: block; inline-size: 100%; margin-block-start: clamp(2.5rem, 5vw, 5rem); } /* a bit below the banner's level, over the sky and the hill beside the boss */
+@media (min-width: 64rem) {
+  .stage__quests { inline-size: clamp(21rem, 32vw, 34rem); max-inline-size: 100%; }
+  .stage__quest-rows .quest-row__percent { font-size: var(--text-lg); }
+  .stage__quest-rows .quest-row__title { font-size: var(--text-lg); }
+  .stage__quest-rows .quest-row__tab { min-inline-size: 4rem; }
+  .stage__quest-rows { display: block; inline-size: 100%; margin-block-start: clamp(3rem, 5vw, 5rem); } /* a bit below the banner's level, over the sky and the hill beside the boss */
   .stage__quests-open { display: none; }
+}
+@media (min-width: 90rem) {
+  .stage__quest-rows .quest-row__percent { font-size: var(--text-xl); }
+  .stage__quest-rows .quest-row__title { font-size: var(--text-md); }
 }
 /* The sheet (the goal pop-up's frame, with the rows inside): the rows stack at the sheet's width; the cap is the dialog's own. */
 .modal--quests .quest-sheet__lead { margin: 0 0 var(--space-3); color: var(--color-ink-blue); }
 .modal--quests .quest-list { gap: var(--space-3); }
-.modal--quests .settings-sheet__body { overflow-y: auto; }@media (min-width: 90rem) { .modal--quests:not([open]) { display: none; } }
+.modal--quests .settings-sheet__body { overflow-y: auto; }@media (min-width: 64rem) { .modal--quests:not([open]) { display: none; } }
 
 /* ---- Ship form picker ---- */
 .quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
