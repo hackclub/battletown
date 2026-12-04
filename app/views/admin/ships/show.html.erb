@@ -40,7 +40,7 @@
     <% if held %>
       <div class="alert alert--warning admin-warning" role="note">
         <p class="alert__title admin-warning__title">Being reviewed by <%= holder %></p>
-        <p>They started <%= admin_wait_text(ship.claimed_at) %> ago. It stays theirs until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %> unless they decide it first. Skip to another ship, or take it over if they have stopped.</p>
+        <p>Their claim was last renewed <%= admin_wait_text(ship.claimed_at) %> ago. It stays theirs until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %> unless they decide it first. Skip to another ship, or take it over if they have stopped.</p>
         <% unless @refused %>
           <%= button_to "Take over this review", claim_admin_ship_path(ship, take_over: 1), class: "btn",
                         data: { turbo_confirm: "Take over from #{holder}? They can no longer approve or reject it until they take it back." } %>

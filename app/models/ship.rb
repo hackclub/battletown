@@ -35,7 +35,7 @@ class Ship < ApplicationRecord
   belongs_to :user
   belongs_to :project
   belongs_to :reviewer, class_name: "User", optional: true
-  # The staff member who has this waiting ship open in the review queue, and since when (Ships::Claim, a soft lock that lapses by itself). Nulled
+  # The staff member who has claimed this waiting ship in the review queue, and when the claim was taken or last renewed (Ships::Claim, a soft lock that lapses by itself). Nulled
   # when that staff member is deleted. Written only by Ships::Claim.
   belongs_to :claimed_by, class_name: "User", optional: true
   # Optional: a draft has no boss yet, and a ship from before the chain may have none. The database refuses to delete a boss that has ships.

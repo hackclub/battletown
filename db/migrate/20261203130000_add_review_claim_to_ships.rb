@@ -1,4 +1,4 @@
-# The review queue's soft lock (Ships::Claim): which staff member has a waiting ship open, and since when, so two reviewers do not review the same
+# The review queue's soft lock (Ships::Claim): which staff member has claimed a waiting ship, and when the claim was taken or last renewed, so two reviewers do not review the same
 # ship. A claim lapses on its own after Ships::Claim::TTL. Additive only: two nullable columns, no backfill (every existing ship starts unclaimed),
 # and an older pod that does not know them keeps working. The staff member is forgotten (nulled) when their account is deleted, like reviewer_id.
 class AddReviewClaimToShips < ActiveRecord::Migration[8.1]

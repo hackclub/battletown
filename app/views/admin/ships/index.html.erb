@@ -76,7 +76,7 @@
                     <%= admin_ship_badge(ship) %>
                   <% end %>
                 </td>
-                <%# Opening a waiting ship claims it, so a hover prefetch must not. -%>
+                <%# Showing a ship never claims it (only Review next, Start review and Take over, all POSTs, do); prefetch stays off because nothing should load ship pages unasked. -%>
                 <td class="admin-card__action"><%= link_to(ship.status_submitted? ? "Review" : "View", admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": ship.status_submitted?), "aria-label": "#{ship.status_submitted? ? 'Review' : 'View'} #{ship.project.display_name}", data: { turbo_prefetch: false }) %></td>
               </tr>
             <% end %>

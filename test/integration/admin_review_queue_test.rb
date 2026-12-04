@@ -162,7 +162,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     travel_to(NOW + 5.minutes) { ben.get "/admin/ships/#{@a.id}" }
     body = ben.response.body
     assert_includes body, "Being reviewed by Amy Staff"
-    assert_includes body, "They started 5 min ago."
+    assert_includes body, "Their claim was last renewed 5 min ago."
     assert_not_includes body, "/admin/ships/#{@a.id}/approve"
     assert_not_includes body, "/admin/ships/#{@a.id}/reject"
     assert_not_includes body, "Start review"
@@ -188,6 +188,16 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_equal "rejected", @a.reload.status
     assert_equal "#{preset}: Typed with care", @a.rejection_reason
     assert_equal @ben.id, @a.reviewer_id
+  end
+
+  test "the banner says when the claim was last renewed, and it stays theirs until 15 minutes after that" do
+    ben = session_for(@ben)
+    travel_to(NOW) { ben.post "/admin/ships/#{@a.id}/claim" }
+    travel_to(NOW + 14.minutes) { ben.post "/admin/ships/#{@a.id}/claim" } # Keep it 15 more minutes
+    amy = session_for(@amy)
+    travel_to(NOW + 15.minutes) { amy.get "/admin/ships/#{@a.id}" }
+    assert_includes amy.response.body, "Their claim was last renewed 1 min ago."
+    assert_includes amy.response.body, "It stays theirs until <time datetime=\"#{(NOW + 29.minutes).iso8601}\">12:29 UTC</time>"
   end
 
   test "the holder decides as usual, and a lapsed claim stops nobody" do

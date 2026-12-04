@@ -26,7 +26,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
   # of the row is reached through a cascading key), and the key is nulled so the staff member is forgotten.
   NULLIFY_ALLOWED = {
     "ships.reviewer_id" => "the staff member who reviewed a ship; the ship belongs to the teen",
-    "ships.claimed_by_id" => "the staff member who has a waiting ship open in the review queue (a soft lock); the ship belongs to the teen",
+    "ships.claimed_by_id" => "the staff member who has claimed a waiting ship in the review queue (a soft lock); the ship belongs to the teen",
     "admin_audit_events.actor_id" => "the staff member who did it; the trail holds ids and amounts, never another person's identity",
     "project_reviews.reviewer_id" => "the staff member who reviewed a project; the review belongs to the project (and so to the teen)",
     "order_events.actor_id" => "the person who changed the order (a staff member, or the buyer); the history row belongs to the order, which cascades",
