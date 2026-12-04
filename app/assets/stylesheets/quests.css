@@ -9,44 +9,53 @@
 .quest-row {
   --quest-tab: #f7d44c;
   --quest-tab-band: #ebb938; /* the darker yellow band that follows the wave */
+  --quest-tab-lip: #cf9710; /* the same yellow in shadow: the row's bottom lip under the tab (the green button's edge is to its green what this is to the tab) */
+  --quest-lip: 0.3rem; /* the height of the row's hard bottom lip */
   --quest-radius: 1.25rem; /* the row's outer corner */
   --quest-gap: 0.625rem; /* one inset used everywhere: row edge to button, wave to text, text to button, text to top and bottom */
   --quest-ink: #5a3a12;
   --quest-green: #66e044;
   --quest-green-edge: #3fae25;
   --quest-green-on: #2f9a1c;
+  --quest-green-ring: #58c13a; /* the slightly darker ring just inside the button's edge */
+  --quest-outline: #3f8f26; /* the dark green outline around the button's letters */
   position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; gap: 0 var(--quest-gap);
-  overflow: hidden; border-radius: var(--quest-radius); background: var(--color-bg); box-shadow: 0 0.3rem 0 var(--color-cream-edge);
+  border-radius: var(--quest-radius); background: var(--color-bg); box-shadow: 0 var(--quest-lip) 0 var(--color-cream-edge);
   color: var(--color-ink-blue); list-style: none; text-align: start;
 }
 .quest-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .quest-row__tab { position: relative; display: grid; align-content: center; justify-items: center; padding: var(--quest-gap) calc(var(--quest-gap) + 0.9rem) var(--quest-gap) var(--quest-gap); color: var(--quest-ink); }
 /* The wave is one drawing the size of the tab: the darker band, then the yellow over it. The row's own rounded clip gives the tab its left corners. */
-.quest-row__wave { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block; pointer-events: none; }
+.quest-row__wave { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block; pointer-events: none; clip-path: inset(0 round var(--quest-radius) 0 0 var(--quest-radius)); } /* the row's left corners */
+/* The yellow lip: the row's hard shadow under the tab is the tab's yellow in shadow, not the cream edge. It is the row's own rounded corner shifted down (a shadow of a box with the
+   row's left radius), cut at the wave's bottom end (82% across, where the wave stands upright) so it hands over to the cream edge without a gap. */
+.quest-row__tab::after { content: ""; position: absolute; inset: 0; border-radius: var(--quest-radius) 0 0 var(--quest-radius); box-shadow: 0 var(--quest-lip) 0 var(--quest-tab-lip); clip-path: inset(0 18% calc(var(--quest-lip) * -1) 0); pointer-events: none; }
 .quest-row__wave-band { fill: var(--quest-tab-band); }
 .quest-row__wave-fill { fill: var(--quest-tab); }
 .quest-row__percent { position: relative; font-family: var(--font-body); font-size: var(--text-xl); line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: lining-nums; white-space: nowrap; } /* the body font, not the display one: its 4 and 5 read as digits */
 .quest-row__tier { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* "Easy" is said for assistive tech; the tab shows the percent, as in the frame */
 .quest-row__text { display: grid; align-content: center; gap: 0.1rem; min-inline-size: 0; padding-block: var(--quest-gap); }
-.quest-row__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-weight: 800; line-height: 1.15; color: var(--color-ink-blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quest-row__title { margin: 0; font-family: var(--font-display); font-size: var(--text-md); font-weight: 400; font-synthesis: none; line-height: 1.15; color: var(--color-ink-blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quest-row__desc { margin: 0; font-size: var(--text-sm); line-height: 1.3; color: color-mix(in srgb, var(--color-ink-blue) 78%, var(--color-bg)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 .quest-row__action { display: grid; align-items: center; padding: var(--quest-gap); padding-inline-start: 0; }
 .quest-row__form { margin: 0; }
 .quest-row__btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.35em; min-inline-size: 0; box-sizing: border-box; padding: 0.5em 0.7em 0.55em; border: 0; border-radius: calc(var(--quest-radius) - var(--quest-gap)); /* concentric with the row corner */
-  background: var(--quest-green); color: #fff; font: 800 1rem/1.1 var(--font-display); white-space: nowrap; cursor: pointer; box-shadow: 0 0.25rem 0 var(--quest-green-edge);
+  background: var(--quest-green); color: #fff; font: 400 1rem/1.1 var(--font-display); font-synthesis: none; white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 0.125rem var(--quest-green-ring), 0 0.25rem 0 var(--quest-green-edge);
+  /* The display font has one weight, so the letters get an outline (0.1em outside them: the stroke is 0.2em wide and the white fill is painted over its inner half) instead of a faked bold. */
+  -webkit-text-stroke: 0.2em var(--quest-outline); paint-order: stroke fill; stroke-linejoin: round;
   transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
 }
 .quest-row__btn:hover { filter: brightness(1.04); }
 .quest-row__btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .quest-row__btn:disabled { opacity: 0.7; cursor: progress; }
 /* Active: pressed in (the edge is gone and the button sits lower), a darker green and a check mark. */
-.quest-row__btn--on { background: var(--quest-green-on); box-shadow: 0 0.05rem 0 var(--quest-green-edge); transform: translateY(0.2rem); }
+.quest-row__btn--on { background: var(--quest-green-on); box-shadow: inset 0 0 0 0.125rem color-mix(in srgb, var(--quest-green-on) 85%, black), 0 0.05rem 0 var(--quest-green-edge); transform: translateY(0.2rem); -webkit-text-stroke-color: color-mix(in srgb, var(--quest-green-on) 60%, black); }
 /* On a ship / confirmed: words, not a button. */
-.quest-row__btn--static { background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 0.2rem 0 var(--color-cream-edge); cursor: default; }
-.quest-row--confirmed .quest-row__btn--static { background: var(--color-ink-blue); color: #fff; box-shadow: 0 0.2rem 0 color-mix(in srgb, var(--color-ink-blue) 60%, black); }
-.quest-row--active { box-shadow: 0 0.3rem 0 var(--quest-green-edge); }
-.quest-row__error { grid-column: 1 / -1; margin: 0; padding: var(--space-1) var(--space-3) var(--space-2); background: var(--color-pink); color: #fff; font-size: var(--text-sm); font-weight: 700; }
+.quest-row__btn--static { background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 0.2rem 0 var(--color-cream-edge); cursor: default; -webkit-text-stroke: 0; }
+.quest-row--confirmed .quest-row__btn--static { background: var(--color-ink-blue); color: #fff; box-shadow: 0 0.2rem 0 color-mix(in srgb, var(--color-ink-blue) 60%, black); -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-ink-blue) 55%, black); }
+.quest-row--active { box-shadow: 0 var(--quest-lip) 0 var(--quest-green-edge); }
+.quest-row__error { grid-column: 1 / -1; margin: 0; border-radius: 0 0 var(--quest-radius) var(--quest-radius); padding: var(--space-1) var(--space-3) var(--space-2); background: var(--color-pink); color: #fff; font-size: var(--text-sm); font-weight: 700; }
 
 /* On the stage: the rows from 90rem, the "Quests" button below it. */
 .stage__quests { display: grid; justify-items: end; }
