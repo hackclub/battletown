@@ -10,12 +10,12 @@
 # against the table on 2026-12-02; re-check before go-live.
 shared:
   # The Unified YSWS base's approved-projects table, read-only: ships people made in another program (app/services/ysws_import). Field names as
-  # Airtable shows them; `email` lists the names the trimmed lowercase email may go by (a name Airtable does not have is simply not returned).
+  # Airtable shows them; `email` lists the names the trimmed lowercase email may go by (Airtable answers 422 UNKNOWN_FIELD_NAME for a name the table does not have, so each must exist exactly as written).
   approved_projects:
     base_id: app3A5kJwYqxMLOgh
     table_id: tblzWWGUYHVH7Zyqf
     program_field: "YSWS–Name"
-    email_fields: [ "Email (Trimmed, Lowercased)", "Email (trimmed, lowercased)", "Email Trimmed Lowercased", "Email - Trimmed Lowercased", "Email" ]
+    email_fields: [ "Email - Trimmed & Lowercased", "Email" ]
     fields: [ "Code URL", "Playable URL", "Approved At", "Hours Spent", "Override Hours Spent", "Screenshot", "Description", "GitHub Username" ]
   nps:
     base_id: app3A5kJwYqxMLOgh

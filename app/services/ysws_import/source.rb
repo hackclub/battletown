@@ -87,7 +87,7 @@ module YswsImport
       def normal(name) = name.to_s.downcase.gsub(/[^a-z0-9]/, "")
 
       def email_of(row)
-        value = field(row, "Email (Trimmed, Lowercased)") || field(row, "Email")
+        value = field(row, "Email - Trimmed & Lowercased") || field(row, "Email")
         value.to_s.strip.downcase.presence
       end
 
