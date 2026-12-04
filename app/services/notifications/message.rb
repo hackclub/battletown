@@ -72,7 +72,7 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "approved")
       return nil unless ship
 
-      breakdown = ship.coin_breakdown
+      breakdown = ship.coin_lines
       { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned],
         breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }
     end
@@ -91,7 +91,7 @@ module Notifications
     end
 
     # " That is 40 base + 8 streak bonus + 3 crew bonus." (one sentence, for the Slack message), with a note when the crew bonus is still on its way.
-    def breakdown_text(ship, user, breakdown = ship.coin_breakdown)
+    def breakdown_text(ship, user, breakdown = ship.coin_lines)
       lines = breakdown_lines(breakdown)
       text = lines.size > 1 ? " That is #{lines.map { |label, amount| "#{amount} #{label}" }.join(' + ')}." : ""
       text += " Your crew bonus is paid once your days have settled." if crew_bonus_pending?(ship, user)
