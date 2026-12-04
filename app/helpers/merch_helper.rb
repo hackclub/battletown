@@ -26,6 +26,14 @@ module MerchHelper
 
   def merch_day_mark(day) = DAY_MARKS.fetch(day.state)
 
+  LEGEND = { met: "✓ goal met", pending: "… still counting", missed: "– no goal that day", not_counted: "· before you signed up" }.freeze
+
+  # The legend lists only the marks on screen, so a row of dashes never comes with a key for ticks nobody has.
+  def merch_legend(progress)
+    states = progress.days.map(&:state).uniq
+    LEGEND.filter_map { |state, text| text if states.include?(state) }.join(" · ")
+  end
+
   # "Friday 13 November: goal met" (plus "today" on today's dot).
   def merch_day_text(day)
     "#{day.date.strftime('%A %-d %B')}#{' (today)' if day.today}: #{DAY_TEXT.fetch(day.state)}"

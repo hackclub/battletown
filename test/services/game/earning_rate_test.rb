@@ -19,9 +19,9 @@ class Game::EarningRateTest < ActiveSupport::TestCase
     existed = defined?(Quests::Bonus)
     original = Quests::Bonus.method(:percent_for) if existed && Quests::Bonus.respond_to?(:percent_for)
     if existed
-      Quests::Bonus.define_singleton_method(:percent_for) { |_user| percent }
+      Quests::Bonus.define_singleton_method(:percent_for) { |_user, **| percent }
     else
-      Quests.const_set(:Bonus, Module.new { define_singleton_method(:percent_for) { |_user| percent } })
+      Quests.const_set(:Bonus, Module.new { define_singleton_method(:percent_for) { |_user, **| percent } })
     end
     yield
   ensure
@@ -89,6 +89,17 @@ class Game::EarningRateTest < ActiveSupport::TestCase
         assert_equal 3000, result.part(:quest).bps
         assert_equal 5500, result.active_bps
         assert_equal 16, result.coins_per_hour # 10 x 1.55 = 15.5 rounds up
+      end
+    end
+  end
+
+  test "a tiered quest percent (the hard tier, 45) reads as +45% quests and adds to the rest" do
+    quest_bonus(45) do
+      with_feature(:quests) do
+        result = rate(streak_bps: 500, streak_active: true)
+        assert_equal 4500, result.part(:quest).bps
+        assert_equal "+45% quests", "+#{Dashboard::Presenter.percent_text(result.part(:quest).bps)} quests"
+        assert_equal 15, result.coins_per_hour # 50% of 10
       end
     end
   end

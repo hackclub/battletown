@@ -137,8 +137,8 @@ class Ship < ApplicationRecord
   end
 
   # The ledger kinds that are boosts on top of the base coins, besides the streak bonus: the crew bonus (flag `team`, Teams::PayShip, which can land a
-  # little after approval) and the quest bonus (the kind is read by name, so it counts as soon as the quests change writes it).
-  BOOST_KINDS = { crew: "team_bonus", quest: "quest_bonus" }.freeze
+  # little after approval) and the quest bonus (the quests branch pays one quest_reward row per confirmed quest, keyed quest:<id>:ship:<id>).
+  BOOST_KINDS = { crew: "team_bonus", quest: "quest_reward" }.freeze
 
   # coin_breakdown plus the boosts, for the approval message: { base:, bonus:, crew:, quest:, earned: } where earned is every row that references the ship.
   def coin_lines

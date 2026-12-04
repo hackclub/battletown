@@ -1,0 +1,17 @@
+<%# locals: (d:) -%>
+<%# The free-merch pop-up (flag `merch_track`), opened by the merch part of the earning plate. Only the merch: the week's item with its picture,
+    the day marks, the claim button or the reason it is locked (the /merch page's own status partial), and next week's item. Merch is not coins. -%>
+<% boosts = d.boosts %>
+<% merch = boosts.merch %>
+<%= render layout: "dashboard/boost_sheet", locals: { id: "merch-dialog", title: "Free merch" } do %>
+  <section class="boosts__group" data-testid="boost-merch">
+    <p class="boosts__big"><%= boosts.merch_heading_line %></p>
+    <%= render "merch/status", status: merch.status, from: "dashboard", item_art: true, days_left: boosts.merch_days_left %>
+    <% if merch.waiting.positive? %><p class="muted small"><%= merch.waiting_text %> <%= link_to "See all weeks", merch_path %></p><% end %>
+    <% teaser = boosts.merch_teaser %>
+    <% if teaser %>
+      <p class="boosts__teaser muted small">Next week, from <%= teaser.starts_on.strftime("%A %-d %B") %>: <strong><%= teaser.item.name %></strong>.
+        <%= link_to "All weeks", merch_path %></p>
+    <% end %>
+  </section>
+<% end %>

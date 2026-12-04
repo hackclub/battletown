@@ -75,17 +75,32 @@
     <div class="stage__coins">
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
-    <%# The earning line (Dashboard::Boosts, Game::EarningRate): what an approved hour pays right now, with the boosts that make it up. It opens the
-        "Your boosts" pop-up (dashboard/_boosts_dialog). Replaces the old streak-only multiplier chip, so the page never shows two different boost numbers. -%>
+    <%# The earning plate (Dashboard::Boosts, Game::EarningRate): what an approved hour pays right now, with the boosts that make it up. The plate is the one
+        summary; each boost in it (streak, crew, free merch) is its own button that opens its own pop-up (dashboard/_streak_dialog, _crew_dialog,
+        _merch_dialog). Replaces the old streak-only multiplier chip, so the page never shows two different boost numbers. -%>
     <% boosts = d.boosts %>
-    <button type="button" class="stage__earning<%= " has-news" if boosts.attention? %>" data-testid="earning-line" aria-haspopup="dialog"
-            data-action="shop-item#open" data-shop-item-dialog-param="boosts-dialog">
+    <% crew_shown = false %>
+    <div class="<%= class_names("stage__earning", "has-news": boosts.attention?) %>" data-testid="earning-line">
       <span class="stage__earning-main"><span class="stage__earning-label">You're earning</span> <strong class="stage__earning-rate"><%= boosts.coins_text %></strong></span>
       <span class="stage__earning-parts">
-        <% boosts.pieces.each do |piece| %><span class="<%= class_names("stage__earning-part", "is-locked": !piece.active) %>"><%= piece.text %></span><% end %>
+        <% boosts.pieces.each do |piece| %>
+          <% dialog = { streak: "streak-dialog", crew: ("crew-dialog" if boosts.crew) }[piece.key] %>
+          <% crew_shown = true if piece.key == :crew && dialog %>
+          <% if dialog %>
+            <button type="button" class="<%= class_names("stage__earning-part", "stage__earning-open", "is-locked": !piece.active) %>" aria-haspopup="dialog"
+                    data-action="shop-item#open" data-shop-item-dialog-param="<%= dialog %>"><%= piece.text %></button>
+          <% else %>
+            <span class="<%= class_names("stage__earning-part", "is-locked": !piece.active) %>"><%= piece.text %></span>
+          <% end %>
+        <% end %>
+        <% if boosts.crew && !crew_shown %>
+          <button type="button" class="stage__earning-part stage__earning-open is-locked" aria-haspopup="dialog" data-action="shop-item#open" data-shop-item-dialog-param="crew-dialog">+<%= boosts.crew_bonus_text %> crew</button>
+        <% end %>
+        <% if boosts.merch_line %>
+          <button type="button" class="stage__earning-part stage__earning-open stage__earning-merch" aria-haspopup="dialog" data-action="shop-item#open" data-shop-item-dialog-param="merch-dialog"><%= boosts.merch_line %></button>
+        <% end %>
       </span>
-      <% if boosts.merch_line %><span class="stage__earning-merch"><%= boosts.merch_line %></span><% end %>
-    </button>
+    </div>
   </div>
 
   <% if boss.state != :none %>

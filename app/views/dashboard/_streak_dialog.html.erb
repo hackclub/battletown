@@ -1,0 +1,17 @@
+<%# locals: (d:) -%>
+<%# The streak pop-up, opened by the streak part of the earning plate. Only the streak: today, the next day's bonus, the freeze. -%>
+<% boosts = d.boosts %>
+<% streak = boosts.streak %>
+<%= render layout: "dashboard/boost_sheet", locals: { id: "streak-dialog", title: boosts.streak_heading } do %>
+  <section class="boosts__group" data-testid="boost-streak">
+    <p class="boosts__big"><%= streak.headline %></p>
+    <% if streak.state == :broken %>
+      <p><%= streak.broken_text %></p>
+    <% end %>
+    <% if streak.today_text %><p><strong><%= streak.today_text %></strong></p><% end %>
+    <p class="<%= class_names("boosts__counted", "is-counted": streak.counted) %>"><%= streak.counted_text %></p>
+    <p class="muted"><%= streak.next_text %></p>
+    <p class="boosts__freeze"><span class="badge <%= streak.freeze_ready ? "badge--success" : "badge--muted" %>"><%= streak.freeze_text %></span></p>
+    <p class="muted small"><%= streak.freeze_help %></p>
+  </section>
+<% end %>

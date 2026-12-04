@@ -35,7 +35,7 @@ module Game
 
     # Quests::Bonus is built on its own branch. Nothing here depends on it: no class, no flag, no line.
     def self.quest_bps(user)
-      return unless Features.enabled?(:quests)
+      return unless Features.enabled?(:quests, user)
       return unless defined?(Quests::Bonus) && Quests::Bonus.respond_to?(:percent_for)
 
       (BigDecimal(Quests::Bonus.percent_for(user).to_s) * 100).round.to_i

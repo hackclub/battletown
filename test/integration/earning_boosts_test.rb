@@ -31,7 +31,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  def pop_up = css_select("dialog#boosts-dialog").first
+  def pop_up(id = "streak-dialog") = css_select("dialog##{id}").first
 
   def crew_of(*members)
     team = Team.create!(invite_token: Team.new_token, invite_expires_at: 3.days.from_now)
@@ -44,14 +44,16 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
   test "the line sits under the coin tag with the base and the locked first streak step, and opens the pop-up" do
     travel_to(MID_WEEK) do
       dashboard
-      assert_select ".stage__prize-area button.stage__earning[data-testid=earning-line]", 1
+      assert_select ".stage__prize-area .stage__earning[data-testid=earning-line]", 1
       assert_select ".stage__earning-rate", "10 coins/hr"
       assert_select ".stage__earning-part", text: "10 base"
       assert_select ".stage__earning-part.is-locked", text: "+5% streak"
       assert_select ".stage__earning-merch", 0, "no merch line with the flag off"
-      assert_select "dialog#boosts-dialog [data-testid=boost-streak]", 1
-      assert_select "dialog#boosts-dialog [data-testid=boost-crew]", 0, "the crew group is behind its flag"
-      assert_select "dialog#boosts-dialog [data-testid=boost-merch]", 0, "the merch group is behind its flag"
+      assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
+      assert_select ".stage__earning button[data-shop-item-dialog-param=streak-dialog]", 1, "the streak part opens its own pop-up"
+      assert_select "dialog#crew-dialog", 0, "the crew pop-up is behind its flag"
+      assert_select "dialog#merch-dialog", 0, "the merch pop-up is behind its flag"
+      assert_select "dialog#streak-dialog [data-testid=boost-crew], dialog#streak-dialog [data-testid=boost-merch]", 0, "no pop-up shows another boost"
     end
   end
 
@@ -119,7 +121,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         dashboard
         assert_select "[data-testid=boost-merch] form[action^='#{merch_claim_path(starts_on: WEEK_START.iso8601)}'] button", "Claim this reward"
         assert_select ".stage__earning-merch", "Free merch earned. Claim it"
-        assert_select "button.stage__earning.has-news", 1
+        assert_select ".stage__earning.has-news", 1
       end
     end
   end
@@ -158,15 +160,17 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "in a crew where nobody has coded: not unlocked, the invite link to share, and no nudge" do
+  test "in a crew where nobody has coded: not unlocked, one Invite someone button to the crew page, no raw link, and no nudge" do
     mate = users(:new_user)
-    team = crew_of(@user, mate)
+    crew_of(@user, mate)
     travel_to(MID_WEEK) do
       with_feature(:team) do
         dashboard
         assert_select "[data-testid=boost-crew] .boosts__big", "+5% not unlocked yet"
         assert_select "[data-testid=boost-crew] .boosts__member", 2
-        assert_select "[data-testid=boost-crew] input[value='#{team_join_url(team.invite_token)}']", 1
+        assert_select "[data-testid=boost-crew] a[data-testid=crew-invite][href='#{team_path}']", text: "Invite someone", count: 1
+        assert_select "[data-testid=boost-crew] input, [data-testid=boost-crew] [data-controller=clipboard]", 0, "the raw link and its copy button are gone"
+        assert_select "dialog#crew-dialog [data-testid=boost-streak], dialog#crew-dialog [data-testid=boost-merch]", 0
         assert_select "[data-testid=boost-crew] .boosts__nudge", 0
       end
     end
@@ -201,7 +205,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       with_feature(:team) do
         dashboard
         assert_select "[data-testid=boost-crew]", /Your crew is full/
-        assert_select "[data-testid=boost-crew] input[readonly]", 0
+        assert_select "[data-testid=boost-crew] [data-testid=crew-invite]", 0
       end
     end
   end
@@ -246,34 +250,14 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "starting a crew in onboarding makes one and moves on; a pasted invite link joins another" do
+  test "starting a crew in onboarding makes one and moves on, and the step has no paste-a-code field" do
     with_feature(:team) do
       user = onboarding_player
+      get onboarding_step_path("crew")
+      assert_select "input[name=invite]", 0
       patch onboarding_step_path("crew"), params: { crew_action: "create" }
       assert_redirected_to onboarding_step_path("celebrate")
       assert TeamMembership.exists?(user_id: user.id)
-    end
-    with_feature(:team) do
-      delete logout_path
-      owner = build_user(created_on: Date.new(2026, 11, 1))
-      team = Teams::Crew.create!(user: owner)
-      user = onboarding_player
-      TeamMembership.where(user_id: user.id).destroy_all # the first half of this test put them in a crew
-      patch onboarding_step_path("crew"), params: { crew_action: "join", invite: "https://battletown.example/team/join/#{team.invite_token}" }
-      assert_redirected_to onboarding_step_path("celebrate")
-      assert_equal team.id, TeamMembership.find_by!(user_id: user.id).team_id
-    end
-  end
-
-  test "a bad or full invite is said on the same step and nothing is joined; the step can still be skipped" do
-    with_feature(:team) do
-      user = onboarding_player
-      patch onboarding_step_path("crew"), params: { crew_action: "join", invite: "not-a-real-code" }
-      assert_response :unprocessable_content
-      assert_select ".onboarding__flash", /does not work/
-      assert_not TeamMembership.exists?(user_id: user.id)
-      patch onboarding_step_path("crew")
-      assert_redirected_to onboarding_step_path("celebrate")
     end
   end
 

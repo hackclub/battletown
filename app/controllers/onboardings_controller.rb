@@ -108,14 +108,13 @@ class OnboardingsController < ApplicationController
       (@step == "crew" && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask
   end
 
-  # The optional crew step (flag `team`, so the step is only ever visible with it on): start a crew, join with an invite link or code, or skip. Every answer
-  # moves on. A crew that could not be made or joined (full, cooling down, a link that does not work) says so on the same step and keeps the others open.
+  # The optional crew step (flag `team`, so the step is only ever visible with it on): start a crew or skip. Every answer
+  # moves on. A crew that could not be made (cooling down, say) says so on the same step, and skip stays open.
   def update_crew
     return redirect_to onboarding_step_path("celebrate") unless signed_in?
 
     case params[:crew_action].to_s
     when "create" then Teams::Crew.create!(user: current_user)
-    when "join" then Teams::Crew.join!(user: current_user, token: crew_token_param)
     end
     advance
     subject.save
@@ -124,12 +123,6 @@ class OnboardingsController < ApplicationController
   rescue Teams::Crew::Error => error
     flash.now[:alert] = error.message
     render "crew", status: :unprocessable_content
-  end
-
-  # The token from a pasted invite link (".../team/join/<token>") or the bare code, nil for anything else.
-  def crew_token_param
-    raw = params[:invite].to_s.strip
-    raw.split("/").last.to_s.split(/[?#]/).first.to_s
   end
 
   def pass_step

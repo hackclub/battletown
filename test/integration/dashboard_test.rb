@@ -83,7 +83,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     dashboard
     assert_select "h1.visually-hidden", count: 1, text: "Dashboard"
     assert_equal [ "stage" ], css_select("main .dashboard > section").map { |node| node["class"].to_s.split.first }
-    assert_equal [ "h1", "section", "dialog", "dialog" ], css_select("main .dashboard > *").map(&:name), "the prize's pop-up and the boosts pop-up are the only things beside the stage"
+    assert_equal [ "h1", "section", "dialog", "dialog" ], css_select("main .dashboard > *").map(&:name), "the prize's pop-up and the streak pop-up are the only things beside the stage"
     assert_select "footer", 0
     %w[dash-today dash-project dash-coins dash-hackatime dash-prize dash-team dash-streak dash-returning dash-firstrun boss-card].each do |old|
       assert_select ".#{old}", 0, "the old #{old} section is gone"
@@ -927,7 +927,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "[data-testid=streak-multiplier]", 0, "the streak-only chip is gone"
-    assert_select ".stage__prize-area > .stage__coins + button.stage__earning[data-testid=earning-line][data-shop-item-dialog-param=boosts-dialog]", 1
+    assert_select ".stage__prize-area > .stage__coins + .stage__earning[data-testid=earning-line]", 1
     assert_select ".stage__earning-rate", "10 coins/hr"
 
     add_hours(@user, @today - 1, 900)
@@ -938,7 +938,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select ".stage__earning-parts", /10 base.*\+9\.2% streak/m
     assert_select ".stage__earning-rate", "11 coins/hr"
-    assert_select "dialog#boosts-dialog [data-testid=boost-streak]", 1
+    assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
   end
 
   # The owner: "it was also really wordy ... we can remove all the text and just add a multiplier". The words of the old streak card, its bonus sentence
@@ -962,7 +962,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
       get dashboard_path
       assert_response :success
       # The boosts pop-up (Armand, 2026-12-04) says streak words on purpose; the stage itself still never does.
-      stage_only = response.body.sub(%r{<dialog id="boosts-dialog".*?</dialog>}m, "")
+      stage_only = response.body.gsub(%r{<dialog id="(?:streak|crew|merch)-dialog".*?</dialog>}m, "")
       REMOVED_COPY.each { |pattern| assert_no_match pattern, stage_only, "state #{index}: #{pattern.inspect} is back" }
     end
   end

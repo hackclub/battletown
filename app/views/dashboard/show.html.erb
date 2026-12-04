@@ -11,8 +11,13 @@
 <div class="dashboard" data-controller="shop-item">
   <h1 class="visually-hidden">Dashboard</h1>
   <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record, sticker_unlock: @sticker_unlock %>
-  <%# The earning line's pop-up: the streak, the crew and the free merch track (opened by the line under the coin tag). -%>
-  <%= render "dashboard/boosts_dialog", d: @dashboard unless turbo_frame_request? %>
+  <%# The earning plate's pop-ups, one a boost (each opened by its own part of the plate under the coin tag): the streak, the crew (flag `team`) and
+      the free merch track (flag `merch_track`). None shows another's content. -%>
+  <% unless turbo_frame_request? %>
+    <%= render "dashboard/streak_dialog", d: @dashboard %>
+    <%= render "dashboard/crew_dialog", d: @dashboard if @dashboard.boosts.crew %>
+    <%= render "dashboard/merch_dialog", d: @dashboard if @dashboard.boosts.merch %>
+  <% end %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
     <%= render "shop/item_dialog", prize: prize_record, total: @dashboard.coin_total, goal_key: prize_record.key, swap: true %>
   <% end %>
