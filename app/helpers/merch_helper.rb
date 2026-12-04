@@ -47,15 +47,16 @@ module MerchHelper
   # "13 Nov to 19 Nov", for a Game::Weeks::Week.
   def merch_week_range(week) = "#{week.starts_on.strftime('%-d %b')} to #{week.ends_on.strftime('%-d %b')}"
 
-  # The item's picture (app/assets/images/merch/<image>) when it has one that exists, else its emoji in the round badge. A picture named in game.yml
-  # but not added yet falls back to the emoji, so the placeholders never break a page.
+  # The item's picture (app/assets/images/merch/<image>, or a path under app/assets/images) when the caller wants one (`picture: true`, the dashboard's
+  # pop-up). An item with no picture file yet gets nothing there, so the row is title and description only, never a wrong stand-in or an empty circle.
+  # Without `picture` (the /merch page) it is the emoji in the round badge.
   def merch_item_art(item, picture: true)
+    return tag.span(item.emoji, class: "merch-item__emoji", aria: { hidden: true }) unless picture
+
     file = item.image
     path = file.include?("/") ? file : "merch/#{file}" if file
-    if picture && path && Rails.root.join("app/assets/images", path).file?
-      image_tag(path, alt: "", class: "merch-item__picture", width: 96, height: 96, loading: "lazy")
-    else
-      tag.span(item.emoji, class: "merch-item__emoji", aria: { hidden: true })
-    end
+    return unless path && Rails.root.join("app/assets/images", path).file?
+
+    image_tag(path, alt: "", class: "merch-item__picture", width: 96, height: 96, loading: "lazy")
   end
 end

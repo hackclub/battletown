@@ -225,22 +225,18 @@ shared:
         name: Week 1 sticker
         description: A sticker to celebrate your first goal week.
         emoji: "\U0001F3F7"
-        image: prizes/placeholder/8bitdo-micro.webp # TODO(merch): a shop picture stands in until the designer's art exists
       - key: week_2_item
         name: Week 2 keychain # TODO(merch): final name and image
         description: A Battletown keychain for your keys or your bag.
         emoji: "\U0001F511"
-        image: prizes/placeholder/8bitdo-ultimate-2c.webp # TODO(merch): a shop picture stands in until the designer's art exists
       - key: week_3_item
         name: Week 3 patch # TODO(merch): final name and image
         description: An embroidered Battletown patch for your jacket or backpack.
         emoji: "\U0001F9F5"
-        image: prizes/placeholder/attack-shark-x3.webp # TODO(merch): a shop picture stands in until the designer's art exists
       - key: week_4_item
         name: Week 4 keychain # TODO(merch): final name and image (a second keychain design)
         description: A second Battletown keychain, a new design.
         emoji: "\U0001F511"
-        image: prizes/placeholder/8bitdo-ultimate-2.webp # TODO(merch): a shop picture stands in until the designer's art exists
 
   # The spending eligibility gate (app/services/eligibility/**), read through Eligibility::Config. Only used while the
   # Flipper flag `eligibility_gate` is on; with it off, spending needs verification only, exactly as before.
