@@ -1,0 +1,6 @@
+<%# locals: (position:, reached:, icon:, label:) -%>
+<%# One reward on a track (dashboard/_boost_track): its icon sits on the bar at `position` percent, a dark rounded label under it. -%>
+<div class="<%= class_names("track__marker", "is-reached": reached) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= position %>">
+  <span class="track__icon"><%= icon %></span>
+  <span class="track__label"><%= label %></span>
+</div>

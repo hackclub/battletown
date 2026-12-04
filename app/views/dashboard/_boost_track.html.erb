@@ -1,0 +1,18 @@
+<%# locals: (clock:, badge:, fill:, badge_class: "") -%>
+<%# The track both progress pop-ups share (streak, free merch), after the game's "Weekly 4d 7h" and "Daily 07:02:06" tracks: a dark pill with a clock and the time
+    left, a big badge on the left with the count so far, and a thick gold bar with reward markers sitting on it, each with a dark rounded label under it.
+    `clock` is the countdown (DashboardHelper#boost_countdown), `badge` the badge's content, `fill` the percent of the bar that is full, and the block the
+    markers (dashboard/_track_marker). Positions are set by goal_mark_controller.js (the CSP forbids style attributes). -%>
+<div class="track">
+  <p class="track__clock">
+    <svg class="track__clock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <%= clock %>
+  </p>
+  <div class="track__row">
+    <div class="track__badge <%= badge_class %>"><%= badge %></div>
+    <div class="track__lane">
+      <div class="track__bar" aria-hidden="true"><span class="track__fill" data-controller="goal-mark" data-goal-mark-percent-value="<%= fill %>"></span></div>
+      <%= yield %>
+    </div>
+  </div>
+</div>

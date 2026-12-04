@@ -941,6 +941,18 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
   end
 
+  test "the daily bar's 15-minute mark carries the flame: grey outline before the day counts, filled orange once it has" do
+    goal_bar_player!(pace: 60)
+    dashboard
+    assert_select ".goal-streak-mark:not(.is-done) .goal-streak-mark__flame--off", 1
+    assert_select ".goal-streak-mark__flame--on", 0
+    add_hours(@user, @today, 900)
+    DailyResult.where(user_id: @user.id).delete_all
+    get dashboard_path
+    assert_select ".goal-streak-mark.is-done .goal-streak-mark__flame--on", 1
+    assert_select ".goal-streak-mark__flame--off", 0
+  end
+
   # The owner: "it was also really wordy ... we can remove all the text and just add a multiplier". The words of the old streak card, its bonus sentence
   # and its pending-goal note never come back on the dashboard, in any state.
   REMOVED_COPY = [ /bonus coins/i, /ship bonus/i, /streak at risk/i, /freeze saved/i, /start a streak/i, /day streak/i,

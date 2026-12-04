@@ -74,13 +74,33 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     travel_to(MID_WEEK) do
       with_feature(:merch_track) do
         dashboard
-        assert_select "[data-testid=boost-merch] .merch-count strong", "3 of 5 days"
-        assert_select "[data-testid=boost-merch] .merch-count", /2 days left this week/
-        assert_select "[data-testid=boost-merch] .merch-day--met", 3
+        assert_select "[data-testid=boost-merch] [data-testid=merch-days]", "3"
+        assert_select "[data-testid=boost-merch] .track__marker", 5, "one step a goal day needed"
+        assert_select "[data-testid=boost-merch] .track__marker.is-reached", 3
+        assert_select "[data-testid=boost-merch] .track__fill[data-goal-mark-percent-value='60.0']", 1
+        assert_select "[data-testid=boost-merch] .track__time[data-controller=countdown]", 1
+        assert_select "[data-testid=boost-merch] .merch-count__rule", /A goal day is a day you code 60 minutes or more/
+        assert_select "[data-testid=boost-merch] .merch-day", 0, "the day dots are the track now"
+        assert_select "[data-testid=boost-merch] .track__gift", 1, "no art for the week: a plain gift mark at the bar's end, never an emoji"
         assert_select "[data-testid=boost-merch] form[action*='/merch/weeks/']", 0
         assert_select "[data-testid=boost-merch] .merch-item__text strong", "Week 1 sticker"
         assert_select "[data-testid=boost-merch] .boosts__teaser", /Week 2 keychain/
       end
+    end
+  end
+
+  test "the streak pop-up is a track: a flame badge with the day count, a bar to the ramp's last day, four marked days with their bonus, the time left today" do
+    travel_to(MID_WEEK) do
+      (1..9).each { |back| add_hours(@user, Date.new(2026, 11, 18) - back, 1200) }
+      DailyResult.where(user_id: @user.id).delete_all
+      dashboard
+      assert_select "#streak-dialog .track__badge--flame [data-testid=streak-days]", "9"
+      assert_select "#streak-dialog .track__marker", 4
+      assert_select "#streak-dialog .track__marker.is-reached", 2, "days 3 and 7 are reached, 10 and 14 are not"
+      assert_select "#streak-dialog .track__label-value", text: "+#{Game::Config.current.ramp_bps.last / 100}%", count: 1
+      assert_select "#streak-dialog .track__time[data-controller=countdown]", 1
+      assert_select "#streak-dialog .track__fill[data-goal-mark-percent-value]", 1
+      assert_select "#streak-dialog .badge", /freeze/i
     end
   end
 

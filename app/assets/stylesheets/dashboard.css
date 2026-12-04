@@ -521,6 +521,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
 /* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the commit and goal labels
    under it, starting at the tick so it never runs off the bar's left end. Gold once today has reached it (and its label is checked). */
+:root { --flame: #f4ae3d; --flame-off: #a9adb8; }
 .goal-card__track--streak { --streak-room: 1.5rem; padding-block-start: calc(var(--streak-room) + var(--space-1)); }
 .goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the commit and goal ticks start where they did, just above the bar */
 .goal-streak-mark { display: none; }
@@ -548,7 +549,11 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 }
 .goal-streak-mark.is-done { background: var(--color-yellow); box-shadow: 0 0 0 1px var(--color-yellow-edge); }
 .goal-streak-mark.is-done .goal-streak-mark__label { color: var(--color-yellow); }
-.goal-streak-mark.is-done .goal-streak-mark__label::before { content: "\2713\00a0"; }
+/* The flame in front of the label (shared/_flame, Fluent "Fire"): grey outline before the day counts, filled orange once it has. */
+.goal-streak-mark__label { display: flex; align-items: center; gap: 0.125rem; }
+.goal-streak-mark__flame { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.goal-streak-mark__flame--off { color: var(--flame-off); }
+.goal-streak-mark__flame--on { color: var(--flame); }
 /* Today's minutes and the small Change goal link, on one line under the bar (they wrap onto two on a narrow phone). */
 .goal-card__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-2); }
 .goal-card__foot .goal-card__text { margin: 0; }
@@ -846,3 +851,36 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .modal--boosts[open] { grid-template-rows: auto; }
 .modal--boosts .settings-sheet { max-block-size: 100dvh; }
 @media (min-width: 40.01rem) { .modal--boosts .settings-sheet { max-block-size: min(40rem, calc(100dvh - var(--space-8))); } }
+
+/* The boost tracks (dashboard/_boost_track: streak, free merch), after the game's "Weekly" and "Daily" tracks: a dark pill with the time left, a big badge on the
+   left with the count, a thick gold bar with a hard bottom edge, and reward markers on the bar, each with a dark rounded label under it. Flat, no blur. */
+.track { --track-bar: 1.25rem; --track-badge: 3.75rem; --track-icon: 2rem; display: grid; gap: var(--space-3); }
+.track__clock { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; margin: 0; padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-navy); color: var(--color-bg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.track__clock-icon { flex: none; inline-size: 1.25rem; block-size: 1.25rem; }
+.track__row { display: grid; grid-template-columns: var(--track-badge) minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.track__badge { position: relative; display: grid; place-items: center; inline-size: var(--track-badge); block-size: var(--track-badge); color: var(--color-navy); }
+.track__badge-count { position: relative; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.track__badge--flame .track__badge-flame { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: var(--flame); }
+.track__badge--flame .track__badge-count { margin-block-start: 0.5rem; }
+.track__badge--days { border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: 0 0.2rem 0 var(--color-yellow-edge); }
+.track__title-flame { inline-size: 1.5rem; block-size: 1.5rem; margin-inline-end: var(--space-2); color: var(--flame); flex: none; }
+.track__lane { position: relative; margin-inline-end: 1.75rem; padding-block: calc((var(--track-badge) - var(--track-bar)) / 2) 3.25rem; }
+.track__bar { position: relative; block-size: var(--track-bar); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-navy) 60%, var(--color-page)); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); overflow: hidden; }
+.track__fill { display: none; block-size: 100%; border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: inset 0 -0.25rem 0 var(--color-yellow-edge); }
+.track__fill.is-marked { display: block; inline-size: calc(var(--mark) * 1%); }
+.track__marker { display: none; }
+.track__marker.is-marked { position: absolute; inset-block-start: calc((var(--track-badge) - var(--track-icon)) / 2); inset-inline-start: calc(var(--mark) * 1%); transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); }
+/* Each reward sits on a dark round plate, so a gold or orange icon reads on the gold bar. */
+.track__icon { display: grid; place-items: center; inline-size: var(--track-icon); block-size: var(--track-icon); padding: 0.25rem; border-radius: var(--radius-full); background: var(--color-navy); box-shadow: 0 0.15rem 0 color-mix(in srgb, var(--color-navy) 40%, var(--color-page)); }
+.track__flame { inline-size: 100%; block-size: 100%; }
+.track__flame--off { color: var(--flame-off); }
+.track__flame--on { color: var(--flame); }
+.track__coin { inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-bg) 30%, var(--color-navy)); }
+.track__marker.is-reached .track__coin { background: var(--color-yellow); box-shadow: inset 0 -0.15rem 0 var(--color-yellow-edge); }
+.track__icon .merch-item__picture { inline-size: 100%; block-size: 100%; border-radius: var(--radius-full); object-fit: cover; }
+.track__gift { inline-size: 100%; block-size: 100%; color: var(--color-bg); }
+.track__gift-ribbon { fill: var(--color-yellow); }
+.track__label { display: grid; justify-items: center; min-inline-size: 2.5rem; padding: 0.125rem var(--space-1); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track__label-day { font-size: 0.75rem; font-weight: 400; opacity: 0.8; }
+.merch-item--plain { display: block; }
+.track__time { font-variant-numeric: tabular-nums; }

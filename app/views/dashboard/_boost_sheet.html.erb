@@ -1,12 +1,12 @@
-<%# locals: (id:, title:) -%>
+<%# locals: (id:, title:, icon: nil) -%>
 <%# One boost's pop-up, the shell all three share (streak, crew, free merch: dashboard/_streak_dialog, _crew_dialog, _merch_dialog). A native <dialog> on the
     site's modal controller with the settings sheet inside, opened by the earning plate's matching button through shop_item_controller.js. It shows only
-    its own boost, and hugs its content (dashboard.css, .modal--boosts). The block is the body. -%>
+    its own boost, and hugs its content (dashboard.css, .modal--boosts). `icon` is an optional decorative icon before the title. The block is the body. -%>
 <dialog id="<%= id %>" class="modal modal--goal modal--boosts on-light" aria-labelledby="<%= id %>-title" closedby="any"
         data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
-      <h2 class="settings-sheet__title" id="<%= id %>-title"><%= title %></h2>
+      <h2 class="settings-sheet__title" id="<%= id %>-title"><%= icon %><%= title %></h2>
       <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close" aria-label="Close <%= title %>" data-action="modal#close">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>

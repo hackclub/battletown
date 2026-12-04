@@ -16,6 +16,18 @@ module Dashboard
 
     Teaser = Data.define(:item, :starts_on)
 
+    # The streak pop-up's track: days so far on a bar that runs to the ramp's last day, with a few marked days and the bonus each pays, and the end
+    # of the player's local day (when a day not yet counted runs out).
+    StreakTrack = Data.define(:days, :max_day, :fill_percent, :milestones, :ends_at)
+    Milestone = Data.define(:day, :percent_text, :reached, :position)
+
+    # The free-merch pop-up's track: goal days met this week on a bar of one step per day needed, and the end of the merch week in the player's zone.
+    MerchWeek = Data.define(:met, :required, :fill_percent, :steps, :ends_at)
+    Step = Data.define(:number, :reached, :position, :last)
+
+    # The days of the ramp worth marking on the bar (the last day is always marked): the early step, the midpoint, the run-in to the top.
+    MILESTONE_DAYS = [ 3, 7, 10 ].freeze
+
     attr_reader :presenter
 
     def initialize(presenter)
@@ -85,12 +97,31 @@ module Dashboard
 
     def crew_heading = "Crew +#{crew_bonus_text}"
 
+    def streak_track
+      max = config.ramp_bps.size
+      days = streak.days
+      days_marked = MILESTONE_DAYS.select { |day| day < max } + [ max ]
+      marks = days_marked.map do |day|
+        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), reached: days >= day, position: (day * 100.0 / max).round(2))
+      end
+      StreakTrack.new(days: days, max_day: max, fill_percent: ([ days, max ].min * 100.0 / max).round(2), milestones: marks, ends_at: local_midnight(presenter.today_date + 1))
+    end
+
     # --- the merch track ---
 
     def merch
       return @merch if defined?(@merch)
 
       @merch = (MerchTrack::Panel.for(user, today: presenter.today_date, now: presenter.now) if Features.enabled?(:merch_track))
+    end
+
+    def merch_week
+      progress = merch.status.progress
+      required = progress.required
+      met = progress.met
+      steps = (1..required).map { |number| Step.new(number: number, reached: met >= number, position: (number * 100.0 / required).round(2), last: number == required) }
+      MerchWeek.new(met: met, required: required, fill_percent: ([ met, required ].min * 100.0 / required).round(2), steps: steps,
+                    ends_at: local_midnight(merch.status.week.ends_on + 1))
     end
 
     # Next week's item, nil when there is none (past the end of the list).
@@ -111,6 +142,9 @@ module Dashboard
     def attention? = merch&.status&.can_claim? || false
 
     private
+
+    # The start of a local date in the player's zone: when the day before it ends.
+    def local_midnight(date) = Hours::Days.zone(user.time_zone).local(date.year, date.month, date.day)
 
     def user = presenter.user
 
