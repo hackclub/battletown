@@ -136,6 +136,15 @@ class BossPreviewMarkupTest < ActionDispatch::IntegrationTest
     assert_match(/grid-template-areas:\s*"bar"/, rule(".stage__bar-wrap"))
   end
 
+  test "the banner's blocks hug their content, so the row beside the gear column cannot stretch the wrap and float the slab below the bar" do
+    # The stage's top row is as tall as the gear column (gear + sticker plate). Stretched, that height went through .stage__top and .stage__health into the
+    # wrap, whose bottom is where the slab is drawn (seen in Safari with an empty "has appeared" note: a 16px gap of sky between bar and slab).
+    assert_match(/align-self:\s*start/, rule(".stage__top"))
+    assert_match(/align-content:\s*start/, rule(".stage__top"))
+    assert_match(/align-self:\s*start/, rule(".stage__health"))
+    assert_match(/align-self:\s*start/, rule(".stage__bar-wrap"))
+  end
+
   test "its width and place are percents of the bar's own box (the lane, which is the bar's size and shape), so it can never pass the bar" do
     base = rule(".stage__preview")
     assert_match(/position:\s*absolute/, base)
