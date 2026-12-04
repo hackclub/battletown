@@ -98,7 +98,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
 
   # --- the queue ---
 
-  test "the queue lists waiting ships first, oldest first, with a status filter and counts, in orange admin UI with no email" do
+  test "the queue lists the waiting ships, oldest first, with a status filter and counts, in orange admin UI with no email" do
     @ship.update_columns(submitted_at: 1.day.ago)
     older = second_ship.tap { |ship| ship.update_columns(submitted_at: 3.days.ago) }
     done_project = make_project(@teen, name: "Finished thing", hackatime: "finished")
@@ -111,19 +111,27 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select ".admin-only h1", "Ship review queue"
     assert_select "tbody tr th", text: "Casey Teen"
-    assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select("tbody tr td:nth-child(2)").map(&:text)
-    assert_select "a[href=?]", "/admin/ships/#{older.id}", text: "Review"
-    assert_select "a[href=?]", "/admin/ships/#{done.id}", text: "View"
+    assert_equal [ "Website", "Cow Game" ], css_select("tbody tr td:nth-child(2)").map(&:text)
+    assert_select "a[href=?][data-turbo-prefetch=false]", "/admin/ships/#{older.id}", text: "Review"
+    assert_select ".admin-filter--current", text: "Waiting (2)"
     assert_select ".admin-filter", text: "All (3)"
-    assert_select ".admin-filter", text: "Waiting (2)"
+    assert_select "tbody .badge", text: "Waiting 3 days"
+    assert_select "tbody .badge.badge--warning", text: "Waiting 24 h"
+    assert_select ".admin-queue", text: /2 ships waiting\.\s+The oldest has waited 3 days\.\s+Nobody has one open\./
+    assert_select "form[action='/admin/ships/next'] button", text: "Review next"
     assert_not_includes response.body, "casey@example.com"
     assert_not_includes response.body, "U0CASEY"
 
+    get "/admin/ships", params: { status: "all" }
+    assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select("tbody tr td:nth-child(2)").map(&:text)
+    assert_select "a[href=?]", "/admin/ships/#{done.id}", text: "View"
+    assert_select ".admin-filter--current", text: "All (3)"
     get "/admin/ships", params: { status: "rejected" }
     assert_select "tbody tr", 1
     assert_select ".admin-filter--current", text: "Rejected (1)"
     get "/admin/ships", params: { status: "bogus" }
-    assert_select "tbody tr", 3
+    assert_select "tbody tr", 2
+    assert_select ".admin-filter--current", text: "Waiting (2)"
   end
 
   def count_queries
@@ -199,23 +207,26 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
 
   # --- deciding ---
 
-  test "approving with the default hours credits the coins once and shows the result" do
+  test "approving with the default hours credits the coins once and says so on the way to the (empty) queue" do
     sign_in_admin
     # Follow the redirect inside the same pinned day: the session cookie expires 30 days after its last use.
     travel_to NOW do
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
-      assert_redirected_to "/admin/ships/#{@ship.id}"
+      assert_redirected_to "/admin/ships"
       follow_redirect!
     end
-    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 2 streak bonus coins/
+    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 2 streak bonus coins\. The queue is empty/
     @ship.reload
     assert_equal "approved", @ship.status
     assert_equal 3 * HOUR, @ship.approved_seconds
     assert_equal @admin, @ship.reviewer
+    assert_nil @ship.claimed_by_id
     assert_equal({ base: 30, bonus: 2, total: 32 }, @ship.coin_breakdown)
     assert_equal 32, Coins::Balance.total(@teen)
+    travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
     assert_select ".dl", text: /30 base \+ 2 streak bonus = 32 coins/
     assert_select "form[action$='/approve']", 0
+    assert_select ".admin-queue", 0
   end
 
   test "approving twice (a double click) credits once" do
@@ -252,7 +263,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     travel_to Time.utc(2026, 11, 9, 12) do
       patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "" }
-      follow_redirect!
+      get "/admin/ships/#{@ship.id}"
     end
     @ship.reload
     assert_equal "approved", @ship.status

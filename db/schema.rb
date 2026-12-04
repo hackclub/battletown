@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -773,7 +773,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
     t.bigint "boss_id"
     t.integer "damage_multiplier_milli", default: 1000, null: false
     t.boolean "hours_spent", default: false, null: false
+    t.bigint "claimed_by_id"
+    t.datetime "claimed_at"
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY ((ARRAY['submitted'::character varying, 'approved'::character varying])::text[]))"
+    t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text]))"
     t.index ["reviewer_id"], name: "index_ships_on_reviewer_id"
@@ -1089,6 +1092,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_120100) do
   add_foreign_key "ship_images", "users", on_delete: :cascade
   add_foreign_key "ships", "bosses", on_delete: :restrict
   add_foreign_key "ships", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
+  add_foreign_key "ships", "users", column: "claimed_by_id", on_delete: :nullify
   add_foreign_key "ships", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "users", on_delete: :cascade
   add_foreign_key "shop_option_groups", "shop_items", column: ["shop_item_id", "shop_item_kind"], primary_key: ["id", "kind"], on_delete: :restrict
