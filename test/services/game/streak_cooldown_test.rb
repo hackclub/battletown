@@ -74,6 +74,11 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     assert_nil Calc.cooldown_ends_at(Calc.initial_state)
   end
 
+  test "a blocked day is a missed day even with a mark-sized total" do
+    state = Calc::State.new(streak_15: 2, goal_streak: 0, freeze_available: false, days_since_freeze: 0, last_mark_at: at(1, 23, 15))
+    assert_not Calc.step(state, Calc::Day.new(raw_seconds: 2400, blocked: true)).quick_met
+  end
+
   def mark(date, time) = DayMark.create!(user: @user, local_date: date, reached_at: time, source: "sync")
 
   def settle_through(day) = Game::Settle.call(@user, through: Time.utc(2026, 11, day, 12))
@@ -125,5 +130,43 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     snapshot = Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2))
     assert_not snapshot.quick_today_met
     assert_equal 1, snapshot.quick_days
+  end
+
+  test "coding 11:00pm to 12:30am, then again at 5pm, counts the second day (a blocked day until the 5pm coding reaches the mark)" do
+    @user = build_user(created_on: Date.new(2026, 11, 1))
+    add_hours(@user, Date.new(2026, 11, 1), 900)
+    add_hours(@user, Date.new(2026, 11, 2), 2400)
+    mark(Date.new(2026, 11, 1), at(1, 23, 15))
+    blocked = DayMark.create!(user: @user, local_date: Date.new(2026, 11, 2), reached_at: nil, source: "heartbeats")
+    assert_not Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).quick_today_met, "12:15am, inside the cooldown, does not count"
+    assert_equal at(2, 4, 15), Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).cooldown_ends_at
+
+    blocked.update!(reached_at: at(2, 17, 15)) # the 5pm coding reached 15 minutes after 4:15am
+    assert Dashboard::Streaks.call(user: @user, today: Date.new(2026, 11, 2)).quick_today_met
+    settle_through(3)
+    assert_equal [ 1, 2 ], DailyResult.where(user_id: @user.id).chronological.map(&:streak_15)
+  end
+
+  test "the same night owl who never codes after the cooldown loses the day" do
+    @user = build_user(created_on: Date.new(2026, 11, 1))
+    add_hours(@user, Date.new(2026, 11, 1), 900)
+    add_hours(@user, Date.new(2026, 11, 2), 2400)
+    mark(Date.new(2026, 11, 1), at(1, 23, 15))
+    DayMark.create!(user: @user, local_date: Date.new(2026, 11, 2), reached_at: nil, source: "heartbeats")
+    settle_through(3)
+    assert_equal [ true, false ], DailyResult.where(user_id: @user.id).chronological.map(&:quick_met)
+  end
+
+  test "the dashboard says when the next streak day opens while the cooldown is running, and the bar tick is not done" do
+    @user = build_user(created_on: Date.new(2026, 10, 20))
+    add_hours(@user, Date.new(2026, 11, 1), 900)
+    add_hours(@user, Date.new(2026, 11, 2), 1200)
+    mark(Date.new(2026, 11, 1), at(1, 23, 45))
+    DayMark.create!(user: @user, local_date: Date.new(2026, 11, 2), reached_at: nil, source: "heartbeats")
+    presenter = Dashboard::Presenter.new(user: @user, now: at(2, 1))
+
+    assert_not presenter.today.quick_met
+    assert_equal "Next streak day opens at 4:45am", presenter.today.quick_text
+    assert_includes presenter.quick_streak.message, "Next streak day opens at 4:45am"
   end
 end

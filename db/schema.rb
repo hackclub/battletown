@@ -228,7 +228,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   create_table "day_marks", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "local_date", null: false
-    t.datetime "reached_at", null: false
+    t.datetime "reached_at"
     t.string "source", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

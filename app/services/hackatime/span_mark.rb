@@ -5,13 +5,16 @@ module Hackatime
     module_function
 
     # `spans` are hashes (string or symbol keys) with start_time and end_time. Returns a Time, or nil when the spans never add up to `needed`.
-    def instant(spans, needed:)
+    # With `not_before` (a Time) only the part of each span at or after it counts: the streak cooldown's "coding after the cooldown ended".
+    def instant(spans, needed:, not_before: nil)
+      floor = not_before&.to_f
       total = 0.0
       sorted = Array(spans).filter_map do |span|
         next unless span.is_a?(Hash)
 
         starts = Float(span["start_time"] || span[:start_time], exception: false)
         ends = Float(span["end_time"] || span[:end_time], exception: false)
+        starts = [ starts, floor ].max if starts && floor
         [ starts, ends ] if starts && ends && ends > starts
       end.sort
       sorted.each do |starts, ends|

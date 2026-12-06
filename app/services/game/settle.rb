@@ -53,7 +53,7 @@ module Game
         (first..target).each do |date|
           previous = state
           day_pace = paces&.key?(date) ? paces[date] : pace_minutes
-          result = StreakCalculator.step(state, StreakCalculator::Day.new(raw_seconds: seconds.fetch(date, 0), mark_at: marks[date]), config: config, own_goal_seconds: day_pace ? day_pace * 60 : config.goal_seconds)
+          result = StreakCalculator.step(state, DayMark.day(seconds.fetch(date, 0), marks, date), config: config, own_goal_seconds: day_pace ? day_pace * 60 : config.goal_seconds)
           state = result.state
           bonus_bps = returning ? returning.bonus_for(date, result) : result.bonus_bps
           written << DailyResult.create!(

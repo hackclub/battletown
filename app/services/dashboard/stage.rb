@@ -144,13 +144,13 @@ module Dashboard
       end
     end
 
-    # The 15-minute streak's mark on the same bar (streaks.quick_minutes, "15m"), done once today has reached it. Nil when the goal is no longer
+    # The 15-minute streak's mark on the same bar (streaks.quick_minutes, "15m"), done once today's streak day counts (it has reached the mark and the cooldown after the last counted day is over). Nil when the goal is no longer
     # than the mark (a 15-minute pace): the bar's end is the mark then.
     def streak_tick
       quick = config.quick_seconds
       return if quick >= goal_seconds
 
-      Tick.new(key: :streak, percent: percent(quick, goal_seconds), label: "#{quick / 60}m", short_label: "#{quick / 60}m", done: seconds >= quick)
+      Tick.new(key: :streak, percent: percent(quick, goal_seconds), label: "#{quick / 60}m", short_label: "#{quick / 60}m", done: today.quick_met)
     end
 
     def percent(part, whole) = (part * 100.0 / whole).round(2)

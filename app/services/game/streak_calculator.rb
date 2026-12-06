@@ -8,7 +8,8 @@ module Game
   #
   # Cooldown (`config.cooldown_seconds`, streaks.cooldown_hours): a day counts for the 15-minute streak only when its quick mark was reached
   # at least the cooldown after the previous COUNTED day's mark (`State#last_mark_at`), so coding at 11:45pm and again at 12:05am is one
-  # streak day. A day that reached its mark inside the cooldown is a missed day like any other (the freeze rules are unchanged). Any time of
+  # streak day. The mark is the instant coding AFTER the cooldown ended reached 15 minutes (Hours::Marks works that out), so coding that runs
+  # through the cooldown still counts the day once more coding follows it. A day that never reached its mark after the cooldown is a missed day like any other (the freeze rules are unchanged). Any time of
   # day is otherwise fine: the gap is between two marks, not a calendar rule. Either instant missing (a day settled before marks were
   # recorded, or the previous counted day has none) satisfies the gap. The goal streaks do not use the cooldown.
   #
@@ -27,9 +28,10 @@ module Game
               own_goal_streak: own_goal_streak.nil? ? goal_streak : own_goal_streak, last_mark_at: last_mark_at)
       end
     end
-    # `mark_at` is the instant the day's coding reached the quick mark (a Time), nil when unknown.
-    Day = Data.define(:raw_seconds, :mark_at) do
-      def initialize(raw_seconds:, mark_at: nil) = super
+    # `mark_at` is the instant the day's coding after the cooldown ended reached the quick mark (a Time), nil when unknown. `blocked` says the
+    # opposite is known: the day's total is at the mark but the coding after the cooldown is not, so the day cannot count.
+    Day = Data.define(:raw_seconds, :mark_at, :blocked) do
+      def initialize(raw_seconds:, mark_at: nil, blocked: false) = super
     end
     Result = Data.define(:state, :quick_met, :goal_met, :freeze_used, :bonus_bps, :own_goal_met)
 
@@ -44,7 +46,8 @@ module Game
     def step(state, day, config: Config.current, own_goal_seconds: nil)
       raw = (day.is_a?(Day) ? day.raw_seconds : day).to_i.clamp(0..)
       mark_at = day.mark_at if day.is_a?(Day)
-      quick_met = raw >= config.quick_seconds && cooldown_over?(state.last_mark_at, mark_at, config)
+      blocked = day.is_a?(Day) && day.blocked
+      quick_met = raw >= config.quick_seconds && !blocked && cooldown_over?(state.last_mark_at, mark_at, config)
       goal_met = raw >= config.goal_seconds
       goal_streak = goal_met ? state.goal_streak + 1 : 0
       own_goal_met = raw >= (own_goal_seconds || config.goal_seconds)

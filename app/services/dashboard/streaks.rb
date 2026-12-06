@@ -44,7 +44,7 @@ module Dashboard
       last_frozen = !last.nil? && last.local_date == live - 1 && last.freeze_used
 
       (first...live).each do |date|
-        result = Game::StreakCalculator.step(state, Game::StreakCalculator::Day.new(raw_seconds: seconds.fetch(date, 0), mark_at: marks[date]), config: @config)
+        result = Game::StreakCalculator.step(state, DayMark.day(seconds.fetch(date, 0), marks, date), config: @config)
         state = result.state
         best_quick = [ best_quick.to_i, state.streak_15 ].max
         best_goal = [ best_goal.to_i, state.goal_streak ].max
@@ -54,7 +54,8 @@ module Dashboard
 
       today_seconds = seconds.fetch(live, 0)
       # Today only counts once its mark is clear of the cooldown after the last counted day's mark (an unknown instant never blocks).
-      quick_today = today_seconds >= @config.quick_seconds && Game::StreakCalculator.cooldown_over?(state.last_mark_at, marks[live], @config)
+      quick_today = today_seconds >= @config.quick_seconds && !(marks.key?(live) && marks[live].nil?) &&
+                    Game::StreakCalculator.cooldown_over?(state.last_mark_at, marks[live], @config)
       snapshot = Snapshot.new(today_seconds: today_seconds, carried_quick: state.streak_15, carried_goal: state.goal_streak,
                               quick_today_met: quick_today, goal_today_met: today_seconds >= @config.goal_seconds,
                               best_quick: best_quick.to_i, best_goal: best_goal.to_i, freeze_ready: state.freeze_available,

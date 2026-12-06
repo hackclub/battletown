@@ -15,4 +15,10 @@ class Hackatime::SpanMarkTest < ActiveSupport::TestCase
     assert_nil Hackatime::SpanMark.instant(nil, needed: 900)
     assert_nil Hackatime::SpanMark.instant([ "junk", { "start_time" => "x" } ], needed: 900)
   end
+
+  test "not_before drops the span time before it" do
+    spans = [ { start_time: T0, end_time: T0 + 1800 } ]
+    assert_equal Time.at(T0 + 600 + 900).utc, Hackatime::SpanMark.instant(spans, needed: 900, not_before: Time.at(T0 + 600))
+    assert_nil Hackatime::SpanMark.instant(spans, needed: 900, not_before: Time.at(T0 + 1000))
+  end
 end
