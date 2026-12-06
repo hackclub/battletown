@@ -120,7 +120,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select "form[enctype='multipart/form-data']"
       assert_select "input[type=file][accept='image/png,image/jpeg,image/webp,image/gif']", 3
       assert_select "input[type=file][name='images[2][file]']"
-      assert_select "input[name='images[1][alt]'][maxlength='140']"
+      assert_select "input[name$='[alt]']", 0
       assert_match(/Add up to 3 screenshots so reviewers can see what you made \(optional\)/, response.body)
       assert_match(/leave out your face, address, passwords and anyone else's personal info/, response.body)
       assert_match(/Only you and the Battletown review team can see these/, response.body)
@@ -393,7 +393,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
   test "flag on: uploaded pictures are stored as WebP at their positions and the ship page shows them to the owner" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
-      ship = create_with(pic(1, jpeg_with_gps_exif(60, 40), alt: "The cows"), pic(3), action: "submit")
+      ship = create_with(pic(1, jpeg_with_gps_exif(60, 40)), pic(3), action: "submit")
       assert_redirected_to ship_path(ship)
       images = stored(ship)
       assert_equal [ 1, 3 ], images.map(&:position)
@@ -402,8 +402,8 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
 
       get ship_path(ship)
       assert_select ".ship-shots img", 2
-      assert_select ".ship-shots img[src='#{ship_image_path(ship, 1)}'][alt='The cows']"
-      assert_select ".ship-shots img[src='#{ship_image_path(ship, 3)}'][alt='Screenshot 3']"
+      assert_select ".ship-shots img[src='#{ship_image_path(ship, 1)}'][alt='Screenshot 1 of #{@project.name}']"
+      assert_select ".ship-shots img[src='#{ship_image_path(ship, 3)}'][alt='Screenshot 3 of #{@project.name}']"
       assert_select "form[action*=images]", 0
     end
   end

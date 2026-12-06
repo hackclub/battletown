@@ -22,7 +22,7 @@
         <% if image %>
           <%# A saved picture, or one carried over from the rejected ship: shown as a preview in its slot, with the way to drop it. %>
           <div class="shot-picker__chosen shot-picker__current">
-            <%= image_tag ship_image_path(source, position), alt: image.alt_text, width: image.width, height: image.height, class: "shot-picker__preview", loading: "lazy" %>
+            <%= image_tag ship_image_path(source, position), alt: image.alt_text(source.project&.name), width: image.width, height: image.height, class: "shot-picker__preview", loading: "lazy" %>
             <div class="shot-picker__body">
               <p class="shot-picker__file"><span class="shot-picker__name"><%= carry && !ship.persisted? ? "From your earlier ship" : "Saved screenshot" %></span></p>
               <label class="option ship-images__remove"><%= check_box_tag "images[#{position}][remove]", "1", false, id: "ship-image-#{position}-remove" %> Remove this screenshot</label>
@@ -33,10 +33,6 @@
           <%= render "ships/shot_picker", id: "ship-image-#{position}-file", name: "images[#{position}][file]",
                      label: (image ? "Replace it with another picture" : "Add a screenshot"), describedby: "ship-images-hint ship-images-types",
                      error: (@screenshot_error if position == 1) %>
-        </div>
-        <div class="field">
-          <%= label_tag "ship-image-#{position}-alt", "Describe it for people who can't see it (optional)" %>
-          <%= text_field_tag "images[#{position}][alt]", image&.alt, id: "ship-image-#{position}-alt", class: "input", maxlength: ShipImage::ALT_MAX, autocomplete: "off" %>
         </div>
       </li>
     <% end %>

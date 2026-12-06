@@ -34,8 +34,8 @@ class ShipImage < ApplicationRecord
   scope :without_content, -> { select(column_names - [ "content" ]) }
   scope :in_order, -> { order(:position) }
 
-  # What a screenshot says to a screen reader: the teen's own words, else a plain default.
-  def alt_text = alt.presence || "Screenshot #{position}"
+  # What a screenshot says to a screen reader: a description stored before the field was removed, else a plain default that names the project.
+  def alt_text(project_name = nil) = alt.presence || (project_name.present? ? "Screenshot #{position} of #{project_name}" : "Screenshot #{position}")
 
   private
 
