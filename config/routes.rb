@@ -65,6 +65,11 @@ Rails.application.routes.draw do
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
+  # A quest's picture (flag `quests`; signed in only).
+  get "quests/:id/image", to: "quest_images#show", as: :quest_image, format: false, constraints: { id: /\d+/ }
+  # "Set active" on the dashboard's quest rows (flag `quests`, checked by the controller): POST marks a quest active, DELETE takes the mark off.
+  post "quests/:quest_id/active", to: "active_quests#create", as: :quest_active, format: false, constraints: { quest_id: /\d+/ }
+  delete "quests/:quest_id/active", to: "active_quests#destroy", format: false, constraints: { quest_id: /\d+/ }
   # A boss's own picture (a staff upload). Public (the landing page and dashboard show the boss), same-origin, cached privately and revalidated by ETag.
   get "bosses/:id/art", to: "boss_arts#show", as: :boss_art, format: false, constraints: { id: /\d+/ }
   # GET /shop/orders is the "Your orders" pop-up's frame (a Turbo Frame request for "orders"); any other GET of it, and the old /orders addresses,
@@ -277,8 +282,15 @@ Rails.application.routes.draw do
       post "nps/airtable_resolve", to: "nps#airtable_resolve", as: :nps_airtable_resolve
     end
     # Flag `quests`: the routes do not exist while it is off (a plain 404); the controller checks the flag too.
+    # The schedule (index) shows each upcoming day with its quests; a quest is written one at a time (new/create) or a week at once (bulk), and can be
+    # changed or deleted until its day has gone live (the model refuses it afterwards).
     constraints Features::Constraint.new(:quests) do
-      resources :quests, only: %i[index new create edit update]
+      resources :quests, only: %i[index new create edit update destroy] do
+        collection do
+          get :bulk, action: :new_bulk
+          post :bulk, action: :create_bulk
+        end
+      end
     end
     # Orders: the queue, one order's page and its writes (each an Orders::* service). The CSV export is a POST (CSRF, audited).
     resources :orders, only: %i[index show] do

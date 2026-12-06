@@ -74,11 +74,12 @@ module Admin
       seconds = Ships::Approve.seconds_from_hours(@ship, params[:approved_hours])
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
-        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds).tap do |done|
+        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids).tap do |done|
           next unless done.approved?
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
-                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins })
+                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
+                                       quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
           Ships::Claim.release(@ship)
         end
       end
@@ -134,6 +135,9 @@ module Admin
 
     def text(key) = params[key].is_a?(String) ? params[key] : ""
 
+    # The quests the reviewer ticked (ids only; Quests::Bonus ignores any that are not attached to this ship).
+    def confirmed_quest_ids = Array(params[:confirmed_quest_ids]).grep(String).first(20)
+
     # The ships skipped this session that are still waiting (the others are dropped from the session), for "Start again (N skipped)".
     def prune_skipped
       return 0 if skipped_ids.empty?
@@ -168,6 +172,9 @@ module Admin
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
+      quests_on = Features.enabled?(:quests, @ship.user)
+      @attached_quests = quests_on ? @ship.ship_quests.includes(:quest).order(:id).to_a : []
+      @already_counted = quests_on ? ShipQuest.confirmed.where(user_id: @ship.user_id).where.not(ship_id: @ship.id).pluck(:quest_id) : []
       @breakdown = @ship.coin_breakdown if @ship.status_approved?
       load_queue_place if @ship.status_submitted?
     end
@@ -180,9 +187,15 @@ module Admin
       @queue_next_id = Ship.waiting.where("(ships.submitted_at, ships.id) > (?, ?)", *key).order(:submitted_at, :id).pick(:id)
     end
 
+    def quest_notice(quests)
+      return "" if quests.paid.empty?
+
+      " and #{quests.coins} coins for #{helpers.pluralize(quests.paid.size, 'quest')}"
+    end
+
     def approved_notice(result)
       credit = result.credit
-      "Approved. Credited #{credit.base_coins} coins plus #{credit.bonus_coins} streak bonus coins."
+      "Approved. Credited #{credit.base_coins} coins plus #{credit.bonus_coins} streak bonus coins#{quest_notice(result.quests)}."
     end
   end
 end

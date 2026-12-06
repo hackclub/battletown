@@ -10,9 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "active_quests", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "quest_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["quest_id"], name: "index_active_quests_on_quest_id"
+    t.index ["user_id", "quest_id"], name: "index_active_quests_on_user_id_and_quest_id", unique: true
+    t.index ["user_id"], name: "index_active_quests_on_user_id"
+  end
 
   create_table "address_offers", force: :cascade do |t|
     t.bigint "user_id", null: false
@@ -708,16 +717,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   create_table "quests", force: :cascade do |t|
     t.date "starts_on", null: false
     t.date "ends_on", null: false
-    t.string "goal_key", limit: 40, null: false
+    t.string "goal_key", limit: 40
     t.jsonb "goal_params", default: {}, null: false
-    t.integer "reward_coins", null: false
+    t.integer "reward_coins"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["starts_on"], name: "index_quests_on_starts_on", unique: true
+    t.string "title", limit: 80
+    t.text "description"
+    t.boolean "legacy", default: false, null: false
+    t.binary "image_content"
+    t.integer "image_width"
+    t.integer "image_height"
+    t.string "image_sha256", limit: 64
+    t.string "difficulty", default: "medium", null: false
+    t.index ["starts_on"], name: "index_quests_on_starts_on"
     t.check_constraint "ends_on >= starts_on", name: "quests_dates_check"
-    t.check_constraint "goal_key::text = ANY (ARRAY['code_days'::character varying::text, 'streak_days'::character varying::text, 'ship_project'::character varying::text, 'link_hackatime'::character varying::text, 'add_project'::character varying::text])", name: "quests_goal_key_check"
+    t.check_constraint "goal_key IS NULL OR (goal_key::text = ANY (ARRAY['code_days'::character varying::text, 'streak_days'::character varying::text, 'ship_project'::character varying::text, 'link_hackatime'::character varying::text, 'add_project'::character varying::text]))", name: "quests_goal_key_check"
+    t.check_constraint "image_content IS NULL OR image_sha256 IS NOT NULL AND image_width > 0 AND image_height > 0", name: "quests_image_check"
     t.check_constraint "jsonb_typeof(goal_params) = 'object'::text", name: "quests_goal_params_check"
-    t.check_constraint "reward_coins >= 1 AND reward_coins <= 1000", name: "quests_reward_coins_check"
+    t.check_constraint "legacy OR char_length(btrim(title::text)) >= 1 AND char_length(btrim(title::text)) <= 80 AND char_length(btrim(description)) >= 1", name: "quests_daily_text_check"
+    t.check_constraint "reward_coins IS NULL OR reward_coins >= 1 AND reward_coins <= 1000", name: "quests_reward_coins_check"
   end
 
   create_table "r2_deletions", force: :cascade do |t|
@@ -760,6 +779,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.check_constraint "octet_length(content) = byte_size", name: "ship_images_content_size_check"
     t.check_constraint "sha256::text ~ '^[0-9a-f]{64}$'::text", name: "ship_images_sha256_check"
     t.check_constraint "width > 0 AND height > 0", name: "ship_images_dimensions_check"
+  end
+
+  create_table "ship_quests", force: :cascade do |t|
+    t.bigint "ship_id", null: false
+    t.bigint "quest_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "confirmed_at"
+    t.bigint "coin_transaction_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["coin_transaction_id"], name: "index_ship_quests_on_coin_transaction_id"
+    t.index ["quest_id"], name: "index_ship_quests_on_quest_id"
+    t.index ["ship_id", "quest_id"], name: "index_ship_quests_on_ship_id_and_quest_id", unique: true
+    t.index ["ship_id"], name: "index_ship_quests_on_ship_id"
+    t.index ["user_id", "quest_id"], name: "index_ship_quests_one_confirmed_per_user", unique: true, where: "(confirmed_at IS NOT NULL)"
+    t.index ["user_id"], name: "index_ship_quests_on_user_id"
+    t.check_constraint "coin_transaction_id IS NULL OR confirmed_at IS NOT NULL", name: "ship_quests_paid_means_confirmed_check"
   end
 
   create_table "ships", force: :cascade do |t|
@@ -1129,6 +1165,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.check_constraint "screenshot IS NULL OR octet_length(screenshot) <= 5000000", name: "ysws_ships_screenshot_size_check"
   end
 
+  add_foreign_key "active_quests", "quests", on_delete: :cascade
+  add_foreign_key "active_quests", "users", on_delete: :cascade
   add_foreign_key "address_offers", "users", on_delete: :cascade
   add_foreign_key "admin_audit_events", "users", column: "actor_id", on_delete: :nullify
   add_foreign_key "analytics_events", "analytics_visits", column: "visit_id", on_delete: :cascade
@@ -1172,6 +1210,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   add_foreign_key "quest_completions", "users", on_delete: :cascade
   add_foreign_key "ship_images", "ships", on_delete: :cascade
   add_foreign_key "ship_images", "users", on_delete: :cascade
+  add_foreign_key "ship_quests", "coin_transactions", on_delete: :cascade
+  add_foreign_key "ship_quests", "quests", on_delete: :cascade
+  add_foreign_key "ship_quests", "ships", on_delete: :cascade
+  add_foreign_key "ship_quests", "users", on_delete: :cascade
   add_foreign_key "ships", "bosses", on_delete: :restrict
   add_foreign_key "ships", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
   add_foreign_key "ships", "users", column: "claimed_by_id", on_delete: :nullify

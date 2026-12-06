@@ -66,7 +66,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     kinds = CoinTransaction.where(user_id: @user.id).order(:id).pluck(:kind)
     assert_equal %w[ship_approval streak_bonus team_bonus], kinds
     breakdown = ship.reload.coin_breakdown
-    assert_equal %i[base bonus total], breakdown.keys, "the ship breakdown still reads base and streak only"
+    assert_equal %i[base bonus quests total], breakdown.keys, "the ship breakdown reads base, streak and quests; the crew row is its own"
     assert_equal breakdown[:total] + team_rows.sole.amount, Coins::Balance.total(@user)
     assert_equal 2, team_rows.sole.amount # 40 coins x 5%
   end

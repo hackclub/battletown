@@ -371,7 +371,7 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_equal "failed", rows.fetch("notifications:dispatch")["status"]
     assert_equal "never_run", rows.fetch("privacy:purge_tokens")["status"]
     assert_nil rows.fetch("privacy:purge_tokens")["last_run"]
-    assert_equal "off", rows.fetch("quests:evaluate")["status"]
+    assert_equal "off", rows.fetch("returning:evaluate")["status"]
     assert_equal [ "unscheduled", nil ], rows.fetch("extra:thing").values_at("status", "expected_every_minutes")
 
     get "/admin/analytics", params: { report: "jobs" }

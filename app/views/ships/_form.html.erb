@@ -128,6 +128,8 @@
 
       <%= render "ships/image_fields", ship: ship, carry: local_assigns[:carry] if feature?(:ship_screenshots) %>
 
+      <%= render "ships/quest_picker", ship: ship if feature?(:quests, current_user) %>
+
       <% spend_state = current_user.spend_state %>
       <% if spend_state == :unverified %>
         <div class="alert ship-note" role="note">

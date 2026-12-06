@@ -7,7 +7,6 @@ jobs:
   crescent:sync: { interval_minutes: 60 }
   game:settle: { interval_minutes: 60 }
   hackatime:sync: { interval_minutes: 60 }
-  quests:evaluate: { interval_minutes: 60, flag: quests }
   returning:evaluate: { interval_minutes: 60, flag: returning }
   team:pay_pending: { interval_minutes: 15, flag: team }
   notifications:dispatch: { interval_minutes: 5 }
