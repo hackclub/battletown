@@ -11,6 +11,9 @@ module Ships
   # a note is kept on the ship (`payout_note`). Settling happens first, with the real hours source, outside the
   # locks; the payout itself is spread over the ship's own snapshot (Ships::SnapshotSource).
   #
+  # `confirmed_quest_ids` are the quests the reviewer ticked on the review page (Quests::Bonus: only quests attached to this ship, their difficulty percent each on the
+  # first 5 approved hours, 3 at most, each once per player).
+  #
   # Staff can never approve their own ship (`OwnShip`, a kind of Invalid, so the friendly message reaches the admin).
   #
   # Emits `ship_approved.battletown` (ship_id only) after the transaction commits. The boss is not re-checked: the hours
@@ -23,7 +26,7 @@ module Ships
       def initialize(message = OWN_SHIP_MESSAGE) = super
     end
 
-    Result = Data.define(:status, :ship, :unsettled_dates, :credit) do
+    Result = Data.define(:status, :ship, :unsettled_dates, :credit, :quests) do
       def approved? = status == :approved
       def unavailable? = status == :unavailable
     end
@@ -31,7 +34,7 @@ module Ships
     module_function
 
     # Result#status is :approved (done now) or :unavailable (not waiting for review any more: nothing was changed).
-    def call(ship:, reviewer:, approved_seconds:, now: Time.current, config: Config.current)
+    def call(ship:, reviewer:, approved_seconds:, confirmed_quest_ids: [], now: Time.current, config: Config.current)
       raise OwnShip if ship.user_id == reviewer&.id
 
       seconds = validate!(ship, approved_seconds, config)
@@ -42,13 +45,15 @@ module Ships
       # ship rows, so taking the ship first here could deadlock with them (projects/battletown/specs/contract.md, "Row lock order").
       ship.user.with_lock do
         ship.lock!
-        next result = Result.new(status: :unavailable, ship: ship, unsettled_dates: [], credit: nil) unless ship.status_submitted?
+        next result = Result.new(status: :unavailable, ship: ship, unsettled_dates: [], credit: nil, quests: Quests::Bonus::Result.none) unless ship.status_submitted?
 
         credit = Coins::ApproveShip.call(user: ship.user, ship_reference: ship, approved_seconds: seconds, window_dates: ship.window_dates,
                                          hours_since_previous_ship_before_window: 0, source: SnapshotSource.new(ship), now: now)
         note = payout_note(credit.unsettled_dates)
         ship.update!(status: "approved", approved_seconds: seconds, reviewer: reviewer, reviewed_at: now, payout_note: note)
-        result = Result.new(status: :approved, ship: ship, unsettled_dates: credit.unsettled_dates, credit: credit)
+        # The reviewer's ticked quests, paid as their own ledger rows in this same transaction (Quests::Bonus). A rejected ship never reaches this.
+        quests = Quests::Bonus.call(ship: ship, confirmed_quest_ids: confirmed_quest_ids, now: now)
+        result = Result.new(status: :approved, ship: ship, unsettled_dates: credit.unsettled_dates, credit: credit, quests: quests)
       end
       ActiveSupport::Notifications.instrument("ship_approved.battletown", ship_id: ship.id) if result.approved?
       result

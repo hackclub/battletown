@@ -28,6 +28,8 @@ Rails.application.config.filter_parameters += [
   # picture's description (`alt`, staff-written free text), the stored bytes (SQL bind values) and the name list's text box. These keys
   # are matched exactly: the substring filters above only know the old `art_*` names, and `alt` or `content` as substrings would hide too much.
   :art_upload, :art_alt, :art_content,
+  # A staff-written daily quest's title (the description is filtered above).
+  /\Atitle\z/,
   /\Afiles\z/, /\Aalt\z/, /\Acontent\z/, /\Anames\z/, /\Aadd\z/,
   # Shipping addresses (projects/battletown/specs/contract.md): the fields of an address, the encrypted offer's payload, the checkout's draft key and the
   # Hack Club Auth address id travel in params, SQL binds and sessions only, never in a log line.

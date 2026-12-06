@@ -1,56 +1,72 @@
-<% content_for :title, "Admin quests" %>
+<% content_for :title, "Quest schedule" %>
+<% upcoming_days = (@today..@range.end).to_a %>
+<% past_days = (@range.begin...@today).to_a.reverse %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
-      <h1>Weekly quests</h1>
-      <p class="admin-dashboard__note">One quest per week, chosen from a fixed menu of goals the app checks by itself. The reward is paid with each person's next approved ship, not when the quest is done. A quest can be changed until its week starts. Counts and coins only: no names.</p>
+      <h1>Quest schedule</h1>
+      <p class="admin-dashboard__note">Staff write every quest by hand: a title, a description and an optional picture, for the day it goes live. Aim for one easy, one medium and one hard quest a day. A player can attach a quest to a ship from the day it goes live for <%= Quests::Config.current.attach_window_days %> more days, and the reviewer confirms it. A quest can be changed or deleted until its day has gone live.</p>
     </header>
 
-    <p><%= link_to "Set a quest for a week", new_admin_quest_path, class: "btn btn--primary" %></p>
+    <p class="cluster">
+      <%= link_to "Write a quest", new_admin_quest_path, class: "btn btn--primary" %>
+      <%= link_to "Add a week at once", bulk_admin_quests_path, class: "btn" %>
+      <% if @needing.positive? %>
+        <%= admin_badge("#{pluralize(@needing, 'day')} still need quests", "badge--warning") %>
+      <% else %>
+        <%= admin_badge("Every day is covered", "badge--success") %>
+      <% end %>
+    </p>
 
-    <%= table_region("Quests") do %>
-      <table class="table table--zebra admin-table">
-        <caption>Quests</caption>
-        <thead>
-          <tr>
-            <th scope="col">Week</th>
-            <th scope="col">Goal</th>
-            <th scope="col" class="num admin-table__num">Reward (coins)</th>
-            <th scope="col" class="num admin-table__num">Finished</th>
-            <th scope="col" class="num admin-table__num">Paid out</th>
-            <th scope="col" class="num admin-table__num">Coins paid</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @quests.each do |quest| %>
-            <% stat = @stats[quest.id] %>
-            <tr>
-              <th scope="row"><%= quest.starts_on.strftime("%a %-d %b") %> to <%= quest.ends_on.strftime("%a %-d %b %Y") %></th>
-              <td><%= quest.title || quest.goal_key %></td>
-              <td class="num admin-table__num"><%= quest.reward_coins %></td>
-              <td class="num admin-table__num"><%= number_with_delimiter(stat[:completed]) %></td>
-              <td class="num admin-table__num"><%= number_with_delimiter(stat[:paid]) %></td>
-              <td class="num admin-table__num"><%= number_with_delimiter(stat[:coins]) %></td>
-              <td>
-                <% if quest.ends_on < @today %><%= admin_badge("Over", "badge--muted") %>
-                <% elsif quest.started? %><%= admin_badge("Running", "badge--info") %>
-                <% else %><%= admin_badge("Not started", "badge--warning") %><% end %>
-              </td>
-              <td>
-                <% unless quest.started? %>
-                  <%= link_to "Edit", edit_admin_quest_path(quest), class: "btn btn--sm", "aria-label": "Edit the quest for the week of #{quest.starts_on.strftime('%-d %B')}" %>
+    <% [ [ "Today and the days ahead", upcoming_days, true ], [ "Recent days", past_days, false ] ].each do |heading, dates, upcoming| %>
+      <section class="quest-schedule" aria-labelledby="quest-schedule-<%= upcoming ? 'upcoming' : 'past' %>">
+        <h2 id="quest-schedule-<%= upcoming ? 'upcoming' : 'past' %>" class="card__title"><%= heading %></h2>
+        <% dates.each do |date| %>
+          <% quests = Quest.tier_order(@schedule.fetch(date, [])) %>
+          <% missing = @tiers - quests.map(&:difficulty) %>
+          <article class="card quest-day <%= 'quest-day--needs' if upcoming && missing.any? %>" aria-labelledby="quest-day-<%= date.iso8601 %>">
+            <header class="quest-day__head">
+              <h3 id="quest-day-<%= date.iso8601 %>" class="quest-day__date"><%= date == @today ? "Today, " : "" %><%= date.strftime("%A %-d %B") %></h3>
+              <% if upcoming && missing.any? %>
+                <%= admin_badge(quests.empty? ? "No quests yet" : "Needs #{missing.map { |tier| "#{tier == 'easy' ? 'an' : 'a'} #{tier}" }.to_sentence} quest", "badge--warning") %>
+                <% missing.each do |tier| %>
+                  <%= link_to "Write #{tier == 'easy' ? 'an' : 'a'} #{tier} one", new_admin_quest_path(day: date.iso8601, difficulty: tier), class: "btn btn--sm" %>
                 <% end %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
+              <% elsif upcoming %>
+                <%= admin_badge("Covered", "badge--success") %>
+              <% end %>
+            </header>
+            <% if quests.any? %>
+              <ul class="quest-day__list">
+                <% quests.each do |quest| %>
+                  <li class="quest-day__item">
+                    <% if quest.image? %><%= image_tag quest_image_path(quest.id, v: quest.image_sha256.first(12)), alt: "", class: "quest-day__thumb", width: 48, height: 48, loading: "lazy" %><% end %>
+                    <div class="quest-day__text">
+                      <strong><%= quest.title %></strong> <%= quest_tier_pill(quest) %>
+                      <p class="small"><%= quest.description %></p>
+                    </div>
+                    <div class="quest-day__actions">
+                      <% if quest.started? %>
+                        <%= admin_badge(date > @today ? "Goes live tomorrow" : (date == @today ? "Live" : "Gone live"), "badge--info") %>
+                      <% else %>
+                        <%= link_to "Edit", edit_admin_quest_path(quest), class: "btn btn--sm", "aria-label": "Edit #{quest.title}" %>
+                        <%= button_to "Delete", admin_quest_path(quest), method: :delete, class: "btn btn--sm btn--danger", form: { class: "quest-day__form" }, "aria-label": "Delete #{quest.title}", data: { turbo_confirm: "Delete this quest? Nobody has seen it yet." } %>
+                      <% end %>
+                    </div>
+                  </li>
+                <% end %>
+              </ul>
+            <% elsif !upcoming %>
+              <p class="muted small">No quests that day.</p>
+            <% end %>
+          </article>
+        <% end %>
+      </section>
     <% end %>
-    <% if @quests.empty? %>
-      <p class="alert">No quests yet. Pick a week and a goal to start the first one.</p>
+
+    <% if @days_ahead < Admin::QuestsController::MAX_DAYS_AHEAD %>
+      <p><%= link_to "Show more days ahead", admin_quests_path(days: [ @days_ahead + 14, Admin::QuestsController::MAX_DAYS_AHEAD ].min), class: "btn btn--ghost" %></p>
     <% end %>
   <% end %>
 </div>

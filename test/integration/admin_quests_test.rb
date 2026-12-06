@@ -1,217 +1,266 @@
 require "test_helper"
+require_relative "../support/admin_sign_in"
+require_relative "../support/ships_test_support"
 require_relative "../support/quests_helper"
+require_relative "../support/ship_images_helper"
 
+# The staff side of daily quests: the hand-written schedule (one at a time and a week at once, edit and delete until a quest goes live),
+# the picture, and the reviewer's checkboxes on the ship page.
 class AdminQuestsTest < ActionDispatch::IntegrationTest
+  include AdminSignIn
+  include ShipsTestSupport
   include QuestsHelper
+  include ShipImagesHelper
 
   setup do
-    OmniAuth.config.test_mode = true
-    @original_env = ENV["ADMIN_HCA_UIDS"]
-    @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
-    Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
-    travel_to QuestsHelper::NOW
+    Flipper.enable(:quests)
+    travel_to NOW
     @admin = users(:onboarded)
   end
 
-  teardown do
-    OmniAuth.config.test_mode = false
-    OmniAuth.config.mock_auth[:hack_club] = nil
-    Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = @detailed
-    @original_env.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_env
+  teardown { travel_back }
+
+  def new_quest(day, title: "Add a duck", description: "Add a feature involving ducks.")
+    post "/admin/quests", params: { quest: { starts_on: day.iso8601, title: title, description: description } }
   end
 
-  def sign_in_as(user)
-    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
-    post "/auth/hack_club"
-    follow_redirect!
-  end
-
-  def make_admin(user) = ENV["ADMIN_HCA_UIDS"] = user.hca_uid
-
-  def quest_params(**attrs) = { quest: { starts_on: (WEEK_START + 7).iso8601, goal_key: "streak_days", target: "3", reward_coins: "20" }.merge(attrs) }
-
-  test "signed-out visitors and non-admins get a 404 on every quests route, with the flag on" do
-    quest = make_quest
-    with_feature(:quests) do
-      ENV["ADMIN_HCA_UIDS"] = "someone-else"
-      [ nil, @admin ].each do |visitor|
-        sign_in_as(visitor) if visitor
-        [ [ :get, "/admin/quests" ], [ :get, "/admin/quests/new" ], [ :post, "/admin/quests" ], [ :get, "/admin/quests/#{quest.id}/edit" ],
-          [ :patch, "/admin/quests/#{quest.id}" ] ].each do |verb, path|
-          process(verb, path, params: quest_params)
-          assert_response :not_found, "#{verb} #{path}"
-        end
-      end
-      assert_equal 1, Quest.count
+  test "every quest route is a 404 while the flag is off, for non-admins and signed-out visitors" do
+    Flipper.disable(:quests)
+    as_admin(@admin)
+    [ "/admin/quests", "/admin/quests/new", "/admin/quests/bulk" ].each do |path|
+      get path
+      assert_response :not_found, path
     end
+    Flipper.enable(:quests)
+    reset!
+    sign_in_as users(:new_user)
+    get "/admin/quests"
+    assert_response :not_found
   end
 
-  test "flag off: even an admin gets a 404 and nothing is created" do
-    without_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin/quests"
-      assert_response :not_found
-      get "/admin/quests/new"
-      assert_response :not_found
-      post "/admin/quests", params: quest_params
-      assert_response :not_found
-      assert_equal 0, Quest.count
+  test "the schedule marks empty days as needing quests and a covered day as covered" do
+    as_admin(@admin)
+    %w[easy medium hard].each { |tier| make_quest(starts_on: TODAY + 1, title: "Quest #{tier}", difficulty: tier) }
+    make_quest(starts_on: TODAY + 3, title: "Only medium", difficulty: "medium")
+    get "/admin/quests"
 
-      get "/admin"
-      assert_response :success
-      assert_no_match(/Weekly quests/, response.body)
+    assert_response :success
+    assert_select "#quest-day-#{(TODAY + 1).iso8601}" do |heads|
+      assert_match(/Covered/, heads.first.parent.text)
     end
-  end
-
-  test "an admin sees the link on the dashboard and the list, with aggregates only" do
-    quest = make_quest(target: 2)
-    user = quest_user
-    entry = CoinTransaction.create!(user: user, amount: 15, kind: "quest_reward", idempotency_key: "k#{quest.id}")
-    QuestCompletion.create!(user: user, quest: quest, completed_at: Time.current, coin_transaction: entry)
-    QuestCompletion.create!(user: quest_user, quest: quest, completed_at: Time.current)
-    user.update_columns(display_name: "Zebulon Quux", slack_id: "U0ZEBULON")
-
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin"
-      assert_select "a[href='/admin/quests']", "Weekly quests"
-
-      get "/admin/quests"
-      assert_response :success
-      assert_select ".admin-only"
-      assert_select "table.admin-table tbody tr", 1
-      assert_select "tbody tr:first-child td.num", text: "15"
-      assert_select "tbody tr:first-child td.num", text: "2"
-      assert_select "tbody tr:first-child td.num", text: "1"
-      assert_no_match(/Zebulon|Quux|U0ZEBULON/, response.body)
-      assert_select "a", text: "Edit", count: 0 # the week has started: no edit link
+    assert_select "#quest-day-#{(TODAY + 2).iso8601}" do |heads|
+      assert_match(/No quests yet/, heads.first.parent.text)
     end
-  end
-
-  test "an admin creates the quest for a week from the menu" do
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin/quests/new"
-      assert_response :success
-      weeks = Quest.open_weeks
-      assert_select "select[name='quest[starts_on]'] option", weeks.size + 1 # the blank and every open week
-      assert_select "select[name='quest[starts_on]'] option[value='#{WEEK_START}']", text: "Week 1: Fri 13 Nov to Thu 19 Nov 2026"
-      assert_select "select[name='quest[starts_on]'] option[value='#{WEEK_START + 7}']", text: "Week 2: Fri 20 Nov to Thu 26 Nov 2026"
-      assert_select "select[name='quest[goal_key]'] option", Quests::Config.current.allowed_goals.size
-      assert_select "input[name='quest[reward_coins]'][value='15']"
-
-      assert_difference -> { Quest.count }, 1 do
-        post "/admin/quests", params: quest_params
-      end
-      assert_redirected_to "/admin/quests"
-      quest = Quest.find_by!(starts_on: WEEK_START + 7)
-      assert_equal [ "streak_days", { "target" => 3 }, 20, WEEK_END + 7 ], [ quest.goal_key, quest.goal_params, quest.reward_coins, quest.ends_on ]
-
-      get "/admin/quests"
-      assert_select "td", "Code 3 days in a row"
-      assert_select "a", text: "Edit", count: 1
+    assert_select "#quest-day-#{(TODAY + 3).iso8601}" do |heads|
+      assert_match(/Needs an easy and a hard quest/, heads.first.parent.text, "a day missing tiers says which")
     end
+    assert_select "a[href=?]", "/admin/quests/new?day=#{(TODAY + 3).iso8601}&difficulty=hard"
+    assert_match "Hard · +45%", response.body
+    assert_match(/days? still need quests/, response.body)
   end
 
-  test "when every upcoming week already has a quest the form says so, and no week is named after a boss" do
-    make_boss(name: "Sir Segfault the Unhandled")
-    Quest.open_weeks.each { |week| make_quest(starts_on: week.starts_on, goal_key: "add_project", target: nil) }
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin/quests/new"
-      assert_response :success
-      assert_select ".alert", "Every upcoming week already has a quest."
-      assert_select "select[name='quest[starts_on]']", 0
+  test "staff hand-write one quest for a day, and it shows on the schedule" do
+    as_admin(@admin)
+    assert_difference -> { Quest.daily.count }, 1 do
+      new_quest(TODAY + 2, title: "Add a duck", description: "Make it quack.")
     end
+    quest = Quest.daily.last
+    assert_redirected_to "/admin/quests"
+    assert_equal [ TODAY + 2, TODAY + 2, "Add a duck" ], [ quest.starts_on, quest.ends_on, quest.title ]
+    assert_equal "quest_created", AdminAuditEvent.order(:id).last.action
+
+    get "/admin/quests"
+    assert_match "Add a duck", response.body
+    assert_match "Make it quack.", response.body
   end
 
-  test "the week list names the week by its number and dates only, never a boss" do
-    make_boss(name: "Sir Segfault the Unhandled")
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin/quests/new"
-      assert_select "select[name='quest[starts_on]'] option", text: /Segfault/, count: 0
-      assert_select "select[name='quest[starts_on]'] option", text: /\AWeek \d+: \w{3} \d+ \w{3} to \w{3} \d+ \w{3} \d{4}\z/, minimum: 2
+  test "staff choose the difficulty of a quest; an unknown one is refused" do
+    as_admin(@admin)
+    post "/admin/quests", params: { quest: { starts_on: (TODAY + 2).iso8601, title: "Hard one", description: "Do it.", difficulty: "hard" } }
+    assert_equal "hard", Quest.daily.last.difficulty
+    assert_equal "hard", AdminAuditEvent.order(:id).last.metadata["difficulty"]
+    assert_no_difference -> { Quest.count } do
+      post "/admin/quests", params: { quest: { starts_on: (TODAY + 2).iso8601, title: "Odd", description: "Do it.", difficulty: "impossible" } }
     end
+    assert_response :unprocessable_content
+    get "/admin/quests/new"
+    assert_select "select[name='quest[difficulty]'] option", 3
+    assert_select "select[name='quest[difficulty]'] option[selected]", text: /Medium/
   end
 
-  test "creating validates the week, the goal, the number and the reward, and names no unknown goal" do
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      max = Quests::Config.current.max_reward_coins
-      [ quest_params(starts_on: (WEEK_START + 8).iso8601), quest_params(starts_on: ""), quest_params(goal_key: "free_text"), quest_params(target: "99"),
-        quest_params(target: ""), quest_params(goal_key: "ship_project", target: "2"), quest_params(reward_coins: (max + 1).to_s),
-        quest_params(reward_coins: "0"), quest_params(starts_on: (WEEK_START - 14).iso8601) ].each do |params|
-        assert_no_difference -> { Quest.count } do
-          post "/admin/quests", params: params
-        end
-        assert_response :unprocessable_content, params.inspect
-        assert_select ".alert--danger li"
-      end
-
-      make_quest(starts_on: WEEK_START + 7, goal_key: "add_project", target: nil)
-      assert_no_difference -> { Quest.count } do
-        post "/admin/quests", params: quest_params
-      end
+  test "a quest needs a title and a description, and cannot be scheduled on a day that is over" do
+    as_admin(@admin)
+    assert_no_difference -> { Quest.count } do
+      new_quest(TODAY + 2, title: "", description: "")
       assert_response :unprocessable_content
-      assert_select ".alert--danger li", /already has a quest/
-    end
-  end
-
-  test "a quest can be edited until its week starts" do
-    quest = make_quest(starts_on: WEEK_START + 7, goal_key: "add_project", target: nil)
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin/quests/#{quest.id}/edit"
-      assert_response :success
-      assert_select ".admin-form-card form"
-      assert_select "select[name='quest[starts_on]']", 0
-
-      patch "/admin/quests/#{quest.id}", params: { quest: { goal_key: "code_days", target: "4", reward_coins: "25", starts_on: (WEEK_START + 14).iso8601 } }
-      assert_redirected_to "/admin/quests"
-      quest.reload
-      assert_equal [ "code_days", 4, 25, WEEK_START + 7 ], [ quest.goal_key, quest.target, quest.reward_coins, quest.starts_on ], "the week never moves"
-
-      patch "/admin/quests/#{quest.id}", params: { quest: { reward_coins: "9999" } }
+      new_quest(TODAY - 2)
       assert_response :unprocessable_content
-      assert_equal 25, quest.reload.reward_coins
+      assert_match "already over", response.body
     end
   end
 
-  test "after its week has started a quest cannot be edited, whatever the form says" do
-    quest = make_quest(target: 2)
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      get "/admin/quests/#{quest.id}/edit"
-      assert_response :success
-      assert_select ".admin-form-card", 0
-      assert_select ".alert", /can no longer be changed/
-
-      patch "/admin/quests/#{quest.id}", params: { quest: { reward_coins: "40" } }
+  test "a quest title and description must fit the dashboard row, and the form shows the limits with a live count" do
+    config = Quests::Config.current
+    as_admin(@admin)
+    assert_no_difference -> { Quest.count } do
+      new_quest(TODAY + 2, title: "t" * (config.title_max_chars + 1))
       assert_response :unprocessable_content
-      assert_equal 15, quest.reload.reward_coins
+      assert_match "can be at most #{config.title_max_chars} characters", response.body
+      new_quest(TODAY + 2, description: "d" * (config.description_max_chars + 1))
+      assert_response :unprocessable_content
+      assert_match "can be at most #{config.description_max_chars} characters", response.body
     end
+    new_quest(TODAY + 2, title: "t" * config.title_max_chars, description: "d" * config.description_max_chars)
+    assert_equal 1, Quest.daily.where(starts_on: TODAY + 2).count
+
+    get "/admin/quests/new"
+    assert_select "[data-controller='char-count'][data-char-count-max-value='#{config.title_max_chars}'] input[maxlength='#{config.title_max_chars}']"
+    assert_select "[data-controller='char-count'][data-char-count-max-value='#{config.description_max_chars}'] textarea[maxlength='#{config.description_max_chars}']"
+    get "/admin/quests/bulk"
+    assert_select "[data-controller='char-count'] input[maxlength='#{config.title_max_chars}']"
   end
 
-  test "admin writes keep CSRF protection" do
-    original = ActionController::Base.allow_forgery_protection
-    with_feature(:quests) do
-      make_admin(@admin)
-      sign_in_as @admin
-      ActionController::Base.allow_forgery_protection = true
-      post "/admin/quests", params: quest_params
-      assert_includes [ 403, 422 ], response.status
-      assert_equal 0, Quest.count
+  test "the optional picture is re-encoded and served to signed-in players once the quest is live" do
+    as_admin(@admin)
+    post "/admin/quests", params: { quest: { starts_on: TODAY.iso8601, title: "Duck", description: "Quack.", image: upload_file(png_bytes(40, 30)) } }
+    quest = Quest.daily.last
+    assert quest.image?
+    assert_equal "RIFF", quest.image_content.byteslice(0, 4)
+    get quest.image_path
+    assert_response :success
+    assert_equal "image/webp", response.media_type
+    reset!
+    get quest.image_path
+    assert_response :redirect, "signed-out visitors are sent to sign in"
+  end
+
+  test "a week at once: seven days of up to three rows, empty rows skipped, all saved together" do
+    as_admin(@admin)
+    rows = { "0" => { "0" => { "title" => "Mon one", "description" => "A" }, "1" => { "title" => "Mon two", "description" => "B" }, "2" => { "title" => "", "description" => "" } },
+             "3" => { "0" => { "title" => "Thu one", "description" => "C" } } }
+    assert_difference -> { Quest.daily.count }, 3 do
+      post "/admin/quests/bulk", params: { bulk: { starts_on: (TODAY + 1).iso8601, rows: rows } }
     end
-  ensure
-    ActionController::Base.allow_forgery_protection = original
+    assert_redirected_to "/admin/quests"
+    assert_equal({ TODAY + 1 => 2, TODAY + 4 => 1 }, Quest.daily.group(:starts_on).count)
+    assert_equal [ "easy", "medium", "easy" ], Quest.daily.order(:starts_on, :id).pluck(:difficulty), "the three rows of a day are its easy, medium and hard quest"
+    assert_equal "quests_bulk_created", AdminAuditEvent.order(:id).last.action
+  end
+
+  test "a week with one bad row saves nothing and keeps what was typed" do
+    as_admin(@admin)
+    rows = { "0" => { "0" => { "title" => "Fine", "description" => "OK" } }, "1" => { "0" => { "title" => "No description", "description" => "" } } }
+    assert_no_difference -> { Quest.count } do
+      post "/admin/quests/bulk", params: { bulk: { starts_on: (TODAY + 1).iso8601, rows: rows } }
+    end
+    assert_response :unprocessable_content
+    assert_match "No description", response.body
+    assert_match "Fine", response.body
+  end
+
+  test "a quest that has not gone live can be edited, moved and deleted; one that has cannot" do
+    as_admin(@admin)
+    future = make_quest(starts_on: TODAY + 3, title: "Later")
+    patch "/admin/quests/#{future.id}", params: { quest: { starts_on: (TODAY + 4).iso8601, title: "Later, renamed", description: "New words." } }
+    assert_redirected_to "/admin/quests"
+    assert_equal [ TODAY + 4, "Later, renamed" ], [ future.reload.starts_on, future.title ]
+
+    assert_difference -> { Quest.count }, -1 do
+      delete "/admin/quests/#{future.id}"
+    end
+    assert_equal "quest_deleted", AdminAuditEvent.order(:id).last.action
+
+    live = make_quest(starts_on: TODAY, title: "Live now")
+    get "/admin/quests"
+    assert_no_match(/time zone/i, response.body, "the schedule says it in plain words, not with time zones")
+    patch "/admin/quests/#{live.id}", params: { quest: { starts_on: TODAY.iso8601, title: "Changed", description: "x" } }
+    assert_redirected_to "/admin/quests"
+    assert_equal "Live now", live.reload.title
+    assert_no_difference -> { Quest.count } do
+      delete "/admin/quests/#{live.id}"
+    end
+    get "/admin/quests/#{live.id}/edit"
+    assert_redirected_to "/admin/quests"
+  end
+
+  test "the retired weekly quests never show on the schedule or can be reached" do
+    legacy = Quest.new(starts_on: TODAY + 1, title: "Weekly quest (retired)", legacy: true).tap { |quest| quest.save!(validate: false) }
+    as_admin(@admin)
+    get "/admin/quests"
+    assert_no_match(/Weekly quest \(retired\)/, response.body)
+    get "/admin/quests/#{legacy.id}/edit"
+    assert_response :not_found
+  end
+end
+
+class AdminQuestReviewTest < ActionDispatch::IntegrationTest
+  include AdminSignIn
+  include ShipsTestSupport
+  include QuestsHelper
+
+  D = ->(day) { Date.new(2026, 11, day) }
+  REVIEW_NOW = Time.utc(2026, 11, 10, 12)
+
+  setup do
+    Flipper.enable(:quests)
+    travel_to REVIEW_NOW
+    @admin = users(:onboarded)
+    @teen = users(:new_user)
+    @teen.update_columns(display_name: "Casey Teen", created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1), onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
+    @project = make_project(@teen, name: "Cow Game")
+    code(@teen, D[9], 5 * 3600)
+    @ship = submit_ship(@project)
+    @duck = make_quest(starts_on: D[9], title: "Duck quest")
+    @cow = make_quest(starts_on: D[9], title: "Cow quest")
+    [ @duck, @cow ].each { |quest| ShipQuest.create!(ship: @ship, quest: quest, user: @teen) }
+  end
+
+  teardown { travel_back }
+
+  test "the review page lists the attached quests with a checkbox each, and only ticked ones pay" do
+    as_admin(@admin)
+    get "/admin/ships/#{@ship.id}"
+    assert_select "input[type=checkbox][name='confirmed_quest_ids[]']", 2
+    assert_match "Duck quest", response.body
+    assert_match "Cow quest", response.body
+
+    patch "/admin/ships/#{@ship.id}/approve", params: { confirmed_quest_ids: [ @duck.id.to_s ] }
+    assert_equal "approved", @ship.reload.status
+    assert_equal [ 15 ], CoinTransaction.where(user_id: @teen.id, kind: "quest_reward").pluck(:amount)
+    assert ShipQuest.find_by!(ship: @ship, quest: @duck).confirmed?
+    assert_not ShipQuest.find_by!(ship: @ship, quest: @cow).confirmed?
+    audit = AdminAuditEvent.where(action: "ship_approved").last
+    assert_equal [ @duck.id.to_s, 15 ], [ audit.metadata["quest_ids"], audit.metadata["quest_coins"] ]
+  end
+
+  test "approving with nothing ticked pays no quest coins, and a rejection pays nothing" do
+    as_admin(@admin)
+    patch "/admin/ships/#{@ship.id}/approve"
+    assert_equal 0, CoinTransaction.where(kind: "quest_reward").count
+
+    other = make_project(@teen, name: "Website", hackatime: "website")
+    code(@teen, D[9], 3600, hackatime: "website")
+    second = submit_ship(other)
+    ShipQuest.create!(ship: second, quest: @cow, user: @teen)
+    patch "/admin/ships/#{second.id}/reject", params: { reason_note: "Not enough yet" }
+    assert_equal "rejected", second.reload.status
+    assert_equal 0, CoinTransaction.where(kind: "quest_reward").count
+  end
+
+  test "a quest already counted on an earlier ship is shown as counted and cannot be ticked again" do
+    old = make_quest(starts_on: D[8], title: "Old")
+    earlier_project = make_project(@teen, name: "Earlier", hackatime: "earlier")
+    code(@teen, D[8], 3600, hackatime: "earlier")
+    earlier_ship = submit_ship(earlier_project)
+    ShipQuest.create!(ship: earlier_ship, quest: old, user: @teen, confirmed_at: Time.current)
+    ShipQuest.create!(ship: @ship, quest: old, user: @teen)
+
+    as_admin(@admin)
+    get "/admin/ships/#{@ship.id}"
+    assert_match "Counted on an earlier ship", response.body
+    assert_select "input#confirm-quest-#{old.id}[disabled]"
+
+    patch "/admin/ships/#{@ship.id}/approve", params: { confirmed_quest_ids: [ old.id.to_s ] }
+    assert_equal 0, CoinTransaction.where(kind: "quest_reward").count
   end
 end

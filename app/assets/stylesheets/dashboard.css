@@ -55,11 +55,29 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    (drawn at the wrap's bottom) floated below the bar whenever the "has appeared" note was empty. */
 .stage__top { grid-area: top; position: relative; z-index: 5; display: grid; gap: var(--space-2); justify-self: center; align-self: start; align-content: start; inline-size: min(100%, 42rem); }
 .stage .stage__bar {
-  height: var(--bar-h);
+  height: calc(var(--bar-h) + var(--bar-edge)); /* the row is --bar-h; the lowest depth (the lost part) reaches --bar-edge past it, to the floor the lips stand on */
+  align-self: start;
   --progress-rim: 0px;
   --progress-slant: none;
   --progress-track: color-mix(in srgb, var(--color-hp-empty) 55%, var(--color-ink-blue));
-  clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+  /* The slanted ends above the bar's foot; below it the ends drop straight (as the lips always did). */
+  clip-path: polygon(5% 0, 95% 0, 100% var(--bar-h), 100% 100%, 0 100%, 0 var(--bar-h));
+  /* The three depths (see the slab note below), cut as a mask so the slant above is the same line at every depth: the health left stands full height, the pending
+     damage is pressed in by --bar-step, the lost part by the whole --bar-edge. Each lower part starts 1px under the one before it, so no hairline shows between them. */
+  -webkit-mask-image:
+    linear-gradient(to right, #000 calc(1% * var(--depth-a)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-a) - 1px), #000 0 calc(1% * var(--depth-b)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-b) - 1px), #000 0);
+  -webkit-mask-position: 0 0, 0 var(--bar-step), 0 var(--bar-edge);
+  -webkit-mask-size: 100% var(--bar-h);
+  -webkit-mask-repeat: no-repeat;
+  mask-image:
+    linear-gradient(to right, #000 calc(1% * var(--depth-a)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-a) - 1px), #000 0 calc(1% * var(--depth-b)), transparent 0),
+    linear-gradient(to right, transparent calc(1% * var(--depth-b) - 1px), #000 0);
+  mask-position: 0 0, 0 var(--bar-step), 0 var(--bar-edge);
+  mask-size: 100% var(--bar-h);
+  mask-repeat: no-repeat;
 }
 .stage__health { align-self: start; position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; } /* its foot is the bar-wrap's ::before, below */
 .stage__none { margin: 0; font-size: var(--text-lg); text-align: center; }
@@ -81,19 +99,24 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 }
 /* The bar, the lighter segment and the plates share one cell of this box, so the plates sit over the bar and only the bar: the "has appeared" note is a sibling of
    the whole health block, below it. On a phone the box has a row above the bar, where the boss's name goes (see the narrow rules just below). */
-.stage__bar-wrap { align-self: start; --bar-edge: calc(var(--bar-h) * 0.1); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; grid-template-rows: var(--bar-h); min-width: 0; }
+.stage__bar-wrap { align-self: start; --bar-edge: calc(var(--bar-h) * 0.1); --bar-step: calc(var(--bar-edge) / 2); --depth-a: 100; --depth-b: 100; --depth-pending: color-mix(in oklab, var(--color-hp-fill) 60%, var(--color-primary-contrast)); position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar"; grid-template-rows: var(--bar-h); min-width: 0; }
 .stage__bar-wrap > .stage__bar { grid-area: bar; position: relative; z-index: 0; }
 .stage__bar-wrap > .stage__plates { position: static; grid-area: bar; align-self: start; }
-/* The banner is a SLAB, raised the way .slab-btn is (components.css): the pink bar is the top face, and under it is the face's own color, darker (the same
-   87% mix toward black), a hard edge --bar-edge deep with no blur. It drops straight down from the bar's flat bottom edge, so its left and right ends sit exactly
-   under the bar's two bottom corners (x = 0 and x = 100%) and nothing sticks out. It is one box drawn behind the bar (the 1px overlap tucks under the bar's
-   own bottom edge, so no seam can show). */
+/* The banner is a STEPPED SLAB, raised the way .slab-btn is (components.css), with three depths for the boss's three stages of health (boss_fighters_controller.js
+   sets --depth-a, the share still standing as plain health, and --depth-b, the share not yet lost; both in percent of the bar):
+     - the health left is the tallest: the pink face with the full lip under it, the face's own color darker (the same 87% mix toward black), --bar-edge deep;
+     - the pending damage (the striped part) is pressed in by --bar-step: its top edge is lower by that, and its lip is half as deep, in a darker shade of the stripes' pink;
+     - the lost health is sunk by the whole --bar-edge, to the floor all three stand on: no lip, like a channel cut into the slab.
+   All hard edges, no blur. The faces are the bar itself (its mask above cuts the tops, and the bar reaches down to the floor); this one box behind the bar draws the lips,
+   one layer each, from the bar's flat bottom edge down. Each lower layer starts 1px under the higher one beside it and the box tucks 1px under the bar, so no seam can show. */
 .stage__bar-wrap::before {
   content: "";
   position: absolute; /* placed in the whole wrap, whose last row is exactly the bar (a fixed track), the same in every engine */
   inset: calc(100% - 1px) 0 calc(var(--bar-edge) * -1);
   z-index: -1;
-  background: color-mix(in oklab, var(--color-hp-fill) 87%, black);
+  background:
+    linear-gradient(to right, color-mix(in oklab, var(--color-hp-fill) 87%, black) calc(1% * var(--depth-a)), transparent 0) 0 0 / 100% 100% no-repeat,
+    linear-gradient(to right, transparent calc(1% * var(--depth-a) - 1px), color-mix(in oklab, var(--depth-pending) 87%, black) 0 calc(1% * var(--depth-b)), transparent 0) 0 var(--bar-step) / 100% 100% no-repeat;
   pointer-events: none;
 }
 /* STACKING, in layers inside the box (isolation above keeps them from reaching anything outside it): the bar is clipped to its slanted shape, and a clip-path makes
@@ -106,20 +129,20 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    shows through: LIGHTER than the health it is made of, and far from the dark empty track beside it. Two data attributes carry the numbers (the CSP has no style
    attributes); boss_fighters_controller.js turns them into --left (the health left, in percent) and --preview (the segment's share, never more than --left).
    Not by colour alone: the stripes and the dashed edge say it too, with or without motion. Hidden until there is a value. */
-.stage__preview-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: var(--bar-h); clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%); pointer-events: none; }
+.stage__preview-lane { position: relative; z-index: 1; grid-area: bar; align-self: start; block-size: calc(var(--bar-h) + var(--bar-edge)); clip-path: polygon(5% 0, 95% 0, 100% var(--bar-h), 100% 100%, 0 100%, 0 var(--bar-h)); pointer-events: none; } /* the bar's shape, depths included */
 .stage__preview {
   --left: 0;
   --preview: 0;
   --preview-a: color-mix(in srgb, var(--color-primary-contrast) 52%, transparent);
   --preview-b: color-mix(in srgb, var(--color-primary-contrast) 30%, transparent);
   position: absolute;
-  inset-block: 0;
+  inset-block: var(--bar-step) calc(var(--bar-edge) - var(--bar-step)); /* pressed in: the top is lower by --bar-step and the foot runs --bar-step past the bar's, where its lip starts */
   inset-inline-start: calc(100% * (var(--left) - var(--preview)) / 100);
   inline-size: calc(100% * var(--preview) / 100);
   box-sizing: border-box;
   background-image: linear-gradient(45deg, var(--preview-a) 25%, var(--preview-b) 25% 50%, var(--preview-a) 50% 75%, var(--preview-b) 75%);
   background-size: 1.5rem 1.5rem;
-  border-inline-start: 2px dashed var(--color-hp-outline); /* deep, so the edge reads on the light stripes; only where the segment starts, so at full health its far end is the bar's own clean slant */
+  /* No dashed edge (Armand, 2026-12-04: "get rid of this little line"): the stripes and the step down say where the segment starts. */
 }
 .stage__preview[hidden] { display: none; }
 /* The striped segment's card (hover, keyboard focus, or a tap on a phone, which focuses the button). The lane is the whole bar's width and unclipped so the card has room;
@@ -207,9 +230,13 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 0.2rem 0 var(--color-hp-outline); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
 .sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
 .sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* The corner's column under the gear (the sticker, then today's quests): in the gear's own column on a phone; from 64rem it hangs under the gear
+   without taking any room from the row (the right-hand column below the banner is open sky). */
+.stage__gear-flow { display: grid; justify-items: end; gap: var(--space-2); }
 @media (min-width: 64rem) {
   .stage__gear { display: block; }
-  .sticker-gate { position: absolute; inset-block-start: calc(100% + var(--space-2)); inset-inline-end: 0; inline-size: 14rem; }
+  .stage__gear-flow { position: absolute; inset-block-start: calc(100% + var(--space-2)); inset-inline-end: 0; }
+  .sticker-gate { inline-size: 14rem; }
   .sticker-gate .progress__head { font-size: var(--text-sm); }
 }
 
@@ -302,6 +329,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
    shorter than the minimum, whatever the picture (never stretched, never scaled up past its own size). The picture stands on the bottom edge. */
 .stage__ring { position: relative; display: grid; justify-items: center; align-items: end; inline-size: min(100%, 14rem); min-block-size: 14rem; }
 @media (min-width: 48rem) { .stage__ring { inline-size: min(100%, clamp(26rem, 30vw, 44rem)); min-block-size: 20rem; } }
+/* Where the quest rows stand on the stage (quests.css), between 64rem and 80rem the boss and its fighters stand a little left of the middle so the rows stay clear of them. */
+@media (min-width: 64rem) and (max-width: 79.99rem) { .stage:has(.stage__quest-rows) .stage__arena { padding-inline-end: 13rem; } }
 /* The picture's own box (as big as the picture), so the shadow is placed against the picture and not against the wider ring: centered under both feet, half of it
    behind them, so the boss stands on it. The built-in boss's feet sit left of its middle (about 37% across), so its shadow is centered there. */
 .stage__art-box { position: relative; isolation: isolate; display: block; max-inline-size: 100%; --feet-l: 14%; --feet-r: 14%; }

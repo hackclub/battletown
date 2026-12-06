@@ -116,7 +116,13 @@ class ShipsController < ApplicationController
     plan&.stage!(actor: current_user)
     return render_image_errors(ship, plan) if plan&.errors?
 
-    after_save = plan&.changes? ? ->(saved_ship) { plan.commit!(saved_ship) } : nil
+    # The screenshots and the quests the player ticked are saved in the ship's own transaction (Quests::Attach does nothing with the flag off).
+    quest_ids = params[:quest_ids]
+    quest_ids = Array(quest_ids).grep(String) unless quest_ids.nil?
+    after_save = lambda do |saved_ship|
+      plan.commit!(saved_ship) if plan&.changes?
+      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids) unless quest_ids.nil?
+    end
     saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_params, submit: submitting, after_save: after_save,
                                project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
                                shown_names: shown_hackatime_names)

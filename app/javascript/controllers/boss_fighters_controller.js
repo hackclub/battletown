@@ -71,6 +71,7 @@ export default class extends Controller {
     window.addEventListener("boss:refresh", this.onRefresh)
     if (this.hasCrowdTarget) ["pointerover", "focusin"].forEach((name) => this.crowdTarget.addEventListener(name, this.onPoint))
     this.drawPreview(this.previewFromPage())
+    this.syncDepth()
     this.startAiming()
     this.schedule()
   }
@@ -418,6 +419,7 @@ export default class extends Controller {
     this.element.dataset.bossLiveOwnKeyValue = typeof data.own_key === "string" ? data.own_key : ""
     this.setArt(data.art)
     if (this.hasBarTarget) this.barTarget.value = Math.min(100, Math.max(0, typeof data.health_percent === "number" ? data.health_percent : 100)) // no flash: it is a new boss, not a hit
+    this.syncDepth()
     if (this.hasCrowdTarget) {
       if (this.crowdTarget.contains(document.activeElement)) this.crowdTarget.focus({ preventScroll: true })
       this.crowdTarget.replaceChildren() // the old boss's circles go at once; the new boss's are drawn right after
@@ -447,6 +449,7 @@ export default class extends Controller {
       const next = Math.min(100, Math.max(0, percent))
       if (next < this.barTarget.value) this.hit()
       this.barTarget.value = next
+      this.syncDepth()
     }
     if (typeof data.health_text === "string") this.barTarget.textContent = data.health_text
   }
@@ -507,6 +510,7 @@ export default class extends Controller {
     if (!(percent >= 1)) {
       element.hidden = true
       if (lane) lane.hidden = true
+      this.syncDepth()
       return
     }
     element.hidden = false
@@ -522,6 +526,20 @@ export default class extends Controller {
     element.dataset.percent = String(percent)
     element.style.setProperty("--left", String(left)) // CSSOM, not a style attribute: the content security policy allows it
     element.style.setProperty("--preview", String(percent))
+    this.syncDepth()
+  }
+
+  // The bar's three depths (dashboard.css, the stepped slab): --depth-a is where the plain health ends, --depth-b where the health left ends (the pending damage lies
+  // between them), in percent of the bar, set on the bar's box. Read from the bar and the segment as they are now, so any change to either calls this.
+  syncDepth() {
+    if (!this.hasBarTarget) return
+    const wrap = this.barTarget.closest(".stage__bar-wrap")
+    if (!wrap) return
+    const left = Math.min(100, Math.max(0, Number(this.barTarget.value) || 0))
+    const shown = this.hasPreviewTarget && !this.previewTarget.hidden
+    const pending = shown ? Math.min(left, Math.max(0, Number(this.previewTarget.dataset.percent) || 0)) : 0
+    wrap.style.setProperty("--depth-a", String(left - pending))
+    wrap.style.setProperty("--depth-b", String(left))
   }
 
   // The boss took damage: a short flash on its bar (motion only; the bar itself glides by its CSS transition).

@@ -221,7 +221,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal 3 * HOUR, @ship.approved_seconds
     assert_equal @admin, @ship.reviewer
     assert_nil @ship.claimed_by_id
-    assert_equal({ base: 30, bonus: 2, total: 32 }, @ship.coin_breakdown)
+    assert_equal({ base: 30, bonus: 2, quests: 0, total: 32 }, @ship.coin_breakdown)
     assert_equal 32, Coins::Balance.total(@teen)
     travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
     assert_select ".dl", text: /30 base \+ 2 streak bonus = 32 coins/
