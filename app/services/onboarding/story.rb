@@ -117,7 +117,7 @@ module Onboarding
     def hours_phrase(hours) = "#{hours} #{hours == 1 ? 'hour' : 'hours'}"
 
     # What helps with each thing that stops people finishing: [acknowledgement, a real feature]. Only features that exist get a line:
-    # the ship minimum and reminder hours come from config, the crew bonus only while the crew flag is on.
+    # the ship minimum and reminder hours come from config, the team bonus only while the team flag is on.
     def obstacle_lines(picked, team: Features.enabled?(:team)) = obstacle_entries(picked, team: team).map { |_, acknowledgement, feature| [ acknowledgement, feature ] }
 
     # The same lines with the thing that stops them: [[key, acknowledgement, feature]], in the order picked (the key picks the screen's icon).

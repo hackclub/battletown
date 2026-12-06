@@ -129,7 +129,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/quests/:id" => [ "quest_updated", -> { patch "/admin/quests/#{a_future_quest.id}", params: { quest: { starts_on: (Date.current + 9).iso8601, title: "Add two ducks", description: "More ducks." } } } ],
       "DELETE /admin/quests/:id" => [ "quest_deleted", -> { delete "/admin/quests/#{a_future_quest.id}" } ],
       "POST /admin/quests/bulk" => [ "quests_bulk_created", -> { post "/admin/quests/bulk", params: { bulk: { starts_on: (Date.current + 4).iso8601, rows: { "0" => { "0" => { "title" => "Bulk duck", "description" => "Ducks." } } } } } } ],
-      "DELETE /admin/teams/:id" => [ "crew_dissolved", -> { delete "/admin/teams/#{Team.create!(name: "Crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).id}" } ],
+      "DELETE /admin/teams/:id" => [ "crew_dissolved", -> { delete "/admin/teams/#{Team.create!(name: "Team", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).id}" } ],
       "PATCH /admin/merch/:id/fulfill" => [ "merch_claim_fulfilled", -> { patch "/admin/merch/#{a_claim.id}/fulfill" } ],
       "PATCH /admin/merch/:id/cancel" => [ "merch_claim_cancelled", -> { patch "/admin/merch/#{a_claim.id}/cancel" } ],
       "PATCH /admin/merch/:id/resolve_week" => [ "merch_claim_week_resolved", -> { patch "/admin/merch/#{raw_claim(@teen, boss_id: legacy_boss(ended: true))}/resolve_week", params: { confirm: "1" } } ]

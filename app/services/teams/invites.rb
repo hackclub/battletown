@@ -1,19 +1,19 @@
 module Teams
-  # How people get into a crew besides the first member starting it (flag `team`; Teams::Crew still makes and seats members):
+  # How people get into a team besides the first member starting it (flag `team`; Teams::Crew still makes and seats members):
   #
-  #   the crew's link  The crew's own invite_token (the link the invite pop-up shows). Opening it does not join: `request_join!` makes a
-  #                    TeamJoinRequest, and any member of the crew answers it with `decide!`, in the app or from the Slack DM the crew's
+  #   the team's link  The team's own invite_token (the link the invite pop-up shows). Opening it does not join: `request_join!` makes a
+  #                    TeamJoinRequest, and any member of the team answers it with `decide!`, in the app or from the Slack DM the team's
   #                    founder gets (a link to a confirm page: the app's Slack bot has chat:write only, so no buttons).
   #
-  # Starting the link of a person with no crew starts their crew (Crew.create!). Everything runs under the user row lock and then the crew
-  # lock, like Crew, so a full crew can never be overfilled. A full crew refuses requests and accepts, with a sentence.
+  # Starting the link of a person with no crew starts their team (Crew.create!). Everything runs under the user row lock and then the team
+  # lock, like Team, so a full team can never be overfilled. A full team refuses requests and accepts, with a sentence.
   module Invites
     class TooMany < Crew::Error; end
     class AlreadyAnswered < Crew::Error; end
 
     module_function
 
-    # The crew the person is in (or nil) without locking anything.
+    # The team the person is in (or nil) without locking anything.
     def crew_of(user) = TeamMembership.find_by(user_id: user.id)&.team
 
     # How many more people the person's crew has room for (a person with no crew would start one with room for max_size - 1).
@@ -22,7 +22,7 @@ module Teams
       config.max_size - [ size, 1 ].max
     end
 
-    # The crew's link for the person's own crew, starting a crew when they have none.
+    # The team's link for the person's own crew, starting a team when they have none.
     def general_link_team!(user, now: Time.current, config: Config.current)
       Crew.ensure_enabled!
       user.with_lock do
@@ -33,23 +33,23 @@ module Teams
       end
     end
 
-    # Someone opened the crew's link: asks to join (nothing is joined yet). The same person asking twice gets the same request.
+    # Someone opened the team's link: asks to join (nothing is joined yet). The same person asking twice gets the same request.
     def request_join!(user:, token:, now: Time.current, config: Config.current)
       Crew.ensure_enabled!
       user.with_lock do
         team = Crew.find_by_token(token)&.then { |found| Team.lock.find_by(id: found.id) }
         raise Crew::InviteInvalid, "This invite link does not work any more. Ask your buddy for a new one." unless team&.invite_active?(now)
-        raise Crew::AlreadyInCrew, "You are already in a crew. Leave it first to join another." if TeamMembership.exists?(user_id: user.id)
+        raise Crew::AlreadyInCrew, "You are already in a team. Leave it first to join another." if TeamMembership.exists?(user_id: user.id)
 
         Crew.send(:cooldown!, user, now, config)
-        raise Crew::Full, "This crew is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
+        raise Crew::Full, "This team is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
 
         existing = TeamJoinRequest.pending.find_by(team_id: team.id, user_id: user.id)
         return renew(existing, now, config) if existing&.expired?(config, now)
         return existing if existing
 
         open = TeamJoinRequest.pending.where(user_id: user.id).where("created_at > ?", now - config.request_ttl_seconds).count
-        raise TooMany, "You already asked to join #{open} crews. Wait for an answer first." if open >= config.open_requests_per_person
+        raise TooMany, "You already asked to join #{open} teams. Wait for an answer first." if open >= config.open_requests_per_person
 
         request = TeamJoinRequest.create!(team: team, user: user, created_at: now, updated_at: now)
         announce(request)
@@ -57,7 +57,7 @@ module Teams
       end
     end
 
-    # A member accepts or declines. The first answer wins; an accept seats the person now (and checks the crew is not full).
+    # A member accepts or declines. The first answer wins; an accept seats the person now (and checks the team is not full).
     def decide!(request:, by:, accept:, now: Time.current, config: Config.current)
       Crew.ensure_enabled!
       request.user.with_lock do
@@ -66,7 +66,7 @@ module Teams
         raise Crew::InviteInvalid, "This request is too old. Ask them to open the link again." if current.expired?(config, now)
 
         team = Team.lock.find(current.team_id)
-        raise Crew::NotInCrew, "Only people in this crew can answer this." unless TeamMembership.exists?(user_id: by.id, team_id: team.id)
+        raise Crew::NotInCrew, "Only people in this team can answer this." unless TeamMembership.exists?(user_id: by.id, team_id: team.id)
 
         Crew.seat!(user: current.user, team: team, now: now, config: config, whose: :them) if accept
         current.update!(status: accept ? "accepted" : "declined", decided_by: by, decided_at: now)
@@ -74,7 +74,7 @@ module Teams
       end
     end
 
-    # The open requests of the crew the person is in, newest first, each with who asked.
+    # The open requests of the team the person is in, newest first, each with who asked.
     def pending_requests_for(user, config: Config.current, now: Time.current)
       team_id = TeamMembership.where(user_id: user.id).pick(:team_id)
       return TeamJoinRequest.none unless team_id
@@ -83,7 +83,7 @@ module Teams
                      .includes(:user).order(created_at: :desc, id: :desc)
     end
 
-    # The request a person made to a crew by its general link, if still open (the "waiting for ..." page).
+    # The request a person made to a team by its general link, if still open (the "waiting for ..." page).
     def pending_request_of(user, team, config: Config.current, now: Time.current)
       TeamJoinRequest.pending.where(team_id: team.id, user_id: user.id).where("created_at > ?", now - config.request_ttl_seconds).first
     end
@@ -94,7 +94,7 @@ module Teams
       request
     end
 
-    # Tell the crew's founder (a Slack DM with a link to the confirm page). Never raises: a problem here cannot break the request.
+    # Tell the team's founder (a Slack DM with a link to the confirm page). Never raises: a problem here cannot break the request.
     def announce(request)
       ActiveSupport::Notifications.instrument("crew_join_requested.battletown", request_id: request.id)
     end

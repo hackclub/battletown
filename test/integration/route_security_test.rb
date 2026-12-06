@@ -165,12 +165,12 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     assert_equal "pending", suggestion.reload.state
   end
 
-  # The crew pages have no ids: a person only ever reaches their own crew. Signed out, nothing opens and nothing changes; the
+  # The team pages have no ids: a person only ever reaches their own crew. Signed out, nothing opens and nothing changes; the
   # invite link works only for a signed-in, onboarded person, and a token that is not a valid one never reaches a controller.
-  test "every crew route needs a signed-in person and the token routes only accept well-formed tokens" do
+  test "every team route needs a signed-in person and the token routes only accept well-formed tokens" do
     Flipper.enable(:team)
     routes = app_routes.select { |_verb, _path, controller, _route| %w[teams team_joins].include?(controller) }
-    assert_operator routes.size, :>=, 4, "expected the crew routes to be found in the router"
+    assert_operator routes.size, :>=, 4, "expected the team routes to be found in the router"
 
     token = Team.new_token
     routes.each do |verb, path, *|

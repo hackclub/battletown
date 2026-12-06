@@ -1,6 +1,6 @@
-# The crew pop-up (flag `team`), the one place a crew is managed: `new` is its content (the Turbo Frame "crew_invite", also a plain page without JavaScript):
-# the people in the crew, who asked to join (Accept and Decline), the crew's link to share, the bonus earned, the name and leaving. Its forms go to TeamsController
-# and TeamRequestsController, which answer by showing it again with a message. `link` gives the crew's link (starting the crew when there is none). JSON for the
+# The team pop-up (flag `team`), the one place a team is managed: `new` is its content (the Turbo Frame "crew_invite", also a plain page without JavaScript):
+# the people in the team, who asked to join (Accept and Decline), the team's link to share, the bonus earned, the name and leaving. Its forms go to TeamsController
+# and TeamRequestsController, which answer by showing it again with a message. `link` gives the team's link (starting the team when there is none). JSON for the
 # fetch. Signed in and onboarded only; while the flag is off every route is a 404.
 class CrewInvitesController < ApplicationController
   before_action { require_feature!(:team) }

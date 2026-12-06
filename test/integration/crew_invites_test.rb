@@ -2,8 +2,8 @@ require "test_helper"
 require_relative "../support/coins_helper"
 require_relative "../support/bosses_helper"
 
-# The invite pop-up's server side (flag `team`): the pop-up with the crew's link, and the link making a request someone in the crew accepts (in the app, or
-# from the page the Slack DM links to), and a full crew blocking both.
+# The invite pop-up's server side (flag `team`): the pop-up with the team's link, and the link making a request someone in the team accepts (in the app, or
+# from the page the Slack DM links to), and a full team blocking both.
 class CrewInvitesTest < ActionDispatch::IntegrationTest
   include CoinsHelper
   include BossesHelper
@@ -63,12 +63,12 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     sign_in_as @ann
     get new_crew_invite_path
     assert_response :success
-    assert_select "h2.crew-invite__title", "Invite your crew"
+    assert_select "h2.crew-invite__title", "Invite your team"
     assert_select ".crew-invite__art"
     assert_no_match(/How it works|Share your link|They ask to join, and you accept/, response.body)
-    assert_select "ul[aria-label='What the crew earns'] .crew-invite__step", 1
+    assert_select "ul[aria-label='What the team earns'] .crew-invite__step", 1
     assert_select ".crew-invite__step-text strong", "+5%"
-    assert_match(/Earn.*on days you and a crewmate both code/m, response.body)
+    assert_match(/Earn.*on days you and a teammate both code/m, response.body)
     assert_no_match(/You both earn/, response.body)
     assert_select ".crew-invite__label", text: "Your invite link:"
     link = team_join_url(team.invite_token)
@@ -95,27 +95,27 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/team/invite/#{"a" * 16}") }
   end
 
-  test "a full crew shows no notice and no invite link, only the list with its pill" do
+  test "a full team shows no notice and no invite link, only the list with its pill" do
     team = Teams::Crew.create!(user: @ann)
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
     sign_in_as @ann
     get new_crew_invite_path
-    assert_no_match(/Your crew is full/, response.body)
+    assert_no_match(/Your team is full/, response.body)
     assert_select ".crew-invite__copy", 0
     assert_select ".badge", text: "5 of 5 people"
-    assert_select "form[action=?] button[title=?]", leave_team_path, "Leave crew"
+    assert_select "form[action=?] button[title=?]", leave_team_path, "Leave team"
   end
 
   # --- the general link ---
 
-  test "the copy link button gives the crew's general link, starting the crew when there is none" do
+  test "the copy link button gives the team's general link, starting the team when there is none" do
     sign_in_as @ann
     post link_crew_invites_path, as: :json
     assert_response :success
     team = Team.sole
     assert_equal team_join_url(team.invite_token), json["url"]
     post link_crew_invites_path, as: :json
-    assert_equal team_join_url(team.invite_token), json["url"], "the same link again, not a new crew"
+    assert_equal team_join_url(team.invite_token), json["url"], "the same link again, not a new team"
     assert_equal 1, Team.count
   end
 
@@ -138,12 +138,12 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Waiting for Ann Example to accept you"
   end
 
-  test "the Slack message names who asked and links to the dashboard with the crew pop-up open" do
+  test "the Slack message names who asked and links to the dashboard with the team pop-up open" do
     team = Teams::Crew.create!(user: @ann)
     Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     row = Notification.find_by!(kind: "crew_join_request")
     text = Notifications::Message.build(row, @ann)
-    assert_includes text, "Ben Builder would like to join your Battletown crew"
+    assert_includes text, "Ben Builder would like to join your Battletown team"
     assert_includes text, "/dashboard?crew=1"
     assert_no_match(%r{/team/requests/}, text)
     Teams::Invites.pending_requests_for(@ann).first.update!(status: "declined")
@@ -158,7 +158,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     get new_crew_invite_path
     assert_no_match(/People who asked to join/, response.body)
-    assert_select ".crew-invite__label", text: "Your crew:", count: 1
+    assert_select ".crew-invite__label", text: "Your team:", count: 1
     assert_select ".crew-invite__steps[aria-labelledby=crew-invite-people] > li", 2, "the member, then the person who asked, in one list"
     assert_select ".crew-invite__steps[aria-labelledby=crew-invite-people] > li:last-child.crew-invite__request", text: /Ben Builder\s*asked to join/
     assert_select ".crew-invite__request form[action='#{team_request_path(request.decision_token)}']", 2
@@ -172,7 +172,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     patch team_request_path(request.decision_token), params: { decision: "accept" }
     assert_redirected_to new_crew_invite_path
     follow_redirect!
-    assert_match(/Ben Builder joined your crew/, response.body)
+    assert_match(/Ben Builder joined your team/, response.body)
     assert_select "[data-modal-target=changed]", 1
     assert_select ".crew-invite__request", 0
     assert_equal [ @ann.id, @ben.id ].sort, team.memberships.pluck(:user_id).sort
@@ -208,7 +208,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_equal 3, team.memberships.count, "the first answer wins"
   end
 
-  test "the request address is a plain 404 for anyone outside the crew and for a bad or expired token" do
+  test "the request address is a plain 404 for anyone outside the team and for a bad or expired token" do
     team = Teams::Crew.create!(user: @ann)
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     switch_to @cat
@@ -230,7 +230,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_equal 1, team.memberships.count
   end
 
-  test "accepting into a full crew is refused with the reason" do
+  test "accepting into a full team is refused with the reason" do
     team = Teams::Crew.create!(user: @ann)
     request = Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
@@ -238,12 +238,12 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     patch team_request_path(request.decision_token), params: { decision: "accept" }
     assert_redirected_to new_crew_invite_path
     follow_redirect!
-    assert_match(/crew is full/, response.body)
+    assert_match(/team is full/, response.body)
     assert_equal "pending", request.reload.status
     assert_equal Teams::Config.current.max_size, team.memberships.count
   end
 
-  test "asking to join a full crew is refused" do
+  test "asking to join a full team is refused" do
     team = Teams::Crew.create!(user: @ann)
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
     switch_to @ben
@@ -260,7 +260,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_raises(Teams::Invites::TooMany) { Teams::Invites.request_join!(user: @ben, token: teams.last.invite_token) }
   end
 
-  test "joining one crew withdraws the person's other open requests" do
+  test "joining one team withdraws the person's other open requests" do
     first = Teams::Crew.create!(user: @ann)
     second = Teams::Crew.create!(user: @cat)
     mine = Teams::Invites.request_join!(user: @ben, token: first.invite_token)
@@ -285,7 +285,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
 
   # --- the stage ---
 
-  test "the dashboard ground shows empty crew slots beside you while the flag is on and the crew has room" do
+  test "the dashboard ground shows empty team slots beside you while the flag is on and the team has room" do
     make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000) unless Boss.live.exists?
     Flipper.disable(:team)
     sign_in_as @ann
@@ -307,7 +307,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select ".stage__slot", 0
   end
 
-  test "your crew stands beside you first, a crewmate who has not coded dimmed, then the + places, then everybody else" do
+  test "your team stands beside you first, a teammate who has not coded dimmed, then the + places, then everybody else" do
     boss = make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
     team = Teams::Crew.create!(user: @ann)
     mate = build_user
@@ -315,14 +315,14 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     sign_in_as @ann
     get dashboard_path
     assert_select ".stage__crowd .stage__fan--p0", 1
-    assert_select ".stage__crowd .stage__fan--c1.stage__fan--rest a[data-crew]", 1, "the crewmate who has not coded is there, at rest, and opens the pop-up"
-    assert_select ".stage__fan--c2", 1, "the first + place comes right after the crew"
+    assert_select ".stage__crowd .stage__fan--c1.stage__fan--rest a[data-crew]", 1, "the teammate who has not coded is there, at rest, and opens the pop-up"
+    assert_select ".stage__fan--c2", 1, "the first + place comes right after the team"
     assert_select "li.stage__slot-item", 1
     assert_select ".stage__fan--c1.stage__fan--rest", text: /has not coded in the last day yet/
     assert boss
   end
 
-  test "a full crew of five stands beside you on four places, with no + places" do
+  test "a full team of five stands beside you on four places, with no + places" do
     make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
     team = Teams::Crew.create!(user: @ann)
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }

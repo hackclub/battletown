@@ -23,7 +23,7 @@ class HourEntry < ApplicationRecord
 
   # Staff simulation (StaffSimulation, /admin/users/simulated-time): time a staff member put on their OWN account to see what players see. Those
   # rows are `adjustment` rows tagged `created_by` "staff:simulation:<user id>" (the add and the reset alike, so they net out). They count for
-  # that staff member's own screens, and are left out of everything other people see or are paid from (the boss stage, crewmates' bonus,
+  # that staff member's own screens, and are left out of everything other people see or are paid from (the boss stage, teammates' bonus,
   # Plinko, quests, someone else's view of the profile streak).
   # The pattern is always a bound value: written into SQL that is also sanitized with named binds, ":simulation" would read as a bind name.
   STAFF_SIMULATION_PREFIX = "staff:simulation:".freeze

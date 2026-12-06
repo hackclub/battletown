@@ -51,7 +51,7 @@ module Notifications
       { item: short(order.display_name), refund_note: refund_note, link: Links.order(order) }
     end
 
-    # A crew join request, to a member of the crew: who asked (their display name) and a signed link to the confirm page. Only while it is still
+    # A team join request, to a member of the crew: who asked (their display name) and a signed link to the confirm page. Only while it is still
     # open and the person is still in that crew. Nothing about the asker but the name they show other players.
     def crew_join_request(row, user)
       request = TeamJoinRequest.pending.includes(:user).find_by(id: row.subject_id)
@@ -91,24 +91,24 @@ module Notifications
         breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }
     end
 
-    # The coins of an approved ship, line by line, so each boost is seen landing: [["base", 40], ["streak bonus", 8], ["crew bonus", 3]]. A boost that paid
+    # The coins of an approved ship, line by line, so each boost is seen landing: [["base", 40], ["streak bonus", 8], ["team bonus", 3]]. A boost that paid
     # nothing has no line. The base always has one.
     def breakdown_lines(breakdown)
-      [ [ "base", breakdown[:base] ], [ "streak bonus", breakdown[:bonus] ], [ "crew bonus", breakdown[:crew] ], [ "quest bonus", breakdown[:quest] ] ]
+      [ [ "base", breakdown[:base] ], [ "streak bonus", breakdown[:bonus] ], [ "team bonus", breakdown[:crew] ], [ "quest bonus", breakdown[:quest] ] ]
         .select { |label, amount| label == "base" || amount.positive? }
     end
 
-    # True while the crew bonus is still to come for this ship: the crew flag is on, the player is in a crew, and Teams::PayShip has not written its
+    # True while the team bonus is still to come for this ship: the team flag is on, the player is in a team, and Teams::PayShip has not written its
     # decision yet (it waits for the ship's last day to settle).
     def crew_bonus_pending?(ship, user)
       Features.enabled?(:team) && TeamMembership.exists?(user_id: user.id) && !TeamPayout.exists?(ship_id: ship.id)
     end
 
-    # " That is 40 base + 8 streak bonus + 3 crew bonus." (one sentence, for the Slack message), with a note when the crew bonus is still on its way.
+    # " That is 40 base + 8 streak bonus + 3 team bonus." (one sentence, for the Slack message), with a note when the team bonus is still on its way.
     def breakdown_text(ship, user, breakdown = ship.coin_lines)
       lines = breakdown_lines(breakdown)
       text = lines.size > 1 ? " That is #{lines.map { |label, amount| "#{amount} #{label}" }.join(' + ')}." : ""
-      text += " Your crew bonus is paid once your days have settled." if crew_bonus_pending?(ship, user)
+      text += " Your team bonus is paid once your days have settled." if crew_bonus_pending?(ship, user)
       text
     end
 

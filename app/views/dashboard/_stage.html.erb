@@ -3,7 +3,7 @@
     center, the boss standing on a hill with you in front of its feet and everybody else in two clusters beside it, the settings gear at the top right,
     and a band along the bottom with the day's progress (the one next step). See show.html.erb. -%>
 <% boss = d.boss %>
-<%# Your own circle and your crewmates' open the crew pop-up (flag `team`), so it opens even when the crew is full and has no "+" places. -%>
+<%# Your own circle and your teammates' open the team pop-up (flag `team`), so it opens even when the team is full and has no "+" places. -%>
 <% crew_on = Features.enabled?(:team) && boss.boss? %>
 <% crew_keys = crew_on ? crew_stage_keys(boss) : [] %>
 <% prize = d.prize %>
@@ -80,7 +80,7 @@
       <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
     </div>
     <% if d.boosts_enabled? %>
-      <%# The boost card under the coin tag (dashboard/_boost_card): the compact streak and free-merch tracks (and, with the `team` flag, the crew) in one card,
+      <%# The boost card under the coin tag (dashboard/_boost_card): the compact streak and free-merch tracks (and, with the `team` flag, the team) in one card,
           each row tappable and opening its own pop-up (dashboard/_streak_dialog, _merch_dialog, _crew_dialog). -%>
       <%= render "dashboard/boost_card", d: d %>
     <% elsif (multiplier = d.streak_multiplier) %>
@@ -99,8 +99,8 @@
           boss (see Bosses::Fighters). Hover or focus shows a card; boss_fighters_controller.js keeps it all live. -%>
       <%# The ring is the boss's picture box (the circles' places are measured from its edges, and the lunge stops at them): the circles
           sit in a ring around it, outside it, never over the picture. -%>
-      <%# The order on the ground (Bosses::Presenter#stage_lineup): you in front of the boss's feet (place 0), then your crew beside you, alternately left and right (places c1
-          to c4: everybody in it, one who has not coded in the last day dimmed), then the "+" places for the rest of the crew, and everybody else who coded in the two clusters
+      <%# The order on the ground (Bosses::Presenter#stage_lineup): you in front of the boss's feet (place 0), then your team beside you, alternately left and right (places c1
+          to c4: everybody in it, one who has not coded in the last day dimmed), then the "+" places for the rest of the team, and everybody else who coded in the two clusters
           (places p1 to p12, odd on the left and even on the right). -%>
       <% crew_slots = crew_stage_slots %>
       <% you, crew, others = crew_on ? boss.stage_lineup(crew_user_ids) : [ nil, [], boss.stage_fighters.reject(&:you) ] %>
@@ -112,12 +112,12 @@
           <% crew.each_with_index do |(circle, rest), index| %><%= render "dashboard/fighter", circle: circle, slot: "c#{index + 1}", crew: true, rest: rest %><% end %>
           <% others.each_with_index do |circle, index| %><%= render "dashboard/fighter", circle: circle, slot: index + 1, crew: false %><% end %>
         </ul>
-        <%# Empty crew places (flag `team`): white "+" circles right after your crewmates, each opening the invite pop-up (crew_invites/_dialog, rendered by the page). -%>
+        <%# Empty team places (flag `team`): white "+" circles right after your teammates, each opening the invite pop-up (crew_invites/_dialog, rendered by the page). -%>
         <% if crew_slots.positive? %>
-          <ul class="stage__slots" aria-label="Empty places in your crew">
+          <ul class="stage__slots" aria-label="Empty places in your team">
             <% crew_slots.times do |index| %>
               <li class="stage__slot-item stage__fan--c<%= crew.size + index + 1 %>">
-                <%= link_to new_crew_invite_path, class: "stage__slot", data: { turbo_frame: "crew_invite" }, "aria-label": "Invite someone to your crew" do %>
+                <%= link_to new_crew_invite_path, class: "stage__slot", data: { turbo_frame: "crew_invite" }, "aria-label": "Invite someone to your team" do %>
                   <%= render "crew_invites/plus" %>
                 <% end %>
               </li>

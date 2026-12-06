@@ -97,7 +97,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     end
   end
 
-  test "the crew heading names its bonus, and crew is nil with the flag off, even in a crew" do
+  test "the team heading names its bonus, and crew is nil with the flag off, even in a team" do
     mate = build_user(created_on: TODAY - 30)
     team = Team.create!(invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: team, user: @user, joined_at: TODAY - 10)
@@ -106,8 +106,8 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     assert_nil boosts.crew, "flag off"
 
     with_feature(:team) do
-      assert_equal "Crew +5%", boosts.crew_heading
-      assert boosts.crew.waiting_on_crewmates?
+      assert_equal "Team +5%", boosts.crew_heading
+      assert boosts.crew.waiting_on_teammates?
 
       add_hours(mate, TODAY, 900)
       assert boosts.crew.unlocked?

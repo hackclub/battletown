@@ -1,6 +1,6 @@
-# The crew's general link (/team/join/<token>). Signed in and onboarded only. Opening it never joins: the button asks to join, which makes a request
-# a crew member accepts or declines (Teams::Invites.request_join!), and the page then says who the person is waiting for. The page names the inviter's display name only here, after the person chose to open the
-# link while signed in, and says exactly what a crew shares.
+# The team's general link (/team/join/<token>). Signed in and onboarded only. Opening it never joins: the button asks to join, which makes a request
+# a team member accepts or declines (Teams::Invites.request_join!), and the page then says who the person is waiting for. The page names the inviter's display name only here, after the person chose to open the
+# link while signed in, and says exactly what a team shares.
 # An unknown, expired or replaced token is one and the same plain "link does not work" 404, so the page never says which crews
 # exist; tokens are random 96-bit values, found by exact match, and the pages are never cached or indexed.
 class TeamJoinsController < ApplicationController
@@ -10,7 +10,7 @@ class TeamJoinsController < ApplicationController
   before_action :set_team
 
   def show
-    return redirect_to(dashboard_path(crew: 1), notice: "You are already in this crew.") if own_crew?
+    return redirect_to(dashboard_path(crew: 1), notice: "You are already in this team.") if own_crew?
 
     load_state
   end
@@ -33,7 +33,7 @@ class TeamJoinsController < ApplicationController
     return invalid_link unless @team&.invite_active?
 
     @inviter = @team.founder
-    invalid_link unless @inviter # a crew nobody is in any more (about to be swept)
+    invalid_link unless @inviter # a team nobody is in any more (about to be swept)
   end
 
   def invalid_link

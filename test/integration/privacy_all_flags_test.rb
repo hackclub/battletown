@@ -52,7 +52,7 @@ class PrivacyAllFlagsTest < ActionDispatch::IntegrationTest
     assert_equal dry["retained"], real["retained"]
     assert_not User.exists?(@user.id)
     tables_with_user_column.each { |table| assert_equal 0, rows_about(@user, table), "#{table} still holds the deleted person" }
-    assert_not Team.exists?(crew.id), "a crew whose last member was deleted goes too"
+    assert_not Team.exists?(crew.id), "a team whose last member was deleted goes too"
     assert_equal before_other, rows_about(@bystander, "notifications"), "someone else's rows are untouched"
   end
 

@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../../support/coins_helper"
 require_relative "../../support/ships_test_support"
 
-# Real threads on real connections (so no transactional tests): two approvals at once, the same payout twice, and a crew
+# Real threads on real connections (so no transactional tests): two approvals at once, the same payout twice, and a team
 # filling up. Each test deletes what it made (the database cascades).
 class Teams::ConcurrencyTest < ActiveSupport::TestCase
   include CoinsHelper
@@ -48,7 +48,7 @@ class Teams::ConcurrencyTest < ActiveSupport::TestCase
     threads.map(&:value)
   end
 
-  # A crew of two where the mate coded 4 hours on each of Nov 1 to 4.
+  # A team of two where the mate coded 4 hours on each of Nov 1 to 4.
   def crew_with_mate
     user = user!
     mate = user!
@@ -95,7 +95,7 @@ class Teams::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, TeamPayout.where(ship_id: ship.id).count
   end
 
-  test "people joining a nearly full crew at once never overfill it" do
+  test "people joining a nearly full team at once never overfill it" do
     Teams::Config.instance_variable_set(:@current, Teams::Config.current.with(max_size: 3)) # the connection pool allows a handful of threads
     team = Teams::Crew.create!(user: user!)
     joiners = Array.new(3) { user! }
@@ -120,7 +120,7 @@ class Teams::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, TeamMembership.where(user_id: joiner.id).count
   end
 
-  test "the last two members leaving at once leave no empty crew behind" do
+  test "the last two members leaving at once leave no empty team behind" do
     first = user!
     second = user!
     team = Teams::Crew.create!(user: first)

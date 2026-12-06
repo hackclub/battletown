@@ -1,4 +1,4 @@
-# When a person last left a crew, so Teams::Crew can hold them to the leave cooldown before they join another. One row per
+# When a person last left a team, so Teams::Crew can hold them to the leave cooldown before they join another. One row per
 # user, deleted with the user by the database (ON DELETE CASCADE).
 class TeamCooldown < ApplicationRecord
   belongs_to :user

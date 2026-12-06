@@ -3,7 +3,7 @@ module Quests
   # coins, at most `max_per_ship` (3) of them (one of each tier is +90%). Called by Ships::Approve inside the approval's own transaction, after the ship's base and
   # streak coins are written, and does nothing while the Flipper flag `quests` is off for that player. A rejected ship never gets here.
   #
-  # ADDITIVE stacking: coins = base x (1 + streak + crew + quests). The streak bonus (Coins::ShipPayout) and the crew bonus (Teams::Bonus) are
+  # ADDITIVE stacking: coins = base x (1 + streak + crew + quests). The streak bonus (Coins::ShipPayout) and the team bonus (Teams::Bonus) are
   # each a percent of the BASE coins and are their own ledger rows; this is a third such row per quest, a percent of the base coins of the first
   # `bonus_hours_cap` (5) approved hours. None of them is a percent of another, so they add and never multiply.
   #

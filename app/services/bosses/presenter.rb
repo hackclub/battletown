@@ -51,11 +51,11 @@ module Bosses
     # has nobody marked `you`). nil without a boss or a viewer.
     def own_key = (viewer_key if boss)
 
-    # The circle keys of these people for this boss (the viewer's crew: the page makes their circles open the crew pop-up). Empty without a boss.
+    # The circle keys of these people for this boss (the viewer's crew: the page makes their circles open the team pop-up). Empty without a boss.
     def crew_keys(user_ids) = boss ? user_ids.map { |id| Fighters.key_for(id, boss) } : []
 
-    # The order of the stage's ground (dashboard/_stage): you in front of the boss's feet, then your crew (everybody who coded, and everybody who did not, drawn
-    # at rest), then everybody else who coded. Returns [you_circle, [[crew_circle, at_rest], ...], other_circles]; the crew is at most `places` people, the
+    # The order of the stage's ground (dashboard/_stage): you in front of the boss's feet, then your team (everybody who coded, and everybody who did not, drawn
+    # at rest), then everybody else who coded. Returns [you_circle, [[crew_circle, at_rest], ...], other_circles]; the team is at most `places` people, the
     # rest of a bigger crew stand with the others. Only the page draws the resting circles: the live payload stays the people who coded.
     def stage_lineup(crew_user_ids, places: 4)
       circles = stage_fighters
@@ -208,7 +208,7 @@ module Bosses
     # as everybody sees on their profile, no coded time, no hit.
     def own_circle = circle_for(@user, viewer_key, you: true)
 
-    # A circle for somebody who has not coded in the last 24 hours (a crewmate, or you): their name, color and picture, no coded time, no hit.
+    # A circle for somebody who has not coded in the last 24 hours (a teammate, or you): their name, color and picture, no coded time, no hit.
     def circle_for(user, key, you: false)
       row = SlackProfile.for(user)
       slug = user.public_slug

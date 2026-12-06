@@ -100,7 +100,7 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_not_equal 429, response.status, "reading is not counted"
   end
 
-  test "crew invite links are limited to 30 a minute per IP, so tokens cannot be guessed in bulk" do
+  test "team invite links are limited to 30 a minute per IP, so tokens cannot be guessed in bulk" do
     30.times { get "/team/join/#{'a' * 16}", headers: { "REMOTE_ADDR" => "203.0.113.20" } }
     get "/team/join/#{'a' * 16}", headers: { "REMOTE_ADDR" => "203.0.113.20" }
     assert_response :too_many_requests

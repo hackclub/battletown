@@ -417,7 +417,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_equal user.id, only(:quest_confirmed).user_id
   end
 
-  test "joining a crew records team_joined" do
+  test "joining a team records team_joined" do
     Flipper.enable(:team)
     founder = build_user
     Teams::Crew.create!(user: founder, name: "Night owls")

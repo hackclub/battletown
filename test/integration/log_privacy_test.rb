@@ -15,7 +15,7 @@ class LogPrivacyTest < ActionDispatch::IntegrationTest
     assert_equal ActiveSupport::ParameterFilter::FILTERED, filtered["state"]
   end
 
-  # The token in these three paths is the whole credential (an invite to a crew, a survey answer, an unsubscribe), and Rails
+  # The token in these three paths is the whole credential (an invite to a team, a survey answer, an unsubscribe), and Rails
   # filters only the query string: the request line in the log must not carry it (config/initializers/filter_path_tokens.rb).
   test "bearer tokens in the URL path never reach the request log" do
     secret = "TOKENSECRET#{SecureRandom.hex(8)}"

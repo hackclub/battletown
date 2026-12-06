@@ -81,7 +81,7 @@ class Onboarding::StoryTest < ActiveSupport::TestCase
     assert_equal "December 5", S.date_text(Date.new(2026, 12, 5))
   end
 
-  test "every obstacle pick gets a line, whatever the crew setting" do
+  test "every obstacle pick gets a line, whatever the team setting" do
     assert_equal 4, S.obstacle_lines(%w[time stuck lost idea none], team: false).size
     assert_equal 3, S.obstacle_lines(%w[time stuck lost], team: true).size
     assert_equal 1, S.obstacle_lines(%w[idea none], team: true).size

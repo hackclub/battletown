@@ -33,7 +33,7 @@ shared:
   templates:
     daily_reminder: "Hey, it's your Battletown coding time. Open your project and get some time in today. Happy hacking! - the Hack Club Battletown team"
     # Event copy. Placeholders in {braces}: {project} (their project name), {hackatime_project}, {hours}, {coins},
-    # {reason} (the reviewer's note, shortened), {breakdown} (empty, or " That is 40 base + 8 streak bonus + 3 crew bonus.": each boost that landed, one line each), {unlock_note} (empty, or a sentence for people who cannot spend
+    # {reason} (the reviewer's note, shortened), {breakdown} (empty, or " That is 40 base + 8 streak bonus + 3 team bonus.": each boost that landed, one line each), {unlock_note} (empty, or a sentence for people who cannot spend
     # coins yet: not verified, or not eligible while the eligibility gate is on) and {link} (a page on APP_URL that handles the answer: there are no Slack buttons, the app only has chat:write).
     link_question: "Quick question: is your Hackatime project '{hackatime_project}' part of '{project}'? You can say yes or no on your projects page. If it's a no, we won't ask again: {link} - the Hack Club Battletown team"
     ship_reminder: "Nice work! You've coded {hours} hours on {project} that you haven't shipped yet. Ready to ship it? Whenever you like: {link} - the Hack Club Battletown team"
@@ -49,8 +49,8 @@ shared:
     order_fulfilled: "Your order of {item} was handed over. Enjoy it! You can see it here: {link} - the Hack Club Battletown team"
     order_cancelled: "Your order of {item} was cancelled.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
     order_refunded: "Your order of {item} was refunded.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
-    # Crew join request (flag `team`), to the crew's founder: {name} is who asked, {link} the confirm page where any crew member can accept or decline.
-    crew_join_request: "{name} would like to join your Battletown crew. You can accept or decline here: {link} - the Hack Club Battletown team"
+    # Team join request (flag `team`), to the team's founder: {name} is who asked, {link} the confirm page where any team member can accept or decline.
+    crew_join_request: "{name} would like to join your Battletown team. You can accept or decline here: {link} - the Hack Club Battletown team"
     ship_rejected: "Thanks for shipping {project}. It needs one more touch before we can approve it: {reason} Fix it up and ship again whenever you're ready: {link} - the Hack Club Battletown team"
 
   # Email (the second channel; everything here is behind the Flipper flag `email`, and nothing is sent unless
@@ -86,8 +86,8 @@ shared:
   # What each switch is called in Settings (/settings#notifications) (plain words, the owner can edit these).
   preference_labels:
     crew_join_request:
-      title: "Crew join requests"
-      hint: "A note when someone asks to join your crew with its link."
+      title: "Team join requests"
+      hint: "A note when someone asks to join your team with its link."
     daily_reminder:
       title: "Daily coding reminder"
       hint: "A nudge at the time you picked, on the days you picked."

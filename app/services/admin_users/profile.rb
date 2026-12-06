@@ -35,7 +35,7 @@ module AdminUsers
     # Flag-guarded facts: nothing is read while the feature's flag is off, so a flagged-off table is never touched.
     def extras
       @extras ||= {}.tap do |list|
-        list["Crew member"] = TeamMembership.exists?(user_id: user.id) ? "yes" : "no" if Features.enabled?(:team)
+        list["Team member"] = TeamMembership.exists?(user_id: user.id) ? "yes" : "no" if Features.enabled?(:team)
         list["Survey answers"] = NpsResponse.where(user_id: user.id).count if Features.enabled?(:nps)
         list["Plinko balls dropped"] = PlinkoDrop.where(user_id: user.id).count if Features.enabled?(:plinko)
       end

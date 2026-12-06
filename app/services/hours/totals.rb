@@ -11,7 +11,7 @@ module Hours
     module_function
 
     # { Date => seconds } for one user; dates without a row are absent. `simulated: false` leaves out a staff member's simulated time
-    # (HourEntry.staff_simulation): for what other people see or are paid from (a crewmate's bonus, Plinko).
+    # (HourEntry.staff_simulation): for what other people see or are paid from (a teammate's bonus, Plinko).
     def seconds_by_date(user, range, simulated: true)
       counted_for(user, range, simulated: simulated).group(:local_date).sum(:seconds)
                                                     .transform_values { |seconds| [ seconds, 0 ].max }.select { |_, seconds| seconds.positive? }

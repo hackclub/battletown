@@ -162,7 +162,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
     sign_in_as @teen
     teen_pages = [ dashboard_path, projects_path, ship_path(@ship), shop_path, settings_path, new_project_ship_path(@second) ]
-    forbidden = /Plinko|Weekly quest|Your crew|crew|Welcome back|merch track|Merch|screenshot|Screenshot|survey|NPS|YSWS eligible/
+    forbidden = /Plinko|Weekly quest|Your team|Invite your team|Welcome back|merch track|Merch|screenshot|Screenshot|survey|NPS|YSWS eligible/
     teen_pages.each do |path|
       statements = sql_of { get path }
       assert_response :success, path
@@ -177,7 +177,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
       statements = sql_of { get path }
       assert_response :success, path
       assert_empty statements.select { |sql| touches_flagged_table?(sql) }, "#{path} queried a flagged table with every flag off"
-      assert_no_match(/Plinko|Crews|NPS|Weekly quests|Merch claims|Email rows/, response.body, "#{path} links to a flagged page")
+      assert_no_match(/Plinko|Teams|NPS|Weekly quests|Merch claims|Email rows/, response.body, "#{path} links to a flagged page")
     end
   end
 

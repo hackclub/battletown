@@ -1,5 +1,5 @@
 module Teams
-  # Pays the crew bonus when a ship is approved, without the approval code knowing: subscribed once at boot
+  # Pays the team bonus when a ship is approved, without the approval code knowing: subscribed once at boot
   # (config/initializers/team_triggers.rb) to `ship_approved.battletown`, which Ships::Approve fires AFTER its transaction
   # commits, so the base and streak coins are already safe. The handler does nothing while the `team` flag is off, runs in a
   # savepoint and swallows any error (logging only the class name), so a problem here can never break a staff approval;

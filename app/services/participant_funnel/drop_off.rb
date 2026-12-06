@@ -33,7 +33,7 @@ class ParticipantFunnel
       "stops" => "Not shown to people who have never made a project.",
       "stops_answer" => "Only after a choice on the step before that has an answer to show.",
       "found" => "Skipped (no screen, no event) when a referral link already told us.",
-      "crew" => "Only while the crew flag is on, and skippable: the person starts a crew, joins one, or goes on. Not shown to someone already in a crew."
+      "crew" => "Only while the team flag is on, and skippable: the person starts a team, joins one, or goes on. Not shown to someone already in a team."
     }.freeze
     ABOUT = {
       "age" => "Not-a-teen answers end here (see the exit row below); everyone else carries on.",
@@ -44,7 +44,7 @@ class ParticipantFunnel
     LABELS = {
       "age" => "Age", "prize" => "Prize", "made" => "Made something before", "support" => "Reassurance for new coders", "coding_when" => "When they code",
       "schedule" => "Schedule and pace", "stops" => "What stops them", "stops_answer" => "Answer to what stops them", "signup" => "Sign-up (pledge)",
-      "account" => "Hackatime", "found" => "How they found us", "crew" => "Crew (optional)", "celebrate" => "Celebrate"
+      "account" => "Hackatime", "found" => "How they found us", "crew" => "Team (optional)", "celebrate" => "Celebrate"
     }.freeze
     BEFORE = "before_signup".freeze
     AFTER = "after_signup".freeze

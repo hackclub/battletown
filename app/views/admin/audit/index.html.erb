@@ -10,7 +10,7 @@
     <%= form_with url: admin_audit_path, method: :get, class: "card card--tight admin-form admin-form--inline" do %>
       <div class="field">
         <%= label_tag :event, "What happened" %>
-        <%= select_tag :event, options_for_select([ [ "Anything", "" ] ] + AdminAudit::ACTIONS.map { |name| [ name.tr("_", " ").capitalize, name ] }, @action), class: "select" %>
+        <%= select_tag :event, options_for_select([ [ "Anything", "" ] ] + AdminAudit::ACTIONS.map { |name| [ name.tr("_", " ").sub("crew", "team").capitalize, name ] }, @action), class: "select" %>
       </div>
       <div class="field">
         <%= label_tag :actor_id, "Staff member" %>
@@ -49,7 +49,7 @@
               <tr id="event-<%= event.id %>">
                 <td><%= event.created_at.utc.strftime("%-d %b %Y %H:%M:%S") %></td>
                 <td><%= event.actor ? (event.actor.display_name.presence || "Staff ##{event.actor_id}") : admin_audit_missing_actor(event) %></td>
-                <th scope="row"><%= event.action.tr("_", " ").capitalize %></th>
+                <th scope="row"><%= event.action.tr("_", " ").sub("crew", "team").capitalize %></th>
                 <td>
                   <% if event.subject_type == "User" && @linkable_users.include?(event.subject_id) %>
                     <%= link_to "User ##{event.subject_id}", admin_user_path(event.subject_id) %>

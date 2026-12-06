@@ -11,7 +11,7 @@
 # - your own screens count it like any coding time: dashboard, streak, goal, sticker unlock, prize pace, the ship page's hours;
 # - settled streak days are re-settled from the first date it touches (Game::Settle; your own daily_results and welcome-back windows only),
 #   so a back-dated fill really shows as a streak, and the reset re-settles them from the real ledger again;
-# - nobody else sees it or is paid from it: the boss stage leaves it out (Bosses::Fighters), a crewmate's bonus, Plinko balls and quest goals
+# - nobody else sees it or is paid from it: the boss stage leaves it out (Bosses::Fighters), a teammate's bonus, Plinko balls and quest goals
 #   read the ledger without it, and someone else looking at your profile sees the streak without it (Profiles::Presenter);
 # - the live boss never takes damage from it, and it never earns anything real: while you are staff with simulated time on the account a ship
 #   can't be SENT FOR REVIEW (Ships::Submit::SimulatedTime; drafts are fine), and neither the free sticker (Shop::ClaimSticker) nor a merch

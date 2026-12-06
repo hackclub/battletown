@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The pure crew bonus maths: no database. 10 coins per approved hour (config/game.yml coins.per_approved_hour), 5% bonus.
+# The pure team bonus maths: no database. 10 coins per approved hour (config/game.yml coins.per_approved_hour), 5% bonus.
 class Teams::BonusTest < ActiveSupport::TestCase
   HOUR = 3600
   D = ->(day) { Date.new(2026, 11, day) }
@@ -15,11 +15,11 @@ class Teams::BonusTest < ActiveSupport::TestCase
   end
 
   def bonus(by_date, mates, earner: member(by_date), approved: by_date.values.sum, bps: BPS, eligible: nil)
-    Teams::Bonus.call(approved_seconds: approved, coded_seconds_by_date: by_date, earner: earner, crewmates: mates, threshold: THRESHOLD, bps: bps,
+    Teams::Bonus.call(approved_seconds: approved, coded_seconds_by_date: by_date, earner: earner, teammates: mates, threshold: THRESHOLD, bps: bps,
                       eligible_dates: eligible)
   end
 
-  test "a day a crewmate also coded earns the bonus on that day's coins" do
+  test "a day a teammate also coded earns the bonus on that day's coins" do
     result = bonus({ D[2] => 4 * HOUR }, [ member(D[2] => 900) ])
     assert_equal [ D[2] ], result.matched_dates
     assert_equal 2, result.bonus_coins # 40 coins x 5% = 2
@@ -37,23 +37,23 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_equal 2, result.bonus_coins # 40 coins on the 3rd x 5%
   end
 
-  test "the crewmate needs at least the 15 minute threshold: 899 seconds is not enough, 900 is" do
+  test "the teammate needs at least the 15 minute threshold: 899 seconds is not enough, 900 is" do
     assert_equal 0, bonus({ D[2] => 4 * HOUR }, [ member(D[2] => 899) ]).bonus_coins
     assert_equal 2, bonus({ D[2] => 4 * HOUR }, [ member(D[2] => 900) ]).bonus_coins
   end
 
-  test "one matching crewmate is enough, however many others did not code" do
+  test "one matching teammate is enough, however many others did not code" do
     mates = [ member({}), member(D[2] => 100), member(D[2] => 5 * HOUR), member(D[5] => HOUR) ]
     assert_equal [ D[2] ], bonus({ D[2] => 4 * HOUR }, mates).matched_dates
   end
 
-  test "a second matching crewmate adds nothing: the bonus is per day, not per crewmate" do
+  test "a second matching teammate adds nothing: the bonus is per day, not per teammate" do
     one = bonus({ D[2] => 4 * HOUR }, [ member(D[2] => HOUR) ])
     four = bonus({ D[2] => 4 * HOUR }, Array.new(4) { member(D[2] => HOUR) })
     assert_equal one.bonus_coins, four.bonus_coins
   end
 
-  test "a crew of one, or nobody else, earns nothing" do
+  test "a team of one, or nobody else, earns nothing" do
     assert_equal 0, bonus({ D[2] => 4 * HOUR }, []).bonus_coins
   end
 
@@ -93,7 +93,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
 
   # --- when each person joined ---
 
-  test "a crewmate who joined during the day is in from the next day, not that day" do
+  test "a teammate who joined during the day is in from the next day, not that day" do
     mate = member({ D[5] => HOUR, D[6] => HOUR }, joined_at: Time.utc(2026, 11, 5, 15))
     assert_equal [ D[6] ], bonus({ D[5] => HOUR, D[6] => HOUR }, [ mate ]).matched_dates
   end
@@ -104,7 +104,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_empty bonus(by_date, [ member(by_date, joined_at: Time.utc(2026, 11, 5, 0, 0, 1)) ]).matched_dates
   end
 
-  test "the earner must also have been in the crew for the whole date" do
+  test "the earner must also have been in the team for the whole date" do
     by_date = { D[5] => HOUR, D[6] => HOUR }
     earner = member(by_date, joined_at: Time.utc(2026, 11, 5, 18))
     assert_equal [ D[6] ], bonus(by_date, [ member(by_date) ], earner: earner).matched_dates
@@ -131,7 +131,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_empty bonus({ fall => HOUR }, [ member({ fall => HOUR }, joined_at: Time.utc(2026, 11, 1, 4, 0, 1), zone: new_york) ]).matched_dates
   end
 
-  test "a crewmate's own local date is the one that matches" do
+  test "a teammate's own local date is the one that matches" do
     # They coded on their local 10 Nov; the earner's ship day is also labelled 10 Nov: those match, whatever the clock offset.
     tokyo = ActiveSupport::TimeZone["Tokyo"]
     mate = member({ D[10] => HOUR }, zone: tokyo)
@@ -148,7 +148,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_equal (Rational(payout.base_coins * BPS, 10_000) + Rational(1, 2)).floor, result.bonus_coins # 76 coins x 5% = 3.8 -> 4
   end
 
-  test "property: the crew bonus is a whole number, the exact share rounded once to the nearest coin" do
+  test "property: the team bonus is a whole number, the exact share rounded once to the nearest coin" do
     random = Random.new(5)
     300.times do
       by_date = (2..random.rand(2..6)).to_h { |day| [ D[day], random.rand(1..20_000) ] }

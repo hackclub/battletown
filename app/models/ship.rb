@@ -44,7 +44,7 @@ class Ship < ApplicationRecord
   # `coin_breakdown` on lists (`includes(:coin_transactions)`); the ledger itself is written by Coins::Ledger.
   has_many :coin_transactions, as: :reference, inverse_of: false
   has_many :ship_quests, dependent: nil, inverse_of: :ship
-  # The crew bonus decision for this ship (flag `team`); rows are deleted with the ship by the database.
+  # The team bonus decision for this ship (flag `team`); rows are deleted with the ship by the database.
   has_one :team_payout, dependent: nil
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);
   # the database deletes them with the ship.
@@ -138,7 +138,7 @@ class Ship < ApplicationRecord
     { base: base, bonus: bonus, quests: quests, total: base + bonus + quests }
   end
 
-  # The ledger kinds that are boosts on top of the base coins, besides the streak bonus: the crew bonus (flag `team`, Teams::PayShip, which can land a
+  # The ledger kinds that are boosts on top of the base coins, besides the streak bonus: the team bonus (flag `team`, Teams::PayShip, which can land a
   # little after approval) and the quest bonus (the quests branch pays one quest_reward row per confirmed quest, keyed quest:<id>:ship:<id>).
   BOOST_KINDS = { crew: "team_bonus", quest: "quest_reward" }.freeze
 

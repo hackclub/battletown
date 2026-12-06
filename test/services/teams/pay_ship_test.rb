@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../../support/coins_helper"
 require_relative "../../support/ships_test_support"
 
-# The crew bonus at ship approval: paid once per ship, on days a crewmate also coded, under the flag.
+# The team bonus at ship approval: paid once per ship, on days a teammate also coded, under the flag.
 class Teams::PayShipTest < ActiveSupport::TestCase
   include CoinsHelper
   include ShipsTestSupport
@@ -43,7 +43,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
 
   def team_rows(user = @user) = CoinTransaction.where(user_id: user.id, kind: "team_bonus")
 
-  test "approving a ship pays the crew bonus on the days a crewmate also coded, as its own ledger row" do
+  test "approving a ship pays the team bonus on the days a teammate also coded, as its own ledger row" do
     code(@mate, D[1], 900)
     code(@mate, D[2], 2 * HOUR)
     ship = ship_of_three_days
@@ -55,10 +55,10 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     assert_equal [ "Ship", ship.id ], [ row.reference_type, row.reference_id ]
     payout = TeamPayout.sole
     assert_equal [ @user.id, ship.id, @team.id, 4, 2 ], [ payout.user_id, payout.ship_id, payout.team_id, payout.coins, payout.matched_days ]
-    assert_empty team_rows(@mate), "the crewmate earned nothing: their own ships pay their own bonus"
+    assert_empty team_rows(@mate), "the teammate earned nothing: their own ships pay their own bonus"
   end
 
-  test "the crew bonus sits next to the base and the streak bonus and changes neither" do
+  test "the team bonus sits next to the base and the streak bonus and changes neither" do
     code(@mate, D[1], HOUR)
     ship = ship_of_three_days
     approve(ship)
@@ -66,7 +66,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     kinds = CoinTransaction.where(user_id: @user.id).order(:id).pluck(:kind)
     assert_equal %w[ship_approval streak_bonus team_bonus], kinds
     breakdown = ship.reload.coin_breakdown
-    assert_equal %i[base bonus quests total], breakdown.keys, "the ship breakdown reads base, streak and quests; the crew row is its own"
+    assert_equal %i[base bonus quests total], breakdown.keys, "the ship breakdown reads base, streak and quests; the team row is its own"
     assert_equal breakdown[:total] + team_rows.sole.amount, Coins::Balance.total(@user)
     assert_equal 2, team_rows.sole.amount # 40 coins x 5%
   end
@@ -94,7 +94,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     assert_equal 0, Teams::PayPending.scan(now: NOW).scanned
   end
 
-  test "someone who is not in a crew gets nothing and nothing is written" do
+  test "someone who is not in a team gets nothing and nothing is written" do
     @mine.destroy!
     code(@mate, D[1], HOUR)
     ship = ship_of_three_days
@@ -104,7 +104,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     assert_equal 0, team_rows.count
   end
 
-  test "leaving the crew before the payout means nothing to pay" do
+  test "leaving the team before the payout means nothing to pay" do
     code(@mate, D[1], HOUR)
     ship = ship_of_three_days
     without_feature(:team) { approve(ship) }
@@ -120,7 +120,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     assert_equal 0, TeamPayout.count
   end
 
-  test "hours a crewmate coded before they signed up do not match" do
+  test "hours a teammate coded before they signed up do not match" do
     late = build_user(created_on: D[5])
     @theirs.destroy!
     TeamMembership.create!(team: @team, user: late, joined_at: Time.utc(2026, 11, 5, 13))
@@ -132,7 +132,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     assert_equal 0, TeamPayout.sole.matched_days
   end
 
-  test "only days after both of you were in the crew for the whole date match" do
+  test "only days after both of you were in the team for the whole date match" do
     @theirs.update!(joined_at: Time.utc(2026, 11, 2, 15)) # in for the 3rd, not the 2nd
     code(@mate, D[2], 2 * HOUR)
     code(@mate, D[3], 2 * HOUR)
@@ -161,7 +161,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
 
     scan = Teams::PayPending.scan(now: Time.utc(2026, 11, 4, 7))
     assert_equal [ 1, 1 ], [ scan.scanned, scan.paid ]
-    assert_equal 2, TeamPayout.sole.matched_days, "both days a crewmate coded count once they have settled"
+    assert_equal 2, TeamPayout.sole.matched_days, "both days a teammate coded count once they have settled"
     assert_equal 1, team_rows.count
   end
 

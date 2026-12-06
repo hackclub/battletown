@@ -1,4 +1,4 @@
-# Someone opened a crew's general link and asked to join. Any member of the crew can accept or decline (the first answer wins).
+# Someone opened a team's general link and asked to join. Any member of the team can accept or decline (the first answer wins).
 # Written only through Teams::Invites. The random token is what links in the app and in the Slack DM carry (never the row number).
 class TeamJoinRequest < ApplicationRecord
   STATUSES = %w[pending accepted declined].freeze
