@@ -275,15 +275,15 @@ Rails.application.routes.draw do
       post "nps/airtable_retry", to: "nps#airtable_retry", as: :nps_airtable_retry
       post "nps/airtable_resolve", to: "nps#airtable_resolve", as: :nps_airtable_resolve
     end
-    # Flag `quests`: the routes do not exist while it is off (a plain 404); the controller checks the flag too.
+    # Quest authoring is NOT behind the `quests` flag: staff write the daily quests before they go live to players, so these routes exist
+    # whether the flag is on or off. They sit in the admin namespace behind Admin::BaseController's staff check (a 404 for everyone else) and
+    # change nothing a player sees; every player-facing quest path (dashboard block, ship picker, active quests, images) stays gated.
     # The schedule (index) shows each upcoming day with its quests; a quest is written one at a time (new/create) or a week at once (bulk), and can be
     # changed or deleted until its day has gone live (the model refuses it afterwards).
-    constraints Features::Constraint.new(:quests) do
-      resources :quests, only: %i[index new create edit update destroy] do
-        collection do
-          get :bulk, action: :new_bulk
-          post :bulk, action: :create_bulk
-        end
+    resources :quests, only: %i[index new create edit update destroy] do
+      collection do
+        get :bulk, action: :new_bulk
+        post :bulk, action: :create_bulk
       end
     end
     # Orders: the queue, one order's page and its writes (each an Orders::* service). The CSV export is a POST (CSRF, audited).
