@@ -241,6 +241,14 @@ class AdminQuestReviewTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
+  test "the review page shows each quest's note in the player's words under its title" do
+    @ship.ship_quests.find_by(quest: @duck).update!(note: "Put a duck on the title screen")
+    as_admin(@admin)
+    get "/admin/ships/#{@ship.id}"
+    assert_select ".quest-checks__note", text: /Put a duck on the title screen/
+    assert_select ".quest-checks__item", text: /The player left no answer/
+  end
+
   test "the review page lists the attached quests with a checkbox each, and only ticked ones pay" do
     as_admin(@admin)
     get "/admin/ships/#{@ship.id}"

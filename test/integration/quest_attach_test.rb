@@ -34,9 +34,10 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     follow_redirect!
   end
 
-  def ship_form(quest_ids, action: "submit")
+  def ship_form(quest_ids, action: "submit", notes: :fill)
     params = { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: action }
     params[:quest_ids] = [ "" ] + Array(quest_ids).map(&:to_s) unless quest_ids.nil?
+    params[:quest_notes] = notes == :fill ? Array(quest_ids).to_h { |id| [ id.to_s, "Did the thing for #{id}" ] } : notes unless quest_ids.nil? || notes.nil?
     post project_ships_path(@project), params: params
   end
 
@@ -69,6 +70,41 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_equal quests.first(3).map(&:id), attached
     assert_equal [ ship.id ], ShipQuest.pluck(:ship_id).uniq
     assert_equal 0, ShipQuest.confirmed.count
+  end
+
+  test "a ticked quest needs a note to submit: the form comes back with the typed text and the error beside that quest, nothing is saved" do
+    a = make_quest(title: "Quest A")
+    b = make_quest(title: "Quest B")
+    other = make_quest(title: "Unticked")
+    sign_in_as @user
+    ship_form([ a.id, b.id ], notes: { a.id.to_s => "Added a help screen", b.id.to_s => "  " })
+
+    assert_response :unprocessable_content
+    assert_equal 0, Ship.count
+    assert_equal [], attached
+    assert_select "#quest-note-#{b.id}-error", text: /Say what you did for this quest/
+    assert_select "#quest-note-#{a.id}-error", 0
+    assert_select "textarea[name='quest_notes[#{a.id}]']", text: "Added a help screen"
+    assert_select "textarea[name='quest_notes[#{other.id}]']", text: ""
+    assert_select "textarea[name='ship[description]']", text: "Built the cow physics."
+  end
+
+  test "an unticked quest needs no note, a submit with notes saves each one, and editing the draft shows them" do
+    a = make_quest
+    other = make_quest
+    sign_in_as @user
+    ship_form([ a.id ], action: "draft", notes: {})
+    draft = Ship.order(:id).last
+    assert draft.status_draft?, "a draft may leave the note empty"
+    patch ship_path(draft), params: { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "draft",
+                                      quest_ids: [ "", a.id.to_s ], quest_notes: { a.id.to_s => "Added a help screen: press ?" } }
+    get edit_ship_path(draft)
+    assert_select "textarea[name='quest_notes[#{a.id}]']", text: "Added a help screen: press ?"
+
+    patch ship_path(draft), params: { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "submit",
+                                      quest_ids: [ "", a.id.to_s ], quest_notes: { a.id.to_s => "Added a help screen: press ?", other.id.to_s => "ignored" } }
+    assert_redirected_to ship_path(draft)
+    assert_equal [ [ a.id, "Added a help screen: press ?" ] ], ShipQuest.where(user_id: @user.id).pluck(:quest_id, :note)
   end
 
   test "an expired quest cannot be attached even if a form sends its id" do

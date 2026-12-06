@@ -1,9 +1,13 @@
 <%# Locals: ship. The quests a player can attach to this ship (flag `quests`): today's and the ones from the last few days, up to the most one ship
     can carry. The reviewer decides which really count. Styles: quests.css. -%>
+<%# Each ticked quest asks what the player did for it (ship_quests.note): a box under the quest, shown while it is ticked (quest-note controller; without
+    JavaScript always shown). Needed to submit; a draft may leave it open. @quest_note_errors holds the ids the server found empty. -%>
 <% config = Quests::Config.current %>
 <% board = Quests::Board.for(current_user) %>
 <% choices = board.choices_for(ship) %>
 <%# A new ship starts with the quests set active on the dashboard ticked (still editable); a saved one shows what it carries. -%>
+<% saved_notes = ship&.persisted? ? ship.ship_quests.pluck(:quest_id, :note).to_h : {} %>
+<% missing_ids = @quest_note_errors || [] %>
 <% ticked = params[:quest_ids].nil? ? (ship&.persisted? ? board.attached_ids(ship) : board.active_ids) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
 <fieldset class="field quest-picker" aria-describedby="quest-picker-hint">
   <legend>Quests (optional)</legend>
@@ -15,15 +19,30 @@
   <% else %>
     <ul class="quest-picker__list">
       <% choices.each do |item| %>
-        <li class="quest-picker__item">
+        <% id = item.quest.id %>
+        <% note = params[:quest_notes].respond_to?(:key?) ? params[:quest_notes][id.to_s].to_s : saved_notes[id].to_s %>
+        <% note_error = missing_ids.include?(id) %>
+        <li class="quest-picker__item" data-controller="quest-note">
           <label class="option quest-picker__label" for="quest-pick-<%= item.quest.id %>">
-            <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), id: "quest-pick-#{item.quest.id}", "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
+            <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), id: "quest-pick-#{item.quest.id}", data: { quest_note_target: "box", action: "change->quest-note#sync" }, "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
             <span id="quest-pick-<%= item.quest.id %>-text" class="quest-picker__text">
               <span class="quest-picker__head"><strong><%= item.quest.title %></strong> <%= quest_tier_pill(item.quest) %></span>
               <span class="quest-picker__when muted"><%= item.quest.starts_on == board.today ? "Today" : item.quest.starts_on.strftime("%a %-d %b") %></span>
               <span class="quest-picker__desc"><%= item.quest.description %></span>
             </span>
           </label>
+          <div class="field quest-picker__note" data-quest-note-target="detail" data-controller="char-count" data-char-count-max-value="<%= ShipQuest::NOTE_MAX %>">
+            <label for="quest-note-<%= id %>">What did you do for this quest?</label>
+            <% if note_error %>
+              <%= tag.div(data: (id == missing_ids.first ? { controller: "focus-errors" } : {}), tabindex: (id == missing_ids.first ? "-1" : nil)) do %>
+                <p class="field__error" id="quest-note-<%= id %>-error" role="alert">Say what you did for this quest, or untick it.</p>
+              <% end %>
+            <% end %>
+            <%= text_area_tag "quest_notes[#{id}]", note, id: "quest-note-#{id}", class: "textarea", rows: 2, maxlength: ShipQuest::NOTE_MAX, placeholder: "Added a help screen: press ? on the main page",
+                              data: { quest_note_target: "text", char_count_target: "input", action: "input->char-count#update input->quest-note#typed" }, "aria-invalid": (note_error ? "true" : nil),
+                              "aria-describedby": "#{'quest-note-' + id.to_s + '-error ' if note_error}quest-note-#{id}-hint" %>
+            <p class="field__hint" id="quest-note-<%= id %>-hint">A few words are enough. <span data-char-count-target="out" aria-live="off"></span></p>
+          </div>
         </li>
       <% end %>
     </ul>

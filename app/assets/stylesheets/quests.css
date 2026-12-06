@@ -159,6 +159,8 @@
 .quest-picker__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .quest-picker__item { border-radius: var(--radius-md); background: var(--color-bg); border-bottom: 0.2rem solid var(--color-cream-edge); padding-inline: var(--space-3); }
 .quest-picker__text { display: grid; gap: var(--space-1); }
+.quest-picker__note { padding-block: var(--space-2) var(--space-3); padding-inline: var(--space-1); }
+.quest-picker__note[hidden] { display: none; }
 .quest-picker__desc { font-weight: 400; }
 
 /* ---- Admin ---- */
@@ -190,3 +192,7 @@
 
 /* The live count under the admin quest fields. */
 .char-count--full { color: var(--color-pink-edge); font-weight: 700; }
+
+/* The player's own words under a quest on the admin review: a muted quote block, so it is clearly theirs and not the app's. */
+.quest-checks__note { display: block; margin: var(--space-1) 0 0; padding: var(--space-2) var(--space-3); border-left: 0.3rem solid var(--color-cream-edge); border-radius: var(--radius-sm); background: var(--color-bg); font-weight: 400; font-style: italic; overflow-wrap: anywhere; }
+.quest-checks__note-label { display: block; font-style: normal; font-weight: 700; font-size: var(--text-sm); color: var(--color-text-muted); }

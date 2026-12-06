@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -243,7 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_200000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "local_date"], name: "index_day_marks_on_user_id_and_local_date", unique: true
     t.index ["user_id"], name: "index_day_marks_on_user_id"
-    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying, 'sync'::character varying]::text[])", name: "day_marks_source_check"
+    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying::text, 'sync'::character varying::text])", name: "day_marks_source_check"
   end
 
   create_table "flipper_features", force: :cascade do |t|
@@ -802,6 +802,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_200000) do
     t.bigint "coin_transaction_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "note"
     t.index ["coin_transaction_id"], name: "index_ship_quests_on_coin_transaction_id"
     t.index ["quest_id"], name: "index_ship_quests_on_quest_id"
     t.index ["ship_id", "quest_id"], name: "index_ship_quests_on_ship_id_and_quest_id", unique: true

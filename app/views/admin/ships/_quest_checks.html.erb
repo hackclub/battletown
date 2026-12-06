@@ -15,6 +15,11 @@
             <span class="quest-picker__head"><strong><%= row.quest.title %></strong> <%= quest_tier_pill(row.quest) %></span>
             <%= admin_badge("Counted on an earlier ship", "badge--muted") if counted %>
             <span class="small quest-checks__desc"><%= row.quest.description %></span>
+            <% if row.note.present? %>
+              <span class="quest-checks__note"><span class="quest-checks__note-label">The player says they did:</span> <%= row.note %></span>
+            <% else %>
+              <span class="small muted quest-checks__desc">The player left no answer.</span>
+            <% end %>
           </span>
         </label>
       </li>
