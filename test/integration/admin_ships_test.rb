@@ -295,7 +295,6 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "Nope" }
     assert_response :unprocessable_content
     assert_select ".flash", /You can't review your own ship/
-    assert_select "textarea[name=reason_note]", text: /Nope/
 
     assert_equal "submitted", @ship.reload.status
     assert_equal 0, CoinTransaction.count

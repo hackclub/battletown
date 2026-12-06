@@ -37,9 +37,9 @@ module AdminShopOptionScoped
     load_page
     row = if record.is_a?(ShopOption)
             @groups.flat_map(&:options).find { |option| option.id == record.id }
-          else
+    else
             @groups.find { |group| group.id == record.id }
-          end
+    end
     return redirect_to(options_page, alert: problems(record), status: :see_other) unless row
 
     row.assign_attributes(attributes)

@@ -26,7 +26,7 @@ class AdminShopOptionsVerifyTest < ActionDispatch::IntegrationTest
   test "hostile numbers on a choice are refused with a message, never a 500 or a silent zero" do
     [ "abc", "5.5", "-1", "1e3", "99999999999999999999", " " ].each do |bad|
       patch "#{page}/groups/colour/options/red", params: { shop_option: { coins_delta: bad, lock_version: @shop.red.reload.lock_version } }
-      assert_response :see_other, "delta #{bad.inspect}"
+      assert_response :unprocessable_content, "delta #{bad.inspect}"
       assert_equal 5, @shop.red.reload.coins_delta, "delta #{bad.inspect} must not be saved"
     end
   end
@@ -34,7 +34,7 @@ class AdminShopOptionsVerifyTest < ActionDispatch::IntegrationTest
   test "a position that is not a number is refused, not turned into 0" do
     [ "abc", "-1", "5.5", "99999999999999999999" ].each do |bad|
       patch "#{page}/groups/size", params: { shop_option_group: { position: bad, lock_version: @shop.size.reload.lock_version } }
-      assert_response :see_other, bad
+      assert_response :unprocessable_content, bad
       assert_equal 1, @shop.size.reload.position, "position #{bad.inspect} must not be saved"
       post "#{page}/groups/size/options", params: { shop_option: { key: "xl", label: "XL", position: bad } }
       assert_response :unprocessable_content, bad
