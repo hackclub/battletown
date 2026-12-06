@@ -68,11 +68,13 @@ module Quests
         @user.lock!
         ids = active_ids
         return nil if ids.include?(quest.id)
-        same = Quest.where(id: ids, difficulty: quest.difficulty).first
+        # Older rows could hold several of one difficulty (before the one-per-difficulty rule): all of them are dropped, so the new row is valid.
+        sames = Quest.where(id: ids, difficulty: quest.difficulty).chronological.to_a
+        same = sames.first
         return "You can have #{@config.max_per_ship} active quests at once. Turn one off first." if same.nil? && ids.size >= @config.max_per_ship
 
         if same
-          ActiveQuest.where(user_id: @user.id, quest_id: same.id).delete_all
+          ActiveQuest.where(user_id: @user.id, quest_id: sames.map(&:id)).delete_all
           @replaced = same
         end
         ActiveQuest.create!(user_id: @user.id, quest_id: quest.id, created_at: Time.current)

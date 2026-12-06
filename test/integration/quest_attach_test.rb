@@ -263,6 +263,19 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_select "li[data-quest-row='#{first.id}'].quest-row--open button", text: "Set active"
   end
 
+  test "a player who already holds two of one difficulty (rows from before the rule) swaps without an error: both are dropped" do
+    old_a = make_quest(title: "Old a")
+    old_b = make_quest(title: "Old b")
+    [ old_a, old_b ].each { |quest| ActiveQuest.new(user_id: @user.id, quest_id: quest.id, created_at: Time.current).save!(validate: false) }
+    fresh = make_quest(title: "Fresh medium")
+    sign_in_as @user
+    get dashboard_path
+    assert_response :success
+    set_active(fresh)
+    assert_response :success
+    assert_equal [ fresh.id ], ActiveQuest.where(user_id: @user.id).pluck(:quest_id)
+  end
+
   test "replacing a held quest warns first, names the quest and its difficulty, and the held row is gone after the swap" do
     held = hold(make_quest(starts_on: TODAY - 5, title: "Add a dark mode"))
     today_medium = make_quest(title: "Today medium")
