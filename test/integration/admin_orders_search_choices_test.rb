@@ -115,6 +115,9 @@ class AdminOrdersSearchChoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "an order number still works alone and the number of queries does not grow with the words" do
+    # The placeholder item is named "8BitDo Pro 2", so an order whose id is 8 or 2 would also match every order by the item's name (a bare number is
+    # an order number AND a word of the text, by design). Name the item without digits so the id is the only thing a number can match.
+    Order.where(id: [ @black_m, @black_l, @black_xl, @red_xl, @red_xxl, @plain ].map(&:id)).update_all(prize_name: "Battletown Club T-shirt")
     assert_equal ids(@red_xl), listed("##{@red_xl.id}")
     assert_equal ids(@red_xl), listed(@red_xl.id.to_s)
     count = lambda do |q|
