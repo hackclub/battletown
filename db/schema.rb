@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -427,7 +427,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_190000) do
     t.string "channel", default: "slack_dm", null: false
     t.index ["user_id", "kind", "channel"], name: "index_notification_preferences_on_user_kind_channel", unique: true
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notification_preferences_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying]::text[])", name: "notification_preferences_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text])", name: "notification_preferences_kind_check"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -451,7 +451,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_190000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "notifications_attempts_check"
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notifications_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying]::text[])", name: "notifications_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text])", name: "notifications_kind_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "notifications_last_error_code_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
@@ -1010,7 +1010,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_190000) do
     t.index ["token"], name: "index_team_join_requests_on_token", unique: true
     t.index ["user_id"], name: "index_team_join_requests_on_user_id"
     t.check_constraint "char_length(token::text) >= 16 AND char_length(token::text) <= 32", name: "team_join_requests_token_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'declined'::character varying]::text[])", name: "team_join_requests_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'declined'::character varying::text])", name: "team_join_requests_status_check"
   end
 
   create_table "team_memberships", force: :cascade do |t|
