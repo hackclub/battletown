@@ -1,11 +1,11 @@
 module Teams
-  # Creating, joining, leaving and re-keying a crew. Every change runs in a transaction under the user's row lock (and the
-  # crew's, taken after it: lock order is the user, then the crew, like the other services; see projects/battletown/specs/contract.md "Row lock
-  # order"), so two tabs or two people joining at once cannot overfill a crew or put one person in two.
+  # Creating, joining, leaving and re-keying a team. Every change runs in a transaction under the user's row lock (and the
+  # crew's, taken after it: lock order is the user, then the team, like the other services; see projects/battletown/specs/contract.md "Row lock
+  # order"), so two tabs or two people joining at once cannot overfill a team or put one person in two.
   #
-  # The rules (config/game.yml `team:`): one crew per person; at most `max_size` people; an invite link works until its
+  # The rules (config/game.yml `team:`): one team per person; at most `max_size` people; an invite link works until its
   # expiry and is replaced (the old one stops working) by `regenerate_invite!`; after leaving, `leave_cooldown_hours` pass
-  # before joining another crew; a crew with nobody in it is deleted. Leaving never takes back coins already paid.
+  # before joining another team; a team with nobody in it is deleted. Leaving never takes back coins already paid.
   # Nothing here works while the `team` flag is off (the controllers 404 first; this is the second lock).
   #
   # Errors carry a friendly sentence for the page (`Error#message`).
@@ -21,7 +21,7 @@ module Teams
 
       def initialize(until_time)
         @until_time = until_time
-        super("You left a crew recently. You can join another one from #{until_time.utc.strftime('%-d %b %H:%M')} UTC.")
+        super("You left a team recently. You can join another one from #{until_time.utc.strftime('%-d %b %H:%M')} UTC.")
       end
     end
 
@@ -30,7 +30,7 @@ module Teams
     def create!(user:, name: nil, now: Time.current, config: Config.current)
       ensure_enabled!
       user.with_lock do
-        raise AlreadyInCrew, "You are already in a crew. Leave it first to start another." if TeamMembership.exists?(user_id: user.id)
+        raise AlreadyInCrew, "You are already in a team. Leave it first to start another." if TeamMembership.exists?(user_id: user.id)
 
         cooldown!(user, now, config)
         team = Team.create!(name: name, invite_token: Team.new_token, invite_expires_at: now + config.invite_ttl_seconds)
@@ -53,12 +53,12 @@ module Teams
     end
 
     # Puts `user` in `team`: the one place a person becomes a member, whichever way they were let in (an
-    # accepted request). The caller holds the user's row lock and then the crew's. Cancels the person's other open join requests.
+    # accepted request). The caller holds the user's row lock and then the team's. Cancels the person's other open join requests.
     def seat!(user:, team:, now:, config:, whose: :you)
-      raise AlreadyInCrew, (whose == :you ? "You are already in a crew. Leave it first to join another." : "They are already in a crew.") if TeamMembership.exists?(user_id: user.id)
+      raise AlreadyInCrew, (whose == :you ? "You are already in a team. Leave it first to join another." : "They are already in a team.") if TeamMembership.exists?(user_id: user.id)
 
       cooldown!(user, now, config) if whose == :you
-      raise Full, "This crew is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
+      raise Full, "This team is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
 
       membership = TeamMembership.create!(team: team, user: user, joined_at: now)
       TeamCooldown.where(user_id: user.id).delete_all
@@ -71,7 +71,7 @@ module Teams
       ensure_enabled!
       user.with_lock do
         membership = TeamMembership.find_by(user_id: user.id)
-        raise NotInCrew, "You are not in a crew." unless membership
+        raise NotInCrew, "You are not in a team." unless membership
 
         team = Team.lock.find(membership.team_id)
         membership.destroy!
@@ -85,7 +85,7 @@ module Teams
     def regenerate_invite!(user:, now: Time.current, config: Config.current)
       ensure_enabled!
       user.with_lock do
-        membership = TeamMembership.find_by(user_id: user.id) or raise NotInCrew, "You are not in a crew."
+        membership = TeamMembership.find_by(user_id: user.id) or raise NotInCrew, "You are not in a team."
         team = Team.lock.find(membership.team_id)
         team.update!(invite_token: Team.new_token, invite_expires_at: now + config.invite_ttl_seconds)
         team
@@ -94,11 +94,11 @@ module Teams
 
     def rename!(user:, name:)
       ensure_enabled!
-      membership = TeamMembership.find_by(user_id: user.id) or raise NotInCrew, "You are not in a crew."
+      membership = TeamMembership.find_by(user_id: user.id) or raise NotInCrew, "You are not in a team."
       membership.team.update!(name: name)
     end
 
-    # The crew for an invite token, or nil. A malformed token is nil without touching the database.
+    # The team for an invite token, or nil. A malformed token is nil without touching the database.
     def find_by_token(token)
       return unless token.is_a?(String) && token.match?(Team::TOKEN_FORMAT)
 
@@ -106,7 +106,7 @@ module Teams
     end
 
     def ensure_enabled!
-      raise Disabled, "Crews are not available." unless Features.enabled?(:team)
+      raise Disabled, "Teams are not available." unless Features.enabled?(:team)
     end
 
     def cooldown!(user, now, config)

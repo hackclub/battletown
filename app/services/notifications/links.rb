@@ -20,8 +20,8 @@ module Notifications
     # The buyer's own order page (the only place a tracking number is shown; it never goes in a message).
     def order(order) = absolute(routes.order_path(order))
 
-    # A crew join request is answered in the crew pop-up on the dashboard (/dashboard?crew=1 opens it): it lists who asked with Accept and Decline.
-    def crew_request(_request) = absolute(routes.dashboard_path(crew: 1)) # the dashboard with the crew pop-up open: the request is answered there
+    # A team join request is answered in the team pop-up on the dashboard (/dashboard?crew=1 opens it): it lists who asked with Accept and Decline.
+    def crew_request(_request) = absolute(routes.dashboard_path(crew: 1)) # the dashboard with the team pop-up open: the request is answered there
 
     # Email only: the notification settings (a section of the Settings page) and the signed unsubscribe page (GET shows it, POST acts).
     def settings = absolute(routes.settings_path(anchor: "notifications"))

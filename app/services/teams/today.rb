@@ -1,6 +1,6 @@
 module Teams
-  # Who in the signed-in person's crew has coded today, for the dashboard. A yes or no per crewmate, never minutes, coins or anything
-  # else about them (the crew page's promise: names only, plus this one yes or no). "Coded" is the same test the crew bonus pays on:
+  # Who in the signed-in person's crew has coded today, for the dashboard. A yes or no per teammate, never minutes, coins or anything
+  # else about them (the team page's promise: names only, plus this one yes or no). "Coded" is the same test the team bonus pays on:
   # at least Hours::Config#active_seconds counted seconds on that person's own local date, simulated staff time left out (Teams::PayShip).
   # Nil when the `team` flag is off. `in_crew?` is false for someone with no crew (the card then offers to start one).
   class Today
@@ -19,7 +19,7 @@ module Teams
         mate = row.user
         date = Hours::Days.today(mate, now: now)
         coded = Hours::Totals.seconds_by_date(mate, date..date, simulated: false).fetch(date, 0) >= threshold
-        Member.new(name: mate.display_name.presence || "A crewmate", you: mate.id == user.id, coded: coded)
+        Member.new(name: mate.display_name.presence || "A teammate", you: mate.id == user.id, coded: coded)
       end
       new(team: membership.team, members: rows, config: config)
     end
@@ -43,10 +43,10 @@ module Teams
 
     def coded_today? = !!me&.coded
 
-    # Unlocked today when at least one OTHER crewmate has coded (it pays on the days you code too).
+    # Unlocked today when at least one OTHER teammate has coded (it pays on the days you code too).
     def unlocked? = mates.any?(&:coded)
 
     # You have coded and nobody else has yet: the moment to tell a buddy.
-    def waiting_on_crewmates? = in_crew? && size >= 2 && coded_today? && !unlocked?
+    def waiting_on_teammates? = in_crew? && size >= 2 && coded_today? && !unlocked?
   end
 end

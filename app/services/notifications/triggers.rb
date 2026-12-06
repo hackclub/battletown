@@ -63,7 +63,7 @@ module Notifications
 
     def order_refunded(payload) = order_status(payload, "order_refunded")
 
-    # Someone asked to join a crew by its general link: a DM to the crew's founder with a link to the confirm page (one row per request and ask).
+    # Someone asked to join a team by its general link: a DM to the team's founder with a link to the confirm page (one row per request and ask).
     def crew_join_requested(payload)
       guard("crew_join_requested") do
         request = TeamJoinRequest.pending.includes(:team).find_by(id: payload[:request_id])

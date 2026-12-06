@@ -37,7 +37,7 @@ module Dashboard
       @streak ||= build_streak
     end
 
-    # --- the crew ---
+    # --- the team ---
 
     # Teams::Today, or nil with the `team` flag off.
     def crew
@@ -48,7 +48,7 @@ module Dashboard
 
     def crew_bonus_text = Presenter.percent_text(Teams::Config.current.bonus_bps)
 
-    # The headings of the pop-ups, each with its own bonus: "Streak +15.7%" (what a day coded today pays), "Crew +5%", "Free merch".
+    # The headings of the pop-ups, each with its own bonus: "Streak +15.7%" (what a day coded today pays), "Team +5%", "Free merch".
     def streak_heading = "Streak +#{Presenter.percent_text(streak_bps_today)}"
 
     # The short line on the dashboard's streak track, "4 days · +8%": the days so far and what a day coded today pays, in whole percents rounded down (the pop-up has the exact figure).
@@ -56,7 +56,7 @@ module Dashboard
     # next-day marker (Day 10, +15%) lights only when day 10 is in. What a day coded today pays stays exact in the pop-up's title.
     def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{whole_percent(streak_level_bps)}"
 
-    def crew_heading = "Crew +#{crew_bonus_text}"
+    def crew_heading = "Team +#{crew_bonus_text}"
 
     # The marked days sit evenly along the bar, in day order (not in proportion to the days, so the labels never crowd), and the fill reaches the last marked day passed
     # plus the share of the way to the next one. Day 3, 7 and the last day are fixed; a moving marker for the next day (the streak's days + 1: today when today has not

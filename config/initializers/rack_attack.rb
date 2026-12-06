@@ -59,13 +59,13 @@ class Rack::Attack
     req.ip if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
   end
 
-  # Crew invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long
-  # before it matters (tokens are 96 random bits). Crew changes (create, rename, new link, leave) are human-sized too.
+  # Team invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long
+  # before it matters (tokens are 96 random bits). Team changes (create, rename, new link, leave) are human-sized too.
   throttle("team/ip", limit: 30, period: 1.minute) do |req|
     req.ip if req.path.start_with?("/team/join/") || (req.path.start_with?("/team") && !req.get?)
   end
 
-  # The invite pop-up asks for the crew's link once when it opens: a small limit per signed-in person.
+  # The invite pop-up asks for the team's link once when it opens: a small limit per signed-in person.
   throttle("crew-invites/user", limit: 20, period: 1.minute) do |req|
     req.session["user_id"].to_s.presence if req.post? && path_of(req).start_with?("/team/invites")
   end
@@ -175,7 +175,7 @@ class Rack::Attack
     req.ip if req.post? && path_of(req).match?(%r{\A/admin/projects/\d+/(?:ok|flag|clear|note)(?:\.\w+)?/?\z})
   end
 
-  # Every other staff write (ship decisions that pay coins, reveal of a survey writer, dissolving a crew, merch claims, flags,
+  # Every other staff write (ship decisions that pay coins, reveal of a survey writer, dissolving a team, merch claims, flags,
   # quests, bosses ...): a person clicking buttons. The specific limits above are stricter for their own paths; this one is the
   # floor for all of /admin, so a stolen session or a stuck script cannot change things in bulk.
   throttle("admin_writes/ip", limit: 120, period: 1.minute) do |req|

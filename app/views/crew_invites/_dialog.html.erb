@@ -1,15 +1,15 @@
-<%# The crew pop-up (flag `team`), the one place a crew is managed (there is no crew page). Built like the "Change goal" pop-up (dashboard/_pace_dialog): a native
+<%# The team pop-up (flag `team`), the one place a team is managed (there is no team page). Built like the "Change goal" pop-up (dashboard/_pace_dialog): a native
     <dialog> and one Turbo Frame "crew_invite". ANY link with data-turbo-frame="crew_invite" opens it and loads GET /team/invites/new (new_crew_invite_path) into the
     frame: the "+" slots on the stage use it, and so can any other button on a page that renders this partial, for example
       <%= link_to "Invite someone", new_crew_invite_path, data: { turbo_frame: "crew_invite" } %>
     (render "crew_invites/dialog" once on that page). /dashboard?crew=1 (dashboard_path(crew: 1)) opens it by itself: the Slack message about a join request and
     every old crew address land there (modal_controller.js: data-modal-open-param-value). Without JavaScript the link is a plain page. The frame holds the whole sheet: the picture (the real crew) and title stay
     at the top and the body scrolls under them (all of it is crew_invites/new) and the copying is team_invite_controller.js. The close button floats over the picture. -%>
-<dialog id="crew-invite-dialog" class="modal modal--goal modal--crew on-light" aria-label="Invite your crew" closedby="any"
+<dialog id="crew-invite-dialog" class="modal modal--goal modal--crew on-light" aria-label="Invite your team" closedby="any"
         data-controller="modal" data-modal-frame-value="crew_invite" data-modal-return-focus-value=".stage__slot"
         data-modal-open-param-value="crew" data-modal-src-value="<%= new_crew_invite_path %>"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
-  <button type="button" class="btn btn--ghost shop-sheet__close crew-sheet__close" aria-label="Close the crew" data-action="modal#close">
+  <button type="button" class="btn btn--ghost shop-sheet__close crew-sheet__close" aria-label="Close the team" data-action="modal#close">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <turbo-frame id="crew_invite" class="goal-frame crew-sheet">

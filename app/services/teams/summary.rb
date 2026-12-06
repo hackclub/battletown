@@ -1,5 +1,5 @@
 module Teams
-  # What the crew pop-up shows about the person's own crew: the size and the coins THEY earned from it.
+  # What the team pop-up shows about the person's own crew: the size and the coins THEY earned from it.
   # Never anything about another member (no names here, no hours, no coins).
   module Summary
     Snapshot = ::Data.define(:team, :member_count, :max_size, :bonus_coins, :bonus_ships) do

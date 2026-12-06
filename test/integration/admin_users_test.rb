@@ -298,14 +298,14 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
   end
 
   test "flag-guarded facts appear only while their flag is on, and flagged tables are not read while off" do
-    Team.create!(name: "Crew X", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).then { |crew| TeamMembership.create!(team: crew, user: @teen, joined_at: Time.current) }
+    Team.create!(name: "Team X", invite_token: Team.new_token, invite_expires_at: 1.day.from_now).then { |crew| TeamMembership.create!(team: crew, user: @teen, joined_at: Time.current) }
     NpsResponse.create!(user: @teen, score: 9, comment: "private words", answered_at: Time.current, prompt_window_date: Date.new(2026, 11, 9))
     PlinkoDrop.create!(user: @teen, dropped_at: Time.current, local_date: Date.new(2026, 11, 9), slot: 4, points: 50, seed: 1, idempotency_key: "p-#{@teen.id}")
     as_admin(@staff)
 
     sql = []
     ActiveSupport::Notifications.subscribed(->(*, payload) { sql << payload[:sql] }, "sql.active_record") { get admin_user_path(@teen) }
-    assert_select "dt", text: "Crew member", count: 0
+    assert_select "dt", text: "Team member", count: 0
     assert_select "dt", text: "Survey answers", count: 0
     assert_select "dt", text: "Plinko balls dropped", count: 0
     flagged = %w[team_memberships teams nps_responses plinko_drops plinko_players]
@@ -313,12 +313,12 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
 
     %i[team nps plinko].each { |name| Flipper.enable(name) }
     get admin_user_path(@teen)
-    assert_select "dt", "Crew member"
+    assert_select "dt", "Team member"
     assert_select "dd", "yes"
     assert_select "dt", "Survey answers"
     assert_select "dt", "Plinko balls dropped"
     assert_not_includes response.body, "private words"
-    assert_not_includes response.body, "Crew X"
+    assert_not_includes response.body, "Team X"
   end
 
   test "a person's page costs the same handful of queries however much they have done" do

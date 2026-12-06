@@ -161,7 +161,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     # Tables that reference users directly, plus the ones that only reach a user through a project.
     # (A table whose only key to users is a nulling one, the staff access log, loses no rows when a person is deleted.)
     referencing = app_tables.select { |table| user_foreign_keys(table).any? { |fk| fk.on_delete == :cascade } }
-    through_projects = %w[link_suggestions project_reviews] # a crew with no members left is swept by Privacy::Deleter
+    through_projects = %w[link_suggestions project_reviews] # a team with no members left is swept by Privacy::Deleter
     through_orders = %w[order_events order_option_selections] # the history and the chosen options of an order go with the order (ON DELETE CASCADE); order_addresses also has its own user_id key
     through_nps_answers = %w[nps_airtable_pushes] # the outbox row of an answer's push to Airtable (ON DELETE CASCADE from nps_responses); it holds no email and no text
     through_ships = %w[unified_airtable_pushes] # the outbox row of an approved ship's push to the Unified YSWS DB (ON DELETE CASCADE from ships); it holds no email, URL or text

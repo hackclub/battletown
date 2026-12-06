@@ -4,7 +4,7 @@ require_relative "../../support/ships_test_support"
 require_relative "../../support/quests_helper"
 
 # Every feature that can pay on a ship approval, at once, for one person: base coins, streak bonus (raised by the welcome-back
-# boost), the crew bonus and a quest the reviewer confirmed. Each ledger row must exist exactly once with the right amount, however the
+# boost), the team bonus and a quest the reviewer confirmed. Each ledger row must exist exactly once with the right amount, however the
 # subscribers are ordered, repeated, retried or broken, and whichever of two staff approves.
 module AllBonusesWorld
   include CoinsHelper
@@ -18,7 +18,7 @@ module AllBonusesWorld
   ALL_FLAGS = %i[team quests returning].freeze
 
   # The person (coded on 1 Nov, then nothing for 7 days, then back on 9, 10 and 11 Nov: a welcome-back window of 9 to 11 Nov,
-  # three different coding days for the quest) and a crewmate who coded on 9 and 10 Nov. Returns [user, ship, mate, quest].
+  # three different coding days for the quest) and a teammate who coded on 9 and 10 Nov. Returns [user, ship, mate, quest].
   def build_world
     user = quest_user(created_on: D[1])
     mate = quest_user(created_on: D[1])
@@ -64,7 +64,7 @@ class AllBonusesTest < ActiveSupport::TestCase
     Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, confirmed_quest_ids: [ @quest.id ], now: NOW)
   end
 
-  test "one approval pays base, boosted streak bonus, crew bonus and quest reward, each once and with the right amount" do
+  test "one approval pays base, boosted streak bonus, team bonus and quest reward, each once and with the right amount" do
     result = approve
     assert result.approved?
     assert_equal [], result.unsettled_dates
@@ -88,7 +88,7 @@ class AllBonusesTest < ActiveSupport::TestCase
     assert_equal expected.bonus_coins, rows.find_by!(kind: "streak_bonus").amount
     assert_operator expected.bonus_coins, :>=, 3, "the boost raised the bonus above what the 5% to 8.1% ramp alone pays"
 
-    # Crew bonus: 5% of the base coins of the days the crewmate also coded (9 and 10 Nov).
+    # Team bonus: 5% of the base coins of the days the teammate also coded (9 and 10 Nov).
     team_row = rows.find_by!(kind: "team_bonus")
     assert_equal "team_bonus:ship:#{@ship.id}", team_row.idempotency_key
     assert_equal 2, TeamPayout.find_by!(ship_id: @ship.id).matched_days
@@ -106,7 +106,7 @@ class AllBonusesTest < ActiveSupport::TestCase
 
     assert_equal rows.sum(:amount), Coins::Balance.total(@user)
     assert_equal 4, rows.count
-    assert_equal 0, CoinTransaction.where(user_id: @mate.id).count, "the crewmate earns nothing from someone else's ship"
+    assert_equal 0, CoinTransaction.where(user_id: @mate.id).count, "the teammate earns nothing from someone else's ship"
   end
 
   test "approving again, repeating the event and running every retry task pays nothing a second time" do
@@ -121,7 +121,7 @@ class AllBonusesTest < ActiveSupport::TestCase
     assert_equal 1, Notification.where(user_id: @user.id, kind: "ship_approved").count
   end
 
-  test "the crew payer can be replayed after a wipe and gives the same rows, and the quest row is untouched" do
+  test "the team payer can be replayed after a wipe and gives the same rows, and the quest row is untouched" do
     approve
     reference = ledger(@user)
     CoinTransaction.where(user_id: @user.id, kind: "team_bonus").delete_all
@@ -130,11 +130,11 @@ class AllBonusesTest < ActiveSupport::TestCase
     assert_equal reference.map(&:first).sort, ledger(@user).map(&:first).sort
   end
 
-  test "a crew payer that fails does not stop the approval or the quest bonus, and its retry task pays later" do
+  test "a team payer that fails does not stop the approval or the quest bonus, and its retry task pays later" do
     result = with_replaced(Teams::PayShip, :call, ->(*) { raise "boom" }) { approve }
     assert result.approved?
     assert_equal "approved", @ship.reload.status
-    assert_equal({ "ship_approval" => 1, "streak_bonus" => 1, "quest_reward" => 1 }, kinds(@user), "the quest bonus is paid in the approval itself; only the crew bonus is missing")
+    assert_equal({ "ship_approval" => 1, "streak_bonus" => 1, "quest_reward" => 1 }, kinds(@user), "the quest bonus is paid in the approval itself; only the team bonus is missing")
     assert_equal 1, Notification.where(user_id: @user.id, kind: "ship_approved").count
     assert_equal 0, TeamPayout.count
 
@@ -142,7 +142,7 @@ class AllBonusesTest < ActiveSupport::TestCase
     assert_equal 1, kinds(@user)["team_bonus"]
   end
 
-  test "a ship approved while its last day is still settling pays its crew bonus later, whole" do
+  test "a ship approved while its last day is still settling pays its team bonus later, whole" do
     travel_to(Time.utc(2026, 11, 12, 1)) # 11 Nov settles at 06:00 on the 12th
     result = Ships::Approve.call(ship: @ship, reviewer: @reviewer, approved_seconds: @ship.coded_seconds, now: Time.utc(2026, 11, 12, 1))
     assert result.approved?

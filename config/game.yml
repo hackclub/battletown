@@ -75,7 +75,7 @@ shared:
     # Coins are always WHOLE: never a fraction of a coin, anywhere (stored, paid or shown). A ship's payout is worked out
     # exactly and rounded ONCE at the end to the nearest whole coin, a half rounding up (7.4 -> 7, 7.5 -> 8): the base
     # coins are the rounded base, the total the rounded base plus streak bonus, and the bonus row is the difference.
-    # The crew bonus is rounded the same way. Payouts already credited are never recomputed (Coins::Conversion).
+    # The team bonus is rounded the same way. Payouts already credited are never recomputed (Coins::Conversion).
     #
     # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only. A whole number.
     per_approved_hour: 10
@@ -178,7 +178,7 @@ shared:
   # Daily quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default). Staff write
   # each quest by hand (a title, a description, an optional picture) and pick the day it goes live; nothing is generated. A player
   # attaches quests to a ship when they submit it, and the reviewer ticks each one that was really done. Each ticked quest adds
-  # the quest percent (by difficulty) to that ship's coins, ADDITIVELY with the streak and crew bonuses: coins = base x (1 + streak + crew + quests).
+  # the quest percent (by difficulty) to that ship's coins, ADDITIVELY with the streak and team bonuses: coins = base x (1 + streak + crew + quests).
   quests:
     # What one confirmed quest adds, by its difficulty, as a percent of the base coins it covers (whole numbers: 30 is +30%). Staff
     # choose a difficulty for every quest and aim for one of each a day, so these keys are also the tiers a day needs, in this order.
@@ -260,20 +260,20 @@ shared:
     # The free-text answers (from a teen) are emptied after this many days by `bin/rails nps:prune`; scores are kept.
     comment_retention_days: 90
 
-  # The crew ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.
+  # The team ("buddy") bonus (app/services/teams/**), behind the Flipper flag `team`, read through Teams::Config.
   team:
-    # The most people in one crew (a crew is 2 or more to earn anything).
+    # The most people in one team (a team is 2 or more to earn anything).
     max_size: 5
-    # Bonus percent of a day's base coins, paid at ship approval on each coded day that at least one crewmate also coded
+    # Bonus percent of a day's base coins, paid at ship approval on each coded day that at least one teammate also coded
     # (at least hours.active_seconds, 15 minutes). One decimal at most. Separate from the streak bonus, never boss damage.
     bonus_percent: 5.0
-    # After leaving a crew, this many hours before joining another one.
+    # After leaving a team, this many hours before joining another one.
     leave_cooldown_hours: 24
     # An invite link works for this many hours after it was made or regenerated.
     invite_ttl_hours: 72
     # team:pay_pending only looks at ships approved within this many days.
     pay_pending_days: 3
-    # A join request (someone opened the crew's general link) stays open for a crew member to answer for this many days.
+    # A join request (someone opened the team's general link) stays open for a team member to answer for this many days.
     request_ttl_days: 7
     # Slow-down per person: join requests open at once.
     open_requests_per_person: 3

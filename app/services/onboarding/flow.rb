@@ -31,7 +31,7 @@ module Onboarding
       step("signup", :pledge, 4),
       step("account", :system, 5), # Step 2 of 2 of signing up: Hackatime. Passes with no screen once it works.
       step("found", :system, 5), # "How did you find us?", skipped when a referral link already told us (Armand, 2026-11-30)
-      step("crew", :system, 5, show: ->(_answers) { Features.enabled?(:team) }), # optional: start or join a crew (flag `team`), always skippable
+      step("crew", :system, 5, show: ->(_answers) { Features.enabled?(:team) }), # optional: start or join a team (flag `team`), always skippable
       step("celebrate", :system, 6)
     ].freeze
 

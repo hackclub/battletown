@@ -440,8 +440,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__fan--la0 { --la: 0; } .stage__fan--la1 { --la: 1; } .stage__fan--la2 { --la: 2; } .stage__fan--la3 { --la: 3; } .stage__fan--la4 { --la: 4; } .stage__fan--la5 { --la: 5; } .stage__fan--la6 { --la: 6; } .stage__fan--la7 { --la: 7; }
 .stage__fan--lb0 { --lb: 0; } .stage__fan--lb1 { --lb: 1; } .stage__fan--lb2 { --lb: 2; } .stage__fan--lb3 { --lb: 3; } .stage__fan--lb4 { --lb: 4; } .stage__fan--lb5 { --lb: 5; } .stage__fan--lb6 { --lb: 6; }
 
-/* Your crew stands beside you (flag `team`, dashboard/_stage): places c1 to c4 on your line (98% of the ring's height), alternately left and right, the first two
-   touching your own circle with one gap (0.3 of a step) between, the next two one circle and a gap further out. A crewmate's circle is one step (--u) big whatever the
+/* Your team stands beside you (flag `team`, dashboard/_stage): places c1 to c4 on your line (98% of the ring's height), alternately left and right, the first two
+   touching your own circle with one gap (0.3 of a step) between, the next two one circle and a gap further out. A teammate's circle is one step (--u) big whatever the
    crowd's size, so the row never overlaps itself. An empty place ("+", white outline and plus on a faint wash of the ground, no shadow) takes the next place after the
    crew and opens the invite pop-up. */
 .stage__slots { --you: max(calc(var(--u-old) * 1.45), calc(var(--u) * 1.2)); position: absolute; inset: 0; z-index: 3; margin: 0; padding: 0; list-style: none; pointer-events: none; }
@@ -451,14 +451,14 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__fan--c3 { --x: calc(50% - var(--you) / 2 - var(--u) * 2.1); --tx: 1; }
 .stage__fan--c4 { --x: calc(50% + var(--you) / 2 + var(--u) * 2.1); --tx: -1; }
 .stage__slot-item { position: absolute; inset-inline-start: var(--x); inset-block-start: var(--y); inline-size: var(--u); block-size: var(--u); margin: calc(var(--u) / -2) 0 0 calc(var(--u) / -2); }
-/* With your crew (and the "+" places) on your line, everybody else stands clear of that row. On a phone, with no room to the sides, the two clusters stand 1.3 steps higher
-   (the row of the crew stays free); from 48rem, with room, they stand 2.3 steps further out. */
+/* With your team (and the "+" places) on your line, everybody else stands clear of that row. On a phone, with no room to the sides, the two clusters stand 1.3 steps higher
+   (the row of the team stays free); from 48rem, with room, they stand 2.3 steps further out. */
 .stage__ring--crew :is(.stage__fan--p1, .stage__fan--p2, .stage__fan--p3, .stage__fan--p4, .stage__fan--p5, .stage__fan--p6, .stage__fan--p7, .stage__fan--p8, .stage__fan--p9, .stage__fan--p10, .stage__fan--p11, .stage__fan--p12) { --y: calc(100% - var(--u) * 1.3); }
 @media (min-width: 48rem) {
   .stage__ring--crew :is(.stage__fan--p1, .stage__fan--p3, .stage__fan--p5, .stage__fan--p7, .stage__fan--p9, .stage__fan--p11) { --y: 100%; --x: calc(10% - var(--u) * 2.3); }
   .stage__ring--crew :is(.stage__fan--p2, .stage__fan--p4, .stage__fan--p6, .stage__fan--p8, .stage__fan--p10, .stage__fan--p12) { --y: 100%; --x: calc(90% + var(--u) * 2.3); }
 }
-/* Somebody in your crew who has not coded in the last day: dimmed and still (no bob, no arrow), always on the ground. */
+/* Somebody in your team who has not coded in the last day: dimmed and still (no bob, no arrow), always on the ground. */
 .stage__fan--rest { opacity: 0.5; filter: grayscale(0.7); }
 .stage__slot { display: grid; place-items: center; inline-size: 100%; block-size: 100%; box-sizing: border-box; border: 3px solid #fff; border-radius: var(--radius-full);
   background: rgb(255 255 255 / 0.16); color: #fff; pointer-events: auto; text-decoration: none; }
@@ -861,7 +861,7 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
 
 /* The boost card under the coin tag (dashboard/_boost_card, Dashboard::Boosts): one flat cream card with a hard shadow holding the compact streak and free-merch
-   tracks (and the crew row), each row one button that opens its pop-up. Concentric corners: the card's radius is the row's radius plus the card's padding. */
+   tracks (and the team row), each row one button that opens its pop-up. Concentric corners: the card's radius is the row's radius plus the card's padding. */
 .stage__prize-area--boosts { flex-direction: column; gap: var(--space-2); }
 .boost-card {
   --card-w: 14rem;

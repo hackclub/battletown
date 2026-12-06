@@ -73,7 +73,7 @@ class UnifiedYsws::TriggersTest < ActiveSupport::TestCase
   test "the handler is subscribed once at boot, to the after-commit approval event" do
     listeners = ActiveSupport::Notifications.notifier.listeners_for("ship_approved.battletown")
 
-    assert_operator listeners.size, :>=, 2, "the crew bonus and the Unified push"
+    assert_operator listeners.size, :>=, 2, "the team bonus and the Unified push"
     assert_equal "ship_approved.battletown", UnifiedYsws::Triggers::EVENT
   end
 end

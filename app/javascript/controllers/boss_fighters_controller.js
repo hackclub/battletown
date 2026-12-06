@@ -562,7 +562,7 @@ export default class extends Controller {
     // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
     const own = this.element.dataset.bossLiveOwnKeyValue
     if (own) wanted.add(own)
-    // Your crewmates stay on the ground whether or not they coded in the last day (the page draws them at rest); one who is not listed any more goes to rest.
+    // Your teammates stay on the ground whether or not they coded in the last day (the page draws them at rest); one who is not listed any more goes to rest.
     const listed = new Set(fighters.map((fighter) => fighter.key))
     const crewKeys = new Set(this.crewKeysValue)
     crewKeys.forEach((key) => wanted.add(key))
@@ -602,7 +602,7 @@ export default class extends Controller {
     this.spreadFighters()
   }
 
-  // A crewmate who has not coded in the last day: dimmed and still, with the words that say so.
+  // A teammate who has not coded in the last day: dimmed and still, with the words that say so.
   rest(li) {
     li.classList.add("stage__fan--rest")
     ;[...li.classList].filter((name) => /^stage__fan--(hit-\w+)$/.test(name)).forEach((name) => li.classList.remove(name))
@@ -610,7 +610,7 @@ export default class extends Controller {
     const title = li.querySelector(".stage__tip-title")
     const line = li.querySelector('.stage__tip [data-line="detail"]')
     if (line) { this.setText(line, detail); line.hidden = false }
-    li.querySelector(".stage__fighter")?.setAttribute("aria-label", `Your crew: ${title?.textContent || ""}: ${detail}.`)
+    li.querySelector(".stage__fighter")?.setAttribute("aria-label", `Your team: ${title?.textContent || ""}: ${detail}.`)
   }
 
   slotOf(li) {
@@ -740,12 +740,12 @@ export default class extends Controller {
     })
   }
 
-  // You and your crewmates open the crew pop-up (the same pop-up as the "+" places; the page names the address and the crewmates' keys only when the `team` flag is on).
+  // You and your teammates open the team pop-up (the same pop-up as the "+" places; the page names the address and the teammates' keys only when the `team` flag is on).
   isCrew(fighter) {
     return Boolean(this.crewUrlValue) && (fighter.you === true || this.crewKeysValue.includes(fighter.key))
   }
 
-  // The circle itself: the crew pop-up for you and your crewmates, a link to their profile, or a plain circle you can focus.
+  // The circle itself: the team pop-up for you and your teammates, a link to their profile, or a plain circle you can focus.
   buildCircle(fighter) {
     const href = this.linkOf(fighter)
     let circle
@@ -782,7 +782,7 @@ export default class extends Controller {
     li.classList.remove("stage__fan--rest") // they coded: back at full strength
 
     const circle = li.querySelector(".stage__fighter")
-    circle.setAttribute("aria-label", (circle.dataset.crew ? "Your crew: " : "") + String(fighter.label || ""))
+    circle.setAttribute("aria-label", (circle.dataset.crew ? "Your team: " : "") + String(fighter.label || ""))
     this.setAvatar(circle, fighter)
     const tip = li.querySelector(".stage__tip")
     this.setText(tip.querySelector(".stage__tip-title"), String(fighter.title || ""))

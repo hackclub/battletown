@@ -108,8 +108,8 @@ class OnboardingsController < ApplicationController
       (@step == "crew" && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask
   end
 
-  # The optional crew step (flag `team`, so the step is only ever visible with it on): start a crew or skip. Every answer
-  # moves on. A crew that could not be made (cooling down, say) says so on the same step, and skip stays open.
+  # The optional crew step (flag `team`, so the step is only ever visible with it on): start a team or skip. Every answer
+  # moves on. A team that could not be made (cooling down, say) says so on the same step, and skip stays open.
   def update_crew
     return redirect_to onboarding_step_path("celebrate") unless signed_in?
 

@@ -1,5 +1,5 @@
 <%# locals: (d:) -%>
-<%# The boost card under the coin tag: one card with the compact streak track, the compact free-merch track (flag `merch_track`) and, with the `team` flag, a crew
+<%# The boost card under the coin tag: one card with the compact streak track, the compact free-merch track (flag `merch_track`) and, with the `team` flag, a team
     row. Each row is one button: a small header (icon, title, the time left in a dark pill) over the track, and it opens that boost's pop-up. Every sentence and number
     comes from Dashboard::Boosts. Concentric corners: the card's radius is the row radius plus its padding. -%>
 <% boosts = d.boosts %>
@@ -26,7 +26,7 @@
   <% if boosts.crew %>
     <button type="button" class="boost-row boost-row--crew" data-testid="crew-row" aria-haspopup="dialog" data-action="shop-item#open" data-shop-item-dialog-param="crew-dialog">
       <span class="boost-row__head">
-        <span class="boost-row__title">Crew</span>
+        <span class="boost-row__title">Team</span>
         <span class="<%= class_names("track__clock", "track__clock--small", "track__clock--muted": !boosts.crew.unlocked?) %>">+<%= boosts.crew_bonus_text %> <%= boosts.crew.unlocked? ? "today" : "locked" %></span>
       </span>
     </button>

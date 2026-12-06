@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 // The invite pop-up's behavior (app/views/crew_invites/new.html.erb; the controller is named team-invite: a flags-off page's script list must not say "crew").
-// It shows the crew's link and copies it with the Copy button in the field ("Copied" for a moment). With no crew yet the link is asked for once when the
+// It shows the team's link and copies it with the Copy button in the field ("Copied" for a moment). With no crew yet the link is asked for once when the
 // pop-up opens (POST link: that starts the person's crew and gives its link); until it arrives the button is off. The clipboard write starts in the click itself,
 // so Safari counts it as the person's own. Where the browser refuses, the link is selected so it can be copied by hand.
 const COPIED_MS = 2000
@@ -13,7 +13,7 @@ export default class extends Controller {
 
   connect() {
     this.link = this.generalLinkValue || null
-    if (!this.link && this.hasUrlTarget) this.ask() // a person who cannot invite (full crew, cooling down) sees a sentence and no link
+    if (!this.link && this.hasUrlTarget) this.ask() // a person who cannot invite (full team, cooling down) sees a sentence and no link
   }
 
   disconnect() {

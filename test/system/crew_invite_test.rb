@@ -2,7 +2,7 @@ require "application_system_test_case"
 require_relative "../support/bosses_helper"
 require_relative "../support/coins_helper"
 
-# The invite pop-up in a real browser (flag `team`): the "+" slot on the ground opens it, it shows the crew's link, and the Copy button copies it and says
+# The invite pop-up in a real browser (flag `team`): the "+" slot on the ground opens it, it shows the team's link, and the Copy button copies it and says
 # "Copied". The clipboard and window.open are replaced by recorders, so nothing is copied or opened for real.
 class CrewInviteSystemTest < ApplicationSystemTestCase
   include BossesHelper
@@ -35,11 +35,11 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  test "the + slot opens the pop-up with the crew link, and Copy copies it and says Copied" do
+  test "the + slot opens the pop-up with the team link, and Copy copies it and says Copied" do
     assert_selector "a.stage__slot", count: 1
     find("a.stage__slot", match: :first).click
     assert_selector "dialog#crew-invite-dialog[open]"
-    assert_selector "h2", text: "Invite your crew"
+    assert_selector "h2", text: "Invite your team"
     assert_no_text "How it works:"
     assert_text "+5%"
     assert_text "Your invite link:"
@@ -76,12 +76,12 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     [ team, request, ben ]
   end
 
-  test "dashboard?crew=1 opens the pop-up, and Accept in it adds the person to the crew" do
+  test "dashboard?crew=1 opens the pop-up, and Accept in it adds the person to the team" do
     team, request, _ben = open_crew_with_request
     assert_selector ".crew-invite__request", text: "Benji Builder"
     assert_selector ".badge", text: "1 of 5 people"
     within("#crew-invite-dialog") { click_button "Accept" }
-    assert_text "Benji Builder joined your crew"
+    assert_text "Benji Builder joined your team"
     assert_no_selector ".crew-invite__request"
     assert_selector ".badge", text: "2 of 5 people"
     assert_equal 2, team.memberships.count
@@ -112,17 +112,17 @@ class CrewInviteSystemTest < ApplicationSystemTestCase
     assert_in_delta gap["top"], gap["right"], 1, "the same inset from the top and the right"
   end
 
-  test "a full crew has no + places, and your own circle on the ground still opens the pop-up" do
+  test "a full team has no + places, and your own circle on the ground still opens the pop-up" do
     team = Teams::Crew.create!(user: @user)
     (Teams::Config.current.max_size - 1).times { Teams::Crew.join!(user: build_user, token: team.invite_token) }
     visit dashboard_path
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
     assert_no_selector "a.stage__slot"
-    assert_selector ".stage__fan--you a.stage__fighter[data-crew][aria-label^='Your crew']"
+    assert_selector ".stage__fan--you a.stage__fighter[data-crew][aria-label^='Your team']"
     find(".stage__fan--you a.stage__fighter[data-crew]").click
     assert_selector "dialog#crew-invite-dialog[open]"
     assert_selector ".badge", text: "5 of 5 people"
-    assert_no_text "Your crew is full"
+    assert_no_text "Your team is full"
     assert_selector ".crew-invite__crowd .avatar", count: 5, visible: :all
     assert_no_selector ".crew-invite__crowd .crew-invite__plus"
     assert_selector ".crew-invite__me .crew-invite__leave", visible: :all

@@ -4,7 +4,7 @@ require_relative "../../support/ships_test_support"
 require_relative "../../support/quests_helper"
 
 # The quest bonus: easy +15%, medium +30%, hard +45% per reviewer-confirmed quest on the first 5 approved hours of a ship, at most 3 quests, additive with the streak and
-# crew bonuses, once per quest per player, nothing for a rejected ship.
+# team bonuses, once per quest per player, nothing for a rejected ship.
 class Quests::BonusTest < ActiveSupport::TestCase
   include CoinsHelper
   include ShipsTestSupport
@@ -126,7 +126,7 @@ class Quests::BonusTest < ActiveSupport::TestCase
     assert_equal 23, Quests::Bonus.coins_per_quest(8 * 3600, "medium", config: wide), "6 h at 10 coins and 2 h at 8 is 76 coins; 30% of it is 22.8"
   end
 
-  test "it adds to the streak and crew bonuses and never multiplies them: coins = base x (1 + streak + crew + quests)" do
+  test "it adds to the streak and team bonuses and never multiplies them: coins = base x (1 + streak + crew + quests)" do
     Flipper.enable(:team)
     mate = quest_user
     code(mate, D[10], 1800)
@@ -142,7 +142,7 @@ class Quests::BonusTest < ActiveSupport::TestCase
     assert_equal 50, base
     streak_bps = DailyResult.find_by!(user_id: @user.id, local_date: D[10]).bonus_bps
     assert_equal (base * streak_bps / 10_000.0 + 0.5).floor, rows.fetch("streak_bonus"), "the streak bonus is a percent of the base alone"
-    assert_equal (base * 500 / 10_000.0 + 0.5).floor, rows.fetch("team_bonus"), "the crew bonus is a percent of the base alone"
+    assert_equal (base * 500 / 10_000.0 + 0.5).floor, rows.fetch("team_bonus"), "the team bonus is a percent of the base alone"
     assert_equal (base * 3000 / 10_000.0).round, rows.fetch("quest_reward"), "the quest bonus is a percent of the base alone"
     exact = base * (1 + streak_bps / 10_000.0 + 0.05 + 0.30)
     assert_in_delta exact, rows.values.sum, 1.5, "the three bonuses add; a product would be #{(base * (1 + streak_bps / 10_000.0) * 1.05 * 1.3).round(1)}"

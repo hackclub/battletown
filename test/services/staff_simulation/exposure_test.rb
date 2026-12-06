@@ -53,7 +53,7 @@ class StaffSimulation::ExposureTest < ActiveSupport::TestCase
 
   # --- coins someone else is paid ---
 
-  test "a crewmate's simulated time earns the person who ships no crew bonus" do
+  test "a teammate's simulated time earns the person who ships no team bonus" do
     travel_to Time.utc(2026, 11, 10, 12)
     Flipper.enable(:team)
     shipper = build_user(created_on: Date.new(2026, 11, 1))
@@ -66,7 +66,7 @@ class StaffSimulation::ExposureTest < ActiveSupport::TestCase
     ship = submit_ship(project)
     Ships::Approve.call(ship: ship, reviewer: users(:onboarded), approved_seconds: ship.coded_seconds, now: Time.current)
 
-    assert_empty CoinTransaction.where(user_id: shipper.id, kind: "team_bonus"), "simulated time is not a crewmate coding"
+    assert_empty CoinTransaction.where(user_id: shipper.id, kind: "team_bonus"), "simulated time is not a teammate coding"
     assert_empty CoinTransaction.where(user_id: mate.id)
   ensure
     Flipper.disable(:team)

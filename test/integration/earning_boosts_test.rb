@@ -52,10 +52,10 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       assert_select ".boost-card [data-testid=streak-track] .track__clock", "Start today", "no streak yet: nothing to lose, so no countdown"
       assert_select ".boost-card .track__marker", 4, "the streak's four marked days"
       assert_select ".boost-card [data-testid=merch-track]", 0, "no merch row with the flag off"
-      assert_select ".boost-card [data-testid=crew-row]", 0, "no crew row with the flag off"
+      assert_select ".boost-card [data-testid=crew-row]", 0, "no team row with the flag off"
       assert_select "[data-testid=earning-line], .stage__earning", 0, "the earning plate is gone"
       assert_select "dialog#streak-dialog [data-testid=boost-streak]", 1
-      assert_select "dialog#crew-dialog", 0, "the crew pop-up is behind its flag"
+      assert_select "dialog#crew-dialog", 0, "the team pop-up is behind its flag"
       assert_select "dialog#merch-dialog", 0, "the merch pop-up is behind its flag"
       assert_select "dialog#streak-dialog [data-testid=boost-crew], dialog#streak-dialog [data-testid=boost-merch]", 0, "no pop-up shows another boost"
     end
@@ -211,20 +211,20 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- the crew group ---
+  # --- the team group ---
 
-  test "no crew: the offer, a Start a crew button, and no members" do
+  test "no crew: the offer, a Start a team button, and no members" do
     travel_to(MID_WEEK) do
       with_feature(:team) do
         dashboard
-        assert_select "[data-testid=boost-crew] .boosts__big", "Earn +5% on days a crewmate codes too"
-        assert_select "[data-testid=boost-crew] a[data-testid=crew-start][href='#{new_crew_invite_path}']", text: "Start a crew"
+        assert_select "[data-testid=boost-crew] .boosts__big", "Earn +5% on days a teammate codes too"
+        assert_select "[data-testid=boost-crew] a[data-testid=crew-start][href='#{new_crew_invite_path}']", text: "Start a team"
         assert_select "[data-testid=boost-crew] .boosts__members", 0
       end
     end
   end
 
-  test "in a crew where nobody has coded: not unlocked, one Invite someone button to the crew page, no raw link, and no nudge" do
+  test "in a team where nobody has coded: not unlocked, one Invite someone button to the team page, no raw link, and no nudge" do
     mate = users(:new_user)
     crew_of(@user, mate)
     travel_to(MID_WEEK) do
@@ -240,7 +240,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "you coded and no crewmate has: the nudge; a crewmate coded too: today's bonus is unlocked, shown as a yes or no and never minutes" do
+  test "you coded and no teammate has: the nudge; a teammate coded too: today's bonus is unlocked, shown as a yes or no and never minutes" do
     mate = users(:new_user)
     mate.update_columns(display_name: "Ben Example", created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
     crew_of(@user, mate)
@@ -248,7 +248,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       with_feature(:team) do
         add_hours(@user, Date.new(2026, 11, 18), 1200)
         dashboard
-        assert_select "[data-testid=boost-crew] .boosts__nudge", /nudge a crewmate to unlock \+5%/
+        assert_select "[data-testid=boost-crew] .boosts__nudge", /nudge a teammate to unlock \+5%/
         assert_select ".boost-card [data-testid=crew-row] .track__clock--muted", /locked/
 
         add_hours(mate, Date.new(2026, 11, 18), 2400)
@@ -257,29 +257,29 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         assert_select "[data-testid=boost-crew] .boosts__member.is-coded", 2
         assert_select "[data-testid=boost-crew] .boosts__member", text: /Ben Example\s*coded today/
         assert_select ".boost-card [data-testid=crew-row] .track__clock:not(.track__clock--muted)", /\+5% today/
-        assert_no_match(/\b40 min|2400/, css_select("[data-testid=boost-crew]").to_s, "no minutes about a crewmate")
+        assert_no_match(/\b40 min|2400/, css_select("[data-testid=boost-crew]").to_s, "no minutes about a teammate")
       end
     end
   end
 
-  test "a full crew says so and offers no invite link" do
+  test "a full team says so and offers no invite link" do
     members = [ @user ] + Array.new(Teams::Config.current.max_size - 1) { build_user(created_on: Date.new(2026, 11, 1)) }
     crew_of(*members)
     travel_to(MID_WEEK) do
       with_feature(:team) do
         dashboard
-        assert_select "[data-testid=boost-crew]", /Your crew is full/
+        assert_select "[data-testid=boost-crew]", /Your team is full/
         assert_select "[data-testid=boost-crew] [data-testid=crew-invite]", 0
       end
     end
   end
 
-  test "the crew group and the card's crew row leave the crew out with the flag off, even for someone in a crew" do
+  test "the team group and the card's team row leave the team out with the flag off, even for someone in a team" do
     crew_of(@user, users(:new_user))
     travel_to(MID_WEEK) do
       dashboard
       assert_select "[data-testid=boost-crew]", 0
-      assert_no_match(/crew/i, css_select(".boost-card").to_s)
+      assert_no_match(/team/i, css_select(".boost-card").to_s)
     end
   end
 
@@ -293,20 +293,20 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     user
   end
 
-  test "the crew step does not exist while the flag is off: the flow goes from the last question to the end" do
+  test "the team step does not exist while the flag is off: the flow goes from the last question to the end" do
     assert_equal "celebrate", Onboarding::Flow.next_key("found", {}, signed_in: true)
     onboarding_player
     get onboarding_step_path("crew")
     assert_redirected_to onboarding_step_path("celebrate")
   end
 
-  test "with the flag on the crew step comes after the last question, and skipping it moves on without a crew" do
+  test "with the flag on the team step comes after the last question, and skipping it moves on without a team" do
     with_feature(:team) do
       assert_equal "crew", Onboarding::Flow.next_key("found", {}, signed_in: true)
       user = onboarding_player
       get onboarding_step_path("crew")
       assert_response :success
-      assert_select "button", "Start a crew"
+      assert_select "button", "Start a team"
       assert_select "button", "Skip for now"
       patch onboarding_step_path("crew")
       assert_redirected_to onboarding_step_path("celebrate")
@@ -314,7 +314,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "starting a crew in onboarding makes one and moves on, and the step has no paste-a-code field" do
+  test "starting a team in onboarding makes one and moves on, and the step has no paste-a-code field" do
     with_feature(:team) do
       user = onboarding_player
       get onboarding_step_path("crew")
@@ -325,7 +325,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "someone already in a crew is not asked" do
+  test "someone already in a team is not asked" do
     with_feature(:team) do
       user = onboarding_player
       crew_of(user)
@@ -336,7 +336,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
 
   # --- the approval message ---
 
-  test "the approval message breaks the coins into base, streak and crew lines, and says when the crew bonus is still to come" do
+  test "the approval message breaks the coins into base, streak and crew lines, and says when the team bonus is still to come" do
     @user.update_columns(slack_id: "UANN0000001")
     ship = approved_ship!(@user)
     Coins::Ledger.credit(user: @user, amount: 40, kind: "ship_approval", idempotency_key: "t:base", reference: ship, created_by: "test")
@@ -344,15 +344,15 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     row = Notifications::Outbox.enqueue(user: @user, kind: "ship_approved", subject_id: ship.id, key: "t:n", now: MID_WEEK)
     text = Notifications::Message.build(row, @user)
     assert_includes text, "you earned 48 coins! That is 40 base + 8 streak bonus."
-    assert_no_match(/crew bonus/, text, "flag off: no word about the crew")
+    assert_no_match(/team bonus/, text, "flag off: no word about the team")
 
     with_feature(:team) do
       crew_of(@user, users(:new_user))
-      assert_includes Notifications::Message.build(row, @user), "Your crew bonus is paid once your days have settled."
+      assert_includes Notifications::Message.build(row, @user), "Your team bonus is paid once your days have settled."
       Coins::Ledger.credit(user: @user, amount: 3, kind: "team_bonus", idempotency_key: "t:crew", reference: ship, created_by: "test")
       TeamPayout.create!(user: @user, ship: ship, team_id: TeamMembership.find_by!(user_id: @user.id).team_id, coins: 3, matched_days: 1)
       paid = Notifications::Message.build(row, @user)
-      assert_includes paid, "you earned 51 coins! That is 40 base + 8 streak bonus + 3 crew bonus."
+      assert_includes paid, "you earned 51 coins! That is 40 base + 8 streak bonus + 3 team bonus."
       assert_no_match(/paid once/, paid)
     end
     assert_equal 48, ship.coin_breakdown[:total], "total keeps its meaning: base plus streak bonus"
@@ -381,7 +381,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     row = Notifications::Outbox.enqueue(user: @user, kind: "ship_approved", subject_id: ship.id, key: "t:n", now: MID_WEEK)
     text = Notifications::Message.build(row, @user)
     assert_includes text, "you earned 48 coins!"
-    assert_no_match(/That is|crew bonus|streak bonus/, text)
+    assert_no_match(/That is|team bonus|streak bonus/, text)
     values = Notifications::Email::Content.build(row, @user)
     assert_equal 48, values[:coins]
     assert_nil values[:lines]
