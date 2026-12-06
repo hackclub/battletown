@@ -69,6 +69,10 @@ class AdminBossSettingsTest < ActionDispatch::IntegrationTest
     assert_empty audit_rows
 
     change(hp: 0, rate: "abc")
+    follow_redirect!
+    assert_select "input[name='boss_setting[next_hp]'][value='0']"
+    assert_select "input[name='boss_setting[next_hp_per_hour]'][value='abc']"
+    change(hp: 0, rate: "abc")
     assert_match(/Health must be a whole number of HP from 1 to 100,000\./, flash[:alert])
     assert_match(/HP per hour must be a number from 0\.1 to 1000, with at most three decimals\./, flash[:alert])
   end

@@ -31,6 +31,24 @@ module AdminShopOptionScoped
     @new_group ||= ShopOptionGroup.new(shop_item_id: @item.id, position: next_position(@groups.map(&:position)))
   end
 
+  # A refused edit of an existing group or choice: the page comes back (422) with the message, and that row's fields hold what was typed (the saved
+  # values stay in `label_was`, so the row still names what is stored). `record` is the refused record, `attributes` what the form sent.
+  def render_refused_edit(record, attributes)
+    load_page
+    row = if record.is_a?(ShopOption)
+            @groups.flat_map(&:options).find { |option| option.id == record.id }
+    else
+            @groups.find { |group| group.id == record.id }
+    end
+    return redirect_to(options_page, alert: problems(record), status: :see_other) unless row
+
+    row.assign_attributes(attributes)
+    record.errors.each { |error| row.errors.add(error.attribute, error.message) }
+    @invalid = row
+    @invalid_group = row.is_a?(ShopOption) ? @groups.find { |group| group.id == row.shop_option_group_id } : nil
+    render "admin/shop_option_groups/index", status: :unprocessable_content
+  end
+
   # A new row goes last unless staff say otherwise.
   def next_position(positions) = positions.empty? ? 0 : positions.max + 1
 

@@ -391,9 +391,9 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
       assert_no_difference [ -> { UserNote.count }, -> { AdminAuditEvent.count } ] do
         post admin_user_notes_path(@teen), params: { note: body }
       end
-      assert_redirected_to admin_user_path(@teen, anchor: "notes")
-      follow_redirect!
+      assert_response :unprocessable_content
       assert_select ".flash--alert", /The note/
+      assert_select "textarea[name=note]", text: /\A\s*#{Regexp.escape(body)}\s*\z/ unless body.strip.empty?
     end
     post admin_user_notes_path(@teen), params: { note: "x" * 500 }
     assert_equal 1, UserNote.count

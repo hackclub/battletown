@@ -205,8 +205,7 @@ class AdminOrderAddressTest < ActionDispatch::IntegrationTest
     assert_select "#ship_override_reason"
 
     patch ship_admin_order_path(bare)
-    assert_redirected_to admin_order_path(bare)
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /Needs an address/
     assert_predicate bare.reload, :requested?
     assert_equal 0, AdminAuditEvent.where(action: "order_shipped", subject_id: bare.id).count

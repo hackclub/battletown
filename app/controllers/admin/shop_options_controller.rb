@@ -27,7 +27,7 @@ module Admin
         redirect_to options_page("group-#{@group.key}"), status: :see_other,
                     notice: (changed.any? ? "Saved #{@option.label}." : "Nothing to change on #{@option.label}.")
       else
-        redirect_to options_page("group-#{@group.key}"), alert: "#{@option.label_was} was not saved: #{problems(@option)}", status: :see_other
+        render_refused_edit(@option, update_params)
       end
     rescue ActiveRecord::StaleObjectError, ActiveModel::RangeError
       stale!(@option.label_was)

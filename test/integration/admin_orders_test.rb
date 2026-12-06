@@ -262,10 +262,11 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-labelledby=order-facts] a[href='https://www.ups.com/track?tracknum=1Z999AA10123456784'][rel='noopener noreferrer nofollow']"
 
     bad = order_for(@buyer, prize: "custom_sticker", address: true)
-    patch ship_admin_order_path(bad), params: { tracking: { carrier: "ups", number: "<script>" } }
-    assert_redirected_to admin_order_path(bad)
-    follow_redirect!
+    patch ship_admin_order_path(bad), params: { tracking: { carrier: "ups", number: "<script>" }, note: "Left at the desk" }
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /letters, numbers/
+    assert_select "input#ship_number[value=?]", "<script>"
+    assert_select "input#ship_note[value=?]", "Left at the desk"
     assert_predicate bad.reload, :requested?
     patch ship_admin_order_path(bad), params: { tracking: "not-a-hash" }
     assert_predicate bad.reload, :shipped?, "a stray tracking param is ignored and the order ships without tracking"
@@ -289,14 +290,17 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
   test "cancel needs a reason and the typed word, then refunds once" do
     as_staff
     before = Coins::Balance.total(@buyer)
-    patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request" }
-    follow_redirect!
+    patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", note: "Asked in Slack" }
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /Type CANCEL/
+    assert_select "input#cancel_note[value=?]", "Asked in Slack"
+    assert_select "select#cancel_reason option[selected][value=buyer_request]"
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "nope" }
     assert_predicate @waiting.reload, :requested?
     patch cancel_admin_order_path(@waiting), params: { confirm: "cancel" }
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /Pick a reason/
+    assert_select "input#cancel_confirm[value=cancel]"
     assert_predicate @waiting.reload, :requested?
     assert_equal 0, refunds_for.count
 
@@ -327,12 +331,12 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
   test "an illegal move says why and changes nothing" do
     as_staff
     patch release_admin_order_path(@done)
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /isn't on hold/
     patch hold_admin_order_path(@done)
     assert_predicate @done.reload, :fulfilled?
     patch cancel_admin_order_path(@done), params: { reason_code: "other", confirm: "cancel" }
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /can't be cancelled/
     assert_predicate @done.reload, :fulfilled?
     assert_equal 0, refunds_for.count
@@ -346,7 +350,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_predicate @waiting.reload, :on_hold?
     assert_equal "Called them on Slack", @waiting.events.where(action: "note_added").last.note
     post note_admin_order_path(@waiting), params: { note: "" }
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", /Write a note/
     assert_equal 1, AdminAuditEvent.where(action: "order_note_added").count
   end
