@@ -243,7 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_230000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "local_date"], name: "index_day_marks_on_user_id_and_local_date", unique: true
     t.index ["user_id"], name: "index_day_marks_on_user_id"
-    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying::text, 'sync'::character varying::text])", name: "day_marks_source_check"
+    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying, 'sync'::character varying]::text[])", name: "day_marks_source_check"
   end
 
   create_table "flipper_features", force: :cascade do |t|

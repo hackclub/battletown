@@ -180,8 +180,10 @@
 .quest-day__form { display: inline; margin: 0; }
 .quest-form__preview { display: block; margin-block: var(--space-2); border-radius: var(--radius-sm); }
 .quest-bulk__day { margin: 0; padding: var(--space-3); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); display: grid; gap: var(--space-3); }
+.admin-form-card--bulk { max-width: none; }
 .quest-bulk__row { display: grid; gap: var(--space-2); }
-@media (min-width: 48rem) { .quest-bulk__row { grid-template-columns: 1fr 2fr; } }
+/* The title column never drops below what 22 characters need; narrower than that, title and description stack. */
+@media (min-width: 48rem) { .quest-bulk__row { grid-template-columns: minmax(18rem, 1fr) 2fr; align-items: start; } }
 .quest-checks__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .quest-checks__desc { display: block; font-weight: 400; }
 
