@@ -218,7 +218,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       with_feature(:team) do
         dashboard
         assert_select "[data-testid=boost-crew] .boosts__big", "Earn +5% on days a crewmate codes too"
-        assert_select "[data-testid=boost-crew] form[action='#{team_path}'] button", "Start a crew"
+        assert_select "[data-testid=boost-crew] a[data-testid=crew-start][href='#{new_crew_invite_path}']", text: "Start a crew"
         assert_select "[data-testid=boost-crew] .boosts__members", 0
       end
     end
@@ -232,7 +232,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         dashboard
         assert_select "[data-testid=boost-crew] .boosts__big", "+5% not unlocked yet"
         assert_select "[data-testid=boost-crew] .boosts__member", 2
-        assert_select "[data-testid=boost-crew] a[data-testid=crew-invite][href='#{team_path}']", text: "Invite someone", count: 1
+        assert_select "[data-testid=boost-crew] a[data-testid=crew-invite][href='#{new_crew_invite_path}']", text: "Invite someone", count: 1
         assert_select "[data-testid=boost-crew] input, [data-testid=boost-crew] [data-controller=clipboard]", 0, "the raw link and its copy button are gone"
         assert_select "dialog#crew-dialog [data-testid=boost-streak], dialog#crew-dialog [data-testid=boost-merch]", 0
         assert_select "[data-testid=boost-crew] .boosts__nudge", 0

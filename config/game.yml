@@ -93,6 +93,12 @@ shared:
     quick_minutes: 15
     goal_minutes: 60
 
+    # The cooldown between two streak days: a day counts for the 15-minute streak only when its coding reaches the quick mark at least this
+    # many hours after the previous counted day reached its mark, so coding at 11:45pm and again at 12:05am is one streak day, not two.
+    # Any time of day works otherwise (10am one day and 5pm the next keeps the streak). 0 turns the cooldown off. A day with no recorded
+    # mark time (history from before the cooldown) always satisfies it.
+    cooldown_hours: 5
+
     # A local day is settled (becomes an immutable daily_results row) this many hours after local midnight, so a
     # late Hackatime sync can still land on it.
     grace_hours: 6
@@ -267,6 +273,10 @@ shared:
     invite_ttl_hours: 72
     # team:pay_pending only looks at ships approved within this many days.
     pay_pending_days: 3
+    # A join request (someone opened the crew's general link) stays open for a crew member to answer for this many days.
+    request_ttl_days: 7
+    # Slow-down per person: join requests open at once.
+    open_requests_per_person: 3
 
   # Plinko, the daily toy (app/services/plinko/**, read through Plinko::Config), behind the `plinko` flag. It never
   # awards coins or prizes: balls come from counted coded time and give points, nothing else.

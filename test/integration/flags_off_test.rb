@@ -15,8 +15,10 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
   # Every route that exists only while its flag is on, as the router draws them: [verb, path]. The two flags without routes
   # (`returning`, `eligibility_gate`) change behaviour of existing pages only. A new flagged route must be listed here.
   FLAG_ROUTES = {
-    team: [ %w[GET /team], %w[POST /team], %w[PATCH /team], %w[PUT /team], %w[POST /team/invite], %w[DELETE /team/leave],
-            %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id] ],
+    team: [ %w[GET /team], %w[DELETE /team/leave],
+            %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id],
+            %w[GET /team/requests/:token], %w[PATCH /team/requests/:token],
+            %w[GET /team/invites/new], %w[POST /team/invites/link] ],
     quests: [ %w[GET /admin/quests], %w[POST /admin/quests], %w[GET /admin/quests/new], %w[GET /admin/quests/:id/edit],
               %w[PATCH /admin/quests/:id], %w[PUT /admin/quests/:id], %w[DELETE /admin/quests/:id], %w[GET /admin/quests/bulk], %w[POST /admin/quests/bulk] ],
     returning: [],
@@ -40,7 +42,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.
   FLAGGED_CONTROLLERS = {
-    "teams" => :team, "team_joins" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
+    "teams" => :team, "team_joins" => :team, "team_requests" => :team, "crew_invites" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
     "admin/email_notifications" => :email, "admin/nps" => :nps, "nps_responses" => :nps_prompt

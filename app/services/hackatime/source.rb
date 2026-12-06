@@ -12,5 +12,12 @@ module Hackatime
     def daily_seconds(user:, from: nil, to: nil)
       raise NotImplementedError, "#{self.class} must implement daily_seconds(user:, from:, to:)"
     end
+
+    # Optional: the instant the user's coding on the local `date` (only the part at or after `not_before`, when given) reached `needed` seconds,
+    # as a Time; :short when the source knows the coding but it never gets there; nil when it cannot say (the default). Hours::Marks falls back to
+    # the ledger's own credit times on nil. Used by the streak cooldown.
+    def mark_instant(user:, date:, needed:, not_before: nil)
+      nil
+    end
   end
 end

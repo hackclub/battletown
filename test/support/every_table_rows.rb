@@ -33,6 +33,7 @@ module EveryTableRows
                       byte_size: 12, width: 1, height: 1, sha256: "c" * 64)
     DailyResult.create!(user: user, local_date: Date.new(2026, 11, 1), raw_seconds: 0, quick_met: false, goal_met: false,
                         streak_15: 0, goal_streak: 0, freeze_available: true)
+    DayMark.create!(user: user, local_date: Date.new(2026, 11, 1), reached_at: Time.utc(2026, 11, 1, 12), source: "sync")
     WelcomeBackWindow.create!(user: user, starts_on: Date.new(2026, 11, 8), ends_on: Date.new(2026, 11, 10), idle_days: 7)
     ImportedShip.create!(user: user, ysws: "crescent", record_id: "recGuard#{user.id}", title: "Guard ship", description: "guard words", project: project)
     HackatimeConnection.create!(user: user, hackatime_uid: "1", access_token: "guard-token", scopes: "profile read", connected_at: Time.current)
@@ -55,6 +56,7 @@ module EveryTableRows
     crew = Team.create!(name: "Guard crew", invite_token: Team.new_token, invite_expires_at: 1.day.from_now)
     TeamMembership.create!(team: crew, user: user, joined_at: Time.current)
     TeamCooldown.create!(user: user, left_at: Time.current)
+    TeamJoinRequest.create!(team: crew, user: user, decided_by: users(:new_user), status: "declined", decided_at: Time.current)
     TeamPayout.create!(user: user, ship: Ship.find_by!(user_id: user.id), team: crew, coins: 1, matched_days: 1)
     UnifiedAirtablePush.find_or_create_by!(ship: Ship.find_by!(user_id: user.id)) # the outbox row of a ship's push to the Unified YSWS DB; reaches the person through the ship
     UserNote.create!(user: user, author: users(:new_user), body: "guard note", created_at: Time.current)

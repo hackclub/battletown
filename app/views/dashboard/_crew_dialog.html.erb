@@ -1,7 +1,7 @@
 <%# locals: (d:) -%>
 <%# The crew pop-up (flag `team`, only rendered with it on), opened by the crew part of the earning plate. Only the crew. No crew: what it is worth and a
     button to start one. In a crew: who has coded today (a yes or no each, never minutes: Teams::Today), whether today's bonus is unlocked, a nudge when you
-    have coded and nobody else has, and one "Invite someone" button (dashboard/_crew_invite). -%>
+    have coded and nobody else has, and a button into the crew pop-up. -%>
 <% boosts = d.boosts %>
 <% crew = boosts.crew %>
 <% percent = boosts.crew_bonus_text %>
@@ -26,14 +26,13 @@
       <% end %>
       <% if crew.full? %>
         <p class="muted small">Your crew is full (<%= crew.size %> of <%= crew.max_size %>), so nobody else can join.</p>
-      <% else %>
-        <div class="boosts__actions"><%= render "dashboard/crew_invite" %></div>
       <% end %>
-      <p class="small"><%= link_to "Manage your crew", team_path %></p>
+      <%# The crew pop-up (crew_invites/_dialog) is the one place a crew is managed: invite, requests, the link, leave. -%>
+      <div class="boosts__actions"><%= link_to(crew.full? ? "Manage your crew" : "Invite someone", new_crew_invite_path, class: "btn btn--primary", data: { turbo_frame: "crew_invite", testid: "crew-invite" }) %></div>
     <% else %>
       <p class="boosts__big">Earn +<%= percent %> on days a crewmate codes too</p>
       <p class="muted">Start a crew of up to <%= crew.max_size %>, then invite people. It is optional, and coding is never blocked.</p>
-      <div class="boosts__actions"><%= button_to "Start a crew", team_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
+      <div class="boosts__actions"><%= link_to "Start a crew", new_crew_invite_path, class: "btn btn--primary", data: { turbo_frame: "crew_invite", testid: "crew-start" } %></div>
     <% end %>
   </section>
 <% end %>
