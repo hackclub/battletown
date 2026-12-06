@@ -1,5 +1,13 @@
 # Small markup helpers for the admin pages (app/views/admin), so every table and status looks the same.
 module AdminHelper
+  # What a staff member typed into one form that the server refused (@typed = { form:, values: }), so the page comes back with it instead of blank.
+  # Only the form that was submitted gets its values back: the order page has several forms with a field of the same name.
+  def typed_value(form, key, fallback = nil)
+    return fallback unless @typed && @typed[:form] == form
+
+    @typed[:values].fetch(key, fallback)
+  end
+
   # The merch-claim queue's three statuses (orders have six: OrderStatusHelper::ORDER_STATUS_BADGES).
   ORDER_BADGES = { "requested" => "badge--warning", "fulfilled" => "badge--success", "cancelled" => "badge--muted" }.freeze
 

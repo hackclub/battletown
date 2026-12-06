@@ -15,6 +15,7 @@ module Admin
 
     def index
       @settings = BossSetting.current
+      @typed_setting = flash[:typed_boss_setting].presence
       @live = Bosses::Current.live
       @images_total = BossImage.count
       @images_enabled = BossImage.eligible.count

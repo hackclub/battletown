@@ -121,12 +121,28 @@ module Admin
 
     # One shape for every write: check the typed confirmation where one is needed, call the service, say what happened.
     def act(name, confirm: false)
-      return redirect_to(admin_order_path(@order), alert: "Type #{CONFIRM_WORDS.fetch(name.to_s).upcase} in the box to confirm.", status: :see_other) if confirm && !confirmed?(name)
+      return refuse(name, "Type #{CONFIRM_WORDS.fetch(name.to_s).upcase} in the box to confirm.") if confirm && !confirmed?(name)
 
       result = yield @order
       redirect_to admin_order_path(@order), notice: result.changed? ? NOTICES.fetch(name) : "Nothing changed: the order was already there.", status: :see_other
     rescue Shop::Error => error
-      redirect_to admin_order_path(@order), alert: error.message, status: :see_other
+      refuse(name, error.message)
+    end
+
+    # A refused write comes back as the order page (422) with the message and what was typed in that one form, so the staff member fixes the
+    # field instead of typing it all again. The choices form has its own page state, so a refusal there still redirects.
+    def refuse(name, message)
+      return redirect_to(admin_order_path(@order), alert: message, status: :see_other) if name == :options
+
+      @typed = { form: name.to_s, values: typed_values }
+      flash.now[:alert] = message
+      load_show
+      render :show, status: :unprocessable_content
+    end
+
+    def typed_values
+      { note: text(:note), reason_code: text(:reason_code), confirm: text(:confirm), tracking: tracking_params,
+        address_override: params[:address_override] == "1", address_override_reason: text(:address_override_reason) }
     end
 
     def confirmed?(name) = text(:confirm).strip.casecmp?(CONFIRM_WORDS.fetch(name.to_s))

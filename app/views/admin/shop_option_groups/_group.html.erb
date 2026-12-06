@@ -4,7 +4,7 @@
 <% active_options = group.options.count(&:active) %>
 <section class="card admin-panel admin-options__group" id="<%= anchor %>" aria-labelledby="<%= anchor %>-title">
   <h2 id="<%= anchor %>-title" class="card__title">
-    <%= group.label %>
+    <%= group.label_was %>
     <%= group.active ? (group.required ? admin_badge("Required", "badge--info") : admin_badge("Optional", "badge--muted")) : admin_badge("Archived", "badge--muted") %>
   </h2>
   <p class="small">
@@ -19,11 +19,11 @@
 
   <%= render "admin/shop_option_groups/group_form", group: group, used: used %>
 
-  <h3 id="<%= anchor %>-choices">Choices in <%= group.label %></h3>
+  <h3 id="<%= anchor %>-choices">Choices in <%= group.label_was %></h3>
   <% if group.options.empty? %>
     <p class="small">No choices yet. Add one below.</p>
   <% else %>
-    <%= table_region("Choices in #{group.label}") do %>
+    <%= table_region("Choices in #{group.label_was}") do %>
       <table class="table admin-table admin-table--cards admin-options__table" aria-labelledby="<%= anchor %>-choices">
         <thead>
           <tr>

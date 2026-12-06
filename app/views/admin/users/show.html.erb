@@ -220,7 +220,7 @@
       <%= form_with url: admin_user_notes_path(user), method: :post, class: "admin-form stack" do |form| %>
         <div class="field">
           <%= form.label :note, "Add a note" %>
-          <%= form.text_area :note, class: "textarea", rows: 3, maxlength: UserNote::BODY_MAX, required: true, "aria-describedby": "note-hint" %>
+          <%= form.text_area :note, value: @note_draft, class: "textarea", rows: 3, maxlength: UserNote::BODY_MAX, required: true, "aria-describedby": "note-hint" %>
           <span id="note-hint" class="field__hint admin-form__hint">Up to <%= UserNote::BODY_MAX %> characters.</span>
         </div>
         <div><%= form.submit "Add note", class: "btn btn--primary" %></div>

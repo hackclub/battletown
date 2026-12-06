@@ -16,7 +16,7 @@ module Admin
 
       hp, rate = readings(fields)
       problems = problems_with(hp, rate)
-      return back(alert: problems.join(" ")) if problems.any?
+      return back(alert: problems.join(" "), typed: fields) if problems.any?
 
       settings.assign_attributes(lock_version: fields[:lock_version], next_hp: hp, next_hp_per_hour_milli: rate)
       changed = BossSetting.transaction do
@@ -55,7 +55,11 @@ module Admin
       problems
     end
 
-    def back(**flash) = redirect_to(admin_bosses_path(anchor: "next-boss"), status: :see_other, **flash)
+    # With `typed` (a refused form) the two numbers ride in the flash, cut short so they fit the cookie, and the chain page puts them back in the boxes.
+    def back(typed: nil, **flash)
+      flash[:typed_boss_setting] = { "next_hp" => typed[:next_hp].to_s.first(12), "next_hp_per_hour" => typed[:next_hp_per_hour].to_s.first(12) } if typed
+      redirect_to(admin_bosses_path(anchor: "next-boss"), status: :see_other, **flash)
+    end
 
     def audit(metadata) = AdminAudit.record!(actor: current_user, action: "boss_settings_updated", subject: settings, metadata: metadata)
   end
