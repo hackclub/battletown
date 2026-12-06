@@ -1,0 +1,11 @@
+<%# locals: (d:, small: false, long: false) -%>
+<%# The streak's pill, saying what the time is for. Today counted: a calm check, nothing to do. Not counted, with a streak to keep: the time left to code, turning urgent in
+    the last 3 hours ("Code in 2h 53m", and in the pop-up "2h 53m left today", beside the pop-up's line that says how many minutes to code). Nothing to lose yet: just "Start today". -%>
+<% streak = d.boosts.streak %>
+<% if streak.counted %>
+  <%= boost_note(long ? "Today counted" : "Counted", small: small, check: true) %>
+<% elsif streak.days.zero? %>
+  <%= boost_note("Start today", small: small) %>
+<% else %>
+  <%= boost_clock(d.boosts.streak_track.ends_at, now: d.now, prefix: (long ? nil : "Code in"), suffix: (long ? "left today" : nil), urgent_below: DashboardHelper::STREAK_URGENT_SECONDS, small: small, icon: !small) %>
+<% end %>

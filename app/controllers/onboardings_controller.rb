@@ -4,7 +4,7 @@ class OnboardingsController < ApplicationController
   # The list itself lives in Onboarding::Flow (one ordered list read by this controller, the progress bar and the tests).
   STEPS = Onboarding::Flow::KEYS
   # The screens with a page of their own; every other step renders the generic choice, multi or info page.
-  OWN_PAGE = %w[age prize schedule signup account found celebrate].freeze
+  OWN_PAGE = %w[age prize schedule signup account found crew celebrate].freeze
   # The page each saved phase (users.onboarding_step, 0-6) stands for, for people who come back with no session.
   PHASE_PAGE = %w[age prize made schedule signup account celebrate].freeze
   # Steps a signed-in user has no need for: the age gate is for visitors, and they are already signed up.
@@ -58,6 +58,7 @@ class OnboardingsController < ApplicationController
     return redirect_to onboarding_step_path(@step) if @step == "signup"
     return answer_age if @step == "age"
     return redirect_to onboarding_step_path("account") if @step == "account"
+    return update_crew if @step == "crew"
 
     if save_step
       track_step_saved
@@ -103,7 +104,25 @@ class OnboardingsController < ApplicationController
   def passed_without_a_screen?
     return false unless signed_in? && !current_user.onboarded?
 
-    (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?))
+    (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?)) ||
+      (@step == "crew" && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask
+  end
+
+  # The optional crew step (flag `team`, so the step is only ever visible with it on): start a crew or skip. Every answer
+  # moves on. A crew that could not be made (cooling down, say) says so on the same step, and skip stays open.
+  def update_crew
+    return redirect_to onboarding_step_path("celebrate") unless signed_in?
+
+    case params[:crew_action].to_s
+    when "create" then Teams::Crew.create!(user: current_user)
+    end
+    advance
+    subject.save
+    track_event(:onboarding_step_completed, step: "crew")
+    redirect_to onboarding_step_path(STEPS.fetch(next_index))
+  rescue Teams::Crew::Error => error
+    flash.now[:alert] = error.message
+    render "crew", status: :unprocessable_content
   end
 
   def pass_step

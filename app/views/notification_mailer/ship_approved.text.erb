@@ -1,6 +1,15 @@
 Your ship was approved
 
 Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:hours] %> hours and you earned <%= @values[:coins] %> coins.
+<% if @values[:lines] && @values[:lines].size > 1 -%>
+
+<% @values[:lines].each do |label, amount| -%>
+<%= label.capitalize %>: <%= amount %>
+<% end -%>
+<% end -%>
+<% if @values[:crew_pending] -%>
+Your crew bonus is paid once your days have settled.
+<% end -%>
 <% if @values[:locked] -%>
 
 Your coins unlock when you verify your identity with Hack Club: <%= @values[:verify_url] %>

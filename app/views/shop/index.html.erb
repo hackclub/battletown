@@ -37,6 +37,10 @@
       </li>
     <% end %>
   </ul>
+  <%# Free merch (flag `merch_track`): the weekly reward track is not for sale, so it is a small line here rather than a tile. Links to its page. -%>
+  <% if Features.enabled?(:merch_track) %>
+    <p class="shop-free-merch" data-testid="shop-free-merch"><strong>Free merch.</strong> Code <%= Game::Config.current.goal_minutes %> minutes on <%= MerchTrack::Config.current.days_required %> days of a week to earn that week's item. <%= link_to "See the weekly rewards", merch_path %></p>
+  <% end %>
   <%# The availability promise (Shop::Options::Disclaimer), once, as one paragraph under the shelf; the order page repeats it at the button. -%>
   <p class="shop-notice shop-notice--intro"><%= Shop::Options::Disclaimer::TEXT %></p>
   <%# Each item's pop-up, opened by its tile's link (shop_item_controller.js). They sit outside the cards, so a card stays one card. -%>

@@ -7,6 +7,7 @@ module OnboardingsHelper
     "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
     "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own.", progress: "onboarding progress (almost done)" },
     "found" => { label: "One question", title: "How did you find Battletown?", progress: "onboarding progress (almost done)" },
+    "crew" => { label: "Crew", title: "Code with a friend?", encouragement: "Optional. A crew earns a bonus on days you both code.", progress: "onboarding progress (optional step)" },
     "celebrate" => { label: "Go!", title: "You're in!", encouragement: "The town is better with you in it.", progress: "onboarding progress (done, you made it!)" }
   }.freeze
 
