@@ -840,14 +840,22 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .slider__track { --pos: 0; position: relative; display: grid; align-items: center; height: var(--thumb); }
 .slider__track::before { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 0.75rem; translate: 0 -50%; border-radius: var(--radius-full); background: var(--color-cool-tint-edge); }
 .slider__fill { position: absolute; left: 0; top: 50%; height: 0.75rem; translate: 0 -50%; width: calc(var(--thumb) / 2 + var(--pos) * (100% - var(--thumb))); border-radius: var(--radius-full); background: var(--color-blue); }
-.onboarding-page .slider .slider__input { position: relative; width: 100%; height: var(--thumb); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; appearance: none; cursor: pointer; }
+/* The visible thumb is the .slider__thumb span, placed from --pos like the fill, so it is centered on the track and the fill ends under it in every browser
+   (the native thumb's own layout differs between Safari, Chrome and Firefox). The range input lies over the whole track as the real control (pointer, touch,
+   arrow keys, screen readers) with its own track and thumb painted transparent; its thumb is the same width as ours, so the value the browser maps from a
+   pointer position is the one drawn. */
+.slider__thumb { position: absolute; top: 0; left: calc(var(--pos) * (100% - var(--thumb))); width: var(--thumb); height: var(--thumb); border-radius: 50%; background: var(--color-blue); pointer-events: none; }
+.slider .slider__input[type="range"] { position: relative; grid-area: 1 / 1; width: 100%; height: var(--thumb); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .slider__input::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; border: 0; }
 .slider__input::-moz-range-track { height: var(--thumb); background: transparent; border: 0; }
-.slider__input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--color-blue); }
-.slider__input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); box-sizing: border-box; border: 0; border-radius: 50%; background: var(--color-blue); }
+.slider__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--thumb); margin: 0; border: 0; background: transparent; box-shadow: none; }
+.slider__input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); box-sizing: border-box; border: 0; background: transparent; }
 .slider__input:focus { outline: none; }
-.slider__input:focus::-webkit-slider-thumb { box-shadow: 0 0.25rem 0 var(--color-navy); }
-.slider__input:focus::-moz-range-thumb { box-shadow: 0 0.25rem 0 var(--color-navy); }
+.slider__input:focus-visible ~ .slider__thumb { box-shadow: 0 0.25rem 0 var(--color-navy); }
+/* Dragging the slider never selects page text (Safari starts a text selection from a drag that begins on or strays off the control). The controller marks
+   the page while a pointer is down on the slider. */
+.slider__body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.slider-dragging, .slider-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: pointer; }
 .slider__stops { display: flex; justify-content: space-between; margin: 0; padding: 0 calc(var(--thumb) / 2); list-style: none; }
 .slider__stop { display: grid; justify-items: start; gap: var(--space-2); width: 0; overflow: visible; }
 .slider__stop > * { translate: -50% 0; }

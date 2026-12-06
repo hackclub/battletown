@@ -16,6 +16,24 @@ export default class extends Controller {
 
   change() { this.sync(true) }
 
+  // While a pointer is down on the slider the whole page is unselectable (the slider__input's drag can stray off it, and Safari then selects the page's text);
+  // lifted or canceled anywhere, it is selectable again. A selection already made is cleared so none shows behind the drag.
+  press(event) {
+    if (event.button > 0) return
+    document.getSelection()?.removeAllRanges()
+    const root = document.documentElement
+    root.classList.add("slider-dragging")
+    const release = () => {
+      root.classList.remove("slider-dragging")
+      window.removeEventListener("pointerup", release)
+      window.removeEventListener("pointercancel", release)
+    }
+    window.addEventListener("pointerup", release)
+    window.addEventListener("pointercancel", release)
+  }
+
+  disconnect() { document.documentElement.classList.remove("slider-dragging") }
+
   sync(animate) {
     const index = Number(this.inputTarget.value)
     const stop = this.stopTargets[index]
