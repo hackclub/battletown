@@ -28,7 +28,7 @@
         <p class="muted small">Your crew is full (<%= crew.size %> of <%= crew.max_size %>), so nobody else can join.</p>
       <% end %>
       <%# The crew pop-up (crew_invites/_dialog) is the one place a crew is managed: invite, requests, the link, leave. -%>
-      <div class="boosts__actions"><%= link_to(crew.full? ? "Manage your crew" : "Invite someone", new_crew_invite_path, class: "btn btn--primary", data: { turbo_frame: "crew_invite", testid: "crew-invite" }) %></div>
+      <div class="boosts__actions"><%= link_to(crew.full? ? "Manage your crew" : "Invite someone", new_crew_invite_path, class: "btn btn--primary", data: { turbo_frame: "crew_invite", testid: (crew.full? ? "crew-manage" : "crew-invite") }) %></div>
     <% else %>
       <p class="boosts__big">Earn +<%= percent %> on days a crewmate codes too</p>
       <p class="muted">Start a crew of up to <%= crew.max_size %>, then invite people. It is optional, and coding is never blocked.</p>
