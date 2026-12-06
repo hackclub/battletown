@@ -24,8 +24,17 @@ class ActiveQuestsController < ApplicationController
   # A fetch asks for the row's HTML (a refused change comes back as the same row with the reason); a plain form goes back to the dashboard.
   def respond(board, quest, error)
     if request.headers["X-Quest-Row"].present?
-      item = board.item_for(quest)
-      render partial: "dashboard/quest_row", locals: { item: item, error: error, config: Quests::Config.current }, status: (error ? :unprocessable_content : :ok)
+      config = Quests::Config.current
+      html = render_to_string(partial: "dashboard/quest_row", locals: { item: board.item_for(quest), error: error, config: config })
+      # A swap also changes the quest it dropped: its row comes back too (open again if it is from today, or an empty marker if it was held and is gone).
+      if (dropped = board.replaced)
+        html += if dropped.starts_on < board.today - config.attach_window_days
+          %(<li hidden data-quest-row="#{dropped.id}" data-quest-gone></li>).html_safe
+        else
+          render_to_string(partial: "dashboard/quest_row", locals: { item: board.item_for(dropped), error: nil, config: config })
+        end
+      end
+      render html: html.html_safe, status: (error ? :unprocessable_content : :ok)
     else
       redirect_to dashboard_path, alert: error, status: :see_other
     end

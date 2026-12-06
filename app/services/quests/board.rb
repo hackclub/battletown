@@ -7,16 +7,19 @@ module Quests
   # except one already attached to the ship being edited and one the player set active: that one is HELD (frozen) past its window, with no time
   # limit, until a ship carries it (the reviewer then decides) or they turn it off.
   class Board
-    Item = Data.define(:quest, :state, :ship_id, :held) do
+    Item = Data.define(:quest, :state, :ship_id, :held, :replaces) do
       # Held: selected by the player and past its attach window, so kept for them until they ship it or unselect it.
       def held? = held == true
+      # For an open quest: the HELD active quest of the same difficulty that selecting this one would drop (nil when there is none, or when the one it
+      # would drop is from today and can be picked again), so the row can warn first.
+      def replaces_held? = replaces.present?
       def confirmed? = state == :confirmed
       def attached? = state == :attached
       def active? = state == :active
       def open? = state == :open
     end
 
-    attr_reader :today
+    attr_reader :today, :replaced
 
     def self.for(user, now: Time.current, config: Config.current) = new(user, now: now, config: config)
 
@@ -54,8 +57,10 @@ module Quests
 
     def item_for(quest) = items_for([ quest ]).first
 
-    # Sets a quest active. Returns nil when it worked (or already was), else the reason in words.
+    # Sets a quest active. A player has at most ONE active quest per difficulty: selecting one of a difficulty they already hold REPLACES the
+    # current one (`replaced` is then that quest). Returns nil when it worked (or already was), else the reason in words.
     def activate(quest)
+      @replaced = nil
       return "That quest isn't open any more." unless Quest.attachable_on(today, window: @config.attach_window_days).exists?(id: quest.id)
       return "A reviewer already counted that quest for you." if ShipQuest.confirmed.exists?(user_id: @user.id, quest_id: quest.id)
 
@@ -63,8 +68,13 @@ module Quests
         @user.lock!
         ids = active_ids
         return nil if ids.include?(quest.id)
-        return "You can have #{@config.max_per_ship} active quests at once. Turn one off first." if ids.size >= @config.max_per_ship
+        same = Quest.where(id: ids, difficulty: quest.difficulty).first
+        return "You can have #{@config.max_per_ship} active quests at once. Turn one off first." if same.nil? && ids.size >= @config.max_per_ship
 
+        if same
+          ActiveQuest.where(user_id: @user.id, quest_id: same.id).delete_all
+          @replaced = same
+        end
         ActiveQuest.create!(user_id: @user.id, quest_id: quest.id, created_at: Time.current)
       end
       @active_ids = nil
@@ -87,9 +97,11 @@ module Quests
       confirmed = ShipQuest.confirmed.where(user_id: @user.id, quest_id: quests.map(&:id)).pluck(:quest_id)
       attached = open_attachments
       active = active_ids
+      held_by_tier = Quest.where(id: active, difficulty: quests.map(&:difficulty).uniq).where(starts_on: ...(today - @config.attach_window_days)).index_by(&:difficulty)
       quests.map do |quest|
         state = if confirmed.include?(quest.id) then :confirmed elsif attached.key?(quest.id) then :attached elsif active.include?(quest.id) then :active else :open end
-        Item.new(quest: quest, state: state, ship_id: attached[quest.id]&.first, held: state == :active && quest.starts_on < today - @config.attach_window_days)
+        Item.new(quest: quest, state: state, ship_id: attached[quest.id]&.first, held: state == :active && quest.starts_on < today - @config.attach_window_days,
+                  replaces: (state == :open ? held_by_tier[quest.difficulty] : nil))
       end
     end
 

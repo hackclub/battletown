@@ -230,15 +230,64 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_equal 1, ActiveQuest.where(user_id: @user.id).count
   end
 
-  test "at most 3 quests can be active, a fourth is refused with the reason, and the row keeps its button" do
-    quests = Array.new(4) { make_quest }
+  test "one easy, one medium and one hard quest can be active at once, three in all" do
+    quests = %w[easy medium hard].map { |difficulty| make_quest(difficulty: difficulty) }
     sign_in_as @user
-    quests.first(3).each { |quest| set_active(quest) }
-    set_active(quests.last)
+    quests.each { |quest| set_active(quest) }
 
-    assert_response :unprocessable_content
-    assert_select ".quest-row__error", text: /3 active quests at once/
+    assert_response :success
+    assert_equal quests.map(&:id).sort, ActiveQuest.where(user_id: @user.id).pluck(:quest_id).sort
+  end
+
+  test "the cap of max_per_ship still refuses a quest of a new difficulty when that many are active" do
+    quests = %w[easy medium hard].map { |difficulty| make_quest(difficulty: difficulty) }
+    quests.each { |quest| ActiveQuest.create!(user_id: @user.id, quest_id: quest.id, created_at: Time.current) }
+    extra = Quest.new(starts_on: TODAY, title: "Odd one", description: "x", difficulty: "legendary").tap { |quest| quest.save!(validate: false) }
+    board = Quests::Board.for(@user, now: NOW)
+    assert_match(/3 active quests at once/, board.activate(extra))
     assert_equal 3, ActiveQuest.where(user_id: @user.id).count
+  end
+
+  test "selecting a second quest of the same difficulty replaces the first: today's one comes back open, with no confirm" do
+    first = make_quest(title: "First medium")
+    second = make_quest(title: "Second medium")
+    sign_in_as @user
+    set_active(first)
+    get dashboard_path
+    assert_select ".stage__quest-rows li[data-quest-row='#{second.id}'] form[data-turbo-confirm]", 0, "a today quest can be picked again, so no warning"
+
+    set_active(second)
+    assert_response :success
+    assert_equal [ second.id ], ActiveQuest.where(user_id: @user.id).pluck(:quest_id)
+    assert_select "li[data-quest-row='#{second.id}'].quest-row--active"
+    assert_select "li[data-quest-row='#{first.id}'].quest-row--open button", text: "Set active"
+  end
+
+  test "replacing a held quest warns first, names the quest and its difficulty, and the held row is gone after the swap" do
+    held = hold(make_quest(starts_on: TODAY - 5, title: "Add a dark mode"))
+    today_medium = make_quest(title: "Today medium")
+    today_easy = make_quest(title: "Today easy", difficulty: "easy")
+    sign_in_as @user
+    get dashboard_path
+
+    form = css_select(".stage__quest-rows li[data-quest-row='#{today_medium.id}'] form[data-turbo-confirm]").first
+    assert_equal "You already have a medium quest. Selecting this one drops \"Add a dark mode\", and its window has closed, so you can't pick it again.", form["data-turbo-confirm"]
+    assert_select ".stage__quest-rows li[data-quest-row='#{today_easy.id}'] form[data-turbo-confirm]", 0, "no held easy quest to drop"
+
+    set_active(today_medium)
+    assert_response :success
+    assert_equal [ today_medium.id ], ActiveQuest.where(user_id: @user.id).pluck(:quest_id)
+    assert_select "li[data-quest-gone][data-quest-row='#{held.quest_id}']"
+    get dashboard_path
+    assert_select ".stage__quest-rows li[data-quest-row='#{held.quest_id}']", 0
+  end
+
+  test "the model refuses a second active quest of one difficulty even when the service is bypassed" do
+    a = make_quest
+    b = make_quest
+    ActiveQuest.create!(user_id: @user.id, quest_id: a.id, created_at: Time.current)
+    assert_not ActiveQuest.new(user_id: @user.id, quest_id: b.id, created_at: Time.current).valid?
+    assert ActiveQuest.new(user_id: @user.id, quest_id: make_quest(difficulty: "hard").id, created_at: Time.current).valid?
   end
 
   test "an expired quest, a future one, or one a reviewer already counted cannot be set active" do
@@ -297,15 +346,14 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_select ".stage__quests-count", text: "1"
     assert_equal [ held.quest_id ], Quests::Board.for(@user, now: NOW).active_ids
 
-    quests = Array.new(3) { make_quest }
-    quests.first(2).each { |quest| set_active(quest) }
-    set_active(quests.last)
-    assert_response :unprocessable_content, "the held quest keeps its slot"
+    set_active(make_quest(difficulty: "easy"))
+    set_active(make_quest(difficulty: "hard"))
+    assert_equal 3, Quests::Board.for(@user, now: NOW).active_ids.size, "the held quest keeps its slot next to an easy and a hard one"
   end
 
   test "unselecting a held quest (any selected quest from a past day) asks first, one from today does not" do
     held = hold(make_quest(starts_on: TODAY - 1))
-    fresh = make_quest(title: "Fresh")
+    fresh = make_quest(title: "Fresh", difficulty: "easy")
     sign_in_as @user
     set_active(fresh)
     get dashboard_path
