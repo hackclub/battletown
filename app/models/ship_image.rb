@@ -16,6 +16,8 @@ class ShipImage < ApplicationRecord
   # The schema's hard ceiling (db check ship_images_byte_size_check); config can lower the upload limit, never raise it.
   MAX_BYTES_CEILING = 5_000_000
   CONTENT_TYPE = "image/webp".freeze
+  # What an upload may be (the processor reads these four by their bytes, not by the name or type the browser sends); the form's accept list and its client-side check.
+  UPLOAD_TYPES = %w[image/png image/jpeg image/webp image/gif].freeze
 
   belongs_to :ship
   belongs_to :user

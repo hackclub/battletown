@@ -108,6 +108,7 @@ class ShipsController < ApplicationController
       elsif plan.adds? && !UnifiedYsws::Consent.given?(params) then UnifiedYsws::Consent.unshared_note(ship)
       else "Add at least one new screenshot before you submit it. Screenshots added before this page said they go to Hack Club are never sent there."
       end
+      @screenshot_error = plan.errors.last # shown beside the first slot too (ships/_image_fields), as well as in the box at the top
       return render_image_errors(ship, plan)
     end
 

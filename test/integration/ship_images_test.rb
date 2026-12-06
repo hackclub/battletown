@@ -438,7 +438,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       ship = create_with(pic(1), pic(2))
       get edit_ship_path(ship)
-      assert_select ".ship-images__thumb", 2
+      assert_select ".shot-picker__current .shot-picker__preview", 2
       assert_select "input[type=checkbox][name='images[1][remove]']"
 
       before = stored(ship).map(&:sha256)
@@ -481,7 +481,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       get new_project_ship_path(@project, from: rejected.id)
       assert_select "input[type=hidden][name=from][value='#{rejected.id}']"
-      assert_select ".ship-images__thumb[src='#{ship_image_path(rejected, 1)}']"
+      assert_select ".shot-picker__preview[src='#{ship_image_path(rejected, 1)}']"
 
       post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", from: rejected.id }
       fresh = Ship.order(:id).last
