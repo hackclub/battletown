@@ -136,6 +136,7 @@ module Admin
 
       @typed = { form: name.to_s, values: typed_values }
       flash.now[:alert] = message
+      @order.reload # a refused service call may have left the record half changed in memory
       load_show
       render :show, status: :unprocessable_content
     end

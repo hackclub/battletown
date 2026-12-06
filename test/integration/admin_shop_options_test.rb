@@ -181,6 +181,15 @@ class AdminShopOptionsTest < ActionDispatch::IntegrationTest
     assert_equal 0, audit_rows("shop_option_group_created").count
   end
 
+  test "a refused group rename keeps the typed name in that group's form, and the stored name in its heading" do
+    group = make_group!("tshirt", key: "colour", label: "Colour")
+    patch groups_path("colour"), params: { shop_option_group: { label: "", position: "7", lock_version: group.lock_version } }
+    assert_response :unprocessable_content
+    assert_select "#group-colour-title", /Colour/
+    assert_select "#group-colour input[name='shop_option_group[position]'][value='7']"
+    assert_equal "Colour", group.reload.label
+  end
+
   test "an item holds at most six groups, archived ones included" do
     6.times { |index| make_group!("tshirt", key: "g#{index}", active: index.zero?) }
     get page
@@ -233,8 +242,8 @@ class AdminShopOptionsTest < ActionDispatch::IntegrationTest
     assert_match(/incomplete/, flash[:alert])
     assert_equal 1, ShopOptionGroup.count
     patch groups_path("colour"), params: { shop_option_group: { label: [ "a", "b" ], position: "99999999999" } }
-    assert_response :see_other
-    assert_match(/not saved/, flash[:alert])
+    assert_response :unprocessable_content
+    assert_select "#group-colour"
     assert_equal "Colour", ShopOptionGroup.find_by!(key: "colour").label
     get "/admin/shop/tshirt/options/groups/missing/options/none"
     assert_response :not_found
@@ -338,6 +347,16 @@ class AdminShopOptionsTest < ActionDispatch::IntegrationTest
     post options_path("colour"), params: { shop_option: { key: "last", label: "Last" } }
     assert_response :unprocessable_content
     assert_equal 20, ShopOption.count
+  end
+
+  test "a refused choice edit keeps the typed values in that row" do
+    group = make_group!("tshirt", key: "colour", label: "Colour")
+    red = make_option!(group, key: "red", label: "Red")
+    patch options_path("colour", "red"), params: { shop_option: { label: "Crimson", coins_delta: "-3", lock_version: red.lock_version } }
+    assert_response :unprocessable_content
+    assert_select "#option-colour-red-label[value=Crimson]"
+    assert_select "#option-colour-red-delta[value='-3']"
+    assert_equal "Red", red.reload.label
   end
 
   test "a refused choice keeps what was typed in that group's add form" do

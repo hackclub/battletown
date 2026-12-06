@@ -56,9 +56,9 @@ module Admin
     end
 
     # With `typed` (a refused form) the two numbers ride in the flash, cut short so they fit the cookie, and the chain page puts them back in the boxes.
-    def back(typed: nil, **flash)
+    def back(typed: nil, **messages)
       flash[:typed_boss_setting] = { "next_hp" => typed[:next_hp].to_s.first(12), "next_hp_per_hour" => typed[:next_hp_per_hour].to_s.first(12) } if typed
-      redirect_to(admin_bosses_path(anchor: "next-boss"), status: :see_other, **flash)
+      redirect_to(admin_bosses_path(anchor: "next-boss"), status: :see_other, **messages)
     end
 
     def audit(metadata) = AdminAudit.record!(actor: current_user, action: "boss_settings_updated", subject: settings, metadata: metadata)
