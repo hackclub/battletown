@@ -578,6 +578,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
 /* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the commit and goal labels
    under it, starting at the tick so it never runs off the bar's left end. Gold once today has reached it (and its label is checked). */
+:root { --flame: #f4ae3d; --flame-off: #a9adb8; }
 .goal-card__track--streak { --streak-room: 1.5rem; padding-block-start: calc(var(--streak-room) + var(--space-1)); }
 .goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the commit and goal ticks start where they did, just above the bar */
 .goal-streak-mark { display: none; }
@@ -606,6 +607,12 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .goal-streak-mark.is-done { background: var(--color-yellow); box-shadow: 0 0 0 1px var(--color-yellow-edge); }
 .goal-streak-mark.is-done .goal-streak-mark__label { color: var(--color-yellow); }
 .goal-streak-mark.is-done .goal-streak-mark__label::before { content: "\2713\00a0"; }
+/* The flame in front of the label (shared/_flame, Fluent "Fire"): grey outline before the day counts, filled orange once it has. */
+.goal-streak-mark--flame .goal-streak-mark__label::before { content: none; } /* the flame replaces the tick */
+.goal-streak-mark--flame .goal-streak-mark__label { display: flex; align-items: center; gap: 0.125rem; inset-inline-start: 50%; margin-inline-start: -0.5625rem; } /* the flame, not the whole label, is centered on the line; the text sits beside it */
+.goal-streak-mark__flame { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.goal-streak-mark__flame--off { color: var(--flame-off); }
+.goal-streak-mark__flame--on { color: var(--flame); }
 /* Today's minutes and the small Change goal link, on one line under the bar (they wrap onto two on a narrow phone). */
 .goal-card__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-2); }
 .goal-card__foot .goal-card__text { margin: 0; }
@@ -851,3 +858,171 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .stage__edit:hover .stage__edit-name, .stage__edit:focus-visible .stage__edit-name { text-decoration: underline; text-underline-offset: 0.2em; }
 .stage__edit-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage__edit .next-step__arrow { flex: none; inline-size: 1em; block-size: 1em; }
+
+/* The boost card under the coin tag (dashboard/_boost_card, Dashboard::Boosts): one flat cream card with a hard shadow holding the compact streak and free-merch
+   tracks (and the crew row), each row one button that opens its pop-up. Concentric corners: the card's radius is the row's radius plus the card's padding. */
+.stage__prize-area--boosts { flex-direction: column; gap: var(--space-2); }
+.boost-card {
+  --card-w: 14rem;
+  --pad: 0.25rem;
+  --inner: var(--radius-md);
+  display: grid;
+  gap: var(--space-1);
+  inline-size: var(--card-w);
+  padding: var(--pad);
+  border-radius: calc(var(--inner) + var(--pad));
+  background: var(--color-bg);
+  color: var(--color-navy);
+  box-shadow: 0 0.2rem 0 var(--color-cream-edge);
+}
+.boost-row { position: relative; display: grid; gap: 0.125rem; padding: 0.125rem var(--space-2); border: 0; border-radius: var(--inner); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.boost-row:hover { background: color-mix(in srgb, var(--color-navy) 8%, transparent); }
+.boost-row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.boost-row__head { display: flex; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+.boost-row__icon { flex: none; inline-size: 1.125rem; block-size: 1.125rem; }
+.boost-row__flame--off { color: var(--flame-off); }
+.boost-row__flame--on { color: var(--flame); }
+.boost-row__title { font-size: var(--text-sm); font-weight: 700; line-height: 1.25; }
+.boost-row__head .track__clock { margin-inline-start: auto; }
+.boost-row.has-news::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 0.625rem; block-size: 0.625rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+.boost-row--crew { padding-block: 0.125rem; }
+
+/* The boost pop-ups (streak, crew, free merch): one boost each on the settings sheet; plain text, one big line each, so it reads as a list and not a wall of cards. */
+.boosts { gap: var(--space-8); }
+.boosts > * { margin: 0; }
+.boosts__group { display: grid; gap: var(--space-2); }
+.boosts__group > * { margin: 0; }
+.boosts__title { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); color: var(--color-navy); }
+.boosts__big { font-weight: 700; font-size: var(--text-lg); }
+.boosts__counted.is-counted { color: var(--color-success); font-weight: 700; }
+.boosts__actions { display: flex; }
+.boosts__nudge { font-weight: 700; }
+.boosts__members { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.boosts__member { display: flex; justify-content: space-between; gap: var(--space-3); }
+.boosts__member-state { color: var(--color-text-muted); }
+.boosts__member.is-coded .boosts__member-state { color: var(--color-success); font-weight: 700; }
+.boosts__invite { display: grid; gap: var(--space-1); justify-items: start; }
+.boosts__invite .input { inline-size: 100%; }
+.boosts .merch-item__picture { flex: none; inline-size: 3rem; block-size: 3rem; border-radius: var(--radius-full); object-fit: cover; }
+.shop-free-merch { margin: 0; color: var(--color-text-muted); }
+/* The boosts sheet hugs its content: the shared goal-sheet grid stretched one row to the 40rem cap, leaving an empty band under the last group. */
+.modal--boosts[open] { grid-template-rows: auto; }
+.modal--boosts .settings-sheet { max-block-size: 100dvh; }
+@media (min-width: 40.01rem) { .modal--boosts .settings-sheet { max-block-size: min(40rem, calc(100dvh - var(--space-8))); } }
+
+/* The boost tracks (dashboard/_boost_track: streak, free merch), after the game's "Weekly" and "Daily" tracks: a dark pill with the time left, a big badge on the
+   left with the count, a thick gold bar with a hard bottom edge, and reward markers on the bar, each with a dark rounded label under it. Flat, no blur. */
+.track { --track-bar: 1.25rem; --track-badge: 3.75rem; --track-icon: 2rem; display: grid; gap: var(--space-3); }
+.track__clock { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; margin: 0; padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2); border-radius: var(--radius-full); background: var(--color-navy); color: var(--color-bg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.track__clock-icon { flex: none; inline-size: 1.25rem; block-size: 1.25rem; }
+.track__row { display: grid; grid-template-columns: var(--track-badge) minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.track__badge { position: relative; display: grid; place-items: center; inline-size: var(--track-badge); block-size: var(--track-badge); color: var(--color-navy); }
+.track__badge-count { position: relative; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; }
+.track__badge--flame .track__badge-flame { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; color: var(--flame); }
+.track__badge--flame .track__badge-count { margin-block-start: 0.5rem; }
+.track__badge--days { border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: 0 0.2rem 0 var(--color-yellow-edge); }
+.track__title-flame { inline-size: 1.5rem; block-size: 1.5rem; margin-inline-end: var(--space-2); color: var(--flame); flex: none; }
+.track__lane { display: block; position: relative; margin-inline-end: 1.75rem; padding-block: calc((var(--track-badge) - var(--track-bar)) / 2) 3.25rem; }
+.track__bar { display: block; position: relative; block-size: var(--track-bar); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-navy) 60%, var(--color-page)); box-shadow: 0 0.25rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); overflow: hidden; }
+.track__fill { display: none; block-size: 100%; border-radius: var(--radius-full); background: var(--color-yellow); box-shadow: inset 0 -0.25rem 0 var(--color-yellow-edge); }
+.track__fill.is-marked { display: block; inline-size: calc(var(--mark) * 1%); }
+.track__marker { display: none; }
+.track__marker.is-marked { position: absolute; inset-block-start: calc((var(--track-badge) - var(--track-icon)) / 2); inset-inline-start: calc(var(--mark) * 1%); transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); }
+/* Each reward sits on a dark round plate, so a gold or orange icon reads on the gold bar. */
+.track__icon { display: grid; place-items: center; inline-size: var(--track-icon); block-size: var(--track-icon); padding: 0.25rem; border-radius: var(--radius-full); background: var(--color-navy); box-shadow: 0 0.15rem 0 color-mix(in srgb, var(--color-navy) 40%, var(--color-page)); }
+.track__flame { inline-size: 100%; block-size: 100%; }
+.track__flame--off { color: var(--flame-off); }
+.track__flame--on { color: var(--flame); }
+.track__coin { inline-size: 1rem; block-size: 1rem; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-bg) 30%, var(--color-navy)); }
+.track__marker.is-reached .track__coin { background: var(--color-yellow); box-shadow: inset 0 -0.15rem 0 var(--color-yellow-edge); }
+.track__icon .merch-item__picture { inline-size: 100%; block-size: 100%; border-radius: var(--radius-full); object-fit: cover; }
+.track__gift { inline-size: 100%; block-size: 100%; color: var(--color-bg); }
+.track__gift-ribbon { fill: var(--color-yellow); }
+.track__label { display: grid; justify-items: center; min-inline-size: 2.5rem; padding: 0.125rem var(--space-1); border-radius: var(--radius-md); background: var(--color-navy); color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.merch-item--plain { display: block; }
+.track__time { font-variant-numeric: tabular-nums; }
+
+/* The streak button (dashboard/_stage), directly left of the gear in the same row: the same height and tint as the gear, a pill whose ends are the gear's round
+   ends, a hard edge under it like the other stage buttons. The flame is filled orange once today has counted and a grey outline before. */
+.stage__gear-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.stage__streak { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; block-size: var(--tap-size); min-inline-size: var(--tap-size); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+.stage__streak:hover { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
+.stage__streak:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.stage__streak-flame { flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
+.stage__streak-flame--off { color: var(--flame-off); }
+.stage__streak-flame--on { color: var(--flame); }
+
+/* The compact track on the boost card: a smaller badge, bar and icons, the same even spacing and one day-number pill under each marker. */
+.track__clock--small { gap: 0.25rem; padding: 0.0625rem var(--space-2); font-size: 0.75rem; line-height: 1.4; white-space: nowrap; }
+.track__clock--muted { opacity: 0.7; }
+.track--compact { --track-bar: 0.625rem; --track-badge: 1.75rem; --track-icon: 1.25rem; gap: 0; }
+.track--compact .track__row { gap: var(--space-2); }
+.track--compact .track__badge-count { font-size: var(--text-sm); }
+.track--compact .track__badge--flame .track__badge-count { margin-block-start: 0.25rem; }
+.track--compact .track__lane { margin-inline-end: 0.5rem; padding-block-end: 1.5rem; }
+.track--compact .track__bar { box-shadow: 0 0.15rem 0 color-mix(in srgb, var(--color-navy) 35%, var(--color-page)); }
+.track--compact .track__icon { padding: 0.125rem; box-shadow: 0 0.1rem 0 color-mix(in srgb, var(--color-navy) 40%, var(--color-page)); }
+.track--compact .track__coin { inline-size: 0.5rem; block-size: 0.5rem; }
+.track--compact .track__label { min-inline-size: 1.25rem; padding: 0 0.25rem; border-radius: var(--radius-sm); font-size: 0.6875rem; line-height: 1.3; }
+
+/* Wide screens: the card is as wide as the coin tag (its 17rem plate) and everything in it steps up with it: body-size titles and pills, bigger markers and flames. */
+@media (min-width: 64rem) {
+  .boost-card { --card-w: 17rem; --pad: 0.375rem; gap: var(--space-2); }
+  .boost-row { padding: 0.25rem var(--space-3); gap: 0.25rem; }
+  .boost-row__icon { inline-size: 1.5rem; block-size: 1.5rem; }
+  .boost-row__title { font-size: var(--text-base, 1rem); }
+  .track__clock--small { font-size: 0.875rem; padding: 0.125rem var(--space-3); }
+  .track--compact { --track-bar: 0.875rem; --track-badge: 2.75rem; --track-icon: 1.875rem; }
+  .track--compact .track__badge-count { font-size: var(--text-lg); }
+  .track--compact .track__lane { margin-inline-end: 0.75rem; padding-block-end: 2.25rem; }
+  .track--compact .track__icon { padding: 0.1875rem; }
+  .track--compact .track__coin { inline-size: 0.75rem; block-size: 0.75rem; }
+  .track--compact .track__label { min-inline-size: 1.5rem; font-size: 0.8125rem; }
+}
+
+/* No box (Armand, 2026-12-04: "I just don't want a container"): the rows sit straight on the sky under the coin tag, in the coin tag's column, with the stage plates' own
+   white text and dark outline. The rail gets a hard dark edge so it does not melt into the blue; the pills and markers stay navy. */
+.boost-card { padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--color-primary-contrast); }
+.boost-card .boost-row { padding-inline: 0; border-radius: var(--radius-md); }
+.boost-card .boost-row:hover { background: color-mix(in srgb, var(--color-bg) 14%, transparent); }
+.boost-card .boost-row__title { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--tracking-heading); paint-order: stroke fill; -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent); }
+.boost-card .track--compact .track__bar { box-shadow: 0 0 0 0.125rem var(--color-hp-outline), 0 0.25rem 0 0.125rem var(--color-hp-outline); }
+.boost-card .track--compact .track__badge-count { text-shadow: none; }
+.boost-card .boost-row__flame--off { color: var(--color-bg); }
+.boost-card .boost-row__title { font-size: var(--text-md); }
+@media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-lg); } }
+.boost-card .boost-row__title { line-height: 1; }
+
+/* The streak track teaches the multiplier: each marker's pill carries the bonus that day unlocks ("+8%"), with its day in small text under the pill. A reached marker is lit (the
+   flame's orange, navy text), an unreached one dim, so more days visibly means a bigger bonus. */
+.track__marker .track__label { opacity: 0.72; }
+.track__marker.is-reached .track__label { opacity: 1; background: var(--flame); color: var(--color-navy); box-shadow: 0 0.1rem 0 color-mix(in srgb, var(--flame) 55%, var(--color-navy)); }
+.track__marker.is-next .track__label { opacity: 1; background: var(--color-pink); color: var(--color-primary-contrast); box-shadow: 0 0.1rem 0 var(--color-pink-edge); }
+.track__caption { color: var(--color-navy); font-size: 0.75rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.boost-card .track__caption { color: var(--color-primary-contrast); -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); paint-order: stroke fill; font-size: 0.625rem; }
+.track--compact .track__label { padding-inline: 0.1875rem; font-size: 0.625rem; }
+.track--compact .track__lane:has(.track__caption) { padding-block-end: 2.25rem; }
+@media (min-width: 64rem) {
+  .boost-card .track__caption { font-size: 0.75rem; }
+  .track--compact .track__label { padding-inline: 0.25rem; font-size: 0.75rem; letter-spacing: -0.01em; }
+  .track--compact .track__lane:has(.track__caption) { padding-block-end: 3.25rem; }
+}
+
+/* Phone: the streak line stays on one line and the card stacks tighter, so the page still does not scroll. */
+.boost-card .boost-row__title { white-space: nowrap; }
+@media (max-width: 63.99rem) {
+  .boost-card { gap: 0; }
+  .boost-card .boost-row { padding-block: 0; gap: 0; }
+  .boost-card .boost-row__title { font-size: var(--text-base); }
+  .track--compact { --track-badge: 1.5rem; --track-icon: 1.125rem; }
+  .track--compact .track__marker.is-marked { gap: 0; }
+  .track--compact .track__lane:has(.track__caption) { padding-block-end: 1.875rem; }
+  .track--compact .track__lane { padding-block-end: 1.375rem; }
+}
+
+/* What the pill says: urgent in the last 3 hours of a day not yet counted (the stage's pink, white text), calm and muted once today has counted. */
+.track__clock.is-urgent { background: var(--color-pink); color: var(--color-primary-contrast); box-shadow: 0 0.15rem 0 var(--color-pink-edge); }
+.track__clock--done { background: color-mix(in srgb, var(--color-navy) 72%, transparent); }
+.track__clock--small .track__clock-icon { inline-size: 0.875rem; block-size: 0.875rem; }
+@media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-md); } .boost-row__head .track__clock--small { font-size: 0.8125rem; } }
+@media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-base); } .boost-row__head .track__clock--small { padding-inline: var(--space-2); } }

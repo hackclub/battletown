@@ -321,7 +321,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       panel = MerchTrack::Panel.for(@user, today: now.to_date, now: now)
       assert_equal 1, panel.waiting
       assert_equal "1 reward is waiting from earlier weeks.", panel.waiting_text
-      assert_equal "Week 2 reward", panel.status.item.name
+      assert_equal "Week 2 keychain", panel.status.item.name
     end
   end
 
@@ -330,7 +330,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       earn_week
       make_boss(spawned_at: Time.utc(2026, 11, 13))
       assert_equal "Week 1 sticker", MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 19), now: Time.utc(2026, 11, 19, 12)).status.item.name
-      assert_equal "Week 2 reward", MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 20), now: Time.utc(2026, 11, 20, 12)).status.item.name
+      assert_equal "Week 2 keychain", MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 20), now: Time.utc(2026, 11, 20, 12)).status.item.name
       assert_nil MerchTrack::Panel.for(@user, today: Date.new(2026, 11, 12), now: Time.utc(2026, 11, 12, 12)), "before the event there is no week to show"
       assert_nil MerchTrack::Panel.for(@user, today: Date.new(2026, 12, 11), now: Time.utc(2026, 12, 11, 12)), "past the list, with after_last_week none"
     end
