@@ -7,13 +7,14 @@ module Quests
   #   late does not drop it.
   # - A quest the player already had CONFIRMED is skipped silently: it counts once per person, so attaching it again does nothing.
   # - At most `max_per_ship` (3) are kept; the rest are dropped.
+  # - `notes` ({ quest id => text }, optional) is what the player said they did for each quest; it is saved on the row (an unconfirmed one only).
   # - A confirmed attachment is never changed, and nothing changes once the ship has been decided.
   # - Does nothing while the Flipper flag `quests` is off for the player. `quest_ids: nil` means the form sent nothing about quests: no change.
   module Attach
     module_function
 
     # Returns the ship's quest ids after the change.
-    def call(ship:, quest_ids:, now: Time.current, config: Config.current)
+    def call(ship:, quest_ids:, notes: nil, now: Time.current, config: Config.current)
       return [] if quest_ids.nil? || !Features.enabled?(:quests, ship.user)
       return ship.ship_quests.pluck(:quest_id) unless ship.status_draft? || ship.status_submitted?
 
@@ -26,9 +27,16 @@ module Quests
 
       ship.ship_quests.unconfirmed.where.not(quest_id: keep).destroy_all
       (keep - ship.ship_quests.pluck(:quest_id)).each { |id| ship.ship_quests.create!(user_id: ship.user_id, quest_id: id) }
+      save_notes(ship, keep, notes) unless notes.nil?
       # The quests set active on the dashboard are used up by the ship that carries them (the ship's own rows are what a reviewer confirms).
       ActiveQuest.where(user_id: ship.user_id, quest_id: keep).delete_all
       keep
+    end
+
+    def save_notes(ship, ids, notes)
+      ship.ship_quests.unconfirmed.where(quest_id: ids).find_each do |row|
+        row.update!(note: notes[row.quest_id.to_s].to_s.squish.first(ShipQuest::NOTE_MAX).presence)
+      end
     end
   end
 end

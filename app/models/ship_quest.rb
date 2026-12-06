@@ -7,6 +7,10 @@ class ShipQuest < ApplicationRecord
   belongs_to :user
   belongs_to :coin_transaction, optional: true
 
+  # What the player says they did for this quest (asked on the ship form, read by the reviewer).
+  NOTE_MAX = 300
+  validates :note, length: { maximum: NOTE_MAX }
+
   scope :confirmed, -> { where.not(confirmed_at: nil) }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
 
