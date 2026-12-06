@@ -133,6 +133,7 @@ class AdminMetricsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "the numbers are kept for five minutes: a reload runs none of the metrics queries, and the page says when they were worked out" do
+    travel_to Time.utc(2026, 11, 26, 12) # a fixed Thursday: the funnel's weekly rows must not depend on the day the suite runs
     original = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
     sign_in_admin
