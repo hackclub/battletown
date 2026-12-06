@@ -1,0 +1,31 @@
+<%# Locals: ship. The quests a player can attach to this ship (flag `quests`): today's and the ones from the last few days, up to the most one ship
+    can carry. The reviewer decides which really count. Styles: quests.css. -%>
+<% config = Quests::Config.current %>
+<% board = Quests::Board.for(current_user) %>
+<% choices = board.choices_for(ship) %>
+<%# A new ship starts with the quests set active on the dashboard ticked (still editable); a saved one shows what it carries. -%>
+<% ticked = params[:quest_ids].nil? ? (ship&.persisted? ? board.attached_ids(ship) : board.active_ids) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
+<fieldset class="field quest-picker" aria-describedby="quest-picker-hint">
+  <legend>Quests (optional)</legend>
+  <p class="field__hint" id="quest-picker-hint">Did you do a quest? Pick up to <%= config.max_per_ship %> and the reviewer checks each one. Every quest they confirm adds its percent (<%= quest_percents_text(config) %>, by difficulty) to the coins of your first <%= config.bonus_hours_cap %> approved hours. A quest counts once.</p>
+  <%# Always sent, so unticking every box clears the list. -%>
+  <%= hidden_field_tag "quest_ids[]", "", id: nil %>
+  <% if choices.empty? %>
+    <p class="muted">There are no quests to attach right now. New ones go live every day.</p>
+  <% else %>
+    <ul class="quest-picker__list">
+      <% choices.each do |item| %>
+        <li class="quest-picker__item">
+          <label class="option quest-picker__label" for="quest-pick-<%= item.quest.id %>">
+            <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), id: "quest-pick-#{item.quest.id}", "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
+            <span id="quest-pick-<%= item.quest.id %>-text" class="quest-picker__text">
+              <span class="quest-picker__head"><strong><%= item.quest.title %></strong> <%= quest_tier_pill(item.quest) %></span>
+              <span class="quest-picker__when muted"><%= item.quest.starts_on == board.today ? "Today" : item.quest.starts_on.strftime("%a %-d %b") %></span>
+              <span class="quest-picker__desc"><%= item.quest.description %></span>
+            </span>
+          </label>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</fieldset>

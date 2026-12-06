@@ -1,4 +1,4 @@
-<%# locals: (d:, prize_record: nil, sticker_unlock: nil) -%>
+<%# locals: (d:, prize_record: nil, sticker_unlock: nil, quest_items: nil) -%>
 <%# Laid out from Armand's sketch (2026-12-01): the coin tag and the prize propped up under it at the left, the boss's health banner at the top
     center, the boss standing on a hill with you in front of its feet and everybody else in two clusters beside it, the settings gear at the top right,
     and a band along the bottom with the day's progress (the one next step). See show.html.erb. -%>
@@ -25,6 +25,7 @@
 
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
   <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
+  <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/quests", items: quest_items if quest_items %></div><% end %>
   <% if d.boosts_enabled? %>
   <%# The streak button sits in the gear's own row, directly left of it (so nothing below moves): the flame (filled orange once today has counted, a grey outline
       before) and the streak's day count, opening the streak pop-up (dashboard/_streak_dialog), the same one the earning plate opens. -%>
@@ -37,10 +38,10 @@
       </button>
       <%= render "layouts/account_menu", name: account_menu_name, admin: true %>
     </div>
-    <%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %>
+    <%= flow %>
   </div>
   <% else %>
-    <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %></div>
+    <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= flow %></div>
   <% end %>
 
   <div class="stage__top">

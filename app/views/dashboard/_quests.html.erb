@@ -1,0 +1,31 @@
+<%# locals: (items:) -%>
+<%# Today's quests on the stage (flag `quests`), under the sticker button in the right-hand column: from 90rem the three rows themselves; on narrower
+    windows and phones one small "Quests" button that opens the same rows in a pop-up sheet (a native <dialog>, like the Settings and goal pop-ups,
+    quest_sheet_controller.js). The player's own state only (set active, on a ship, confirmed), never anyone else's. Styles: quests.css. -%>
+<% config = Quests::Config.current %>
+<% if items.any? %>
+  <% active_count = items.count(&:active?) %>
+  <div class="stage__quests" data-controller="quest-sheet">
+    <section class="stage__quest-rows" aria-labelledby="stage-quests-title">
+      <h2 id="stage-quests-title" class="visually-hidden">Today's quests</h2>
+      <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+    </section>
+    <button type="button" class="stage__quests-open" data-action="quest-sheet#open" aria-haspopup="dialog">
+      Quests<span class="stage__quests-count" data-quest-count <%= "hidden" if active_count.zero? %>><%= active_count %></span>
+    </button>
+    <dialog class="modal modal--goal modal--quests on-light" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
+      <div class="settings-sheet">
+        <header class="settings-sheet__head">
+          <h2 class="settings-sheet__title" id="quest-sheet-title">Today's quests</h2>
+          <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close" aria-label="Close today's quests" data-action="quest-sheet#close">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </header>
+        <div class="settings-sheet__body">
+          <p class="quest-sheet__lead">Set up to <%= config.max_per_ship %> active. They are ticked for you on your next ship, and a reviewer confirms each one you really did: <%= quest_percents_text(config) %> more coins on your first <%= config.bonus_hours_cap %> approved hours.</p>
+          <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

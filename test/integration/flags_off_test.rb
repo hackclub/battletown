@@ -18,7 +18,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     team: [ %w[GET /team], %w[POST /team], %w[PATCH /team], %w[PUT /team], %w[POST /team/invite], %w[DELETE /team/leave],
             %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id] ],
     quests: [ %w[GET /admin/quests], %w[POST /admin/quests], %w[GET /admin/quests/new], %w[GET /admin/quests/:id/edit],
-              %w[PATCH /admin/quests/:id], %w[PUT /admin/quests/:id] ],
+              %w[PATCH /admin/quests/:id], %w[PUT /admin/quests/:id], %w[DELETE /admin/quests/:id], %w[GET /admin/quests/bulk], %w[POST /admin/quests/bulk] ],
     returning: [],
     earning_boosts: [],
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
@@ -47,7 +47,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
   }.freeze
 
   # Tables only a flagged feature reads or writes. A flags-off page must never query one (so costs nothing and exposes nothing).
-  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions teams team_memberships team_payouts team_cooldowns
+  FLAGGED_TABLES = %w[merch_claims plinko_drops plinko_players quests quest_completions ship_quests active_quests teams team_memberships team_payouts team_cooldowns
                       welcome_back_windows ship_images nps_responses nps_states nps_airtable_pushes unified_airtable_pushes].freeze
 
   setup do
@@ -225,7 +225,6 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
         assert result.approved?
         Game::Settle.call(@teen)
         assert_equal 0, Teams::PayPending.scan.scanned
-        assert_equal({ users: 0, completions: 0, errors: 0 }, Quests::Evaluate.all)
       end
     end
 

@@ -244,10 +244,8 @@ module Analytics
       guard("nps_prompt_dismissed") { Analytics.track(:nps_prompt_dismissed, user: user, via: via, streak: Buckets.nth(streak)) }
     end
 
-    def quest_completed(completion)
-      guard("quest_completed") do
-        Analytics.track(:quest_completed, user: completion.user, once: "quest_completed:#{completion.quest_id}", goal_key: completion.quest.goal_key)
-      end
+    def quest_confirmed(ship_quest)
+      guard("quest_confirmed") { Analytics.track(:quest_confirmed, user: ship_quest.user, once: "quest_confirmed:#{ship_quest.id}") }
     end
 
     def team_joined(membership)

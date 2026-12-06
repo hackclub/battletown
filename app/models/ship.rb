@@ -43,6 +43,7 @@ class Ship < ApplicationRecord
   # The ledger rows that reference this ship (approval and streak bonus). Read-only here: only for preloading
   # `coin_breakdown` on lists (`includes(:coin_transactions)`); the ledger itself is written by Coins::Ledger.
   has_many :coin_transactions, as: :reference, inverse_of: false
+  has_many :ship_quests, dependent: nil, inverse_of: :ship
   # The crew bonus decision for this ship (flag `team`); rows are deleted with the ship by the database.
   has_one :team_payout, dependent: nil
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);
@@ -127,13 +128,14 @@ class Ship < ApplicationRecord
   # The local dates that carried coded time (what the payout is spread over).
   def window_dates = daily_seconds_by_date.keys
 
-  # What approval credited, read from the ledger: { base:, bonus:, total: } in coins (zeros before approval).
+  # What approval credited, read from the ledger: { base:, bonus: (streak), quests:, total: } in coins (zeros before approval).
   # Uses the preloaded `coin_transactions` when the list loaded them, so a page of ships is one query, not one each.
   def coin_breakdown
     rows = ledger_rows
     base = rows.sum { |kind, amount| kind == "ship_approval" ? amount : 0 }
     bonus = rows.sum { |kind, amount| kind == "streak_bonus" ? amount : 0 }
-    { base: base, bonus: bonus, total: base + bonus }
+    quests = rows.sum { |kind, amount| kind == "quest_reward" ? amount : 0 }
+    { base: base, bonus: bonus, quests: quests, total: base + bonus + quests }
   end
 
   # The ledger kinds that are boosts on top of the base coins, besides the streak bonus: the crew bonus (flag `team`, Teams::PayShip, which can land a
