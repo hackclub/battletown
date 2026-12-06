@@ -142,6 +142,25 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".goal-tick", 1, "a one-hour goal has one mark, at the bar's end"
     assert_select "#dash-goal h2.visually-hidden", "Daily goal"
   end
+  test "the goal bar shows when the next streak day opens inside the 5-hour gap, and nothing once the day counted" do
+    make_project(@user)
+    connect_hackatime(@user)
+    zone = Hours::Days.zone(@user.time_zone)
+    midnight = @today.in_time_zone(zone)
+    add_hours(@user, @today - 1, 900)
+    add_hours(@user, @today, 1200)
+    DayMark.create!(user: @user, local_date: @today - 1, reached_at: midnight - 15.minutes, source: "heartbeats")
+    today_mark = DayMark.create!(user: @user, local_date: @today, reached_at: nil, source: "heartbeats")
+    travel_to midnight + 20.minutes do
+      dashboard
+      assert_select "#dash-goal #dash-streak-line.goal-card__text", "Next streak day opens at 4:45am"
+    end
+    today_mark.update!(reached_at: midnight + 6.hours)
+    travel_to midnight + 7.hours do
+      dashboard
+      assert_select "#dash-streak-line", 0
+    end
+  end
   test "the goal bar puts a commit mark at every full hour below the goal and a ship mark at the goal" do
     make_project(@user)
     connect_hackatime(@user) # the bar shows only while Hackatime is connected

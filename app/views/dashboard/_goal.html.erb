@@ -38,6 +38,8 @@
       <%= tag.p today_part, id: "dash-today-text", class: class_names("progress__text goal-card__text", "goal-card__focus": !d.pace_changeable?),
                             tabindex: (-1 unless d.pace_changeable?) %>
       <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } if d.pace_changeable? %>
+      <%# Only while today's streak day cannot count yet (inside the 5-hour gap after the last counted day, or short of the 15 minutes after it). -%>
+      <%= tag.p today.streak_line, id: "dash-streak-line", class: "progress__text goal-card__text goal-card__streak" if today.streak_line %>
     </div>
   </div>
 </section>
