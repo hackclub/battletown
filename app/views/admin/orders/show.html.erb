@@ -79,7 +79,7 @@
           <%= form_with url: hold_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :hold_note, "Note (optional, staff only)" %>
-              <%= text_field_tag :note, nil, id: "hold_note", class: "input", maxlength: config.note_max %>
+              <%= text_field_tag :note, typed_value("hold", :note), id: "hold_note", class: "input", maxlength: config.note_max %>
             </div>
             <div><%= button_tag "Put on hold", type: "submit", name: nil, class: "btn" %></div>
           <% end %>
@@ -93,7 +93,7 @@
           <%= form_with url: release_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :release_note, "Note (optional, staff only)" %>
-              <%= text_field_tag :note, nil, id: "release_note", class: "input", maxlength: config.note_max %>
+              <%= text_field_tag :note, typed_value("release", :note), id: "release_note", class: "input", maxlength: config.note_max %>
             </div>
             <div><%= button_tag "Release", type: "submit", name: nil, class: "btn btn--primary" %></div>
           <% end %>
@@ -110,27 +110,27 @@
           <%= form_with url: ship_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :ship_carrier, "Carrier" %>
-              <%= select_tag "tracking[carrier]", options_for_select(carriers), id: "ship_carrier", include_blank: "No tracking", class: "select" %>
+              <%= select_tag "tracking[carrier]", options_for_select(carriers, typed_value("ship", :tracking, {})["carrier"]), id: "ship_carrier", include_blank: "No tracking", class: "select" %>
             </div>
             <div class="field">
               <%= label_tag :ship_number, "Tracking number" %>
-              <%= text_field_tag "tracking[number]", nil, id: "ship_number", class: "input", maxlength: 60, autocomplete: "off" %>
+              <%= text_field_tag "tracking[number]", typed_value("ship", :tracking, {})["number"], id: "ship_number", class: "input", maxlength: 60, autocomplete: "off" %>
               <span class="field__hint admin-form__hint">Letters, numbers, spaces and hyphens.</span>
             </div>
             <div class="field">
               <%= label_tag :ship_label, "Carrier name (only for Other, up to #{Order::TRACKING_LABEL_MAX} characters)" %>
-              <%= text_field_tag "tracking[label]", nil, id: "ship_label", class: "input", maxlength: Order::TRACKING_LABEL_MAX %>
+              <%= text_field_tag "tracking[label]", typed_value("ship", :tracking, {})["label"], id: "ship_label", class: "input", maxlength: Order::TRACKING_LABEL_MAX %>
             </div>
             <div class="field">
               <%= label_tag :ship_note, "Note (optional, staff only)" %>
-              <%= text_field_tag :note, nil, id: "ship_note", class: "input", maxlength: config.note_max %>
+              <%= text_field_tag :note, typed_value("ship", :note), id: "ship_note", class: "input", maxlength: config.note_max %>
             </div>
             <% if order.address_needed? %>
               <fieldset class="field">
                 <legend>Override: ship without an address</legend>
-                <label class="option"><%= check_box_tag :address_override, "1", false, id: "ship_override" %> I am shipping this without an address on file</label>
+                <label class="option"><%= check_box_tag :address_override, "1", typed_value("ship", :address_override, false), id: "ship_override" %> I am shipping this without an address on file</label>
                 <%= label_tag :ship_override_reason, "Why (staff and the audit trail see this)" %>
-                <%= text_field_tag :address_override_reason, nil, id: "ship_override_reason", class: "input", maxlength: Orders::Ship::OVERRIDE_MAX, autocomplete: "off" %>
+                <%= text_field_tag :address_override_reason, typed_value("ship", :address_override_reason), id: "ship_override_reason", class: "input", maxlength: Orders::Ship::OVERRIDE_MAX, autocomplete: "off" %>
                 <span class="field__hint admin-form__hint">For orders placed before addresses existed, or an address you already have. No personal details.</span>
               </fieldset>
             <% end %>
@@ -146,7 +146,7 @@
           <%= form_with url: fulfil_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :fulfil_note, "Note (optional, staff only)" %>
-              <%= text_field_tag :note, nil, id: "fulfil_note", class: "input", maxlength: config.note_max %>
+              <%= text_field_tag :note, typed_value("fulfil", :note), id: "fulfil_note", class: "input", maxlength: config.note_max %>
             </div>
             <div><%= button_tag "Mark fulfilled", type: "submit", name: nil, class: "btn btn--primary" %></div>
           <% end %>
@@ -160,15 +160,15 @@
           <%= form_with url: tracking_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :tracking_carrier, "Carrier" %>
-              <%= select_tag "tracking[carrier]", options_for_select(carriers, order.tracking_carrier), id: "tracking_carrier", include_blank: "No tracking", class: "select" %>
+              <%= select_tag "tracking[carrier]", options_for_select(carriers, typed_value("tracking", :tracking, {})["carrier"] || order.tracking_carrier), id: "tracking_carrier", include_blank: "No tracking", class: "select" %>
             </div>
             <div class="field">
               <%= label_tag :tracking_number, "Tracking number" %>
-              <%= text_field_tag "tracking[number]", order.tracking_number, id: "tracking_number", class: "input", maxlength: 60, autocomplete: "off" %>
+              <%= text_field_tag "tracking[number]", typed_value("tracking", :tracking, {})["number"] || order.tracking_number, id: "tracking_number", class: "input", maxlength: 60, autocomplete: "off" %>
             </div>
             <div class="field">
               <%= label_tag :tracking_label, "Carrier name (only for Other)" %>
-              <%= text_field_tag "tracking[label]", order.tracking_label, id: "tracking_label", class: "input", maxlength: Order::TRACKING_LABEL_MAX %>
+              <%= text_field_tag "tracking[label]", typed_value("tracking", :tracking, {})["label"] || order.tracking_label, id: "tracking_label", class: "input", maxlength: Order::TRACKING_LABEL_MAX %>
             </div>
             <div><%= button_tag "Save tracking", type: "submit", name: nil, class: "btn" %></div>
           <% end %>
@@ -182,15 +182,15 @@
           <%= form_with url: cancel_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :cancel_reason, "Reason" %>
-              <%= select_tag :reason_code, options_for_select(reasons), id: "cancel_reason", include_blank: "Pick a reason", required: true, class: "select" %>
+              <%= select_tag :reason_code, options_for_select(reasons, typed_value("cancel", :reason_code)), id: "cancel_reason", include_blank: "Pick a reason", required: true, class: "select" %>
             </div>
             <div class="field">
               <%= label_tag :cancel_note, "Note (optional, staff only, no personal details)" %>
-              <%= text_field_tag :note, nil, id: "cancel_note", class: "input", maxlength: config.note_max %>
+              <%= text_field_tag :note, typed_value("cancel", :note), id: "cancel_note", class: "input", maxlength: config.note_max %>
             </div>
             <div class="field">
               <%= label_tag :cancel_confirm, "Type CANCEL to confirm" %>
-              <%= text_field_tag :confirm, nil, id: "cancel_confirm", class: "input", autocomplete: "off", required: true %>
+              <%= text_field_tag :confirm, typed_value("cancel", :confirm), id: "cancel_confirm", class: "input", autocomplete: "off", required: true %>
             </div>
             <div><%= button_tag "Cancel and refund", type: "submit", name: nil, class: "btn" %></div>
           <% end %>
@@ -204,15 +204,15 @@
           <%= form_with url: refund_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
             <div class="field">
               <%= label_tag :refund_reason, "Reason" %>
-              <%= select_tag :reason_code, options_for_select(reasons), id: "refund_reason", include_blank: "Pick a reason", required: true, class: "select" %>
+              <%= select_tag :reason_code, options_for_select(reasons, typed_value("refund", :reason_code)), id: "refund_reason", include_blank: "Pick a reason", required: true, class: "select" %>
             </div>
             <div class="field">
               <%= label_tag :refund_note, "Note (optional, staff only, no personal details)" %>
-              <%= text_field_tag :note, nil, id: "refund_note", class: "input", maxlength: config.note_max %>
+              <%= text_field_tag :note, typed_value("refund", :note), id: "refund_note", class: "input", maxlength: config.note_max %>
             </div>
             <div class="field">
               <%= label_tag :refund_confirm, "Type REFUND to confirm" %>
-              <%= text_field_tag :confirm, nil, id: "refund_confirm", class: "input", autocomplete: "off", required: true %>
+              <%= text_field_tag :confirm, typed_value("refund", :confirm), id: "refund_confirm", class: "input", autocomplete: "off", required: true %>
             </div>
             <div><%= button_tag "Refund", type: "submit", name: nil, class: "btn" %></div>
           <% end %>
@@ -225,7 +225,7 @@
         <%= form_with url: note_admin_order_path(order), method: :post, class: "admin-form stack" do %>
           <div class="field">
             <%= label_tag :note_text, "Note" %>
-            <%= text_field_tag :note, nil, id: "note_text", class: "input", maxlength: config.note_max, required: true %>
+            <%= text_field_tag :note, typed_value("note", :note), id: "note_text", class: "input", maxlength: config.note_max, required: true %>
           </div>
           <div><%= button_tag "Add note", type: "submit", name: nil, class: "btn" %></div>
         <% end %>
