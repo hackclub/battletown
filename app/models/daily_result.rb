@@ -30,6 +30,6 @@ class DailyResult < ApplicationRecord
   def streak_state
     Game::StreakCalculator::State.new(streak_15: streak_15, goal_streak: goal_streak,
                                       freeze_available: freeze_available, days_since_freeze: days_since_freeze,
-                                      own_goal_streak: personal_goal_streak)
+                                      own_goal_streak: personal_goal_streak, last_mark_at: last_mark_at)
   end
 end
