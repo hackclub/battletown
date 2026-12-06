@@ -609,6 +609,7 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 /* Today's minutes and the small Change goal link, on one line under the bar (they wrap onto two on a narrow phone). */
 .goal-card__foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-2); }
 .goal-card__foot .goal-card__text { margin: 0; }
+.goal-card__foot .goal-card__streak { flex-basis: 100%; margin-top: var(--space-1); text-align: center; }
 .goal-card__change { color: var(--color-bg); font-size: var(--text-sm); font-weight: 700; text-decoration: underline; text-underline-offset: 0.15em; }
 .goal-card__change:hover { text-decoration-thickness: 2px; }
 .goal-card__change:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }

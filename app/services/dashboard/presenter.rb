@@ -14,7 +14,7 @@ module Dashboard
   # the user's own numbers appear here, plus the boss card's community headcount (an aggregate, no names).
   class Presenter
     Today = Data.define(:date, :seconds, :minutes, :goal_minutes, :quick_minutes, :quick_met, :goal_met, :progress_max,
-                        :progress_value, :progress_text, :meter_text, :goal_smashed, :quick_text, :bonus_message)
+                        :progress_value, :progress_text, :meter_text, :goal_smashed, :quick_text, :bonus_message, :streak_line)
 
     # One streak card. `state` is :empty, :active, :broken or :frozen. Nil entries mean "show nothing".
     StreakCard = Data.define(:state, :days, :title, :headline, :message, :today_bonus_text, :next_bonus_text, :best_text,
@@ -283,7 +283,8 @@ module Dashboard
                 progress_value: [ seconds, goal_seconds ].min, progress_text: progress_text,
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
-                quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes))
+                quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),
+                streak_line: (cooldown_text(snap) if cooldown_blocking?(snap, seconds)))
     end
 
     def quick_text(snap, seconds, quick_minutes)
@@ -302,7 +303,7 @@ module Dashboard
       ends = snap.cooldown_ends_at.in_time_zone(Hours::Days.zone(user.time_zone))
       return "Next streak day opens at #{ends.strftime('%-l:%M%P')}" if ends > now
 
-      "#{config.quick_seconds / 60} more minutes of coding for today's streak day"
+      "#{config.quick_seconds / 60} more minutes for today's streak day"
     end
 
     # The bonus for today is projected from the streak as it stood when today began. It is never final before the

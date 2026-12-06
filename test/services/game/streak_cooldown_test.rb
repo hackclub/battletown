@@ -169,4 +169,16 @@ class Game::StreakCooldownTest < ActiveSupport::TestCase
     assert_equal "Next streak day opens at 4:45am", presenter.today.quick_text
     assert_includes presenter.quick_streak.message, "Next streak day opens at 4:45am"
   end
+
+  test "the streak line is set only while today's streak day cannot count yet" do
+    @user = build_user(created_on: Date.new(2026, 10, 20))
+    add_hours(@user, Date.new(2026, 11, 1), 900)
+    add_hours(@user, Date.new(2026, 11, 2), 1200)
+    mark(Date.new(2026, 11, 1), at(1, 23, 45))
+    blocked = DayMark.create!(user: @user, local_date: Date.new(2026, 11, 2), reached_at: nil, source: "heartbeats")
+    assert_equal "Next streak day opens at 4:45am", Dashboard::Presenter.new(user: @user, now: at(2, 1)).today.streak_line
+    assert_equal "15 more minutes for today's streak day", Dashboard::Presenter.new(user: @user, now: at(2, 6)).today.streak_line
+    blocked.update!(reached_at: at(2, 6, 10))
+    assert_nil Dashboard::Presenter.new(user: @user, now: at(2, 7)).today.streak_line
+  end
 end
