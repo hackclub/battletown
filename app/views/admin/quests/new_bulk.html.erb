@@ -10,7 +10,7 @@
     <% if @bulk_error %>
       <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: [ [ @bulk_error, nil ] ] %>
     <% end %>
-    <div class="card admin-form-card">
+    <div class="card admin-form-card admin-form-card--bulk">
       <%= form_with url: bulk_admin_quests_path, method: :post, scope: :bulk, class: "admin-form stack" do |form| %>
         <div class="field">
           <%= form.label :starts_on, "First day" %>

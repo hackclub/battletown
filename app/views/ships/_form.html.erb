@@ -2,7 +2,7 @@
 <% config = Game::Config.current %>
 <% form_shown = readiness == :ready || (readiness == :too_few && ship.persisted?) %>
 <%# One problem, one message: the tutorial question's errors are shown beside the question (which takes the focus), everything else in the box at the top. -%>
-<% summary = project_error_messages(project) + ship_error_messages(ship, except: ShipsHelper::TUTORIAL_FIELDS) %>
+<% summary = project_error_messages(project) + ship_error_messages(ship, except: ShipsHelper::TUTORIAL_FIELDS + [ :quest_notes ]) %>
 <% linked = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
 <section class="card ship-window stack" aria-labelledby="ship-window-heading">
   <h2 id="ship-window-heading" class="card__title">

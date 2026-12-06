@@ -11,6 +11,8 @@ module Dev
       @config = Hours::Config.current
       @days = Hours::Totals.ledger_seconds_by_date(current_user, (@today - 6)..@today)
       @first_counted = Hours::Days.first_counted_date(current_user)
+      @marks = DayMark.reached_by_date(current_user, (@today - 6)..@today)
+      @cooldown_hours = Game::Config.current.cooldown_seconds / 3600
     end
 
     def create
@@ -21,12 +23,24 @@ module Dev
 
       result = Hours::Credit.call(user: current_user, seconds: minutes.to_i * 60, source: "manual", local_date: date,
                                   hackatime_project: hackatime_project_for(params), note: "Dev page", created_by: "dev:hours", idempotency_key: "manual:dev:#{SecureRandom.hex(8)}")
+      note_mark(date, params[:mark_time])
       redirect_to back, notice: result.capped? ? "That day is already at the daily cap." : "Added #{result.credited_seconds / 60} minutes."
     rescue Hours::Credit::Rejected => error
       redirect_to back, alert: "Not added: #{error.message}."
     end
 
     private
+
+    # Demo path for the streak cooldown: "HH:MM" (the player's own clock on `date`) records when that day's coding reached the 15-minute mark,
+    # as Hours::Marks would from Hackatime. Replaces any mark the day already has.
+    def note_mark(date, text)
+      return unless text.to_s.match?(/\A([01]?\d|2[0-3]):[0-5]\d\z/)
+
+      hour, minute = text.split(":").map(&:to_i)
+      at = Hours::Days.zone(current_user.time_zone).local(date.year, date.month, date.day, hour, minute)
+      DayMark.where(user_id: current_user.id, local_date: date).delete_all
+      DayMark.create!(user: current_user, local_date: date, reached_at: at, source: "sync")
+    end
 
     # The Hackatime project name the time is credited to. From the dashboard's dev button (`for_active_project`) it is the active
     # project's first linked name, linking a made-up one ("dev-time") when it has none, so the time counts toward a ship.

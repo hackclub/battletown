@@ -18,9 +18,9 @@
     <div class="<%= class_names("goal-card__track", "goal-card__track--streak": streak) %>">
     <progress id="dash-today-progress" class="progress__bar goal-card__bar" max="<%= today.progress_max %>" value="<%= today.progress_value %>" aria-describedby="dash-today-text dash-goal-marks"><%= today.progress_text %></progress>
     <% if streak %>
-      <%# The 15-minute streak's mark: its label above the bar (so it never meets the commit and goal labels under it), gold once today has reached it. -%>
-      <span class="<%= class_names("goal-streak-mark", "is-done": streak.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= streak.percent %>" aria-hidden="true">
-        <span class="goal-streak-mark__label"><%= streak.label %></span>
+      <%# The 15-minute streak's mark: its label above the bar (so it never meets the commit and goal labels under it), gold once today has reached it, with the flame lit. -%>
+      <span class="<%= class_names("goal-streak-mark", "goal-streak-mark--flame": d.boosts_enabled?, "is-done": streak.done) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= streak.percent %>" aria-hidden="true">
+        <span class="goal-streak-mark__label"><%= render "shared/flame", filled: streak.done, css: "goal-streak-mark__flame" if d.boosts_enabled? %><%= streak.label %></span>
       </span>
     <% end %>
     <ol class="goal-ticks" aria-label="Commit and ship marks" data-testid="goal-ticks">
@@ -38,6 +38,8 @@
       <%= tag.p today_part, id: "dash-today-text", class: class_names("progress__text goal-card__text", "goal-card__focus": !d.pace_changeable?),
                             tabindex: (-1 unless d.pace_changeable?) %>
       <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "goal-card__change", data: { turbo_frame: "pace" } if d.pace_changeable? %>
+      <%# Only while today's streak day cannot count yet (inside the 5-hour gap after the last counted day, or short of the 15 minutes after it). -%>
+      <%= tag.p today.streak_line, id: "dash-streak-line", class: "progress__text goal-card__text goal-card__streak" if today.streak_line %>
     </div>
   </div>
 </section>

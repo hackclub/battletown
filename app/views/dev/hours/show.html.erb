@@ -20,6 +20,11 @@
         <%= form.text_field :hackatime_project, class: "input", maxlength: 120, placeholder: "Needed for a ship: the name you linked to a project", "aria-describedby": "dev-hours-project-hint" %>
         <p class="field__hint" id="dev-hours-project-hint">Use the exact name you linked on a project's edit page.</p>
       </div>
+      <div class="field">
+        <%= form.label :mark_time, "Time the 15-minute mark was reached (optional, HH:MM)" %>
+        <%= form.text_field :mark_time, class: "input", maxlength: 5, placeholder: "23:45", "aria-describedby": "dev-hours-mark-hint" %>
+        <p class="field__hint" id="dev-hours-mark-hint">Streak cooldown demo: a day whose mark comes less than <%= @cooldown_hours %> hours after the previous counted day's mark does not count. Add 20 minutes ending 23:45 yesterday, then 20 minutes at 00:05 today.</p>
+      </div>
       <div><%= form.submit "Add time", class: "btn btn--primary" %></div>
     <% end %>
 
@@ -27,10 +32,10 @@
     <%= table_region("Last 7 days") do %>
       <table class="table table--zebra">
         <caption class="visually-hidden">Minutes coded in the last 7 local days</caption>
-        <thead><tr><th scope="col">Local date</th><th scope="col" class="num">Minutes</th></tr></thead>
+        <thead><tr><th scope="col">Local date</th><th scope="col" class="num">Minutes</th><th scope="col">Mark reached</th></tr></thead>
         <tbody>
           <% (@today - 6..@today).reverse_each do |date| %>
-            <tr><th scope="row"><%= date.iso8601 %></th><td class="num"><%= (@days[date] || 0) / 60 %></td></tr>
+            <tr><th scope="row"><%= date.iso8601 %></th><td class="num"><%= (@days[date] || 0) / 60 %></td><td><%= @marks[date]&.in_time_zone(Hours::Days.zone(current_user.time_zone))&.strftime("%H:%M") || "unknown" %></td></tr>
           <% end %>
         </tbody>
       </table>

@@ -36,6 +36,7 @@ module Notifications
       when "order_cancelled" then order_status(row, user, %w[cancelled])
       when "order_refunded" then order_status(row, user, %w[refunded])
       when "returning_nudge" then returning_nudge(row, user)
+      when "crew_join_request" then crew_join_request(row, user)
       end
     end
 
@@ -48,6 +49,15 @@ module Notifications
 
       refund_note = order.coins.positive? && %w[cancelled refunded].include?(order.status) ? " Your #{coins_text(order.coins)} are back." : ""
       { item: short(order.display_name), refund_note: refund_note, link: Links.order(order) }
+    end
+
+    # A crew join request, to a member of the crew: who asked (their display name) and a signed link to the confirm page. Only while it is still
+    # open and the person is still in that crew. Nothing about the asker but the name they show other players.
+    def crew_join_request(row, user)
+      request = TeamJoinRequest.pending.includes(:user).find_by(id: row.subject_id)
+      return nil unless request && Features.enabled?(:team) && TeamMembership.exists?(user_id: user.id, team_id: request.team_id)
+
+      { name: short(request.user.public_name), link: Links.crew_request(request) }
     end
 
     def coins_text(amount) = "#{amount} #{amount == 1 ? 'coin' : 'coins'}"
@@ -72,8 +82,34 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "approved")
       return nil unless ship
 
-      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total],
-        unlock_note: unlock_note(user), link: Links.ship(ship) }
+      # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
+      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], breakdown: "",
+               unlock_note: unlock_note(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
+
+      breakdown = ship.coin_lines
+      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned],
+        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }
+    end
+
+    # The coins of an approved ship, line by line, so each boost is seen landing: [["base", 40], ["streak bonus", 8], ["crew bonus", 3]]. A boost that paid
+    # nothing has no line. The base always has one.
+    def breakdown_lines(breakdown)
+      [ [ "base", breakdown[:base] ], [ "streak bonus", breakdown[:bonus] ], [ "crew bonus", breakdown[:crew] ], [ "quest bonus", breakdown[:quest] ] ]
+        .select { |label, amount| label == "base" || amount.positive? }
+    end
+
+    # True while the crew bonus is still to come for this ship: the crew flag is on, the player is in a crew, and Teams::PayShip has not written its
+    # decision yet (it waits for the ship's last day to settle).
+    def crew_bonus_pending?(ship, user)
+      Features.enabled?(:team) && TeamMembership.exists?(user_id: user.id) && !TeamPayout.exists?(ship_id: ship.id)
+    end
+
+    # " That is 40 base + 8 streak bonus + 3 crew bonus." (one sentence, for the Slack message), with a note when the crew bonus is still on its way.
+    def breakdown_text(ship, user, breakdown = ship.coin_lines)
+      lines = breakdown_lines(breakdown)
+      text = lines.size > 1 ? " That is #{lines.map { |label, amount| "#{amount} #{label}" }.join(' + ')}." : ""
+      text += " Your crew bonus is paid once your days have settled." if crew_bonus_pending?(ship, user)
+      text
     end
 
     def ship_rejected(row, user)

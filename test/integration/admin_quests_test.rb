@@ -24,18 +24,42 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
     post "/admin/quests", params: { quest: { starts_on: day.iso8601, title: title, description: description } }
   end
 
-  test "every quest route is a 404 while the flag is off, for non-admins and signed-out visitors" do
+  test "staff can author quests while the flag is off, and a non-admin or a signed-out visitor still gets a 404" do
     Flipper.disable(:quests)
     as_admin(@admin)
     [ "/admin/quests", "/admin/quests/new", "/admin/quests/bulk" ].each do |path|
       get path
-      assert_response :not_found, path
+      assert_response :success, path
     end
-    Flipper.enable(:quests)
+    assert_difference -> { Quest.daily.count }, 1 do
+      new_quest(TODAY + 2)
+    end
+    assert_redirected_to "/admin/quests"
+    get "/admin/"
+    assert_select "a[href=?]", "/admin/quests"
+
     reset!
-    sign_in_as users(:new_user)
     get "/admin/quests"
     assert_response :not_found
+    sign_in_as users(:new_user)
+    [ "/admin/quests", "/admin/quests/new", "/admin/quests/bulk" ].each do |path|
+      get path
+      assert_response :not_found, path
+    end
+    assert_no_difference -> { Quest.daily.count } do
+      new_quest(TODAY + 3)
+      post "/admin/quests/bulk", params: { bulk: { starts_on: (TODAY + 4).iso8601, rows: { "0" => { "0" => { "title" => "T", "description" => "D" } } } } }
+    end
+    assert_response :not_found
+  end
+
+  test "a quest staff wrote ahead stays off the player dashboard while the flag is off" do
+    Flipper.disable(:quests)
+    make_quest(starts_on: TODAY, title: "Hidden duck quest", difficulty: "easy")
+    sign_in_as users(:onboarded)
+    get "/dashboard"
+    assert_response :success
+    assert_no_match(/Hidden duck quest/, response.body)
   end
 
   test "the schedule marks empty days as needing quests and a covered day as covered" do
@@ -216,6 +240,14 @@ class AdminQuestReviewTest < ActionDispatch::IntegrationTest
   end
 
   teardown { travel_back }
+
+  test "the review page shows each quest's note in the player's words under its title" do
+    @ship.ship_quests.find_by(quest: @duck).update!(note: "Put a duck on the title screen")
+    as_admin(@admin)
+    get "/admin/ships/#{@ship.id}"
+    assert_select ".quest-checks__note", text: /Put a duck on the title screen/
+    assert_select ".quest-checks__item", text: /The player left no answer/
+  end
 
   test "the review page lists the attached quests with a checkbox each, and only ticked ones pay" do
     as_admin(@admin)

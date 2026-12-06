@@ -14,7 +14,7 @@ module Dashboard
   # the user's own numbers appear here, plus the boss card's community headcount (an aggregate, no names).
   class Presenter
     Today = Data.define(:date, :seconds, :minutes, :goal_minutes, :quick_minutes, :quick_met, :goal_met, :progress_max,
-                        :progress_value, :progress_text, :meter_text, :goal_smashed, :quick_text, :bonus_message)
+                        :progress_value, :progress_text, :meter_text, :goal_smashed, :quick_text, :bonus_message, :streak_line)
 
     # One streak card. `state` is :empty, :active, :broken or :frozen. Nil entries mean "show nothing".
     StreakCard = Data.define(:state, :days, :title, :headline, :message, :today_bonus_text, :next_bonus_text, :best_text,
@@ -117,6 +117,19 @@ module Dashboard
       bps = active_bonus_bps
       @streak_multiplier = running && bps.positive? ? format("%.2f×", Rational(10_000 + bps, 10_000).round(2)) : nil
     end
+
+    # --- the earning boosts (Dashboard::Boosts): the earning line under the coin tag and its pop-up ---
+
+    # Whether the boosts UI is on (flag `earning_boosts`). Off: the dashboard is the old one, with the streak multiplier chip.
+    def boosts_enabled? = Features.enabled?(:earning_boosts)
+
+    def boosts = @boosts ||= Boosts.new(self)
+
+    # The settled-plus-live streak picture, and the streak bonus a day with this streak day is projected to earn on this date (the ramp with the
+    # welcome-back floor). Read by Boosts, so the earning line and the streak card use the very numbers the payout does.
+    def streak_snapshot = streaks
+
+    def projected_streak_bps(streak_day, date) = projected_bps(streak_day, date)
 
     # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the chosen prize
     # (Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the prize catalogue the page has already loaded: no query.
@@ -283,14 +296,27 @@ module Dashboard
                 progress_value: [ seconds, goal_seconds ].min, progress_text: progress_text,
                 meter_text: goal_smashed ? "Goal smashed! #{self.class.minutes_text(minutes)} today." : "#{progress_text}",
                 goal_smashed: goal_smashed,
-                quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes))
+                quick_text: quick_text(snap, seconds, quick_minutes), bonus_message: bonus_message(snap, quick_minutes),
+                streak_line: (cooldown_text(snap) if cooldown_blocking?(snap, seconds)))
     end
 
     def quick_text(snap, seconds, quick_minutes)
       return "#{quick_minutes}-minute mark reached" if snap.quick_today_met
+      return cooldown_text(snap) if cooldown_blocking?(snap, seconds)
 
       to_go = ((config.quick_seconds - seconds) / 60.0).ceil
       "#{self.class.minutes_text(to_go)} to go for the #{quick_minutes}-minute mark"
+    end
+
+    # Today is at the mark but its streak day does not count yet: the cooldown after the last counted day's mark is still running, or the
+    # coding after it has not reached the mark. `cooldown_ends_at` formatted in the player's own clock ("4:45am").
+    def cooldown_blocking?(snap, seconds) = !snap.quick_today_met && seconds >= config.quick_seconds && snap.cooldown_ends_at.present?
+
+    def cooldown_text(snap)
+      ends = snap.cooldown_ends_at.in_time_zone(Hours::Days.zone(user.time_zone))
+      return "Next streak day opens at #{ends.strftime('%-l:%M%P')}" if ends > now
+
+      "#{config.quick_seconds / 60} more minutes for today's streak day"
     end
 
     # The bonus for today is projected from the streak as it stood when today began. It is never final before the
@@ -299,6 +325,8 @@ module Dashboard
       percent = self.class.percent_text(projected_bps(snap.carried_quick + 1, today_date))
       if snap.quick_today_met
         "You've hit #{quick_minutes} minutes. Today's bonus is on track for #{percent}, confirmed once the day closes."
+      elsif cooldown_blocking?(snap, snap.today_seconds)
+        "#{cooldown_text(snap)}. Code #{quick_minutes} minutes after that and today's bonus is #{percent} once the day closes."
       elsif snap.carried_quick.positive?
         "Hit #{quick_minutes} minutes to keep your streak: today's bonus is #{percent} once the day closes."
       else
@@ -344,6 +372,8 @@ module Dashboard
       else
         if snap.quick_today_met
           "Today counts. Come back tomorrow for day #{days + 1}, worth #{next_percent}."
+        elsif cooldown_blocking?(snap, snap.today_seconds)
+          "#{cooldown_text(snap)}. Code #{mark} minutes after that to reach day #{days + 1}."
         else
           "Code #{mark} minutes today to reach day #{days + 1}."
         end

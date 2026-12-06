@@ -116,12 +116,17 @@ class ShipsController < ApplicationController
     plan&.stage!(actor: current_user)
     return render_image_errors(ship, plan) if plan&.errors?
 
+    # nil (the form sent no notes at all) leaves saved notes alone; a form with the boxes always sends the hash.
+    quest_notes = params[:quest_notes].respond_to?(:to_unsafe_h) ? params[:quest_notes].to_unsafe_h.transform_values(&:to_s) : nil
+    missing = submitting ? quests_missing_notes(ship, quest_notes || {}) : []
+    return render_quest_note_errors(ship, missing) if missing.any?
+
     # The screenshots and the quests the player ticked are saved in the ship's own transaction (Quests::Attach does nothing with the flag off).
     quest_ids = params[:quest_ids]
     quest_ids = Array(quest_ids).grep(String) unless quest_ids.nil?
     after_save = lambda do |saved_ship|
       plan.commit!(saved_ship) if plan&.changes?
-      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids) unless quest_ids.nil?
+      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids, notes: quest_notes) unless quest_ids.nil?
     end
     saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_params, submit: submitting, after_save: after_save,
                                project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
@@ -152,6 +157,27 @@ class ShipsController < ApplicationController
     render_form(ship)
   ensure
     plan&.finish!
+  end
+
+  # Sending a ship needs a few words for each quest ticked (what the player did): the ids of the ticked quests with none. A draft may leave them open.
+  def quests_missing_notes(ship, notes)
+    return [] unless params[:quest_ids] && feature?(:quests, current_user)
+
+    config = Quests::Config.current
+    ticked = Array(params[:quest_ids]).grep(String).map { |id| Integer(id, exception: false) }.compact.uniq
+    offered = Quests::Board.for(current_user).choices_for(ship).map { |item| item.quest.id }
+    (ticked & offered).first(config.max_per_ship).select { |id| notes[id.to_s].to_s.strip.empty? }
+  end
+
+  # Nothing is saved: the form comes back with what was typed and the line beside each quest that still needs its answer.
+  def render_quest_note_errors(ship, quest_ids)
+    @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @ship.assign_attributes(ship_params)
+    @project.assign_attributes(project_attributes)
+    @quest_note_errors = quest_ids
+    @ship.errors.add(:quest_notes, "need an answer")
+    @details_saved = false
+    render_form(ship)
   end
 
   def render_form(ship)

@@ -25,7 +25,8 @@ module Notifications
       "order_shipped.battletown" => :order_shipped,
       "order_fulfilled.battletown" => :order_fulfilled,
       "order_cancelled.battletown" => :order_cancelled,
-      "order_refunded.battletown" => :order_refunded
+      "order_refunded.battletown" => :order_refunded,
+      "crew_join_requested.battletown" => :crew_join_requested
     }.freeze
 
     module_function
@@ -61,6 +62,17 @@ module Notifications
     def order_cancelled(payload) = order_status(payload, "order_cancelled")
 
     def order_refunded(payload) = order_status(payload, "order_refunded")
+
+    # Someone asked to join a crew by its general link: a DM to the crew's founder with a link to the confirm page (one row per request and ask).
+    def crew_join_requested(payload)
+      guard("crew_join_requested") do
+        request = TeamJoinRequest.pending.includes(:team).find_by(id: payload[:request_id])
+        founder = request&.team&.founder
+        next unless founder
+
+        Outbox.enqueue(user: founder, kind: "crew_join_request", subject_id: request.id, key: "crew_join_request:#{request.id}:#{request.created_at.to_i}")
+      end
+    end
 
     def ship_submitted(payload)
       guard("ship_submitted") do

@@ -141,14 +141,20 @@ Rails.application.routes.draw do
   end
 
   # Crews, the "team bonus" (flag `team`): the routes do not exist while it is off. Always the signed-in person's own crew;
-  # /team/join/<token> is the invite link (a plain 404 for any token that does not work). Admin list at /admin/teams.
+  # /team/join/<token> is the crew's general link (opening it asks to join) (a plain 404 for any token that does not work). Admin list at /admin/teams.
   constraints Features::Constraint.new(:team) do
-    resource :team, only: %i[show create update] do
-      post :invite
+    resource :team, only: %i[show] do
       delete :leave
     end
     get "team/join/:token", to: "team_joins#show", as: :team_join, constraints: { token: Team::TOKEN_FORMAT_PATH }
     post "team/join/:token", to: "team_joins#create", constraints: { token: Team::TOKEN_FORMAT_PATH }
+    # A join request's address (GET sends a member to the crew pop-up; PATCH is the pop-up's Accept and Decline).
+    get "team/requests/:token", to: "team_requests#show", as: :team_request, constraints: { token: %r{[^/]+} }
+    patch "team/requests/:token", to: "team_requests#update", constraints: { token: %r{[^/]+} }
+    # The invite pop-up: new_crew_invite_path is the page (and the Turbo Frame "crew_invite" its pop-up loads); link gives the crew's link (starting the crew when there is none).
+    resources :crew_invites, path: "team/invites", only: %i[new] do
+      post :link, on: :collection
+    end
     namespace :admin do
       resources :teams, only: %i[index destroy]
     end
@@ -275,15 +281,15 @@ Rails.application.routes.draw do
       post "nps/airtable_retry", to: "nps#airtable_retry", as: :nps_airtable_retry
       post "nps/airtable_resolve", to: "nps#airtable_resolve", as: :nps_airtable_resolve
     end
-    # Flag `quests`: the routes do not exist while it is off (a plain 404); the controller checks the flag too.
+    # Quest authoring is NOT behind the `quests` flag: staff write the daily quests before they go live to players, so these routes exist
+    # whether the flag is on or off. They sit in the admin namespace behind Admin::BaseController's staff check (a 404 for everyone else) and
+    # change nothing a player sees; every player-facing quest path (dashboard block, ship picker, active quests, images) stays gated.
     # The schedule (index) shows each upcoming day with its quests; a quest is written one at a time (new/create) or a week at once (bulk), and can be
     # changed or deleted until its day has gone live (the model refuses it afterwards).
-    constraints Features::Constraint.new(:quests) do
-      resources :quests, only: %i[index new create edit update destroy] do
-        collection do
-          get :bulk, action: :new_bulk
-          post :bulk, action: :create_bulk
-        end
+    resources :quests, only: %i[index new create edit update destroy] do
+      collection do
+        get :bulk, action: :new_bulk
+        post :bulk, action: :create_bulk
       end
     end
     # Orders: the queue, one order's page and its writes (each an Orders::* service). The CSV export is a POST (CSRF, audited).

@@ -28,7 +28,7 @@ class OnboardingStoryHelperTest < ActionView::TestCase
 
   test "someone who usually codes on weekends gets bars on Saturday and Sunday only" do
     answers["coding_when"] = "weekends"
-    assert_equal %w[Saturday Sunday], onboarding_week.select { |day| day[:coding] }.map { |day| day[:long] }.uniq
+    assert_equal %w[Saturday Sunday], onboarding_week.select { |day| day[:coding] }.map { |day| day[:long] }.uniq.sort # the strip starts today, so on a Sunday it lists Sunday first
   end
 
   test "the summary screen draws the strip without a flag or any boss wording" do

@@ -36,7 +36,7 @@ Rails.application.config.filter_parameters += [
   # The dashboard's to-do list (a project's `todos`): short free text the person wrote, in params and in the SQL bind values.
   :todos,
   # The tutorial guard: what a teen says they changed to make a project their own (free text, like the ship description) and the tutorial's link, in params and SQL binds.
-  :made_it_own, :tutorial_url, :based_on_tutorial, :tutorial_based,
+  :made_it_own, :quest_notes, :tutorial_url, :based_on_tutorial, :tutorial_based,
   /\Aline_[12]\z/, :city, :recipient, :payload, :draft, :address_id, :hca_address, :purge_after,
   # What a player ordered, like `prize_key`: the colour and size they picked (`options[colour]`, in the form body and in the item page's query string),
   # and the order's own copy of the words (`option_label`, `group_label`, SQL bind values). Staff-side, the option editor's forms carry the labels

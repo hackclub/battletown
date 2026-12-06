@@ -13,10 +13,18 @@
 <div class="dashboard" data-controller="shop-item">
   <h1 class="visually-hidden">Dashboard</h1>
   <%= render "dashboard/stage", d: @dashboard, prize_record: prize_record, sticker_unlock: @sticker_unlock, quest_items: quest_items %>
+  <%# The earning plate's pop-ups, one a boost (each opened by its own part of the plate under the coin tag): the streak, the crew (flag `team`) and
+      the free merch track (flag `merch_track`). None shows another's content. -%>
+  <% if @dashboard.boosts_enabled? && !turbo_frame_request? %>
+    <%= render "dashboard/streak_dialog", d: @dashboard %>
+    <%= render "dashboard/crew_dialog", d: @dashboard if @dashboard.boosts.crew %>
+    <%= render "dashboard/merch_dialog", d: @dashboard if @dashboard.boosts.merch %>
+  <% end %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
     <%= render "shop/item_dialog", prize: prize_record, total: @dashboard.coin_total, goal_key: prize_record.key, swap: true %>
   <% end %>
 </div>
+<%= render "crew_invites/dialog" if Features.enabled?(:team) && !turbo_frame_request? %>
 <%= render "dashboard/guide_modal", d: @dashboard if @dashboard.guide_offer? && !@orders_requested %>
 <%= render "dashboard/sticker_modal", sticker: @sticker, spend_state: current_user.spend_state if @sticker && !turbo_frame_request? %>
 <%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
