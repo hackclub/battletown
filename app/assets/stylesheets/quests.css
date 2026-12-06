@@ -96,6 +96,8 @@
 @keyframes quest-lip-in { from { box-shadow: 0 var(--quest-lip) 0 var(--color-cream-edge); } }
 @keyframes quest-tab-lip-in { from { box-shadow: 0 var(--quest-lip) 0 #cf9710; } }
 @media (prefers-reduced-motion: reduce) { .quest-row__stripes::before, .quest-row--just-set, .quest-row--just-set *, .quest-row--leaving, .quest-row--leaving * { animation: none !important; } }
+/* A held quest (selected, window closed): one muted line under the description with the quest's own day. */
+.quest-row__held { margin: 0; font-size: var(--text-sm); font-weight: 700; line-height: 1.2; color: var(--color-ink-blue); }
 /* On a ship / confirmed: words, not a button. */
 .quest-row__btn--static::before { display: none; }
 .quest-row__btn--static { background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 0.2rem 0 var(--color-cream-edge); cursor: default; -webkit-text-stroke: 0; }

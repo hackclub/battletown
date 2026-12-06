@@ -22,7 +22,7 @@
           </button>
         </header>
         <div class="settings-sheet__body">
-          <p class="quest-sheet__lead">Set up to <%= config.max_per_ship %> active. They are ticked for you on your next ship, and a reviewer confirms each one you really did: <%= quest_percents_text(config) %> more coins on your first <%= config.bonus_hours_cap %> approved hours.</p>
+          <p class="quest-sheet__lead">Set one of each difficulty active. They stay yours until you ship them or unselect them, they are ticked for you on your next ship, and a reviewer confirms each one you really did: <%= quest_percents_text(config) %> more coins on your first <%= config.bonus_hours_cap %> approved hours.</p>
           <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
         </div>
       </div>

@@ -6,4 +6,15 @@ class ActiveQuest < ApplicationRecord
   belongs_to :quest
 
   validates :quest_id, uniqueness: { scope: :user_id }
+  # One active quest per difficulty (Quests::Board#activate replaces the old one before it saves the new).
+  validate :one_per_difficulty
+
+  private
+
+  def one_per_difficulty
+    return if quest.nil?
+
+    others = ActiveQuest.where(user_id: user_id).where.not(id: id).joins(:quest).where(quests: { difficulty: quest.difficulty })
+    errors.add(:quest, "is the same difficulty as another active quest") if others.exists?
+  end
 end

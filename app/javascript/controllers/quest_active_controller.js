@@ -7,6 +7,8 @@ export default class extends Controller {
   async submit(event) {
     event.preventDefault()
     const form = event.target
+    // A held quest (window closed) asks before it is turned off; Turbo's data-turbo-confirm would do it for a plain post, but this handler sends the fetch itself.
+    if (form.dataset.turboConfirm && !window.confirm(form.dataset.turboConfirm)) return
     const questId = this.element.dataset.questRow
     const button = form.querySelector("button")
     if (button) button.disabled = true
@@ -21,7 +23,7 @@ export default class extends Controller {
     }
     const template = document.createElement("template")
     template.innerHTML = html.trim()
-    const fresh = template.content.firstElementChild
+    const [fresh, ...others] = template.content.children
     const dialogOpen = this.element.closest("dialog")
     // Turning an active row off: the stripes sweep back out (200ms, quests.css) before the plain row replaces it.
     const leaving = [...document.querySelectorAll(`[data-quest-row="${questId}"]`)].filter((row) => row.classList.contains("quest-row--active") && !fresh.classList.contains("quest-row--active"))
@@ -36,6 +38,13 @@ export default class extends Controller {
         copy.classList.add("quest-row--just-set")
         setTimeout(() => copy.classList.remove("quest-row--just-set"), 700)
       }
+    })
+    // A swap (one active quest per difficulty) also answers with the row it dropped: back to plain, or gone when it was a held one.
+    others.forEach((other) => {
+      document.querySelectorAll(`[data-quest-row="${other.dataset.questRow}"]`).forEach((row) => {
+        if (other.hasAttribute("data-quest-gone")) row.remove()
+        else row.replaceWith(other.cloneNode(true))
+      })
     })
     this.refreshCount()
     const focusRoot = dialogOpen ? document.querySelector("dialog[open]") : document
