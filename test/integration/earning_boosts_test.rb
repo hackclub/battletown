@@ -84,7 +84,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         assert_select "[data-testid=boost-merch] .track__marker", 5, "one step a goal day needed"
         assert_select "[data-testid=boost-merch] .track__marker.is-reached", 3
         assert_select "[data-testid=boost-merch] .track__fill[data-goal-mark-percent-value='60.0']", 1
-        assert_select "[data-testid=boost-merch] .track__clock[data-controller=countdown][data-countdown-remaining-value]", 1
+        assert_select "[data-testid=boost-merch] .track__clock[data-controller=countdown][data-countdown-ends-at-value][data-countdown-server-now-value]", 1
         assert_select "[data-testid=boost-merch] .track__clock", /Week ends in \d+d \d+h/
         assert_select "[data-testid=boost-merch] .merch-count__rule", /A goal day is a day you code 60 minutes or more/
         assert_select "[data-testid=boost-merch] .merch-day", 0, "the day dots are the track now"
@@ -107,7 +107,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       bps = Game::Config.current.ramp_bps
       assert_equal [ 3, 7, 10, 14 ].map { |day| "+#{bps.fetch(day - 1) / 100}%" }, css_select("#streak-dialog .track__label").map { |node| node.text.strip }, "each pill shows what that day unlocks, in whole percents, rounded down"
       assert_equal [ "Day 3", "Day 7", "Day 10", "Day 14" ], css_select("#streak-dialog .track__caption").map { |node| node.text.strip }, "its day in small text under the pill"
-      assert_select "#streak-dialog .track__clock[data-controller=countdown][data-countdown-remaining-value]", 1
+      assert_select "#streak-dialog .track__clock[data-controller=countdown][data-countdown-ends-at-value][data-countdown-server-now-value]", 1
       assert_select "#streak-dialog .track__clock", /\A\s*\d+h \d+m left today\z/
       assert_select "#streak-dialog .track__clock.is-urgent", 0, "noon: plenty of time left"
       assert_select "#streak-dialog .track__marker[data-goal-mark-percent-value='25.0']", 1, "evenly spaced: a quarter of the way for the first of four"
