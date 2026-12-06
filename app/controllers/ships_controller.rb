@@ -116,8 +116,9 @@ class ShipsController < ApplicationController
     plan&.stage!(actor: current_user)
     return render_image_errors(ship, plan) if plan&.errors?
 
-    quest_notes = params[:quest_notes].respond_to?(:to_unsafe_h) ? params[:quest_notes].to_unsafe_h.transform_values(&:to_s) : {}
-    missing = submitting ? quests_missing_notes(ship, quest_notes) : []
+    # nil (the form sent no notes at all) leaves saved notes alone; a form with the boxes always sends the hash.
+    quest_notes = params[:quest_notes].respond_to?(:to_unsafe_h) ? params[:quest_notes].to_unsafe_h.transform_values(&:to_s) : nil
+    missing = submitting ? quests_missing_notes(ship, quest_notes || {}) : []
     return render_quest_note_errors(ship, missing) if missing.any?
 
     # The screenshots and the quests the player ticked are saved in the ship's own transaction (Quests::Attach does nothing with the flag off).
