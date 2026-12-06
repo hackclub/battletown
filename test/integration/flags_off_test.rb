@@ -19,8 +19,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
             %w[GET /team/join/:token], %w[POST /team/join/:token], %w[GET /admin/teams], %w[DELETE /admin/teams/:id],
             %w[GET /team/requests/:token], %w[PATCH /team/requests/:token],
             %w[GET /team/invites/new], %w[POST /team/invites/link] ],
-    quests: [ %w[GET /admin/quests], %w[POST /admin/quests], %w[GET /admin/quests/new], %w[GET /admin/quests/:id/edit],
-              %w[PATCH /admin/quests/:id], %w[PUT /admin/quests/:id], %w[DELETE /admin/quests/:id], %w[GET /admin/quests/bulk], %w[POST /admin/quests/bulk] ],
+    quests: [], # admin quest authoring is intentionally NOT flagged (staff write quests before launch); the player-facing paths check the flag in their controllers
     returning: [],
     earning_boosts: [],
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
@@ -42,7 +41,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
   # Controllers that belong to a flagged feature: every route they have must sit inside that flag's constraint.
   FLAGGED_CONTROLLERS = {
-    "teams" => :team, "team_joins" => :team, "team_requests" => :team, "crew_invites" => :team, "admin/teams" => :team, "admin/quests" => :quests, "plinko" => :plinko,
+    "teams" => :team, "team_joins" => :team, "team_requests" => :team, "crew_invites" => :team, "admin/teams" => :team, "plinko" => :plinko,
     "plinko_drops" => :plinko, "admin/plinko" => :plinko, "ship_images" => :ship_screenshots, "admin/ship_images" => :ship_screenshots,
     "merch" => :merch_track, "merch_claims" => :merch_track, "admin/merch_claims" => :merch_track, "email_unsubscribes" => :email,
     "admin/email_notifications" => :email, "admin/nps" => :nps, "nps_responses" => :nps_prompt

@@ -140,12 +140,10 @@
             <p class="small"><strong>The name list is empty,</strong> so bosses are called "Boss". Add some under Names.</p>
           <% end %>
         </li>
-        <% if feature?(:quests) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Quest schedule", admin_quests_path %></h3>
-            <p class="small">Write the daily quests and schedule them ahead.</p>
-          </li>
-        <% end %>
+        <li class="card card--tight admin-link">
+          <h3 class="card__title"><%= link_to "Quest schedule", admin_quests_path %></h3>
+          <p class="small">Write the daily quests and schedule them ahead.</p>
+        </li>
         <li class="card card--tight admin-link">
           <h3 class="card__title"><%= link_to "Short links", admin_short_links_path %></h3>
           <p class="small">Addresses like /xyz that open a page with utm tags, and how many clicks each got.</p>

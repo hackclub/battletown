@@ -1,10 +1,9 @@
 module Admin
-  # The daily quests (flag `quests`; a 404 while it is off, like every admin route for non-admins). Staff WRITE every quest by hand: a title, a
+  # The daily quests. Not behind the `quests` flag: staff write them before they go live to players (a 404 for non-admins, like every admin route). Staff WRITE every quest by hand: a title, a
   # description, an optional picture and the day it goes live; nothing is generated. The index is the schedule: each upcoming day with its
   # quests, and a day that lacks an easy, a medium or a hard quest marked as needing one. A quest is added one at a time (new) or a week at once (bulk), and
   # can be edited or deleted until its day has gone live (the Quest model refuses it afterwards whatever the form says).
   class QuestsController < BaseController
-    before_action { require_feature!(:quests) }
     before_action :set_quest, only: %i[edit update destroy]
 
     DAYS_AHEAD = 14
