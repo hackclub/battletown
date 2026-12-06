@@ -114,6 +114,52 @@ class GoalBarSystemTest < ApplicationSystemTestCase
     assert_focus(/\AA goal-card__change\b/, "after the page behind is refreshed, focus is on the new page's Change goal link")
   end
 
+  SLIDER_GEOMETRY = <<~JS.freeze
+    (() => {
+      const mid = (e, axis) => { const r = e.getBoundingClientRect(); return axis === "x" ? (r.left + r.right) / 2 : (r.top + r.bottom) / 2 }
+      const q = (s) => document.querySelector("dialog#pace-dialog " + s)
+      const stops = [...document.querySelectorAll("dialog#pace-dialog .slider__stop")]
+      const index = Number(q(".slider__input").value)
+      return {
+        thumbX: mid(q(".slider__thumb"), "x"), thumbY: mid(q(".slider__thumb"), "y"), trackY: mid(q(".slider__track"), "y"),
+        fillRight: q(".slider__fill").getBoundingClientRect().right,
+        markX: mid(stops[index].querySelector(".slider__mark"), "x"), labelX: mid(stops[index].querySelector(".slider__label"), "x"),
+        selection: String(getSelection())
+      }
+    })()
+  JS
+
+  test "the pace slider's thumb sits on the track under its fill and its stop's mark and label, drags and arrow keys move it, and a drag selects no text" do
+    page.driver.browser.manage.window.resize_to(1440, 900)
+    visit dashboard_path
+    click_on "Change goal"
+    within("dialog#pace-dialog") do
+      range = find("input[type=range]#user_pace_minutes")
+      stops = all(".slider__stop", visible: :all).size
+      assert_operator stops, :>=, 2
+      check_geometry = lambda do |where|
+        g = page.evaluate_script(SLIDER_GEOMETRY)
+        assert_in_delta g["trackY"], g["thumbY"], 1, "#{where}: the thumb is centered on the track"
+        assert_in_delta g["thumbX"], g["fillRight"], 1, "#{where}: the fill reaches the thumb's center"
+        assert_in_delta g["thumbX"], g["markX"], 1, "#{where}: the stop's mark is under the thumb"
+        assert_in_delta g["thumbX"], g["labelX"], 1, "#{where}: the stop's label is under the thumb"
+        assert_equal "", g["selection"], "#{where}: no page text is selected"
+      end
+      check_geometry.call("at the start")
+      width = range.native.size.width
+      builder = page.driver.browser.action
+      builder.move_to(range.native, -(width / 2) + 22, 0).click_and_hold.move_to(range.native, 0, 60).move_by(width / 2 - 2, 0).release.perform # strays below the track
+      assert_selector ".slider__pace", text: "3 hours a day"
+      assert_equal 3, range.value.to_i
+      check_geometry.call("after a drag to the end")
+      range.send_keys(:left)
+      assert_selector ".slider__pace", text: "2 hours a day"
+      check_geometry.call("after the left arrow")
+      range.send_keys(:right, :right)
+      assert_selector ".slider__pace", text: "3 hours a day"
+    end
+  end
+
   # The bar's labels never meet, at the widths where the long end label ("goal · ship") could reach the last commit label, met ("goal smashed", with its
   # check) or not. Today's time here is off the project, so the project stays short of a ship and the band shows the bar.
   test "the bar's labels never overlap between 481 and 540 wide, for 2, 3 and 4 hour goals, met or not" do

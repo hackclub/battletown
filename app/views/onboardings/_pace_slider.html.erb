@@ -13,7 +13,8 @@
     <div class="slider__track" data-pace-slider-target="track">
       <span class="slider__fill" aria-hidden="true"></span>
       <input type="range" class="slider__input" id="user_pace_minutes" min="0" max="<%= paces.size - 1 %>" step="1" value="<%= index %>"
-             aria-label="Minutes you code on a coding day" data-pace-slider-target="input" data-action="input->pace-slider#change">
+             aria-label="Minutes you code on a coding day" data-pace-slider-target="input" data-action="input->pace-slider#change change->pace-slider#change pointerdown->pace-slider#press">
+      <span class="slider__thumb" aria-hidden="true"></span>
     </div>
     <ol class="slider__stops" aria-hidden="true">
       <% paces.each do |minutes| %>
