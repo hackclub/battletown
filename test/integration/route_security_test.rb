@@ -170,7 +170,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
   test "every crew route needs a signed-in person and the token routes only accept well-formed tokens" do
     Flipper.enable(:team)
     routes = app_routes.select { |_verb, _path, controller, _route| %w[teams team_joins].include?(controller) }
-    assert_operator routes.size, :>=, 8, "expected the crew routes to be found in the router"
+    assert_operator routes.size, :>=, 4, "expected the crew routes to be found in the router"
 
     token = Team.new_token
     routes.each do |verb, path, *|

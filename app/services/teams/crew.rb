@@ -48,16 +48,23 @@ module Teams
         team = find_by_token(token)&.then { |found| Team.lock.find_by(id: found.id) }
         raise InviteInvalid, "This invite link does not work any more. Ask your buddy for a new one." unless team&.invite_active?(now)
 
-        raise AlreadyInCrew, "You are already in a crew. Leave it first to join another." if TeamMembership.exists?(user_id: user.id)
-
-        cooldown!(user, now, config)
-        raise Full, "This crew is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
-
-        membership = TeamMembership.create!(team: team, user: user, joined_at: now)
-        TeamCooldown.where(user_id: user.id).delete_all
-        Analytics::Product.team_joined(membership)
-        team
+        seat!(user: user, team: team, now: now, config: config)
       end
+    end
+
+    # Puts `user` in `team`: the one place a person becomes a member, whichever way they were let in (an
+    # accepted request). The caller holds the user's row lock and then the crew's. Cancels the person's other open join requests.
+    def seat!(user:, team:, now:, config:, whose: :you)
+      raise AlreadyInCrew, (whose == :you ? "You are already in a crew. Leave it first to join another." : "They are already in a crew.") if TeamMembership.exists?(user_id: user.id)
+
+      cooldown!(user, now, config) if whose == :you
+      raise Full, "This crew is full (#{config.max_size} people)." if team.memberships.count >= config.max_size
+
+      membership = TeamMembership.create!(team: team, user: user, joined_at: now)
+      TeamCooldown.where(user_id: user.id).delete_all
+      TeamJoinRequest.pending.where(user_id: user.id).where.not(team_id: team.id).update_all(status: "declined", decided_at: now, updated_at: now)
+      Analytics::Product.team_joined(membership)
+      team
     end
 
     def leave!(user:, now: Time.current)

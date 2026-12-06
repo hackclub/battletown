@@ -36,6 +36,7 @@ module Notifications
       when "order_cancelled" then order_status(row, user, %w[cancelled])
       when "order_refunded" then order_status(row, user, %w[refunded])
       when "returning_nudge" then returning_nudge(row, user)
+      when "crew_join_request" then crew_join_request(row, user)
       end
     end
 
@@ -48,6 +49,15 @@ module Notifications
 
       refund_note = order.coins.positive? && %w[cancelled refunded].include?(order.status) ? " Your #{coins_text(order.coins)} are back." : ""
       { item: short(order.display_name), refund_note: refund_note, link: Links.order(order) }
+    end
+
+    # A crew join request, to a member of the crew: who asked (their display name) and a signed link to the confirm page. Only while it is still
+    # open and the person is still in that crew. Nothing about the asker but the name they show other players.
+    def crew_join_request(row, user)
+      request = TeamJoinRequest.pending.includes(:user).find_by(id: row.subject_id)
+      return nil unless request && Features.enabled?(:team) && TeamMembership.exists?(user_id: user.id, team_id: request.team_id)
+
+      { name: short(request.user.public_name), link: Links.crew_request(request) }
     end
 
     def coins_text(amount) = "#{amount} #{amount == 1 ? 'coin' : 'coins'}"

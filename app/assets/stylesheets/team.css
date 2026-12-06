@@ -1,7 +1,64 @@
-/* Crews (app/views/teams/**, team_joins/**, dashboard/_team). The shared components do almost everything; this only keeps the
-   invite link readable on a phone and places the dashboard card in the page grid. Tokens only. */
-.team .team__members { margin: 0; padding-left: var(--space-6); }
-.team .team__members li { padding-block: var(--space-1); overflow-wrap: anywhere; }
-.team input[readonly] { overflow: hidden; text-overflow: ellipsis; }
+/* The crew pop-up and the pages of joining a crew (app/views/crew_invites/**, team_joins/**). Tokens only. */
 
-@media (min-width: 48rem) { .dash-team { order: 1; grid-column: 1 / -1; } }
+/* The crew pop-up (crew_invites/**, team_invite_controller.js), laid out like Armand's reference (2026-12-04): a picture and the title that stay at the top while the rest scrolls, then
+   rows (a round chip and one line each: the crew's people, who asked to join, how it works), "Your invite link:" with the link in a rounded field and a Copy button inside, and the quiet ones last. Cream sheet, flat colors, hard edges. Corners are
+   concentric: the picture's radius is the sheet's minus the sheet's padding, and the Copy button's is the field's minus the field's padding. Spacing is two steps only:
+   --space-3 inside a group (a label and what it labels, one row and the next), --space-6 between groups. */
+.modal.modal--goal.modal--crew { --sheet-pad: var(--space-3); --sheet-radius: var(--radius-lg); position: relative; background: var(--color-bg); max-block-size: calc(100dvh - var(--space-4)); }
+@media (min-width: 40.01rem) { .modal.modal--goal.modal--crew { max-block-size: calc(100dvh - var(--space-8)); } }
+/* The close button sits inside the picture, the same inset from its top and right edges (the sheet's padding plus --space-3), and its focus ring stays inside the button. */
+.modal--crew .crew-sheet__close { z-index: 3; inset: calc(var(--sheet-pad) + var(--space-3)) calc(var(--sheet-pad) + var(--space-3)) auto auto; }
+.modal--crew .crew-sheet__close:focus-visible { outline-offset: -3px; }
+turbo-frame.crew-sheet { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; overflow: hidden; }
+.crew-sheet__head { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--sheet-pad) var(--sheet-pad) 0; }
+.crew-sheet__head .crew-invite__title { margin-inline: var(--space-3); outline: none; }
+.crew-sheet__body { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.crew-sheet__loading { padding: var(--space-8); }
+.crew-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding: var(--space-6) var(--sheet-pad) var(--space-8); }
+.crew-invite > * { margin-inline: var(--space-3); }
+.crew-invite__art { container-type: inline-size; position: relative; overflow: hidden; aspect-ratio: 16 / 7; border-radius: calc(var(--sheet-radius) - var(--sheet-pad)); background: var(--color-sky); isolation: isolate; }
+.crew-invite__hill { position: absolute; z-index: 0; inset: 48% 0 0; background: #11bcb3;
+  -webkit-mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; mask: url("design/dashboard-hill.svg") 0 0 / 100% 100% no-repeat; }
+.crew-invite__boss { position: absolute; z-index: 1; inset-block-end: 4%; inset-inline-end: 9%; block-size: 88%; inline-size: auto; }
+.crew-invite__crowd { position: absolute; z-index: 2; inset-block-end: 12%; inset-inline-start: 4%; inline-size: 44%; display: flex; align-items: center; gap: 2cqi; }
+.crew-invite__crowd > :is(.avatar, .crew-invite__plus) { flex: 1 1 0; min-inline-size: 0; max-inline-size: 3.5rem; inline-size: auto; block-size: auto; aspect-ratio: 1; }
+.crew-invite__crowd .avatar { border: 0; font-size: clamp(0.75rem, 4cqi, 1.25rem); }
+.crew-invite__plus { display: grid; place-items: center; box-sizing: border-box; border: 0; box-shadow: inset 0 0 0 3px var(--color-bg); border-radius: var(--radius-full); color: var(--color-bg); }
+.crew-invite__plus svg { inline-size: 45%; block-size: 45%; display: block; }
+.crew-invite__title { margin: 0; color: var(--color-ink-blue); font-size: var(--text-2xl); line-height: 1; letter-spacing: var(--tracking-display); }
+.crew-invite__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.crew-invite__label { margin: 0; color: var(--color-text-muted); font-size: var(--text-base); }
+.crew-invite__steps { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.crew-invite__step { display: flex; align-items: center; gap: var(--space-3); }
+.crew-invite__chip { display: grid; place-items: center; flex: none; inline-size: var(--tap-size); block-size: var(--tap-size); border-radius: var(--radius-full); background: var(--color-sky); color: var(--color-ink-blue); }
+.crew-invite__chip svg { display: block; }
+.crew-invite__step-text { min-inline-size: 0; overflow-wrap: anywhere; color: var(--color-ink-blue); font-size: var(--text-base); line-height: 1.3; }
+.crew-invite__step-text strong { font-weight: 800; }
+.crew-invite__field { --field-pad: var(--space-2); display: flex; align-items: center; gap: var(--space-3); padding: var(--field-pad) var(--field-pad) var(--field-pad) var(--space-4); border-radius: var(--radius-lg);
+  background: var(--color-sky); box-shadow: 0 var(--space-1) 0 var(--color-sky-soft); color: var(--color-ink-blue); }
+.crew-invite__field-icon { flex: none; display: block; }
+.crew-invite__url { display: flex; flex: 1; min-inline-size: 0; font-size: var(--text-base); font-weight: 600; white-space: nowrap; user-select: all; }
+.crew-invite__url-head { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.crew-invite__url-tail { flex: none; }
+.crew-invite .crew-invite__copy { flex: none; min-inline-size: 5.5rem; border-radius: calc(var(--radius-lg) - var(--field-pad)); box-shadow: inset 0 -0.2em 0 var(--color-pink-edge); }
+.crew-invite .crew-invite__copy:disabled { opacity: 0.6; cursor: default; }
+.crew-invite__note { margin-block: 0; min-block-size: 1.3em; color: var(--color-text-muted); font-size: var(--text-sm); }
+.crew-invite__note:empty { display: none; }
+@media (max-width: 40rem) { .crew-invite__title { font-size: var(--text-xl); } .crew-invite__art { aspect-ratio: 16 / 8; } }
+.crew-invite__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.crew-invite__chip--face { background: none; }
+.crew-invite__chip--face .avatar { inline-size: 100%; block-size: 100%; border: 0; font-size: var(--text-base); }
+.crew-invite__step-text { flex: 1; }
+.crew-invite__request { flex-wrap: wrap; }
+.crew-invite__request .crew-invite__step-text { min-inline-size: 6rem; }
+.crew-invite__asked { display: block; color: var(--color-text-muted); font-size: var(--text-sm); }
+.crew-invite__actions { display: flex; gap: var(--space-2); }
+.crew-invite__form { display: inline-block; margin: 0; }
+/* Your own row: the face and name are one button (tap to reveal), and "Leave" waits beside it: shown on hover, on keyboard focus, or once tapped. */
+.crew-invite__self { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-inline-size: 0; padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.crew-invite__self:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 2px; border-radius: var(--radius-md); }
+.crew-invite__leave { flex: none; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.crew-invite__me[data-open] .crew-invite__leave, .crew-invite__me:focus-within .crew-invite__leave { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .crew-invite__me:hover .crew-invite__leave { opacity: 1; pointer-events: auto; } }
+/* A little air under the fixed title, so what scrolls under it is not cut right at the letters. */
+.crew-sheet__head { padding-block-end: var(--space-3); }

@@ -1,11 +1,14 @@
-<%# locals: (circle:, slot:) -%>
+<%# locals: (circle:, slot:, crew: false, rest: false) -%>
 <%# One person on the boss stage (a Bosses::Fighters::Circle). Everybody with a linked Slack account is a link to their Slack profile (a new tab) (their Slack picture from this app's own
     copy when they use it, else their initial on a colour taken from their opaque address) and says the same words as the hover and focus card.
     boss_fighters_controller.js builds the same markup (createElement) when it redraws, so change them together. -%>
 <% tip = "fighter-tip-#{circle.key}" %>
 <% face = capture { circle.avatar_url ? image_tag(circle.avatar_url, alt: "", class: "avatar__img", loading: "lazy", decoding: "async", width: 128, height: 128, draggable: "false") : circle.initial } %>
-<li class="<%= class_names("stage__fan", "stage__fan--p#{slot}", "stage__fan--s#{circle.size}", Bosses::FighterMotion.classes(circle.motion), "stage__fan--hit-#{circle.tier}": circle.tier != :idle, "stage__fan--you": circle.you) %>" data-fighter-key="<%= circle.key %>" data-linked="<%= circle.path ? 1 : 0 %>">
-  <% if circle.path %>
+<li class="<%= class_names("stage__fan", "stage__fan--#{slot.is_a?(Integer) ? "p#{slot}" : slot}", "stage__fan--s#{circle.size}", Bosses::FighterMotion.classes(circle.motion), "stage__fan--hit-#{circle.tier}": circle.tier != :idle, "stage__fan--you": circle.you, "stage__fan--rest": rest) %>" data-fighter-key="<%= circle.key %>" data-linked="<%= crew || circle.path ? 1 : 0 %>">
+  <% if crew %>
+    <%# You and your crewmates open the crew pop-up (flag `team`; crew_invites/_dialog), a button named "Your crew". -%>
+    <%= link_to new_crew_invite_path, class: "stage__fighter avatar avatar--tone-#{circle.tone}", "aria-label": "Your crew: #{circle.label}", data: { turbo_frame: "crew_invite", crew: "1" } do %><%= face %><% end %>
+  <% elsif circle.path %>
     <%= link_to circle.path, class: "stage__fighter avatar avatar--tone-#{circle.tone}", "aria-label": circle.label, target: "_blank", rel: "noopener" do %><%= face %><% end %>
   <% else %>
     <span class="stage__fighter stage__fighter--anonymous avatar avatar--tone-<%= circle.tone %>" tabindex="0" role="img" aria-label="<%= circle.label %>"><%= face %></span>

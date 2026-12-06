@@ -172,7 +172,8 @@ class Teams::CrewTest < ActiveSupport::TestCase
   # --- the settings ---
 
   test "the team config is validated when it is read" do
-    good = { max_size: 5, bonus_percent: 5.0, leave_cooldown_hours: 24, invite_ttl_hours: 72, pay_pending_days: 3 }
+    good = { max_size: 5, bonus_percent: 5.0, leave_cooldown_hours: 24, invite_ttl_hours: 72, pay_pending_days: 3,
+             request_ttl_days: 7, open_requests_per_person: 3 }
     assert_equal 500, Teams::Config.from_hash(good).bonus_bps
     assert_equal 250, Teams::Config.from_hash(good.merge(bonus_percent: 2.5)).bonus_bps
     assert_raises(ArgumentError) { Teams::Config.from_hash(good.merge(max_size: 1)) }
@@ -182,6 +183,6 @@ class Teams::CrewTest < ActiveSupport::TestCase
   end
 
   test "the defaults in config/game.yml" do
-    assert_equal [ 5, 500, 24 * 3600, 72 * 3600, 3 ], config.to_h.values
+    assert_equal [ 5, 500, 24 * 3600, 72 * 3600, 3, 7 * 86_400, 3 ], config.to_h.values.first(7)
   end
 end

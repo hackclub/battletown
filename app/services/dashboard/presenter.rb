@@ -288,9 +288,21 @@ module Dashboard
 
     def quick_text(snap, seconds, quick_minutes)
       return "#{quick_minutes}-minute mark reached" if snap.quick_today_met
+      return cooldown_text(snap) if cooldown_blocking?(snap, seconds)
 
       to_go = ((config.quick_seconds - seconds) / 60.0).ceil
       "#{self.class.minutes_text(to_go)} to go for the #{quick_minutes}-minute mark"
+    end
+
+    # Today is at the mark but its streak day does not count yet: the cooldown after the last counted day's mark is still running, or the
+    # coding after it has not reached the mark. `cooldown_ends_at` formatted in the player's own clock ("4:45am").
+    def cooldown_blocking?(snap, seconds) = !snap.quick_today_met && seconds >= config.quick_seconds && snap.cooldown_ends_at.present?
+
+    def cooldown_text(snap)
+      ends = snap.cooldown_ends_at.in_time_zone(Hours::Days.zone(user.time_zone))
+      return "Next streak day opens at #{ends.strftime('%-l:%M%P')}" if ends > now
+
+      "#{config.quick_seconds / 60} more minutes of coding for today's streak day"
     end
 
     # The bonus for today is projected from the streak as it stood when today began. It is never final before the
@@ -299,6 +311,8 @@ module Dashboard
       percent = self.class.percent_text(projected_bps(snap.carried_quick + 1, today_date))
       if snap.quick_today_met
         "You've hit #{quick_minutes} minutes. Today's bonus is on track for #{percent}, confirmed once the day closes."
+      elsif cooldown_blocking?(snap, snap.today_seconds)
+        "#{cooldown_text(snap)}. Code #{quick_minutes} minutes after that and today's bonus is #{percent} once the day closes."
       elsif snap.carried_quick.positive?
         "Hit #{quick_minutes} minutes to keep your streak: today's bonus is #{percent} once the day closes."
       else
@@ -344,6 +358,8 @@ module Dashboard
       else
         if snap.quick_today_met
           "Today counts. Come back tomorrow for day #{days + 1}, worth #{next_percent}."
+        elsif cooldown_blocking?(snap, snap.today_seconds)
+          "#{cooldown_text(snap)}. Code #{mark} minutes after that to reach day #{days + 1}."
         else
           "Code #{mark} minutes today to reach day #{days + 1}."
         end
