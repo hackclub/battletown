@@ -247,8 +247,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     [ "3.5", "0", "-1", "1.1", "lots" ].each do |text|
       travel_to NOW do
         patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: text }
-        assert_redirected_to "/admin/ships/#{@ship.id}"
-        follow_redirect!
+        assert_response :unprocessable_content
+        assert_select "input[name=approved_hours][value='#{text}']" if text == "lots" || text == "3.5"
       end
       assert_select ".flash--alert", minimum: 1
       assert_equal "submitted", @ship.reload.status, text
@@ -290,12 +290,10 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select "form[action$='/reject']", 0
 
     patch "/admin/ships/#{@ship.id}/approve"
-    assert_redirected_to "/admin/ships/#{@ship.id}"
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash", /You can't review your own ship/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "Nope" }
-    assert_redirected_to "/admin/ships/#{@ship.id}"
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash", /You can't review your own ship/
 
     assert_equal "submitted", @ship.reload.status
@@ -332,11 +330,12 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
   test "a rejection without a reason, or with one that is too long, is refused" do
     sign_in_admin
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: "", reason_note: "  " }
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", text: /Give a reason/
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 301 }
-    follow_redirect!
+    assert_response :unprocessable_content
     assert_select ".flash--alert", text: /up to 300 characters/
+    assert_select "textarea[name=reason_note]", text: /\Ax{301}\z/
     assert_equal "submitted", @ship.reload.status
   end
 

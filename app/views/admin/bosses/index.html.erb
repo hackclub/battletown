@@ -67,11 +67,11 @@
         <%= form.hidden_field :lock_version, value: @settings.lock_version %>
         <div class="field">
           <%= form.label :next_hp, "Health (HP, 1 to #{number_with_delimiter(Boss::HP_RANGE.max)})" %>
-          <%= form.number_field :next_hp, value: @settings.next_hp, class: "input", min: Boss::HP_RANGE.min, max: Boss::HP_RANGE.max, step: 1, required: true, inputmode: "numeric" %>
+          <%= form.number_field :next_hp, value: (@typed_setting ? @typed_setting["next_hp"] : @settings.next_hp), class: "input", min: Boss::HP_RANGE.min, max: Boss::HP_RANGE.max, step: 1, required: true, inputmode: "numeric" %>
         </div>
         <div class="field">
           <%= form.label :next_hp_per_hour, "Base rate (HP taken off for each hour shipped, #{boss_rate_text(Boss::HP_PER_HOUR_MILLI_RANGE.min)} to #{number_with_delimiter(boss_rate_text(Boss::HP_PER_HOUR_MILLI_RANGE.max))})" %>
-          <%= form.text_field :next_hp_per_hour, value: @settings.next_hp_per_hour, class: "input", required: true, inputmode: "decimal", autocomplete: "off", "aria-describedby": "boss-rate-hint" %>
+          <%= form.text_field :next_hp_per_hour, value: (@typed_setting ? @typed_setting["next_hp_per_hour"] : @settings.next_hp_per_hour), class: "input", required: true, inputmode: "decimal", autocomplete: "off", "aria-describedby": "boss-rate-hint" %>
           <span id="boss-rate-hint" class="field__hint admin-form__hint">Up to three decimals. At <%= number_with_delimiter(@settings.next_hp) %> HP and <%= boss_rate_text(@settings.next_hp_per_hour_milli) %> HP per hour the next boss takes about <%= boss_hours_text(@settings.next_hp * 1000.0 / @settings.next_hp_per_hour_milli) %> of shipped time before any activity bonus. Applies to the next boss only: the live boss keeps its own health and rate.</span>
         </div>
         <div class="cluster">

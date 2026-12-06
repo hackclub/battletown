@@ -89,7 +89,7 @@ module Admin
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end
     rescue Ships::Approve::Invalid => error
-      redirect_to admin_ship_path(@ship), alert: error.message, status: :see_other
+      refuse_with_typed(error.message)
     end
 
     def reject
@@ -108,9 +108,9 @@ module Admin
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end
     rescue Ships::Reject::Invalid => error
-      redirect_to admin_ship_path(@ship), alert: error.message, status: :see_other
+      refuse_with_typed(error.message)
     rescue Bosses::Chain::Busy
-      redirect_to admin_ship_path(@ship), alert: "The boss chain is busy. Try again in a moment.", status: :see_other
+      refuse_with_typed("The boss chain is busy. Try again in a moment.")
     end
 
     private
@@ -129,6 +129,15 @@ module Admin
       @refused = true
       @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. What you typed is kept below: take over and decide, or leave it to them."
+      load_context
+      render :show, status: :unprocessable_content
+    end
+
+    # A decision the server refused (a bad hours figure, a missing reason, a busy chain): the ship page comes back (422) with the message and the
+    # hours, reason and note just typed, instead of a blank form.
+    def refuse_with_typed(message)
+      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      flash.now[:alert] = message
       load_context
       render :show, status: :unprocessable_content
     end

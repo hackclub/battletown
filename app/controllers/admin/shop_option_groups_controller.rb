@@ -33,7 +33,7 @@ module Admin
         redirect_to options_page("group-#{@group.key}"), status: :see_other,
                     notice: (changed.any? ? "Saved #{@group.label}." : "Nothing to change on #{@group.label}.")
       else
-        redirect_to options_page("group-#{@group.key}"), alert: "#{@group.label_was} was not saved: #{problems(@group)}", status: :see_other
+        render_refused_edit(@group, update_params)
       end
     rescue ActiveRecord::StaleObjectError, ActiveModel::RangeError # an absurd lock_version cannot match the row either
       stale!(@group.label_was)
