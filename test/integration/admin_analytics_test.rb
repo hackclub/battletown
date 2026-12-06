@@ -226,22 +226,24 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
   end
 
   test "the participant funnel, stuck and cohort tables count real people who signed up in the period, without staff and sims" do
-    2.times { person }
-    person("sim!funnel")
-    as_admin(@admin)
-    steps = rows_of("funnel").index_by { |row| row["step"] }
-    assert_equal [ 2, 100.0 ], steps.fetch("Signed up").values_at("count", "percent_of_first")
-    assert_equal "<5", steps.fetch("Onboarded")["count"]
+    travel_to Time.utc(2026, 11, 26, 12) do # a fixed Thursday: the cohort weeks must not depend on the day the suite runs
+      2.times { person }
+      person("sim!funnel")
+      as_admin(@admin)
+      steps = rows_of("funnel").index_by { |row| row["step"] }
+      assert_equal [ 2, 100.0 ], steps.fetch("Signed up").values_at("count", "percent_of_first")
+      assert_equal "<5", steps.fetch("Onboarded")["count"]
 
-    all = rows_of("funnel", range: "all").first
-    assert_equal User.analytics_included.count, all["count"]
+      all = rows_of("funnel", range: "all").first
+      assert_equal User.analytics_included.count, all["count"]
 
-    stuck = rows_of("stuck", range: "all")
-    assert_equal ParticipantFunnel::STAGES.size, stuck.size
+      stuck = rows_of("stuck", range: "all")
+      assert_equal ParticipantFunnel::STAGES.size, stuck.size
 
-    cohorts = rows_of("cohorts")
-    assert_equal [ 2 ], cohorts.map { |row| row["people"] }
-    assert_equal "<5", cohorts.first["day1_eligible"]
+      cohorts = rows_of("cohorts")
+      assert_equal [ 2 ], cohorts.map { |row| row["people"] }
+      assert_equal "<5", cohorts.first["day1_eligible"]
+    end
   end
 
   test "per-day numbers: visits, sign-ups, presence, active players, ships, approvals, purchases and boss damage, without sims" do
