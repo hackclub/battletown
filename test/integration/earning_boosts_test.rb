@@ -116,20 +116,12 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a streak button sits in the gear's row with the flame and the day count, and opens the one streak pop-up" do
+  test "no streak pill sits in the gear's row: the streak opens only from the boost card" do
     travel_to(MID_WEEK) do
-      (1..9).each { |back| add_hours(@user, Date.new(2026, 11, 18) - back, 1200) }
-      DailyResult.where(user_id: @user.id).delete_all
       dashboard
-      assert_select ".stage__gear-row > button.stage__streak[data-testid=streak-button][data-shop-item-dialog-param=streak-dialog] + details.account-menu", 1
-      assert_select ".stage__streak .stage__streak-flame--off", 1, "today has not counted yet"
-      assert_select ".stage__streak .stage__streak-count", "9"
-      assert_select ".stage__streak[aria-label='Streak: 9 days']", 1
-      assert_select "dialog#streak-dialog", 1, "the button and the card's streak row open the same pop-up"
-      add_hours(@user, Date.new(2026, 11, 18), 1200)
-      get dashboard_path
-      assert_select ".stage__streak .stage__streak-flame--on", 1
-      assert_select ".stage__streak .stage__streak-count", "10"
+      assert_select "[data-testid=streak-button], .stage__streak, .stage__gear-row", 0
+      assert_select ".stage__gear > details.account-menu", 1
+      assert_select "dialog#streak-dialog", 1, "the card's streak row opens the pop-up"
     end
   end
 
@@ -388,11 +380,11 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     assert_equal false, values[:crew_pending]
   end
 
-  test "flag on: the boost card and the streak button show and the old chip is gone" do
+  test "flag on: the boost card shows, the header has no streak button, and the old chip is gone" do
     travel_to MID_WEEK do
       dashboard do
         assert_select ".boost-card[data-testid=boost-card]", 1
-        assert_select "[data-testid=streak-button]", 1
+        assert_select "[data-testid=streak-button]", 0
         assert_select "dialog#streak-dialog", 1
         assert_select "[data-testid=streak-multiplier]", 0
       end

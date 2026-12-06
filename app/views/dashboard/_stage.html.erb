@@ -29,23 +29,7 @@
   <%# The settings gear (top right): the account menu, the same one the other pages have under the picture. -%>
   <%# The free sticker's progress bar hangs under it (dashboard/_sticker_gate) while the sticker is locked, and is the claim link once it is not. -%>
   <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/quests", items: quest_items if quest_items %></div><% end %>
-  <% if d.boosts_enabled? %>
-  <%# The streak button sits in the gear's own row, directly left of it (so nothing below moves): the flame (filled orange once today has counted, a grey outline
-      before) and the streak's day count, opening the streak pop-up (dashboard/_streak_dialog), the same one the earning plate opens. -%>
-  <% streak = d.boosts.streak %>
-  <div class="stage__gear">
-    <div class="stage__gear-row">
-      <button type="button" class="stage__streak" data-testid="streak-button" aria-haspopup="dialog" aria-label="Streak: <%= Dashboard::Presenter.days_text(streak.days) %><%= ", today has counted" if streak.counted %>"
-              data-action="shop-item#open" data-shop-item-dialog-param="streak-dialog">
-        <%= render "shared/flame", filled: streak.counted, css: "stage__streak-flame" %><span class="stage__streak-count"><%= streak.days %></span>
-      </button>
-      <%= render "layouts/account_menu", name: account_menu_name, admin: true %>
-    </div>
-    <%= flow %>
-  </div>
-  <% else %>
-    <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= flow %></div>
-  <% end %>
+  <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true %><%= flow %></div>
 
   <div class="stage__top">
     <% if boss.state == :none %>

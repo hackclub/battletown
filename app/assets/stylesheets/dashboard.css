@@ -943,16 +943,6 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .merch-item--plain { display: block; }
 .track__time { font-variant-numeric: tabular-nums; }
 
-/* The streak button (dashboard/_stage), directly left of the gear in the same row: the same height and tint as the gear, a pill whose ends are the gear's round
-   ends, a hard edge under it like the other stage buttons. The flame is filled orange once today has counted and a grey outline before. */
-.stage__gear-row { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.stage__streak { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; block-size: var(--tap-size); min-inline-size: var(--tap-size); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-ink-blue) 40%, transparent); color: var(--color-bg); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
-.stage__streak:hover { background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); }
-.stage__streak:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.stage__streak-flame { flex: none; inline-size: 1.5rem; block-size: 1.5rem; }
-.stage__streak-flame--off { color: var(--flame-off); }
-.stage__streak-flame--on { color: var(--flame); }
-
 /* The compact track on the boost card: a smaller badge, bar and icons, the same even spacing and one day-number pill under each marker. */
 .track__clock--small { gap: 0.25rem; padding: 0.0625rem var(--space-2); font-size: 0.75rem; line-height: 1.4; white-space: nowrap; }
 .track__clock--muted { opacity: 0.7; }
