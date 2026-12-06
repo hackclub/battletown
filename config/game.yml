@@ -192,8 +192,9 @@ shared:
     # with a tiny ship or a huge one). Hours past it earn normal pay. Counted at the full rate: while this is at most
     # coins.deflation_after_hours the deflation never touches the covered hours (see Quests::Bonus).
     bonus_hours_cap: 5
-    # A quest can be attached to a ship for this many days after the day it goes live (so a quest is open for that day plus this many).
-    attach_window_days: 3
+    # Quests are truly daily: with 0, a quest can be attached only on the day it goes live. A player who SELECTS a quest ("Set active") keeps it past
+    # that day, held with no time limit, until a submitted ship carries it or they unselect it. Raise this to give unselected quests extra days.
+    attach_window_days: 0
     # The schedule page marks a day that lacks a quest of any tier, and the dashboard shows today's quests (one per tier).
     # Limits for what staff write. They are what fits on the dashboard row, which is the same height for every quest: the title on one line and the
     # description on two, measured at the narrowest stage width (1024px) in WebKit and Chromium. Longer copy would be cut, so it is refused.

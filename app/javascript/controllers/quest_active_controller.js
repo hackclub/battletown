@@ -7,6 +7,8 @@ export default class extends Controller {
   async submit(event) {
     event.preventDefault()
     const form = event.target
+    // A held quest (window closed) asks before it is turned off; Turbo's data-turbo-confirm would do it for a plain post, but this handler sends the fetch itself.
+    if (form.dataset.turboConfirm && !window.confirm(form.dataset.turboConfirm)) return
     const questId = this.element.dataset.questRow
     const button = form.querySelector("button")
     if (button) button.disabled = true

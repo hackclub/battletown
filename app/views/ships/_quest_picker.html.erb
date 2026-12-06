@@ -1,4 +1,4 @@
-<%# Locals: ship. The quests a player can attach to this ship (flag `quests`): today's and the ones from the last few days, up to the most one ship
+<%# Locals: ship. The quests a player can attach to this ship (flag `quests`): today's, any from earlier days within the window, and any the player selected and is still holding, up to the most one ship
     can carry. The reviewer decides which really count. Styles: quests.css. -%>
 <%# Each ticked quest asks what the player did for it (ship_quests.note): a box under the quest, shown while it is ticked (quest-note controller; without
     JavaScript always shown). Needed to submit; a draft may leave it open. @quest_note_errors holds the ids the server found empty. -%>
@@ -27,7 +27,7 @@
             <%= check_box_tag "quest_ids[]", item.quest.id, ticked.include?(item.quest.id), id: "quest-pick-#{item.quest.id}", data: { quest_note_target: "box", action: "change->quest-note#sync" }, "aria-describedby": "quest-pick-#{item.quest.id}-text" %>
             <span id="quest-pick-<%= item.quest.id %>-text" class="quest-picker__text">
               <span class="quest-picker__head"><strong><%= item.quest.title %></strong> <%= quest_tier_pill(item.quest) %></span>
-              <span class="quest-picker__when muted"><%= item.quest.starts_on == board.today ? "Today" : item.quest.starts_on.strftime("%a %-d %b") %></span>
+              <span class="quest-picker__when muted"><%= item.quest.starts_on == board.today ? "Today" : item.quest.starts_on.strftime("%a %-d %b") %><%= " · Held for you" if item.held? %></span>
               <span class="quest-picker__desc"><%= item.quest.description %></span>
             </span>
           </label>

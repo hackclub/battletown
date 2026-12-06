@@ -43,9 +43,9 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
   def attached = ShipQuest.where(user_id: @user.id).order(:id).map(&:quest_id)
 
-  test "the ship form offers live and recent quests, never expired or future ones, with a checkbox each" do
+  test "the ship form offers only today's quests (the window is 0 days), never past or future ones, with a checkbox each" do
     live = make_quest(starts_on: TODAY, title: "Live today")
-    recent = make_quest(starts_on: TODAY - 3, title: "Three days ago")
+    recent = make_quest(starts_on: TODAY - 1, title: "Yesterday")
     expired = make_quest(starts_on: TODAY - 4, title: "Four days ago")
     future = make_quest(starts_on: TODAY + 1, title: "Tomorrow")
     sign_in_as @user
@@ -54,7 +54,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
     assert_select ".quest-picker .quest-tier", text: "Medium · +30%"
-    assert_select "input[type=checkbox][name='quest_ids[]'][value='#{recent.id}']"
+    assert_select "input[name='quest_ids[]'][value='#{recent.id}']", 0, "yesterday's quest is gone unless the player selected it"
     assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
     assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
     assert_no_match(/Tomorrow/, response.body)
@@ -108,7 +108,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
   end
 
   test "an expired quest cannot be attached even if a form sends its id" do
-    old = make_quest(starts_on: TODAY - 4)
+    old = make_quest(starts_on: TODAY - 1)
     fresh = make_quest
     sign_in_as @user
     ship_form([ old.id, fresh.id ])
@@ -280,5 +280,73 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     post quest_active_path(quest)
     assert_response :not_found
     assert_equal 0, ActiveQuest.count
+  end
+
+  # A quest selected inside its window and still selected after it closed (set active through the table: the controller refuses an expired one).
+  def hold(quest) = ActiveQuest.create!(user_id: @user.id, quest_id: quest.id, created_at: Time.current)
+
+  test "a selected quest past its window is held: it stays on the dashboard, says so, and counts against the active cap" do
+    held = hold(make_quest(starts_on: TODAY - 5, title: "Five days old"))
+    unselected = make_quest(starts_on: TODAY - 5, title: "Dropped old one")
+    make_quest(title: "Today one")
+    sign_in_as @user
+    get dashboard_path
+
+    assert_select ".stage__quest-rows li[data-quest-row='#{held.quest_id}'].quest-row--active .quest-row__held", text: /Held for you · from Wed 11 Nov/
+    assert_select ".stage__quest-rows li[data-quest-row='#{unselected.id}']", 0
+    assert_select ".stage__quests-count", text: "1"
+    assert_equal [ held.quest_id ], Quests::Board.for(@user, now: NOW).active_ids
+
+    quests = Array.new(3) { make_quest }
+    quests.first(2).each { |quest| set_active(quest) }
+    set_active(quests.last)
+    assert_response :unprocessable_content, "the held quest keeps its slot"
+  end
+
+  test "unselecting a held quest (any selected quest from a past day) asks first, one from today does not" do
+    held = hold(make_quest(starts_on: TODAY - 1))
+    fresh = make_quest(title: "Fresh")
+    sign_in_as @user
+    set_active(fresh)
+    get dashboard_path
+
+    assert_select ".stage__quest-rows li[data-quest-row='#{held.quest_id}'] form[data-turbo-confirm*='window has closed']"
+    assert_select ".stage__quest-rows li[data-quest-row='#{fresh.id}'] form[data-turbo-confirm]", 0
+    assert_select ".stage__quest-rows li[data-quest-row='#{fresh.id}'] form"
+  end
+
+  test "a held quest is on the ship form pre-ticked, can be attached, and a submitted ship uses it up" do
+    held = hold(make_quest(starts_on: TODAY - 5, title: "Held one"))
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "input[name='quest_ids[]'][value='#{held.quest_id}'][checked]"
+    assert_select ".quest-picker__when", text: /Held for you/
+
+    ship_form([ held.quest_id ])
+    assert_equal [ held.quest_id ], attached
+    assert_equal 0, ActiveQuest.where(user_id: @user.id).count, "a submitted ship completes the hold"
+  end
+
+  test "a draft keeps the hold, so unticking it there does not lose the quest" do
+    held = hold(make_quest(starts_on: TODAY - 5))
+    sign_in_as @user
+    ship_form([ held.quest_id ], action: "draft")
+    assert_equal [ held.quest_id ], attached
+    assert_equal 1, ActiveQuest.where(user_id: @user.id).count
+    ship = Ship.where(user_id: @user.id).last
+    patch ship_path(ship), params: { ship: { description: "Built the cow physics." }, project: { repo_url: REPO, based_on_tutorial: "false" }, ship_action: "draft", quest_ids: [ "" ] }
+    assert_equal [], attached
+    assert_equal 1, ActiveQuest.where(user_id: @user.id).count
+  end
+
+  test "an expired quest that was never selected is refused as before, and a turned-off held quest is lost" do
+    never = make_quest(starts_on: TODAY - 5)
+    held = hold(make_quest(starts_on: TODAY - 6))
+    sign_in_as @user
+    delete quest_active_path(held.quest_id), headers: { "X-Quest-Row" => "1" }
+    ship_form([ never.id, held.quest_id ])
+    assert_equal [], attached
+    get new_project_ship_path(@project)
+    assert_select "input[name='quest_ids[]'][value='#{held.quest_id}']", 0
   end
 end

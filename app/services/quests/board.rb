@@ -3,9 +3,13 @@ module Quests
   # for THEM. Never another person's progress. Read by the dashboard and the ship form; nothing is stored.
   #
   # A quest's state for a player is :confirmed (a reviewer already counted it, so it can't pay again), :attached (on a ship of theirs that is a
-  # draft or waiting for review), :active (set active on the dashboard, to be preselected on their next ship) or :open. An expired quest is never offered, except one already attached to the ship being edited.
+  # draft or waiting for review), :active (set active on the dashboard, to be preselected on their next ship) or :open. An expired quest is never offered,
+  # except one already attached to the ship being edited and one the player set active: that one is HELD (frozen) past its window, with no time
+  # limit, until a ship carries it (the reviewer then decides) or they turn it off.
   class Board
-    Item = Data.define(:quest, :state, :ship_id) do
+    Item = Data.define(:quest, :state, :ship_id, :held) do
+      # Held: selected by the player and past its attach window, so kept for them until they ship it or unselect it.
+      def held? = held == true
       def confirmed? = state == :confirmed
       def attached? = state == :attached
       def active? = state == :active
@@ -30,14 +34,23 @@ module Quests
     def choices_for(ship = nil)
       quests = Quest.attachable_on(today, window: @config.attach_window_days).without_content.to_a.sort_by { |quest| [ -quest.starts_on.jd, @config.tiers.index(quest.difficulty) || @config.tiers.size, quest.id ] }
       held = ship&.persisted? ? Quest.daily.without_content.where(id: ship.ship_quests.select(:quest_id)).to_a : []
-      items_for((quests + held).uniq(&:id)).reject { |item| item.confirmed? }
+      items_for((quests + held_quests + held).uniq(&:id)).reject { |item| item.confirmed? }
     end
 
-    # The player's active quests that can still be attached (live today or inside the window, not counted before), in the order they were set.
+    # The player's active quests that can still be attached (live today or inside the window, or held past it; not counted before), in the order
+    # they were set. A held quest keeps its slot under the `max_per_ship` cap.
     def active_ids
-      ActiveQuest.where(user_id: @user.id, quest_id: Quest.attachable_on(today, window: @config.attach_window_days).select(:id))
+      ActiveQuest.where(user_id: @user.id, quest_id: Quest.daily.where(starts_on: ..today).select(:id))
                  .where.not(quest_id: ShipQuest.confirmed.where(user_id: @user.id).select(:quest_id)).order(:created_at, :id).pluck(:quest_id)
     end
+
+    # The quests the player set active whose window has closed, oldest first (each is HELD for them, see above).
+    def held_quests
+      Quest.daily.without_content.where(id: active_ids).where(starts_on: ...(today - @config.attach_window_days)).chronological.to_a
+    end
+
+    # The same as dashboard rows, for the dashboard to show under today's quests.
+    def held_items = items_for(held_quests)
 
     def item_for(quest) = items_for([ quest ]).first
 
@@ -76,7 +89,7 @@ module Quests
       active = active_ids
       quests.map do |quest|
         state = if confirmed.include?(quest.id) then :confirmed elsif attached.key?(quest.id) then :attached elsif active.include?(quest.id) then :active else :open end
-        Item.new(quest: quest, state: state, ship_id: attached[quest.id]&.first)
+        Item.new(quest: quest, state: state, ship_id: attached[quest.id]&.first, held: state == :active && quest.starts_on < today - @config.attach_window_days)
       end
     end
 

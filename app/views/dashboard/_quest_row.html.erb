@@ -23,6 +23,7 @@
   <div class="quest-row__text">
     <h3 class="quest-row__title"><%= quest.title %></h3>
     <p class="quest-row__desc"><%= quest.description %></p>
+    <% if item.held? %><p class="quest-row__held">Held for you · from <%= quest.starts_on.strftime("%a %-d %b") %></p><% end %>
   </div>
   <div class="quest-row__action">
     <% case item.state %>
@@ -30,8 +31,9 @@
       <%= button_to "Set active", quest_active_path(quest), method: :post, class: "quest-row__btn", aria: { pressed: "false", label: "Set #{quest.title} active" },
                     form: { class: "quest-row__form", data: { action: "submit->quest-active#submit" } } %>
     <% when :active %>
+      <%# A held quest asks first: its window has closed, so turning it off loses it for good. -%>
       <%= button_to quest_active_path(quest), method: :delete, class: "quest-row__btn quest-row__btn--on", aria: { pressed: "true", label: "#{quest.title} is active. Turn it off" },
-                    form: { class: "quest-row__form", data: { action: "submit->quest-active#submit" } } do %>
+                    form: { class: "quest-row__form", data: { action: "submit->quest-active#submit", turbo_confirm: (item.held? ? "This quest's window has closed. If you unselect it, you can't pick it again." : nil) } } do %>
         Active
       <% end %>
     <% when :attached %>

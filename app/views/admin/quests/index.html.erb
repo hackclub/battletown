@@ -6,7 +6,7 @@
     <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Quest schedule</h1>
-      <p class="admin-dashboard__note">Staff write every quest by hand: a title, a description and an optional picture, for the day it goes live. Aim for one easy, one medium and one hard quest a day. A player can attach a quest to a ship from the day it goes live for <%= Quests::Config.current.attach_window_days %> more days, and the reviewer confirms it. A quest can be changed or deleted until its day has gone live.</p>
+      <p class="admin-dashboard__note">Staff write every quest by hand: a title, a description and an optional picture, for the day it goes live. Aim for one easy, one medium and one hard quest a day. <% days = Quests::Config.current.attach_window_days %><%= days.zero? ? "A player can attach a quest to a ship on the day it goes live; one they select stays theirs, with no time limit, until they ship it or unselect it" : "A player can attach a quest to a ship from the day it goes live for #{days} more #{'day'.pluralize(days)}; one they select stays theirs, with no time limit, until they ship it or unselect it" %>, and the reviewer confirms it. A quest can be changed or deleted until its day has gone live.</p>
     </header>
 
     <p class="cluster">

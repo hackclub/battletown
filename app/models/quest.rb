@@ -2,7 +2,7 @@
 # description, an optional picture and the day it goes live (`starts_on`; `ends_on` is the same day). Several can share a day
 # (staff aim for one of each difficulty, config quests.difficulties). Nothing is generated.
 #
-# A player attaches quests to a ship at submission (ShipQuest, Quests::Attach) for `attach_window_days` after the day they go live, and a
+# A player attaches quests to a ship at submission (ShipQuest, Quests::Attach) on the day they go live (plus `attach_window_days` more, 0 now), for longer if they selected it (held, see Quests::Board), and a
 # reviewer confirms the ones really done (Quests::Bonus pays each its difficulty percent, up to 3). The old weekly quests (goal checks and flat coins) are
 # kept as `legacy` rows: no screen, scope or payout reads them any more.
 #
