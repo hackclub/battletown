@@ -65,6 +65,11 @@ class Rack::Attack
     req.ip if req.path.start_with?("/team/join/") || (req.path.start_with?("/team") && !req.get?)
   end
 
+  # The invite pop-up asks for the crew's link once when it opens: a small limit per signed-in person.
+  throttle("crew-invites/user", limit: 20, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.post? && path_of(req).start_with?("/team/invites")
+  end
+
   # Plinko: dropping a ball, opting in and getting a new nickname are human-sized actions (a ball is also limited by the
   # bank), so a limit per address that still leaves room for several people behind one shared network address.
   throttle("plinko/ip", limit: 120, period: 1.minute) do |req|

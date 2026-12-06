@@ -9,7 +9,7 @@ module Notifications
     EMAIL = "email".freeze
 
     # Kinds that belong to a feature flag: while the flag is off the switch is not shown in Settings.
-    FEATURE_KINDS = { "returning_nudge" => :returning }.freeze
+    FEATURE_KINDS = { "returning_nudge" => :returning, "crew_join_request" => :team }.freeze
 
     module_function
 

@@ -264,6 +264,10 @@ shared:
     invite_ttl_hours: 72
     # team:pay_pending only looks at ships approved within this many days.
     pay_pending_days: 3
+    # A join request (someone opened the crew's general link) stays open for a crew member to answer for this many days.
+    request_ttl_days: 7
+    # Slow-down per person: join requests open at once.
+    open_requests_per_person: 3
 
   # Plinko, the daily toy (app/services/plinko/**, read through Plinko::Config), behind the `plinko` flag. It never
   # awards coins or prizes: balls come from counted coded time and give points, nothing else.
