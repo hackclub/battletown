@@ -9,6 +9,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
   MID_WEEK = Time.utc(2026, 11, 18, 12) # a Wednesday: week 1 is Friday 13 to Thursday 19 November
 
   setup do
+    Flipper.enable(:earning_boosts) # the flag is off by default; the tests below that want it off say so (see "flag off")
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
     @user.update_columns(created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1), display_name: "Ann Example")
@@ -355,5 +356,46 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       assert_no_match(/paid once/, paid)
     end
     assert_equal 48, ship.coin_breakdown[:total], "total keeps its meaning: base plus streak bonus"
+  end
+
+  # --- flag `earning_boosts` off (the default): the dashboard and the messages are the old ones ---
+
+  test "flag off: no boost card, streak button, streak pop-up or flame, the old streak chip stays, and the approval message has one total" do
+    Flipper.disable(:earning_boosts)
+    assert_not Features.enabled?(:earning_boosts), "ships off"
+    travel_to MID_WEEK do
+      dashboard do
+        assert_select "[data-testid=boost-card], .boost-card", 0
+        assert_select "[data-testid=streak-button], .stage__streak, .stage__gear-row", 0
+        assert_select "dialog#streak-dialog, dialog#crew-dialog, dialog#merch-dialog", 0
+        assert_select ".goal-streak-mark__flame, .goal-streak-mark--flame", 0
+        assert_select ".stage__prize-area--boosts", 0
+        assert_select ".stage__gear", 1
+      end
+    end
+    @user.update_columns(slack_id: "UANN0000001")
+    ship = approved_ship!(@user)
+    Coins::Ledger.credit(user: @user, amount: 40, kind: "ship_approval", idempotency_key: "t:base", reference: ship, created_by: "test")
+    Coins::Ledger.credit(user: @user, amount: 8, kind: "streak_bonus", idempotency_key: "t:streak", reference: ship, created_by: "test")
+    Coins::Ledger.credit(user: @user, amount: 3, kind: "team_bonus", idempotency_key: "t:crew", reference: ship, created_by: "test")
+    row = Notifications::Outbox.enqueue(user: @user, kind: "ship_approved", subject_id: ship.id, key: "t:n", now: MID_WEEK)
+    text = Notifications::Message.build(row, @user)
+    assert_includes text, "you earned 48 coins!"
+    assert_no_match(/That is|crew bonus|streak bonus/, text)
+    values = Notifications::Email::Content.build(row, @user)
+    assert_equal 48, values[:coins]
+    assert_nil values[:lines]
+    assert_equal false, values[:crew_pending]
+  end
+
+  test "flag on: the boost card and the streak button show and the old chip is gone" do
+    travel_to MID_WEEK do
+      dashboard do
+        assert_select ".boost-card[data-testid=boost-card]", 1
+        assert_select "[data-testid=streak-button]", 1
+        assert_select "dialog#streak-dialog", 1
+        assert_select "[data-testid=streak-multiplier]", 0
+      end
+    end
   end
 end

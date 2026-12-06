@@ -20,6 +20,7 @@ class GoalBarSystemTest < ApplicationSystemTestCase
   }.freeze
 
   setup do
+    Flipper.enable(:earning_boosts)
     @user = users(:onboarded)
     @user.update!(prize_key: nil, pace_minutes: 120, coding_days: 127, coding_time: "18:00", time_zone: "UTC")
     @today = Hours::Days.today(@user)

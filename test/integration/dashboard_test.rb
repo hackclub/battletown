@@ -79,6 +79,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   # --- what the page is: the whiteboard sketch and nothing else ---
 
   test "the page is the stage and nothing else: one hidden h1, the stage, no footer, none of the old cards" do
+    Flipper.enable(:earning_boosts)
     fill_in_everything(@user)
     dashboard
     assert_select "h1.visually-hidden", count: 1, text: "Dashboard"
@@ -924,6 +925,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "the boost card sits under the coin tag and replaces the old streak chip and the earning plate: the streak track opens the streak pop-up" do
+    Flipper.enable(:earning_boosts)
     goal_bar_player!(pace: 60)
     dashboard
     assert_select "[data-testid=streak-multiplier]", 0, "the streak-only chip is gone"
@@ -943,6 +945,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "the daily bar's 15-minute mark carries the flame: grey outline before the day counts, filled orange once it has" do
+    Flipper.enable(:earning_boosts)
     goal_bar_player!(pace: 60)
     dashboard
     assert_select ".goal-streak-mark:not(.is-done) .goal-streak-mark__flame--off", 1
