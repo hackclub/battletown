@@ -98,22 +98,27 @@
     <textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea>
   </div>
 </div>
-<%# The floating bar: the state of the review, the three outcomes (one is picked for you; click another to change), and a message box that opens
-    on Changes needed and Reject, filled with a bullet per No. Approve and the two others press the real forms below (hours, quests, confirmations). -%>
+<%# The floating bar: the state of the review and ONE send button. The outcome (Approve, Changes needed or Reject) follows the checks by itself and the
+    button's label says what pressing it does; the arrow beside it opens a short menu to pick another outcome. Changes needed and Reject open a message box
+    filled with a bullet per No. Sending presses the real forms above (hours, quests, confirmations). -%>
 <div class="review-bar">
   <div class="review-bar__panel" data-review-checklist-target="panel" hidden>
-    <label for="review-bar-note" class="review-bar__label" data-review-checklist-target="noteLabel">Changes needed (click to change)</label>
+    <label for="review-bar-note" class="review-bar__label" data-review-checklist-target="noteLabel">Changes needed</label>
     <textarea id="review-bar-note" class="textarea" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea>
     <p class="field__hint"><span data-review-checklist-target="count"></span> The teen sees this.</p>
   </div>
   <div class="review-bar__main">
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
-    <div class="review-bar__actions"><span class="review-bar__pick small">Outcome</span><div class="review-bar__group" role="group" aria-label="Outcome">
-      <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
-      <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
-      <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
-      </div>
-      <button type="button" class="btn btn--primary" data-review-checklist-target="send" data-action="review-checklist#send">Send</button>
+    <div class="review-split">
+      <button type="button" class="btn btn--primary review-split__send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
+      <details class="review-split__menu" data-review-checklist-target="menu">
+        <summary class="btn review-split__toggle" aria-label="Change the outcome"><span aria-hidden="true">&#9662;</span></summary>
+        <div class="review-split__list" role="menu">
+          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
+          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
+          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
+        </div>
+      </details>
     </div>
   </div>
 </div>

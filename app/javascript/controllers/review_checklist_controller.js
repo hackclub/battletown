@@ -13,7 +13,7 @@ const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
 const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
 
 export default class extends Controller {
-  static targets = ["timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
   static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, draftAt: String, draftBy: String }
 
   connect() {
@@ -207,11 +207,13 @@ export default class extends Controller {
 
   pick(event) {
     this.manual = event.currentTarget.dataset.outcome
+    if (this.hasMenuTarget) this.menuTarget.open = false
     this.save()
   }
 
   edited() {
-    this.edited_ = true
+    // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
+    this.edited_ = this.noteTarget.value.trim() !== ""
     this.updateCount()
     this.save()
   }
@@ -281,20 +283,20 @@ export default class extends Controller {
 
     this.outcomeTargets.forEach((button) => {
       const on = button.dataset.outcome === outcome
-      button.setAttribute("aria-pressed", on)
-      button.classList.toggle("btn--primary", on && button.dataset.outcome === "approve")
-      button.classList.toggle("btn--danger", on && button.dataset.outcome !== "approve")
+      button.setAttribute("aria-checked", on)
       if (button.dataset.outcome === "approve") button.disabled = !this.allPassed() || !this.blockersLifted()
     })
 
     const open = outcome !== "approve"
     this.panelTarget.hidden = !open
     if (open) {
-      this.noteLabelTarget.textContent = `${outcome === "reject" ? "Reject" : "Changes needed"} (click to change)`
+      this.noteLabelTarget.textContent = outcome === "reject" ? "Rejection" : "Changes needed"
       if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
+    this.sendTarget.classList.toggle("btn--primary", outcome === "approve")
+    this.sendTarget.classList.toggle("btn--danger", outcome !== "approve")
     this.sendTarget.disabled = outcome === "approve" && (!this.allPassed() || !this.blockersLifted())
 
     this.statusTarget.textContent = failed.length
