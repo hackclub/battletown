@@ -325,7 +325,7 @@
 .review-queue__cards { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 0; padding: var(--space-3) var(--space-3) var(--space-2); list-style: none; overflow-x: auto; }
 .review-queue__item { flex: 0 0 auto; }
 /* Concentric corners: the thumbnail's radius is the card's radius minus the padding and the border, so the three always share one centre. Change --q-r / --q-pad here, never the thumbnail's own numbers. */
-.review-queue__card { --q-r: 1rem; --q-pad: 0.5rem; --q-border: 1px; position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 15rem; height: 4.5rem; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
+.review-queue__card { --q-r: 1rem; --q-pad: 0.625rem; --q-border: 1px; position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 16rem; height: 5.25rem; padding: var(--q-pad) var(--space-3) var(--q-pad) var(--q-pad); overflow: hidden; border: var(--q-border) solid var(--color-border, currentColor); border-radius: var(--q-r); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
 .review-queue__card:hover, .review-queue__card:focus-visible { outline: 2px solid currentColor; }
 .review-queue__card--current { --q-border: 2px; border-width: var(--q-border); border-color: currentColor; font-weight: 600; }
 .review-queue__card--late .review-queue__wait { color: var(--color-danger-ink, inherit); font-weight: 600; }
