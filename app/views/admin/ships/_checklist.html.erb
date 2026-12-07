@@ -20,7 +20,7 @@
   { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "The README needs to describe the project and how to run it",
     evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) + tag.p(ship.description, class: "admin-text") },
   { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
-    evidence: tag.p("Linked: #{links.any? ? links.join(', ') : 'none now'}") + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
+    evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
   { key: "demo", required: true, question: "Does this demo link run?", fail: "The demo link does not open or does not run",
     evidence: tag.p(demo.present? ? project_external_link(demo.delete_prefix("https://"), demo) : "No demo link.") },
   { key: "demo_updated", required: true, question: "Is the demo updated with the changes described?", fail: "The demo does not show the changes you describe yet",
@@ -40,7 +40,7 @@
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
          data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
          data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
-         data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
+         data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
@@ -69,14 +69,15 @@
     filled with a bullet per No. Sending presses the real forms above (hours, quests, confirmations). -%>
 <div class="review-bar">
   <div class="review-bar__panel review-final" data-review-checklist-target="final" hidden>
+    <%# Only when Hack Club's row would be missing something: the screenshot that can go, the playable URL or the code URL. Nothing when all three are there. -%>
     <% if Features.enabled?(:unified_airtable) %>
-      <% chosen = UnifiedYsws::Consent.chosen(ship.images.to_a) %>
-      <ul class="review-final__ready">
-        <li><%= chosen ? "A screenshot goes to Hack Club (picture #{chosen.position})." : "No screenshot can go to Hack Club: the row will wait for a person." %></li>
-        <li><%= ship.demo_url.present? ? "Playable URL is set." : "No playable URL: the row will not be sent." %></li>
-        <li><%= ship.repo_url.present? ? "Code URL is set." : "No code URL." %></li>
-        <li>Name, email, birthday and address come from Hack Club Auth when the row is sent, so they can't be checked here.</li>
-      </ul>
+      <% missing = []
+         missing << "a screenshot that can go to Hack Club" unless UnifiedYsws::Consent.chosen(ship.images.to_a)
+         missing << "a playable URL" if ship.demo_url.blank?
+         missing << "a code URL" if ship.repo_url.blank? %>
+      <% if missing.any? %>
+        <p class="alert alert--warning review-final__missing" role="note">The Hack Club row will wait: this ship has no <%= missing.to_sentence(last_word_connector: ", or ", two_words_connector: " or ") %>.</p>
+      <% end %>
     <% end %>
     <% if local_assigns[:blockers].present? %>
       <div class="alert alert--warning review-final__blockers" role="note">
@@ -86,7 +87,9 @@
             <p><%= blocker.message %></p>
             <% if blocker.overridable %>
               <label for="override-<%= blocker.key %>">Reason to approve anyway (up to <%= Ships::ApprovalBlockers::REASON_MAX %> characters)</label>
-              <input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" data-action="input->review-checklist#save">
+              <% earlier = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approval_overrides[blocker.key.to_s].present? }.max_by(&:submitted_at) %>
+              <input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" value="<%= earlier&.approval_overrides&.dig(blocker.key.to_s) %>" data-action="input->review-checklist#save">
+              <% if earlier %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier.id } %>)</span><% end %>
             <% end %>
           </div>
         <% end %>
@@ -95,7 +98,13 @@
     <div class="field">
       <label for="ship-approved-hours">Approved hours (leave empty to approve all <%= ship_hours(ship.coded_seconds) %>)</label>
       <input type="number" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" class="input" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-shortcut="a" min="<%= local_assigns[:step_hours] %>" max="<%= (ship.coded_seconds / 3600.0).floor(2) %>" step="<%= local_assigns[:step_hours] %>" placeholder="<%= (ship.coded_seconds / 3600.0).round(2) %>" data-action="input->review-checklist#save">
-      <span class="field__hint">Can only be lowered, in steps of <%= pluralize(format("%g", local_assigns[:step_hours].to_f), "hour") %>.</span>
+      <% claimed = ship.coded_seconds / 3600.0; step = local_assigns[:step_hours].to_f %>
+      <div class="review-presets" role="group" aria-label="Approved hours presets">
+        <% [ 25, 50, 75, 100 ].each do |percent| %>
+          <% hours = [ [ (claimed * percent / 100.0 / step).round * step, step ].max, claimed.floor(2) ].min %>
+          <button type="button" class="btn btn--sm" data-action="review-checklist#preset" data-hours="<%= format("%g", hours.round(2)) %>"><%= percent %>%</button>
+        <% end %>
+      </div>
     </div>
     <div class="field">
       <label for="ship-technical-features">Specific technical features (optional, up to <%= Ship::DESCRIPTION_MAX %> characters)</label>
@@ -104,7 +113,7 @@
   </div>
   <div class="review-bar__panel" data-review-checklist-target="panel" hidden>
     <textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea>
-    <p class="field__hint"><span data-review-checklist-target="count"></span> The teen sees this.</p>
+    <p class="field__hint" data-review-checklist-target="count" hidden></p>
   </div>
   <div class="review-bar__main">
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>

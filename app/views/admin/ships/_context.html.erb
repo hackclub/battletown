@@ -4,24 +4,21 @@
 <% by_date = ship.daily_seconds_by_date.to_h %>
 <% dates = (ship.window_start_date..ship.window_end_date).to_a %>
 <% peak = [ by_date.values.max.to_i, 1 ].max %>
-<% submitted_on = ship.submitted_at&.utc&.to_date %>
 <section class="card admin-panel" aria-labelledby="ship-hours">
   <figure class="hours-graph" role="img" aria-label="Coded time by day, <%= ship_dates_text(ship.window_start_date, ship.window_end_date) %>: <%= dates.map { |date| "#{date.strftime('%b %-d')} #{ship_hours(by_date.fetch(date, 0))}" }.to_sentence %>">
     <figcaption id="ship-hours" class="hours-graph__title">
       <strong><%= ship_hours(ship.coded_seconds) %></strong> coded
-      <% if ship.submitted_at %>&middot; submitted <%= ship.submitted_at.utc.strftime("%b %-d, %Y %H:%M UTC") %><% end %>
     </figcaption>
     <div class="hours-graph__bars" aria-hidden="true" style="--days: <%= dates.size %>">
       <% dates.each do |date| %>
         <% seconds = by_date.fetch(date, 0) %>
-        <div class="hours-graph__day <%= "hours-graph__day--submitted" if date == submitted_on %>">
+        <div class="hours-graph__day ">
           <span class="hours-graph__value"><%= seconds.zero? ? "" : "#{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)} h" %></span>
           <span class="hours-graph__plot"><span class="hours-graph__bar" style="height: <%= seconds.zero? ? 0 : [ (seconds * 100.0 / peak).round, 4 ].max %>%"></span></span>
           <span class="hours-graph__date"><%= date.strftime("%b %-d") %></span>
-          <% if date == submitted_on %><span class="hours-graph__marker" title="Submitted <%= ship.submitted_at.utc.strftime('%b %-d %H:%M UTC') %>">&#9650; sent</span><% end %>
         </div>
       <% end %>
-      <% if local_assigns[:ship_number] %><span class="hours-graph__ship">Ship <%= ship_number %></span><% end %>
+      <% if local_assigns[:ship_number] %><span class="hours-graph__ship"><span>Ship <%= ship_number %></span><% if ship.submitted_at %><span class="hours-graph__sent" tabindex="0" title="Submitted <%= ship.submitted_at.utc.strftime('%b %-d, %Y %H:%M UTC') %>" aria-label="Submitted <%= ship.submitted_at.utc.strftime('%b %-d, %Y %H:%M UTC') %>">&#9650;</span><% end %></span><% end %>
     </div>
     <% if ship.status_approved? %>
       <figcaption class="hours-graph__note">
@@ -30,8 +27,8 @@
     <% elsif ship.status_rejected? %>
       <figcaption class="hours-graph__note">Rejected: <%= ship.rejection_reason %></figcaption>
     <% end %>
-    <figcaption class="hours-graph__note">
-      <% if streak %>Streak as of <%= streak.local_date.strftime("%b %-d") %>: <%= streak.streak_15 %> days, <%= number_with_precision(streak.bonus_bps / 100.0, precision: 1, strip_insignificant_zeros: true) %>% bonus, freeze <%= streak.freeze_available ? "available" : "used" %>.<% else %>No settled streak days yet.<% end %>
-    </figcaption>
+    <% if streak %>
+      <figcaption class="hours-graph__note">Streak as of <%= streak.local_date.strftime("%b %-d") %>: <%= streak.streak_15 %> days, <%= number_with_precision(streak.bonus_bps / 100.0, precision: 1, strip_insignificant_zeros: true) %>% bonus, freeze <%= streak.freeze_available ? "available" : "used" %>.</figcaption>
+    <% end %>
   </figure>
 </section>

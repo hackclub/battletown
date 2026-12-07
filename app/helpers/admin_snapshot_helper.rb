@@ -44,4 +44,18 @@ module AdminSnapshotHelper
       tag.button(svg, type: "button", class: "snapshot-icon snapshot-icon--empty", title: "#{label}: none yet, right click to add", "aria-label": "#{label}: none yet", data: data.merge(action: "contextmenu->inline-edit#editLink click->inline-edit#editLink"))
     end
   end
+
+  # [[hackatime project, seconds]] for the projects a ship counted, inside its window ("3h" each in the compact label). A linked project with no time shows 0.
+  def hackatime_hours(ship)
+    names = ship.hackatime_projects.presence || ship.project.hackatime_links.pluck(:hackatime_project)
+    return [] if names.empty?
+
+    by_name = HourEntry.where(user_id: ship.user_id, hackatime_project: names, local_date: ship.window_start_date..ship.window_end_date).group(:hackatime_project).sum(:seconds)
+    names.map { |name| [ name, by_name.fetch(name, 0).to_i ] }
+  end
+
+  # "pixel-forge · 3h" (hours to one decimal at most, no trailing zero).
+  def hackatime_hours_label(name, seconds)
+    "#{name} · #{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)}h"
+  end
 end

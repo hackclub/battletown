@@ -14,7 +14,7 @@ const SEND = { approve: "Confirm approval", changes: "Send to teen: changes need
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "count", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     this.answers = new Map()
@@ -29,6 +29,7 @@ export default class extends Controller {
       }
     })
     this.restoreDraft()
+    this.applyCarry()
     this.render()
     this.loadActivity()
   }
@@ -50,6 +51,9 @@ export default class extends Controller {
 
   applyActivity(data) {
     const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself." }
+    if (typeof data.readme === "number") this.inputs = { readme: data.readme }
+    const carry = this.carryValue || {}
+    if (typeof data.readme === "number" && carry.readme === data.readme) this.carry("readme", "")
     this.evidence("public_repo", repoText[data.repo] || repoText.unknown)
     if (data.repo === "public") this.auto("public_repo", "yes")
     if (data.repo === "private") this.auto("public_repo", "no")
@@ -62,6 +66,21 @@ export default class extends Controller {
 
     this.drawTimeline(data)
     this.render()
+  }
+
+  // Answers from the project's earlier ship whose input has not changed start answered, collapsed and tagged "from ship N"; the reviewer can change them.
+  // Nothing the reviewer already answered is replaced. They are not part of the saved draft (like the computed ones).
+  applyCarry() {
+    this.carried = new Map()
+    const carry = this.carryValue || {}
+    Object.entries(carry.answers || {}).forEach(([key, note]) => this.carry(key, note))
+  }
+
+  carry(key, note) {
+    const carry = this.carryValue || {}
+    if (this.answers.has(key) || !this.itemTargets.some((item) => item.dataset.key === key)) return
+    this.answers.set(key, "yes")
+    this.carried.set(key, `from ship ${carry.from}${note ? `, ${note}` : ""}`)
   }
 
   evidence(key, text) {
@@ -162,7 +181,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key))), outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key))), inputs: this.inputs || {}, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -193,6 +212,7 @@ export default class extends Controller {
     this.answers.set(item.dataset.key, event.currentTarget.dataset.answer)
     this.manual = ""
     this.autos.delete(item.dataset.key)
+    this.carried.delete(item.dataset.key)
     this.save()
     this.focusNext(item)
   }
@@ -202,8 +222,17 @@ export default class extends Controller {
     this.answers.delete(item.dataset.key)
     this.manual = ""
     this.autos.delete(item.dataset.key)
+    this.carried.delete(item.dataset.key)
     this.save()
     item.querySelector("[data-answer='yes']")?.focus()
+  }
+
+  // A preset sets the approved hours (a share of the claimed time, in whole steps); 100% is all of it.
+  preset(event) {
+    const input = document.getElementById("ship-approved-hours")
+    if (!input) return
+    input.value = event.currentTarget.dataset.hours
+    input.dispatchEvent(new Event("input", { bubbles: true }))
   }
 
   pick(event) {
@@ -271,7 +300,10 @@ export default class extends Controller {
       done.hidden = !answer
       item.dataset.state = answer || "open"
       if (answer) done.querySelector(".review-check__result").textContent = answer === "yes" ? "Yes" : "No"
-      done.querySelector(".review-check__auto").hidden = !this.autos.has(item.dataset.key)
+      const tag = done.querySelector(".review-check__auto")
+      const carried = this.carried.get(item.dataset.key)
+      tag.hidden = !this.autos.has(item.dataset.key) && !carried
+      tag.textContent = carried ? `(${carried})` : "(auto)"
     })
     // The Unified YSWS section opens once every required check is Yes.
 
@@ -311,6 +343,10 @@ export default class extends Controller {
   }
 
   updateCount() {
-    this.countTarget.textContent = `${this.noteTarget.value.length} of ${this.maxValue} characters.`
+    // Only worth saying when the end is near (the box itself stops at the limit).
+    const length = this.noteTarget.value.length
+    const near = length >= this.maxValue - 30
+    this.countTarget.hidden = !near
+    this.countTarget.textContent = near ? `${length} of ${this.maxValue}` : ""
   }
 }

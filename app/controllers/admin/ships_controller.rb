@@ -16,7 +16,7 @@ module Admin
     # A waiting ship's age badge: muted under a day, a warning from a day, danger from three days.
     LATE = 1.day
     # How many waiting ships the strip of cards on a ship page shows.
-    QUEUE_CARDS = 40
+    QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
     before_action :set_ship, only: %i[show approve reject skip claim presence release draft snapshot activity]
@@ -106,7 +106,7 @@ module Admin
             AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
                                metadata: done.ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: @ship.id))
           end
-          @ship.update_columns(review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
+          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
         end
       end
@@ -128,7 +128,7 @@ module Admin
           # The bar's two ways of sending a ship back are one rejection (the teen can fix it and ship again); the audit trail keeps which one it was.
           changes = params[:outcome].to_s == "changes"
           AdminAudit.record!(actor: current_user, action: changes ? "ship_changes_needed" : "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
-          @ship.update_columns(review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
+          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
         end
       end
@@ -145,7 +145,7 @@ module Admin
 
     # Autosave of the review page's unsent work (checklist answers, the outcome picked, the message, technical features). Last save wins, but a save
     # made over someone else's newer draft is refused (409) with who and when, so two reviewers don't silently overwrite each other. Never a decision.
-    DRAFT_KEYS = %w[answers outcome note technical_features overrides].freeze
+    DRAFT_KEYS = %w[answers outcome note technical_features overrides inputs].freeze
     DRAFT_MAX = 10_000
 
     def draft
@@ -157,7 +157,7 @@ module Admin
         return render json: { conflict: true, by: @ship.review_draft_updated_by&.display_name.presence || "Another reviewer", at: @ship.review_draft_updated_at.iso8601 }, status: :conflict
       end
 
-      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}).to_h.slice(*DRAFT_KEYS)
+      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}, inputs: {}).to_h.slice(*DRAFT_KEYS)
       return head(:payload_too_large) if body.to_json.bytesize > DRAFT_MAX
 
       now = Time.current

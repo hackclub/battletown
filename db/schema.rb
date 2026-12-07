@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -845,6 +845,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_190000) do
     t.datetime "review_draft_updated_at"
     t.bigint "review_draft_updated_by_id"
     t.jsonb "approval_overrides", default: {}, null: false
+    t.jsonb "review_record", default: {}, null: false
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"

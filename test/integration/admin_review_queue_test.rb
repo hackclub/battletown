@@ -122,7 +122,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     amy = session_for(@amy)
     travel_to(NOW) { amy.get "/admin/ships/#{@a.id}" }
     assert_nil holder(@a), "loading the page claims nothing by itself"
-    assert_equal 1, Nokogiri::HTML(amy.response.body).css("[data-controller=review-presence]").size
+    assert_equal 1, Nokogiri::HTML(amy.response.body).css("[data-controller~=review-presence]").size
     assert_includes amy.response.body, "/admin/ships/#{@a.id}/approve", "a ship nobody holds can still be decided"
 
     travel_to(NOW) { amy.post "/admin/ships/#{@a.id}/presence", as: :json }

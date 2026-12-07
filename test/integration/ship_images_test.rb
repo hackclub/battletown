@@ -359,7 +359,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     assert_no_match(/If you approve it/, css_select("#ship-unified-screenshot-note").text)
 
     with_feature(:ship_screenshots) { get admin_ship_path(ship) }
-    assert_select ".snapshot-tile__tag", count: 0
+    assert_select ".snapshot-tile__tag", text: "Primary"
   end
 
   test "the unshared-upload message fits the ship: a draft adds it again, a waiting ship with a free slot adds a different one, a full one withdraws" do

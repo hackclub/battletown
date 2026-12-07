@@ -2,7 +2,7 @@
 <% ship = @ship %>
 <% config = Ships::Config.current %>
 <div class="container container--wide">
-  <%= admin_tool(:div, class: "admin-dashboard admin-page review-page", data: { controller: "review-shortcuts" }) do %>
+  <%= admin_tool(:div, class: "admin-dashboard admin-page review-page", data: { controller: "review-shortcuts autogrow" }) do %>
     <h1 class="visually-hidden">Review: <%= ship.project.display_name %></h1>
 
     <% held = ship.status_submitted? && Ships::Claim.held_by_other?(ship, current_user) %>
@@ -11,8 +11,8 @@
     <% holder = ship.claimed_by&.display_name.presence || "another reviewer" %>
     <%# What was typed into a decision that was refused because someone else holds the ship (Admin::ShipsController#refuse_while_held). -%>
     <% form_values = @form || {} %>
-    <% unless ship.status_submitted? && ship.user_id != current_user.id %>
-      <p class="review-back"><%= link_to "All ships", admin_ships_path %></p>
+    <%= link_to admin_ships_path, class: "review-backbtn", "aria-label": "Back to all ships", title: "All ships" do %>
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     <% end %>
     <% if ship.status_submitted? && ship.user_id != current_user.id %>
       <%= render "admin/ships/queue_strip", ship: ship, queue: @queue, total: @queue_total, previous_id: @queue_previous_id, next_id: @queue_next_id %>
@@ -48,8 +48,8 @@
     <% editable = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
     <div data-controller="tabs" data-tabs-active-value="<%= editable ? 'review' : 'snapshot' %>" class="review-tabs-wrap">
       <div class="review-tabs" role="tablist" aria-label="Ship review">
-        <button type="button" role="tab" id="tab-snapshot" class="btn" data-tabs-target="tab" data-name="snapshot" data-action="tabs#show" aria-controls="panel-snapshot">Snapshot</button>
-        <button type="button" role="tab" id="tab-review" class="btn" data-tabs-target="tab" data-name="review" data-action="tabs#show" aria-controls="panel-review">Review</button>
+        <button type="button" role="tab" id="tab-snapshot" class="review-tab" data-tabs-target="tab" data-name="snapshot" data-action="tabs#show" aria-controls="panel-snapshot">Snapshot</button>
+        <button type="button" role="tab" id="tab-review" class="review-tab" data-tabs-target="tab" data-name="review" data-action="tabs#show" aria-controls="panel-review">Review</button>
       </div>
       <div role="tabpanel" id="panel-snapshot" aria-labelledby="tab-snapshot" data-tabs-target="panel" data-name="snapshot" class="review-panel stack">
         <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable %>
@@ -78,7 +78,7 @@
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
-      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
+      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, carry: Ships::ReviewCarry.for(ship, @history), history: @history, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id == current_user.id %>
@@ -90,14 +90,12 @@
       <%# After a refusal the forms come back with what was typed and take over in the same step. -%>
       <% take_over = @refused ? { take_over: 1 } : {} %>
       <div class="admin-grid grid grid--2">
-        <section class="card admin-panel" aria-labelledby="ship-approve">
-          <h2 id="ship-approve" class="card__title"><%= editable ? "Approval details" : "Approve" %></h2>
-          <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-approve-form",
-                        data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
-            <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
-            <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit", hidden: editable) %></div>
-          <% end %>
-        </section>
+        <%# The floating bar is the one place to approve: this form carries its fields (hours, features, overrides by form attribute), the quests to confirm and the hidden submit. -%>
+        <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-approve-form",
+                      data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
+          <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
+          <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit", hidden: true) %></div>
+        <% end %>
 
         <%# With the checklist, the floating bar sends the rejection (its message box fills the note), so these fields and button stay out of sight. -%>
         <section class="card admin-panel" aria-labelledby="ship-reject" <%= "hidden" if editable %>>

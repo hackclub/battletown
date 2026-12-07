@@ -12,6 +12,16 @@ export default class extends Controller {
     this.render()
   }
 
+  // The pill under the active tab: its left and width go to the tab list as CSS variables, and the stylesheet animates the move.
+  slide() {
+    const tab = this.tabTargets.find((candidate) => candidate.dataset.name === this.activeValue)
+    const list = tab?.parentElement
+    if (!list) return
+    list.style.setProperty("--pill-x", `${tab.offsetLeft}px`)
+    list.style.setProperty("--pill-w", `${tab.offsetWidth}px`)
+    list.classList.add("review-tabs--ready")
+  }
+
   show(event) {
     this.activeValue = event.currentTarget.dataset.name
   }
@@ -23,8 +33,8 @@ export default class extends Controller {
       const on = tab.dataset.name === this.activeValue
       tab.setAttribute("aria-selected", on)
       tab.tabIndex = on ? 0 : -1
-      tab.classList.toggle("btn--primary", on)
     })
+    this.slide()
     this.panelTargets.forEach((panel) => { panel.hidden = panel.dataset.name !== this.activeValue })
   }
 }
