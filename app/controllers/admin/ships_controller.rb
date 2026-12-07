@@ -203,16 +203,21 @@ module Admin
       end
 
       values = params.require(:ship).permit(*SNAPSHOT_FIELDS).to_h.transform_values { |value| value.to_s.strip.presence }
-      saved = ActiveRecord::Base.transaction do
-        @ship.assign_attributes(values)
-        changed = @ship.changed & SNAPSHOT_FIELDS
+      # Corrections are the reviewers' own and internal: they are kept apart from the player's ship, which keeps what the player wrote.
+      candidate = @ship.dup.tap { |copy| copy.assign_attributes(values) }
+      invalid = values.keys.flat_map { |field| candidate.valid? ? [] : candidate.errors.full_messages_for(field) }
+      saved = invalid.empty? && ActiveRecord::Base.transaction do
+        edits = (@ship.snapshot_edits || {}).dup
+        values.each { |field, value| value == @ship[field] ? edits.delete(field) : edits[field] = value }
+        changed = SNAPSHOT_FIELDS.select { |field| values.key?(field) && edits[field] != @ship.snapshot_edits[field] }
         next true if changed.empty?
-        next false unless @ship.save
 
+        @ship.update_columns(snapshot_edits: edits, updated_at: Time.current)
         AdminAudit.record!(actor: current_user, action: "ship_snapshot_edited", subject: @ship,
-                           metadata: { ship_id: @ship.id, fields: changed.join(","), **changed.to_h { |field| [ "#{field}_length", @ship[field].to_s.length ] } })
+                           metadata: { ship_id: @ship.id, fields: changed.join(","), **changed.to_h { |field| [ "#{field}_length", values[field].to_s.length ] } })
         true
       end
+      @ship.errors.add(:base, invalid.to_sentence) if invalid.any?
       if saved
         return render(json: { ok: true }) if request.format.json?
 
@@ -232,7 +237,7 @@ module Admin
 
     def visible = Ship.where.not(status: "draft")
 
-    def set_ship = @ship = visible.includes(:user, :project, :reviewer, :claimed_by).find(params[:id])
+    def set_ship = @ship = visible.includes(:user, :project, :reviewer, :claimed_by).find(params[:id]).show_snapshot_edits!
 
     # Another reviewer holds this ship: nothing is decided, and the page comes back (422) with the hours, reason and note just typed, and forms
     # that take over and decide in one step (take_over=1). The holder, and anyone on a ship nobody holds, decides as usual (a decided ship has no

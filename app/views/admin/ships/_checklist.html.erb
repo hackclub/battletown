@@ -20,7 +20,7 @@
   { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "The README needs to describe the project and how to run it",
     evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) + tag.p(ship.description, class: "admin-text") },
   { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
-    evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects) + " Open in Telescreen") + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
+    evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
   { key: "demo", required: true, question: "Does this demo link run?", fail: "The demo link does not open or does not run",
     evidence: tag.p(demo.present? ? project_external_link(demo.delete_prefix("https://"), demo) : "No demo link.") },
   { key: "demo_updated", required: true, question: "Is the demo updated with the changes described?", fail: "The demo does not show the changes you describe yet",
@@ -72,7 +72,7 @@
     <%# Only when Hack Club's row would be missing something: the screenshot that can go, the playable URL or the code URL. Nothing when all three are there. -%>
     <% if Features.enabled?(:unified_airtable) %>
       <% missing = []
-         missing << "a screenshot that can go to Hack Club" unless UnifiedYsws::Consent.chosen(ship.images.to_a)
+         missing << "a screenshot" unless UnifiedYsws::Consent.chosen(ship.images.to_a)
          missing << "a playable URL" if ship.demo_url.blank?
          missing << "a code URL" if ship.repo_url.blank? %>
       <% if missing.any? %>
@@ -99,17 +99,18 @@
     <% limits = Ships::Limits.for(ship); claimed = ship.coded_seconds / 3600.0; step = local_assigns[:step_hours].to_f; top = limits.most / 3600.0 %>
     <% earlier_reason = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approved_hours_reason.present? }.max_by(&:submitted_at) %>
     <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-ai-value="<%= limits.ai_coding / 3600.0 %>" data-hours-slider-art-value="<%= limits.art / 3600.0 %>" data-hours-slider-art-allowed-value="<%= limits.art_allowed / 3600.0 %>" data-hours-slider-step-value="<%= step %>">
-      <label for="ship-approved-hours-range">Approved hours <output class="hours-slider__value" data-hours-slider-target="output"></output></label>
       <div class="hours-slider__track">
-        <input type="range" id="ship-approved-hours-range" class="hours-slider__range" data-hours-slider-target="range" data-shortcut="a" data-action="input->hours-slider#move change->hours-slider#settle">
         <div class="hours-slider__notches" aria-hidden="true" data-hours-slider-target="notches"></div>
+        <label for="ship-approved-hours-range" class="visually-hidden">Approved hours</label>
+        <input type="range" id="ship-approved-hours-range" class="hours-slider__range" data-hours-slider-target="range" data-shortcut="a" data-action="input->hours-slider#move change->hours-slider#settle">
+        <output class="hours-slider__value" aria-hidden="true" data-hours-slider-target="output"></output>
       </div>
       <% if limits.cut? %><p class="hours-slider__ai small" id="ship-ai-note"><%= Ships::Limits.format(limits.ai_coding) %> h of AI coding counts at a third<% if limits.ai_raised? %> (Hackatime has <%= Ships::Limits.format(limits.hackatime_ai) %> h, raised by the reviewer)<% end %>, so at most <%= Ships::Limits.format(limits.most) %> h of the <%= Ships::Limits.format(ship.coded_seconds) %> h.</p><% end %>
       <% if limits.art_cut.positive? %><p class="hours-slider__ai small"><%= Ships::Limits.format(limits.art) %> h of art (designing and Lapse) counts at most 30% of the approved hours (<%= Ships::Limits.format(limits.art_allowed) %> h).</p><% end %>
       <% if limits.lapse.positive? %><p class="hours-slider__ai small"><%= Ships::Limits.format(limits.lapse) %> h of it is Lapse. <%= link_to "Lapse review", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener" %></p><% end %>
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
       <div class="field" data-hours-slider-target="reason" hidden>
-        <label for="ship-approved-hours-reason">Why fewer hours</label>
+        <label for="ship-approved-hours-reason">Deflation reason</label>
         <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="ship-approved-hours-reason" name="approved_hours_reason" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="<%= Ship::REASON_MAX %>" value="<%= local_assigns[:form_values]&.dig(:approved_hours_reason).presence || earlier_reason&.approved_hours_reason %>" data-hours-slider-target="reasonInput" data-action="input->review-checklist#save"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
         <% if earlier_reason && local_assigns[:form_values]&.dig(:approved_hours_reason).blank? %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier_reason.id } %>)</span><% end %>
       </div>
@@ -141,9 +142,9 @@
       <details class="review-split__menu" data-review-checklist-target="menu">
         <summary class="btn review-split__toggle" aria-label="Change the outcome"><span aria-hidden="true">&#9662;</span></summary>
         <div class="review-split__list" role="menu">
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick"><span class="review-split__dot" aria-hidden="true"></span>Approve</button>
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick"><span class="review-split__dot" aria-hidden="true"></span>Changes needed</button>
-          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick"><span class="review-split__dot" aria-hidden="true"></span>Reject</button>
+          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
+          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
+          <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
         </div>
       </details>
     </div>

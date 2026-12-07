@@ -19,7 +19,11 @@ export default class extends Controller {
     if (!list) return
     list.style.setProperty("--pill-x", `${tab.offsetLeft}px`)
     list.style.setProperty("--pill-w", `${tab.offsetWidth}px`)
-    list.classList.add("review-tabs--ready")
+    // The first placement is instant (the pill never grows from nothing); only later moves slide, keeping the target tab's full size throughout.
+    if (!list.classList.contains("review-tabs--ready")) {
+      void list.offsetWidth
+      list.classList.add("review-tabs--ready")
+    }
   }
 
   show(event) {

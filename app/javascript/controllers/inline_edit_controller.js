@@ -56,23 +56,12 @@ export default class extends Controller {
     }
   }
 
-  // Dragging a screenshot onto another puts it in that place; the first position is the primary screenshot. A file dragged in from outside is added to the
-  // slot it lands on (a screenshot tile replaces its picture, the dashed tile adds one).
-  dragStart(event) {
-    this.dragged = event.currentTarget
-    event.dataTransfer.effectAllowed = "move"
-    event.dataTransfer.setData("text/plain", event.currentTarget.dataset.position)
-    event.currentTarget.classList.add("is-dragging")
-  }
-
-  dragEnd(event) {
-    event.currentTarget.classList.remove("is-dragging")
-    this.dragged = null
-  }
-
+  // A file dragged in from outside is added to the slot it lands on (a screenshot tile replaces its picture, the dashed tile adds one). Reordering the
+  // screenshots themselves is shot_sort_controller.js.
   dragOver(event) {
+    if (!event.dataTransfer.types.includes("Files")) return
     event.preventDefault()
-    event.dataTransfer.dropEffect = event.dataTransfer.types.includes("Files") ? "copy" : "move"
+    event.dataTransfer.dropEffect = "copy"
     event.currentTarget.classList.add("is-over")
   }
 
@@ -80,32 +69,13 @@ export default class extends Controller {
     event.currentTarget.classList.remove("is-over")
   }
 
-  async drop(event) {
-    event.preventDefault()
+  drop(event) {
     const target = event.currentTarget
     target.classList.remove("is-over")
     const file = event.dataTransfer.files[0]
-    if (file) return this.sendFile(target.dataset.position, file)
-
-    const dragged = this.dragged
-    if (!dragged || dragged === target || target.classList.contains("snapshot-tile--drop")) return
-    const card = target.closest("article")
-    const tiles = [...card.querySelectorAll(".snapshot-tile[data-position]:not(.snapshot-tile--drop)")]
-    const from = tiles.indexOf(dragged)
-    const to = tiles.indexOf(target)
-    if (from < 0 || to < 0) return
-    tiles.splice(to, 0, tiles.splice(from, 1)[0])
-    this.say("Reordering...")
-    const response = await fetch(this.orderUrlValue, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": this.token() },
-      body: JSON.stringify({ order: tiles.map((tile) => Number(tile.dataset.position)) })
-    })
-    if (response.ok) {
-      this.reload()
-    } else {
-      this.say("Could not reorder")
-    }
+    if (!file) return
+    event.preventDefault()
+    this.sendFile(target.dataset.position, file)
   }
 
   // Right click on the code or demo icon: a small field to change that link. Enter or leaving the field saves it.

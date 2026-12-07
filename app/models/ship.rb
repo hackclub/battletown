@@ -72,6 +72,19 @@ class Ship < ApplicationRecord
   validates :window_start_date, :window_end_date, presence: true
   validates :rejection_reason, length: { maximum: REASON_MAX }
   validates :approved_hours_reason, length: { maximum: 800 }
+  SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
+
+  # The staff view of a snapshot field: the reviewer's correction when there is one, else what the player wrote. Never shown to the player.
+  def snapshot_value(field) = (snapshot_edits || {}).fetch(field.to_s) { self[field] }
+
+  # Puts the reviewer's corrections on this loaded record for staff pages, without marking anything changed, so a later save can never copy them
+  # onto the player's own fields.
+  def show_snapshot_edits!
+    (snapshot_edits || {}).slice(*SNAPSHOT_FIELDS).each { |field, value| self[field] = value }
+    clear_attribute_changes(SNAPSHOT_FIELDS)
+    self
+  end
+
   validates :reviewer_ai_reason, length: { maximum: REASON_MAX }
   validates :rejection_reason, presence: true, if: :status_rejected?
   validates :rejection_reason, absence: true, unless: :status_rejected?

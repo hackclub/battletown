@@ -1,24 +1,24 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The approved-hours slider. The range counts steps (0.25 h) from one step up to everything coded; the last stop is the exact coded time, which may sit
-// between steps. Notches at 25, 50, 75 and 100% label hours over percent, the handle snaps to one when it is near it, and the hidden field is what the
-// form sends (empty = all the coded time, so no rounding ever leaks into the seconds).
+// The approved-hours slider, drawn as one thick bar like the sketch: orange up to the AI time, green up to the art time, blue from there to the handle
+// and white after it up to everything coded. Blue notches at 25, 50 and 75% of the most the limits allow, a faint "AI max" at a third of the hours, an
+// orange marker where the AI cut puts the most, and a grey tick at the end. Only the blue handle moves; the AI and art figures come from Hackatime
+// (Ships::Limits, the Savepoint rules). The handle counts steps (0.25 h) from one up to the most allowed; the hidden field is what the form sends
+// (empty = all the hours allowed, so no rounding leaks into the seconds).
 export default class extends Controller {
   static targets = ["range", "notches", "field", "output", "reason", "reasonInput"]
   static values = { claimed: Number, top: Number, ai: Number, art: Number, artAllowed: Number, step: Number }
 
-  // The most the limits allow (AI coding counts at a third); the whole claimed time when nothing is cut.
   get limit() { return this.hasTopValue && this.topValue > 0 ? Math.min(this.topValue, this.claimedValue) : this.claimedValue }
 
   connect() {
-    // The track always runs over everything coded; the handle stops at the most the AI limit allows (this.last), and the notches are worked out on that most.
-    this.full = Math.max(1, Math.ceil(this.claimedValue / this.stepValue - 1e-9))
+    this.full = Math.max(2, Math.ceil(this.claimedValue / this.stepValue - 1e-9))
     this.last = Math.min(this.full, Math.max(1, Math.ceil(this.limit / this.stepValue - 1e-9)))
     this.rangeTarget.min = 1
     this.rangeTarget.max = this.full
     this.rangeTarget.step = 1
-    this.notches = [25, 50, 75, 100].map((percent) => ({ percent, index: this.clamp(Math.round(this.limit * percent / 100 / this.stepValue)) }))
-    this.drawNotches()
+    this.notches = [25, 50, 75].map((percent) => ({ percent, hours: this.limit * percent / 100, index: this.clamp(Math.round(this.limit * percent / 100 / this.stepValue)) }))
+    this.draw()
     const start = parseFloat(this.fieldTarget.value)
     this.rangeTarget.value = start > 0 && start < this.limit ? this.clamp(Math.round(start / this.stepValue)) : this.last
     this.render()
@@ -27,56 +27,48 @@ export default class extends Controller {
   clamp(index) { return Math.min(this.last, Math.max(1, index)) }
   hours(index) { return index >= this.last ? this.limit : index * this.stepValue }
   text(hours) { return `${Number(hours.toFixed(2))}h` }
+  // Where an amount of hours sits along the bar, 0 to 1, on the same scale as the handle.
+  at(hours) { return Math.min(1, Math.max(0, (hours / this.stepValue - 1) / Math.max(1, this.full - 1))) }
+  atIndex(index) { return (Math.min(index, this.full) - 1) / Math.max(1, this.full - 1) }
 
-  at(index) { return (Math.min(index, this.full) - 1) / Math.max(1, this.full - 1) }
+  el(className, at, html = "") {
+    const node = document.createElement("span")
+    node.className = className
+    if (at !== undefined) node.style.setProperty("--at", at)
+    node.innerHTML = html
+    this.notchesTarget.appendChild(node)
+    return node
+  }
 
-  drawNotches() {
-    const span = Math.max(1, this.full - 1)
+  draw() {
     this.notchesTarget.innerHTML = ""
-    if (this.hasAiValue && (this.aiValue > 0 || this.artValue > 0) && this.limit < this.claimedValue) this.drawAi()
-    for (const notch of this.notches) {
-      const el = document.createElement("span")
-      el.className = "hours-slider__notch"
-      el.dataset.index = notch.index
-      el.style.setProperty("--at", (notch.index - 1) / span)
-      if (notch.percent === 100 && this.limit < this.claimedValue) { el.classList.add("is-top"); el.querySelector("small")?.remove() }
-      el.innerHTML = `<i></i><b>${this.text(notch.percent === 100 ? this.limit : this.hours(notch.index))}<small>${notch.percent}%</small></b>`
-      this.notchesTarget.appendChild(el)
-    }
+    const ai = this.hasAiValue ? this.aiValue : 0
+    const art = this.hasArtAllowedValue ? this.artAllowedValue : 0
+    this.artEnd = ai + art
+    this.el("hours-slider__bar")
+    if (ai > 0) this.segment("hours-slider__seg hours-slider__seg--ai", 0, this.at(ai))
+    if (art > 0) this.segment("hours-slider__seg hours-slider__seg--art", this.at(ai), this.at(this.artEnd))
+    this.fill = this.segment("hours-slider__seg hours-slider__seg--fill", 0, 0)
+    this.el("hours-slider__tick hours-slider__tick--end", 1, `<b>${this.text(this.claimedValue)}<small>100%</small></b>`)
+    this.notches.forEach((notch) => this.el("hours-slider__tick hours-slider__tick--notch", this.atIndex(notch.index), `<b>${this.text(notch.hours)}<small>${notch.percent}%</small></b>`).dataset.index = notch.index)
+    if (ai > 0) this.el("hours-slider__handle hours-slider__handle--ai", this.at(ai), `<b>AI<small>${this.text(ai)}</small></b>`)
+    if (art > 0) this.el("hours-slider__handle hours-slider__handle--art", this.at(this.artEnd), `<b>art<small>${this.text(art)}</small></b>`)
+    if (ai > 0) this.el("hours-slider__tick hours-slider__tick--third", this.at(this.claimedValue / 3), `<b>${this.text(this.claimedValue / 3)}<small>33%</small><small>AI max</small></b>`)
+    if (this.limit < this.claimedValue) this.el("hours-slider__tick hours-slider__tick--cap", this.atIndex(this.last), `<b>${this.text(this.limit)}<small>AI</small></b>`)
   }
 
-  // The AI time as an orange block from the left, a faint marker where a third of everything coded sits (more AI than that is a rejection), and the most the limit allows.
-  drawAi() {
-    const block = document.createElement("span")
-    block.className = "hours-slider__ai-block"
-    block.style.setProperty("--to", this.at(Math.max(1, Math.round(this.aiValue / this.stepValue))))
-    block.innerHTML = `<b>AI<small>${this.text(this.aiValue)}</small></b>`
-    this.notchesTarget.appendChild(block)
-    if (this.hasArtValue && this.artValue > 0) {
-      const from = Math.max(1, Math.round(this.aiValue / this.stepValue))
-      const region = document.createElement("span")
-      region.className = "hours-slider__art-region"
-      region.style.setProperty("--from", this.at(from))
-      region.style.setProperty("--to", this.at(Math.max(from, Math.round((this.aiValue + this.artValue) / this.stepValue))))
-      this.notchesTarget.appendChild(region)
-      const cap = document.createElement("span")
-      cap.className = "hours-slider__art-cap"
-      cap.style.setProperty("--at", this.at(Math.max(1, Math.round((this.aiValue + this.artAllowedValue) / this.stepValue))))
-      cap.innerHTML = `<i></i><b>art<small>${this.text(this.artAllowedValue)}</small></b>`
-      this.notchesTarget.appendChild(cap)
-    }
-    const third = document.createElement("span")
-    third.className = "hours-slider__ai-max"
-    third.style.setProperty("--at", this.at(Math.max(1, Math.round(this.claimedValue / 3 / this.stepValue))))
-    third.innerHTML = `<i></i><b>${this.text(this.claimedValue / 3)}<small>AI max</small></b>`
-    this.notchesTarget.appendChild(third)
+  segment(className, from, to) {
+    const node = this.el(className)
+    node.style.setProperty("--from", from)
+    node.style.setProperty("--to", to)
+    return node
   }
 
-  // Dragging: stay on a notch when within about 3% of the track, otherwise move freely in steps.
+  // Dragging: stay on a notch when within about 3% of the track, otherwise move freely in steps. The handle never passes the most allowed.
   move() {
-    let value = Math.min(parseInt(this.rangeTarget.value, 10), this.last)
+    const value = Math.min(parseInt(this.rangeTarget.value, 10), this.last)
     this.rangeTarget.value = value
-    const near = this.notches.find((notch) => Math.abs(notch.index - value) <= Math.max(0, Math.round(this.last * 0.03)))
+    const near = this.notches.find((notch) => Math.abs(notch.index - value) <= Math.max(0, Math.round(this.full * 0.03)))
     if (near) this.rangeTarget.value = near.index
     this.render()
   }
@@ -90,10 +82,14 @@ export default class extends Controller {
     const value = all ? "" : String(Number(hours.toFixed(2)))
     const changed = this.fieldTarget.value !== value
     this.fieldTarget.value = value
-    this.outputTarget.textContent = `${this.text(hours)} of ${this.text(this.claimedValue)}`
-    this.rangeTarget.style.setProperty("--fill", `${this.at(index) * 100}%`)
+    this.outputTarget.textContent = this.text(hours)
+    this.outputTarget.style.setProperty("--at", this.atIndex(index))
+    const handle = this.atIndex(index)
+    this.rangeTarget.style.setProperty("--fill", `${handle * 100}%`)
+    this.fill.style.setProperty("--from", Math.min(this.at(this.artEnd), handle))
+    this.fill.style.setProperty("--to", handle)
     this.rangeTarget.setAttribute("aria-valuetext", `${this.text(hours)} (${Math.round(hours / this.claimedValue * 100)}%)`)
-    this.notchesTarget.querySelectorAll(".hours-slider__notch").forEach((el) => el.classList.toggle("is-passed", parseInt(el.dataset.index, 10) <= index))
+    this.notchesTarget.querySelectorAll(".hours-slider__tick--notch").forEach((el) => el.classList.toggle("is-passed", parseInt(el.dataset.index, 10) <= index))
     this.reasonTarget.hidden = all
     this.reasonInputTarget.required = !all
     if (changed) this.fieldTarget.dispatchEvent(new Event("input", { bubbles: true }))

@@ -259,7 +259,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     sign_in_as @other
 
     both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", text: /No screenshot can be sent to Hack Club for this ship/
+    assert_select "#ship-unified-screenshot-note", text: /No shareable screenshot/
     with_feature(:ship_screenshots) { get admin_ship_path(ship) }
     assert_select "#ship-unified-screenshot-note", count: 0
 
@@ -345,7 +345,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     make_admin(@other)
     sign_in_as @other
     both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", text: /All screenshot slots are full/
+    assert_select "#ship-unified-screenshot-note", text: /all slots are full/
   end
 
   test "an approved ship's reviewer note is in the past tense; with both flags off the staff hint is main's own words" do
@@ -355,7 +355,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     sign_in_as @other
 
     both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", text: /This ship was approved without a screenshot that can be sent to Hack Club/
+    assert_select "#ship-unified-screenshot-note", text: /No shareable screenshot/
     assert_no_match(/If you approve it/, css_select("#ship-unified-screenshot-note").text)
 
     with_feature(:ship_screenshots) { get admin_ship_path(ship) }

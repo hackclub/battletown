@@ -84,7 +84,7 @@ module UnifiedYsws
         included = scope.joins(:user).merge(User.analytics_included)
         to_create = included.count
         excluded = scope.count - to_create
-        needs_consent = included.where.not(id: ShipImage.where.not(hack_club_consent_at: nil).select(:ship_id)).count
+        needs_consent = 0 # any screenshot may go (UnifiedYsws::Consent)
         return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded, needs_consent: needs_consent) unless apply
 
         created = 0
@@ -233,7 +233,7 @@ module UnifiedYsws
       # Belt and braces: a ship whose window holds a staff member's simulated time (StaffSimulation) is never sent, whatever else let it through
       # (Ships::Submit already refuses to send one for review). A person looks.
       return review(push, push.attempts, "simulated_time") if simulated?(ship)
-      return review(push, push.attempts, "no_playable_url") if ship.demo_url.blank? && !@config.allow_incomplete
+      return review(push, push.attempts, "no_playable_url") if ship.snapshot_value(:demo_url).blank? && !@config.allow_incomplete
 
       screenshot_key = source(push) { Sources.screenshot_key(ship) } or return
       return if push.create_attempted? && adopted?(push, ship)
@@ -316,7 +316,7 @@ module UnifiedYsws
     # The read-only lookup of the ship's code URL in the Unified YSWS DB. Nil (and the row handled) when it failed: nothing is sent without it, as
     # Save Point waits rather than send a row whose duplicate justification it could not write.
     def look_up(push, ship, email)
-      key = CodeUrl.key(ship.repo_url)
+      key = CodeUrl.key(ship.snapshot_value(:repo_url))
       records = []
       if key
         @tally[:requests] += 1

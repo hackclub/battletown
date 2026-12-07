@@ -28,13 +28,13 @@ module UnifiedYsws
       address = identity&.address
       row = {
         ship_id: key(ship),
-        code_url: ship.repo_url.presence,
-        playable_url: ship.demo_url.presence,
+        code_url: ship.snapshot_value(:repo_url).presence,
+        playable_url: ship.snapshot_value(:demo_url).presence,
         first_name: identity&.first_name,
         last_name: identity&.last_name,
         email: identity&.email,
         screenshot: ([ { "url" => screenshot_url } ] if screenshot_url.present?),
-        description: rich_text(ship.description),
+        description: rich_text(ship.snapshot_value(:description)),
         address_line_1: address&.line_1,
         address_line_2: address&.line_2,
         city: address&.city,
@@ -65,7 +65,7 @@ module UnifiedYsws
       address = identity&.address
       [
         ("no_screenshot" if screenshot_url.blank?),
-        ("no_playable_url" if ship.demo_url.blank?),
+        ("no_playable_url" if ship.snapshot_value(:demo_url).blank?),
         ("no_email" if identity&.email.blank?),
         ("missing_name" if identity&.first_name.blank? || identity&.last_name.blank?),
         ("missing_birthday" if identity&.birthday.nil?),

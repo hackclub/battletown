@@ -53,7 +53,24 @@ namespace :dev do
       ship.save!(validate: false)
       bytes = colour.call(i)
       ShipImage.create!(ship: ship, user_id: user.id, position: 1, content: bytes, width: 1000, height: 600, byte_size: bytes.bytesize, sha256: Digest::SHA256.hexdigest(bytes), alt: "Screenshot", hack_club_consent_at: Time.current)
+      (i % 2).zero? && (1 + i % 2).times do |extra|
+        more = colour.call(i + 7 * (extra + 1))
+        ShipImage.create!(ship: ship, user_id: user.id, position: extra + 2, content: more, width: 1000, height: 600, byte_size: more.bytesize, sha256: Digest::SHA256.hexdigest(more), alt: "Screenshot #{extra + 2}", hack_club_consent_at: Time.current)
+      end
       made += 1
+    end
+    # Quests on, with two quests attached to a few waiting ships, each with the player's own words about what they did for it.
+    Flipper.enable(:quests) if defined?(Flipper)
+    today = Date.current
+    quests = [ [ "Add a boss fight", "An enemy that takes more than one hit to beat.", "medium" ], [ "Make it accessible", "Add remappable keys, captions or a colour-blind mode.", "easy" ] ].map do |title, description, difficulty|
+      Quest.find_or_initialize_by(title: title).tap { |quest| quest.assign_attributes(starts_on: today - 30, ends_on: today + 30, description: description, difficulty: difficulty, reward_coins: 10, legacy: false); quest.save!(validate: false) }
+    end
+    notes = [ "Built a three-phase boss in boss.js: it gets faster at 66% and 33% health, and I added a health bar. The attack patterns are in patterns.json.",
+              "Added colour-blind palettes (3 options) and made every key remappable from the settings screen. Tested with a screen reader too.",
+              "Wrote the boss as a state machine, then spent most of the time tuning damage numbers so a first run is hard but fair." ]
+    Ship.where(status: "submitted").joins(:user).where("users.hca_uid LIKE 'demo-%'").order(:id).limit(4).each_with_index do |waiting, n|
+      ShipQuest.where(ship_id: waiting.id).delete_all
+      quests.first(n.even? ? 2 : 1).each_with_index { |quest, k| ShipQuest.create!(ship: waiting, quest: quest, user_id: waiting.user_id, note: notes[(n + k) % notes.size]) }
     end
     puts "dev:review_demo ships=#{made} waiting=#{Ship.waiting.count}"
   end

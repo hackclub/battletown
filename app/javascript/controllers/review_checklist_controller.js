@@ -308,7 +308,10 @@ export default class extends Controller {
     this.outcomeTargets.forEach((button) => {
       const on = button.dataset.outcome === outcome
       button.setAttribute("aria-checked", on)
-      if (button.dataset.outcome === "approve") button.disabled = !this.allPassed() || !this.blockersLifted()
+      if (button.dataset.outcome === "approve") {
+        button.disabled = !this.allPassed() || !this.blockersLifted()
+        button.title = button.disabled ? (this.allPassed() ? "Something stands in the way of approving" : `${left} required ${left === 1 ? "check" : "checks"} left`) : ""
+      }
     })
 
     const open = outcome !== "approve"

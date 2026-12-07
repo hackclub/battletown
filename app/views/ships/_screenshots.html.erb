@@ -3,7 +3,6 @@
     While the Unified YSWS push is on, each picture says whether it goes to Hack Club: exactly the one UnifiedYsws::Consent.chosen picks, the same
     rule the push uses, is marked "Goes to Hack Club if approved"; every other is "Not shared". %>
 <% images = ship.images.to_a %>
-<%= render "admin/ships/unified_screenshot_note", ship: ship, images: images if local_assigns[:staff] %>
 <% if images.any? %>
   <% pushing = Features.enabled?(:unified_airtable) %>
   <% chosen = UnifiedYsws::Consent.chosen(images) %>

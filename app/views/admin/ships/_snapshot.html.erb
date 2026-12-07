@@ -52,9 +52,9 @@
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.2V8l2.6 1.6" stroke-linecap="round"/></svg>
             <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") %>
           </span>
-          <%= telescreen_link(entry.user, entry.hackatime_projects) %>
         <% end %>
         <span class="snapshot-card__icons">
+          <%= telescreen_link(entry.user, entry.hackatime_projects) if entry.hackatime_projects.any? %>
           <% if live %>
             <% repo = repo_icon_link(entry.repo_url, editable: true) %>
             <%= repo %>
@@ -66,37 +66,23 @@
         </span>
       </header>
 
-      <%= render "admin/ships/unified_screenshot_note", ship: entry, images: images if screenshots && current %>
       <% if screenshots %>
         <% drop_position = (1..max_shots).find { |slot| images.none? { |image| image.position == slot } } %>
-        <div class="snapshot-shots <%= "snapshot-shots--solo" if images.size <= 1 && !(live && drop_position && images.any?) %>">
-          <div class="snapshot-shots__primary">
-            <% if images.first %>
-              <%= render "admin/ships/snapshot_tile", entry: entry, image: images.first, primary: true, live: live, chosen: chosen, types: image_types %>
-            <% elsif live %>
-              <label class="snapshot-tile snapshot-tile--drop snapshot-tile--big" data-position="1" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
-                <input type="file" accept="<%= image_types %>" hidden data-position="1" data-action="inline-edit#upload">
-                <span>Drop a screenshot here, or click</span>
+        <% if images.any? || live %>
+          <div class="snapshot-shots" tabindex="0" role="group" aria-label="Screenshots" <% if live %>data-controller="shot-sort" data-shot-sort-url-value="<%= admin_ship_images_order_path(ship) %>"<% end %>>
+            <% images.each_with_index do |image, at| %>
+              <%= render "admin/ships/snapshot_tile", entry: entry, image: image, primary: at.zero?, live: live, chosen: chosen, types: image_types %>
+            <% end %>
+            <% if live && drop_position %>
+              <label class="snapshot-tile snapshot-tile--drop" data-position="<%= drop_position %>" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
+                <input type="file" accept="<%= image_types %>" hidden data-position="<%= drop_position %>" data-action="inline-edit#upload">
+                <span><%= images.any? ? "+" : "Drop a screenshot here, or click" %></span>
               </label>
-            <% else %>
-              <p class="snapshot-shots__empty">No screenshot</p>
             <% end %>
           </div>
-          <% rest = images.drop(1) %>
-          <% if rest.any? || (live && images.any? && drop_position) %>
-            <div class="snapshot-shots__more" tabindex="0" role="group" aria-label="More screenshots">
-              <% rest.each do |image| %>
-                <%= render "admin/ships/snapshot_tile", entry: entry, image: image, live: live, chosen: chosen, types: image_types %>
-              <% end %>
-              <% if live && images.any? && drop_position %>
-                <label class="snapshot-tile snapshot-tile--drop" data-position="<%= drop_position %>" data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop">
-                  <input type="file" accept="<%= image_types %>" hidden data-position="<%= drop_position %>" data-action="inline-edit#upload">
-                  <span>+</span>
-                </label>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
+        <% else %>
+          <div class="snapshot-shots"><p class="snapshot-shots__empty">No screenshot</p></div>
+        <% end %>
       <% end %>
 
       <% if entry.project.idea.present? %>

@@ -15,10 +15,11 @@ module UnifiedYsws
     def version = Airtable::SubmissionConfig.current.screenshot_consent_version.to_s
 
     # Whether a form post may stamp consent: the push is on and the post carries the current notice's version.
-    def given?(params) = Features.enabled?(:unified_airtable) && params[FIELD].to_s == version
+    # Unified is internal and players agreed to share their work with Hack Club when they signed up: any screenshot may go, so a picture is always stamped.
+    def given?(_params) = true
 
     # The picture that would be sent, or nil when none was uploaded under the notice.
-    def chosen(images) = images.select(&:hack_club_consent_at).min_by(&:position)
+    def chosen(images) = images.min_by(&:position)
 
     # What a player can do when nothing can be shared and a ship waiting for review has no free slot (it can't swap pictures). One wording, used by
     # the add-a-screenshot card and the message after an unshared upload.
