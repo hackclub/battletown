@@ -48,7 +48,7 @@
     <% editable = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
     <div data-controller="tabs" data-tabs-active-value="<%= editable ? 'review' : 'snapshot' %>" class="review-tabs-wrap">
       <div class="review-tabs" role="tablist" aria-label="Ship review">
-        <button type="button" role="tab" id="tab-snapshot" class="review-tab" data-tabs-target="tab" data-name="snapshot" data-action="tabs#show" aria-controls="panel-snapshot">Snapshot</button>
+        <button type="button" role="tab" id="tab-snapshot" class="review-tab" data-tabs-target="tab" data-name="snapshot" data-action="tabs#show" aria-controls="panel-snapshot">History</button>
         <button type="button" role="tab" id="tab-review" class="review-tab" data-tabs-target="tab" data-name="review" data-action="tabs#show" aria-controls="panel-review">Review</button>
       </div>
       <div role="tabpanel" id="panel-snapshot" aria-labelledby="tab-snapshot" data-tabs-target="panel" data-name="snapshot" class="review-panel stack">
