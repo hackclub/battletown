@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -850,6 +850,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_220000) do
     t.bigint "ai_coding_seconds"
     t.decimal "reviewer_ai_hours", precision: 6, scale: 2
     t.string "reviewer_ai_reason", limit: 300
+    t.bigint "art_seconds"
+    t.bigint "lapse_seconds"
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"

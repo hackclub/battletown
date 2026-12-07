@@ -3,17 +3,18 @@ module Ships
   # Savepoint's Ship#fetch_hackatime_categories! and Hackatime.category_seconds). Unknown stays nil, and the review page then cuts nothing.
   module AiCoding
     CATEGORY = "ai coding".freeze
+    LAPSE_CATEGORY = "timelapsing".freeze
 
     module_function
 
     def fetch!(ship, client_factory: ->(connection) { Hackatime::Client.new(connection) })
-      return unless ship.status_submitted? && ship.ai_coding_seconds.nil?
+      return unless ship.status_submitted? && (ship.ai_coding_seconds.nil? || ship.art_seconds.nil? || ship.lapse_seconds.nil?)
 
       connection = ship.user.hackatime_connection
       return if connection.nil? || connection.needs_reconnect?
 
       names = ship.hackatime_projects.map(&:to_s).compact_blank
-      return ship.update_columns(ai_coding_seconds: 0) if names.empty?
+      return ship.update_columns(ai_coding_seconds: 0, art_seconds: 0, lapse_seconds: 0) if names.empty?
       return if names.any? { |name| name.include?(",") } # filter_by_project splits on commas, so Hackatime can't be asked
 
       windows = HackatimeDayWindow.where(user_id: ship.user_id, local_date: ship.window_start_date..ship.window_end_date, hackatime_uid: connection.hackatime_uid.to_s)
@@ -21,10 +22,18 @@ module Ships
       to = windows.maximum(:ends_at)
       return if from.nil? || to.nil?
 
-      body = client_factory.call(connection).get_json("/api/v1/users/my/stats", start_date: from.utc.iso8601(3), end_date: (to - 0.001).utc.iso8601(3),
-                                                      filter_by_project: names.join(","), filter_by_category: CATEGORY, total_seconds: true)
-      seconds = body["total_seconds"] || body.dig("data", "total_seconds")
-      ship.update_columns(ai_coding_seconds: seconds.to_i) unless seconds.nil?
+      client = client_factory.call(connection)
+      seconds = ->(category) do
+        body = client.get_json("/api/v1/users/my/stats", start_date: from.utc.iso8601(3), end_date: (to - 0.001).utc.iso8601(3),
+                               filter_by_project: names.join(","), filter_by_category: category, total_seconds: true)
+        total = body["total_seconds"] || body.dig("data", "total_seconds")
+        total&.to_i
+      end
+      ai = seconds.call(CATEGORY)
+      designing = seconds.call("designing")
+      lapse = seconds.call(LAPSE_CATEGORY)
+      art = (designing + lapse unless designing.nil? || lapse.nil?)
+      ship.update_columns(ai_coding_seconds: ai, art_seconds: art, lapse_seconds: (lapse if art))
     rescue Hackatime::Client::Error
       nil
     end

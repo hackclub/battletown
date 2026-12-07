@@ -15,6 +15,15 @@ class Ships::LimitsTest < ActiveSupport::TestCase
     assert_equal "Hackatime has 3 hrs of AI coding on this game, which counts at a third (1 hr).", limits.reason
   end
 
+  test "art counts at most 30% of the approved hours (Savepoint's worked example: claimed 10, ai 3, art 4 gives 5.71)" do
+    limits = Ships::Limits.new(coded_seconds: 10 * H, ai_coding_seconds: 3 * H, art_seconds: 4 * H, lapse_seconds: H)
+    assert_equal 4 * H, limits.coding_cap
+    assert_in_delta 1.71 * H, limits.art_allowed, 20
+    assert_equal "5.71", Ships::Limits.format(limits.most)
+    assert_equal H, limits.lapse
+    assert_match(/of art \(designing and Lapse\)/, limits.reason)
+  end
+
   test "unknown ai time cuts nothing" do
     limits = Ships::Limits.new(coded_seconds: 10 * H, ai_coding_seconds: nil)
     assert_equal 10 * H, limits.most
@@ -35,18 +44,21 @@ class Ships::LimitsTest < ActiveSupport::TestCase
     user = build_user(created_on: Date.new(2026, 11, 1))
     (1..3).each { |day| code(user, Date.new(2026, 11, day), H) }
     ship = submit_ship(make_project(user))
-    ship.update_columns(ai_coding_seconds: 3 * H)
+    ship.update_columns(ai_coding_seconds: H)
     reviewer = users(:onboarded)
     most = Ships::Limits.for(ship).most
-    assert_equal H, most
+    assert_equal 3 * H - 2400, most
 
     assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: 3 * H) }
     assert_equal most, Ships::Approve.seconds_from_hours(ship, "")
     assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: 1800) }
+    ship.update_columns(ai_coding_seconds: 2 * H)
+    assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: 3600) } # over a third is a rejection
+    ship.update_columns(ai_coding_seconds: H)
 
     result = Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: most)
     assert result.approved?
-    assert_equal "Hackatime has 3 hrs of AI coding on this game, which counts at a third (1 hr).", ship.reload.approved_hours_reason
+    assert_equal "Hackatime has 1 hr of AI coding on this game, which counts at a third (0.33 hrs).", ship.reload.approved_hours_reason
   end
 
   test "fetch! stores the ai coding seconds Hackatime reports for the ship's window" do
@@ -60,12 +72,15 @@ class Ships::LimitsTest < ActiveSupport::TestCase
     end
     asked = nil
     client = Object.new
-    client.define_singleton_method(:get_json) { |path, params| asked = [ path, params ]; { "total_seconds" => 5400 } }
+    calls = []
+    client.define_singleton_method(:get_json) { |path, params| asked = [ path, params ]; calls << params[:filter_by_category]; { "total_seconds" => 5400 } }
 
     Ships::AiCoding.fetch!(ship, client_factory: ->(_) { client })
 
     assert_equal 5400, ship.reload.ai_coding_seconds
     assert_equal "/api/v1/users/my/stats", asked.first
-    assert_equal [ "ai coding", "proj" ], [ asked.last[:filter_by_category], asked.last[:filter_by_project] ]
+    assert_equal [ "ai coding", "designing", "timelapsing" ], calls
+    assert_equal [ 10_800, 5400 ], [ ship.art_seconds, ship.lapse_seconds ]
+    assert_equal "proj", asked.last[:filter_by_project]
   end
 end

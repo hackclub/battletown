@@ -40,6 +40,7 @@ module Ships
       seconds = validate!(ship, approved_seconds, config)
       reduction = reduction_reason.to_s.squish
       limits = Limits.for(ship)
+      raise Invalid, "AI use is over a third of the coded time, so this ship is rejected rather than approved." if limits.over_third?
       lowered = seconds < ship.coded_seconds
       # The AI cut needs no reason (Savepoint); only going below what the limits allow does.
       if lowered && !limits.top?(seconds)

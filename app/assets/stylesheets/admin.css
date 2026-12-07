@@ -433,14 +433,14 @@
 
 /* Approved hours slider. */
 .hours-slider__value { margin-left: var(--space-2); font-weight: 700; }
-.hours-slider__track { position: relative; padding: 0.25rem 0.75rem 2.75rem; }
+.hours-slider__track { position: relative; padding: 1.75rem 0.75rem 5rem; }
 .hours-slider__range { --fill: 100%; width: 100%; margin: 0; height: 1.5rem; appearance: none; background: transparent; cursor: pointer; }
 .hours-slider__range::-webkit-slider-runnable-track { height: 0.5rem; border-radius: 999px; background: linear-gradient(to right, var(--color-primary, #0f5c2b) var(--fill), var(--color-border, #bbb) var(--fill)); }
 .hours-slider__range::-moz-range-track { height: 0.5rem; border-radius: 999px; background: var(--color-border, #bbb); }
 .hours-slider__range::-moz-range-progress { height: 0.5rem; border-radius: 999px; background: var(--color-primary, #0f5c2b); }
 .hours-slider__range::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -0.5rem; border-radius: 999px; border: 3px solid var(--color-surface, #fff); background: var(--color-primary, #0f5c2b); box-shadow: 0 0 0 1px var(--color-primary, #0f5c2b); }
 .hours-slider__range::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 999px; border: 3px solid var(--color-surface, #fff); background: var(--color-primary, #0f5c2b); box-shadow: 0 0 0 1px var(--color-primary, #0f5c2b); }
-.hours-slider__notches { position: absolute; inset: 0.25rem 0.75rem auto; height: 1.5rem; pointer-events: none; }
+.hours-slider__notches { position: absolute; inset: 1.75rem 0.75rem auto; height: 1.5rem; pointer-events: none; }
 .hours-slider__notch { position: absolute; left: calc(var(--at) * 100%); top: 0; display: grid; justify-items: center; transform: translateX(-50%); color: var(--color-text-muted, #555); }
 .hours-slider__notch i { width: 2px; height: 0.5rem; margin-top: 1.5rem; background: currentColor; }
 .hours-slider__notch b { margin-top: 0.15rem; font-size: 0.8rem; font-weight: 600; white-space: nowrap; text-align: center; }
@@ -464,3 +464,17 @@
 .ai-override summary { cursor: pointer; font-size: 0.85rem; color: var(--color-text-muted, #555); }
 .ai-override__form { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .hours-graph__ai { font-weight: 400; opacity: 0.8; }
+.hours-slider__ai-block { position: absolute; left: 0; top: 0; width: calc(var(--to, 0) * 100%); height: 1.5rem; display: grid; align-items: end; border-radius: 0.4rem 0 0 0.4rem; background: color-mix(in srgb, #d2712f 22%, transparent); border-right: 4px solid #d2712f; color: #d2712f; }
+.hours-slider__ai-block b { position: absolute; right: 0; bottom: 1.7rem; transform: translateX(50%); font-size: 0.8rem; font-weight: 700; text-align: center; white-space: nowrap; }
+.hours-slider__ai-block small { display: inline; margin-left: 0.25rem; font-weight: 400; }
+.hours-slider__ai-max { position: absolute; left: calc(var(--at) * 100%); top: -0.5rem; display: grid; justify-items: center; transform: translateX(-50%); color: color-mix(in srgb, #d2712f 55%, transparent); }
+.hours-slider__ai-max i { width: 2px; height: 2.5rem; background: currentColor; }
+.hours-slider__ai-max b { margin-top: 4.1rem; position: absolute; font-size: 0.8rem; font-weight: 600; white-space: nowrap; text-align: center; }
+.hours-slider__ai-max small { display: block; font-weight: 400; }
+.hours-slider__notch.is-top { color: #d2712f; }
+.hours-slider__notch.is-top i { height: 2.5rem; margin-top: 0.5rem; width: 3px; }
+.hours-slider__art-region { position: absolute; top: 0; left: calc(var(--from, 0) * 100%); width: calc((var(--to, 0) - var(--from, 0)) * 100%); height: 1.5rem; background: color-mix(in srgb, #3d9a4f 18%, transparent); border-block: 2px solid #3d9a4f; }
+.hours-slider__art-cap { position: absolute; left: calc(var(--at) * 100%); top: 0; transform: translateX(-50%); color: #3d9a4f; }
+.hours-slider__art-cap i { display: block; width: 4px; height: 1.5rem; border-radius: 2px; background: currentColor; }
+.hours-slider__art-cap b { position: absolute; left: 50%; top: 2.1rem; transform: translateX(-50%); font-size: 0.8rem; font-weight: 700; text-align: center; white-space: nowrap; }
+.hours-slider__art-cap small { display: block; font-weight: 400; }

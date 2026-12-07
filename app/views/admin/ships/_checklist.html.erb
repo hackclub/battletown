@@ -27,7 +27,7 @@
     evidence: tag.p(ship.description, class: "admin-text") + (demo.present? ? tag.p(project_external_link(demo.delete_prefix("https://"), demo)) : "".html_safe) },
   { key: "time", required: true, question: "Does the time seem right for what is described?", fail: "The hours do not match what is in the project",
     evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") + tag.p(ship.description, class: "admin-text") },
-  { key: "ai", severe: true, required: true, question: "Was this made with 30% or less AI?", fail: "Too much of the project looks AI generated",
+  { key: "ai", severe: true, required: true, question: "Was this made with a third or less AI?", fail: (Ships::Limits.for(ship).over_third? ? "AI use over a third" : "Too much of the project looks AI generated"), auto: (Ships::Limits.for(ship).over_third? ? "no" : nil),
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
   { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "The GitHub repository is private or does not exist, so nobody can look at the code",
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p("Checking GitHub...", class: "field__hint", data: { evidence: "public_repo" }) },
@@ -98,13 +98,15 @@
     <%# The approved hours: a slider from one step up to everything coded, with notches at 25, 50, 75 and 100%. The hidden field is what the form sends (empty = all). -%>
     <% limits = Ships::Limits.for(ship); claimed = ship.coded_seconds / 3600.0; step = local_assigns[:step_hours].to_f; top = limits.most / 3600.0 %>
     <% earlier_reason = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approved_hours_reason.present? }.max_by(&:submitted_at) %>
-    <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-step-value="<%= step %>">
+    <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-ai-value="<%= limits.ai_coding / 3600.0 %>" data-hours-slider-art-value="<%= limits.art / 3600.0 %>" data-hours-slider-art-allowed-value="<%= limits.art_allowed / 3600.0 %>" data-hours-slider-step-value="<%= step %>">
       <label for="ship-approved-hours-range">Approved hours <output class="hours-slider__value" data-hours-slider-target="output"></output></label>
       <div class="hours-slider__track">
         <input type="range" id="ship-approved-hours-range" class="hours-slider__range" data-hours-slider-target="range" data-shortcut="a" data-action="input->hours-slider#move change->hours-slider#settle">
         <div class="hours-slider__notches" aria-hidden="true" data-hours-slider-target="notches"></div>
       </div>
       <% if limits.cut? %><p class="hours-slider__ai small" id="ship-ai-note"><%= Ships::Limits.format(limits.ai_coding) %> h of AI coding counts at a third<% if limits.ai_raised? %> (Hackatime has <%= Ships::Limits.format(limits.hackatime_ai) %> h, raised by the reviewer)<% end %>, so at most <%= Ships::Limits.format(limits.most) %> h of the <%= Ships::Limits.format(ship.coded_seconds) %> h.</p><% end %>
+      <% if limits.art_cut.positive? %><p class="hours-slider__ai small"><%= Ships::Limits.format(limits.art) %> h of art (designing and Lapse) counts at most 30% of the approved hours (<%= Ships::Limits.format(limits.art_allowed) %> h).</p><% end %>
+      <% if limits.lapse.positive? %><p class="hours-slider__ai small"><%= Ships::Limits.format(limits.lapse) %> h of it is Lapse. <%= link_to "Lapse review", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener" %></p><% end %>
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
       <div class="field" data-hours-slider-target="reason" hidden>
         <label for="ship-approved-hours-reason">Why fewer hours</label>

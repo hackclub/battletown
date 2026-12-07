@@ -2,6 +2,7 @@
 # projects. Nothing here calls Hackatime or Telescreen; the id comes from the stored Hackatime connection and must be all digits.
 module Telescreen
   HOST = "https://telescreen.hackclub.com".freeze
+  LAPSE_REVIEW = "#{HOST}/workbench/lapse".freeze
   HACKATIME_WORKBENCH = "#{HOST}/workbench/hackatime/overview".freeze
 
   module_function
@@ -20,5 +21,11 @@ module Telescreen
     query = "u=#{id}"
     query += "&p=#{names.map { |name| ERB::Util.url_encode(name) }.join(',')}" if names.any?
     "#{HACKATIME_WORKBENCH}?#{query}"
+  end
+
+  # Lapse's review workbench for the player (Savepoint's Telescreen.lapse_review_url).
+  def lapse_review_url(user)
+    id = hackatime_id(user)
+    id ? "#{LAPSE_REVIEW}?u=#{id}" : LAPSE_REVIEW
   end
 end
