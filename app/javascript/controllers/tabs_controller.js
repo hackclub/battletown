@@ -12,14 +12,15 @@ export default class extends Controller {
     this.render()
   }
 
-  // The pill under the active tab: its left and width go to the tab list as CSS variables, and the stylesheet animates the move.
+  // The pill under the active tab. Tabs are equal-width grid columns, so the pill needs only a count and an index (plain numbers, no pixel
+  // measuring): it stays correct at any zoom level or window size.
   slide() {
-    const tab = this.tabTargets.find((candidate) => candidate.dataset.name === this.activeValue)
-    const list = tab?.parentElement
-    if (!list) return
-    list.style.setProperty("--pill-x", `${tab.offsetLeft}px`)
-    list.style.setProperty("--pill-w", `${tab.offsetWidth}px`)
-    // The first placement is instant (the pill never grows from nothing); only later moves slide, keeping the target tab's full size throughout.
+    const index = this.tabTargets.findIndex((candidate) => candidate.dataset.name === this.activeValue)
+    const list = this.tabTargets[0]?.parentElement
+    if (!list || index < 0) return
+    list.style.setProperty("--tab-n", this.tabTargets.length)
+    list.style.setProperty("--tab-i", index)
+    // The first placement is instant (the pill never grows from nothing); only later moves slide.
     if (!list.classList.contains("review-tabs--ready")) {
       void list.offsetWidth
       list.classList.add("review-tabs--ready")

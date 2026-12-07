@@ -251,10 +251,10 @@
 .review-final__ready { margin: 0; padding-left: var(--space-5); }
 
 /* Review page tabs and the ship history list. */
-.review-tabs { isolation: isolate; --tab-pad: 0.25rem; --tab-radius: 1.25rem; position: relative; display: flex; width: fit-content; margin: 0 auto var(--space-4); padding: var(--tab-pad); gap: 0; border-radius: var(--tab-radius); background: var(--color-surface, #fffdf0); border: 1px solid var(--color-border, transparent); }
-.review-tabs::before { content: ""; z-index: 0; position: absolute; top: var(--tab-pad); bottom: var(--tab-pad); left: 0; width: var(--pill-w, 0); transform: translateX(var(--pill-x, 0)); border-radius: calc(var(--tab-radius) - var(--tab-pad)); background: var(--color-primary, #ec5a97); opacity: 0; }
+.review-tabs { isolation: isolate; --tab-pad: 0.25rem; --tab-radius: 1.25rem; position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: fit-content; margin: 0 auto var(--space-4); padding: var(--tab-pad); gap: 0; border-radius: var(--tab-radius); background: var(--color-surface, #fffdf0); border: 1px solid var(--color-border, transparent); }
+.review-tabs::before { content: ""; z-index: 0; position: absolute; top: var(--tab-pad); bottom: var(--tab-pad); left: var(--tab-pad); width: calc((100% - 2 * var(--tab-pad)) / var(--tab-n, 2)); transform: translateX(calc(var(--tab-i, 0) * 100%)); border-radius: calc(var(--tab-radius) - var(--tab-pad)); background: var(--color-primary, #ec5a97); opacity: 0; }
 .review-tabs::before { transition: none; }
-.review-tabs--ready::before { opacity: 1; transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.25s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.review-tabs--ready::before { opacity: 1; transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.2, 1); }
 .review-tabs .review-tab { position: relative; z-index: 1; padding: 0.55rem 1.4rem; border: 0; border-radius: calc(var(--tab-radius) - var(--tab-pad)); background: transparent; box-shadow: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; transition: color 0.2s; }
 .review-tabs .review-tab[aria-selected="true"] { color: #fff; }
 .review-tabs .review-tab:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
