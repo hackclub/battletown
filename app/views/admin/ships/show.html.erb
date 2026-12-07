@@ -141,6 +141,10 @@
 
     <%= render "ships/screenshots", ship: ship, staff: true if feature?(:ship_screenshots) %>
 
+    <% if ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
+      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots) %>
+    <% end %>
+
     <% if ship.status_submitted? && ship.user_id == current_user.id %>
       <div class="alert alert--warning admin-warning" role="note">
         <p class="alert__title admin-warning__title">This is your own ship</p>
@@ -160,7 +164,7 @@
               <span id="approve-hint" class="field__hint admin-form__hint">Can only be lowered, in steps of <%= pluralize(format("%g", config.step_seconds / 3600.0), "hour") %>. Approving credits coins once, however many times it is pressed.</span>
             </div>
             <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
-            <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary") %></div>
+            <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit") %></div>
           <% end %>
         </section>
 
@@ -174,7 +178,7 @@
             </div>
             <div class="field">
               <%= form.label :reason_note, "Your own words (optional if you picked one)" %>
-              <%= form.text_area :reason_note, value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
+              <%= form.text_area :reason_note, id: "ship-reject-note", value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
               <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>
             <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger") %></div>

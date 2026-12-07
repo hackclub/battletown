@@ -215,3 +215,20 @@
 .admin-boss-pick__thumb { display: block; width: auto; height: 4.5rem; max-width: 7rem; object-fit: contain; }
 .admin-names-text { font-family: var(--font-mono); width: 100%; min-height: 12rem; }
 .admin-boss-pick[hidden] { display: none; }
+
+/* The review checklist: one vertical list; an answered check collapses to a single line. */
+.review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.review-check { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
+.review-check__open { display: grid; gap: var(--space-3); }
+.review-check__open[hidden], .review-check__done[hidden] { display: none; }
+.review-check__q { margin: 0; }
+.review-check__evidence > * { margin: 0; }
+.review-check__evidence ul { padding-left: var(--space-5); }
+.review-check__name { font-size: var(--text-lg); font-weight: 700; }
+.review-check__shot { max-width: min(100%, 28rem); height: auto; border-radius: var(--radius-sm, 0.25rem); }
+.review-check__buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.review-check__buttons .btn { min-width: 8rem; }
+.review-check__done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
+.review-check__label { flex: 1 1 auto; }
+.review-check[data-state="yes"] .review-check__mark::before { content: "\2713"; }
+.review-check[data-state="no"] .review-check__mark::before { content: "\2717"; }

@@ -1,0 +1,56 @@
+<%# The review checklist: one vertical list of yes/no checks, each with its evidence. An answered check collapses to one line (with Change) and focus
+    moves to the next. Answers live in the page only (review_checklist_controller): nothing is stored. A No offers a note for the reject form;
+    approving waits for every required check to be Yes. Locals: ship, links (Hackatime project names), screenshots (true when the screenshots flag is on). -%>
+<% repo = ship.repo_url.to_s %>
+<% demo = ship.demo_url.to_s %>
+<% images = local_assigns[:screenshots] ? ship.images.to_a : [] %>
+<% name = ship.user.display_name.presence || "No name" %>
+<% hours = lambda { |seconds| ship_hours(seconds) } %>
+<% checks = [
+  { key: "name", required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Please use your real first and last name",
+    evidence: tag.p(name, class: "review-check__name") },
+  { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "The screenshot should show your project running, not a custom thumbnail",
+    evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
+  { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "The README needs to describe the project and how to run it",
+    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) + tag.p(ship.description, class: "admin-text") },
+  { key: "hackatime", required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
+    evidence: tag.p("Linked: #{links.any? ? links.join(', ') : 'none now'}") + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
+  { key: "demo", required: true, question: "Does this demo link run?", fail: "The demo link does not open or does not run",
+    evidence: tag.p(demo.present? ? project_external_link(demo.delete_prefix("https://"), demo) : "No demo link.") },
+  { key: "demo_updated", required: true, question: "Is the demo updated with the changes described?", fail: "The demo does not show the changes you describe yet",
+    evidence: tag.p(ship.description, class: "admin-text") + (demo.present? ? tag.p(project_external_link(demo.delete_prefix("https://"), demo)) : "".html_safe) },
+  { key: "time", required: true, question: "Does the time seem right for what is described?", fail: "The hours do not match what is in the project",
+    evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") + tag.p(ship.description, class: "admin-text") },
+  { key: "ai", required: true, question: "Was this made with 30% or less AI?", fail: "Too much of the project looks AI generated",
+    evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
+  { key: "public_repo", required: false, question: "Optional: is the repo public, and is the history spread over the time (not one giant commit)?", fail: "The GitHub repository is private or its history does not match the time",
+    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (commits)", repo.presence ? "#{repo}/commits" : nil)) },
+  { key: "original", required: false, question: "Optional: is it original, not a template or clone, and not already shipped elsewhere?", fail: "This looks like a template, a clone or a project already shipped",
+    evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") }
+] %>
+<section class="card admin-panel review-checklist" aria-labelledby="review-checklist-title"
+         data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-note-value="ship-reject-note">
+  <h2 id="review-checklist-title" class="card__title">Checklist</h2>
+  <p class="field__hint">Answer each check. The last required one unlocks Approve; any No fills in the reject note for you.</p>
+  <p class="review-checklist__status small" data-review-checklist-target="status" aria-live="polite"></p>
+  <ol class="review-checklist__list">
+    <% checks.each do |check| %>
+      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>">
+        <div class="review-check__open">
+          <h3 class="review-check__q"><%= check[:question] %></h3>
+          <div class="review-check__evidence"><%= check[:evidence] %></div>
+          <div class="review-check__buttons">
+            <button type="button" class="btn btn--primary" data-action="review-checklist#answer" data-answer="yes">Yes</button>
+            <button type="button" class="btn btn--danger" data-action="review-checklist#answer" data-answer="no">No</button>
+          </div>
+        </div>
+        <p class="review-check__done" hidden>
+          <span class="review-check__mark" aria-hidden="true"></span>
+          <span class="review-check__label"><%= check[:question].delete_prefix("Optional: ") %></span>
+          <strong class="review-check__result"></strong>
+          <button type="button" class="btn btn--sm" data-action="review-checklist#change">Change</button>
+        </p>
+      </li>
+    <% end %>
+  </ol>
+</section>

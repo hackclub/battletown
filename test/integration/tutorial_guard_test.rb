@@ -291,6 +291,17 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-tutorial input[type=submit][value=?]", "Reject: this is the tutorial as written"
   end
 
+  test "the review page lists the checklist with its evidence, and ids the approve button and reject note the checklist drives" do
+    ship = tutorial_ship
+    sign_in_admin
+    get admin_ship_path(ship)
+    assert_response :success
+    assert_select ".review-checklist[data-controller=review-checklist] .review-check", minimum: 8
+    assert_select ".review-check__name", text: "Casey Teen"
+    assert_select "#ship-approve-submit"
+    assert_select "textarea#ship-reject-note"
+  end
+
   test "the one-click rejection rejects with the template reason and the player reads it" do
     ship = tutorial_ship
     sign_in_admin
