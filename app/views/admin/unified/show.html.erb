@@ -14,6 +14,7 @@
 <% code_words = {
      "no_credential" => "no usable Hack Club Auth sign-in", "hca_unauthorized" => "Hack Club Auth refused the sign-in token",
      "hca_not_available" => "Hack Club Auth would not share the details", "missing_name" => "no first or last name in Hack Club Auth",
+     "not_verified" => "not verified with Hack Club yet", "not_eligible" => "verified but not YSWS eligible",
      "missing_birthday" => "no birthday in Hack Club Auth", "missing_address" => "no full primary address in Hack Club Auth"
    } %>
 <div class="container container--wide">
@@ -61,6 +62,10 @@
           <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_signin)) %></dd>
         </div>
         <div class="card card--tight admin-stat__item">
+          <dt>Held until the player is verified and eligible</dt>
+          <dd><%= number_with_delimiter(sync.counts.fetch(:awaiting_eligibility)) %></dd>
+        </div>
+        <div class="card card--tight admin-stat__item">
           <dt>Pushed</dt>
           <dd><%= number_with_delimiter(sync.counts.fetch(:pushed)) %></dd>
         </div>
@@ -89,6 +94,12 @@
         <p class="admin-dashboard__note" id="unified-awaiting">
           Waiting for a sign-in, by reason: <%= sync.awaiting_codes.map { |code, count| "#{code_words.fetch(code.to_s, code.to_s)}: #{count}" }.join("; ") %>.
           They are tried again daily and as soon as the player signs in.
+        </p>
+      <% end %>
+      <% if sync.eligibility_codes.any? %>
+        <p class="admin-dashboard__note" id="unified-eligibility">
+          Approved but held back from Unified, by reason: <%= sync.eligibility_codes.map { |code, count| "#{code_words.fetch(code.to_s, code.to_s)}: #{count}" }.join("; ") %>.
+          They go out by themselves once the player is verified and YSWS eligible (checked daily and whenever they sign in).
         </p>
       <% end %>
       <% if sync.review_codes.any? %>

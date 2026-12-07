@@ -81,6 +81,6 @@ class UnifiedAirtablePushTest < ActiveSupport::TestCase
     approved_ship
     approved_ship(status: "pushed", pushed_at: NOW)
 
-    assert_equal({ "pending" => 1, "awaiting_signin" => 0, "pushed" => 1, "failed" => 0, "skipped" => 0, "needs_review" => 0 }, UnifiedAirtablePush.counts)
+    assert_equal({ "pending" => 1, "awaiting_signin" => 0, "awaiting_eligibility" => 0, "pushed" => 1, "failed" => 0, "skipped" => 0, "needs_review" => 0 }, UnifiedAirtablePush.counts)
   end
 end

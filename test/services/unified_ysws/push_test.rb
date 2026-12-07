@@ -180,6 +180,52 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_empty @fake.requests
   end
 
+  # --- held until the player is verified and YSWS eligible ---
+
+  test "an unverified or ineligible player's approved ship is held: nothing is read or sent, and it waits daily" do
+    unverified = unified_player.tap { |user| user.update_columns(verification_status: "needs_submission") }
+    ineligible = unified_player.tap { |user| user.update_columns(ysws_eligible: false) }
+    first = approved_ship(unverified)
+    second = approved_ship(ineligible)
+
+    assert_equal 2, unified_run[:awaiting_eligibility]
+
+    assert_equal [ "awaiting_eligibility", "not_verified", NOW + 24.hours ], [ push_of(first).status, push_of(first).last_error_code, push_of(first).next_attempt_at ]
+    assert_equal %w[awaiting_eligibility not_eligible], [ push_of(second).status, push_of(second).last_error_code ]
+    assert_empty @fake.requests + @unified.requests
+    assert_empty @hca.requests_for("GET", "/api/v1/me")
+  end
+
+  test "a held ship goes out by itself once the player becomes verified and eligible" do
+    user = unified_player
+    HcaCredential.where(user_id: user.id).update_all(expires_at: NOW + 10.days)
+    user.update_columns(verification_status: "pending", ysws_eligible: false)
+    ship = approved_ship(user)
+    unified_run
+    assert_equal "awaiting_eligibility", push_of(ship).status
+
+    user.update_columns(verification_status: "verified") # verified, still not eligible: stays held
+    later_run(NOW + 25.hours)
+    assert_equal %w[awaiting_eligibility not_eligible], [ push_of(ship).status, push_of(ship).last_error_code ]
+
+    user.update_columns(ysws_eligible: true)
+    later_run(NOW + 50.hours)
+    assert_equal "pushed", push_of(ship).status
+    assert_nil push_of(ship).awaiting_since
+  end
+
+  test "becoming eligible makes the held ships due at once" do
+    user = unified_player
+    user.update_columns(ysws_eligible: false)
+    ship = approved_ship(user)
+    unified_run
+
+    user.update!(ysws_eligible: true)
+
+    assert_operator push_of(ship).next_attempt_at, :<=, Time.current
+    assert_equal "awaiting_eligibility", push_of(ship).status
+  end
+
   # --- waiting for a sign-in ---
 
   test "no stored sign-in token: the ship waits for a sign-in, retried daily, with no request anywhere" do
@@ -688,6 +734,6 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     approved_ship(status: "failed", last_error_code: "exhausted")
     approved_ship(status: "awaiting_signin", awaiting_since: NOW, last_error_code: "no_credential")
 
-    assert_equal({ pending: 1, awaiting_signin: 1, pushed: 0, failed: 1, skipped: 0, needs_review: 0, in_flight: 1 }, UnifiedYsws::Push.counts)
+    assert_equal({ pending: 1, awaiting_signin: 1, awaiting_eligibility: 0, pushed: 0, failed: 1, skipped: 0, needs_review: 0, in_flight: 1 }, UnifiedYsws::Push.counts)
   end
 end
