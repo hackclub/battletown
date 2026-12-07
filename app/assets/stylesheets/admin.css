@@ -218,7 +218,7 @@
 
 /* The review checklist: one vertical list; an answered check collapses to a single line. */
 .review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.review-check { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
+.review-check { background: var(--color-surface, #fffdf0); color: var(--color-text, inherit); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
 .review-check__open { display: grid; gap: var(--space-3); }
 .review-check__open[hidden], .review-check__done[hidden] { display: none; }
 .review-check__q { margin: 0; }
@@ -234,12 +234,13 @@
 .review-check[data-state="no"] .review-check__mark::before { content: "\2717"; }
 
 /* The floating review bar: always at the bottom of the screen while the checklist is on the page. */
-.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-inner: calc(var(--bar-r) - var(--bar-pad)); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
-.review-bar__panel { display: grid; gap: var(--space-2); max-width: 48rem; width: 100%; margin-inline: auto; }
+.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; --bar-r: 1.5rem; --bar-pad: 0.75rem; --bar-inner: calc(var(--bar-r) - var(--bar-pad) - 1px); padding: var(--bar-pad); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--bar-r); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
+.review-bar__panel { display: grid; gap: var(--space-2); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__panel[hidden] { display: none; }
-.review-bar { max-height: 80vh; overflow-y: auto; }
+.review-bar { overflow: visible; }
+.review-bar__panel { max-height: calc(80vh - 6rem); overflow-y: auto; overflow-x: hidden; }
 .review-bar__label { font-weight: 700; }
-.review-bar__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 48rem; width: 100%; margin-inline: auto; }
+.review-bar__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: none; width: 100%; margin-inline: 0; }
 .review-bar__status { margin: 0; font-weight: 700; }
 .review-checklist { padding-bottom: 9rem; }
 .review-check__pair { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-3); }
@@ -324,7 +325,7 @@
 .review-queue__item { flex: 0 0 auto; }
 .review-queue__card { position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 15rem; height: 4.5rem; padding: 0 var(--space-3) 0 0; overflow: hidden; border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
 .review-queue__card:hover, .review-queue__card:focus-visible { outline: 2px solid currentColor; }
-.review-queue__card--current { border-width: 2px; border-color: currentColor; box-shadow: 0 2px 0 currentColor; font-weight: 600; }
+.review-queue__card--current { border-width: 2px; border-color: currentColor; font-weight: 600; }
 .review-queue__card--late .review-queue__wait { color: var(--color-danger-ink, inherit); font-weight: 600; }
 .review-queue__project, .review-queue__player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-queue__player, .review-queue__wait { font-size: var(--text-sm); opacity: 0.85; }
@@ -339,7 +340,9 @@
 .snapshot-warn { display: inline-flex; color: var(--color-danger-ink, var(--color-danger)); cursor: help; }
 .snapshot-warn:focus-visible { outline: 2px solid currentColor; border-radius: var(--radius-sm, 0.25rem); }
 .snapshot-hackatime { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); opacity: 0.85; margin-left: auto; }
-.snapshot-hackatime + .snapshot-card__icons { margin-left: 0; }
+.snapshot-hackatime + .snapshot-card__icons, .snapshot-telescreen + .snapshot-card__icons { margin-left: 0; }
+.snapshot-telescreen { display: inline-flex; align-items: center; color: inherit; opacity: 0.85; }
+.snapshot-telescreen:hover { opacity: 1; }
 .snapshot-icon--empty { background: none; border: 1px dashed currentColor; opacity: 0.55; cursor: pointer; color: inherit; }
 .snapshot-shots { align-items: start; }
 .snapshot-shots--solo { grid-template-columns: 1fr; }
@@ -371,8 +374,8 @@
 .hours-graph__bars { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 5rem)); grid-template-rows: auto 7rem auto auto auto; column-gap: var(--space-2); justify-content: start; }
 .hours-graph__day { display: contents; }
 .hours-graph__value { grid-row: 1; text-align: center; }
-.hours-graph__plot { grid-row: 2; display: flex; align-items: flex-end; border-bottom: 1px solid var(--color-border, currentColor); }
-.hours-graph__bar { display: block; width: 100%; background: var(--color-primary, currentColor); border-radius: var(--radius-sm, 0.25rem) var(--radius-sm, 0.25rem) 0 0; }
+.hours-graph__plot { grid-row: 2; position: relative; height: 7rem; border-bottom: 1px solid var(--color-border, currentColor); }
+.hours-graph__bar { position: absolute; inset: auto 0 0 0; display: block; height: calc(7rem * var(--share, 0)); background: var(--color-primary, #cc0052); border-radius: var(--radius-sm, 0.25rem) var(--radius-sm, 0.25rem) 0 0; }
 .hours-graph__ship { display: flex; justify-content: space-between; grid-row: 4; grid-column: 1 / -1; margin-top: var(--space-2); padding-top: 0.15rem; border-top: 2px solid currentColor; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
 .hours-graph__date { grid-row: 5; text-align: center; }
 .hours-graph__marker { grid-row: 6; text-align: center; }
@@ -401,7 +404,7 @@
 .review-queue__text { display: grid; min-width: 0; gap: 0.1rem; flex: 1 1 auto; }
 .review-queue__text { padding: var(--space-2) 0 var(--space-2) var(--space-1); }
 .review-page { position: relative; }
-.review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; background: var(--color-surface, #fffdf0); color: inherit; border: 1px solid var(--color-border, transparent); box-shadow: 0 2px 0 rgb(0 0 0 / 0.12); text-decoration: none; }
+.review-backbtn { position: absolute; top: 0; left: 0; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 3.5rem; height: 3.5rem; border-radius: 1.25rem; background: var(--color-surface, #fffdf0); color: inherit; border: 1px solid var(--color-border, transparent); box-shadow: none; text-decoration: none; }
 .review-backbtn:hover { background: var(--color-primary, #ec5a97); color: #fff; }
 .review-backbtn:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 /* Concentric corners: what sits inside the bar has the bar's radius minus the bar's padding. */
@@ -412,7 +415,46 @@
 /* The screenshot link fills its tile, so the picture fills the frame (no grey gap under it). */
 .snapshot-tile > a { display: block; width: 100%; height: 100%; }
 /* Text areas grow with their text; no drag handle. */
-.review-page textarea, .review-bar textarea { resize: none; field-sizing: content; min-height: 3.5rem; max-height: 16rem; overflow-y: auto; }
+.review-page textarea, .review-bar textarea { resize: none; field-sizing: content; min-height: calc(5lh + 1.5rem); max-height: 16rem; overflow-y: auto; }
 .hours-graph__sent { cursor: help; font-size: 0.7rem; }
-.review-presets { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .review-queue { margin-inline: 4.5rem; }
+
+/* Flat panels in the review UI: no heavy bottom edge on cards, alerts or tables. */
+.review-page :is(.card, .alert, .table-wrap, .panel) { border-bottom: 1px solid var(--color-border, currentColor); box-shadow: none; }
+.review-page .alert { border-bottom-color: var(--alert-edge); }
+
+/* The outcome menu: each option in its outcome's colour (a dot plus a tint), corners concentric with the list. */
+.review-split__list { --list-pad: var(--space-2); }
+.review-split__list > .btn { --o-ink: #0f5c2b; --o-tint: #e3f4e8; justify-content: flex-start; gap: 0.6rem; border: 0; box-shadow: none; background: transparent; color: var(--o-ink); border-radius: calc(var(--radius-md, 0.5rem) - var(--list-pad)); }
+.review-split__list > .btn:hover, .review-split__list > .btn:focus-visible, .review-split__list > .btn[aria-checked="true"] { background: var(--o-tint); }
+.review-split__list > [data-outcome="changes"] { --o-ink: #8a3f06; --o-tint: #fdebd3; }
+.review-split__list > [data-outcome="reject"] { --o-ink: #a3112f; --o-tint: #fde4e9; }
+.review-split__dot { width: 0.7rem; height: 0.7rem; border-radius: 999px; background: currentColor; flex: none; }
+
+/* Approved hours slider. */
+.hours-slider__value { margin-left: var(--space-2); font-weight: 700; }
+.hours-slider__track { position: relative; padding: 0.25rem 0.75rem 2.75rem; }
+.hours-slider__range { --fill: 100%; width: 100%; margin: 0; height: 1.5rem; appearance: none; background: transparent; cursor: pointer; }
+.hours-slider__range::-webkit-slider-runnable-track { height: 0.5rem; border-radius: 999px; background: linear-gradient(to right, var(--color-primary, #0f5c2b) var(--fill), var(--color-border, #bbb) var(--fill)); }
+.hours-slider__range::-moz-range-track { height: 0.5rem; border-radius: 999px; background: var(--color-border, #bbb); }
+.hours-slider__range::-moz-range-progress { height: 0.5rem; border-radius: 999px; background: var(--color-primary, #0f5c2b); }
+.hours-slider__range::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; margin-top: -0.5rem; border-radius: 999px; border: 3px solid var(--color-surface, #fff); background: var(--color-primary, #0f5c2b); box-shadow: 0 0 0 1px var(--color-primary, #0f5c2b); }
+.hours-slider__range::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 999px; border: 3px solid var(--color-surface, #fff); background: var(--color-primary, #0f5c2b); box-shadow: 0 0 0 1px var(--color-primary, #0f5c2b); }
+.hours-slider__notches { position: absolute; inset: 0.25rem 0.75rem auto; height: 1.5rem; pointer-events: none; }
+.hours-slider__notch { position: absolute; left: calc(var(--at) * 100%); top: 0; display: grid; justify-items: center; transform: translateX(-50%); color: var(--color-text-muted, #555); }
+.hours-slider__notch i { width: 2px; height: 0.5rem; margin-top: 1.5rem; background: currentColor; }
+.hours-slider__notch b { margin-top: 0.15rem; font-size: 0.8rem; font-weight: 600; white-space: nowrap; text-align: center; }
+.hours-slider__notch small { display: block; font-weight: 400; }
+.hours-slider__notch.is-passed { color: var(--color-primary, #0f5c2b); }
+.hours-slider__notch.is-passed b { font-weight: 800; }
+
+.limit-field { position: relative; }
+.limit-field > :is(.input, .textarea) { width: 100%; box-sizing: border-box; }
+.limit-field__count { position: absolute; right: 0.7rem; bottom: 0.45rem; font-size: 0.75rem; color: var(--color-text-muted, #666); pointer-events: none; font-variant-numeric: tabular-nums; }
+.limit-field__count:not([hidden]) ~ * { }
+.limit-field:has(.limit-field__count:not([hidden])) > :is(.input, .textarea) { padding-right: 4rem; }
+.btn[hidden], .review-page [hidden] { display: none !important; }
+.review-page :is(.input, .textarea, select, input, textarea) { box-shadow: none; }
+.snapshot-shots .snapshot-tile img { max-height: none; width: 100%; height: 100%; object-fit: cover; }
+.review-page .snapshot-inline--area { min-height: 0; }
+.review-bar__status { margin: 0; padding-inline: 0.5rem; }

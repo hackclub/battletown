@@ -255,7 +255,11 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal 0, CoinTransaction.count
 
     travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75" } }
+    assert_equal "submitted", @ship.reload.status
+    assert_select ".flash--alert", text: /why/
+    travel_to(NOW) { patch "/admin/ships/#{@ship.id}/approve", params: { approved_hours: "1.75", approved_hours_reason: "Idle time" } }
     assert_equal 6300, @ship.reload.approved_seconds
+    assert_equal "Idle time", @ship.approved_hours_reason
   end
 
   test "approving while recent days are unsettled still credits and leaves a note on the ship" do

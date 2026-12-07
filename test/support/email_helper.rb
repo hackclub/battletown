@@ -41,7 +41,7 @@ module EmailHelper
     ship = submit_ship(project)
     reviewer = users(:onboarded)
     if decision == :approved
-      Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, now: Time.utc(2026, 11, 10, 12))
+      Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: Time.utc(2026, 11, 10, 12))
     else
       Ships::Reject.call(ship: ship, reviewer: reviewer, reason: "The demo link does not open")
     end

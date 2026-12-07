@@ -222,7 +222,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_jobs do
       assert_emails 0 do
-        result = Ships::Approve.call(ship: @ship, reviewer: reviewer, approved_seconds: @ship.coded_seconds)
+        result = Ships::Approve.call(ship: @ship, reviewer: reviewer, approved_seconds: @ship.coded_seconds, reduction_reason: "Fewer hours")
         assert result.approved?
         Game::Settle.call(@teen)
         assert_equal 0, Teams::PayPending.scan.scanned

@@ -422,7 +422,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get admin_ship_path(own)
     assert_select ".badge", text: "Based on a tutorial", count: 0
     assert_select ".admin-tutorial", 0
-    assert_select ".badge", text: "Own idea"
+    assert_select ".badge", text: "Own idea", count: 0
     get admin_ship_path(legacy)
     assert_select ".badge", text: "Based on a tutorial", count: 0
     assert_select ".badge", text: "Own idea", count: 0
@@ -431,7 +431,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "an approved tutorial ship still shows the badge but offers no one-click rejection" do
     ship = tutorial_ship
-    Ships::Approve.call(ship: ship, reviewer: @admin, approved_seconds: HOUR, now: Time.current)
+    Ships::Approve.call(ship: ship, reviewer: @admin, approved_seconds: HOUR, reduction_reason: "Fewer hours", now: Time.current)
     sign_in_admin
     get admin_ship_path(ship)
     assert_select ".admin-tutorial .badge", text: "Based on a tutorial"

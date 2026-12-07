@@ -29,7 +29,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
   end
 
   def approve(ship, now: NOW)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: now)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: now)
   end
 
   # Replaces Teams::PayShip.call for the block (restored afterwards). The replacement receives the original as its first argument.
@@ -217,7 +217,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     theirs = submit_ship(mate_project)
     without_feature(:team) do
       approve(mine)
-      Ships::Approve.call(ship: theirs, reviewer: @reviewer, approved_seconds: theirs.coded_seconds, now: NOW)
+      Ships::Approve.call(ship: theirs, reviewer: @reviewer, approved_seconds: theirs.coded_seconds, reduction_reason: "Fewer hours", now: NOW)
     end
 
     first = true

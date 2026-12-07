@@ -186,7 +186,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_includes body, "/admin/ships/#{@a.id}/reject?take_over=1"
     assert_includes body, "Take over and reject"
 
-    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "1.5" } }
+    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "1.5", approved_hours_reason: "Idle" } }
     assert_equal 422, ben.response.status
     assert_includes ben.response.body, 'value="1.5"'
 

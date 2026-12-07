@@ -71,6 +71,7 @@ class Ship < ApplicationRecord
   validates :coded_seconds, numericality: { only_integer: true, greater_than: 0 }
   validates :window_start_date, :window_end_date, presence: true
   validates :rejection_reason, length: { maximum: REASON_MAX }
+  validates :approved_hours_reason, length: { maximum: REASON_MAX }
   validates :rejection_reason, presence: true, if: :status_rejected?
   validates :rejection_reason, absence: true, unless: :status_rejected?
   validates :payout_note, length: { maximum: NOTE_MAX }

@@ -61,7 +61,7 @@ class AllBonusesTest < ActiveSupport::TestCase
   teardown { travel_back }
 
   def approve(ship = @ship, reviewer = @reviewer)
-    Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, confirmed_quest_ids: [ @quest.id ], now: NOW)
+    Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", confirmed_quest_ids: [ @quest.id ], now: NOW)
   end
 
   test "one approval pays base, boosted streak bonus, team bonus and quest reward, each once and with the right amount" do
@@ -144,7 +144,7 @@ class AllBonusesTest < ActiveSupport::TestCase
 
   test "a ship approved while its last day is still settling pays its team bonus later, whole" do
     travel_to(Time.utc(2026, 11, 12, 1)) # 11 Nov settles at 06:00 on the 12th
-    result = Ships::Approve.call(ship: @ship, reviewer: @reviewer, approved_seconds: @ship.coded_seconds, now: Time.utc(2026, 11, 12, 1))
+    result = Ships::Approve.call(ship: @ship, reviewer: @reviewer, approved_seconds: @ship.coded_seconds, reduction_reason: "Fewer hours", now: Time.utc(2026, 11, 12, 1))
     assert result.approved?
     assert_equal 0, TeamPayout.count, "waiting, not marked"
     assert_equal 0, kinds(@user)["team_bonus"].to_i

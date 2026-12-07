@@ -9,12 +9,12 @@
     <figcaption id="ship-hours" class="hours-graph__title">
       <strong><%= ship_hours(ship.coded_seconds) %></strong> coded
     </figcaption>
-    <div class="hours-graph__bars" aria-hidden="true" style="--days: <%= dates.size %>">
+    <div class="hours-graph__bars" aria-hidden="true" data-controller="hours-graph" data-hours-graph-days-value="<%= dates.size %>">
       <% dates.each do |date| %>
         <% seconds = by_date.fetch(date, 0) %>
         <div class="hours-graph__day ">
           <span class="hours-graph__value"><%= seconds.zero? ? "" : "#{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)} h" %></span>
-          <span class="hours-graph__plot"><span class="hours-graph__bar" style="height: <%= seconds.zero? ? 0 : [ (seconds * 100.0 / peak).round, 4 ].max %>%"></span></span>
+          <span class="hours-graph__plot"><span class="hours-graph__bar" data-hours-graph-target="bar" data-share="<%= seconds.zero? ? 0 : [ (seconds * 100.0 / peak).round, 4 ].max / 100.0 %>"></span></span>
           <span class="hours-graph__date"><%= date.strftime("%b %-d") %></span>
         </div>
       <% end %>

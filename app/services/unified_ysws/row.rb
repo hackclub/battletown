@@ -110,8 +110,12 @@ module UnifiedYsws
       coded = (ship.coded_seconds.to_i / 3600.0).round(2)
       return unless approved < coded
 
-      "Deflated from #{format('%g', coded)} to #{hours_text(approved)} by the Battletown reviewer. Battletown's review form records the approved hours, " \
-        "not a reason for the cut."
+      base = "Deflated from #{format('%g', coded)} to #{hours_text(approved)} by the Battletown reviewer."
+      if ship.approved_hours_reason.present?
+        "#{base} Reason: #{ship.approved_hours_reason}"
+      else
+        "#{base} Battletown's review form records the approved hours, not a reason for the cut."
+      end
     end
 
     def additional(ship, app_url)

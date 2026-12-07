@@ -35,7 +35,7 @@ class Notifications::TriggersTest < ActiveSupport::TestCase
   end
 
   def approve(ship)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: Time.utc(2026, 11, 10, 12))
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: Time.utc(2026, 11, 10, 12))
   end
 
   # --- link question ---

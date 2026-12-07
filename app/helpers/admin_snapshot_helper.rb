@@ -10,6 +10,13 @@ module AdminSnapshotHelper
   }.freeze
   GENERIC_REPO_ICON = "M4 1.8a2 2 0 011 3.8v4.8a2 2 0 11-1.6 0V5.6A2 2 0 014 1.8zm8 1.4a2 2 0 011.2 3.6c-.2 2-1.7 3-3.7 3.2v-1.6c1.3-.1 2-.5 2.1-1.6A2 2 0 0112 3.2z"
 
+  # The small Telescreen link beside the Hackatime hours: the player's workbench with this ship's projects.
+  def telescreen_link(user, projects)
+    link_to Telescreen.hackatime_url(user, projects), target: "_blank", rel: "noopener", class: "snapshot-telescreen", title: "Open in Telescreen", "aria-label": "Open in Telescreen" do
+      tag.svg(tag.circle(cx: 7, cy: 7, r: 4.6) + tag.path(d: "M10.5 10.5 14 14", "stroke-linecap": "round"), viewBox: "0 0 16 16", width: 16, height: 16, fill: "none", stroke: "currentColor", "stroke-width": 1.5, "aria-hidden": "true")
+    end
+  end
+
   def repo_host(url)
     URI.parse(url.to_s).host.to_s.downcase.delete_prefix("www.")
   rescue URI::InvalidURIError

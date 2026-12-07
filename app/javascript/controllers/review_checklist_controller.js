@@ -13,7 +13,7 @@ const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
 const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "count", "outcome", "send"]
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "outcome", "send"]
   static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
@@ -227,14 +227,6 @@ export default class extends Controller {
     item.querySelector("[data-answer='yes']")?.focus()
   }
 
-  // A preset sets the approved hours (a share of the claimed time, in whole steps); 100% is all of it.
-  preset(event) {
-    const input = document.getElementById("ship-approved-hours")
-    if (!input) return
-    input.value = event.currentTarget.dataset.hours
-    input.dispatchEvent(new Event("input", { bubbles: true }))
-  }
-
   pick(event) {
     this.manual = event.currentTarget.dataset.outcome
     if (this.hasMenuTarget) this.menuTarget.open = false
@@ -336,17 +328,14 @@ export default class extends Controller {
   }
 
   bullets(outcome, failed) {
-    if (!failed.length) return `${OPENINGS[outcome]}\n- `
+    if (!failed.length) return ""
     let text = `${OPENINGS[outcome]}\n${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
     while (text.length > this.maxValue && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
     return text.slice(0, this.maxValue)
   }
 
+  // The counter lives in the box (char_limit_controller.js); programmatic changes to the note ask it to look again.
   updateCount() {
-    // Only worth saying when the end is near (the box itself stops at the limit).
-    const length = this.noteTarget.value.length
-    const near = length >= this.maxValue - 30
-    this.countTarget.hidden = !near
-    this.countTarget.textContent = near ? `${length} of ${this.maxValue}` : ""
+    this.noteTarget.closest("[data-controller~='char-limit']")?.dispatchEvent(new CustomEvent("char-limit:refresh"))
   }
 }

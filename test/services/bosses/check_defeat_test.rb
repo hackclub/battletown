@@ -245,7 +245,7 @@ class Bosses::CheckDefeatTest < ActiveSupport::TestCase
     ship = submit_real_ship(@user, 2 * HOUR)
     assert_predicate big.reload, :defeated?
 
-    Ships::Approve.call(ship: ship, reviewer: @other, approved_seconds: HOUR, now: AT)
+    Ships::Approve.call(ship: ship, reviewer: @other, approved_seconds: HOUR, reduction_reason: "Fewer hours", now: AT)
     assert_equal HOUR, Bosses::Damage.for(big), "the approved hours are the damage now"
     assert_predicate big.reload, :defeated?
     assert_equal 2, Boss.count, "and no successor is removed"
@@ -253,7 +253,7 @@ class Bosses::CheckDefeatTest < ActiveSupport::TestCase
 
   test "an old ship with no boss can still be approved" do
     legacy = ship_damage(@user, HOUR, boss: nil)
-    assert_nothing_raised { Ships::Approve.call(ship: legacy, reviewer: @other, approved_seconds: HOUR, now: AT) }
+    assert_nothing_raised { Ships::Approve.call(ship: legacy, reviewer: @other, approved_seconds: HOUR, reduction_reason: "Fewer hours", now: AT) }
     assert_nil legacy.reload.boss_id
   end
 end

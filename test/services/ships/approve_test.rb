@@ -22,7 +22,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
   end
 
   def approve(ship, hours: nil, now: NOW)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), now: now)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), reduction_reason: (hours ? "Part of it was idle time" : nil), now: now)
   end
 
   def ledger = CoinTransaction.where(user_id: @user.id).order(:id)
@@ -72,6 +72,16 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     approve(ship, hours: "2")
     assert_equal 2 * HOUR, ship.reload.approved_seconds
     assert_equal 20, ship.coin_breakdown[:base]
+    assert_equal "Part of it was idle time", ship.approved_hours_reason
+  end
+
+  test "lowering the hours needs a reason, and all the hours keep none" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 2 * HOUR, now: NOW) }
+    assert_match(/why/, error.message)
+    assert_equal "submitted", ship.reload.status
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "ignored", now: NOW)
+    assert_nil ship.reload.approved_hours_reason
   end
 
   test "approved hours are bounded: above zero, a step multiple, and never above the coded time" do

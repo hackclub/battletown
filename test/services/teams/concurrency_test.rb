@@ -84,7 +84,7 @@ class Teams::ConcurrencyTest < ActiveSupport::TestCase
     (1..3).each { |day| code(user, D[day], 4 * HOUR) }
     ship = submit_ship(project)
     Flipper.disable(:team)
-    Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, now: NOW)
+    Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: NOW)
     Flipper.enable(:team)
 
     pay = -> { Teams::PayShip.call(Ship.find(ship.id)) }

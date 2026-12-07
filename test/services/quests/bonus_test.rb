@@ -32,7 +32,7 @@ class Quests::BonusTest < ActiveSupport::TestCase
   end
 
   def approve(ship, ticked, hours: nil)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), confirmed_quest_ids: ticked.map(&:id), now: NOW)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), reduction_reason: "Fewer hours", confirmed_quest_ids: ticked.map(&:id), now: NOW)
   end
 
   def quest_rows = CoinTransaction.where(user_id: @user.id, kind: "quest_reward").order(:id)

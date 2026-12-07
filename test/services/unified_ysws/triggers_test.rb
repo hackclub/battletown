@@ -21,7 +21,7 @@ class UnifiedYsws::TriggersTest < ActiveSupport::TestCase
     @ship = submit_ship(@project)
   end
 
-  def approve(ship = @ship) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: APPROVED_AT)
+  def approve(ship = @ship) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: APPROVED_AT)
 
   test "with the flag on, an approval queues the ship once and nudges the job; no request goes to Airtable during the approval" do
     with_unified_flag do

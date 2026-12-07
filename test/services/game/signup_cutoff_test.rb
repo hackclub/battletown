@@ -94,7 +94,7 @@ class Game::SignupCutoffTest < ActiveSupport::TestCase
 
     ship = submit_ship(@project)
     assert_equal [ SIGNUP, AFTER ], ship.window_dates
-    result = Ships::Approve.call(ship: ship, reviewer: @veteran, approved_seconds: ship.coded_seconds, now: Time.utc(2026, 11, 17, 6))
+    result = Ships::Approve.call(ship: ship, reviewer: @veteran, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: Time.utc(2026, 11, 17, 6))
     assert_equal 15, result.credit.base_coins, "1.5 hours at 10 coins, nothing for the two hours before sign-up"
   end
 

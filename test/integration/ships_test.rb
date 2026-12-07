@@ -313,7 +313,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
   test "an approved ship shows the breakdown read from the ledger" do
     three_hours
     ship = submit_ship(@project)
-    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 2 * HOUR, now: Time.current) }
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours", now: Time.current) }
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result", text: /2 hours approved/
@@ -343,7 +343,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     ships << submit_ship(@project)
     Ships::Withdraw.call(ship: ships.last)
     ships << submit_ship(@project)
-    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ships.last, reviewer: @other_user, approved_seconds: 2 * HOUR, now: Time.current) }
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ships.last, reviewer: @other_user, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours", now: Time.current) }
     code(@user, D[10], 2 * HOUR)
     ships << submit_ship(@project)
     ships.each_with_index { |ship, index| ship.update_columns(created_at: Time.utc(2026, 11, 10, 12) + index.hours, submitted_at: Time.utc(2026, 11, 10, 12) + index.hours) }
@@ -409,7 +409,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get projects_path
     assert_select ".ship-note", 0
 
-    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, now: Time.current) }
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, reduction_reason: "Fewer hours", now: Time.current) }
     get projects_path
     assert_select ".verify-line", text: /Coins locked until you verify your identity/
     assert_select ".verify-line form[action='/auth/hack_club'] input[name=return_to][value='#{projects_path}']", 1
@@ -462,14 +462,14 @@ class ShipsTest < ActionDispatch::IntegrationTest
         Ships::Reject.call(ship: ship, reviewer: @other_user, reason: "The demo link does not open")
       end
       ship = submit_ship(project)
-      travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 2 * HOUR, now: Time.current) }
+      travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours", now: Time.current) }
     end
   end
 
   test "an unverified user sees the unlock note beside approved coins, a verified one does not" do
     three_hours
     ship = submit_ship(@project)
-    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, now: Time.current) }
+    travel_to(HOURS_NOW) { Ships::Approve.call(ship: ship, reviewer: @other_user, approved_seconds: 3 * HOUR, reduction_reason: "Fewer hours", now: Time.current) }
     assert_operator Coins::Balance.total(@user), :>, 0, "the coins are credited even though the user is not verified"
     sign_in_as @user
 

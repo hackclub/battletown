@@ -96,11 +96,11 @@ module Admin
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
         Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil,
-                            overrides: overrides_param).tap do |done|
+                            overrides: overrides_param, reduction_reason: params[:approved_hours_reason].is_a?(String) ? params[:approved_hours_reason] : nil).tap do |done|
           next unless done.approved?
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
-                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
+                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, hours_reason: done.ship.approved_hours_reason.to_s, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
                                        quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
           if done.ship.approval_overrides.any?
             AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
@@ -228,7 +228,7 @@ module Admin
       return Ships::Claim.acquire(@ship, current_user, force: true) if params[:take_over].to_s == "1"
 
       @refused = true
-      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. What you typed is kept below: take over and decide, or leave it to them."
       load_context
       render :show, status: :unprocessable_content
@@ -237,7 +237,7 @@ module Admin
     # A decision the server refused (a bad hours figure, a missing reason, a busy chain): the ship page comes back (422) with the message and the
     # hours, reason and note just typed, instead of a blank form.
     def refuse_with_typed(message)
-      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = message
       load_context
       render :show, status: :unprocessable_content

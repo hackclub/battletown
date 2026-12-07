@@ -34,10 +34,17 @@ module Ships
     module_function
 
     # Result#status is :approved (done now) or :unavailable (not waiting for review any more: nothing was changed).
-    def call(ship:, reviewer:, approved_seconds:, confirmed_quest_ids: [], technical_features: nil, overrides: {}, now: Time.current, config: Config.current)
+    def call(ship:, reviewer:, approved_seconds:, confirmed_quest_ids: [], technical_features: nil, overrides: {}, reduction_reason: nil, now: Time.current, config: Config.current)
       raise OwnShip if ship.user_id == reviewer&.id
 
       seconds = validate!(ship, approved_seconds, config)
+      reduction = reduction_reason.to_s.squish
+      if seconds < ship.coded_seconds
+        raise Invalid, "Say why the hours were lowered." if reduction.empty?
+        raise Invalid, "The reason for lowering the hours can be up to #{Ship::REASON_MAX} characters." if reduction.length > Ship::REASON_MAX
+      else
+        reduction = ""
+      end
       # The blockers are enforced by the review page (Admin::ShipsController, through ApprovalBlockers.check!); here the reasons that lifted them are only kept.
       blockers = ApprovalBlockers.call(ship)
       Game::Settle.call(ship.user, through: now)
@@ -53,7 +60,7 @@ module Ships
                                          hours_since_previous_ship_before_window: 0, source: SnapshotSource.new(ship), now: now)
         note = payout_note(credit.unsettled_dates)
         ship.update!(status: "approved", approved_seconds: seconds, reviewer: reviewer, reviewed_at: now, payout_note: note,
-                     technical_features: technical_features.to_s.squish.presence,
+                     technical_features: technical_features.to_s.squish.presence, approved_hours_reason: reduction.presence,
                      approval_overrides: ApprovalBlockers.reasons(blockers, overrides))
         # The reviewer's ticked quests, paid as their own ledger rows in this same transaction (Quests::Bonus). A rejected ship never reaches this.
         quests = Quests::Bonus.call(ship: ship, confirmed_quest_ids: confirmed_quest_ids, now: now)

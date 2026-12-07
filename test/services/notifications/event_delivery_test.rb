@@ -34,7 +34,7 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
   def approved_ship(coded_hours: 3)
     coded_hours.times { |i| code(@user, D[7 + i], HOUR) }
     ship = submit_ship(@project)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: NOON)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: NOON)
     ship.reload
   end
 

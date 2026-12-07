@@ -43,9 +43,7 @@
           <%= entry.project.display_name %> <span class="snapshot-card__meta">&middot; ship <%= history.size - index %> &middot; <%= ship_hours(entry.coded_seconds) %></span>
         </h3>
         <%= admin_ship_badge(entry) %>
-        <% if entry.tutorial_based == false %>
-          <span class="badge badge--muted" title="Declared by the player: not based on a tutorial, their own idea">Own idea</span>
-        <% elsif entry.tutorial_based? %>
+        <% if entry.tutorial_based? %>
           <span class="badge badge--warning" title="The player says this started from a tutorial, guide, jam or template (see the Review tab)">Tutorial-based</span>
         <% end %>
         <%= render "admin/projects/flagged_chip", project: entry.project if current %>
@@ -54,6 +52,7 @@
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.2V8l2.6 1.6" stroke-linecap="round"/></svg>
             <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") %>
           </span>
+          <%= telescreen_link(entry.user, entry.hackatime_projects) %>
         <% end %>
         <span class="snapshot-card__icons">
           <% if live %>
