@@ -181,7 +181,7 @@
               <%= form.text_area :reason_note, id: "ship-reject-note", value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
               <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>
-            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger") %></div>
+            <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger", id: "ship-reject-submit") %></div>
           <% end %>
         </section>
       </div>

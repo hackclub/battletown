@@ -7,13 +7,13 @@
 <% name = ship.user.display_name.presence || "No name" %>
 <% hours = lambda { |seconds| ship_hours(seconds) } %>
 <% checks = [
-  { key: "name", required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Please use your real first and last name",
+  { key: "name", severe: true, required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Please use your real first and last name",
     evidence: tag.p(name, class: "review-check__name") },
   { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "The screenshot should show your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
   { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "The README needs to describe the project and how to run it",
     evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) + tag.p(ship.description, class: "admin-text") },
-  { key: "hackatime", required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
+  { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
     evidence: tag.p("Linked: #{links.any? ? links.join(', ') : 'none now'}") + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
   { key: "demo", required: true, question: "Does this demo link run?", fail: "The demo link does not open or does not run",
     evidence: tag.p(demo.present? ? project_external_link(demo.delete_prefix("https://"), demo) : "No demo link.") },
@@ -21,21 +21,21 @@
     evidence: tag.p(ship.description, class: "admin-text") + (demo.present? ? tag.p(project_external_link(demo.delete_prefix("https://"), demo)) : "".html_safe) },
   { key: "time", required: true, question: "Does the time seem right for what is described?", fail: "The hours do not match what is in the project",
     evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") + tag.p(ship.description, class: "admin-text") },
-  { key: "ai", required: true, question: "Was this made with 30% or less AI?", fail: "Too much of the project looks AI generated",
+  { key: "ai", severe: true, required: true, question: "Was this made with 30% or less AI?", fail: "Too much of the project looks AI generated",
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
   { key: "public_repo", required: false, question: "Optional: is the repo public, and is the history spread over the time (not one giant commit)?", fail: "The GitHub repository is private or its history does not match the time",
     evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (commits)", repo.presence ? "#{repo}/commits" : nil)) },
-  { key: "original", required: false, question: "Optional: is it original, not a template or clone, and not already shipped elsewhere?", fail: "This looks like a template, a clone or a project already shipped",
+  { key: "original", severe: true, required: false, question: "Optional: is it original, not a template or clone, and not already shipped elsewhere?", fail: "This looks like a template, a clone or a project already shipped",
     evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") }
 ] %>
 <section class="card admin-panel review-checklist" aria-labelledby="review-checklist-title"
-         data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-note-value="ship-reject-note">
+         data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
+         data-review-checklist-max-value="<%= Ship::REASON_MAX %>">
   <h2 id="review-checklist-title" class="card__title">Checklist</h2>
-  <p class="field__hint">Answer each check. The last required one unlocks Approve; any No fills in the reject note for you.</p>
-  <p class="review-checklist__status small" data-review-checklist-target="status" aria-live="polite"></p>
-  <ol class="review-checklist__list">
+  <p class="field__hint">Answer each check. The bar at the bottom shows where you are and fills in the message from your No answers.</p>
+    <ol class="review-checklist__list">
     <% checks.each do |check| %>
-      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>">
+      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check[:question] %></h3>
           <div class="review-check__evidence"><%= check[:evidence] %></div>
@@ -53,4 +53,22 @@
       </li>
     <% end %>
   </ol>
+<%# The floating bar: the state of the review, the three outcomes (one is picked for you; click another to change), and a message box that opens
+    on Changes needed and Reject, filled with a bullet per No. Approve and the two others press the real forms below (hours, quests, confirmations). -%>
+<div class="review-bar">
+  <div class="review-bar__panel" data-review-checklist-target="panel" hidden>
+    <label for="review-bar-note" class="review-bar__label" data-review-checklist-target="noteLabel">Changes needed (click to change)</label>
+    <textarea id="review-bar-note" class="textarea" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea>
+    <p class="field__hint"><span data-review-checklist-target="count"></span> The teen sees this.</p>
+  </div>
+  <div class="review-bar__main">
+    <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
+    <div class="review-bar__actions" role="group" aria-label="Outcome">
+      <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
+      <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
+      <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
+      <button type="button" class="btn btn--primary" data-review-checklist-target="send" data-action="review-checklist#send">Send</button>
+    </div>
+  </div>
+</div>
 </section>

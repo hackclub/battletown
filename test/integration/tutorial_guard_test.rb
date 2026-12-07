@@ -299,6 +299,8 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".review-checklist[data-controller=review-checklist] .review-check", minimum: 8
     assert_select ".review-check__name", text: "Casey Teen"
     assert_select "#ship-approve-submit"
+    assert_select "#ship-reject-submit"
+    assert_select ".review-bar [data-outcome]", 3
     assert_select "textarea#ship-reject-note"
   end
 
