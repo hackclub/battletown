@@ -19,7 +19,7 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     config = Airtable::SubmissionConfig.from_hash(blank_raw)
 
     assert_not config.configured?
-    assert_equal [ "base_id", "table_id", *Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s) ], config.blanks
+    assert_equal [ "base_id", "table_id", *(Airtable::SubmissionConfig::LOGICAL_FIELDS - Airtable::SubmissionConfig::OPTIONAL_FIELDS).map(&:to_s) ], config.blanks
     assert_equal [ "table_id", "ship_id" ], Airtable::SubmissionConfig.from_hash(blank_raw.merge(base_id: "appTESTSUBMISSION",
                                                                                                    fields: SUBMISSION_FIELDS.merge(ship_id: ""))).blanks
     assert @config.configured?, "the test's made-up ids fill every blank"
@@ -30,7 +30,8 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     committed = Airtable::SubmissionConfig.from_hash(raw) # raises on any id that does not look like one
 
     assert_equal Airtable::SubmissionConfig::LOGICAL_FIELDS.map(&:to_s).sort, raw[:fields].keys.map(&:to_s).sort
-    assert_equal (committed.blanks - %w[base_id table_id]).sort, raw[:fields].select { |_, id| id.to_s.strip.empty? }.keys.map(&:to_s).sort
+    optional = Airtable::SubmissionConfig::OPTIONAL_FIELDS.map(&:to_s)
+    assert_equal (committed.blanks - %w[base_id table_id]).sort, (raw[:fields].select { |_, id| id.to_s.strip.empty? }.keys.map(&:to_s) - optional).sort
     assert_equal false, committed.allow_incomplete, "incomplete rows are never sent unless the owner decides otherwise"
     assert_operator committed.screenshot_consent_version, :>=, 1
   end

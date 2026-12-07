@@ -10,12 +10,13 @@ module UnifiedYsws
   #   Screenshot                            a one-hour signed link to the ship's first screenshot in R2; Airtable copies the file when it makes the row
   #   Optional - Override Hours Spent       the ship's approved hours, to two decimals (each Battletown ship covers only the time since the last one)
   #   Justification - Hackatime ...         "name M/D/YYYY-M/D/YYYY, ..." and the Hackatime id, as the template asks
+  #   Justification - Specific Technical Features   the reviewer's box on approval (the field id is optional in airtable.yml)
   #   Justification - Deflation ...         only when fewer hours were approved than coded
   #   Justification - Additional ...        the approval and a link to the ship's staff page
   #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
   #   Automation - Submit to Unified YSWS   true when the row is complete (always, unless `allow_incomplete` lets an incomplete one through unticked)
-  # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else), "Justification - Specific Technical Features"
-  # and "Justification - Alternate Tracking Method" (Battletown's review form asks for neither), and "Optional - Override Hours Spent
+  # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else) and
+  # "Justification - Alternate Tracking Method" (Battletown counts Hackatime only), and "Optional - Override Hours Spent
   # Justification" (left empty, as Save Point leaves it, so the template's formula joins the Justification fields). Never sent anywhere: the
   # phone number, the Slack id, the display name, the time zone, an order address.
   module Row
@@ -45,6 +46,7 @@ module UnifiedYsws
         justification_hackatime: hackatime_projects(ship),
         justification_hackatime_id: ship.user.hackatime_connection&.hackatime_uid,
         justification_deflation: deflation(ship),
+        justification_technical: ship.technical_features.presence,
         justification_additional: additional(ship, app_url),
         duplicate_justification: duplicate_justification(ship, lookup)
       }

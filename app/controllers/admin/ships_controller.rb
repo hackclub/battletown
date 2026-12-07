@@ -74,7 +74,7 @@ module Admin
       seconds = Ships::Approve.seconds_from_hours(@ship, params[:approved_hours])
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
-        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids).tap do |done|
+        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil).tap do |done|
           next unless done.approved?
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
@@ -180,12 +180,30 @@ module Admin
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
+      load_previous_screenshots
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
       quests_on = Features.enabled?(:quests, @ship.user)
       @attached_quests = quests_on ? @ship.ship_quests.includes(:quest).order(:id).to_a : []
       @already_counted = quests_on ? ShipQuest.confirmed.where(user_id: @ship.user_id).where.not(ship_id: @ship.id).pluck(:quest_id) : []
       @breakdown = @ship.coin_breakdown if @ship.status_approved?
       load_queue_place if @ship.status_submitted?
+    end
+
+    # The newest earlier ship of this project that has screenshots, and whether any of its pictures is byte-for-byte one of this ship's (same sha256 of
+    # the stored WebP). Nil when there is no earlier ship with pictures, or this ship has none. Only for the "is this a new screenshot?" check.
+    def load_previous_screenshots
+      @screenshot_compare = nil
+      return unless Features.enabled?(:ship_screenshots)
+
+      mine = @ship.images.to_a
+      return if mine.empty?
+
+      earlier = visible.where(project_id: @ship.project_id).where.not(id: @ship.id).where("ships.submitted_at < ?", @ship.submitted_at || Time.current)
+                       .order(submitted_at: :desc, id: :desc).detect { |ship| ship.images.exists? }
+      return unless earlier
+
+      theirs = earlier.images.to_a
+      @screenshot_compare = { ship: earlier, images: theirs, same: (mine.map(&:sha256) & theirs.map(&:sha256)).any? }
     end
 
     # Where this ship sits in the queue (oldest first) and its neighbours, for "3 of 12 waiting" and Previous / Next.

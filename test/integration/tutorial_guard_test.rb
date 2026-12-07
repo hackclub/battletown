@@ -301,6 +301,8 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "#ship-approve-submit"
     assert_select "#ship-reject-submit"
     assert_select ".review-bar [data-outcome]", 3
+    assert_select "form#ship-approve-form"
+    assert_select "textarea[name=technical_features][form=ship-approve-form]"
     assert_select "textarea#ship-reject-note"
   end
 

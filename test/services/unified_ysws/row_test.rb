@@ -17,6 +17,16 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     UnifiedYsws::Lookup.new(records, ship: ship, key: UnifiedYsws::CodeUrl.key(ship.repo_url), email: email, config: @lookup_config)
   end
 
+  test "the reviewer's technical features go to their field when the config maps it, and nowhere when it does not" do
+    ship = approved_ship(unified_player)
+    ship.update_columns(technical_features: "Custom physics engine in 400 lines of Rust.")
+    unmapped = @config.with(fields: UnifiedAirtableHelper::SUBMISSION_FIELDS.except(:justification_technical))
+
+    assert_equal "Custom physics engine in 400 lines of Rust.", row(ship)[F[:justification_technical]]
+    assert_not row(ship, config: unmapped).values.include?("Custom physics engine in 400 lines of Rust."), "unmapped: not sent"
+    assert unmapped.configured?, "an unmapped optional field never stops the push"
+  end
+
   test "every field of Save Point's row, from the ship and from Hack Club Auth, and the box ticked because it is complete" do
     user = unified_player
     HackatimeConnection.create!(user: user, hackatime_uid: "4242", access_token: "token", scopes: "profile read", connected_at: NOW)

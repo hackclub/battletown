@@ -8,7 +8,7 @@ module UnifiedYsws
     # Submission fields no row ever fills, and why (the PR and docs/unified-airtable-setup.md say more).
     NEVER_FILLED = {
       "GitHub Username" => "Hack Club Auth has no GitHub username, and the repo's owner may be somebody else",
-      "Justification - Specific Technical Features" => "Battletown's review form does not ask for it",
+      "Justification - Specific Technical Features" => "filled from the reviewer's technical features box once its field id is set (never for ships approved before that box existed)",
       "Justification - Alternate Tracking Method" => "Battletown counts Hackatime time only"
     }.freeze
 

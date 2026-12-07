@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -243,7 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_230000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "local_date"], name: "index_day_marks_on_user_id_and_local_date", unique: true
     t.index ["user_id"], name: "index_day_marks_on_user_id"
-    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying, 'sync'::character varying]::text[])", name: "day_marks_source_check"
+    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying::text, 'sync'::character varying::text])", name: "day_marks_source_check"
   end
 
   create_table "flipper_features", force: :cascade do |t|
@@ -840,6 +840,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_230000) do
     t.boolean "hours_spent", default: false, null: false
     t.bigint "claimed_by_id"
     t.datetime "claimed_at"
+    t.text "technical_features"
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"

@@ -142,7 +142,7 @@
     <%= render "ships/screenshots", ship: ship, staff: true if feature?(:ship_screenshots) %>
 
     <% if ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
-      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots) %>
+      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare %>
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id == current_user.id %>
@@ -156,7 +156,7 @@
       <div class="admin-grid grid grid--2">
         <section class="card admin-panel" aria-labelledby="ship-approve">
           <h2 id="ship-approve" class="card__title">Approve</h2>
-          <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack",
+          <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-approve-form",
                         data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
             <div class="field">
               <%= form.label :approved_hours, "Approved hours (leave empty to approve all #{ship_hours(ship.coded_seconds)})" %>

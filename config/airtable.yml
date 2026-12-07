@@ -84,6 +84,7 @@ shared:
       justification_deflation: ""    # "Justification - Deflation Justification" (long text)
       justification_additional: ""   # "Justification - Additional Justification" (long text)
       duplicate_justification: ""    # "Optional - Override Duplicate Justification" (long text)
+      justification_technical: ""    # "Justification - Specific Technical Features" (long text), from the reviewer's box on approval; optional
       submit_to_unified: ""          # "Automation - Submit to Unified YSWS" (checkbox): ticked when the row is complete
     # false: a row missing anything Save Point's rows have (name, email, birthday, address, screenshot, demo link) is never sent. true would send it
     # with the box unticked, and nothing could tick it later but a person in Airtable (there is no update). The owner decides; keep false.

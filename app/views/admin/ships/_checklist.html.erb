@@ -11,6 +11,12 @@
     evidence: tag.p(name, class: "review-check__name") },
   { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "The screenshot should show your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
+  *(if (compare = local_assigns[:compare])
+      [ { key: "new_shot", required: true, auto: (compare[:same] ? "no" : "yes"), question: "Is this a new screenshot, not the same as last time?", fail: "The screenshot is the same as your last ship's; show the project as it is now",
+          evidence: tag.p(compare[:same] ? "Checked automatically: a picture here is identical to one on the previous ship." : "Checked automatically: no picture here is identical to the previous ship's (an edited copy would not be caught).", class: "field__hint") +
+                    tag.div(tag.figure(safe_join(images.first(1).map { |image| image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy") }) + tag.figcaption("This ship")) +
+                            tag.figure(safe_join(compare[:images].first(1).map { |image| image_tag(ship_image_path(compare[:ship], image.position), alt: "Previous ship screenshot", class: "review-check__shot", loading: "lazy") }) + tag.figcaption("Previous ship (#{ship_dates_text(compare[:ship].window_start_date, compare[:ship].window_end_date)})")), class: "review-check__pair") } ]
+    else [] end),
   { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "The README needs to describe the project and how to run it",
     evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) + tag.p(ship.description, class: "admin-text") },
   { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
@@ -35,7 +41,7 @@
   <p class="field__hint">Answer each check. The bar at the bottom shows where you are and fills in the message from your No answers.</p>
     <ol class="review-checklist__list">
     <% checks.each do |check| %>
-      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>">
+      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check[:question] %></h3>
           <div class="review-check__evidence"><%= check[:evidence] %></div>
@@ -47,12 +53,30 @@
         <p class="review-check__done" hidden>
           <span class="review-check__mark" aria-hidden="true"></span>
           <span class="review-check__label"><%= check[:question].delete_prefix("Optional: ") %></span>
-          <strong class="review-check__result"></strong>
+          <strong class="review-check__result"></strong> <span class="review-check__auto small" hidden>(auto)</span>
           <button type="button" class="btn btn--sm" data-action="review-checklist#change">Change</button>
         </p>
       </li>
     <% end %>
   </ol>
+<%# The last step, once every required check is Yes: what the Unified YSWS table needs from this approval. Its text box belongs to the Approve form
+    (form attribute), so it is sent with Approve and nothing else. -%>
+<div class="review-final" data-review-checklist-target="final" hidden>
+  <h3>Before you approve: the Unified YSWS row</h3>
+  <% if Features.enabled?(:unified_airtable) %>
+    <% chosen = UnifiedYsws::Consent.chosen(ship.images.to_a) %>
+    <ul class="review-final__ready">
+      <li><%= chosen ? "A screenshot goes to Hack Club (picture #{chosen.position})." : "No screenshot can go to Hack Club: the row will wait for a person." %></li>
+      <li><%= ship.demo_url.present? ? "Playable URL is set." : "No playable URL: the row will not be sent." %></li>
+      <li><%= ship.repo_url.present? ? "Code URL is set." : "No code URL." %></li>
+      <li>Name, email, birthday and address come from Hack Club Auth when the row is sent, so they can't be checked here.</li>
+    </ul>
+  <% end %>
+  <div class="field">
+    <label for="ship-technical-features">Specific technical features (optional, up to <%= Ship::DESCRIPTION_MAX %> characters)</label>
+    <textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea>
+  </div>
+</div>
 <%# The floating bar: the state of the review, the three outcomes (one is picked for you; click another to change), and a message box that opens
     on Changes needed and Reject, filled with a bullet per No. Approve and the two others press the real forms below (hours, quests, confirmations). -%>
 <div class="review-bar">

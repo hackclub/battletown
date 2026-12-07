@@ -72,6 +72,8 @@ class Ship < ApplicationRecord
   validates :rejection_reason, presence: true, if: :status_rejected?
   validates :rejection_reason, absence: true, unless: :status_rejected?
   validates :payout_note, length: { maximum: NOTE_MAX }
+  # Set by the reviewer on approval: the "Specific Technical Features" the Unified YSWS table asks for.
+  validates :technical_features, length: { maximum: DESCRIPTION_MAX }
   validates :submitted_at, presence: true, unless: :status_draft?
   validates :reviewed_at, presence: true, if: -> { status_approved? || status_rejected? }
   validate :project_belongs_to_user

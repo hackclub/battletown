@@ -12,19 +12,28 @@ const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
 const SEND = { approve: "Approve", changes: "Send changes needed", reject: "Reject" }
 
 export default class extends Controller {
-  static targets = ["item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
+  static targets = ["final", "item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
   static values = { approve: String, reject: String, note: String, max: Number }
 
   connect() {
     this.answers = new Map()
     this.manual = null
     this.edited_ = false
+    // Checks the server could answer itself (data-auto="yes|no") start answered; the reviewer can change them.
+    this.autos = new Set()
+    this.itemTargets.forEach((item) => {
+      if (item.dataset.auto) {
+        this.answers.set(item.dataset.key, item.dataset.auto)
+        this.autos.add(item.dataset.key)
+      }
+    })
     this.render()
   }
 
   answer(event) {
     const item = event.currentTarget.closest("[data-review-checklist-target='item']")
     this.answers.set(item.dataset.key, event.currentTarget.dataset.answer)
+    this.autos.delete(item.dataset.key)
     this.render()
     this.focusNext(item)
   }
@@ -32,6 +41,7 @@ export default class extends Controller {
   change(event) {
     const item = event.currentTarget.closest("[data-review-checklist-target='item']")
     this.answers.delete(item.dataset.key)
+    this.autos.delete(item.dataset.key)
     this.render()
     item.querySelector("[data-answer='yes']")?.focus()
   }
@@ -88,7 +98,10 @@ export default class extends Controller {
       done.hidden = !answer
       item.dataset.state = answer || "open"
       if (answer) done.querySelector(".review-check__result").textContent = answer === "yes" ? "Yes" : "No"
+      done.querySelector(".review-check__auto").hidden = !this.autos.has(item.dataset.key)
     })
+    // The Unified YSWS section opens once every required check is Yes.
+    if (this.hasFinalTarget) this.finalTarget.hidden = !this.allPassed()
 
     const failed = this.failed()
     const left = this.required().filter((item) => !this.answers.has(item.dataset.key)).length
