@@ -63,7 +63,8 @@ module UnifiedAirtableHelper
   end
 
   def unified_player(email: "player#{SecureRandom.hex(3)}@example.com", credential: true)
-    user = User.create!(hca_uid: "ident!unified#{SecureRandom.hex(4)}", email: email, display_name: "Player Example", slack_id: "U0SECRETSLACK")
+    user = User.create!(hca_uid: "ident!unified#{SecureRandom.hex(4)}", email: email, display_name: "Player Example", slack_id: "U0SECRETSLACK",
+                        verification_status: "verified", ysws_eligible: true)
     give_credential(user) if credential
     user
   end

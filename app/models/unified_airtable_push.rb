@@ -8,6 +8,9 @@
 #   pending          waiting for its turn (or for a retry after `next_attempt_at`)
 #   awaiting_signin  the player has to sign in again first (no usable Hack Club Auth token, or a detail missing there); tried again daily and as
 #                    soon as they sign in; a person looks at it after the configured days (`awaiting_since`)
+#   awaiting_eligibility  approved, but the player is not verified with Hack Club or not YSWS eligible (`last_error_code`: not_verified or
+#                    not_eligible). Nothing is sent and nothing is read from Hack Club Auth; checked again daily and the moment their
+#                    verification or eligibility changes (UnifiedYsws::Push.eligibility_changed). Never expires: it waits as long as it takes.
 #   pushed           created in Airtable (`airtable_record_id` says which row), or found there already
 #   failed           gave up after too many tries that surely created nothing; UnifiedYsws::Push.retry_failed puts it back
 #   skipped          never sent, and never will be: the ship is not approved any more, or it belongs to staff or a test player (`last_error_code`)
@@ -21,16 +24,18 @@
 # One row per ship and one per Airtable record (unique indexes). A row is never deleted to "undo" a push: Battletown cannot change or remove what it
 # created in Airtable (create only).
 class UnifiedAirtablePush < ApplicationRecord
-  STATUSES = %w[pending awaiting_signin pushed failed skipped needs_review].freeze
+  STATUSES = %w[pending awaiting_signin awaiting_eligibility pushed failed skipped needs_review].freeze
   # Statuses the push picks up when their time has come.
-  WAITING = %w[pending awaiting_signin].freeze
+  WAITING = %w[pending awaiting_signin awaiting_eligibility].freeze
+  # Why a ship is held back from Unified: the player is not verified, or verified but not YSWS eligible.
+  ELIGIBILITY_CODES = %w[not_verified not_eligible].freeze
   SKIP_CODES = %w[not_approved excluded_player].freeze
   # Why a row waits for a sign-in: no usable token, the token was refused, or Hack Club Auth has no name, birthday or address for them.
   SIGNIN_CODES = %w[no_credential hca_unauthorized hca_not_available missing_name missing_birthday missing_address].freeze
   # Why a row waits for a person, besides an unclear create: things signing in cannot fix.
   REVIEW_CODES = %w[ambiguous_no_lookup exhausted signin_expired no_screenshot screenshot_needs_consent screenshot_not_in_r2 no_playable_url no_email
                     duplicate_rows refused_422 refused_4xx simulated_time].freeze
-  ERROR_CODES = (%w[
+  ERROR_CODES = (ELIGIBILITY_CODES + %w[
     rate_limited unauthorized not_found unknown_field invalid_value invalid_request
     connection_failed connection_lost timeout server_error bad_response unexpected_status
     build_failed hca_unavailable screenshot_unavailable

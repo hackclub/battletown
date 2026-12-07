@@ -38,7 +38,7 @@ module UnifiedYsws
     NUDGE_DELAY = 10.seconds
     HCA_RETRY = 15.minutes
     HALT_CODES = { unauthorized: "unauthorized", not_found: "not_found", no_token: nil }.freeze
-    TALLIES = %i[pushed adopted failed skipped needs_review awaiting_signin released requests halted idle].freeze
+    TALLIES = %i[pushed adopted failed skipped needs_review awaiting_signin awaiting_eligibility released requests halted idle].freeze
 
     Health = Data.define(:reason, :since) # reason: one of HALT_REASONS, as a symbol
     # `needs_consent`: of the ships to queue, how many have no screenshot uploaded under the "goes to Hack Club" copy (they will wait for a person).
@@ -74,6 +74,30 @@ module UnifiedYsws
       rescue StandardError => error
         Rails.logger.warn("unified.airtable sign-in nudge failed (#{error.class})")
         nil
+      end
+
+      # A player's verification or eligibility changed (User saves it from Hack Club Auth at sign-in, or staff edit it): if they now count, their
+      # ships held back for it are due now. Never raises into the save.
+      def eligibility_changed(user)
+        return unless user && enabled? && eligible?(user)
+
+        due = UnifiedAirtablePush.where(status: "awaiting_eligibility", ship_id: Ship.where(user_id: user.id).select(:id))
+                                 .update_all(next_attempt_at: Time.current, updated_at: Time.current)
+        UnifiedYsws::PushJob.set(wait: NUDGE_DELAY).perform_later if due.positive?
+        nil
+      rescue StandardError => error
+        Rails.logger.warn("unified.airtable eligibility nudge failed (#{error.class})")
+        nil
+      end
+
+      # Unified YSWS takes only people who are verified with Hack Club AND YSWS eligible, whatever the shop's `eligibility_gate` flag says.
+      def eligible?(user) = hold_code(user).nil?
+
+      # Why this player's ships are held back, or nil when they can go.
+      def hold_code(user)
+        return "not_verified" unless user.verification_verified?
+
+        "not_eligible" unless user.ysws_eligible?
       end
 
       # Outbox rows for approved ships that have none (approved before the push existed, or while the flag was off). A dry run unless `apply`:
@@ -234,6 +258,12 @@ module UnifiedYsws
       # (Ships::Submit already refuses to send one for review). A person looks.
       return review(push, push.attempts, "simulated_time") if simulated?(ship)
       return review(push, push.attempts, "no_playable_url") if ship.demo_url.blank? && !@config.allow_incomplete
+
+      held = self.class.hold_code(ship.user)
+      return hold(push, held) if held
+
+      # Eligible now: a ship that was held for it is an ordinary waiting one again.
+      push.update!(status: "pending", awaiting_since: nil, last_error_code: nil) if push.status == "awaiting_eligibility"
 
       screenshot_key = source(push) { Sources.screenshot_key(ship) } or return
       return if push.create_attempted? && adopted?(push, ship)
@@ -429,6 +459,14 @@ module UnifiedYsws
       push.update!(status: "awaiting_signin", awaiting_since: since, in_flight_at: nil, next_attempt_at: now + @config.awaiting_signin_retry_hours.hours,
                    last_error_code: code)
       @tally[:awaiting_signin] += 1
+    end
+
+    # Approved, but the player is not verified or not YSWS eligible (as last read from Hack Club Auth at sign-in): nothing is read or sent. Checked
+    # again daily, and at once when their state changes (`eligibility_changed`). It never expires and never goes to a person: it just waits.
+    def hold(push, code)
+      push.update!(status: "awaiting_eligibility", awaiting_since: push.awaiting_since || now, in_flight_at: push.in_flight_at, last_error_code: code,
+                   next_attempt_at: now + @config.awaiting_signin_retry_hours.hours)
+      @tally[:awaiting_eligibility] += 1
     end
 
     def fail!(push, code, attempts: push.attempts + 1)
