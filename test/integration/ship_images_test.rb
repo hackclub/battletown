@@ -359,8 +359,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     assert_no_match(/If you approve it/, css_select("#ship-unified-screenshot-note").text)
 
     with_feature(:ship_screenshots) { get admin_ship_path(ship) }
-    assert_select ".ship-shots .field__hint", text: "Only the teen and staff can see these. Remove one if it shows personal details or anything inappropriate."
-    assert_select ".ship-shots__sharing", count: 0
+    assert_select ".snapshot-tile__tag", count: 0
   end
 
   test "the unshared-upload message fits the ship: a draft adds it again, a waiting ship with a free slot adds a different one, a full one withdraws" do
@@ -584,8 +583,8 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       sign_in_as @other
       get admin_ship_path(ship)
       assert_response :success
-      assert_select ".admin-only .ship-shots img[src='#{ship_image_path(ship, 1)}']"
-      assert_select "form[action='#{admin_ship_image_path(ship_id: ship.id, position: 1)}'] button", text: /Remove screenshot 1/
+      assert_select ".snapshot-tile img[src='#{ship_image_path(ship, 1)}']"
+      assert_select "form[action='#{admin_ship_image_path(ship_id: ship.id, position: 1)}'] button[aria-label='Remove screenshot 1']"
 
       delete admin_ship_image_path(ship_id: ship.id, position: 1)
       assert_redirected_to admin_ship_path(ship)

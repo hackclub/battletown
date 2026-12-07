@@ -13,7 +13,7 @@ const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
 const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "count", "outcome", "send"]
   static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, draftAt: String, draftBy: String }
 
   connect() {
@@ -155,7 +155,6 @@ export default class extends Controller {
   save() {
     this.render()
     clearTimeout(this.timer)
-    this.savedTarget.textContent = "Saving..."
     this.timer = setTimeout(() => this.persist(), 600)
   }
 
@@ -183,7 +182,7 @@ export default class extends Controller {
       this.baseAt = info.at
       this.force = false
       this.warn("")
-      this.savedTarget.textContent = `Draft saved ${new Date(info.at).toLocaleTimeString()}`
+      this.savedTarget.textContent = ""
     } catch {
       this.savedTarget.textContent = "Could not save the draft"
     }
@@ -192,6 +191,7 @@ export default class extends Controller {
   answer(event) {
     const item = event.currentTarget.closest("[data-review-checklist-target='item']")
     this.answers.set(item.dataset.key, event.currentTarget.dataset.answer)
+    this.manual = ""
     this.autos.delete(item.dataset.key)
     this.save()
     this.focusNext(item)
@@ -200,6 +200,7 @@ export default class extends Controller {
   change(event) {
     const item = event.currentTarget.closest("[data-review-checklist-target='item']")
     this.answers.delete(item.dataset.key)
+    this.manual = ""
     this.autos.delete(item.dataset.key)
     this.save()
     item.querySelector("[data-answer='yes']")?.focus()
@@ -273,7 +274,6 @@ export default class extends Controller {
       done.querySelector(".review-check__auto").hidden = !this.autos.has(item.dataset.key)
     })
     // The Unified YSWS section opens once every required check is Yes.
-    if (this.hasFinalTarget) this.finalTarget.hidden = !this.allPassed()
 
     const failed = this.failed()
     const left = this.required().filter((item) => !this.answers.has(item.dataset.key)).length
@@ -289,17 +289,13 @@ export default class extends Controller {
 
     const open = outcome !== "approve"
     this.panelTarget.hidden = !open
+    if (this.hasFinalTarget) this.finalTarget.hidden = open
     if (open) {
-      this.noteLabelTarget.textContent = outcome === "reject" ? "Rejection" : "Changes needed"
       if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
-    this.sendTarget.classList.toggle("btn--primary", outcome === "approve")
-    this.sendTarget.classList.toggle("btn--danger", outcome !== "approve")
-    const toggle = this.sendTarget.parentElement.querySelector(".review-split__toggle")
-    toggle.classList.toggle("btn--primary", outcome === "approve")
-    toggle.classList.toggle("btn--danger", outcome !== "approve")
+    this.sendTarget.closest(".review-split").dataset.sends = outcome
     this.sendTarget.disabled = outcome === "approve" && (!this.allPassed() || !this.blockersLifted())
 
     this.statusTarget.textContent = failed.length

@@ -67,6 +67,7 @@
         </span>
       </header>
 
+      <%= render "admin/ships/unified_screenshot_note", ship: entry, images: images if screenshots && current %>
       <% if screenshots %>
         <% drop_position = (1..max_shots).find { |slot| images.none? { |image| image.position == slot } } %>
         <div class="snapshot-shots <%= "snapshot-shots--solo" if images.size <= 1 && !(live && drop_position && images.any?) %>">

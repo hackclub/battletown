@@ -64,51 +64,52 @@
       </li>
     <% end %>
   </ol>
-<%# The last step, once every required check is Yes: what the Unified YSWS table needs from this approval. Its text box belongs to the Approve form
-    (form attribute), so it is sent with Approve and nothing else. -%>
-<div class="review-final" data-review-checklist-target="final" hidden>
-  <h3>Before you approve: the Unified YSWS row</h3>
-  <% if Features.enabled?(:unified_airtable) %>
-    <% chosen = UnifiedYsws::Consent.chosen(ship.images.to_a) %>
-    <ul class="review-final__ready">
-      <li><%= chosen ? "A screenshot goes to Hack Club (picture #{chosen.position})." : "No screenshot can go to Hack Club: the row will wait for a person." %></li>
-      <li><%= ship.demo_url.present? ? "Playable URL is set." : "No playable URL: the row will not be sent." %></li>
-      <li><%= ship.repo_url.present? ? "Code URL is set." : "No code URL." %></li>
-      <li>Name, email, birthday and address come from Hack Club Auth when the row is sent, so they can't be checked here.</li>
-    </ul>
-  <% end %>
-  <% if local_assigns[:blockers].present? %>
-    <div class="alert alert--warning review-final__blockers" role="note">
-      <p class="alert__title">Something stands in the way of approving</p>
-      <% blockers.each do |blocker| %>
-        <div class="field" data-review-checklist-target="blocker" data-overridable="<%= blocker.overridable %>">
-          <p><%= blocker.message %></p>
-          <% if blocker.overridable %>
-            <label for="override-<%= blocker.key %>">Reason to approve anyway (up to <%= Ships::ApprovalBlockers::REASON_MAX %> characters)</label>
-            <input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" data-action="input->review-checklist#save">
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-  <% end %>
-  <div class="field">
-    <label for="ship-technical-features">Specific technical features (optional, up to <%= Ship::DESCRIPTION_MAX %> characters)</label>
-    <textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea>
-  </div>
-</div>
 <%# The floating bar: the state of the review and ONE send button. The outcome (Approve, Changes needed or Reject) follows the checks by itself and the
     button's label says what pressing it does; the arrow beside it opens a short menu to pick another outcome. Changes needed and Reject open a message box
     filled with a bullet per No. Sending presses the real forms above (hours, quests, confirmations). -%>
 <div class="review-bar">
+  <div class="review-bar__panel review-final" data-review-checklist-target="final" hidden>
+    <% if Features.enabled?(:unified_airtable) %>
+      <% chosen = UnifiedYsws::Consent.chosen(ship.images.to_a) %>
+      <ul class="review-final__ready">
+        <li><%= chosen ? "A screenshot goes to Hack Club (picture #{chosen.position})." : "No screenshot can go to Hack Club: the row will wait for a person." %></li>
+        <li><%= ship.demo_url.present? ? "Playable URL is set." : "No playable URL: the row will not be sent." %></li>
+        <li><%= ship.repo_url.present? ? "Code URL is set." : "No code URL." %></li>
+        <li>Name, email, birthday and address come from Hack Club Auth when the row is sent, so they can't be checked here.</li>
+      </ul>
+    <% end %>
+    <% if local_assigns[:blockers].present? %>
+      <div class="alert alert--warning review-final__blockers" role="note">
+        <p class="alert__title">Something stands in the way of approving</p>
+        <% blockers.each do |blocker| %>
+          <div class="field" data-review-checklist-target="blocker" data-overridable="<%= blocker.overridable %>">
+            <p><%= blocker.message %></p>
+            <% if blocker.overridable %>
+              <label for="override-<%= blocker.key %>">Reason to approve anyway (up to <%= Ships::ApprovalBlockers::REASON_MAX %> characters)</label>
+              <input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" data-action="input->review-checklist#save">
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="field">
+      <label for="ship-approved-hours">Approved hours (leave empty to approve all <%= ship_hours(ship.coded_seconds) %>)</label>
+      <input type="number" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" class="input" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-shortcut="a" min="<%= local_assigns[:step_hours] %>" max="<%= (ship.coded_seconds / 3600.0).floor(2) %>" step="<%= local_assigns[:step_hours] %>" placeholder="<%= (ship.coded_seconds / 3600.0).round(2) %>" data-action="input->review-checklist#save">
+      <span class="field__hint">Can only be lowered, in steps of <%= pluralize(format("%g", local_assigns[:step_hours].to_f), "hour") %>.</span>
+    </div>
+    <div class="field">
+      <label for="ship-technical-features">Specific technical features (optional, up to <%= Ship::DESCRIPTION_MAX %> characters)</label>
+      <textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea>
+    </div>
+  </div>
   <div class="review-bar__panel" data-review-checklist-target="panel" hidden>
-    <label for="review-bar-note" class="review-bar__label" data-review-checklist-target="noteLabel">Changes needed</label>
-    <textarea id="review-bar-note" class="textarea" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea>
+    <textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea>
     <p class="field__hint"><span data-review-checklist-target="count"></span> The teen sees this.</p>
   </div>
   <div class="review-bar__main">
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
-    <div class="review-split">
-      <button type="button" class="btn btn--primary review-split__send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
+    <div class="review-split" data-sends="approve">
+      <button type="button" class="btn review-split__send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
       <details class="review-split__menu" data-review-checklist-target="menu">
         <summary class="btn review-split__toggle" aria-label="Change the outcome"><span aria-hidden="true">&#9662;</span></summary>
         <div class="review-split__list" role="menu">

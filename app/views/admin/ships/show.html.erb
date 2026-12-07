@@ -78,7 +78,7 @@
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
-      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers %>
+      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id == current_user.id %>
@@ -94,11 +94,6 @@
           <h2 id="ship-approve" class="card__title"><%= editable ? "Approval details" : "Approve" %></h2>
           <%= form_with url: approve_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-approve-form",
                         data: { turbo_confirm: @refused ? "Take over from #{holder} and approve this ship? Coins are credited once." : "Approve this ship? Coins are credited once." } do |form| %>
-            <div class="field">
-              <%= form.label :approved_hours, "Approved hours (leave empty to approve all #{ship_hours(ship.coded_seconds)})" %>
-              <%= form.number_field :approved_hours, value: form_values[:approved_hours].presence, class: "input", data: { shortcut: "a" }, min: config.step_seconds / 3600.0, max: (ship.coded_seconds / 3600.0).floor(2), step: config.step_seconds / 3600.0, placeholder: (ship.coded_seconds / 3600.0).round(2), "aria-describedby": "approve-hint" %>
-              <span id="approve-hint" class="field__hint admin-form__hint">Can only be lowered, in steps of <%= pluralize(format("%g", config.step_seconds / 3600.0), "hour") %>. Approving credits coins once, however many times it is pressed.</span>
-            </div>
             <%= render "admin/ships/quest_checks", ship: ship, attached: @attached_quests, already_counted: @already_counted, form: form if feature?(:quests, ship.user) && @attached_quests.any? %>
             <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit", hidden: editable) %></div>
           <% end %>

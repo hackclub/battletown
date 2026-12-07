@@ -237,6 +237,7 @@
 .review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; padding: var(--space-3) var(--space-4); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-lg, 1rem); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
 .review-bar__panel { display: grid; gap: var(--space-2); max-width: 48rem; width: 100%; margin-inline: auto; }
 .review-bar__panel[hidden] { display: none; }
+.review-bar { max-height: 80vh; overflow-y: auto; }
 .review-bar__label { font-weight: 700; }
 .review-bar__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 48rem; width: 100%; margin-inline: auto; }
 .review-bar__status { margin: 0; font-weight: 700; }
@@ -263,9 +264,13 @@
 .review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
 .review-split__list [aria-checked="true"]::before { content: "\2713 "; }
 
-/* The outcome caret: same colour family as the send button, a darker shade, a white divider and a larger white caret (white on #8c0a2a is about 9:1). */
-.review-split__toggle { --btn-bg: color-mix(in srgb, var(--color-danger) 70%, black); --btn-fg: #fff; border-left: 2px solid #fff; min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; }
-.review-split__toggle.btn--primary { --btn-bg: color-mix(in srgb, var(--color-primary) 70%, black); }
+/* The send button takes its colour from the outcome (white text is AA on each); the caret half is a darker shade of the same colour. */
+.review-split { --send: #15803d; --send-dark: #0f5c2b; }
+.review-split[data-sends="changes"] { --send: #b45309; --send-dark: #8a3f06; }
+.review-split[data-sends="reject"] { --send: #c0173a; --send-dark: #8c0a2a; }
+.review-split__send { --btn-bg: var(--send); --btn-fg: #fff; background: var(--send); color: #fff; border-color: var(--send); }
+.review-split__toggle { --btn-bg: var(--send-dark); --btn-fg: #fff; background: var(--send-dark); color: #fff; border-color: var(--send-dark); border-left: 2px solid #fff; min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; }
+.review-split__send:disabled { opacity: 0.6; }
 .review-split__toggle span { color: #fff; }
 .review-split__toggle:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 
@@ -311,7 +316,7 @@
 .review-queue { margin-bottom: var(--space-4); }
 .review-queue__cards { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 0; padding: var(--space-3) var(--space-3) var(--space-2); list-style: none; overflow-x: auto; }
 .review-queue__item { flex: 0 0 auto; }
-.review-queue__card { position: relative; display: grid; gap: 0.1rem; min-width: 9rem; max-width: 12rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
+.review-queue__card { position: relative; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 15rem; height: 4.5rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
 .review-queue__card:hover, .review-queue__card:focus-visible { outline: 2px solid currentColor; }
 .review-queue__card--current { border-width: 2px; border-color: currentColor; box-shadow: 0 2px 0 currentColor; font-weight: 600; }
 .review-queue__card--late .review-queue__wait { color: var(--color-danger-ink, inherit); font-weight: 600; }
@@ -374,3 +379,6 @@
 .review-back { text-align: center; margin: 0; font-size: var(--text-sm); }
 .review-queue__all { align-self: center; }
 .review-queue__back { font-size: var(--text-sm); white-space: nowrap; }
+
+.review-queue__thumb { flex: 0 0 auto; width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: var(--radius-sm, 0.25rem); background: color-mix(in srgb, currentColor 10%, transparent); }
+.review-queue__text { display: grid; min-width: 0; gap: 0.1rem; flex: 1 1 auto; }

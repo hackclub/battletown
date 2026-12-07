@@ -312,7 +312,7 @@ module Admin
     # Where this ship sits in the queue (oldest first) and its neighbours, for "3 of 12 waiting" and Previous / Next.
     def load_queue_place
       key = [ @ship.submitted_at, @ship.id ]
-      @queue = Ship.waiting.includes(:user, :project, :claimed_by).order(:submitted_at, :id).limit(QUEUE_CARDS).to_a
+      @queue = Ship.waiting.includes({ user: :slack_profile }, :project, :claimed_by).then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(:submitted_at, :id).limit(QUEUE_CARDS).to_a
       @queue << @ship unless @queue.any? { |entry| entry.id == @ship.id }
       @queue_total = Ship.waiting.count
       at = @queue.index { |entry| entry.id == @ship.id }

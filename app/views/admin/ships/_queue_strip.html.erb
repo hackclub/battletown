@@ -11,9 +11,17 @@
       <li class="review-queue__item">
         <%= link_to admin_ship_path(entry), class: class_names("review-queue__card", "review-queue__card--current": current, "review-queue__card--late": !current && Time.current - entry.submitted_at >= Admin::ShipsController::LATE),
                     "aria-current": (current ? "true" : nil), data: { turbo_prefetch: false, shortcut: (entry.id == previous_id ? "k" : (entry.id == next_id ? "j" : nil)) } do %>
-          <span class="review-queue__project"><%= entry.project.display_name %></span>
-          <span class="review-queue__player"><%= entry.user.display_name.presence || "No name" %></span>
-          <span class="review-queue__wait"><%= admin_wait_text(entry.submitted_at) %></span>
+          <% shot = feature?(:ship_screenshots) ? entry.images.first : nil %>
+          <% if shot %>
+            <%= image_tag ship_image_path(entry, shot.position), alt: "", class: "review-queue__thumb", loading: "lazy" %>
+          <% else %>
+            <span class="review-queue__thumb review-queue__thumb--none" aria-hidden="true"></span>
+          <% end %>
+          <span class="review-queue__text">
+            <span class="review-queue__project"><%= entry.project.display_name %></span>
+            <span class="review-queue__player"><%= queue_username(entry.user) %></span>
+            <span class="review-queue__wait"><%= admin_wait_text(entry.submitted_at) %></span>
+          </span>
           <% if other %>
             <span class="review-queue__holder" title="<%= other.display_name.presence || 'Another reviewer' %> is on this one"><%= reviewer_avatar(other) %><span class="visually-hidden"><%= other.display_name.presence || "Another reviewer" %> is reviewing this</span></span>
           <% end %>
