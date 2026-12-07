@@ -33,6 +33,29 @@ module Admin
       plan&.finish!
     end
 
+    # Drag-and-drop on the Snapshot tab: `order` lists the current positions in the order they should now have (the first becomes position 1, the
+    # primary screenshot). It must name exactly the positions the ship has. The unique position constraint is deferred for this one transaction, so
+    # the swap can pass through two pictures sharing a position.
+    def reorder
+      ship = Ship.where(status: "submitted").find(params[:ship_id])
+      return back(ship, alert: Ships::Approve::OWN_SHIP_MESSAGE) if ship.user_id == current_user.id
+      return back(ship, alert: "Someone else is reviewing this ship right now, so nothing was changed.") if Ships::Claim.held_by_other?(ship, current_user)
+
+      order = Array(params[:order]).map(&:to_i)
+      ActiveRecord::Base.transaction do
+        have = ShipImage.where(ship_id: ship.id).lock.pluck(:position).sort
+        return back(ship, alert: "That order does not match the screenshots on this ship.") unless order.sort == have
+
+        ShipImage.connection.execute("SET CONSTRAINTS ship_images_ship_id_position_key DEFERRED")
+        ids = ShipImage.where(ship_id: ship.id).pluck(:position, :id).to_h # by id, so a row moved earlier in the loop is never picked up again
+        order.each_with_index do |old, index|
+          ShipImage.where(id: ids.fetch(old)).update_all(position: index + 1) if old != index + 1
+        end
+        AdminAudit.record!(actor: current_user, action: "ship_screenshots_reordered", subject: ship, metadata: { ship_id: ship.id })
+      end
+      back(ship, notice: "Screenshots reordered.")
+    end
+
     def destroy
       ship = Ship.where.not(status: "draft").find(params[:ship_id])
       removed = ActiveRecord::Base.transaction do

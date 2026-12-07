@@ -106,6 +106,7 @@ module AdminAudit
     ship_rejected
     ship_screenshot_removed
     ship_screenshot_changed
+    ship_screenshots_reordered
     boss_created
     boss_updated
     short_link_created

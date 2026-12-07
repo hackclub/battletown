@@ -381,6 +381,7 @@ Rails.application.routes.draw do
     end
     constraints Features::Constraint.new(:ship_screenshots) do
       post "ships/:ship_id/images", to: "ship_images#create", as: :ship_images, format: false, constraints: { ship_id: /\d+/ }
+      patch "ships/:ship_id/images/order", to: "ship_images#reorder", as: :ship_images_order, format: false, constraints: { ship_id: /\d+/ }
       delete "ships/:ship_id/images/:position", to: "ship_images#destroy", as: :ship_image, format: false,
                                                 constraints: { ship_id: /\d+/, position: /[1-3]/ }
     end

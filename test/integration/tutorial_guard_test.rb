@@ -314,7 +314,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller=tabs] [role=tab]", 2
     assert_select ".snapshot-card", minimum: 1
     assert_select "textarea[data-field=description]"
-    assert_select "input[data-field=repo_url]"
+    assert_select "[data-field=repo_url]"
     assert_difference -> { AdminAuditEvent.where(action: "ship_snapshot_edited").count }, 1 do
       patch snapshot_admin_ship_path(ship), params: { ship: { description: "Fixed the description of the cows.", repo_url: ship.repo_url, demo_url: "" } }
     end
@@ -350,9 +350,25 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_not_equal first, ShipImage.where(ship_id: ship.id, position: 1).pick(:sha256)
     assert_equal 2, AdminAuditEvent.where(action: "ship_screenshot_changed").count
     get admin_ship_path(ship)
-    assert_select ".snapshot-shots__primary input[type=file][data-position]"
+    assert_select ".snapshot-tile--drop, .snapshot-tile[draggable=true]"
     delete admin_ship_image_path(ship, 1)
     assert_equal 0, ShipImage.where(ship_id: ship.id).count
+  end
+
+  test "staff can drag screenshots into a new order, and a wrong order changes nothing" do
+    Flipper.enable(:ship_screenshots)
+    ship = tutorial_ship
+    sign_in_admin
+    [ [ 40, 40, [ 200, 0, 0 ] ], [ 50, 30, [ 0, 200, 0 ] ], [ 30, 50, [ 0, 0, 200 ] ] ].each_with_index do |(w, h, color), index|
+      post admin_ship_images_path(ship), params: { images: { (index + 1).to_s => { file: upload_file(png_bytes(w, h, color), name: "s#{index}.png") } } }
+    end
+    before = ShipImage.where(ship_id: ship.id).order(:position).pluck(:sha256)
+    assert_equal 3, before.size
+    patch admin_ship_images_order_path(ship), params: { order: [ 3, 1, 2 ] }
+    assert_equal [ before[2], before[0], before[1] ], ShipImage.where(ship_id: ship.id).order(:position).pluck(:sha256)
+    assert_equal 1, AdminAuditEvent.where(action: "ship_screenshots_reordered").count
+    patch admin_ship_images_order_path(ship), params: { order: [ 1, 1, 2 ] }
+    assert_equal [ before[2], before[0], before[1] ], ShipImage.where(ship_id: ship.id).order(:position).pluck(:sha256)
   end
 
   test "the review draft saves, refuses to overwrite another reviewer's newer draft, and a decision clears it" do
@@ -406,10 +422,10 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get admin_ship_path(own)
     assert_select ".badge", text: "Based on a tutorial", count: 0
     assert_select ".admin-tutorial", 0
-    assert_select ".admin-dashboard__note", text: /not based on a tutorial/
+    assert_select ".badge", text: "Own idea"
     get admin_ship_path(legacy)
     assert_select ".badge", text: "Based on a tutorial", count: 0
-    assert_select ".admin-dashboard__note", text: /not based on a tutorial/, count: 0
+    assert_select ".badge", text: "Own idea", count: 0
     assert_select "form[action=?]", reject_admin_ship_path(legacy) # the ordinary reject form is still there
   end
 

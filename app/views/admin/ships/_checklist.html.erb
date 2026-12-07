@@ -36,16 +36,14 @@
   { key: "original", severe: true, required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "This looks like a copy, a fork or a project that was already shipped",
     evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") + tag.div("Checking...", class: "field__hint", data: { evidence: "original" }) }
 ] %>
-<section class="card admin-panel review-checklist" aria-labelledby="review-checklist-title"
+<section class="review-checklist" aria-label="Checklist"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
          data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
          data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
          data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
-  <h2 id="review-checklist-title" class="card__title">Checklist</h2>
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
-  <p class="field__hint">Answer each check. The bar at the bottom shows where you are and fills in the message from your No answers.</p>
     <ol class="review-checklist__list">
     <% checks.each do |check| %>
       <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>" data-auto-source="<%= check[:auto_source] %>">

@@ -16,19 +16,32 @@ module AdminSnapshotHelper
     ""
   end
 
-  def repo_icon_link(url)
-    return unless url.to_s.start_with?("https://")
+  # `editable` (the live ship): the icon is always there, even with no link yet, and a right click on it opens an inline field to change the link.
+  def repo_icon_link(url, editable: false)
+    return unless url.to_s.start_with?("https://") || editable
 
     host = repo_host(url)
     path = REPO_ICONS.fetch(host, GENERIC_REPO_ICON)
     svg = tag.svg(tag.path(d: path), viewBox: "0 0 16 16", width: 22, height: 22, fill: "currentColor", "aria-hidden": "true")
-    link_to svg, url.to_s, class: "snapshot-icon", title: "Code on #{host}", "aria-label": "Code on #{host}", rel: "noopener noreferrer", target: "_blank"
+    icon_link(svg, url, "Code on #{host.presence || 'the web'}", editable ? "repo_url" : nil)
   end
 
-  def demo_icon_link(url)
-    return unless url.to_s.start_with?("https://")
+  def demo_icon_link(url, editable: false)
+    return unless url.to_s.start_with?("https://") || editable
 
     svg = tag.svg(tag.path(d: "M3 1.5v13L14 8z"), viewBox: "0 0 16 16", width: 22, height: 22, fill: "none", stroke: "currentColor", "stroke-width": 1.4, "stroke-linejoin": "round", "aria-hidden": "true")
-    link_to svg, url.to_s, class: "snapshot-icon", title: "Open the demo", "aria-label": "Open the demo", rel: "noopener noreferrer", target: "_blank"
+    icon_link(svg, url, "Open the demo", editable ? "demo_url" : nil)
+  end
+
+  private
+
+  # A link icon; with `field` it can be edited by a right click (inline-edit#editLink). Without a link yet it is a plain button that does the same on click.
+  def icon_link(svg, url, label, field)
+    data = field ? { action: "contextmenu->inline-edit#editLink", field: field, url: url.to_s } : {}
+    if url.to_s.start_with?("https://")
+      link_to svg, url.to_s, class: "snapshot-icon", title: field ? "#{label} (right click to change)" : label, "aria-label": label, rel: "noopener noreferrer", target: "_blank", data: data
+    else
+      tag.button(svg, type: "button", class: "snapshot-icon snapshot-icon--empty", title: "#{label}: none yet, right click to add", "aria-label": "#{label}: none yet", data: data.merge(action: "contextmenu->inline-edit#editLink click->inline-edit#editLink"))
+    end
   end
 end

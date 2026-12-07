@@ -234,13 +234,13 @@
 .review-check[data-state="no"] .review-check__mark::before { content: "\2717"; }
 
 /* The floating review bar: always at the bottom of the screen while the checklist is on the page. */
-.review-bar { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface, Canvas); border-top: 2px solid var(--color-admin, currentColor); box-shadow: 0 -4px 16px rgb(0 0 0 / 0.15); }
+.review-bar { position: fixed; inset: auto var(--space-4) var(--space-4) var(--space-4); z-index: 20; display: grid; gap: var(--space-3); box-sizing: border-box; width: min(52rem, calc(100% - 2 * var(--space-4))); margin-inline: auto; padding: var(--space-3) var(--space-4); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-lg, 1rem); box-shadow: 0 8px 28px rgb(0 0 0 / 0.22); }
 .review-bar__panel { display: grid; gap: var(--space-2); max-width: 48rem; width: 100%; margin-inline: auto; }
 .review-bar__panel[hidden] { display: none; }
 .review-bar__label { font-weight: 700; }
 .review-bar__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 48rem; width: 100%; margin-inline: auto; }
 .review-bar__status { margin: 0; font-weight: 700; }
-.review-checklist { padding-bottom: 8rem; }
+.review-checklist { padding-bottom: 9rem; }
 .review-check__pair { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-3); }
 .review-check__pair figure { margin: 0; display: grid; gap: var(--space-2); }
 .review-check__pair .review-check__shot { max-width: min(100%, 20rem); }
@@ -309,7 +309,7 @@
 
 /* The queue strip on a ship page: one small card per waiting ship, the current one highlighted, a reviewer's picture on a ship they are on. */
 .review-queue { margin-bottom: var(--space-4); }
-.review-queue__cards { display: flex; gap: var(--space-2); margin: 0; padding: 0 0 var(--space-1); list-style: none; overflow-x: auto; }
+.review-queue__cards { display: flex; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 0; padding: var(--space-3) var(--space-3) var(--space-2); list-style: none; overflow-x: auto; }
 .review-queue__item { flex: 0 0 auto; }
 .review-queue__card { position: relative; display: grid; gap: 0.1rem; min-width: 9rem; max-width: 12rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); color: inherit; text-decoration: none; background: var(--color-surface, Canvas); }
 .review-queue__card:hover, .review-queue__card:focus-visible { outline: 2px solid currentColor; }
@@ -317,6 +317,60 @@
 .review-queue__card--late .review-queue__wait { color: var(--color-danger-ink, inherit); font-weight: 600; }
 .review-queue__project, .review-queue__player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .review-queue__player, .review-queue__wait { font-size: var(--text-sm); opacity: 0.85; }
-.review-queue__holder { position: absolute; top: -0.5rem; right: -0.5rem; }
+.review-queue__holder { position: absolute; top: -0.4rem; right: -0.4rem; }
 .review-queue__holder .avatar { width: 1.75rem; height: 1.75rem; font-size: 0.8rem; border: 2px solid var(--color-surface, Canvas); }
 .review-queue__more { align-self: center; padding: 0 var(--space-2); font-size: var(--text-sm); opacity: 0.75; white-space: nowrap; }
+
+/* Snapshot tab, second pass: screenshots fill their tiles with no frame, the add tile is a dropzone, the header is compact, the hours are a bar graph. */
+.snapshot__player { gap: var(--space-2); }
+.snapshot__player .avatar { flex: none; }
+.snapshot__realname { margin: 0; font-size: var(--text-lg, 1.25rem); }
+.snapshot-warn { display: inline-flex; color: var(--color-danger-ink, var(--color-danger)); cursor: help; }
+.snapshot-warn:focus-visible { outline: 2px solid currentColor; border-radius: var(--radius-sm, 0.25rem); }
+.snapshot-hackatime { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); opacity: 0.85; margin-left: auto; }
+.snapshot-hackatime + .snapshot-card__icons { margin-left: 0; }
+.snapshot-icon--empty { background: none; border: 1px dashed currentColor; opacity: 0.55; cursor: pointer; color: inherit; }
+.snapshot-shots { align-items: start; }
+.snapshot-shots--solo { grid-template-columns: 1fr; }
+.snapshot-shots__primary, .snapshot-shots__more { border: 0; padding: 0; border-radius: 0; min-height: 0; }
+.snapshot-shots__primary { display: block; }
+.snapshot-shots__more { display: flex; gap: var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; }
+.snapshot-tile { position: relative; margin: 0; flex: 0 0 auto; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-md, 0.5rem); scroll-snap-align: start; background: color-mix(in srgb, currentColor 6%, transparent); }
+.snapshot-shots__more .snapshot-tile { width: 70%; }
+.snapshot-tile > a { display: block; width: 100%; height: 100%; }
+.snapshot-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.snapshot-tile[draggable="true"] { cursor: grab; }
+.snapshot-tile.is-dragging { opacity: 0.4; }
+.snapshot-tile.is-over { outline: 3px solid currentColor; outline-offset: -3px; }
+.snapshot-tile__tag { position: absolute; left: var(--space-2); bottom: var(--space-2); margin: 0; padding: 0.1rem 0.5rem; border-radius: var(--radius-full, 999px); background: rgb(0 0 0 / 0.72); color: #fff; font-size: var(--text-sm); }
+.snapshot-tile__remove-form { position: absolute; top: var(--space-2); right: var(--space-2); margin: 0; }
+.snapshot-tile__remove { width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.72); color: #fff; font-size: 1.1rem; line-height: 1; cursor: pointer; opacity: 0; }
+.snapshot-tile:hover .snapshot-tile__remove, .snapshot-tile:focus-within .snapshot-tile__remove { opacity: 1; }
+.snapshot-tile--drop { display: grid; place-items: center; border: 2px dashed color-mix(in srgb, currentColor 45%, transparent); background: transparent; cursor: pointer; font-size: var(--text-sm); opacity: 0.8; }
+.snapshot-shots__more .snapshot-tile--drop { width: 70%; font-size: 2rem; }
+.snapshot-tile--drop:hover, .snapshot-tile--drop.is-over { border-color: currentColor; opacity: 1; }
+.snapshot-idea { margin: 0; }
+.snapshot-popover { position: fixed; z-index: 30; display: grid; gap: var(--space-1); padding: var(--space-3); min-width: 20rem; background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); }
+.snapshot-quest { display: grid; gap: var(--space-1); }
+.snapshot-quest__title, .snapshot-quest__ask { margin: 0; }
+.snapshot-quest__ask { font-size: var(--text-sm); opacity: 0.8; }
+.snapshot-quest__note { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid currentColor; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 0 var(--radius-sm, 0.25rem) var(--radius-sm, 0.25rem) 0; white-space: pre-wrap; }
+.hours-graph { margin: var(--space-3) 0; }
+.hours-graph__title { font-weight: 600; margin-bottom: var(--space-2); }
+.hours-graph__bars { display: flex; align-items: flex-end; gap: var(--space-2); height: 9rem; }
+.hours-graph__day { flex: 1 1 0; max-width: 5rem; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.2rem; }
+.hours-graph__bar { width: 100%; background: var(--color-primary, currentColor); border-radius: var(--radius-sm, 0.25rem) var(--radius-sm, 0.25rem) 0 0; min-height: 3px; }
+.hours-graph__value, .hours-graph__date { font-size: var(--text-sm); white-space: nowrap; }
+.hours-graph__date { opacity: 0.75; }
+.hours-graph__day--submitted .hours-graph__date { font-weight: 700; }
+.hours-graph__marker { font-size: 0.75rem; opacity: 0.8; white-space: nowrap; }
+.hours-graph__note { margin-top: var(--space-2); font-size: var(--text-sm); opacity: 0.85; }
+
+/* The review page has no staff frame (the dashed box): the queue cards and the tabs sit centred, the page title is only for screen readers. */
+.admin-only.review-page { padding: 0; border: 0; background: none; color: inherit; }
+.admin-only.review-page::before { display: none; }
+.review-queue__cards { justify-content: center; }
+.review-tabs { justify-content: center; }
+.review-back { text-align: center; margin: 0; font-size: var(--text-sm); }
+.review-queue__all { align-self: center; }
+.review-queue__back { font-size: var(--text-sm); white-space: nowrap; }

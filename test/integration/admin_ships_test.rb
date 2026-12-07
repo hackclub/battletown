@@ -180,22 +180,21 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
     assert_response :success
     assert_select ".admin-only h1", "Review: Cow Game"
-    assert_select ".dl", text: /Casey Teen/
-    assert_select ".dl", text: /Needs submission/
-    assert_select ".dl", text: /coins stay locked until verified/
-    assert_select ".dl a[href=?]", REPO
-    assert_select ".dl a[href=?]", "https://play.example.com/cows"
-    assert_select ".dl", text: /space-farm/
-    assert_select ".dl", text: /3 hours/
-    assert_select ".dl", text: /Nov 7 to Nov 9/
-    assert_select ".admin-panel", text: /8-day streak, 15% bonus, freeze available/
-    assert_select "caption", text: "This teen's other ships"
-    assert_select "a[href=?]", "/admin/ships/#{old.id}"
+    assert_select ".snapshot__realname", text: /Casey Teen/
+    assert_select ".snapshot-warn[title*='Needs submission'][title*='Coins stay locked until verified']"
+    assert_select ".snapshot-icon[href=?]", REPO
+    assert_select ".snapshot-icon[href=?]", "https://play.example.com/cows"
+    assert_select ".snapshot-hackatime", text: /space-farm/
+    assert_select ".hours-graph__title", text: /3 hours coded, Nov 7 to Nov 9/
+    assert_select ".hours-graph__bar", 3
+    assert_select ".hours-graph__note", text: /8 days, 15% bonus, freeze available/
+    assert_select ".snapshot-card", 1, "this teen's other projects no longer have their own table"
     assert_select ".admin-warning", 0
     assert_select "form[action=?] input[type=submit][value=Approve]", "/admin/ships/#{@ship.id}/approve"
     assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/reject", minimum: 5
     assert_not_includes response.body, "casey@example.com"
-    assert_not_includes response.body, "U0CASEY"
+    assert_equal 1, response.body.scan("U0CASEY").size, "the Slack id appears only in the link behind the Slack icon"
+    assert_select "a[href=?]", "https://hackclub.slack.com/team/U0CASEY"
   end
 
   test "a ship page warns when some streak days are not final yet and offers Approve anyway" do
@@ -224,7 +223,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal({ base: 30, bonus: 2, quests: 0, total: 32 }, @ship.coin_breakdown)
     assert_equal 32, Coins::Balance.total(@teen)
     travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
-    assert_select ".dl", text: /30 base \+ 2 streak bonus = 32 coins/
+    assert_select ".hours-graph__note", text: /30 base \+ 2 streak bonus = 32 coins/
     assert_select "form[action$='/approve']", 0
     assert_select ".admin-queue", 0
   end
@@ -269,7 +268,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_equal "approved", @ship.status
     assert_match(/2026-11-09/, @ship.payout_note)
     assert_equal 30, @ship.coin_breakdown[:base]
-    assert_select ".dl", text: /Payout note/
+    assert_select ".hours-graph__note", text: /Payout note/
   end
 
   test "an unverified teen's coins are credited by approval" do
@@ -348,7 +347,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     make_admin(@teen) # any admin can read it
     sign_in_as @teen
     get "/admin/ships/#{@ship.id}"
-    assert_select ".dl", text: /a former reviewer/
+    assert_select ".hours-graph__note", text: /a former reviewer/
   end
 
   test "decisions do not write names, emails or ship text to the request log" do

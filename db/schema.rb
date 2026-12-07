@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -780,7 +780,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_180000) do
     t.string "storage_key", limit: 120
     t.string "storage_content_type", limit: 40
     t.datetime "hack_club_consent_at"
-    t.index ["ship_id", "position"], name: "index_ship_images_on_ship_id_and_position", unique: true
     t.index ["ship_id", "sha256"], name: "index_ship_images_on_ship_id_and_sha256", unique: true
     t.index ["storage_key"], name: "index_ship_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
     t.index ["user_id"], name: "index_ship_images_on_user_id"
@@ -792,6 +791,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_180000) do
     t.check_constraint "octet_length(content) = byte_size", name: "ship_images_content_size_check"
     t.check_constraint "sha256::text ~ '^[0-9a-f]{64}$'::text", name: "ship_images_sha256_check"
     t.check_constraint "width > 0 AND height > 0", name: "ship_images_dimensions_check"
+    t.unique_constraint ["ship_id", "position"], deferrable: :immediate, name: "ship_images_ship_id_position_key"
   end
 
   create_table "ship_quests", force: :cascade do |t|

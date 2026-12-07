@@ -4,6 +4,7 @@
 <nav class="review-queue" aria-label="Waiting ships" data-controller="review-presence"
      data-review-presence-url-value="<%= presence_admin_ship_path(ship) %>" data-review-presence-release-url-value="<%= release_admin_ship_path(ship) %>">
   <ol class="review-queue__cards">
+    <li class="review-queue__item review-queue__all"><%= link_to "All ships", admin_ships_path, class: "review-queue__back" %></li>
     <% queue.each do |entry| %>
       <% current = entry.id == ship.id %>
       <% other = Ships::Claim.held_by_other?(entry, current_user) ? entry.claimed_by : nil %>

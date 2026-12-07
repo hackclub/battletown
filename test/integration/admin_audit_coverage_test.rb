@@ -119,6 +119,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
       "POST /admin/ships/:ship_id/images" => [ "ship_screenshot_changed", -> { post "/admin/ships/#{a_ship(name: "Needs picture", hackatime: "needs-picture").id}/images", params: { images: { "1" => { file: upload_file(png_bytes(40, 40), name: "shot.png") } } } } ],
+      "PATCH /admin/ships/:ship_id/images/order" => [ "ship_screenshots_reordered", -> { reorder_screenshots } ],
       "DELETE /admin/ships/:ship_id/images/:position" => [ "ship_screenshot_removed", -> { delete_screenshot } ],
       "POST /admin/bosses" => [ "boss_started", -> { Boss.live.update_all(ended_at: Time.current); post "/admin/bosses" } ], # a ship made above may already have started the chain: end that boss first
       "POST /admin/bosses/images" => [ "boss_image_added", -> { post "/admin/bosses/images", params: { boss_image: { files: [ upload_file(png_bytes(30, 30), name: "castle.png") ], alt: "A castle" } } } ],
@@ -194,6 +195,13 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     post "/admin/crescent", params: { q: "someone@example.com", account: @teen.email }
   ensure
     YswsImport::Fake.reset!
+  end
+
+  def reorder_screenshots
+    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures") # a teen may only have 10 projects
+    ShipImage.where(ship_id: ship.id).delete_all
+    [ [ 1, "a" ], [ 2, "b" ] ].each { |position, char| ShipImage.create!(ship: ship, user: @teen, position: position, content: "RIFFxxxxWEBP", byte_size: 12, width: 1, height: 1, sha256: char * 64) }
+    patch "/admin/ships/#{ship.id}/images/order", params: { order: [ 2, 1 ] }
   end
 
   def delete_screenshot
