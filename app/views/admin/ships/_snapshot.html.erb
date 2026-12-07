@@ -1,77 +1,119 @@
-<%# The Snapshot tab: every submission of this project (the snapshot each one froze when it was sent), and, while this ship waits for review, a form to
-    fix the current snapshot (description and the two links). Locals: ship, history (this project's ships except drafts, newest first), editable. -%>
-<section class="card admin-panel" aria-labelledby="ship-history-title">
-  <h2 id="ship-history-title" class="card__title">Ship history</h2>
-  <ol class="review-history">
-    <% history.each do |entry| %>
-      <% current = entry.id == ship.id %>
-      <li class="review-history__item">
-        <details <%= "open" if current %>>
-          <summary>
-            <%= admin_ship_badge(entry) %>
-            <%= entry.submitted_at ? entry.submitted_at.utc.strftime("%b %-d, %Y") : "Not sent" %> &middot; <%= ship_hours(entry.coded_seconds) %> coded
-            <%= tag.strong("(this one)") if current %>
-          </summary>
-          <dl class="dl dl--key-10">
-            <dt>Window</dt><dd><%= ship_dates_text(entry.window_start_date, entry.window_end_date) %></dd>
-            <dt>Description</dt><dd class="admin-text"><%= entry.description %></dd>
-            <dt>GitHub</dt><dd><%= project_external_link entry.repo_url.to_s.delete_prefix("https://"), entry.repo_url %></dd>
-            <dt>Demo</dt><dd><%= entry.demo_url.present? ? project_external_link(entry.demo_url.delete_prefix("https://"), entry.demo_url) : "None" %></dd>
-            <% if entry.status_approved? %><dt>Approved</dt><dd><%= ship_hours(entry.approved_seconds) %></dd><% end %>
-            <% if entry.status_rejected? %><dt>Sent back</dt><dd><%= entry.rejection_reason %></dd><% end %>
-          </dl>
-          <% if feature?(:ship_screenshots) && !current %>
-            <p>
-              <% entry.images.each do |image| %>
-                <%= link_to image_tag(ship_image_path(entry, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(entry, image.position), target: "_blank", rel: "noopener" %>
-              <% end %>
-            </p>
-          <% end %>
-        </details>
-      </li>
-    <% end %>
-  </ol>
-</section>
+<%# The Snapshot tab: who the player is, then one card per submission of this project (newest first), each showing what that submission froze. The
+    current ship, while it waits for review, edits in place: a field saves by itself, a picture slot uploads when a file is chosen, and every change is
+    audited. Older ships are read-only. Locals: ship, history (this project's ships except drafts, newest first), editable. -%>
+<% player = ship.user %>
+<% slack_name = SlackProfile.for(player)&.display_name %>
+<% screenshots = feature?(:ship_screenshots) %>
+<% max_shots = ShipImages::Config.current.max_files %>
+<% quests_on = Features.enabled?(:quests, player) %>
+<div class="snapshot" data-controller="inline-edit" data-inline-edit-url-value="<%= snapshot_admin_ship_path(ship) %>" data-inline-edit-images-url-value="<%= admin_ship_images_path(ship) %>">
+  <header class="snapshot__player">
+    <%= profile_avatar((player.display_name.presence || "?")[0].upcase, player.id, size: :lg) %>
+    <div>
+      <p class="snapshot__username"><%= slack_name.presence || "No Slack name" %></p>
+      <p class="snapshot__realname"><%= player.display_name.presence || "No name" %></p>
+    </div>
+    <p class="snapshot__status field__hint" role="status" aria-live="polite" data-inline-edit-target="status"></p>
+  </header>
 
-<% if editable && feature?(:ship_screenshots) %>
-  <% shots = ship.images.index_by(&:position) %>
-  <section class="card admin-panel" aria-labelledby="ship-shots-title">
-    <h2 id="ship-shots-title" class="card__title">Screenshots</h2>
-    <p class="field__hint">Slot 1 is the primary screenshot. Add, replace or remove pictures while this ship waits for review. A picture you upload has no Hack Club sharing consent from the player, so it won't go to Unified until they agree. Each change is written to the audit log.</p>
-    <%= form_with url: admin_ship_images_path(ship), method: :post, multipart: true, class: "admin-form stack" do |form| %>
-      <% (1..ShipImages::Config.current.max_files).each do |position| %>
-        <div class="field">
-          <%= label_tag "images_#{position}_file", position == 1 ? "Primary screenshot" : "Screenshot #{position}" %>
-          <% if shots[position] %>
-            <%= image_tag ship_image_path(ship, position), alt: shots[position].alt_text, class: "review-check__shot" %>
-            <%= button_to "Remove", admin_ship_image_path(ship, position), method: :delete, form: { class: "inline" }, class: "btn btn--sm btn--danger" %>
+  <% history.each_with_index do |entry, index| %>
+    <% current = entry.id == ship.id %>
+    <% live = current && editable %>
+    <% images = screenshots ? entry.images.to_a : [] %>
+    <% quests = quests_on ? entry.ship_quests.sort_by(&:id) : [] %>
+    <article class="card snapshot-card" aria-labelledby="snapshot-title-<%= entry.id %>">
+      <header class="snapshot-card__head">
+        <h2 id="snapshot-title-<%= entry.id %>" class="snapshot-card__title">
+          <%= entry.project.display_name %> <span class="snapshot-card__meta">&middot; ship <%= history.size - index %> &middot; <%= ship_hours(entry.coded_seconds) %></span>
+        </h2>
+        <%= admin_ship_badge(entry) %>
+        <%= tag.strong("(this one)", class: "small") if current %>
+        <span class="snapshot-card__icons">
+          <%= repo_icon_link(entry.repo_url) %>
+          <%= demo_icon_link(entry.demo_url) %>
+        </span>
+      </header>
+
+      <% if screenshots %>
+        <div class="snapshot-shots">
+          <% primary = images.first %>
+          <div class="snapshot-shots__primary">
+            <% if primary %>
+              <%= link_to image_tag(ship_image_path(entry, primary.position), alt: primary.alt_text, loading: "lazy"), ship_image_path(entry, primary.position), target: "_blank", rel: "noopener" %>
+            <% else %>
+              <p class="snapshot-shots__empty">No screenshot</p>
+            <% end %>
+            <% if live %>
+              <label class="btn btn--sm snapshot-shots__change"><%= primary ? "Replace" : "Add screenshot" %>
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-position="<%= primary&.position || 1 %>" data-action="inline-edit#upload">
+              </label>
+              <%= button_to "Remove", admin_ship_image_path(entry, primary.position), method: :delete, class: "btn btn--sm btn--danger", form: { class: "snapshot-shots__remove" } if primary %>
+            <% end %>
+          </div>
+          <% rest = images.drop(1) %>
+          <% if rest.any? || (live && images.any? && images.size < max_shots) %>
+            <div class="snapshot-shots__more" tabindex="0" role="group" aria-label="More screenshots">
+              <% rest.each do |image| %>
+                <div class="snapshot-shots__item">
+                  <%= link_to image_tag(ship_image_path(entry, image.position), alt: image.alt_text, loading: "lazy"), ship_image_path(entry, image.position), target: "_blank", rel: "noopener" %>
+                  <% if live %>
+                    <label class="btn btn--sm">Replace<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-position="<%= image.position %>" data-action="inline-edit#upload"></label>
+                    <%= button_to "Remove", admin_ship_image_path(entry, image.position), method: :delete, class: "btn btn--sm btn--danger", form: { class: "snapshot-shots__remove" } %>
+                  <% end %>
+                </div>
+              <% end %>
+              <% if live && images.any? && images.size < max_shots %>
+                <label class="snapshot-shots__add btn">Add another<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-position="<%= (1..max_shots).find { |slot| images.none? { |image| image.position == slot } } %>" data-action="inline-edit#upload"></label>
+              <% end %>
+            </div>
           <% end %>
-          <%= file_field_tag "images[#{position}][file]", id: "images_#{position}_file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
         </div>
       <% end %>
-      <div><%= submit_tag "Save screenshots", class: "btn" %></div>
-    <% end %>
-  </section>
-<% end %>
 
-<% if editable %>
-  <section class="card admin-panel" aria-labelledby="ship-fix-title">
-    <h2 id="ship-fix-title" class="card__title">Fix the current snapshot</h2>
-    <p class="field__hint">Correct a typo or a broken link on this submission before you review it. Each change is written to the audit log (which fields, never what you typed).</p>
-    <%= form_with model: ship, url: snapshot_admin_ship_path(ship), method: :patch, scope: :ship, class: "admin-form stack" do |form| %>
-      <div class="field">
-        <%= form.label :description, "Description" %>
-        <%= form.text_area :description, class: "textarea", rows: 4, maxlength: Ship::DESCRIPTION_MAX %>
-      </div>
-      <div class="field">
-        <%= form.label :repo_url, "GitHub link" %>
-        <%= form.url_field :repo_url, class: "input", maxlength: Ship::URL_MAX %>
-      </div>
-      <div class="field">
-        <%= form.label :demo_url, "Demo link" %>
-        <%= form.url_field :demo_url, class: "input", maxlength: Ship::URL_MAX %>
-      </div>
-      <div><%= form.submit "Save snapshot", class: "btn" %></div>
-    <% end %>
-  </section>
-<% end %>
+      <% if entry.project.idea.present? %>
+        <section class="snapshot-section">
+          <h3 class="snapshot-section__label">About the project</h3>
+          <p class="admin-text"><%= entry.project.idea %></p>
+        </section>
+      <% end %>
+
+      <section class="snapshot-section">
+        <h3 class="snapshot-section__label"><label for="snapshot-description-<%= entry.id %>">What changed</label></h3>
+        <% if live %>
+          <%= text_area_tag "description", entry.description, id: "snapshot-description-#{entry.id}", class: "snapshot-inline snapshot-inline--area", rows: 5, maxlength: Ship::DESCRIPTION_MAX, data: { field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
+        <% else %>
+          <p class="admin-text"><%= entry.description %></p>
+        <% end %>
+      </section>
+
+      <section class="snapshot-section snapshot-links">
+        <h3 class="snapshot-section__label">Links</h3>
+        <% if live %>
+          <label class="snapshot-links__row">Code <%= url_field_tag "repo_url", entry.repo_url, class: "snapshot-inline", maxlength: Ship::URL_MAX, data: { field: "repo_url", saved: entry.repo_url.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %></label>
+          <label class="snapshot-links__row">Demo <%= url_field_tag "demo_url", entry.demo_url, class: "snapshot-inline", maxlength: Ship::URL_MAX, data: { field: "demo_url", saved: entry.demo_url.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %></label>
+        <% else %>
+          <p><%= project_external_link(entry.repo_url.to_s.delete_prefix("https://"), entry.repo_url) %></p>
+          <p><%= entry.demo_url.present? ? project_external_link(entry.demo_url.delete_prefix("https://"), entry.demo_url) : "No demo link" %></p>
+        <% end %>
+      </section>
+
+      <% if quests.any? %>
+        <section class="snapshot-section">
+          <h3 class="snapshot-section__label">Quests</h3>
+          <ul class="snapshot-quests">
+            <% quests.each do |link| %>
+              <li><strong><%= link.quest.title %></strong><br><span class="admin-text"><%= link.note.presence || "No description of what they did." %></span></li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+
+      <% if entry.status_approved? || entry.status_rejected? %>
+        <p class="small">
+          <% if entry.status_approved? %>Approved for <%= ship_hours(entry.approved_seconds) %>.<% end %>
+          <% if entry.status_rejected? %>Sent back: <%= entry.rejection_reason %><% end %>
+        </p>
+      <% end %>
+    </article>
+  <% end %>
+</div>

@@ -268,3 +268,41 @@
 .review-split__toggle.btn--primary { --btn-bg: color-mix(in srgb, var(--color-primary) 70%, black); }
 .review-split__toggle span { color: #fff; }
 .review-split__toggle:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+
+/* The Snapshot tab: the player, then one card per ship with screenshots, description, links and quests; the current ship edits in place. */
+.snapshot { display: grid; gap: var(--space-4); }
+.snapshot__player { display: flex; align-items: center; gap: var(--space-3); }
+.snapshot__player p { margin: 0; }
+.snapshot__username { font-size: var(--text-sm); opacity: 0.75; }
+.snapshot__realname { font-size: var(--text-lg, 1.25rem); font-weight: 700; }
+.snapshot__status { margin-left: auto !important; }
+.snapshot-card { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.snapshot-card__head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.snapshot-card__title { margin: 0; font-size: var(--text-lg, 1.25rem); }
+.snapshot-card__meta { font-weight: 500; opacity: 0.8; }
+.snapshot-card__icons { margin-left: auto; display: inline-flex; gap: var(--space-3); }
+.snapshot-icon { display: inline-flex; padding: var(--space-1); color: inherit; border-radius: var(--radius-sm, 0.25rem); }
+.snapshot-icon:hover, .snapshot-icon:focus-visible { outline: 2px solid currentColor; }
+.snapshot-shots { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-3); align-items: stretch; }
+.snapshot-shots:has(.snapshot-shots__more:only-child) { grid-template-columns: 1fr; }
+.snapshot-shots__primary, .snapshot-shots__more { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-2); }
+.snapshot-shots__primary { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; align-content: flex-start; min-height: 12rem; }
+.snapshot-shots__primary > a { flex: 1 0 100%; }
+.snapshot-shots__primary img { width: 100%; max-height: 24rem; object-fit: contain; display: block; }
+.snapshot-shots__empty { margin: auto; opacity: 0.6; }
+.snapshot-shots__more { display: flex; gap: var(--space-2); overflow-x: auto; align-items: flex-start; }
+.snapshot-shots__item { flex: 0 0 70%; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.snapshot-shots__item > a { flex: 1 0 100%; }
+.snapshot-shots__item img { width: 100%; max-height: 18rem; object-fit: contain; display: block; }
+.snapshot-shots__remove { display: inline; }
+.snapshot-shots__add { flex: 0 0 auto; align-self: center; }
+.snapshot-section { display: grid; gap: var(--space-1); }
+.snapshot-section__label { margin: 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; }
+.snapshot-inline { width: 100%; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm, 0.25rem); padding: var(--space-1) var(--space-2); }
+.snapshot-inline:hover { border-color: var(--color-border, currentColor); }
+.snapshot-inline:focus { border-color: currentColor; outline: none; background: var(--color-surface, Canvas); }
+.snapshot-inline[aria-invalid="true"] { border-color: var(--color-danger); }
+.snapshot-inline--area { resize: vertical; }
+.snapshot-links__row { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: var(--space-2); }
+.snapshot-quests { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-2); }
+@media (max-width: 40rem) { .snapshot-shots { grid-template-columns: 1fr; } }

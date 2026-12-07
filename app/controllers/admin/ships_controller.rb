@@ -158,9 +158,15 @@ module Admin
     SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
 
     def snapshot
-      return redirect_to(admin_ship_path(@ship), alert: "This ship is not waiting for review, so its snapshot can't change.", status: :see_other) unless @ship.status_submitted?
-      return redirect_to(admin_ship_path(@ship), alert: Ships::Approve::OWN_SHIP_MESSAGE, status: :see_other) if @ship.user_id == current_user.id
-      return redirect_to(admin_ship_path(@ship), alert: "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed.", status: :see_other) if Ships::Claim.held_by_other?(@ship, current_user)
+      refusal = if !@ship.status_submitted? then "This ship is not waiting for review, so its snapshot can't change."
+      elsif @ship.user_id == current_user.id then Ships::Approve::OWN_SHIP_MESSAGE
+      elsif Ships::Claim.held_by_other?(@ship, current_user) then "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed."
+      end
+      if refusal
+        return render(json: { error: refusal }, status: :unprocessable_content) if request.format.json?
+
+        return redirect_to(admin_ship_path(@ship), alert: refusal, status: :see_other)
+      end
 
       values = params.require(:ship).permit(*SNAPSHOT_FIELDS).to_h.transform_values { |value| value.to_s.strip.presence }
       saved = ActiveRecord::Base.transaction do
@@ -174,8 +180,12 @@ module Admin
         true
       end
       if saved
+        return render(json: { ok: true }) if request.format.json?
+
         redirect_to admin_ship_path(@ship), notice: "Snapshot saved.", status: :see_other
       else
+        return render(json: { error: @ship.errors.full_messages.to_sentence }, status: :unprocessable_content) if request.format.json?
+
         flash.now[:alert] = @ship.errors.full_messages.to_sentence
         load_context
         render :show, status: :unprocessable_content
@@ -250,7 +260,7 @@ module Admin
     def load_context
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
-      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(submitted_at: :desc, id: :desc).to_a
+      @history = visible.where(project_id: @ship.project_id).includes(ship_quests: :quest).then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(submitted_at: :desc, id: :desc).to_a
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       load_previous_screenshots

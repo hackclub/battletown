@@ -312,7 +312,9 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_admin
     get admin_ship_path(ship)
     assert_select "[data-controller=tabs] [role=tab]", 2
-    assert_select ".review-history__item", minimum: 1
+    assert_select ".snapshot-card", minimum: 1
+    assert_select "textarea[data-field=description]"
+    assert_select "input[data-field=repo_url]"
     assert_difference -> { AdminAuditEvent.where(action: "ship_snapshot_edited").count }, 1 do
       patch snapshot_admin_ship_path(ship), params: { ship: { description: "Fixed the description of the cows.", repo_url: ship.repo_url, demo_url: "" } }
     end
@@ -321,6 +323,17 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_nil ship.demo_url
     assert_equal "submitted", ship.status
     assert_no_match(/cows/, AdminAuditEvent.where(action: "ship_snapshot_edited").last.metadata.to_json)
+  end
+
+  test "an inline edit saves as JSON and a refusal comes back as JSON, not a redirect" do
+    ship = tutorial_ship
+    sign_in_admin
+    patch snapshot_admin_ship_path(ship), params: { ship: { description: "Edited inline." } }, as: :json
+    assert_response :success
+    assert_equal "Edited inline.", ship.reload.description
+    patch snapshot_admin_ship_path(ship), params: { ship: { repo_url: "" } }, as: :json
+    assert_response :unprocessable_content
+    assert_match(/error/, response.body)
   end
 
   test "staff can add, replace and remove the primary screenshot while the ship waits for review" do
@@ -337,7 +350,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_not_equal first, ShipImage.where(ship_id: ship.id, position: 1).pick(:sha256)
     assert_equal 2, AdminAuditEvent.where(action: "ship_screenshot_changed").count
     get admin_ship_path(ship)
-    assert_select "#images_1_file"
+    assert_select ".snapshot-shots__primary input[type=file][data-position]"
     delete admin_ship_image_path(ship, 1)
     assert_equal 0, ShipImage.where(ship_id: ship.id).count
   end

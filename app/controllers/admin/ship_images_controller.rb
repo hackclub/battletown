@@ -45,6 +45,12 @@ module Admin
 
     private
 
-    def back(ship, **flash) = redirect_to(admin_ship_path(ship), status: :see_other, **flash)
+    # The Snapshot tab uploads with fetch (Accept: application/json) and wants the outcome, not a redirect.
+    def back(ship, **flash)
+      return render(json: { error: flash[:alert] }, status: :unprocessable_content) if request.format.json? && flash[:alert]
+      return render(json: { ok: true }) if request.format.json?
+
+      redirect_to(admin_ship_path(ship), status: :see_other, **flash)
+    end
   end
 end

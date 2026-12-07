@@ -6,7 +6,11 @@ export default class extends Controller {
   static targets = ["tab", "panel"]
   static values = { active: String }
 
-  connect() { this.render() }
+  connect() {
+    const wanted = window.location.hash.slice(1)
+    if (this.tabTargets.some((tab) => tab.dataset.name === wanted)) this.activeValue = wanted
+    this.render()
+  }
 
   show(event) {
     this.activeValue = event.currentTarget.dataset.name
