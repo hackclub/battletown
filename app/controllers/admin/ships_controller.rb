@@ -72,6 +72,7 @@ module Admin
 
     def approve
       seconds = Ships::Approve.seconds_from_hours(@ship, params[:approved_hours])
+      Ships::ApprovalBlockers.check!(@ship, overrides_param)
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
         Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil,

@@ -38,10 +38,8 @@ module Ships
       raise OwnShip if ship.user_id == reviewer&.id
 
       seconds = validate!(ship, approved_seconds, config)
+      # The blockers are enforced by the review page (Admin::ShipsController, through ApprovalBlockers.check!); here the reasons that lifted them are only kept.
       blockers = ApprovalBlockers.call(ship)
-      if (standing = ApprovalBlockers.unlifted(blockers, overrides))
-        raise Invalid, standing.overridable ? "#{standing.message} Type a reason to approve anyway." : standing.message
-      end
       Game::Settle.call(ship.user, through: now)
 
       result = nil

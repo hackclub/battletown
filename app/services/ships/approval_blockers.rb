@@ -18,6 +18,14 @@ module Ships
       list
     end
 
+    # Raises Ships::Approve::Invalid (with a message for the reviewer) unless every blocker on the ship has been lifted by a typed reason.
+    def check!(ship, overrides)
+      standing = unlifted(call(ship), overrides)
+      return unless standing
+
+      raise Ships::Approve::Invalid, standing.overridable ? "#{standing.message} Type a reason to approve anyway." : standing.message
+    end
+
     # The reasons that lift the blockers in `list`, or the first blocker left standing (nil when all are lifted).
     def unlifted(list, overrides)
       given = overrides.to_h.transform_keys(&:to_s)
