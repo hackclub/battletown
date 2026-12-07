@@ -19,7 +19,8 @@
           <% end %>
           <span class="review-queue__text">
             <span class="review-queue__project"><%= entry.project.display_name %></span>
-            <span class="review-queue__player"><%= queue_username(entry.user) %></span>
+            <% name = queue_username(entry.user) %>
+            <% if name %><span class="review-queue__player"><%= name %></span><% end %>
             <span class="review-queue__wait"><%= admin_wait_text(entry.submitted_at) %></span>
           </span>
           <% if other %>

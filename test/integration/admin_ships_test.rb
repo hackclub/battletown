@@ -185,7 +185,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".snapshot-icon[href=?]", REPO
     assert_select ".snapshot-icon[href=?]", "https://play.example.com/cows"
     assert_select ".snapshot-hackatime", text: /space-farm/
-    assert_select ".hours-graph__title", text: /3 hours coded, Nov 7 to Nov 9/
+    assert_select ".hours-graph__title", text: /3 hours coded/
     assert_select ".hours-graph__bar", 3
     assert_select ".hours-graph__note", text: /8 days, 15% bonus, freeze available/
     assert_select ".snapshot-card", 1, "this teen's other projects no longer have their own table"

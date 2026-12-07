@@ -55,7 +55,7 @@
         <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable %>
       </div>
       <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-tabs-target="panel" data-name="review" class="review-panel stack" hidden>
-    <%= render "admin/ships/context", ship: ship, breakdown: @breakdown, streak: @streak %>
+    <%= render "admin/ships/context", ship: ship, breakdown: @breakdown, streak: @streak, ship_number: (@history.index { |entry| entry.id == ship.id } ? @history.size - @history.index { |entry| entry.id == ship.id } : nil) %>
     <%# The tutorial guard: what the player declared, and what a reviewer should check. Nothing is shown for a ship from before the question existed. -%>
     <% if ship.tutorial_based? %>
       <section class="card admin-panel admin-tutorial" aria-labelledby="ship-tutorial">

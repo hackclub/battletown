@@ -9,6 +9,6 @@ module AdminQueueHelper
 
   # The name a player goes by (their Slack name, else their profile name), never the real name.
   def queue_username(user)
-    user.slack_profile&.display_name.presence || user.profile_name.presence || "No username"
+    user.slack_profile&.display_name.presence || user.profile_name.presence
   end
 end
