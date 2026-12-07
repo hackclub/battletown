@@ -322,6 +322,7 @@ Rails.application.routes.draw do
         patch :reject
         patch :draft
         patch :snapshot
+        get :activity
         post :skip
         post :claim
       end

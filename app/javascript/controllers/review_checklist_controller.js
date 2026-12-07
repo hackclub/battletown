@@ -9,11 +9,12 @@ import { Controller } from "@hotwired/stimulus"
 // so hours, quests, confirmations and every server rule still apply. Approve stays disabled until every required check is Yes.
 // Changes needed and Reject are the same server action today (the teen can fix and ship again); only the message opening differs.
 const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
-const SEND = { approve: "Approve", changes: "Send changes needed", reject: "Reject" }
+// The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
+const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
 
 export default class extends Controller {
-  static targets = ["warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
-  static values = { approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, draftAt: String, draftBy: String }
+  static targets = ["timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteLabel", "count", "outcome", "send"]
+  static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, draftAt: String, draftBy: String }
 
   connect() {
     this.answers = new Map()
@@ -29,6 +30,87 @@ export default class extends Controller {
     })
     this.restoreDraft()
     this.render()
+    this.loadActivity()
+  }
+
+  // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
+  // never holds it. An answer already given (by the reviewer, or from the saved draft) is never replaced; a computed one can be changed.
+  async loadActivity() {
+    if (!this.activityUrlValue) return
+    try {
+      const response = await fetch(this.activityUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      if (!response.ok) throw new Error(response.status)
+      this.applyActivity(await response.json())
+    } catch {
+      this.evidence("public_repo", "Could not reach GitHub: answer this one yourself.")
+      this.evidence("timeline", "Could not load the commit timeline.")
+      this.evidence("original", "Could not run the automatic checks: answer this one yourself.")
+    }
+  }
+
+  applyActivity(data) {
+    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself." }
+    this.evidence("public_repo", repoText[data.repo] || repoText.unknown)
+    if (data.repo === "public") this.auto("public_repo", "yes")
+    if (data.repo === "private") this.auto("public_repo", "no")
+
+    const original = data.originality || {}
+    const lines = [...(original.flags || []), ...(original.notes || [])]
+    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${lines.join("; ")}.` : `Nothing found against it.${lines.length ? ` (${lines.join("; ")}.)` : ""}`)
+    if (original.status === "flagged") this.auto("original", "no")
+    if (original.status === "clear") this.auto("original", "yes")
+
+    this.drawTimeline(data)
+    this.render()
+  }
+
+  evidence(key, text) {
+    const node = this.element.querySelector(`[data-evidence="${key}"]`)
+    if (node) node.textContent = text
+  }
+
+  auto(key, answer) {
+    if (this.answers.has(key)) return
+    this.answers.set(key, answer)
+    this.autos.add(key)
+  }
+
+  // Commit markers on a time axis over the ship's window, with the coded time (heartbeat spans, when Hackatime could give them) as shaded blocks and
+  // the time between commits in each marker's tooltip. All text goes in as text: commit messages come from GitHub.
+  drawTimeline(data) {
+    if (!this.hasTimelineTarget) return
+    const box = this.timelineTarget
+    box.replaceChildren()
+    const commits = data.commits || []
+    if (data.repo !== "public") { this.evidence("timeline", "No commit history to show."); return }
+    this.evidence("timeline", commits.length
+      ? `${commits.length} commit${commits.length === 1 ? "" : "s"} in this window${data.spans ? "; shaded blocks are coded time" : "; coded time by commit is not available for this player"}.`
+      : "No commits in this window.")
+    const W = 720, H = 90, span = Math.max(data.to - data.from, 1)
+    const x = (t) => Math.min(Math.max(((t - data.from) / span) * W, 0), W)
+    const NS = "http://www.w3.org/2000/svg"
+    const el = (name, attrs, text) => {
+      const node = document.createElementNS(NS, name)
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value))
+      if (text) node.textContent = text
+      return node
+    }
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Commit timeline" })
+    svg.appendChild(el("line", { x1: 0, y1: 60, x2: W, y2: 60, stroke: "currentColor", "stroke-opacity": 0.4 }))
+    ;(data.spans || []).forEach(([a, b]) => svg.appendChild(el("rect", { x: x(a), y: 40, width: Math.max(x(b) - x(a), 1), height: 20, fill: "currentColor", "fill-opacity": 0.2 })))
+    const days = Math.max(Math.round(span / 86400), 1)
+    for (let i = 0; i <= days; i++) {
+      const at = data.from + i * 86400
+      svg.appendChild(el("line", { x1: x(at), y1: 60, x2: x(at), y2: 66, stroke: "currentColor" }))
+      if (days <= 14 && i < days) svg.appendChild(el("text", { x: x(at) + 2, y: 82, "font-size": 10, fill: "currentColor" }, new Date(at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })))
+    }
+    commits.forEach((commit) => {
+      const marker = el("line", { x1: x(commit.at), y1: 20, x2: x(commit.at), y2: 60, stroke: "currentColor", "stroke-width": 3 })
+      const minutes = commit.seconds == null ? "" : `, ${Math.round(commit.seconds / 60)} min coded since the last commit`
+      marker.appendChild(el("title", {}, `${new Date(commit.at * 1000).toLocaleString()} ${commit.sha}: ${commit.message}${minutes}`))
+      svg.appendChild(marker)
+    })
+    box.appendChild(svg)
   }
 
   disconnect() { clearTimeout(this.timer) }
@@ -81,7 +163,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries(this.answers), outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key))), outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {

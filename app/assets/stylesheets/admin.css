@@ -255,3 +255,8 @@
 .review-panel[hidden] { display: none; }
 .review-history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .review-history__item { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-3) var(--space-4); }
+.review-timeline { max-width: 48rem; }
+.review-timeline svg { display: block; }
+.review-bar__pick { font-weight: 700; align-self: center; }
+.review-bar__group { display: inline-flex; gap: var(--space-1); }
+.review-bar__actions > .btn--primary, .review-bar__actions > [data-review-checklist-target="send"] { margin-left: var(--space-3); }

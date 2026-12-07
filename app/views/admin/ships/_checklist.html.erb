@@ -29,15 +29,17 @@
     evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") + tag.p(ship.description, class: "admin-text") },
   { key: "ai", severe: true, required: true, question: "Was this made with 30% or less AI?", fail: "Too much of the project looks AI generated",
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
-  { key: "public_repo", required: false, question: "Optional: is the repo public, and is the history spread over the time (not one giant commit)?", fail: "The GitHub repository is private or its history does not match the time",
-    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (commits)", repo.presence ? "#{repo}/commits" : nil)) },
-  { key: "original", severe: true, required: false, question: "Optional: is it original, not a template or clone, and not already shipped elsewhere?", fail: "This looks like a template, a clone or a project already shipped",
-    evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") }
+  { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "The GitHub repository is private or does not exist, so nobody can look at the code",
+    evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p("Checking GitHub...", class: "field__hint", data: { evidence: "public_repo" }) },
+  { key: "timeline", required: false, question: "Do the commits fit the time that was coded?", fail: "The commit history does not match the time coded",
+    evidence: tag.p("Loading the commit timeline...", class: "field__hint", data: { evidence: "timeline" }) + tag.div("", class: "review-timeline", data: { review_checklist_target: "timeline" }) },
+  { key: "original", severe: true, required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "This looks like a copy, a fork or a project that was already shipped",
+    evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") + tag.div("Checking...", class: "field__hint", data: { evidence: "original" }) }
 ] %>
 <section class="card admin-panel review-checklist" aria-labelledby="review-checklist-title"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
          data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
-         data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
+         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
          data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <h2 id="review-checklist-title" class="card__title">Checklist</h2>
@@ -46,7 +48,7 @@
   <p class="field__hint">Answer each check. The bar at the bottom shows where you are and fills in the message from your No answers.</p>
     <ol class="review-checklist__list">
     <% checks.each do |check| %>
-      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>">
+      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>" data-auto-source="<%= check[:auto_source] %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check[:question] %></h3>
           <div class="review-check__evidence"><%= check[:evidence] %></div>
@@ -106,10 +108,11 @@
   </div>
   <div class="review-bar__main">
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
-    <div class="review-bar__actions" role="group" aria-label="Outcome">
+    <div class="review-bar__actions"><span class="review-bar__pick small">Outcome</span><div class="review-bar__group" role="group" aria-label="Outcome">
       <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
       <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>
       <button type="button" class="btn" data-review-checklist-target="outcome" data-outcome="reject" data-action="review-checklist#pick">Reject</button>
+      </div>
       <button type="button" class="btn btn--primary" data-review-checklist-target="send" data-action="review-checklist#send">Send</button>
     </div>
   </div>

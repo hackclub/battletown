@@ -15,7 +15,7 @@ module Admin
     LATE = 1.day
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show approve reject skip claim draft snapshot]
+    before_action :set_ship, only: %i[show approve reject skip claim draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
@@ -143,6 +143,14 @@ module Admin
       now = Time.current
       @ship.update_columns(review_draft: body, review_draft_updated_at: now, review_draft_updated_by_id: current_user.id)
       render json: { saved: true, at: now.iso8601 }
+    end
+
+    # The repository's visibility and commits inside the window, with coded time between commits when Hackatime can say (Ships::RepoActivity). Read by the
+    # review page after it loads, so a slow GitHub never slows the page.
+    def activity
+      activity = Ships::RepoActivity.call(@ship)
+      # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]))
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
