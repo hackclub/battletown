@@ -16,25 +16,8 @@
     <% holder = ship.claimed_by&.display_name.presence || "another reviewer" %>
     <%# What was typed into a decision that was refused because someone else holds the ship (Admin::ShipsController#refuse_while_held). -%>
     <% form_values = @form || {} %>
-    <% if ship.status_submitted? %>
-      <%# The queue around this ship (oldest first) and the soft lock (Ships::Claim). Looking never claims: Start review does. -%>
-      <nav class="card card--tight admin-panel admin-queue" aria-label="Review queue">
-        <p class="admin-queue__summary">
-          Ship <%= @queue_position %> of <%= @queue_total %> waiting. <%= admin_wait_badge(ship) %> <%= admin_claim_badge(ship, current_user) %>
-          <% if mine %>
-            <span class="small">Others see it as yours until <%= tag.time(Ships::Claim.expires_at(ship).utc.strftime("%H:%M UTC"), datetime: Ships::Claim.expires_at(ship).iso8601) %>.</span>
-          <% end %>
-        </p>
-        <div class="admin-queue__actions">
-          <% unless own || held %>
-            <%= button_to(mine ? "Keep it #{Ships::Claim::TTL.in_minutes.to_i} more minutes" : "Start review", claim_admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": !mine), form: { class: "admin-queue__form" }) %>
-          <% end %>
-          <%= @queue_previous_id ? link_to("Previous waiting", admin_ship_path(@queue_previous_id), class: "btn btn--sm", data: { turbo_prefetch: false, shortcut: "k" }) : tag.span("Previous waiting", class: "btn btn--sm", "aria-disabled": "true") %>
-          <%= @queue_next_id ? link_to("Next waiting", admin_ship_path(@queue_next_id), class: "btn btn--sm", data: { turbo_prefetch: false, shortcut: "j" }) : tag.span("Next waiting", class: "btn btn--sm", "aria-disabled": "true") %>
-          <%= button_to "Skip for now", skip_admin_ship_path(ship), class: "btn btn--sm", form: { class: "admin-queue__form" }, data: { shortcut: "n" } unless own %>
-        </div>
-        <p class="small admin-queue__keys">Keys: <kbd>n</kbd> skip, <kbd>j</kbd> next, <kbd>k</kbd> previous, <kbd>a</kbd> approved hours, <kbd>r</kbd> reject reason.</p>
-      </nav>
+    <% if ship.status_submitted? && ship.user_id != current_user.id %>
+      <%= render "admin/ships/queue_strip", ship: ship, queue: @queue, total: @queue_total, previous_id: @queue_previous_id, next_id: @queue_next_id %>
     <% end %>
 
     <% if held %>

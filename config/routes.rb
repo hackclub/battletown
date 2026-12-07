@@ -325,6 +325,8 @@ Rails.application.routes.draw do
         get :activity
         post :skip
         post :claim
+        post :presence
+        post :release
       end
     end
     # Staff project review: a queue, one project with its history, and four writes (all POST). No flag: it changes nothing for teens.

@@ -4,7 +4,9 @@ module Admin
   # queue is empty. Skip passes a ship for this session. A ship that is not waiting any more (withdrawn, or decided by another admin) is reported,
   # never changed. Drafts are the teen's own and are never listed.
   #
-  # Looking is never claiming: a ship page opened from a link only shows who has it and offers "Start review" (a POST). A decision works for the
+  # The review page claims the ship by itself while the reviewer is really there (the tab is showing, the window has focus and they are not idle):
+  # the page sends a heartbeat (`presence`) that takes or renews the claim and a `release` when they leave. A claim someone else holds is never
+  # taken by a heartbeat; only "Take over" does that. A decision works for the
   # holder and on a ship nobody holds; on a ship another reviewer holds it is refused and the page comes back with what was typed, offering to take
   # over and decide in one step.
   class ShipsController < BaseController
@@ -13,9 +15,11 @@ module Admin
     LIMIT = 100
     # A waiting ship's age badge: muted under a day, a warning from a day, danger from three days.
     LATE = 1.day
+    # How many waiting ships the strip of cards on a ship page shows.
+    QUEUE_CARDS = 40
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show approve reject skip claim draft snapshot activity]
+    before_action :set_ship, only: %i[show approve reject skip claim presence release draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
@@ -56,7 +60,23 @@ module Admin
       open_next
     end
 
-    # Start review (claim a ship nobody holds, or renew your own claim), or with take_over=1 take it over from someone else. Never a decision.
+    # The page's heartbeat: the reviewer is here, so take or renew the claim on a ship nobody else holds. Answers with who holds it, never changes a
+    # ship that someone else has open.
+    def presence
+      return render(json: { held: false, own: true }) if @ship.user_id == current_user.id
+
+      mine = Ships::Claim.acquire(@ship, current_user)
+      holder = (holder_name(@ship) unless mine || !Ships::Claim.live?(@ship))
+      render json: { held: mine, holder: holder, expires_at: (Ships::Claim.expires_at(@ship) if mine)&.iso8601 }
+    end
+
+    # The reviewer left (hidden tab, lost focus, idle): let go of their own claim so others can take the ship.
+    def release
+      Ships::Claim.release(@ship, reviewer: current_user)
+      head :no_content
+    end
+
+    # Take over (claim a ship nobody holds, or renew your own claim), or with take_over=1 take it over from someone else. Never a decision.
     def claim
       take_over = params[:take_over].to_s == "1"
       if @ship.user_id == current_user.id
@@ -260,7 +280,7 @@ module Admin
     def load_context
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
-      @history = visible.where(project_id: @ship.project_id).includes(ship_quests: :quest).then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(submitted_at: :desc, id: :desc).to_a
+      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:quests, @ship.user) ? scope.includes(ship_quests: :quest) : scope }.then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(submitted_at: :desc, id: :desc).to_a
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       load_previous_screenshots
@@ -292,9 +312,12 @@ module Admin
     # Where this ship sits in the queue (oldest first) and its neighbours, for "3 of 12 waiting" and Previous / Next.
     def load_queue_place
       key = [ @ship.submitted_at, @ship.id ]
-      @queue_total, @queue_position = Ship.waiting.pick(Arel.sql("COUNT(*)"), Arel.sql(Ship.sanitize_sql_array([ "COUNT(*) FILTER (WHERE (ships.submitted_at, ships.id) <= (?, ?))", *key ])))
-      @queue_previous_id = Ship.waiting.where("(ships.submitted_at, ships.id) < (?, ?)", *key).order(submitted_at: :desc, id: :desc).pick(:id)
-      @queue_next_id = Ship.waiting.where("(ships.submitted_at, ships.id) > (?, ?)", *key).order(:submitted_at, :id).pick(:id)
+      @queue = Ship.waiting.includes(:user, :project, :claimed_by).order(:submitted_at, :id).limit(QUEUE_CARDS).to_a
+      @queue << @ship unless @queue.any? { |entry| entry.id == @ship.id }
+      @queue_total = Ship.waiting.count
+      at = @queue.index { |entry| entry.id == @ship.id }
+      @queue_previous_id = @queue[at - 1].id if at.to_i.positive?
+      @queue_next_id = @queue[at + 1]&.id if at
     end
 
     def quest_notice(quests)

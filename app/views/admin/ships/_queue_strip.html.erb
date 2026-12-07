@@ -1,0 +1,26 @@
+<%# The review queue as a row of small cards, oldest waiting first: one per waiting ship (project, player, how long it has waited). The ship on screen is
+    highlighted; clicking another card opens it (that is next and previous). A ship another reviewer is on right now shows their picture. The page also
+    keeps this ship claimed for you while you are really here (review-presence). Locals: ship, queue, total, previous_id, next_id. -%>
+<nav class="review-queue" aria-label="Waiting ships" data-controller="review-presence"
+     data-review-presence-url-value="<%= presence_admin_ship_path(ship) %>" data-review-presence-release-url-value="<%= release_admin_ship_path(ship) %>">
+  <ol class="review-queue__cards">
+    <% queue.each do |entry| %>
+      <% current = entry.id == ship.id %>
+      <% other = Ships::Claim.held_by_other?(entry, current_user) ? entry.claimed_by : nil %>
+      <li class="review-queue__item">
+        <%= link_to admin_ship_path(entry), class: class_names("review-queue__card", "review-queue__card--current": current, "review-queue__card--late": !current && Time.current - entry.submitted_at >= Admin::ShipsController::LATE),
+                    "aria-current": (current ? "true" : nil), data: { turbo_prefetch: false, shortcut: (entry.id == previous_id ? "k" : (entry.id == next_id ? "j" : nil)) } do %>
+          <span class="review-queue__project"><%= entry.project.display_name %></span>
+          <span class="review-queue__player"><%= entry.user.display_name.presence || "No name" %></span>
+          <span class="review-queue__wait"><%= admin_wait_text(entry.submitted_at) %></span>
+          <% if other %>
+            <span class="review-queue__holder" title="<%= other.display_name.presence || 'Another reviewer' %> is on this one"><%= reviewer_avatar(other) %><span class="visually-hidden"><%= other.display_name.presence || "Another reviewer" %> is reviewing this</span></span>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+    <% if total > queue.size %>
+      <li class="review-queue__more">+<%= total - queue.size %> more</li>
+    <% end %>
+  </ol>
+</nav>
