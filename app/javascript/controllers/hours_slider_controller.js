@@ -5,22 +5,25 @@ import { Controller } from "@hotwired/stimulus"
 // form sends (empty = all the coded time, so no rounding ever leaks into the seconds).
 export default class extends Controller {
   static targets = ["range", "notches", "field", "output", "reason", "reasonInput"]
-  static values = { claimed: Number, step: Number }
+  static values = { claimed: Number, top: Number, step: Number }
+
+  // The most the limits allow (AI coding counts at a third); the whole claimed time when nothing is cut.
+  get limit() { return this.hasTopValue && this.topValue > 0 ? Math.min(this.topValue, this.claimedValue) : this.claimedValue }
 
   connect() {
-    this.last = Math.max(1, Math.ceil(this.claimedValue / this.stepValue - 1e-9))
+    this.last = Math.max(1, Math.ceil(this.limit / this.stepValue - 1e-9))
     this.rangeTarget.min = 1
     this.rangeTarget.max = this.last
     this.rangeTarget.step = 1
-    this.notches = [25, 50, 75, 100].map((percent) => ({ percent, index: this.clamp(Math.round(this.claimedValue * percent / 100 / this.stepValue)) }))
+    this.notches = [25, 50, 75, 100].map((percent) => ({ percent, index: this.clamp(Math.round(this.limit * percent / 100 / this.stepValue)) }))
     this.drawNotches()
     const start = parseFloat(this.fieldTarget.value)
-    this.rangeTarget.value = start > 0 && start < this.claimedValue ? this.clamp(Math.round(start / this.stepValue)) : this.last
+    this.rangeTarget.value = start > 0 && start < this.limit ? this.clamp(Math.round(start / this.stepValue)) : this.last
     this.render()
   }
 
   clamp(index) { return Math.min(this.last, Math.max(1, index)) }
-  hours(index) { return index >= this.last ? this.claimedValue : index * this.stepValue }
+  hours(index) { return index >= this.last ? this.limit : index * this.stepValue }
   text(hours) { return `${Number(hours.toFixed(2))}h` }
 
   drawNotches() {

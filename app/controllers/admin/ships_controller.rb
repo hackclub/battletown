@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show approve reject skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai approve reject skip claim presence release draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
@@ -44,6 +44,7 @@ module Admin
     end
 
     def show
+      Ships::AiCoding.fetch!(@ship)
       load_context
     end
 
@@ -87,6 +88,19 @@ module Admin
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       else
         redirect_to admin_ship_path(@ship), alert: "#{holder_name(@ship.reload)} has just started reviewing this ship.", status: :see_other
+      end
+    end
+
+    # Savepoint's reviewer AI override: the reviewer sets AI coding above Hackatime's figure, with what looked AI-generated.
+    def reviewer_ai
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      if Ships::AiCoding.set_reviewer_ai!(@ship, params[:reviewer_ai_hours], params[:reviewer_ai_reason].is_a?(String) ? params[:reviewer_ai_reason] : nil)
+        AdminAudit.record!(actor: current_user, action: "ship_ai_coding_set", subject: @ship,
+                           metadata: { ship_id: @ship.id, hackatime_seconds: @ship.ai_coding_seconds.to_i, reviewer_ai_hours: @ship.reviewer_ai_hours&.to_s, reason: @ship.reviewer_ai_reason.to_s })
+        redirect_to admin_ship_path(@ship), notice: (@ship.reviewer_ai_hours ? "AI coding set to #{@ship.reviewer_ai_hours.to_f} hrs." : "AI coding back to Hackatime's figure.")
+      else
+        redirect_to admin_ship_path(@ship), alert: @ship.errors.full_messages.first || "AI coding was not changed."
       end
     end
 

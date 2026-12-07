@@ -39,12 +39,15 @@ module Ships
 
       seconds = validate!(ship, approved_seconds, config)
       reduction = reduction_reason.to_s.squish
-      if seconds < ship.coded_seconds
+      limits = Limits.for(ship)
+      lowered = seconds < ship.coded_seconds
+      # The AI cut needs no reason (Savepoint); only going below what the limits allow does.
+      if lowered && !limits.top?(seconds)
         raise Invalid, "Say why the hours were lowered." if reduction.empty?
         raise Invalid, "The reason for lowering the hours can be up to #{Ship::REASON_MAX} characters." if reduction.length > Ship::REASON_MAX
-      else
-        reduction = ""
       end
+      # The limits' own words ahead of the reviewer's, as Savepoint keeps them in deflation_reason.
+      stored_reason = ([ limits.reason, reduction.first(Ship::REASON_MAX).presence ].compact.join(" ").presence if lowered)
       # The blockers are enforced by the review page (Admin::ShipsController, through ApprovalBlockers.check!); here the reasons that lifted them are only kept.
       blockers = ApprovalBlockers.call(ship)
       Game::Settle.call(ship.user, through: now)
@@ -60,7 +63,7 @@ module Ships
                                          hours_since_previous_ship_before_window: 0, source: SnapshotSource.new(ship), now: now)
         note = payout_note(credit.unsettled_dates)
         ship.update!(status: "approved", approved_seconds: seconds, reviewer: reviewer, reviewed_at: now, payout_note: note,
-                     technical_features: technical_features.to_s.squish.presence, approved_hours_reason: reduction.presence,
+                     technical_features: technical_features.to_s.squish.presence, approved_hours_reason: stored_reason,
                      approval_overrides: ApprovalBlockers.reasons(blockers, overrides))
         # The reviewer's ticked quests, paid as their own ledger rows in this same transaction (Quests::Bonus). A rejected ship never reaches this.
         quests = Quests::Bonus.call(ship: ship, confirmed_quest_ids: confirmed_quest_ids, now: now)
@@ -83,7 +86,7 @@ module Ships
 
     # Hours text from the form ("1.25") to whole seconds, or the coded time when blank. Raises Invalid with a friendly message.
     def seconds_from_hours(ship, text)
-      return ship.coded_seconds if text.to_s.strip.empty?
+      return Limits.for(ship).most if text.to_s.strip.empty?
 
       # A plain decimal only: BigDecimal would happily expand "1e100000000" (tens of seconds of CPU) before any bound is checked.
       raise ArgumentError unless text.to_s.strip.match?(/\A\d{1,6}(?:\.\d{1,6})?\z/)
@@ -101,7 +104,9 @@ module Ships
       raise Invalid, "Approved hours must be a whole number of seconds." unless seconds.is_a?(Integer)
       raise Invalid, "Approve at least one step (#{step_text(config)} hours), or reject the ship." unless seconds.positive?
       raise Invalid, "You can approve up to the #{hours_text(ship.coded_seconds)} hours coded, not more." if seconds > ship.coded_seconds
-      raise Invalid, "Approved hours go in steps of #{step_text(config)} (or all of the coded time)." unless seconds == ship.coded_seconds || (seconds % config.step_seconds).zero?
+      limits = Limits.for(ship)
+      raise Invalid, "AI coding counts at a third here, so you can approve up to #{hours_text(limits.most)} hours." if seconds > limits.most
+      raise Invalid, "Approved hours go in steps of #{step_text(config)} (or all the hours allowed)." unless seconds == ship.coded_seconds || seconds == limits.most || (seconds % config.step_seconds).zero?
 
       seconds
     end

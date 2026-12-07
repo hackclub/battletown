@@ -96,14 +96,15 @@
       </div>
     <% end %>
     <%# The approved hours: a slider from one step up to everything coded, with notches at 25, 50, 75 and 100%. The hidden field is what the form sends (empty = all). -%>
-    <% claimed = ship.coded_seconds / 3600.0; step = local_assigns[:step_hours].to_f %>
+    <% limits = Ships::Limits.for(ship); claimed = ship.coded_seconds / 3600.0; step = local_assigns[:step_hours].to_f; top = limits.most / 3600.0 %>
     <% earlier_reason = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approved_hours_reason.present? }.max_by(&:submitted_at) %>
-    <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-step-value="<%= step %>">
+    <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-step-value="<%= step %>">
       <label for="ship-approved-hours-range">Approved hours <output class="hours-slider__value" data-hours-slider-target="output"></output></label>
       <div class="hours-slider__track">
         <input type="range" id="ship-approved-hours-range" class="hours-slider__range" data-hours-slider-target="range" data-shortcut="a" data-action="input->hours-slider#move change->hours-slider#settle">
         <div class="hours-slider__notches" aria-hidden="true" data-hours-slider-target="notches"></div>
       </div>
+      <% if limits.cut? %><p class="hours-slider__ai small" id="ship-ai-note"><%= Ships::Limits.format(limits.ai_coding) %> h of AI coding counts at a third<% if limits.ai_raised? %> (Hackatime has <%= Ships::Limits.format(limits.hackatime_ai) %> h, raised by the reviewer)<% end %>, so at most <%= Ships::Limits.format(limits.most) %> h of the <%= Ships::Limits.format(ship.coded_seconds) %> h.</p><% end %>
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
       <div class="field" data-hours-slider-target="reason" hidden>
         <label for="ship-approved-hours-reason">Why fewer hours</label>
@@ -111,6 +112,18 @@
         <% if earlier_reason && local_assigns[:form_values]&.dig(:approved_hours_reason).blank? %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier_reason.id } %>)</span><% end %>
       </div>
     </div>
+    <% if limits.ai_known? && ship.status_submitted? %>
+      <details class="field ai-override" id="raise-ai" <%= "open" if limits.ai_raised? %>>
+        <summary>Raise AI coding</summary>
+        <%= form_with url: reviewer_ai_admin_ship_path(ship), method: :patch, id: "reviewer-ai", class: "ai-override__form", html: { autocomplete: "off" }, data: { turbo: false } do |ai| %>
+          <%= ai.label :reviewer_ai_hours, "AI coding hours (Hackatime has #{Ships::Limits.format(limits.hackatime_ai)})" %>
+          <%= ai.number_field :reviewer_ai_hours, value: (ship.reviewer_ai_hours&.to_f), min: (limits.hackatime_ai / 3600.0).round(2), max: claimed.round(2), step: 0.01, class: "input" %>
+          <%= ai.label :reviewer_ai_reason, "What looked AI-generated" %>
+          <%= ai.text_field :reviewer_ai_reason, value: ship.reviewer_ai_reason, maxlength: Ship::REASON_MAX, class: "input" %>
+          <%= ai.submit "Set", class: "btn btn--secondary" %>
+        <% end %>
+      </details>
+    <% end %>
     <div class="field">
       <label for="ship-technical-features">Specific technical features</label>
       <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" data-char-limit-target="field" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>

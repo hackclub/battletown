@@ -7,7 +7,7 @@
 <section class="card admin-panel" aria-labelledby="ship-hours">
   <figure class="hours-graph" role="img" aria-label="Coded time by day, <%= ship_dates_text(ship.window_start_date, ship.window_end_date) %>: <%= dates.map { |date| "#{date.strftime('%b %-d')} #{ship_hours(by_date.fetch(date, 0))}" }.to_sentence %>">
     <figcaption id="ship-hours" class="hours-graph__title">
-      <strong><%= ship_hours(ship.coded_seconds) %></strong> coded
+      <strong><%= ship_hours(ship.coded_seconds) %></strong> coded<% ai = Ships::Limits.for(ship) %><% if ai.cut? %><span class="hours-graph__ai">, <%= ship_hours(ai.ai_coding) %> of it AI coding (−<%= ship_hours(ai.ai_cut) %>)</span><% end %>
     </figcaption>
     <div class="hours-graph__bars" aria-hidden="true" data-controller="hours-graph" data-hours-graph-days-value="<%= dates.size %>">
       <% dates.each do |date| %>

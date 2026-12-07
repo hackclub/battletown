@@ -103,6 +103,7 @@ module AdminAudit
   # merch-track claims and the feature-flag console. Ids, amounts and codes only (the reason a teen is shown stays on the ship).
   OTHER_ACTIONS = %w[
     ship_approved
+    ship_ai_coding_set
     ship_rejected
     ship_screenshot_removed
     ship_screenshot_changed

@@ -14,8 +14,8 @@ namespace :dev do
 
     firsts = %w[Ava Noah Mila Leo Zoe Ivan Nia Omar Lena Kai Rhea Theo Iris Jude Maya Finn Sana Ezra Tara Milo Esme Arlo Nova Remy Isla]
     lasts = %w[Okafor Lindqvist Moreau Tanaka Alvarez Novak Haddad Brennan Kowalski Mehta Duarte Frost Sato Ibarra Quinn Reyes Holm Barros]
-    games = ["Pixel Forge", "Orbit Garden", "Moss Runner", "Tiny Tavern", "Signal Fire", "Lumen Lab", "Paper Planes", "Echo Cave", "Kite Racer", "Rune Keeper",
-             "Soda Bots", "Night Market", "Tidepool", "Clockwork Cats", "Jelly Jump", "Ember Trail", "Cloud Atlas", "Dust Devil", "Glow Worm", "Snow Fort"]
+    games = [ "Pixel Forge", "Orbit Garden", "Moss Runner", "Tiny Tavern", "Signal Fire", "Lumen Lab", "Paper Planes", "Echo Cave", "Kite Racer", "Rune Keeper",
+             "Soda Bots", "Night Market", "Tidepool", "Clockwork Cats", "Jelly Jump", "Ember Trail", "Cloud Atlas", "Dust Devil", "Glow Worm", "Snow Fort" ]
     kinds = %w[game website tool]
     colour = ->(i) { h = (i * 47) % 360; [ 0.5, 0.6, 0.8 ].then { |_| Vips::Image.black(1000, 600).new_from_image(hsv(h)).write_to_buffer(".webp") } }
     def hsv(h)
@@ -48,7 +48,7 @@ namespace :dev do
       end
       ship = Ship.new(user: user, project: project, status: "submitted", description: "#{project.name}: #{i % 4 == 1 ? 'new levels, a settings page and a faster renderer' : 'a first playable version with menus and saving'}.",
                       repo_url: repo, demo_url: (i % 3 == 0 ? nil : "https://example.com/demo-#{i}"), coded_seconds: daily.values.sum, window_start_date: start, window_end_date: finish,
-                      daily_seconds: daily, submitted_at: (20 + i * 17).minutes.ago - (i % 7).hours, hackatime_projects: [ project.name.parameterize ], tutorial_based: (i % 9 == 4 ? true : false),
+                      daily_seconds: daily, submitted_at: (20 + i * 17).minutes.ago - (i % 7).hours, hackatime_projects: [ project.name.parameterize ], tutorial_based: (i % 9 == 4 ? true : false), ai_coding_seconds: (i % 3 == 0 ? (daily.values.sum * 0.4 / 900).round * 900 : nil),
                       tutorial_url: (i % 9 == 4 ? "https://example.com/tutorial" : nil), made_it_own: (i % 9 == 4 ? "Followed the guide for the basics, then added my own levels, art and a score system." : nil))
       ship.save!(validate: false)
       bytes = colour.call(i)

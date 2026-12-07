@@ -319,6 +319,7 @@ Rails.application.routes.draw do
       end
       member do
         patch :approve
+        patch :reviewer_ai
         patch :reject
         patch :draft
         patch :snapshot
