@@ -297,6 +297,9 @@ export default class extends Controller {
     this.sendTarget.textContent = SEND[outcome]
     this.sendTarget.classList.toggle("btn--primary", outcome === "approve")
     this.sendTarget.classList.toggle("btn--danger", outcome !== "approve")
+    const toggle = this.sendTarget.parentElement.querySelector(".review-split__toggle")
+    toggle.classList.toggle("btn--primary", outcome === "approve")
+    toggle.classList.toggle("btn--danger", outcome !== "approve")
     this.sendTarget.disabled = outcome === "approve" && (!this.allPassed() || !this.blockersLifted())
 
     this.statusTarget.textContent = failed.length

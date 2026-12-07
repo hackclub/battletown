@@ -5,6 +5,7 @@ require_relative "../support/ships_test_support"
 # page, the reviewer's badge / filter / one-click rejection, the Hack Club Jams links, analytics and log privacy.
 class TutorialGuardTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
+  include ShipImagesHelper
 
   D = ->(day) { Date.new(2026, 11, day) }
   RULE = "A tutorial followed exactly as written can't be shipped."
@@ -320,6 +321,25 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_nil ship.demo_url
     assert_equal "submitted", ship.status
     assert_no_match(/cows/, AdminAuditEvent.where(action: "ship_snapshot_edited").last.metadata.to_json)
+  end
+
+  test "staff can add, replace and remove the primary screenshot while the ship waits for review" do
+    Flipper.enable(:ship_screenshots)
+    ship = tutorial_ship
+    sign_in_admin
+    assert_difference -> { ShipImage.where(ship_id: ship.id).count }, 1 do
+      post admin_ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(40, 40), name: "a.png") } } }
+    end
+    first = ShipImage.where(ship_id: ship.id, position: 1).pick(:sha256)
+    assert_no_difference -> { ShipImage.where(ship_id: ship.id).count } do
+      post admin_ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(60, 30, [ 10, 200, 10 ]), name: "b.png") } } }
+    end
+    assert_not_equal first, ShipImage.where(ship_id: ship.id, position: 1).pick(:sha256)
+    assert_equal 2, AdminAuditEvent.where(action: "ship_screenshot_changed").count
+    get admin_ship_path(ship)
+    assert_select "#images_1_file"
+    delete admin_ship_image_path(ship, 1)
+    assert_equal 0, ShipImage.where(ship_id: ship.id).count
   end
 
   test "the review draft saves, refuses to overwrite another reviewer's newer draft, and a decision clears it" do

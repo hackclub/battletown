@@ -116,6 +116,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/ships/:id/approve" => [ "ship_approved", -> { patch approve_admin_ship_path(a_ship(name: "Approve me", hackatime: "approve-me")) } ],
       "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
+      "POST /admin/ships/:ship_id/images" => [ "ship_screenshot_changed", -> { post "/admin/ships/#{a_ship(name: "Needs picture", hackatime: "needs-picture").id}/images", params: { images: { "1" => { file: upload_file(png_bytes(40, 40), name: "shot.png") } } } } ],
       "DELETE /admin/ships/:ship_id/images/:position" => [ "ship_screenshot_removed", -> { delete_screenshot } ],
       "POST /admin/bosses" => [ "boss_started", -> { Boss.live.update_all(ended_at: Time.current); post "/admin/bosses" } ], # a ship made above may already have started the chain: end that boss first
       "POST /admin/bosses/images" => [ "boss_image_added", -> { post "/admin/bosses/images", params: { boss_image: { files: [ upload_file(png_bytes(30, 30), name: "castle.png") ], alt: "A castle" } } } ],

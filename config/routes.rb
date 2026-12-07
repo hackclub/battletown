@@ -378,6 +378,7 @@ Rails.application.routes.draw do
       patch "merch/:id/resolve_week", to: "merch_claims#resolve_week", as: :resolve_week_merch_claim, constraints: { id: /\d+/ }
     end
     constraints Features::Constraint.new(:ship_screenshots) do
+      post "ships/:ship_id/images", to: "ship_images#create", as: :ship_images, format: false, constraints: { ship_id: /\d+/ }
       delete "ships/:ship_id/images/:position", to: "ship_images#destroy", as: :ship_image, format: false,
                                                 constraints: { ship_id: /\d+/, position: /[1-3]/ }
     end

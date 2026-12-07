@@ -33,10 +33,31 @@
   </ol>
 </section>
 
+<% if editable && feature?(:ship_screenshots) %>
+  <% shots = ship.images.index_by(&:position) %>
+  <section class="card admin-panel" aria-labelledby="ship-shots-title">
+    <h2 id="ship-shots-title" class="card__title">Screenshots</h2>
+    <p class="field__hint">Slot 1 is the primary screenshot. Add, replace or remove pictures while this ship waits for review. A picture you upload has no Hack Club sharing consent from the player, so it won't go to Unified until they agree. Each change is written to the audit log.</p>
+    <%= form_with url: admin_ship_images_path(ship), method: :post, multipart: true, class: "admin-form stack" do |form| %>
+      <% (1..ShipImages::Config.current.max_files).each do |position| %>
+        <div class="field">
+          <%= label_tag "images_#{position}_file", position == 1 ? "Primary screenshot" : "Screenshot #{position}" %>
+          <% if shots[position] %>
+            <%= image_tag ship_image_path(ship, position), alt: shots[position].alt_text, class: "review-check__shot" %>
+            <%= button_to "Remove", admin_ship_image_path(ship, position), method: :delete, form: { class: "inline" }, class: "btn btn--sm btn--danger" %>
+          <% end %>
+          <%= file_field_tag "images[#{position}][file]", id: "images_#{position}_file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
+        </div>
+      <% end %>
+      <div><%= submit_tag "Save screenshots", class: "btn" %></div>
+    <% end %>
+  </section>
+<% end %>
+
 <% if editable %>
   <section class="card admin-panel" aria-labelledby="ship-fix-title">
     <h2 id="ship-fix-title" class="card__title">Fix the current snapshot</h2>
-    <p class="field__hint">Correct a typo or a broken link on this submission before you review it. Screenshots are removed above. Each change is written to the audit log (which fields, never what you typed).</p>
+    <p class="field__hint">Correct a typo or a broken link on this submission before you review it. Each change is written to the audit log (which fields, never what you typed).</p>
     <%= form_with model: ship, url: snapshot_admin_ship_path(ship), method: :patch, scope: :ship, class: "admin-form stack" do |form| %>
       <div class="field">
         <%= form.label :description, "Description" %>

@@ -256,9 +256,15 @@
 .review-timeline { max-width: 48rem; }
 .review-timeline svg { display: block; }
 /* The bar's one send button with its outcome menu. */
-.review-split { position: relative; display: inline-flex; gap: 2px; }
+.review-split { position: relative; display: inline-flex; gap: 0; }
 .review-split__send { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .review-split__toggle { border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none; cursor: pointer; }
 .review-split__toggle::-webkit-details-marker { display: none; }
 .review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
 .review-split__list [aria-checked="true"]::before { content: "\2713 "; }
+
+/* The outcome caret: same colour family as the send button, a darker shade, a white divider and a larger white caret (white on #8c0a2a is about 9:1). */
+.review-split__toggle { --btn-bg: color-mix(in srgb, var(--color-danger) 70%, black); --btn-fg: #fff; border-left: 2px solid #fff; min-width: 2.75rem; justify-content: center; font-size: 1.25rem; line-height: 1; }
+.review-split__toggle.btn--primary { --btn-bg: color-mix(in srgb, var(--color-primary) 70%, black); }
+.review-split__toggle span { color: #fff; }
+.review-split__toggle:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }

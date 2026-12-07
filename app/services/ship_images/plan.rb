@@ -31,11 +31,12 @@ module ShipImages
     # `hack_club_consent`: the form showed the copy that says the first screenshot goes to Hack Club with an approved ship (the Unified YSWS push is
     # on), so new uploads are stamped `hack_club_consent_at`. `additions_only`: a ship already submitted may only get pictures in its EMPTY slots
     # (nothing replaced, removed or relabelled), so a player can add the screenshot the push needs while their ship waits for review.
-    def self.build(params:, ship: nil, carry_from: nil, config: Config.current, hack_club_consent: false, additions_only: false)
-      new(params: params, ship: ship, carry_from: carry_from, config: config, hack_club_consent: hack_club_consent, additions_only: additions_only).tap(&:build)
+    def self.build(params:, ship: nil, carry_from: nil, config: Config.current, hack_club_consent: false, additions_only: false, staff_edit: false)
+      new(params: params, ship: ship, carry_from: carry_from, config: config, hack_club_consent: hack_club_consent, additions_only: additions_only, staff_edit: staff_edit).tap(&:build)
     end
 
-    def initialize(params:, ship:, carry_from:, config:, hack_club_consent: false, additions_only: false)
+    def initialize(params:, ship:, carry_from:, config:, hack_club_consent: false, additions_only: false, staff_edit: false)
+      @staff_edit = staff_edit
       @params = indifferent(params)
       @ship = ship
       @carry_from = carry_from
@@ -142,7 +143,8 @@ module ShipImages
       hash.is_a?(Hash) ? hash.with_indifferent_access : {}
     end
 
-    def editable? = @ship.nil? || EDITABLE_STATUSES.include?(@ship.status)
+    # `staff_edit`: a reviewer fixing a ship that waits for review (Admin::ShipImagesController); any slot may be added, replaced or removed.
+    def editable? = @ship.nil? || EDITABLE_STATUSES.include?(@ship.status) || (@staff_edit && @ship.status_submitted?)
 
     # A submitted ship: only new pictures, only in empty slots.
     def additions_allowed?(touched)
