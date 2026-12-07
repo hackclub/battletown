@@ -36,8 +36,13 @@
 ] %>
 <section class="card admin-panel review-checklist" aria-labelledby="review-checklist-title"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
-         data-review-checklist-max-value="<%= Ship::REASON_MAX %>">
+         data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
+         data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
+         data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
+         data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <h2 id="review-checklist-title" class="card__title">Checklist</h2>
+  <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
+  <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
   <p class="field__hint">Answer each check. The bar at the bottom shows where you are and fills in the message from your No answers.</p>
     <ol class="review-checklist__list">
     <% checks.each do |check| %>
@@ -72,9 +77,23 @@
       <li>Name, email, birthday and address come from Hack Club Auth when the row is sent, so they can't be checked here.</li>
     </ul>
   <% end %>
+  <% if local_assigns[:blockers].present? %>
+    <div class="alert alert--warning review-final__blockers" role="note">
+      <p class="alert__title">Something stands in the way of approving</p>
+      <% blockers.each do |blocker| %>
+        <div class="field" data-review-checklist-target="blocker" data-overridable="<%= blocker.overridable %>">
+          <p><%= blocker.message %></p>
+          <% if blocker.overridable %>
+            <label for="override-<%= blocker.key %>">Reason to approve anyway (up to <%= Ships::ApprovalBlockers::REASON_MAX %> characters)</label>
+            <input id="override-<%= blocker.key %>" name="overrides[<%= blocker.key %>]" form="ship-approve-form" class="input" maxlength="<%= Ships::ApprovalBlockers::REASON_MAX %>" data-action="input->review-checklist#save">
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
   <div class="field">
     <label for="ship-technical-features">Specific technical features (optional, up to <%= Ship::DESCRIPTION_MAX %> characters)</label>
-    <textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea>
+    <textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea>
   </div>
 </div>
 <%# The floating bar: the state of the review, the three outcomes (one is picked for you; click another to change), and a message box that opens

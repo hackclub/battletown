@@ -306,6 +306,53 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "textarea#ship-reject-note"
   end
 
+  test "the snapshot tab lists the history, and fixing it changes only the description and links and is audited without the words" do
+    ship = tutorial_ship
+    sign_in_admin
+    get admin_ship_path(ship)
+    assert_select "[data-controller=tabs] [role=tab]", 2
+    assert_select ".review-history__item", minimum: 1
+    assert_difference -> { AdminAuditEvent.where(action: "ship_snapshot_edited").count }, 1 do
+      patch snapshot_admin_ship_path(ship), params: { ship: { description: "Fixed the description of the cows.", repo_url: ship.repo_url, demo_url: "" } }
+    end
+    assert_redirected_to admin_ship_path(ship)
+    assert_equal "Fixed the description of the cows.", ship.reload.description
+    assert_nil ship.demo_url
+    assert_equal "submitted", ship.status
+    assert_no_match(/cows/, AdminAuditEvent.where(action: "ship_snapshot_edited").last.metadata.to_json)
+  end
+
+  test "the review draft saves, refuses to overwrite another reviewer's newer draft, and a decision clears it" do
+    ship = tutorial_ship
+    sign_in_admin
+    patch draft_admin_ship_path(ship), params: { answers: { name: "yes" }, outcome: "changes", note: "Changes needed:\n- x" }, as: :json
+    assert_response :success
+    assert_equal "yes", ship.reload.review_draft.dig("answers", "name")
+    ship.update_columns(review_draft_updated_by_id: users(:onboarded).id, review_draft_updated_at: 1.minute.from_now)
+    patch draft_admin_ship_path(ship), params: { answers: { name: "no" } }, as: :json
+    assert_response :conflict
+    assert_equal "yes", ship.reload.review_draft.dig("answers", "name")
+    patch reject_admin_ship_path(ship), params: { reason_note: "Nope, fix it", outcome: "changes" }
+    assert_equal({}, ship.reload.review_draft)
+    assert AdminAuditEvent.exists?(action: "ship_changes_needed")
+  end
+
+  test "approving a ship whose repository another player already shipped needs a typed reason, which is kept and audited" do
+    ship = tutorial_ship
+    other_project = make_project(@admin, name: "Copy", hackatime: "copy")
+    Ship.create!(user: @admin, project: other_project, status: "approved", description: "Same repo", repo_url: ship.repo_url, coded_seconds: HOUR, approved_seconds: HOUR,
+                 window_start_date: D[9], window_end_date: D[9], daily_seconds: { "2026-11-09" => HOUR }, submitted_at: 1.day.ago, reviewed_at: 1.day.ago, reviewer: @user)
+    sign_in_admin
+    assert_equal [ "duplicate" ], Ships::ApprovalBlockers.call(ship).map(&:key)
+    patch approve_admin_ship_path(ship)
+    assert_response :unprocessable_content
+    assert_equal "submitted", ship.reload.status
+    patch approve_admin_ship_path(ship), params: { overrides: { duplicate: "Teammates on one repo, checked with both" } }
+    assert_equal "approved", ship.reload.status
+    assert_equal "Teammates on one repo, checked with both", ship.approval_overrides["duplicate"]
+    assert AdminAuditEvent.exists?(action: "ship_approval_overridden")
+  end
+
   test "the one-click rejection rejects with the template reason and the player reads it" do
     ship = tutorial_ship
     sign_in_admin

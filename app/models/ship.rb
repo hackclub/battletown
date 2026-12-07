@@ -38,6 +38,8 @@ class Ship < ApplicationRecord
   # The staff member who has claimed this waiting ship in the review queue, and when the claim was taken or last renewed (Ships::Claim, a soft lock that lapses by itself). Nulled
   # when that staff member is deleted. Written only by Ships::Claim.
   belongs_to :claimed_by, class_name: "User", optional: true
+  # Who last saved the review page's draft (`review_draft`), nulled when that staff member is deleted.
+  belongs_to :review_draft_updated_by, class_name: "User", optional: true
   # Optional: a draft has no boss yet, and a ship from before the chain may have none. The database refuses to delete a boss that has ships.
   belongs_to :boss, optional: true
   # The ledger rows that reference this ship (approval and streak bonus). Read-only here: only for preloading

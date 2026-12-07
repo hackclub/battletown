@@ -17,6 +17,8 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = [ @amy.hca_uid, @ben.hca_uid ].join(",")
     # Oldest first: a, b, c.
     @a, @b, @c = [ 3, 2, 1 ].map.with_index { |days, n| a_ship("Ship #{%w[A B C][n]}", days: days) }
+    # One repository each: another player's ship on the same one is an approval blocker (Ships::ApprovalBlockers).
+    [ @a, @b, @c ].each_with_index { |ship, n| ship.update_columns(repo_url: "https://github.com/octo/queue-#{n}") }
   end
 
   teardown do

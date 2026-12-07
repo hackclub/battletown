@@ -28,6 +28,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/crescent/sync" => "only queues the background copy of the Crescent ships from Airtable into a local table; nothing about anyone changes",
     "POST /admin/ships/next" => "opens the next waiting ship and moves the review queue's soft lock (Ships::Claim); the decision is audited when it is made",
     "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
+    "PATCH /admin/ships/:id/draft" => "saves the reviewer's unsent work on the review page (answers, message); nothing about the ship or the teen changes, and the decision is audited",
     "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
   }.freeze
 
@@ -113,6 +114,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/shop/:key/restore" => [ "shop_item_restored", -> { ShopItem.find_by!(key: "tshirt").update!(active: false); patch "/admin/shop/tshirt/restore" } ],
       "PATCH /admin/shop/:key/move" => [ "shop_item_reordered", -> { patch "/admin/shop/keychain/move", params: { direction: "up" } } ],
       "PATCH /admin/ships/:id/approve" => [ "ship_approved", -> { patch approve_admin_ship_path(a_ship(name: "Approve me", hackatime: "approve-me")) } ],
+      "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
       "DELETE /admin/ships/:ship_id/images/:position" => [ "ship_screenshot_removed", -> { delete_screenshot } ],
       "POST /admin/bosses" => [ "boss_started", -> { Boss.live.update_all(ended_at: Time.current); post "/admin/bosses" } ], # a ship made above may already have started the chain: end that boss first

@@ -249,3 +249,9 @@
 .review-final { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .review-final[hidden] { display: none; }
 .review-final__ready { margin: 0; padding-left: var(--space-5); }
+
+/* Review page tabs and the ship history list. */
+.review-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
+.review-panel[hidden] { display: none; }
+.review-history { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.review-history__item { border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-3) var(--space-4); }

@@ -15,7 +15,7 @@ module Admin
     LATE = 1.day
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show approve reject skip claim]
+    before_action :set_ship, only: %i[show approve reject skip claim draft snapshot]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
@@ -74,12 +74,18 @@ module Admin
       seconds = Ships::Approve.seconds_from_hours(@ship, params[:approved_hours])
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
-        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil).tap do |done|
+        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil,
+                            overrides: overrides_param).tap do |done|
           next unless done.approved?
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
                              metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
                                        quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
+          if done.ship.approval_overrides.any?
+            AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
+                               metadata: done.ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: @ship.id))
+          end
+          @ship.update_columns(review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
         end
       end
@@ -98,7 +104,10 @@ module Admin
         Ships::Reject.call(ship: @ship, reviewer: current_user, reason: reason).tap do |done|
           next unless done.rejected?
 
-          AdminAudit.record!(actor: current_user, action: "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
+          # The bar's two ways of sending a ship back are one rejection (the teen can fix it and ship again); the audit trail keeps which one it was.
+          changes = params[:outcome].to_s == "changes"
+          AdminAudit.record!(actor: current_user, action: changes ? "ship_changes_needed" : "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
+          @ship.update_columns(review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
         end
       end
@@ -113,7 +122,60 @@ module Admin
       refuse_with_typed("The boss chain is busy. Try again in a moment.")
     end
 
+    # Autosave of the review page's unsent work (checklist answers, the outcome picked, the message, technical features). Last save wins, but a save
+    # made over someone else's newer draft is refused (409) with who and when, so two reviewers don't silently overwrite each other. Never a decision.
+    DRAFT_KEYS = %w[answers outcome note technical_features overrides].freeze
+    DRAFT_MAX = 10_000
+
+    def draft
+      return head(:forbidden) if @ship.user_id == current_user.id || !@ship.status_submitted?
+
+      known = params[:base].to_s.presence && Time.zone.parse(params[:base].to_s)
+      other = @ship.review_draft_updated_by_id.present? && @ship.review_draft_updated_by_id != current_user.id
+      if other && @ship.review_draft_updated_at && (known.nil? || @ship.review_draft_updated_at > known) && params[:force].blank?
+        return render json: { conflict: true, by: @ship.review_draft_updated_by&.display_name.presence || "Another reviewer", at: @ship.review_draft_updated_at.iso8601 }, status: :conflict
+      end
+
+      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}).to_h.slice(*DRAFT_KEYS)
+      return head(:payload_too_large) if body.to_json.bytesize > DRAFT_MAX
+
+      now = Time.current
+      @ship.update_columns(review_draft: body, review_draft_updated_at: now, review_draft_updated_by_id: current_user.id)
+      render json: { saved: true, at: now.iso8601 }
+    end
+
+    # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
+    # audit row names the fields that changed and how long each now is, never the words (they are the teen's).
+    SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
+
+    def snapshot
+      return redirect_to(admin_ship_path(@ship), alert: "This ship is not waiting for review, so its snapshot can't change.", status: :see_other) unless @ship.status_submitted?
+      return redirect_to(admin_ship_path(@ship), alert: Ships::Approve::OWN_SHIP_MESSAGE, status: :see_other) if @ship.user_id == current_user.id
+      return redirect_to(admin_ship_path(@ship), alert: "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed.", status: :see_other) if Ships::Claim.held_by_other?(@ship, current_user)
+
+      values = params.require(:ship).permit(*SNAPSHOT_FIELDS).to_h.transform_values { |value| value.to_s.strip.presence }
+      saved = ActiveRecord::Base.transaction do
+        @ship.assign_attributes(values)
+        changed = @ship.changed & SNAPSHOT_FIELDS
+        next true if changed.empty?
+        next false unless @ship.save
+
+        AdminAudit.record!(actor: current_user, action: "ship_snapshot_edited", subject: @ship,
+                           metadata: { ship_id: @ship.id, fields: changed.join(","), **changed.to_h { |field| [ "#{field}_length", @ship[field].to_s.length ] } })
+        true
+      end
+      if saved
+        redirect_to admin_ship_path(@ship), notice: "Snapshot saved.", status: :see_other
+      else
+        flash.now[:alert] = @ship.errors.full_messages.to_sentence
+        load_context
+        render :show, status: :unprocessable_content
+      end
+    end
+
     private
+
+    def overrides_param = params[:overrides].respond_to?(:to_unsafe_h) ? params[:overrides].to_unsafe_h : {}
 
     def visible = Ship.where.not(status: "draft")
 
@@ -178,6 +240,8 @@ module Admin
 
     def load_context
       @unsettled = Ships::Approve.unsettled_dates(@ship)
+      @blockers = Ships::ApprovalBlockers.call(@ship)
+      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(submitted_at: :desc, id: :desc).to_a
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       load_previous_screenshots

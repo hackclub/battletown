@@ -15,7 +15,7 @@ Rails.application.config.filter_parameters += [
   /\Aaccount\z/,
   # A parcel's tracking number (tracking[number], tracking_number ...) is semi-sensitive: never in the log.
   :tracking,
-  :note, :idempotency_key, :description, :reason, :comment,
+  :note, :technical_features, :overrides, :idempotency_key, :description, :reason, :comment,
   # The NPS survey's two optional answers (free text from a teen, in params and in the SQL bind values) and the signed window of Orpheus's form.
   /\Adoing_well\z/, /\Aimprove\z/, /\Awindow\z/,
   # The Airtable push's token (AIRTABLE_TOKEN) and any param or key that names it: never in a log line.
