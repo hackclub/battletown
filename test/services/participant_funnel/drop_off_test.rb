@@ -81,7 +81,7 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
   test "viewed, completed, completion rate, drop-off, cumulative retention and change from the step before, for a whole flow of visits" do
     10.times { visit(viewed("age")) }                                                                       # 10 saw age
     8.times { visit(viewed("age"), done("age"), viewed("prize")) }                                           # 8 passed, 8 saw prize
-    6.times { visit(viewed("age"), done("age"), viewed("prize"), done("prize"), viewed("schedule")) }        # 6 passed prize
+    6.times { visit(viewed("age"), done("age"), viewed("prize"), done("prize"), viewed("coding_when"), done("coding_when"), viewed("schedule")) } # 6 passed prize and coding_when
     result = drop_off
     age = row(result, "age")
     assert_equal [ 24, 14, 10 ], age.values_at(:viewed, :completed, :dropped)
@@ -91,7 +91,7 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
     assert_equal [ 58.3, -41.7 ], prize.values_at(:retention_percent, :change_percent)
     schedule = row(result, "schedule")
     assert_equal [ 6, 0, 6, 0.0 ], schedule.values_at(:viewed, :completed, :dropped, :completed_percent)
-    assert_equal [ 25.0, -57.1 ], schedule.values_at(:retention_percent, :change_percent)
+    assert_equal [ 25.0, 0.0 ], schedule.values_at(:retention_percent, :change_percent) # everyone who passed coding_when saw the schedule
     assert_equal 0, row(result, "signup")[:viewed]
     assert_nil row(result, "signup")[:completed_percent], "no viewers, no rate, no division by zero"
   end

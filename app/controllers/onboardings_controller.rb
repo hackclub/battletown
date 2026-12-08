@@ -4,11 +4,11 @@ class OnboardingsController < ApplicationController
   # The list itself lives in Onboarding::Flow (one ordered list read by this controller, the progress bar and the tests).
   STEPS = Onboarding::Flow::KEYS
   # Screens taken out of the flow (2026-12-08). An old tab or bookmark on one goes back to wherever the person's place is (set_step).
-  REMOVED_STEPS = %w[made support coding_when stops stops_answer].freeze
+  REMOVED_STEPS = %w[made support stops stops_answer].freeze
   # The screens with a page of their own; every other step renders the generic choice, multi or info page.
   OWN_PAGE = %w[age prize schedule signup account found crew celebrate].freeze
   # The page each saved phase (users.onboarding_step, 0-6) stands for, for people who come back with no session.
-  PHASE_PAGE = %w[age prize schedule schedule signup account celebrate].freeze
+  PHASE_PAGE = %w[age prize coding_when schedule signup account celebrate].freeze
   # Steps a signed-in user has no need for: the age gate is for visitors, and they are already signed up.
   SKIPPED_WHEN_SIGNED_IN = %w[age signup].freeze
   # Saving these plays a short "N others picked this too" transition over the next step (see OnboardingProof).

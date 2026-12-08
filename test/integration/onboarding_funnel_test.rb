@@ -41,7 +41,7 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     get onboarding_step_path("signup")
     assert_response :success
     assert_select "h1", "Here's your plan"
-    assert_select ".pledge__text", /\AI'll code 1 hour a day, and get my .+ by \w+ \d+\.\z/
+    assert_select ".pledge__text", /\AI'll code 1 hour a day in the morning, and get my .+ by \w+ \d+\.\z/
     assert_select ".pledge__text .pledge__mark", 3 # the pace, the prize, the date
     assert_select ".pledge__rules a[href='#{coding_time_docs_path}'][target=_blank][rel=noopener][data-shop-item-dialog-param=pledge-rules-dialog]", "rules"
     assert_select "dialog#pledge-rules-dialog[data-controller=modal]"

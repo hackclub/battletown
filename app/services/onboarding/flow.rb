@@ -22,6 +22,7 @@ module Onboarding
     STEPS = [
       step("age", :choice, 0, question: true),
       step("prize", :prize, 1, question: true),
+      step("coding_when", :choice, 2, question: true), # each answer names a time, which becomes the daily reminder time (Armand, 2026-12-08)
       step("schedule", :choice, 3, question: true),
       step("signup", :pledge, 4),
       step("account", :system, 5), # Step 2 of 2 of signing up: Hackatime. Passes with no screen once it works.

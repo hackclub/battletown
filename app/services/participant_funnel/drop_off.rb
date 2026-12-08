@@ -39,7 +39,7 @@ class ParticipantFunnel
       "celebrate" => "Done = onboarding finished (onboarding_completed)."
     }.freeze
     LABELS = {
-      "age" => "Age", "prize" => "Prize",
+      "age" => "Age", "prize" => "Prize", "coding_when" => "When they code",
       "schedule" => "Schedule and pace", "signup" => "Sign-up (pledge)",
       "account" => "Hackatime", "found" => "How they found us", "crew" => "Team (optional)", "celebrate" => "Celebrate"
     }.freeze

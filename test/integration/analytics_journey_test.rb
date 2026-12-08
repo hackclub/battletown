@@ -102,14 +102,15 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     view_and_answer("age", age_group: "teen")
     assert_fired_once(:onboarding_step_viewed, step: "age")
     view_and_answer("prize", prize_key: "tshirt")
+    view_and_pick("coding_when", "evening")
     view_and_answer("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: PROBE_ZONE, pace_minutes: 45)
     get onboarding_step_path("signup"), headers: browser_headers
 
-    assert_equal %w[age prize schedule signup],
+    assert_equal %w[age prize coding_when schedule signup],
                  events(:onboarding_step_viewed).map { |event| event.props["step"] }.uniq.sort_by { |name| OnboardingsController::STEPS.index(name) }
     completed = events(:onboarding_step_completed).map(&:props)
     assert_equal [
-      { "step" => "age" }, { "step" => "prize", "prize_key" => "tshirt" },
+      { "step" => "age" }, { "step" => "prize", "prize_key" => "tshirt" }, { "step" => "coding_when" },
       { "step" => "schedule", "days_count" => 2, "pace_minutes" => 45 }
     ], completed
     assert_equal [ nil ], events(:onboarding_step_completed).map(&:user_id).uniq, "nobody is signed in yet: the events belong to the visit"

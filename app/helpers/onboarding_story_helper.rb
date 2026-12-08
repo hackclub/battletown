@@ -9,6 +9,12 @@ module OnboardingStoryHelper
     wish if Onboarding::Story.dated_paces(answers.prize&.hours).any? { |value, _| value == wish }
   end
 
+  # "When do you usually code?": each answer's words and the reminder time it sets (the pace step sends it as coding_time).
+  # The screen shows both: "In the evening, around 7pm" (Armand, 2026-12-08).
+  CODING_WHEN = { "morning" => [ "in the morning", "07:00" ], "after_school" => [ "after school", "16:00" ], "evening" => [ "in the evening", "19:00" ], "late" => [ "late at night", "21:00" ] }.freeze
+  COMING_WHEN = CODING_WHEN.transform_values(&:first).freeze
+  CODING_WHEN_TIME = CODING_WHEN.transform_values(&:last).freeze
+
   # The next seven days from today for the summary's week strip: [{ date:, short:, long:, coding:, today: }]. A coding day is one of the saved coding days
   # (every day until they pick).
   def onboarding_week

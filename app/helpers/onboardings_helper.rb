@@ -104,8 +104,9 @@ module OnboardingsHelper
     prize = subject.prize
     minutes = subject.pace.to_i
     mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
+    usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
     clauses = []
-    clauses << safe_join([ "code ", mark.("#{pace_text(minutes)} a day") ]) if minutes.positive?
+    clauses << safe_join([ "code ", mark.([ "#{pace_text(minutes)} a day", usual ].compact.join(" ")) ]) if minutes.positive?
     if prize
       date = Onboarding::Story.date_at(prize.hours, minutes) if minutes.positive? && Onboarding::DailyTime.reachable?(prize.hours, minutes)
       clauses << safe_join([ "get my ", mark.(prize.name), *([ " by ", mark.(Onboarding::Story.date_text(date)) ] if date) ])

@@ -75,7 +75,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "progress.onboarding-top__bar[value='1']" # a signed-in person skips the age screen
 
     step("prize", prize_key: "tshirt")
-    assert_redirected_to onboarding_step_path("schedule")
+    assert_redirected_to onboarding_step_path("coding_when")
     follow_redirect!
     assert_select ".transition--proof", 0 # no others-like-you splash
     assert_select "#onboarding-prize-dock", (Prize.find("tshirt").image.present? ? 1 : 0) # the docked picture, only for a prize that has one
@@ -572,6 +572,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     step("prize", prize_key: "nope")
     assert_response :unprocessable_content
     step("prize", prize_key: "tshirt")
+    walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_response :success
   end
@@ -643,7 +644,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     sign_in_as User.new(hca_uid: "ident!partway")
     assert_equal "tshirt", User.find_by!(hca_uid: "ident!partway").prize_key
     follow_redirect!
-    assert_redirected_to onboarding_step_path("schedule")
+    assert_redirected_to onboarding_step_path("coding_when")
   end
 
   test "a signed-in user never sees the age or sign-up steps" do
@@ -661,12 +662,12 @@ class OnboardingTest < ActionDispatch::IntegrationTest
   test "the prize step leads straight to the next step with no others-like-you splash" do
     anonymous_through("age")
     step("prize", prize_key: "tshirt")
-    assert_redirected_to onboarding_step_path("schedule")
+    assert_redirected_to onboarding_step_path("coding_when")
     follow_redirect!
     assert_response :success
     assert_select ".transition--proof", 0
     assert_select "progress.onboarding-top__bar[value='3']"
-    assert_select "h1", "How long can you code each day?"
+    assert_select "h1", "When do you usually code?"
   end
 
 

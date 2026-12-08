@@ -17,19 +17,20 @@ class Onboarding::FlowTest < ActiveSupport::TestCase
   end
 
   test "the screens tell one story in this order" do
-    assert_equal %w[age prize schedule signup account found celebrate], Flow.visible(answers_for(prize: "mechanical_keyboard")).map(&:key)
+    assert_equal %w[age prize coding_when schedule signup account found celebrate], Flow.visible(answers_for(prize: "mechanical_keyboard")).map(&:key)
   end
 
   test "next and previous step between the screens in both directions" do
     answers = answers_for
     assert_equal "prize", Flow.next_key("age", answers)
-    assert_equal "schedule", Flow.next_key("prize", answers)
+    assert_equal "coding_when", Flow.next_key("prize", answers)
+    assert_equal "schedule", Flow.next_key("coding_when", answers)
     assert_equal "signup", Flow.next_key("schedule", answers)
     assert_equal "schedule", Flow.previous_key("signup", answers)
   end
 
   test "the screens that were taken out are gone" do
-    assert_empty Flow::KEYS & %w[made support coding_when stops stops_answer]
+    assert_empty Flow::KEYS & %w[made support stops stops_answer]
   end
 
   test "a signed-in person never sees the age or the pledge" do
@@ -42,6 +43,6 @@ class Onboarding::FlowTest < ActiveSupport::TestCase
     answers = answers_for
     position, total = Flow.progress("schedule", answers)
     assert_equal Flow.visible(answers).size, total
-    assert_equal 3, position
+    assert_equal 4, position
   end
 end

@@ -25,15 +25,9 @@ class SingleChoiceSystemTest < ApplicationSystemTestCase
     assert_current_path "/onboarding/prize"
     assert_no_button "Continue"
     find("label.choice", match: :first).click
-    assert_current_path "/onboarding/made"
-    assert_no_button "Continue"
-    assert_rows_even
-    heights = page.evaluate_script(ROWS).map { |r| r["h"].round }
-    find("label.choice", text: "A few times").click
     assert_current_path "/onboarding/coding_when"
     assert_no_button "Continue"
     assert_rows_even
-    assert_equal heights.first, page.evaluate_script(ROWS).first["h"].round, "rows differ in height between steps"
   end
 
   test "prize pictures are the subject: each is at least 130px wide on a phone and 180px on a desktop, with no container behind it" do
@@ -111,9 +105,6 @@ class SingleChoiceSystemTest < ApplicationSystemTestCase
       assert_current_path "/onboarding/prize"
       assert_operator page.evaluate_script(HEADING_DRIFT), :<=, 2, "prize heading off-center at #{w}"
       find("label.choice", match: :first).click
-      assert_current_path "/onboarding/made"
-      assert_operator page.evaluate_script(HEADING_DRIFT), :<=, 2, "made heading off-center at #{w}"
-      find("label.choice", text: "A few times").click
       assert_current_path "/onboarding/coding_when"
       assert_operator page.evaluate_script(HEADING_DRIFT), :<=, 2, "coding_when heading off-center at #{w}"
       Capybara.reset_sessions!
