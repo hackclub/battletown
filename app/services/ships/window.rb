@@ -21,7 +21,7 @@ module Ships
   # window (the ship reminders, which message the person and spend their idempotency key). The ship page and Ships::Submit read it with the
   # simulated time in (a staff member sees it on a draft; sending is refused while it is there, StaffSimulation.blocks?).
   #
-  # `hours_since_previous_ship_before_window` is the hours already counted toward the 6 hour deflation threshold
+  # `hours_since_previous_ship_before_window` is the hours already counted toward the deflation gradient
   # before this window starts. The window is everything since the previous ship, so it is always 0 here; it is returned
   # so the value Coins::ApproveShip needs has one obvious owner.
   #
@@ -29,7 +29,7 @@ module Ships
   # (the same day) belongs to no ship.
   module Window
     Result = Data.define(:seconds, :start_date, :end_date, :hours_since_previous_ship_before_window, :seconds_by_date,
-                         :hackatime_projects) do
+                         :hackatime_projects, :first_ship) do
       def empty? = seconds.zero?
       def hours = seconds / 3600.0
     end
@@ -44,9 +44,10 @@ module Ships
 
     def call(project, config: Ships::Config.current, simulated: true)
       names = project.hackatime_links.order(:hackatime_project).pluck(:hackatime_project)
-      return build({}, names) if names.empty?
+      return build({}, names, !Ship.window_taken.where(project_id: project.id).exists?) if names.empty?
 
-      covered = covered_until(project, names)
+      taken = Ship.window_taken.where(user_id: project.user_id).pluck(:project_id, :hackatime_projects, :window_end_date)
+      covered = covered_until(project, names, taken)
       entries = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
       entries = entries.without_staff_simulation unless simulated
       entries = names.map do |name|
@@ -54,21 +55,21 @@ module Ships
         covered[name] ? scope.where("local_date > ?", covered[name]) : scope
       end.reduce(:or)
       by_date = entries.group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
-      build(by_date, names)
+      build(by_date, names, taken.none? { |project_id, _, _| project_id == project.id })
     end
 
     # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent.
-    def covered_until(project, names)
-      ships = Ship.window_taken.where(user_id: project.user_id)
-      ships.pluck(:project_id, :hackatime_projects, :window_end_date).each_with_object({}) do |(project_id, ship_names, end_date), covered|
+    def covered_until(project, names, taken)
+      taken.each_with_object({}) do |(project_id, ship_names, end_date), covered|
         ship_names = names if ship_names.empty? && project_id == project.id # saved before names were recorded
         (ship_names & names).each { |name| covered[name] = [ covered[name], end_date ].compact.max }
       end
     end
 
-    def build(by_date, names)
+    def build(by_date, names, first_ship)
       Result.new(seconds: by_date.values.sum, start_date: by_date.keys.first, end_date: by_date.keys.last,
-                 hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze)
+                 hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze,
+                 first_ship: first_ship) # no ship of this project counts yet: its coin deflation starts later
     end
     private_class_method :covered_until, :build
   end

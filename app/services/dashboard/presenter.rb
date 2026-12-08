@@ -28,7 +28,7 @@ module Dashboard
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
     ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :min_text, :readiness,
-                               :reason, :can_ship, :ship, :details_needed)
+                               :reason, :can_ship, :ship, :details_needed, :first_ship)
 
     HackatimePanel = Data.define(:state, :title, :message)
 
@@ -146,23 +146,19 @@ module Dashboard
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
     def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix]) && hackatime_connect_step.nil?
 
-    # The one-line warning about the lower rate past the deflation threshold (Game::Config: hours past it in one ship earn the deflated rate).
-    # It starts an hour before the threshold, while there is still time to ship, and counts the active project's unshipped coding time
-    # (the ship window, the same number the Ship page uses). Nil below that, and with no project. Every number comes from the config.
-    def deflation_line
+    # What to say about the coin gradient and shipping, for the active project's unshipped coding time (the ship window, the same number the
+    # Ship page uses): `ship_warning` is the loud "Ship now!" line (every ship, from coins.ship_warning_hours), `deflation_lines` the quiet notes
+    # (Ships::DeflationNotice). Nil / empty with no project. Every number comes from the config.
+    def ship_warning = deflation_notice&.warning
+
+    def deflation_lines = deflation_notice&.notes || []
+
+    def deflation_notice
       return unless project
 
-      config = Game::Config.current
-      limit = config.deflation_after_seconds
-      return if project.window_seconds < limit - 3600
-
-      hours = limit / 3600
-      if project.window_seconds > limit
-        "Past #{hours}h: each hour from here earns #{config.deflated_coins_per_hour} coins instead of #{config.coins_per_hour}."
-      else
-        "Ship before #{hours}h: hours past #{hours} earn #{config.deflated_coins_per_hour} coins an hour instead of #{config.coins_per_hour}."
-      end
+      @deflation_notice ||= Ships::DeflationNotice.call(seconds: project.window_seconds, first_ship: project.first_ship)
     end
+    private :deflation_notice
 
     def quick_streak = @quick_streak ||= build_quick_streak
 
@@ -443,7 +439,7 @@ module Dashboard
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds), min_text: hours_text(min_seconds),
                        readiness: readiness, reason: readiness_reason(readiness, window.seconds, min_seconds),
                        can_ship: readiness == :ready, ship: latest && ship_summary(latest),
-                       details_needed: active.repo_url.blank?)
+                       details_needed: active.repo_url.blank?, first_ship: window.first_ship)
     end
 
     def project_readiness(links, window, min_seconds, latest)

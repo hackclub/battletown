@@ -79,12 +79,18 @@ class Coins::ApproveShipTest < ActiveSupport::TestCase
     assert_equal 0, entries.count
   end
 
-  test "deflation applies after 6 hours since the previous ship" do
+  test "the gradient applies after 5 hours since the previous ship" do
     @source.seconds = { D[1] => 5 * 3600, D[2] => 5 * 3600 }
     result = approve(approved_seconds: 10 * 3600, dates: D[1]..D[2])
-    # 6h at 10 + 4h at 8 = 92 base
-    assert_equal 92, result.base_coins
-    assert_equal 4 * 3600, result.payout.per_date.values.sum { |row| row[:deflated_seconds] }
+    # 5h at 10 + the fall hour (9) + 4h at 8 = 91 base
+    assert_equal 91, result.base_coins
+    assert_equal [ 0, 5 * 3600 ], result.payout.per_date.values.map { |row| row[:counted_before_seconds] }
+  end
+
+  test "a project's first ship starts the fall at 10 hours" do
+    @source.seconds = { D[1] => 5 * 3600, D[2] => 5 * 3600 }
+    result = approve(approved_seconds: 10 * 3600, dates: D[1]..D[2], first_ship: true)
+    assert_equal 100, result.base_coins
   end
 
   test "hours already counted before the window deflate sooner" do

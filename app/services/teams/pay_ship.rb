@@ -68,7 +68,7 @@ module Teams
       end
       earner = Bonus::Member.new(joined_at: membership.joined_at, zone: earner_zone, seconds_by_date: by_date)
       Bonus.call(approved_seconds: ship.approved_seconds, coded_seconds_by_date: by_date, earner: earner, teammates: mates,
-                 threshold: Hours::Config.current.active_seconds, bps: config.bonus_bps, eligible_dates: eligible, game_config: game_config)
+                 threshold: Hours::Config.current.active_seconds, bps: config.bonus_bps, eligible_dates: eligible, first_ship: ship.first_on_project?, game_config: game_config)
     end
 
     def skipped(status) = Result.new(status: status, coins: 0, matched_days: 0)

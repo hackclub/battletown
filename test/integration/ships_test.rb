@@ -186,29 +186,40 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-window h2", text: /You've coded 2 hours on this project since your last ship/
   end
 
-  test "the form always states the lower rate in its rules, and adds a visible line only once past the threshold" do
-    three_hours
+  test "the form always explains the gradient in its rules, with no visible line under the warning hour" do
+    code(@user, D[1], 4 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
-    assert_select "#ship-deflation-note", 0, "3 hours is under the threshold: no visible line"
+    assert_select "details.ship-rules li", text: /Ship every 5 hours or so\. Past 5 hours since your last ship \(10 for a project's first ship\), each hour earns a little less, easing from 10 to 8 coins an hour over 1 hour/
+    assert_select "#ship-deflation-note", 0, "4 hours: no warning yet"
+    assert_select "#ship-deflation-line-0", 0
+    assert_select ".ship-window p.ship-hint", text: /Ship before 5h to keep reviews quick/
   end
 
-  test "past the deflation threshold the form also shows a visible line near the hours" do
-    (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
+  test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do
+    code(@user, D[1], 3 * HOUR)
+    code(@user, D[2], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
-    assert_select ".ship-window > p#ship-deflation-note.ship-hint", text: /past 6 hours: hours past 6 earn 8 coins an hour instead of 10/
+    assert_select ".ship-window > p#ship-deflation-note.alert.alert--warning", text: "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
     assert_select "details.ship-rules #ship-deflation-note", 0, "the visible line is outside the collapsed details"
   end
 
-  test "the form's lower-rate numbers follow the config" do
-    config = Game::Config.current.with(coins_per_hour: 20, deflation_after_seconds: 4 * HOUR, deflation_multiplier_milli: 500)
+  test "a first ship's form says what an hour earns once its own fall has started" do
+    (1..4).each { |day| code(@user, D[day], 3 * HOUR) } # 12 hours: past the fall (10h to 11h)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "#ship-deflation-note", text: /Ship now! You've coded 12h on this project, and each hour from here earns less\./
+    assert_select ".ship-hint", text: "You're at 8 coins an hour now. Ship to reset to 10."
+  end
+
+  test "the form's gradient numbers follow the config" do
+    config = Game::Config.current.with(coins_per_hour: 20, deflation_start_seconds: 4 * HOUR, first_ship_deflation_start_seconds: 8 * HOUR,
+                                       deflation_taper_seconds: 2 * HOUR, ship_warning_seconds: 3 * HOUR, deflation_multiplier_milli: 500)
     three_hours
     sign_in_as @user
     stub_method(Game::Config, :current, ->(*) { config }) { get new_project_ship_path(@project) }
-    assert_select "details.ship-rules li", text: /Hours past 4 in one ship earn 10 coins an hour instead of 20/
+    assert_select "details.ship-rules li", text: /Ship every 3 hours or so\. Past 4 hours since your last ship \(8 for a project's first ship\), each hour earns a little less, easing from 20 to 10 coins an hour over 2 hours/
   end
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do

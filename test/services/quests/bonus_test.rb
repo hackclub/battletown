@@ -101,7 +101,7 @@ class Quests::BonusTest < ActiveSupport::TestCase
     ship, quests = ship_with(hours: 10, quests: 3)
     approve(ship, quests)
 
-    assert_equal 92, ship.reload.coin_breakdown[:base], "6 hours at 10 coins and 4 at 8: deflation past 6 hours is untouched"
+    assert_equal 100, ship.reload.coin_breakdown[:base], "a project's first ship: the full rate to 10 hours, so 10 hours are 100 coins"
     assert_equal 45, quest_rows.sum(:amount), "30% of the 50 coins the first 5 hours are worth, three times"
   end
 

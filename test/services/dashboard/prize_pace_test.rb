@@ -109,12 +109,12 @@ class Dashboard::PrizePaceTest < ActiveSupport::TestCase
   end
 
   # The coins counted for time coded since the last ship must be what approving that time would pay: the same whole
-  # coins, by the same rounding (Coins::ShipPayout), for the time on one day at today's bonus, under the deflation threshold.
+  # coins, by the same rounding (Coins::ShipPayout), for the time on one day at today's bonus, under the start of the gradient (5 hours).
   test "time coded and not yet shipped counts as the whole coins the ship payout would pay for it" do
     unshipped = lambda do |seconds, bps|
       presenter = Dashboard::Presenter.new(user: @user, now: NOW)
       presenter.define_singleton_method(:active_bonus_bps) { bps }
-      presenter.define_singleton_method(:project) { Struct.new(:window_seconds).new(seconds) }
+      presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship).new(seconds, false) }
       Dashboard::PrizePace.new(presenter).send(:coded_unshipped_coins)
     end
     paid = lambda do |seconds, bps|
@@ -128,7 +128,7 @@ class Dashboard::PrizePaceTest < ActiveSupport::TestCase
 
     random = Random.new(11)
     300.times do
-      seconds = random.rand(0..Game::Config.current.deflation_after_seconds)
+      seconds = random.rand(0..Game::Config.current.deflation_full_for(false) + 3600) # across the whole gradient
       bps = [ 0, 500, 700, 810, 920, 1030, 2000, random.rand(0..10_000) ].sample(random: random)
       assert_equal paid.call(seconds, bps), unshipped.call(seconds, bps), "#{seconds} s at #{bps} bps"
     end

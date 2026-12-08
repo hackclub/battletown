@@ -127,11 +127,21 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 32, Coins::Balance.total(@user)
   end
 
-  test "hours past the deflation threshold since the previous ship earn the lower rate" do
+  test "a project's first ship keeps the full rate to 10 hours" do
     (1..2).each { |day| code(@user, D[day], 4 * HOUR) }
     ship = submit_ship(@project)
-    result = approve(ship)
-    assert_equal 6 * 10 + 2 * 8, result.credit.base_coins
+    assert ship.first_on_project?
+    assert_equal 8 * 10, approve(ship).credit.base_coins
+  end
+
+  test "a later ship eases from the full rate at 5 hours since the previous ship to 8 an hour at 6" do
+    code(@user, D[1], 2 * HOUR)
+    approve(submit_ship(@project))
+    (5..6).each { |day| code(@user, D[day], 3 * HOUR) }
+    second = submit_ship(@project)
+    assert_not second.first_on_project?
+    # 5 hours at 10, the hour that eases from 10 to 8 (9 on average): 59 coins
+    assert_equal 59, approve(second).credit.base_coins
   end
 
   test "streak days still inside the grace period earn no bonus: reported before and after, and noted on the ship" do

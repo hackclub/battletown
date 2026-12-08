@@ -49,9 +49,22 @@ module ShipsHelper
     date.strftime(year ? "%b %-d, %Y" : "%b %-d")
   end
 
-  # Coins an hour at the deflated rate, for the "past 6 hours" note on the form: a whole number (Game::Config refuses a
-  # multiplier that would make it a fraction of a coin).
-  def ship_deflated_rate(config = Game::Config.current) = config.deflated_coins_per_hour
+  # The ship prompts for the form (Ships::DeflationNotice), for the window's coded time and whether this is the project's first ship.
+  def ship_deflation_notice(window, config = Game::Config.current)
+    Ships::DeflationNotice.call(seconds: window.seconds, first_ship: window.first_ship, config: config)
+  end
+
+  # The hours a number of seconds stands for, whole when it is ("5"), for the copy on the form.
+  def ship_config_hours(seconds)
+    value = Rational(seconds, 3600)
+    value.denominator == 1 ? value.to_i : value.round(2).to_f
+  end
+
+  # The coins an hour at the floor ("8"), whole when it is.
+  def ship_floor_rate(config = Game::Config.current)
+    value = config.deflated_coins_per_hour
+    value.denominator == 1 ? value.to_i : value.round(1).to_f
+  end
 
   # The Hack Club Auth verify link (the shop and merch pages use the same one).
   def ship_verify_link

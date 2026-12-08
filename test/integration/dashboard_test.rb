@@ -252,44 +252,56 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-goal", 0, "the progress bar gives way to the Ship button"
   end
 
-  # The lower-rate warning: from an hour before the deflation threshold (5 of 6 hours of unshipped coding), worded by whether the threshold is passed.
+  # The ship prompts for a project's first ship (no earlier ship): a quiet note from 4h, the loud "Ship now!" alert from 5h, and what an hour
+  # earns once the first ship's own fall starts (10h to 11h). The normal-ship wording is in test/services/ships/deflation_notice_test.rb.
   def deflation_dashboard(seconds)
     make_project(@user)
     connect_hackatime(@user)
-    code(@user, @today - 1, seconds)
+    days = seconds.divmod(4 * 3600)
+    days[0].times { |n| code(@user, @today - 1 - n, 4 * 3600) }
+    code(@user, @today - 1 - days[0], days[1]) if days[1].positive?
     get dashboard_path
     assert_response :success
   end
 
-  test "under 5 unshipped hours the dashboard says nothing about the lower rate" do
+  test "under 4 unshipped hours the dashboard says nothing about shipping or the rate" do
     sign_in_as @user
-    deflation_dashboard(4 * 3600 + 3000)
+    deflation_dashboard(4 * 3600 - 60)
     assert_select "#dash-deflation-line", 0
+    assert_select "#dash-ship-warning", 0
   end
 
-  test "from 5 hours the dashboard says to ship before 6 hours, under the Ship step" do
+  test "from 4 hours a quiet note says to ship before 5, under the Ship step" do
+    sign_in_as @user
+    deflation_dashboard(4 * 3600)
+    assert_select ".stage__next #dash-deflation-line", "Ship before 5h to keep reviews quick."
+    assert_select "#dash-ship-warning", 0
+  end
+
+  test "one second short of 5 hours there is no alert yet" do
+    sign_in_as @user
+    deflation_dashboard(5 * 3600 - 1)
+    assert_select "#dash-ship-warning", 0
+  end
+
+  test "exactly 5 hours shows the Ship now alert in the site's warning style" do
     sign_in_as @user
     deflation_dashboard(5 * 3600)
-    assert_select ".stage__next #dash-deflation-line", "Ship before 6h: hours past 6 earn 8 coins an hour instead of 10."
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
   end
 
-  test "past 6 hours the dashboard says each hour earns the lower rate" do
+  test "a first ship in its fall says what an hour earns, alongside the alert" do
     sign_in_as @user
-    deflation_dashboard(6 * 3600 + 60)
-    assert_select "#dash-deflation-line", "Past 6h: each hour from here earns 8 coins instead of 10."
+    deflation_dashboard(10 * 3600 + 1800)
+    assert_select "#dash-ship-warning", /Ship now! You've coded 10h 30m on this project, and each hour from here earns less\./
+    assert_select "#dash-deflation-line", "You're earning about 9 coins an hour now, easing to 8 by 11h."
   end
 
-  test "exactly 6 hours is still before the threshold" do
-    sign_in_as @user
-    deflation_dashboard(6 * 3600)
-    assert_select "#dash-deflation-line", /\AShip before 6h/
-  end
-
-  test "the lower-rate line stands in the goal card under the minutes line while the goal bar shows" do
+  test "the ship prompts stand in the goal card under the minutes line while the goal bar shows" do
     sign_in_as @user
     long = Ships::Config.current.with(min_seconds: 100 * 3600) # a project that cannot ship yet keeps the goal bar
-    stub_method(Ships::Config, :current, ->(*) { long }) { deflation_dashboard(5 * 3600 + 600) }
-    assert_select "#dash-goal .goal-card__foot #dash-deflation-line.goal-card__text", /\AShip before 6h/
+    stub_method(Ships::Config, :current, ->(*) { long }) { deflation_dashboard(4 * 3600 + 600) }
+    assert_select "#dash-goal .goal-card__foot #dash-deflation-line.goal-card__text", /\AShip before 5h/
     assert_select ".stage__next > #dash-deflation-line", 0, "one line, not two"
   end
 
