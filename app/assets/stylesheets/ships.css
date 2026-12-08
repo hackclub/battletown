@@ -34,8 +34,13 @@
 
 /* Screenshots (flag ship_screenshots): the form slots and the thumbnails on a ship. Thumbnails are the owner's own and staff-only
    pictures served by the app itself (same origin); they are cropped to a fixed shape here, the link opens the whole picture. */
-.ship-images__slots { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
-.ship-images__slot { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); }
+.ship-images__slots { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+/* Concentric corners: what sits inside the slot's padding has the slot's radius minus that padding and the border (28px - 12px - 2px = 14px). */
+.ship-images__slot { --slot-inner: calc(var(--radius-lg) - var(--slot-pad) - 2px); display: grid; gap: var(--space-2); min-width: 0; padding: var(--slot-pad); border: 2px solid var(--color-border); border-radius: var(--radius-lg); }
+/* The heading and the hints line up with the text inside the slots (the slot's border and padding), not with the slot's outer edge. */
+.ship-images { --slot-pad: var(--space-3); display: grid; gap: var(--space-3); min-width: 0; }
+.ship-images > legend, .ship-images > .field__hint { margin: 0; padding-inline: calc(var(--slot-pad) + 2px); }
+.ship-images > legend { margin-bottom: var(--space-3); }
 .ship-images__label { margin: 0; }
 .ship-images__remove { min-height: var(--tap-size); }
 .ship-images__thumb { display: block; width: 100%; max-width: 16rem; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
@@ -52,3 +57,28 @@
 .tutorial-field__detail[hidden] { display: none; }
 .tutorial-rule { margin: 0; font-weight: 500; }
 .tutorial-rule strong { font-weight: 700; }
+
+/* The screenshot picker (views/ships/_shot_picker, shot_picker_controller.js): a styled slot over the real file input. Flat, no shadow.
+   Without JavaScript the native input shows and the styled parts stay away. */
+.shot-picker { --pick-radius: var(--slot-inner, var(--radius-md)); position: relative; display: grid; gap: var(--space-2); min-width: 0; }
+.shot-picker [hidden] { display: none !important; }
+.shot-picker:not(.shot-picker--ready) .shot-picker__zone { display: none; }
+.shot-picker--ready .shot-picker__input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+.shot-picker__zone { display: grid; justify-items: center; align-content: center; gap: var(--space-2); min-height: 7.5rem; padding: var(--space-3); border: 2px dashed var(--color-field-border); border-radius: var(--pick-radius); background: var(--color-surface-raised); color: var(--color-ink-blue); text-align: center; font-weight: 500; cursor: pointer; }
+.shot-picker__zone:hover, .shot-picker.is-dragging .shot-picker__zone { border-color: var(--color-primary); border-style: solid; }
+.shot-picker__icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; color: var(--color-ink-blue); }
+.shot-picker__icon svg { display: block; width: 100%; height: 100%; }
+.shot-picker__cta { --btn-fg: #fff; pointer-events: none; }
+.shot-picker__drop { color: var(--color-text-muted); font-size: var(--text-sm); }
+@media (hover: none) { .shot-picker__drop { display: none; } }
+.shot-picker__chosen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); min-width: 0; }
+.shot-picker__preview { display: block; flex: 0 0 9rem; width: 9rem; max-width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--pick-radius); background: var(--color-surface-raised); }
+.shot-picker__body { display: grid; flex: 1 1 10rem; gap: var(--space-2); align-content: center; min-width: 0; }
+.shot-picker__file { display: grid; gap: 0; min-width: 0; margin: 0; font-weight: 700; }
+.shot-picker__change { --btn-bg: var(--color-surface); --btn-border: var(--color-field-border); }
+.shot-picker__name { overflow-wrap: anywhere; }
+.shot-picker__size { color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500; }
+.shot-picker__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.shot-picker.is-invalid .shot-picker__zone { border-color: var(--color-danger); background: var(--color-danger-bg); }
+.shot-picker__input:focus-visible ~ .shot-picker__zone, .shot-picker__input:focus-visible ~ .shot-picker__chosen { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.shot-picker__problem, .shot-picker__server-error { margin: 0; }

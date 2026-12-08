@@ -4,9 +4,10 @@ module ShipImages
   # `commit!` it inside the transaction that saves the ship (Ships::Submit's `after_save`).
   #
   # The form has one slot per position (1 to max_files). Params: `images[<position>][file]` (an upload),
-  # `images[<position>][alt]` (optional text for screen readers) and `images[<position>][remove]` ("1" to remove it).
+  # and `images[<position>][remove]` ("1" to remove it). There is no description field any more (2026-12-06): an `alt` param an old form
+  # still sends is ignored, and a description already stored with a screenshot stays (also on "fix and ship again").
   #   - a file in a slot replaces what is there (a new slot is filled);
-  #   - remove empties the slot; alt alone only changes the text;
+  #   - remove empties the slot;
   #   - a new ship made from a rejected one ("fix and ship again", `carry_from`) keeps that ship's screenshots in the
   #     slots the teen does not change or remove, copied (the bytes are already re-encoded).
   # Files are processed one at a time (ShipImages::Processor); only the small WebP results are held until commit.
@@ -175,8 +176,7 @@ module ShipImages
 
         upload = raw[:file]
         upload = nil if upload.respond_to?(:empty?) && upload.empty?
-        alt = raw.key?(:alt) ? raw[:alt].to_s.squish.presence : nil
-        Slot.new(position: position, upload: upload, alt: alt, remove: raw[:remove].to_s == "1")
+        Slot.new(position: position, upload: upload, alt: nil, remove: raw[:remove].to_s == "1")
       end.uniq(&:position).sort_by(&:position)
     end
 

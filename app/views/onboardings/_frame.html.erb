@@ -77,8 +77,8 @@
         </header>
 
         <%= yield %>
-        <%# After a /crescent sign-in that found no Crescent ship (OnboardingsController#step sets it once). %>
-        <% if @import_help %><p class="crescent-help">Shipped to Crescent with another email? Ask in #battletown.</p><% end %>
+        <%# After a /crescent or /terra sign-in that found no ship in that program (OnboardingsController#step sets it once). %>
+        <% if @import_help %><p class="ysws-help">Shipped to <%= @import_help.ysws_name %> with another email? Ask in #battletown.</p><% end %>
       </div>
     </div>
   </div>

@@ -48,15 +48,16 @@ class ApplicationController < ActionController::Base
   def import_destination(user, standing = YswsImport::Choice.for(user))
     return unless standing
 
-    if standing.step == :projects then crescent_projects_path
+    key = standing.program.key
+    if standing.step == :projects then public_send("#{key}_projects_path")
     elsif user.prize_key.blank? then onboarding_step_path("prize")
-    else crescent_rules_path
+    else public_send("#{key}_rules_path")
     end
   end
 
-  # The dashboard's one-time "import your Crescent projects" card (YswsImport::Offer), for someone who finished onboarding already. A local query.
-  def crescent_offer = (@crescent_offer ||= [ YswsImport::Offer.for(current_user) ]).first
-  helper_method :crescent_offer
+  # The dashboard's one-time "import your projects" card (YswsImport::Offer), for someone who finished onboarding already. A local query.
+  def ysws_offer = (@ysws_offer ||= [ YswsImport::Offer.for(current_user) ]).first
+  helper_method :ysws_offer
 
   def require_login
     redirect_to root_path, alert: "Sign up with Hack Club to continue." unless signed_in?

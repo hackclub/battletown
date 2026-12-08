@@ -105,6 +105,7 @@ class ShipsController < ApplicationController
     # Every ship that will be sent to the YSWS submission base needs a screenshot (flags `ship_screenshots` and `unified_airtable` both on).
     if submitting && plan && screenshot_required? && plan.count_after.zero?
       plan.errors << "Add at least one screenshot of your project before you submit it."
+      @screenshot_error = plan.errors.last # shown beside the first slot too (ships/_image_fields), as well as in the box at the top
       return render_image_errors(ship, plan)
     end
 
@@ -218,6 +219,7 @@ class ShipsController < ApplicationController
   def render_image_errors(ship, plan)
     @ship = ship || @project.ships.build(user: current_user)
     @ship.assign_attributes(ship_params)
+    @project.assign_attributes(project_attributes) # keep the typed GitHub link and tutorial answer (nothing is saved here)
     plan.errors.each { |message| @ship.errors.add(:base, message) }
     render_form(ship)
   end

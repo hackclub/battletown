@@ -19,7 +19,7 @@
       <% images.each do |image| %>
         <li class="ship-shots__item" id="ship-shot-<%= image.position %>">
           <%= link_to ship_image_path(ship, image.position), target: "_blank", rel: "noopener", class: "ship-shots__link" do %>
-            <%= image_tag ship_image_path(ship, image.position), alt: image.alt_text, width: image.width, height: image.height, class: "ship-images__thumb", loading: "lazy" %>
+            <%= image_tag ship_image_path(ship, image.position), alt: image.alt_text(ship.project&.name), width: image.width, height: image.height, class: "ship-images__thumb", loading: "lazy" %>
             <span class="visually-hidden">(full size, opens in a new tab)</span>
           <% end %>
           <% if pushing || chosen %>

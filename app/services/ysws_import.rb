@@ -1,4 +1,4 @@
-# People who shipped in another Hack Club YSWS (Crescent first, Terra later) and keep building in Battletown.
+# People who shipped in another Hack Club YSWS (Crescent, Terra) and keep building in Battletown.
 #
 #   YswsImport::Matcher.call(user)          # at sign-in: finds their approved ships by Hack Club email (in the local YswsShip copy) and stores them (ImportedShip)
 #   YswsImport::Sync.call                   # the background copy of the program's ships from Airtable, about hourly (the only Airtable reader)
@@ -6,11 +6,11 @@
 #   YswsImport::Choice.for(user)            # where the person stands: nothing to offer, a pick to make, or a project already picked
 #   YswsImport::Bonus.credit!(user)         # the one-time coins, when the import path's onboarding finishes
 #
-# Everything about a program (its Airtable program name, its bonus) comes from config/game.yml under the program's own key, so a second
-# program is one more key there and one more entry in PROGRAMS. The lookup source is swappable (YswsImport.source=): the real one reads the
+# Everything about a program (its Airtable program name, its bonus) comes from config/game.yml under the program's own key, so another
+# program is one more key there and one more entry in PROGRAMS (and its routes, which are generated from PROGRAMS). The lookup source is swappable (YswsImport.source=): the real one reads the
 # Unified YSWS base, the fake one lets the whole flow be clicked with no token (development) or tested (YswsImport::Fake.directory=).
 module YswsImport
-  PROGRAMS = %w[crescent].freeze
+  PROGRAMS = %w[crescent terra].freeze
 
   Program = Data.define(:key, :ysws_name, :bonus_coins) do
     def self.find(key)
@@ -26,6 +26,21 @@ module YswsImport
     def bonus_key(user) = "ysws_import:#{key}:#{user.id}"
 
     def fallback_title = "#{ysws_name} project"
+
+    # The program's own logo files (app/assets/images/ysws), or nil when none was supplied: the pages then say the name in words.
+    def logo(small: false)
+      name = "ysws/#{key}-logo#{'-small' if small}.webp"
+      name if Rails.root.join("app/assets/images", name).exist?
+    end
+
+    # The landing's line before "Keep building here." Crescent is closing; Terra's wording does not claim that.
+    def landing_tagline = key == "crescent" ? "Crescent is ending." : "Shipped to #{ysws_name}?"
+
+    # The tags of the program's announcement link (its landing page is /<key>): see Analytics::RequestInfo.
+    def link_tags = { utm_source: key, utm_medium: "slack", utm_campaign: "#{key}_continuation" }
+
+    # The "sync" job's name in JobRun and cron (config/job_schedule.yml, lib/tasks/ysws_import.rake).
+    def sync_job = "#{key}:sync"
   end
 
   # One approved project as the source reports it (no person data beyond what the page shows).

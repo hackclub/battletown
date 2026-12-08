@@ -104,6 +104,23 @@ class SessionsTest < ActionDispatch::IntegrationTest
     assert_equal User.find_by!(hca_uid: "dev-user").id, session[:user_id]
   end
 
+  test "dev login signs in as each fake YSWS address, and as dev@ for any other" do
+    original = Rails.env
+    begin
+      Rails.env = "development"
+      { "terra@example.com" => "dev-terra", "terra-one@example.com" => "dev-terra-one", "terra-none@example.com" => "dev-terra-none",
+        "one@example.com" => "dev-one", "other@example.com" => "dev-user" }.each do |email, uid|
+        delete "/logout"
+        get "/dev_login", params: { email: email }
+        expected = uid == "dev-user" ? "dev@example.com" : email
+        assert_equal expected, User.find(session[:user_id]).email, email
+        assert_equal uid, User.find(session[:user_id]).hca_uid, email
+      end
+    ensure
+      Rails.env = original
+    end
+  end
+
   test "dev login copies the referral source on first sign-in only (first touch wins)" do
     original = Rails.env
     begin

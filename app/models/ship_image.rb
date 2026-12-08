@@ -16,6 +16,8 @@ class ShipImage < ApplicationRecord
   # The schema's hard ceiling (db check ship_images_byte_size_check); config can lower the upload limit, never raise it.
   MAX_BYTES_CEILING = 5_000_000
   CONTENT_TYPE = "image/webp".freeze
+  # What an upload may be (the processor reads these four by their bytes, not by the name or type the browser sends); the form's accept list and its client-side check.
+  UPLOAD_TYPES = %w[image/png image/jpeg image/webp image/gif].freeze
 
   belongs_to :ship
   belongs_to :user
@@ -39,8 +41,8 @@ class ShipImage < ApplicationRecord
     end
   end
 
-  # What a screenshot says to a screen reader: the teen's own words, else a plain default.
-  def alt_text = alt.presence || "Screenshot #{position}"
+  # What a screenshot says to a screen reader: a description stored before the field was removed, else a plain default that names the project.
+  def alt_text(project_name = nil) = alt.presence || (project_name.present? ? "Screenshot #{position} of #{project_name}" : "Screenshot #{position}")
 
   private
 

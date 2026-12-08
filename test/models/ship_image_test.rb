@@ -41,6 +41,7 @@ class ShipImageTest < ActiveSupport::TestCase
 
   test "the default text for a screen reader is the position" do
     assert_equal "Screenshot 2", ShipImage.new(position: 2).alt_text
+    assert_equal "Screenshot 2 of Space Farm", ShipImage.new(position: 2).alt_text("Space Farm")
     assert_equal "A cow", ShipImage.new(position: 2, alt: "A cow").alt_text
   end
 
