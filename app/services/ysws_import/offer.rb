@@ -10,7 +10,8 @@ module YswsImport
     def for(user)
       return unless user&.onboarded?
 
-      Program.all.find { |program| offered?(user, program) }
+      keys = user.imported_ships.where(project_id: nil, declined_at: nil).distinct.pluck(:ysws) # one query for every program (the dashboard's query bound)
+      Program.all.find { |program| keys.include?(program.key) && !Bonus.credited?(user, program) }
     end
 
     # Whether this program's card is on offer to them (it can be, for one program, while another's is shown first).
