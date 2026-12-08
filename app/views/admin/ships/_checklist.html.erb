@@ -27,7 +27,7 @@
               render("admin/ships/lapse_split", limits: lapse_limits) }
 ] : [] %>
 <% checks = [
-  { key: "name", severe: true, required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Change your name to your real first and last name",
+  { key: "name", required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Change your name to your real first and last name",
     evidence: tag.p(name, class: "review-check__name") },
   { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "Replace the screenshot with one of your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
@@ -39,7 +39,7 @@
     else [] end),
   { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "Add to your README what the project is and how to run it",
     evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) },
-  { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "Code with Hackatime running on the project's own files, with no long idle stretches, and ship again",
+  { key: "hackatime", required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "Code with Hackatime running on the project's own files, with no long idle stretches, and ship again",
     evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number]) },
   *lapse_checks,
   { key: "demo", required: true, question: "Does the playable link run?", fail: "Fix your playable link so it opens and runs for anyone",
@@ -48,7 +48,7 @@
     evidence: (demo.present? ? tag.p(project_external_link(demo.delete_prefix("https://"), demo)) : "".html_safe) },
   { key: "time", required: true, question: "Does the time seem right for what is described?", fail: "Describe in your ship what you built in those hours, or ship again once the project matches the time",
     evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") },
-  { key: "ai", severe: true, required: true, question: "Was this made with a third or less AI?", fail: (Ships::Limits.for(ship).over_third? ? "Rewrite the AI-made parts yourself so AI is a third or less of the project" : "Rewrite the AI-generated parts yourself and ship again"), auto: (Ships::Limits.for(ship).over_third? ? "no" : nil),
+  { key: "ai", required: true, question: "Was this made with a third or less AI?", fail: (Ships::Limits.for(ship).over_third? ? "Rewrite the AI-made parts yourself so AI is a third or less of the project" : "Rewrite the AI-generated parts yourself and ship again"), auto: (Ships::Limits.for(ship).over_third? ? "no" : nil),
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
   { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "Make your GitHub repository public, or fix the link, so reviewers can see the code",
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p("Checking GitHub...", class: "field__hint", data: { evidence: "public_repo" }) },
