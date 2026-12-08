@@ -221,6 +221,14 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
   end
 
+  test "an existing player already flagged as checked (by the Crescent import) still gets the Terra card at sign-in" do
+    @old.update_columns(ysws_import_checked_at: 1.day.ago)
+    terra_ships_for("done@example.com", terra_ship("recT1"))
+    sign_in_as(@old)
+    get "/dashboard"
+    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects for 5 coins."
+  end
+
   test "someone with ships in both programs is offered each in turn and paid once per program" do
     crescent_ships_for("new@example.com", crescent_ship("rec1"))
     terra_ships_for("new@example.com", terra_ship("recT1"))

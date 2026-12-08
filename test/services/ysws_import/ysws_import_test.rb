@@ -56,17 +56,47 @@ class YswsImportTest < ActiveSupport::TestCase
     assert_equal crescent.key, YswsImport::Offer.for(@old)&.key
   end
 
-  test "an onboarded player is checked once, and a failed lookup is retried next time" do
+  test "a failed lookup for an onboarded player is retried next time, and the flag only records that a lookup happened" do
     YswsImport::Fake.error = true
     YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
     assert_nil @old.reload.ysws_import_checked_at
     YswsImport::Fake.error = nil
     YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
     assert_not_nil @old.reload.ysws_import_checked_at
-    crescent_ships_for("done@example.com", crescent_ship("rec1"))
-    YswsImport::Matcher.call(@old, source: YswsImport::Fake.new) # already checked: the source is not asked again
-    assert_equal 0, @old.imported_ships.count
     assert_nil YswsImport::Offer.for(@old)
+  end
+
+  test "an onboarded player already flagged as checked is still looked up for a program with no ships stored (Terra)" do
+    @old.update_columns(ysws_import_checked_at: 1.day.ago)
+    terra_ships_for("done@example.com", terra_ship("recT1"))
+    assert_not YswsImport::Matcher.call(@old.reload, source: YswsImport::Fake.new)
+    assert_equal [ "terra" ], @old.imported_ships.pluck(:ysws)
+    assert_equal 0, @old.projects.count
+    assert_equal "terra", YswsImport::Offer.for(@old)&.key
+  end
+
+  test "a flagged player with a Crescent import stored still gets Terra, and Crescent is not offered or stored twice" do
+    crescent_ships_for("done@example.com", crescent_ship("rec1"))
+    YswsImport::Matcher.call(@old, source: YswsImport::Fake.new) # the earlier lookup: Crescent stored, the flag set
+    YswsImport::Offer.import!(@old, crescent) # they took the Crescent offer
+    assert_not_nil @old.reload.ysws_import_checked_at
+    crescent_ships_for("done@example.com", crescent_ship("rec1"), crescent_ship("rec9", title: "Newer Crescent ship"))
+    terra_ships_for("done@example.com", terra_ship("recT1"))
+    YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
+    assert_equal 1, @old.imported_ships.for_program("crescent").count # a program already held is not looked up again
+    assert_equal 1, @old.imported_ships.for_program("terra").count
+    assert_equal "terra", YswsImport::Offer.for(@old)&.key
+    assert_not YswsImport::Offer.offered?(@old, crescent)
+  end
+
+  test "a flagged player whose Crescent offer is still open sees Crescent first, then Terra after it" do
+    crescent_ships_for("done@example.com", crescent_ship("rec1"))
+    YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
+    terra_ships_for("done@example.com", terra_ship("recT1"))
+    YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
+    assert_equal "crescent", YswsImport::Offer.for(@old).key
+    YswsImport::Offer.dismiss!(@old, crescent)
+    assert_equal "terra", YswsImport::Offer.for(@old).key
   end
 
   test "importing from the offer makes inactive projects, keeps their active one, and pays once" do
