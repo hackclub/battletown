@@ -156,6 +156,15 @@ module AdminHelper
   end
 
   # A median from OnboardingFunnel::Median: "3 hours", "2 days", or "No one yet" when nobody got there.
+  # The funnel river's column heads: the step's full label is too long for a column, and is kept as the head's title.
+  FUNNEL_SHORT_LABELS = {
+    visited: "Visited", age: "Started", prize: "Prize", project: "Built before", schedule: "Schedule", signup: "Sign-up page",
+    signed_up: "Signed up", onboarded: "Onboarded", hackatime: "Hackatime", coded: "Coded a day", shipped: "Shipped",
+    approved: "Approved", purchased: "Purchased"
+  }.freeze
+
+  def funnel_short_label(key) = FUNNEL_SHORT_LABELS.fetch(key.to_sym) { key.to_s.humanize }
+
   def funnel_duration(median)
     return "No one yet" if median.value.nil?
     return pluralize(median.value, "day") if median.unit == :days
