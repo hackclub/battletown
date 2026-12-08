@@ -93,9 +93,17 @@ class Project < ApplicationRecord
     update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
   end
 
-  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a ship
-  # rejected after its boss fell (deleting it would free those spent hours).
+  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a rejected
+  # ship, or one sent back for changes after its boss fell (deleting it would free those spent hours).
   def deletable? = ships.window_taken.none?
+
+  # The ship that closed this project to new ships: its latest real ship (a draft or a withdrawn one is not a decision) when a reviewer REJECTED it
+  # (Ships::Reject). Nil otherwise. A project with an older rejected ship and a newer ship (only possible from before rejecting closed the project)
+  # is not closed: the newest decides.
+  def rejected_ship
+    last = ships.where.not(status: %w[draft withdrawn]).order(:id).last
+    last if last&.status_rejected?
+  end
 
   # Names of the Hackatime projects linked to this project, in link order.
   def hackatime_project_names = hackatime_links.order(:id).pluck(:hackatime_project)

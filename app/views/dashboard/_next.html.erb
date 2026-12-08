@@ -53,6 +53,10 @@
     <%# The latest ship was sent back: say so with the reviewer's reason, and go to the same "Fix and ship again" page the ship and Projects pages use. -%>
     <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
                                       note: (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.") %>
+  <% when :rejected %>
+    <%# The latest ship was rejected: the project can't be shipped again. Say so with the reviewer's reason, and open that ship. -%>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: ship_path(project.ship.id),
+                                      note: (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer rejected it.") %>
   <% when :ship, :continue, :view %>
     <% path = case stage.cta
               when :ship then new_project_ship_path(project.id)

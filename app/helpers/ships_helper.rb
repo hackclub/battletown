@@ -1,6 +1,6 @@
 module ShipsHelper
-  STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Needs changes",
-                    "withdrawn" => "Withdrawn" }.freeze
+  STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Rejected",
+                    "changes_needed" => "Changes needed", "withdrawn" => "Withdrawn" }.freeze
 
   # The ship form's own error lines: the tutorial question's are shown next to the question.
   TUTORIAL_FIELDS = %i[tutorial_based made_it_own].freeze
@@ -27,7 +27,7 @@ module ShipsHelper
 
   # Badge colour classes per status; the label is always the words, never colour alone.
   STATUS_BADGES = { "draft" => "badge--muted", "submitted" => "badge--info", "approved" => "badge--success",
-                    "rejected" => "badge--danger", "withdrawn" => "badge--muted" }.freeze
+                    "rejected" => "badge--danger", "changes_needed" => "badge--warning", "withdrawn" => "badge--muted" }.freeze
 
   def ship_status_badge(ship)
     tag.span(ship_status_label(ship), class: "badge #{STATUS_BADGES.fetch(ship.status)} ship-status ship-status--#{ship.status}")

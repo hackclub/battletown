@@ -318,7 +318,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     project = make_project(@user)
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "The demo link does not open.")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
     connect_hackatime(@user)
     dashboard
     assert_select ".stage__next[data-step='fix']"
@@ -332,7 +332,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "a long reason is cut short, and the Connect step still shows under it" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
-    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: ("The demo is broken and the README is empty. " * 6).strip)
+    Ships::RequestChanges.call(ship: submit_ship(project), reviewer: users(:new_user), todos: [ ("The demo is broken and the README is empty. " * 6).strip ])
     dashboard
     note = css_select(".stage__next .next-step__note").first.text
     assert_operator note.length, :<=, 140
@@ -344,7 +344,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "once the ship is sent again the fix step goes away" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
-    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: "Add a real README.")
+    Ships::RequestChanges.call(ship: submit_ship(project), reviewer: users(:new_user), todos: [ "Add a real README." ])
     connect_hackatime(@user)
     again = submit_ship(project)
     get_ok = dashboard

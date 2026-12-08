@@ -333,6 +333,7 @@ Rails.application.routes.draw do
         patch :reviewer_ai
         patch :reviewer_figures
         patch :reject
+        patch :request_changes
         patch :draft
         patch :snapshot
         get :activity

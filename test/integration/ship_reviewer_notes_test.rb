@@ -1,12 +1,12 @@
 require "test_helper"
 require_relative "../support/ships_test_support"
 
-# The reviewer's notes on the project's last ship, when it was rejected, are a list to tick on the next ship's form: every one before it is sent.
+# The reviewer's notes on the project's last ship, when it needed changes, are a list to tick on the next ship's form: every one before it is sent.
 class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
 
   D = ->(day) { Date.new(2026, 11, day) }
-  NOTES = "The demo link does not open. Please add a README to the repository."
+  TODOS = [ "Make the demo link open the game", "Add a README to the repository" ].freeze
 
   setup do
     OmniAuth.config.test_mode = true
@@ -29,9 +29,9 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     follow_redirect!
   end
 
-  def reject_last(reason = NOTES)
+  def reject_last(todos = TODOS)
     ship = submit_ship(@project)
-    Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: reason)
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
     ship
   end
 
@@ -41,15 +41,17 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     params
   end
 
-  test "the form lists each note from the rejected ship as a box to tick, on a plain new ship and on fix and ship again" do
+  test "the form lists each to-do from the ship that needed changes as a box to tick, with the to-do as its label, on a plain new ship and on fix and ship again" do
     rejected = reject_last
     sign_in
     [ new_project_ship_path(@project), new_project_ship_path(@project, from: rejected.id) ].each do |path|
       get path
-      assert_select "fieldset.reviewer-notes legend", "From the reviewer"
+      assert_select "fieldset.reviewer-notes legend", "Before you ship, do what the reviewer asked"
       assert_select "fieldset.reviewer-notes input[type=checkbox][name='notes_done[]']", 2
-      assert_select "fieldset.reviewer-notes label", text: "Done: The demo link does not open."
-      assert_select "fieldset.reviewer-notes label", text: "Done: Please add a README to the repository."
+      assert_select "fieldset.reviewer-notes label", text: "Make the demo link open the game"
+      assert_select "fieldset.reviewer-notes label", text: "Add a README to the repository"
+      assert_select "fieldset.reviewer-notes label", text: /Done:/, count: 0
+      assert_select "fieldset.reviewer-notes blockquote", 0
       assert_select "fieldset.reviewer-notes input[checked]", 0
     end
   end
@@ -61,8 +63,8 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: form(done: [ "1" ])
     end
     assert_response :unprocessable_content
-    assert_select "fieldset.reviewer-notes .field__error", text: /Tick each note from the reviewer/
-    assert_select ".projects-errors li", text: /Tick each note from the reviewer/
+    assert_select "fieldset.reviewer-notes .field__error", text: /Tick each thing the reviewer asked/
+    assert_select ".projects-errors li", text: /Tick each thing the reviewer asked/
     assert_select "fieldset.reviewer-notes input#reviewer-note-1[checked]", 1
     assert_select "fieldset.reviewer-notes input#reviewer-note-0[checked]", 0
     assert_select "textarea[name='ship[description]']", text: /Fixed both/
@@ -90,7 +92,7 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     end
     draft = Ship.where(status: "draft").last
     get edit_ship_path(draft)
-    assert_select "fieldset.reviewer-notes input[type=checkbox]", 2, "the draft's form still asks, about the rejected ship before it"
+    assert_select "fieldset.reviewer-notes input[type=checkbox]", 2, "the draft's form still asks, about the ship before it that needed changes"
 
     patch ship_path(draft), params: form
     assert_response :unprocessable_content
@@ -99,8 +101,8 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     assert_equal "submitted", draft.reload.status
   end
 
-  test "no list when the last ship was not rejected" do
-    submit_ship(@project).tap { |ship| Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: NOTES) }
+  test "no list when the last ship was not sent back for changes" do
+    submit_ship(@project).tap { |ship| Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: TODOS) }
     later = submit_ship(@project)
     Ships::Withdraw.call(ship: later)
     sign_in
@@ -112,7 +114,7 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     assert_select "fieldset.reviewer-notes", 0
 
     post project_ships_path(@project), params: form
-    assert_no_match(/Tick each note from the reviewer/, response.body, "the notes never block a project whose last ship was not rejected")
+    assert_no_match(/Tick each thing the reviewer asked/, response.body, "the notes never block a project whose last ship was not sent back")
   end
 
   test "no list on a project with no ships" do
@@ -121,15 +123,41 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     assert_select "fieldset.reviewer-notes", 0
   end
 
-  test "the notes are split into items: a quick reason, a list, sentences, and one item when splitting would mangle it" do
-    preset = Ships::Config.current.rejection_reasons.first
-    assert_equal [ preset, "Please add the README file." ], Ships::ReviewerNotes.items("#{preset}: Please add the README file.")
-    assert_equal [ preset ], Ships::ReviewerNotes.items(preset)
-    assert_equal [ "Fix the demo link", "Add a README file" ], Ships::ReviewerNotes.items("- Fix the demo link - Add a README file")
-    assert_equal [ "Fix the demo link", "Add a README file" ], Ships::ReviewerNotes.items("1. Fix the demo link 2. Add a README file")
-    assert_equal [ "Use more art, e.g. your own sprites. Then ship again." ], Ships::ReviewerNotes.items("Use more art, e.g. your own sprites. Then ship again.")
-    assert_equal [ "Fix it. Ok." ], Ships::ReviewerNotes.items("Fix it. Ok."), "a piece that short stays with the rest"
-    assert_equal [ "One long paragraph that never ends so it stays one item" ], Ships::ReviewerNotes.items("One long paragraph that never ends so it stays one item")
-    assert_equal [], Ships::ReviewerNotes.items(nil)
+  test "free-text notes are quoted above one box, never cut into sentences" do
+    paragraph = "The demo link opens a blank page. Please check it on a phone. Also the README is empty."
+    ship = submit_ship(@project)
+    Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: paragraph)
+    ship.update_columns(status: "changes_needed", hours_spent: false) # a paragraph written before the to-do list existed
+    sign_in
+    get new_project_ship_path(@project)
+    assert_select "fieldset.reviewer-notes blockquote", text: paragraph
+    assert_select "fieldset.reviewer-notes input[type=checkbox]", 1
+    assert_select "fieldset.reviewer-notes label", text: "I did what the reviewer asked"
+
+    assert_no_difference -> { Ship.count } do
+      post project_ships_path(@project), params: form
+    end
+    assert_response :unprocessable_content
+    assert_difference -> { Ship.where(status: "submitted").count }, 1 do
+      post project_ships_path(@project), params: form(done: %w[0])
+    end
+  end
+
+  test "a project whose last ship was rejected has no form, no list and no way to ship" do
+    ship = submit_ship(@project)
+    Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "This is not a real project")
+    sign_in
+    get new_project_ship_path(@project)
+    assert_response :success
+    assert_select "form.ship-form", 0
+    assert_select "fieldset.reviewer-notes", 0
+    assert_select "h2", text: "This project was rejected"
+    assert_select ".alert--danger", text: /This is not a real project/
+    assert_no_difference -> { Ship.count } do
+      post project_ships_path(@project), params: form
+      post project_ships_path(@project), params: form(action: "draft")
+    end
+    assert_response :unprocessable_content
+    assert_select "h2", text: "This project was rejected"
   end
 end

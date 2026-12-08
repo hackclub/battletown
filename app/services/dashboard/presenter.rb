@@ -430,6 +430,7 @@ module Dashboard
 
     def project_readiness(links, window, min_seconds, latest)
       return :ship_open if latest&.open?
+      return :rejected if latest&.status_rejected?
       return :no_link if links.empty?
       return :no_hours if window.empty?
 
@@ -452,11 +453,12 @@ module Dashboard
       when "draft" then "You have a draft ship. Continue it when you're ready to send it for review."
       when "submitted" then "Your ship is waiting for review. A staff member will take a look soon."
       when "approved" then "#{hours_text(ship.approved_seconds)} approved, #{coins_text(ship.coin_breakdown[:total])} earned."
-      when "rejected" then "This ship needs changes before it can be approved."
+      when "changes_needed" then "This ship needs changes before it can be approved."
+      when "rejected" then "This ship was rejected, so this project can't be shipped again."
       else "You withdrew this ship. The time you coded is free for your next one."
       end
       ShipSummary.new(id: ship.id, status: ship.status, label: label, message: message,
-                      reason: (ship.rejection_reason if ship.status_rejected?), open: ship.open?)
+                      reason: (ship.rejection_reason if ship.sent_back?), open: ship.open?)
     end
 
     # "2 hours 5 minutes", "less than a minute".

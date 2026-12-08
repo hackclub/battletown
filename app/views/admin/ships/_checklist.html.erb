@@ -59,9 +59,9 @@
   *quest_checks
 ] %>
 <section class="review-checklist" aria-label="Checklist"
-         data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
+         data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note" data-review-checklist-changes-value="ship-changes-submit" data-review-checklist-changes-note-value="ship-changes-note"
          data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
-         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
+         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>"
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
@@ -145,6 +145,7 @@
     </div>
   </div>
   <div class="review-bar__panel" data-review-checklist-target="panel" hidden>
+    <p class="field__hint" data-review-checklist-target="noteHint"></p>
     <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
   </div>
   <div class="review-bar__main">
