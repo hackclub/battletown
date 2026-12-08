@@ -12,7 +12,7 @@ import { Controller } from "@hotwired/stimulus"
 const OPENINGS = { changes: "", reject: "Rejected:" }
 const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
-const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
+const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
