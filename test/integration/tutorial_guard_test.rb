@@ -72,7 +72,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "input[type=url][name='project[tutorial_url]']"
     assert_select ".tutorial-field[data-controller=tutorial-toggle][data-tutorial-toggle-min-value='120']"
     assert_select ".tutorial-field__detail[hidden]", 0 # the server never hides it: only the script does
-    assert_select "button[name=ship_action][value=draft][formnovalidate]" # a draft is never blocked by the browser
+    assert_select "button[name=ship_action][value=draft]", 0 # the form saves itself; there is no draft button
   end
 
   test "a project that said yes comes back with yes ticked, and the box is never required by the server (switching to no without JavaScript must not be blocked)" do

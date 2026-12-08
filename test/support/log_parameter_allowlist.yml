@@ -170,3 +170,9 @@ crew_action: "enum: the onboarding crew step's button (start a team, or skip)"
 base: "a timestamp the review page sends back (when its draft was last saved), to detect a newer draft"
 force: "a flag: save the review draft over another reviewer's newer one"
 program: "enum: a YSWS program key (crescent or terra) set by the route, never typed; unknown values are a 404"
+
+# --- The ship form's autosave and its three ticks
+autosave: "flag: the ship form saving itself as a draft (1) instead of being sent"
+readme: "flag: the ship form's 'My README says how to run it' tick (confirm[readme])"
+playable: "flag: the ship form's 'The playable link is updated' tick (confirm[playable])"
+shots: "flag: the ship form's 'This screenshot shows my project running' tick (confirm[shots])"

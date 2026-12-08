@@ -206,15 +206,17 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
-    assert_select ".ship-summary", text: /\A3 hours coded since Nov 7 · about \d+ coins\z/
+    assert_select ".ship-line", text: /3 hours · Not sent yet/
+    assert_select ".ship-side__hours", "3 hours"
     assert_select ".ship-window", 0, "no hours card and no progress bar once there is a form"
     assert_select "progress", 0
-    assert_select "button[name=ship_action][value=submit]", "Ship it"
-    assert_select "textarea[name='ship[description]'][required]"
-    assert_select "input[name='project[repo_url]'][required][value=?]", REPO
+    assert_select ".ship-side button[name=ship_action][value=submit][disabled]", /Submit 3 hours for review/
+    assert_select "button[name=ship_action][value=draft]", 0, "the form saves itself: no Save draft button"
+    assert_select "textarea[name='ship[description]']"
+    assert_select "input[name='project[repo_url]'][value=?]", REPO
     assert_select "input[name='project[demo_url]'][value=?]", "https://play.example.com/farm"
     assert_select "input[name='ship[repo_url]'], input[name='ship[demo_url]']", 0, "the links belong to the project: one field each"
-    assert_select "button[name=ship_action][value=submit]", "Ship it"
+    assert_select ".ship-item--code", 1
   end
 
   test "after a ship the form says hours since the last ship" do
@@ -224,32 +226,26 @@ class ShipsTest < ActionDispatch::IntegrationTest
     code(@user, D[10], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-summary", text: /\A2 hours coded since Nov 10/
+    assert_select ".ship-line", text: /ship 2 · 2 hours/
   end
 
-  test "past the deflation threshold the form warns about the lower rate" do
+  test "the form does not talk about the lower rate past the threshold: the coins line is the one number" do
     (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "p.ship-rate", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
-  end
-
-  test "the lower rate past the threshold is listed even when the window is short" do
-    three_hours
-    sign_in_as @user
-    get new_project_ship_path(@project)
-    assert_select "p.ship-rate", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
+    assert_select "p.ship-rate", 0
+    assert_select ".ship-coins", /about \d+ coins/
   end
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
     three_hours
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-note", text: /verify your identity with Hack Club/
-    assert_select ".ship-note a[href='https://auth.hackclub.com']"
+    assert_select ".ship-lock", text: /coins stay locked until you verify/
+    assert_select ".ship-lock a[href='https://auth.hackclub.com']"
     @user.update_columns(verification_status: "verified")
     get new_project_ship_path(@project)
-    assert_select ".ship-note", 0
+    assert_select ".ship-lock", 0
   end
 
   # --- submitting ---
@@ -330,7 +326,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert_equal "withdrawn", ship.reload.status
     get new_project_ship_path(@project)
-    assert_select ".ship-summary", text: /\A3 hours coded/
+    assert_select ".ship-line", text: /3 hours/
     patch withdraw_ship_path(ship)
     assert_redirected_to ship_path(ship)
   end

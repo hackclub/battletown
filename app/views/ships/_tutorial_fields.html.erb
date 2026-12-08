@@ -7,7 +7,7 @@
 <%# The wrapper of an error line: the tutorial-toggle controller removes it when the player fixes what it is about. The first one may take the focus. -%>
 <% error_box = ->(first) { { data: { tutorial_toggle_target: "error", **(local_assigns[:focus_error] && first ? { controller: "focus-errors" } : {}) }, tabindex: (local_assigns[:focus_error] && first ? "-1" : nil) } } %>
 <fieldset class="field tutorial-field" data-controller="tutorial-toggle" data-tutorial-toggle-min-value="<%= minimum %>" aria-describedby="<%= answer_error ? 'tutorial-answer-error ' : '' %>tutorial-question-hint">
-  <legend>Is this based on a tutorial, guide, jam or template? (required to submit)</legend>
+  <legend class="visually-hidden">Is this based on a tutorial, guide, jam or template?</legend>
   <p class="tutorial-rule muted" role="note" id="tutorial-question-hint">Starting from a tutorial or a Jam is fine, and saying so is never held against you. Make it yours first: <strong>a tutorial followed exactly as written can't be shipped.</strong></p>
   <%# The same sentence is in the box at the top of the form; it is repeated here so the player sees it next to the question they have to answer. -%>
   <% if answer_error %>

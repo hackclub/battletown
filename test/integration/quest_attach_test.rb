@@ -53,7 +53,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
-    assert_select ".quest-picker .quest-tier", text: "Medium · +30%"
+    assert_select "[data-quest-option='#{live.id}'] .ship-bonus", text: "+30%"
     assert_select "input[name='quest_ids[]'][value='#{recent.id}']", 0, "yesterday's quest is gone unless the player selected it"
     assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
     assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
@@ -381,7 +381,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='quest_ids[]'][value='#{held.quest_id}'][checked]"
-    assert_select ".quest-picker__when", text: /Held for you/
+    assert_select "#ship-item-quest-#{held.quest_id} .ship-item__hint", text: /Held for you/
 
     ship_form([ held.quest_id ])
     assert_equal [ held.quest_id ], attached
