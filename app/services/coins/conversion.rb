@@ -30,7 +30,11 @@ module Coins
     end
 
     # Units for `seconds` of time that starts `offset` seconds after the previous ship.
-    def units_for_span(offset_seconds, seconds, first_ship: false, config: Game::Config.current)
+    # `deflate: false` is for time coded before the gradient's cutoff (Game::Config#deflation_from): it still occupies its place in the ship
+    # (the next span starts after it) but pays the full rate. Every caller that turns a span into coins goes through here.
+    def units_for_span(offset_seconds, seconds, first_ship: false, deflate: true, config: Game::Config.current)
+      return Rational(seconds * 1000 * config.coins_per_hour) unless deflate
+
       units_between(offset_seconds, offset_seconds + seconds, first_ship: first_ship, config: config)
     end
 

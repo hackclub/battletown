@@ -101,6 +101,12 @@ shared:
     # is told earlier than its fall starts. The quiet "Ship before Nh" note shows from one hour before it.
     ship_warning_hours: 5
     deflation_multiplier: 0.8
+    # Hours coded BEFORE the gradient went live are never deflated, for every player. An absolute UTC timestamp, "YYYY-MM-DD HH:MM", or empty
+    # for no cutoff (set it to the merge time when this ships; empty means every hour can deflate). The ship still counts every second toward its
+    # 5h / 10h position, but a second whose hour entry was coded before the cutoff always pays the full rate. The hours ledger records the local
+    # DATE of the coding (HourEntry#local_date), not an instant, so a date counts as after the cutoff only if the whole date starts at or after it
+    # in the player's own time zone. Payouts already credited are never recomputed.
+    deflation_from: ""
 
   streaks:
     # A local day counts for the 15-minute streak (the one that drives the bonus ramp and the freeze) at this many

@@ -9,6 +9,8 @@ module Coins
   #    full rate, a straight fall over the taper, then the floor rate). The count starts at
   #    `hours_since_previous_ship_before_window` (hours already counted before this window). `first_ship` moves the start of the fall
   #    later (a project's first ship). A ship already paid is never recomputed; a pending ship pays under the rule in force when approved.
+  #    `deflating_dates` (nil = all) are the dates whose hours can deflate: a date coded before the cutoff (Game::Config#deflation_from) is
+  #    in no set, always pays the full rate, yet still counts toward the thresholds (its seconds are part of the ship's position).
   # 3. Each date's base coins get that date's bonus_bps (a date missing from bonus_bps_by_date earns no bonus).
   #
   # Everything stays in exact units (see Conversion) and is rounded ONCE at the end to the nearest whole coin, a half
@@ -26,7 +28,7 @@ module Coins
 
     # hours_since_previous_ship_before_window: whole or fractional hours as an Integer or Rational (Rational(seconds,
     # 3600) for an exact value). Floats are refused so no float ever enters the arithmetic.
-    def call(approved_seconds:, coded_seconds_by_date:, bonus_bps_by_date: {}, hours_since_previous_ship_before_window: 0, first_ship: false, config: Game::Config.current)
+    def call(approved_seconds:, coded_seconds_by_date:, bonus_bps_by_date: {}, hours_since_previous_ship_before_window: 0, first_ship: false, deflating_dates: nil, config: Game::Config.current)
       approved = Integer(approved_seconds)
       raise ArgumentError, "approved_seconds must not be negative" if approved.negative?
 
@@ -42,10 +44,11 @@ module Coins
         bps = Integer(bonus_bps_by_date.fetch(date, 0))
         raise ArgumentError, "bonus_bps must not be negative, got #{bps} for #{date}" if bps.negative?
 
-        units = Conversion.units_for_span(before, seconds, first_ship: first_ship, config: config)
+        deflate = deflating_dates.nil? || deflating_dates.include?(date)
+        units = Conversion.units_for_span(before, seconds, first_ship: first_ship, deflate: deflate, config: config)
         base_units_total += units
         weighted_total += units * bps
-        per_date[date] = { allocated_seconds: seconds, counted_before_seconds: before, bonus_bps: bps }
+        per_date[date] = { allocated_seconds: seconds, counted_before_seconds: before, deflates: deflate, bonus_bps: bps }
       end
 
       base = Conversion.round_units_to_coins(base_units_total)

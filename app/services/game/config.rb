@@ -16,7 +16,7 @@ module Game
   # previous ship, or since the project's first ship's own start for a project's FIRST ship, where it starts later), then a straight
   # fall over `deflation_taper` to coins_per_hour x multiplier, then flat.
   Config = Data.define(:coins_per_hour, :deflation_start_seconds, :first_ship_deflation_start_seconds, :deflation_taper_seconds, :ship_warning_seconds,
-                       :deflation_multiplier_milli, :quick_seconds,
+                       :deflation_multiplier_milli, :deflation_from, :quick_seconds,
                        :goal_seconds, :cooldown_seconds, :grace_seconds, :freeze_regen_days, :freeze_starts_available, :ramp_bps) do
     def initialize(**fields)
       %i[coins_per_hour deflation_start_seconds first_ship_deflation_start_seconds deflation_taper_seconds ship_warning_seconds deflation_multiplier_milli quick_seconds goal_seconds cooldown_seconds grace_seconds freeze_regen_days].each do |name|
@@ -35,8 +35,20 @@ module Game
         raise ArgumentError, "game.yml: coins.deflation_multiplier must be above 0 and at most 1"
       end
 
+      unless fields[:deflation_from].nil? || fields[:deflation_from].is_a?(Time)
+        raise ArgumentError, "Game::Config deflation_from must be a Time or nil, got #{fields[:deflation_from].inspect}"
+      end
+
       super
     end
+
+    # Hours coded before `deflation_from` are never deflated. The hours ledger records the LOCAL DATE the coding happened on (HourEntry#local_date), not an
+    # instant, so a date counts as "after" only when the whole date starts at or after the cutoff in the player's own zone: a date the cutoff falls
+    # inside is treated as before it (the player never pays less for time the cutoff might not cover). nil cutoff: every date can deflate.
+    def deflates_on?(date, zone) = deflation_from.nil? || zone.local(date.year, date.month, date.day) >= deflation_from
+
+    # The set of those dates (of `dates`) that can deflate, or nil when there is no cutoff (all of them): what Coins::ShipPayout takes as `deflating_dates`.
+    def deflating_dates(dates, zone) = deflation_from.nil? ? nil : Array(dates).select { |date| deflates_on?(date, zone) }.to_set
 
     # Where the rate starts to fall, in seconds since the previous ship (since the project's start for a first ship).
     def deflation_start_for(first_ship) = first_ship ? first_ship_deflation_start_seconds : deflation_start_seconds
@@ -65,6 +77,7 @@ module Game
         deflation_taper_seconds: positive_integer(coins.fetch(:deflation_taper_hours), "coins.deflation_taper_hours") * 3600,
         ship_warning_seconds: positive_integer(coins.fetch(:ship_warning_hours), "coins.ship_warning_hours") * 3600,
         deflation_multiplier_milli: scaled(coins.fetch(:deflation_multiplier), 1000, "coins.deflation_multiplier", 1..1000),
+        deflation_from: parse_cutoff(coins[:deflation_from]),
         quick_seconds: positive_integer(streaks.fetch(:quick_minutes), "streaks.quick_minutes") * 60,
         goal_seconds: positive_integer(streaks.fetch(:goal_minutes), "streaks.goal_minutes") * 60,
         cooldown_seconds: non_negative_integer(streaks.fetch(:cooldown_hours), "streaks.cooldown_hours") * 3600,
@@ -77,6 +90,17 @@ module Game
 
     # The game's own daily goal in whole minutes (what the merch track awards on, and a player's goal until they choose a pace).
     def goal_minutes = goal_seconds / 60
+
+    # "YYYY-MM-DD HH:MM" in UTC (a string, or the Time YAML makes of an unquoted one), or blank for no cutoff.
+    def self.parse_cutoff(value)
+      return nil if value.blank?
+      return value.utc if value.is_a?(Time)
+
+      match = /\A(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})\z/.match(value.to_s.strip)
+      raise ArgumentError, "game.yml: coins.deflation_from must be blank or \"YYYY-MM-DD HH:MM\" (UTC), got #{value.inspect}" unless match
+
+      Time.utc(*match.captures.map(&:to_i))
+    end
 
     # "8.1" (or the float 8.1 from YAML) times 100, exactly, via BigDecimal; never a float multiplication.
     def self.scaled(value, factor, name, allowed)
@@ -95,6 +119,6 @@ module Game
       raise ArgumentError, "game.yml: #{name} must be a non-negative integer" unless value.is_a?(Integer) && !value.negative?
       value
     end
-    private_class_method :scaled, :positive_integer, :non_negative_integer
+    private_class_method :scaled, :parse_cutoff, :positive_integer, :non_negative_integer
   end
 end

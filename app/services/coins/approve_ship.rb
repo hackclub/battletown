@@ -42,7 +42,8 @@ module Coins
         coded = source.seconds_by_date(user, dates.first..dates.last).slice(*dates)
         payout = ShipPayout.call(approved_seconds: approved_seconds, coded_seconds_by_date: dates.to_h { |date| [ date, coded.fetch(date, 0) ] },
                                  bonus_bps_by_date: settled, hours_since_previous_ship_before_window: hours_since_previous_ship_before_window,
-                                 first_ship: first_ship, config: config)
+                                 first_ship: first_ship, config: config,
+                                 deflating_dates: config.deflating_dates(dates, Hours::Days.zone(user.time_zone)))
 
         base_entry = credit(user, payout.base_coins, "ship_approval", base_key, ship_reference)
         bonus_entry = credit(user, payout.bonus_coins, "streak_bonus", bonus_key, ship_reference)

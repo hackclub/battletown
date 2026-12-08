@@ -65,7 +65,7 @@ class Game::BonusRampTest < ActiveSupport::TestCase
   # fraction of a coin an hour. Checked however a Config is built, and once at boot (config/initializers/game_config.rb).
   test "config guard: the shipped game.yml gives integers only" do
     config = Game::Config.current
-    numbers = config.to_h.except(:freeze_starts_available).values.flatten
+    numbers = config.to_h.except(:freeze_starts_available, :deflation_from).values.flatten
     assert numbers.all?(Integer), numbers.inspect
     assert_equal 8, config.deflated_coins_per_hour
   end
@@ -98,5 +98,23 @@ class Game::BonusRampTest < ActiveSupport::TestCase
     assert_equal 10 * 3600, config.deflation_start_for(true)
     assert_equal 6 * 3600, config.deflation_full_for(false)
     assert_equal 11 * 3600, config.deflation_full_for(true)
+  end
+
+  test "the cutoff is blank (no cutoff) in game.yml until set at merge time, and parses as an absolute UTC time" do
+    base = Rails.application.config_for(:game)
+    assert_nil Game::Config.from_hash(base.deep_merge(coins: { deflation_from: "" })).deflation_from
+    assert_equal Time.utc(2026, 12, 9, 15, 30), Game::Config.from_hash(base.deep_merge(coins: { deflation_from: "2026-12-09 15:30" })).deflation_from
+    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_from: "tomorrow" })) }
+    assert_raises(ArgumentError) { Game::Config.current.with(deflation_from: "2026-12-09") }
+  end
+
+  test "a date deflates only when the whole date starts at or after the cutoff in the player's zone" do
+    config = Game::Config.current.with(deflation_from: Time.utc(2026, 12, 9, 15, 0))
+    utc = Time.find_zone!("UTC")
+    sydney = Time.find_zone!("Australia/Sydney") # Dec 10 00:00 there is Dec 9 13:00 UTC: before the cutoff
+    dates = [ Date.new(2026, 12, 8), Date.new(2026, 12, 9), Date.new(2026, 12, 10), Date.new(2026, 12, 11) ]
+    assert_equal Set[ Date.new(2026, 12, 10), Date.new(2026, 12, 11) ], config.deflating_dates(dates, utc)
+    assert_equal Set[ Date.new(2026, 12, 11) ], config.deflating_dates(dates, sydney)
+    assert_nil Game::Config.current.deflating_dates(dates, utc), "no cutoff: nil means every date"
   end
 end

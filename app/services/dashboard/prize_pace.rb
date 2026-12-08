@@ -10,7 +10,7 @@ module Dashboard
   #     no verdict yet), :on_track (the last days, up to a week, add up to at least the pledge for those days) or :behind.
   #   * The finish date is where the pledge, not the recent pace, would land (a plan, not a promise).
   #
-  # It is an estimate: the real payout bonus is paid per settled day, eases off after the first hours on one ship, and crew or quest
+  # It is an estimate (it applies the gradient to all unshipped time, ignoring the cutoff before which hours never deflate): the real payout bonus is paid per settled day, eases off after the first hours on one ship, and crew or quest
   # bonuses are not counted. Nothing here is stored. Nil when no prize is chosen or the prize is free.
   class PrizePace
     Status = Data.define(:state, :badge, :to_go, :bonus, :plan, :bonus_percent, :date_text, :late_text)

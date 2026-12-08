@@ -12,7 +12,8 @@ module Quests
   # (coins.deflation_start_hours and on) is applied to those hours exactly as ShipPayout applies it, through the same
   # Coins::Conversion.units_between, counting from the ship's start (Ships::Approve always starts that count at 0). The cap (5) is at the start of
   # a normal ship's fall (5), so its covered hours are all at the full rate; a project's first ship starts its fall at 10. If the cap is ever tuned
-  # past the start, the covered hours past it are paid at the falling rate, the same as the base coins they are a percent of.
+  # past the start, the covered hours past it are paid at the falling rate, the same as the base coins they are a percent of. (Hours coded before
+  # the gradient's cutoff, Game::Config#deflation_from, are never deflated; the covered hours are at the full rate anyway, so nothing changes here.)
   #
   # Idempotent three ways that agree: the ledger key is `quest:<quest id>:ship:<ship id>` (a repeat returns the row already written), a
   # ship_quests row that is already confirmed is skipped, and the database allows one confirmed row per (player, quest). A quest a player
