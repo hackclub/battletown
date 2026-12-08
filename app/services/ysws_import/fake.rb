@@ -1,7 +1,7 @@
 module YswsImport
-  # The stand-in source: no token, no network. In development an email at example.com or crescent.test finds three ships ("one@..." finds one,
-  # "none@..." finds none), so the whole flow can be clicked locally. Tests set `Fake.directory = { "email" => [Ship, ...] }`; with none set,
-  # nothing is ever found outside development. `Fake.error = true` makes every call fail like an Airtable that is down.
+  # The stand-in source: no token, no network. In development an email at example.com or crescent.test finds three Crescent ships ("one@..."
+  # finds one, "none@..." finds none), and "terra...@example.com" or terra.test finds Terra's, so the whole flow can be clicked locally. Tests set
+  # `Fake.directory = { ["crescent", "email"] => [Ship, ...] }` (program key and email); with none set, nothing is ever found outside development. `Fake.error = true` makes every call fail like an Airtable that is down.
   class Fake
     class << self
       attr_accessor :directory, :error
@@ -29,16 +29,21 @@ module YswsImport
         "A desk clock for a small screen that shows the time, the moon phase and your next three calendar events. Written in Python for a Raspberry Pi." ]
     ].freeze
 
-    def ships_for(email, program: nil)
+    DEV_EMAILS = {
+      "crescent" => /\A(mira|one|none|crescent)[^@]*@(example\.com|crescent\.test)\z/,
+      "terra" => /\Aterra[^@]*@(example\.com|terra\.test)\z/
+    }.freeze
+
+    def ships_for(email, program: Program.find("crescent"))
       raise ::Airtable::Error::ConnectionFailed if self.class.error
 
       key = email.to_s.strip.downcase
-      return self.class.directory.fetch(key, []) if self.class.directory
-      return [] unless Rails.env.development? && key.match?(/\A(mira|one|none|crescent)[^@]*@(example\.com|crescent\.test)\z/)
+      return self.class.directory.fetch([ program.key, key ], []) if self.class.directory
+      return [] unless Rails.env.development? && key.match?(DEV_EMAILS.fetch(program.key))
 
-      count = key.start_with?("none") ? 0 : (key.start_with?("one") ? 1 : 3)
+      count = key.match?(/\A(none|terra-none)/) ? 0 : (key.match?(/\A(one|terra-one)/) ? 1 : 3)
       SAMPLES.first(count).each_with_index.map do |(title, code, demo, day, hours, _color, text), index|
-        Ship.new(record_id: "recFake#{Digest::SHA1.hexdigest(key).first(8)}#{index.to_s.rjust(6, '0')}", title: title, description: text,
+        Ship.new(record_id: "recFake#{Digest::SHA1.hexdigest("#{program.key}:#{key}").first(8)}#{index.to_s.rjust(6, '0')}", title: title, description: text,
                  code_url: code, playable_url: demo, screenshot_url: "fake:#{index}", approved_on: day, hours: hours)
       end
     end

@@ -20,7 +20,7 @@
   <%# What to do next, said once in words for assistive tech. -%>
   <h2 id="stage-title" class="visually-hidden"><%= stage.headline %></h2>
 
-  <%= render "crescent_imports/offer", program: crescent_offer if crescent_offer %>
+  <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
 
   <%# The band's top line: the active project's name, one quiet line. It opens the project's edit page (details and Hackatime projects); saving there comes back here (from=dashboard). The arrow is the next-step row's own. -%>
   <% if project %>

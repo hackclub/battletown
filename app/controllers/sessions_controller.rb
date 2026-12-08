@@ -8,10 +8,9 @@ class SessionsController < ApplicationController
   # into the first) and for a returning sign-in whose state does not match this session.
   EXPIRED_FORM_FAILURES = %w[authenticity_error csrf_detected].freeze
 
-  # The /crescent landing's button sends this param through the sign-in; it only decides whether to show "Shipped to Crescent with another email?"
-  # when nothing matched. Matching itself never reads it.
+  # A program's landing (/crescent, /terra) sends this param, with the program's key, through the sign-in; it only decides whether to show "Shipped
+  # to Crescent with another email?" when nothing matched. Matching itself never reads it.
   IMPORT_VIA_PARAM = "via".freeze
-  IMPORT_VIA_VALUE = "crescent".freeze
 
   # Signup and login are the same flow: the first Hack Club Auth callback creates the user.
   def create
@@ -29,7 +28,7 @@ class SessionsController < ApplicationController
     track_sign_in(new_user, had_draft: draft.started?)
     matched = YswsImport::Matcher.call(user) # their ships from another YSWS, by email in the local copy (no Airtable call), whatever page they signed in from; never raises
     YswsImport::Sync.kick_if_stale # starts the background copy from Airtable when it is empty or old; never waits, never raises
-    session[:import_help] = true if !matched && request.env["omniauth.params"].to_h[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
+    remember_import_help(user, request.env["omniauth.params"].to_h[IMPORT_VIA_PARAM]) unless matched
     redirect_after_sign_in(user)
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error("Sign-in failed to save user: #{e.record.errors.full_messages.to_sentence}")
@@ -75,8 +74,8 @@ class SessionsController < ApplicationController
   def dev_login
     return head :not_found unless Rails.env.development?
 
-    # ?email=one@example.com (or none@..., or anything at example.com) is another fake person, so the Crescent import's paths can each be clicked.
-    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com" ]) || "dev@example.com"
+    # ?email=one@example.com (or none@..., or anything at example.com) is another fake person, so the YSWS imports' paths can each be clicked.
+    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com", "terra@example.com", "terra-one@example.com", "terra-none@example.com" ]) || "dev@example.com"
     sub = email == "dev@example.com" ? "dev-user" : "dev-#{email.split('@').first}"
     claims = { "sub" => sub, "name" => (email == "dev@example.com" ? "Dev User" : "Mira K"), "email" => email, "verification_status" => "verified", "ysws_eligible" => true }
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: OnboardingDraft.new(session))
@@ -84,13 +83,19 @@ class SessionsController < ApplicationController
     Hca::DevFake.connect!(user) # a fake token, so the checkout's address dropdown works without Hack Club Auth (development only)
     Hca::DevFake.connect_hackatime!(user) # a fake Hackatime link, so sign-in never chains to the real Hackatime OAuth (development only)
     matched = YswsImport::Matcher.call(user)
-    session[:import_help] = true if !matched && params[IMPORT_VIA_PARAM] == IMPORT_VIA_VALUE && !user.onboarded?
+    remember_import_help(user, params[IMPORT_VIA_PARAM]) unless matched
     return redirect_to(dev_login_target) unless request.post?
 
     redirect_after_sign_in(user)
   end
 
   private
+
+  # After a program's landing sign-in that found nothing: the onboarding page says, once, who to ask (the value is the program's key; anything else is ignored).
+  def remember_import_help(user, via)
+    program = YswsImport::Program.find(via)
+    session[:import_help] = program.key if program && !user.onboarded?
+  end
 
   # The GET dev login's ?to=: a local path only (one leading "/", never "//" or "/\"), else the dashboard.
   def dev_login_target

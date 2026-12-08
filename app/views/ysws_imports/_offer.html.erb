@@ -1,0 +1,10 @@
+<%# locals: (program:) -%>
+<%# The one-time card for a player who finished onboarding before the import existed and shipped there (YswsImport::Offer). Same card and
+    button styles as the next-step slot. -%>
+<div class="card next-step next-step--open ysws-offer">
+  <p class="next-step__title">You shipped to <%= program.ysws_name %>. Import your projects for <%= program.bonus_coins %> coins.</p>
+  <div class="ysws-offer__actions">
+    <%= button_to "Import", ysws_route(program, :import), method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+    <%= button_to "Dismiss", ysws_route(program, :dismiss_import), method: :post, class: "btn", form: { data: { turbo: false } } %>
+  </div>
+</div>

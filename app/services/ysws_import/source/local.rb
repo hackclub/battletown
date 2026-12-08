@@ -20,9 +20,10 @@ module YswsImport
         [ scope.count, scope.where.not(email: "").count ]
       end
 
-      # The synced picture (WebP), read from the table: a "local:<record id>" link means one is held.
+      # The synced picture (WebP), read from the table: a "local:<record id>" link means one is held. A record id is unique across the
+      # whole base, so it names the ship whichever program it belongs to.
       def screenshot_bytes(ship, timeout: nil)
-        YswsShip.where(ysws: @program.key, record_id: ship.record_id).pick(:screenshot)
+        YswsShip.where(record_id: ship.record_id).pick(:screenshot)
       end
 
       private

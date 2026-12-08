@@ -1,4 +1,4 @@
-# What someone who shipped in Crescent sees after signing in: their ships (found at sign-in, see YswsImport::Matcher), the choice between continuing
+# What someone who shipped in another YSWS (Crescent, Terra: the program is in the path) sees after signing in: their ships (found at sign-in, see YswsImport::Matcher), the choice between continuing
 # one of them for a one-time coin bonus and starting something new, then the rules and the welcome coins.
 #
 #   projects  the choice (with one ship, that ship is the left card)           pick       which ship, when there are several
@@ -6,9 +6,7 @@
 #   start_new POST: no bonus; the normal onboarding questions (already signed in, so no pledge and no second sign-in)
 #   rules     the pledge, "Hold to agree"; agree (POST) finishes onboarding and credits the bonus once
 #   welcome   "Welcome to Battletown" with the coins; the Continue button goes to the dashboard
-class CrescentImportsController < ApplicationController
-  PROGRAM = "crescent".freeze
-
+class YswsImportsController < ApplicationController
   before_action :require_login
   before_action -> { response.headers["Cache-Control"] = "no-store" }
   before_action :set_program
@@ -25,11 +23,11 @@ class CrescentImportsController < ApplicationController
   end
 
   def pick
-    redirect_to crescent_projects_path if ships.one?
+    redirect_to ysws_path(:projects) if ships.one?
   end
 
   def choose
-    ship = current_user.imported_ships.for_program(PROGRAM).find_by(id: params[:id]) or return redirect_to(crescent_projects_path)
+    ship = current_user.imported_ships.for_program(@program.key).find_by(id: params[:id]) or return redirect_to(ysws_path(:projects))
     ship.pick!
     track_event(:ysws_import_picked)
     redirect_to import_destination(current_user)
@@ -54,7 +52,7 @@ class CrescentImportsController < ApplicationController
     YswsImport::Bonus.credit!(current_user, @program)
     track_event(:onboarding_completed) if finished
     Notifications::Scheduler.refresh(current_user)
-    redirect_to crescent_welcome_path
+    redirect_to ysws_path(:welcome)
   end
 
   def welcome
@@ -92,12 +90,15 @@ class CrescentImportsController < ApplicationController
 
   private
 
-  def set_program = @program = YswsImport::Program.find(PROGRAM)
+  def set_program = @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
+
+  # This program's route (ysws_path(:projects) is crescent_projects_path or terra_projects_path).
+  def ysws_path(name, *args) = public_send("#{@program.key}_#{name}_path", *args)
 
   def program = @program
 
   # Newest first, without the pictures' bytes.
-  def ships = @ships ||= current_user.imported_ships.for_program(PROGRAM).listed.newest_first.to_a
+  def ships = @ships ||= current_user.imported_ships.for_program(@program.key).listed.newest_first.to_a
 
   def ship_name = program.ysws_name
 
@@ -113,17 +114,17 @@ class CrescentImportsController < ApplicationController
   # The choice is only for someone with ships who has not chosen yet.
   def require_offer
     standing = YswsImport::Choice.for(current_user)
-    return if standing&.step == :projects
+    return if standing&.step == :projects && standing.program.key == @program.key
 
     redirect_to(standing ? import_destination(current_user, standing) : onboarding_path)
   end
 
   def require_existing_offer
-    redirect_to dashboard_path unless current_user.onboarded? && YswsImport::Offer.for(current_user)&.key == @program.key
+    redirect_to dashboard_path unless YswsImport::Offer.offered?(current_user, @program)
   end
 
   def require_picked
-    redirect_to crescent_projects_path unless current_user.imported_ships.for_program(PROGRAM).picked.exists?
+    redirect_to ysws_path(:projects) unless current_user.imported_ships.for_program(@program.key).picked.exists?
   end
 
   def hackatime_ready?

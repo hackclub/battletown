@@ -35,9 +35,9 @@ class CrescentImportSystemTest < ApplicationSystemTestCase
 
     assert_current_path "/crescent/pick"
     assert_text "Awesome! Which project do you want to continue?"
-    assert_selector "button.crescent-ship", count: 2
-    assert_equal "Pixel Garden", all("button.crescent-ship").first.text.lines.first.strip # newest first
-    all("button.crescent-ship").first.click
+    assert_selector "button.ysws-ship", count: 2
+    assert_equal "Pixel Garden", all("button.ysws-ship").first.text.lines.first.strip # newest first
+    all("button.ysws-ship").first.click
 
     assert_current_path "/onboarding/prize"
     find("label.choice", match: :first).click

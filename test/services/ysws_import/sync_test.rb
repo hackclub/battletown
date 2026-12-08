@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../../support/ysws_import_helper"
 
-# YswsImport::Sync copies Crescent's ships into YswsShip; sign-in matching reads only that table.
+# YswsImport::Sync copies a program's ships into YswsShip; sign-in matching reads only that table.
 class YswsImportSyncTest < ActiveSupport::TestCase
   include YswsImportHelper
   include ActiveJob::TestHelper
@@ -48,6 +48,50 @@ class YswsImportSyncTest < ActiveSupport::TestCase
     assert_equal 1, YswsShip.where(record_id: "rec2").count # never deleted
   end
 
+  test "each program is synced on its own: its own rows, its own run record" do
+    terra_remote = FakeRemote.new([ [ "t@example.com", terra_ship("recT1", title: "Terra One") ] ])
+    crescent_remote = FakeRemote.new([ [ "c@example.com", crescent_ship("rec1") ] ])
+    YswsImport::Sync.run(source: terra_remote, program: terra)
+    YswsImport::Sync.run(source: crescent_remote)
+    assert_equal [ [ "terra", "recT1" ], [ "crescent", "rec1" ] ].sort, YswsShip.pluck(:ysws, :record_id).sort
+    assert_equal [ "crescent:sync", "terra:sync" ], JobRun.where(status: "ok").pluck(:name).sort
+    assert_not_nil YswsImport::Sync.last_run(terra)[:last_ok_at]
+    assert_not YswsImport::Sync.stale?(terra)
+    # matching reads each program's own rows
+    local = YswsImport::Source::Local.new
+    assert_equal [ "Terra One" ], local.ships_for("t@example.com", program: terra).map(&:title)
+    assert_equal [], local.ships_for("t@example.com", program: crescent)
+  end
+
+  test "the job syncs the program it is given, or every program" do
+    calls = []
+    remote = Object.new
+    remote.define_singleton_method(:all_ships) { |program: nil| calls << program.key; [] }
+    remote.define_singleton_method(:screenshot_bytes) { |*, **| nil }
+    YswsImport.instance_variable_set(:@remote, remote)
+    YswsSyncJob.perform_now("terra")
+    assert_equal [ "terra" ], calls
+    calls.clear
+    YswsSyncJob.perform_now
+    assert_equal %w[crescent terra], calls
+  ensure
+    YswsImport.reset!
+  end
+
+  test "a Terra screenshot reaches the importer from the local table" do
+    png = YswsImport::Fake.picture(10, 20, 30)
+    webp = Tempfile.create([ "x", ".png" ], binmode: true) { |f| f.write(png); f.flush; ShipImages::Processor.call(f.path).content }
+    YswsShip.create!(ysws: "terra", record_id: "recT1", email: "new@example.com", title: "Shot", screenshot: webp, synced_at: Time.current)
+    YswsImport::Matcher.call(@new, source: YswsImport::Source::Local.new)
+    assert @new.imported_ships.for_program("terra").sole.screenshot?
+  end
+
+  test "kick_if_stale queues only the programs that are stale" do
+    JobRun.create!(name: "crescent:sync", started_at: 1.minute.ago, finished_at: 1.minute.ago, status: "ok")
+    assert_enqueued_with(job: YswsSyncJob, args: [ "terra" ]) { assert YswsImport::Sync.kick_if_stale(enabled: true) }
+    assert_no_enqueued_jobs(only: YswsSyncJob) { YswsImport::Sync.reset_kick!; JobRun.create!(name: "terra:sync", started_at: 1.minute.ago, finished_at: 1.minute.ago, status: "ok"); YswsImport::Sync.kick_if_stale(enabled: true) }
+  end
+
   test "a failed sync keeps the old rows, records the failure, and the next success records ok" do
     remote = FakeRemote.new([ [ "a@example.com", crescent_ship("rec1") ] ])
     YswsImport::Sync.run(source: remote)
@@ -71,7 +115,7 @@ class YswsImportSyncTest < ActiveSupport::TestCase
     original, Rails.logger = Rails.logger, ActiveSupport::Logger.new(log)
     begin
       YswsImport.instance_variable_set(:@remote, airtable)
-      CrescentSyncJob.perform_now
+      YswsSyncJob.perform_now
     ensure
       YswsImport.reset!
       Rails.logger = original
@@ -105,7 +149,7 @@ class YswsImportSyncTest < ActiveSupport::TestCase
 
   test "the job never raises, even when the sync does" do
     YswsImport.instance_variable_set(:@remote, FakeRemote.new.tap { |r| r.error = RuntimeError.new("boom") })
-    assert_nothing_raised { CrescentSyncJob.perform_now }
+    assert_nothing_raised { YswsSyncJob.perform_now }
   ensure
     YswsImport.reset!
   end
@@ -137,10 +181,10 @@ class YswsImportSyncTest < ActiveSupport::TestCase
 
   test "kick_if_stale queues one sync when the copy is empty or old, and not again soon" do
     assert_not YswsImport::Sync.kick_if_stale(enabled: false)
-    assert_enqueued_with(job: CrescentSyncJob) { assert YswsImport::Sync.kick_if_stale(enabled: true) }
+    assert_enqueued_with(job: YswsSyncJob, args: [ "crescent" ]) { assert YswsImport::Sync.kick_if_stale(enabled: true) }
     assert_not YswsImport::Sync.kick_if_stale(enabled: true)
     YswsImport::Sync.reset_kick!
-    JobRun.create!(name: YswsImport::Sync::JOB, started_at: 1.minute.ago, finished_at: 1.minute.ago, status: "ok")
-    assert_not YswsImport::Sync.kick_if_stale(enabled: true) # fresh copy
+    YswsImport::Program.all.each { |program| JobRun.create!(name: program.sync_job, started_at: 1.minute.ago, finished_at: 1.minute.ago, status: "ok") }
+    assert_not YswsImport::Sync.kick_if_stale(enabled: true) # fresh copies
   end
 end

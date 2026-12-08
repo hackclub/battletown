@@ -1,19 +1,19 @@
-<%# Right after sign-in, matched by Hack Club email: continue a project from Crescent (for a bonus) or start something new. With one ship the left card is that project. -%>
+<%# Right after sign-in, matched by Hack Club email: continue a project from the program (for a bonus) or start something new. With one ship the left card is that project. -%>
 <%= render layout: "onboardings/frame", locals: { step: "made", title: "Hi! It looks like you're coming from #{ship_name}!", encouragement: "You can continue a project you started in #{ship_name} for a bonus, or start something new." } do %>
   <div class="basecoat choice-wrap">
-    <div class="crescent-choices">
+    <div class="ysws-choices">
       <% if @single %>
-        <%= button_to crescent_choose_path(ships.first), class: "option-card crescent-choice crescent-choice--project", form: { data: { turbo: false } } do %>
+        <%= button_to ysws_route(program, :choose, ships.first), class: "option-card ysws-choice ysws-choice--project", form: { data: { turbo: false } } do %>
           <span class="visually-hidden">Continue this project: </span>
-          <span class="crescent-ship crescent-ship--stacked"><%= render "crescent_imports/ship", ship: ships.first %></span>
+          <span class="ysws-ship ysws-ship--stacked"><%= render "ysws_imports/ship", ship: ships.first %></span>
         <% end %>
       <% else %>
         <%# A GET button, so both cards are the same kind of element and look the same. -%>
-        <%= button_to crescent_pick_path, method: :get, class: "option-card crescent-choice", form: { data: { turbo: false } } do %>
+        <%= button_to ysws_route(program, :pick), method: :get, class: "option-card ysws-choice", form: { data: { turbo: false } } do %>
           <span class="option-card__name choice__name">Continue a project from <%= ship_name %></span>
         <% end %>
       <% end %>
-      <%= button_to crescent_new_path, class: "option-card crescent-choice", form: { data: { turbo: false } } do %>
+      <%= button_to ysws_route(program, :new), class: "option-card ysws-choice", form: { data: { turbo: false } } do %>
         <span class="option-card__name choice__name">Start something new</span>
       <% end %>
     </div>
