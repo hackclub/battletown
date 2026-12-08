@@ -1,9 +1,9 @@
-<%# The pledge for someone continuing a Crescent project: the normal pledge screen (onboardings/_pledge, _pledge_hold), already signed in, so holding only agrees. -%>
+<%# The pledge for someone continuing a project from another YSWS: the normal pledge screen (onboardings/_pledge, _pledge_hold), already signed in, so holding only agrees. -%>
 <% project = current_user.imported_ships.for_program(program.key).picked.first&.project %>
 <% name = project&.display_name || "your project" %>
 <%= render layout: "onboardings/frame", locals: { step: "signup", title: "Here's your pledge", encouragement: "" } do %>
   <div class="pledge">
     <%= render "onboardings/pledge", sentence: tag.span(safe_join([ "I'll keep building ", tag.span(name, class: "pledge__mark"), "." ]), class: "pledge__line") %>
-    <%= render "onboardings/pledge_hold", path: crescent_rules_path, label: "Hold to agree", signing: "Agreed." %>
+    <%= render "onboardings/pledge_hold", path: ysws_route(program, :rules), label: "Hold to agree", signing: "Agreed." %>
   </div>
 <% end %>

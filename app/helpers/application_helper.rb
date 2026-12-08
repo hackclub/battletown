@@ -5,6 +5,9 @@ module ApplicationHelper
 
   def default_meta_description = DEFAULT_META_DESCRIPTION
 
+  # A YSWS import route of one program: ysws_route(program, :rules) is crescent_rules_path or terra_rules_path (routes.rb makes one set per program).
+  def ysws_route(program, name, *args) = public_send("#{program.key}_#{name}_path", *args)
+
   # An absolute URL on the app's public address (APP_URL), for link previews, which must not be relative.
   def public_url(path) = "#{Notifications::Links.base}#{path}"
 

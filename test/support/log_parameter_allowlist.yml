@@ -154,6 +154,7 @@ section: "which admin dashboard section to load: one of people, pipeline, progra
 
 # --- the in-app survey (Orpheus) and its staff page: fixed lists the controllers check, never a teen's words (the answers themselves are nps[...], filtered) ---
 source: "enum: which survey channel took the answer (orpheus or strip), checked against a fixed list"
-via: "enum: how Orpheus was sent away (not_now or shoo), checked against a fixed list"
+via: "enum: how Orpheus was sent away (not_now or shoo), or the YSWS program key a landing sent through sign-in (crescent or terra), checked against a fixed list"
 outcome: "enum: how staff resolved a stuck Airtable push (sent or retry), checked against a fixed list"
 crew_action: "enum: the onboarding crew step's button (start a team, or skip)"
+program: "enum: a YSWS program key (crescent or terra) set by the route, never typed; unknown values are a 404"

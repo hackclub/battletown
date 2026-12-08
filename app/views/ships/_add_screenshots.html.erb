@@ -13,14 +13,7 @@
     <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it, and when your ship is approved the screenshot marked "Goes to Hack Club if approved" above goes to Hack Club with it, like every You Ship, We Ship project. Screenshots added before this note was here are never sent.</p>
     <%= form_with url: ship_images_path(ship), method: :post, multipart: true, class: "stack", data: { turbo: false } do %>
       <%= hidden_field_tag UnifiedYsws::Consent::FIELD, UnifiedYsws::Consent.version, id: nil %>
-      <div class="field">
-        <%= label_tag "ship-add-shot-file", "Choose a picture" %>
-        <%= file_field_tag "images[#{free.first}][file]", id: "ship-add-shot-file", accept: "image/png,image/jpeg,image/webp,image/gif", "aria-describedby": "ship-add-shots-hint" %>
-      </div>
-      <div class="field">
-        <%= label_tag "ship-add-shot-alt", "Describe it for people who can't see it (optional)" %>
-        <%= text_field_tag "images[#{free.first}][alt]", nil, id: "ship-add-shot-alt", class: "input", maxlength: ShipImage::ALT_MAX, autocomplete: "off" %>
-      </div>
+      <%= render "ships/shot_picker", id: "ship-add-shot-file", name: "images[#{free.first}][file]", label: "Add a screenshot", describedby: "ship-add-shots-hint" %>
       <%= submit_tag "Add screenshot", class: "btn btn--primary" %>
     <% end %>
   </section>

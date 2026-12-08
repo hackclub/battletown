@@ -12,20 +12,24 @@ Rails.application.routes.draw do
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false
-  # People coming from Crescent (another Hack Club YSWS) keep building here: /crescent is the announcement link and its landing page; the rest
-  # is the choice they make after signing in (CrescentImportsController). Everything below /crescent sits above the /:ref catch-all.
-  get "crescent", to: "crescents#show", as: :crescent, format: false
-  scope "crescent", controller: "crescent_imports", as: :crescent, format: false do
-    get "projects", action: :projects
-    get "pick", action: :pick
-    post "ships/:id", action: :choose, as: :choose, constraints: { id: /\d{1,12}/ }
-    post "new", action: :start_new, as: :new
-    get "rules", action: :rules
-    post "rules", action: :agree
-    post "import", action: :import
-    post "import/dismiss", action: :dismiss_import, as: :dismiss_import
-    get "welcome", action: :welcome
-    get "screenshots/:id", action: :screenshot, as: :screenshot, constraints: { id: /\d{1,12}/ }
+  # People coming from another Hack Club YSWS (YswsImport::PROGRAMS: Crescent, Terra) keep building here: /<program> is the announcement link and its
+  # landing page; the rest is the choice they make after signing in (YswsImportsController, the program in the path). The routes of each program
+  # are named after it (crescent_projects_path, terra_rules_path ...). Everything below /<program> sits above the /:ref catch-all (/terra is also
+  # a referral slug, and this landing wins).
+  YswsImport::PROGRAMS.each do |program|
+    get program, to: "ysws_landings#show", as: program, defaults: { program: program }, format: false
+    scope program, controller: "ysws_imports", as: program, defaults: { program: program }, format: false do
+      get "projects", action: :projects
+      get "pick", action: :pick
+      post "ships/:id", action: :choose, as: :choose, constraints: { id: /\d{1,12}/ }
+      post "new", action: :start_new, as: :new
+      get "rules", action: :rules
+      post "rules", action: :agree
+      post "import", action: :import
+      post "import/dismiss", action: :dismiss_import, as: :dismiss_import
+      get "welcome", action: :welcome
+      get "screenshots/:id", action: :screenshot, as: :screenshot, constraints: { id: /\d{1,12}/ }
+    end
   end
   scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS) }, format: false do
     get "", to: "onboardings#step", as: :onboarding_step
@@ -242,9 +246,12 @@ Rails.application.routes.draw do
     get "unified", to: "unified#show", as: :unified, format: false
     post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
     post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
-    # Crescent matches: find someone's ships by the email they used there and attach them to a Battletown account by hand; the lookup's status.
-    resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: "crescent" do
-      post :sync, on: :collection
+    # Each program's matches (/admin/crescent, /admin/terra): find someone's ships by the email they used there and attach them to a Battletown
+    # account by hand; the lookup's status.
+    YswsImport::PROGRAMS.each do |program|
+      resource :ysws_imports, only: %i[show create], controller: "ysws_imports", path: program, as: "#{program}_imports", defaults: { program: program } do
+        post :sync, on: :collection
+      end
     end
     # Staff only: simulated time on your OWN account (StaffSimulation), never anyone else's, so no :id. Under /admin/users so that prefix's
     # write throttle covers it (rack_attack.rb); the users' own routes take digits only, so the literal segment never meets them.

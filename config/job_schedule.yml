@@ -3,8 +3,9 @@
 # runs. `flag` (a Features flag) means the cron job is only created once that flag is on: while it is off a task that never ran is "off", not stale.
 # Every name here is wrapped in JobRun.record in lib/tasks (test/services/job_schedule_test.rb checks that).
 jobs:
-  # The Crescent ships copy (YswsImport::Sync). A sign-in or boot also starts it when it is older than 45 minutes, so a missing cron line is not fatal.
+  # Each YSWS program's ships copy (YswsImport::Sync). A sign-in or boot also starts it when it is older than 45 minutes, so a missing cron line is not fatal.
   crescent:sync: { interval_minutes: 60 }
+  terra:sync: { interval_minutes: 60 }
   game:settle: { interval_minutes: 60 }
   hackatime:sync: { interval_minutes: 60 }
   returning:evaluate: { interval_minutes: 60, flag: returning }

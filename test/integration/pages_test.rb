@@ -8,7 +8,7 @@ class PagesTest < ActionDispatch::IntegrationTest
   end
 
   test "every program slug records the session referral" do
-    %w[haven stardance terra].each do |slug|
+    %w[haven stardance].each do |slug|
       get "/#{slug}"
       assert_redirected_to root_path
       assert_equal slug, session[:referral_source]

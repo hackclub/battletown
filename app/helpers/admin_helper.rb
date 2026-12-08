@@ -24,7 +24,7 @@ module AdminHelper
       ({ label: "Email", path: admin_email_path } if feature?(:email)),
       { label: "Image storage", path: admin_r2_path },
       { label: "Unified push", path: admin_unified_path },
-      { label: "Crescent", path: admin_ysws_imports_path },
+      *YswsImport::Program.all.map { |program| { label: program.ysws_name, path: public_send("admin_#{program.key}_imports_path") } },
       { label: "Feature flags", path: flipper_ui_path, external: true } ].compact
   end
 

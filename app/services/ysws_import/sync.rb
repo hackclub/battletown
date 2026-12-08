@@ -1,14 +1,14 @@
 module YswsImport
   # Copies a program's approved ships from Airtable into YswsShip, so no web request ever asks Airtable (sign-in, the onboarding decision, the
-  # dashboard card and staff search all read the local table through Source::Local). Run by the CrescentSyncJob (hourly through `rake crescent:sync`
-  # from cron, and by kick_if_stale from sign-ins and boot when the copy is older than STALE_AFTER or empty), and by the admin's "Sync now".
+  # dashboard card and staff search all read the local table through Source::Local). Each program is synced on its own (its own JobRun, "<key>:sync"):
+  # by the YswsSyncJob (hourly through `rake <key>:sync` from cron, and by kick_if_stale from sign-ins and boot when a program's copy is older than
+  # STALE_AFTER or empty), and by the admin's "Sync now".
   #
   # It adds or updates rows by record id and never deletes: a sync that fails (Airtable down, rate limited, slow) changes nothing, so the old rows keep serving.
   # The Airtable source's breaker and single flight apply, so a failure is not retried for a minute (longer after a 429) and two syncs never
   # overlap. Screenshots are fetched here, a few per run (Airtable's links expire within hours), and held as WebP in the row; the importer reads
   # them from there. A ship whose picture could not be fetched is tried again after a day.
   module Sync
-    JOB = "crescent:sync".freeze
     STALE_AFTER = 45.minutes
     SCREENSHOTS_PER_RUN = 40
     SCREENSHOT_BUDGET = 90 # seconds for all the downloads of one run
@@ -22,12 +22,12 @@ module YswsImport
 
     module_function
 
-    # One recorded run (JobRun "crescent:sync"). Returns the Result, or :skipped when the breaker is open or another sync is running. Raises when
+    # One recorded run (JobRun "<program>:sync"). Returns the Result, or :skipped when the breaker is open or another sync is running. Raises when
     # Airtable fails, after recording the failure. The rake task wraps `perform` in its own JobRun.record (the cron table's rule).
     def run(source: YswsImport.remote, program: Program.find("crescent"))
       return :skipped if skip?
 
-      JobRun.record(JOB) { |counts| perform(counts, source: source, program: program) }
+      JobRun.record(program.sync_job) { |counts| perform(counts, source: source, program: program) }
     end
 
     def skip? = Source::Airtable.breaker_open?
@@ -43,7 +43,7 @@ module YswsImport
     end
 
     # Finished successful runs that did something (a run that found another sync going is not a sync).
-    def ok_runs = JobRun.where(name: JOB, status: "ok").where("counts->>'skipped' IS NULL")
+    def ok_runs(program = Program.find("crescent")) = JobRun.where(name: program.sync_job, status: "ok").where("counts->>'skipped' IS NULL")
 
     def call(source: YswsImport.remote, program: Program.find("crescent"))
       pairs = source.all_ships(program: program).uniq { |_email, ship| ship.record_id }
@@ -82,30 +82,35 @@ module YswsImport
     end
 
     # The newest finished run, for the admin page: { at:, ok:, error:, reason:, last_ok_at: } or nil when it never ran.
-    def last_run
-      last = JobRun.where(name: JOB).where.not(finished_at: nil).where("counts->>'skipped' IS NULL").order(started_at: :desc).first
+    def last_run(program = Program.find("crescent"))
+      last = JobRun.where(name: program.sync_job).where.not(finished_at: nil).where("counts->>'skipped' IS NULL").order(started_at: :desc).first
       return unless last
 
-      { at: last.finished_at, ok: last.ok?, error: last.error_class, reason: last.error_reason, last_ok_at: ok_runs.maximum(:finished_at) }
+      { at: last.finished_at, ok: last.ok?, error: last.error_class, reason: last.error_reason, last_ok_at: ok_runs(program).maximum(:finished_at) }
     end
 
-    def stale?(now: Time.current)
-      last = ok_runs.maximum(:finished_at)
+    def stale?(program = Program.find("crescent"), now: Time.current)
+      last = ok_runs(program).maximum(:finished_at)
       last.nil? || last < now - STALE_AFTER
     end
 
-    # Queues a sync in the background when the copy is empty or old. One cheap query; never calls Airtable; never raises. Called at sign-in and
-    # once at boot, so the copy stays fresh even where no cron line exists. At most one kick every KICK_EVERY per process.
+    # Queues a sync in the background for each program whose copy is empty or old (true when any was queued). One cheap query per program; never
+    # calls Airtable; never raises. Called at sign-in and once at boot, so the copy stays fresh even where no cron line exists. At most one kick
+    # every KICK_EVERY per process.
     def kick_if_stale(enabled: YswsImport.real?)
       return false unless enabled
 
+      due = []
       @kick_lock.synchronize do
         return false if @kicked_at && @kicked_at > KICK_EVERY.ago
-        return false if Source::Airtable.breaker_open? || !stale?
+        return false if Source::Airtable.breaker_open?
+
+        due = Program.all.select { |program| stale?(program) }
+        return false if due.empty?
 
         @kicked_at = Time.current
       end
-      CrescentSyncJob.perform_later
+      due.each { |program| YswsSyncJob.perform_later(program.key) }
       true
     rescue StandardError => error
       Rails.logger.warn("YswsImport sync kick failed: #{error.class.name}")

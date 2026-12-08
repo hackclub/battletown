@@ -90,11 +90,13 @@ module Analytics
 
     private
 
-    # The tags of an announcement link that is also its own page (/crescent, CrescentsController): the visit is stored as if the address had them, so the
-    # address stays clean. A tag written in the address still wins (utm above).
-    PROGRAM_LINKS = { "crescents" => { utm_source: "crescent", utm_medium: "slack", utm_campaign: "crescent_continuation" } }.freeze
+    # The tags of an announcement link that is also its own page (/crescent, /terra: YswsLandingsController): the visit is stored as if the address
+    # had them, so the address stays clean. A tag written in the address still wins (utm above).
+    def program_link
+      return unless @request.path_parameters[:controller].to_s == "ysws_landings"
 
-    def program_link = PROGRAM_LINKS[@request.path_parameters[:controller].to_s]
+      YswsImport::Program.find(@request.path_parameters[:program])&.link_tags
+    end
 
     # The short link this request is for (GET /<slug>, ShortLinksController): its tags count as if they were typed in the address, because the
     # visit starts on this redirect, before the landing page and its query string are ever requested.
