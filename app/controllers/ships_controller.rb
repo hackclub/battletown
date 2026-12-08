@@ -268,7 +268,7 @@ class ShipsController < ApplicationController
   def render_autosaved(saved)
     images = saved.images.reorder(:position).map { |image| { position: image.position, url: ship_image_path(saved, image.position), alt: image.alt_text(saved.project&.name) } }
     render json: { ok: true, ship_id: saved.id, update_path: ship_path(saved), edit_path: edit_ship_path(saved), images: images,
-                   csrf: form_authenticity_token(form_options: { action: ship_path(saved), method: "PATCH" }) }
+                   csrf: form_authenticity_token(form_options: { action: ship_path(saved), method: :patch }) }
   end
 
   def render_form(ship)
