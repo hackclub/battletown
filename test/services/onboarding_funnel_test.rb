@@ -152,7 +152,7 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
     approver = player("approver")
     code(approver, Date.new(2026, 11, 8), 2 * HOUR)
     ship = submit_ship(make_project(approver))
-    Ships::Approve.call(ship: ship, reviewer: users(:onboarded), approved_seconds: HOUR, now: Time.current)
+    Ships::Approve.call(ship: ship, reviewer: users(:onboarded), approved_seconds: HOUR, reduction_reason: "Fewer hours", now: Time.current)
 
     assert_equal({ signed_up: 6, onboarded: 1, hackatime: 1, coded: 3, shipped: 2, approved: 1, purchased: 0 }, counts(funnel).slice(*OnboardingFunnel::PLAYER_STEPS.keys))
   end

@@ -199,7 +199,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
     Ships::Reject.call(ship: ship, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
     Ships::Withdraw.call(ship: mine)
-    Ships::Approve.call(ship: other, reviewer: reviewer, approved_seconds: 2 * HOUR)
+    Ships::Approve.call(ship: other, reviewer: reviewer, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours")
 
     assert_equal [ 4 * HOUR, 2 ], totals
   end
@@ -301,7 +301,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     # An approved ship, then more hours, one name not covered by it.
     shipped = unshipped_project("shipped", seconds: 2 * HOUR)
     approved = submit_ship(shipped)
-    Ships::Approve.call(ship: approved, reviewer: reviewer, approved_seconds: 2 * HOUR)
+    Ships::Approve.call(ship: approved, reviewer: reviewer, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours")
     code(shipped.user, CODED_ON + 3, 2 * HOUR, hackatime: "pv-shipped")
     # Rejected and withdrawn give hours back; a draft counts.
     rejected = unshipped_project("rejected", seconds: 2 * HOUR)
@@ -314,7 +314,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     legacy = unshipped_project("legacy", seconds: 3 * HOUR)
     legacy_ship = submit_ship(legacy)
     legacy_ship.update_columns(hackatime_projects: [])
-    Ships::Approve.call(ship: legacy_ship, reviewer: reviewer, approved_seconds: 3 * HOUR)
+    Ships::Approve.call(ship: legacy_ship, reviewer: reviewer, approved_seconds: 3 * HOUR, reduction_reason: "Fewer hours")
     code(legacy.user, CODED_ON + 4, 2 * HOUR, hackatime: "pv-legacy")
     moved = unshipped_project("moved", seconds: 2 * HOUR)
     Ships::Approve.call(ship: submit_ship(moved), reviewer: reviewer, approved_seconds: 2 * HOUR)

@@ -1,0 +1,34 @@
+<%# The hours, as one bar graph on the Review tab: the x axis spans the ship's window, each bar is that day's coded time, the total and window are in the title,
+    and the day it was submitted is a marker on the axis. A decided ship adds what was approved and credited as the caption. Locals: ship, breakdown, streak. -%>
+<% breakdown = local_assigns[:breakdown]; streak = local_assigns[:streak] %>
+<% by_date = ship.daily_seconds_by_date.to_h %>
+<% dates = (ship.window_start_date..ship.window_end_date).to_a %>
+<% peak = [ by_date.values.max.to_i, 1 ].max %>
+<section class="hours-context" aria-labelledby="ship-hours">
+  <figure class="hours-graph" role="img" aria-label="Coded time by day, <%= ship_dates_text(ship.window_start_date, ship.window_end_date) %>: <%= dates.map { |date| "#{date.strftime('%b %-d')} #{ship_hours(by_date.fetch(date, 0))}" }.to_sentence %>">
+    <figcaption id="ship-hours" class="hours-graph__title">
+      <% h = ->(seconds) { "#{Ships::Limits.format(seconds)} h" } %><strong><%= h.call(ship.coded_seconds) %></strong> coded<% lim = Ships::Limits.for(ship) %><% if lim.ai_known? || lim.art_known? %><span class="hours-graph__ai">: <%= safe_join([ ("#{h.call(lim.ai_coding)} AI" if lim.ai_known?), ("#{h.call(lim.art)} art#{" (#{h.call(lim.lapse_recorded)} Lapse)" if lim.lapse_recorded.positive?}" if lim.art_known?), ("max #{h.call(lim.most)}" if lim.cut?) ].compact, " · ") %></span><% end %>
+    </figcaption>
+    <div class="hours-graph__bars" aria-hidden="true" data-controller="hours-graph" data-hours-graph-days-value="<%= dates.size %>">
+      <% dates.each do |date| %>
+        <% seconds = by_date.fetch(date, 0) %>
+        <div class="hours-graph__day ">
+          <span class="hours-graph__value"><%= seconds.zero? ? "" : "#{Ships::Limits.format(seconds)} h" %></span>
+          <span class="hours-graph__plot"><span class="hours-graph__bar" data-hours-graph-target="bar" data-share="<%= seconds.zero? ? 0 : [ (seconds * 100.0 / peak).round, 4 ].max / 100.0 %>"></span></span>
+          <span class="hours-graph__date"><%= date.strftime("%b %-d") %></span>
+        </div>
+      <% end %>
+      <% if local_assigns[:ship_number] %><span class="hours-graph__ship"><span>Ship <%= ship_number %></span><% if ship.submitted_at %><span class="hours-graph__sent" tabindex="0" title="Submitted <%= ship.submitted_at.utc.strftime('%b %-d, %Y %H:%M UTC') %>" aria-label="Submitted <%= ship.submitted_at.utc.strftime('%b %-d, %Y %H:%M UTC') %>">&#9650;</span><% end %></span><% end %>
+    </div>
+    <% if ship.status_approved? %>
+      <figcaption class="hours-graph__note">
+        Approved <%= ship_hours(ship.approved_seconds) %> by <%= ship.reviewer&.display_name.presence || "a former reviewer" %>. Credited <%= breakdown[:base] %> base + <%= breakdown[:bonus] %> streak bonus<%= " + #{breakdown[:quests]} quest bonus" if breakdown[:quests].positive? %> = <%= breakdown[:total] %> coins.<%= " Payout note: #{ship.payout_note}" if ship.payout_note.present? %>
+      </figcaption>
+    <% elsif ship.status_rejected? %>
+      <figcaption class="hours-graph__note">Rejected: <%= ship.rejection_reason %></figcaption>
+    <% end %>
+    <% if streak %>
+      <figcaption class="hours-graph__note">Streak as of <%= streak.local_date.strftime("%b %-d") %>: <%= streak.streak_15 %> days, <%= number_with_precision(streak.bonus_bps / 100.0, precision: 1, strip_insignificant_zeros: true) %>% bonus, freeze <%= streak.freeze_available ? "available" : "used" %>.</figcaption>
+    <% end %>
+  </figure>
+</section>

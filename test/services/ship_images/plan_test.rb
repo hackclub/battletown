@@ -59,12 +59,12 @@ class ShipImages::PlanTest < ActiveSupport::TestCase
   end
 
   test "an image with a wrong position, or more than the limit, is an error" do
-    errors = plan("4" => slot(bytes: png_bytes)).errors
-    assert_equal [ "You can add up to 3 screenshots." ], errors
+    errors = plan("6" => slot(bytes: png_bytes)).errors
+    assert_equal [ "You can add up to 5 screenshots." ], errors
     assert_predicate plan("0" => slot(bytes: png_bytes)), :errors?
     assert_predicate plan("x" => slot(bytes: png_bytes)), :errors?
-    full = plan("1" => slot(bytes: png_bytes(10, 10)), "2" => slot(bytes: png_bytes(11, 11)), "3" => slot(bytes: png_bytes(12, 12)), "4" => slot(bytes: png_bytes(13, 13)))
-    assert_equal [ "You can add up to 3 screenshots." ], full.errors
+    full = plan("1" => slot(bytes: png_bytes(10, 10)), "2" => slot(bytes: png_bytes(11, 11)), "3" => slot(bytes: png_bytes(12, 12)), "4" => slot(bytes: png_bytes(13, 13)), "5" => slot(bytes: png_bytes(14, 14)), "6" => slot(bytes: png_bytes(15, 15)))
+    assert_equal [ "You can add up to 5 screenshots." ], full.errors
   end
 
   test "the limit follows the config" do

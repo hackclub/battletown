@@ -116,7 +116,7 @@ class AdminMetricsTest < ActiveSupport::TestCase
     project = make_project(@vet)
     code(@vet, Date.new(2026, 11, 8), 2 * HOUR)
     ship = submit_ship(project)
-    Ships::Approve.call(ship: ship, reviewer: @teen, approved_seconds: HOUR, now: Time.current)
+    Ships::Approve.call(ship: ship, reviewer: @teen, approved_seconds: HOUR, reduction_reason: "Fewer hours", now: Time.current)
     second_project = make_project(@teen, name: "Other", hackatime: "other")
     code(@teen, Date.new(2026, 11, 9), 2 * HOUR, hackatime: "other")
     submit_ship(second_project)

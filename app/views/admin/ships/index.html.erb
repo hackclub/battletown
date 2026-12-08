@@ -1,13 +1,13 @@
 <% content_for :title, "Admin ships" %>
 <div class="container container--wide">
-  <%= admin_tool(:div, class: "admin-dashboard admin-page", data: { controller: "review-shortcuts" }) do %>
-    <header class="page-header">
-      <h1>Ship review queue</h1>
-      <p class="admin-dashboard__note">Ships sent for review, oldest first. Review next opens the oldest ship nobody is reviewing and marks it as yours for <%= pluralize(Ships::Claim::TTL.in_minutes.to_i, "minute") %>, so other reviewers see you have it; after you approve or reject, the next waiting ship opens. Opening a ship from the list only shows it (press Start review there to take it). Names are shown so you can follow up; there are no emails or ids here. Showing up to <%= Admin::ShipsController::LIMIT %> ships.</p>
-    </header>
+  <div class="admin-page review-page ship-queue" data-controller="review-shortcuts">
+    <h1 class="visually-hidden">Ship review queue</h1>
+    <%= link_to admin_root_path, class: "review-backbtn", "aria-label": "Back to the admin dashboard", title: "Admin dashboard" do %>
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    <% end %>
 
     <%# The whole queue, live, whatever the filters below. -%>
-    <section class="card card--tight admin-panel admin-queue" aria-labelledby="queue-now">
+    <section class="admin-queue ship-queue__summary" aria-labelledby="queue-now">
       <h2 id="queue-now" class="visually-hidden">The queue now</h2>
       <% if @waiting.zero? %>
         <p class="admin-queue__summary"><strong>The queue is empty.</strong> No ship is waiting for review.</p>
@@ -26,62 +26,59 @@
       <% end %>
     </section>
 
-    <nav class="admin-filters" aria-label="Filter by status">
-      <% filters = [ [ "submitted", "Waiting", @counts.fetch("submitted", 0) ] ] + (Admin::ShipsController::FILTERS - [ "submitted" ]).map { |status| [ status, status.humanize, @counts.fetch(status, 0) ] } + [ [ nil, "All", @counts.values.sum ] ] %>
-      <% filters.each do |status, label, count| %>
-        <% param = status.nil? ? Admin::ShipsController::ALL : (status == "submitted" ? nil : status) %>
-        <%= link_to "#{label} (#{count})", admin_ships_path(status: param, tutorial: (@tutorial ? "1" : nil)), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @status == status), "aria-current": (@status == status ? "page" : nil) %>
-      <% end %>
-    </nav>
-    <%# The tutorial guard: only ships whose teen said they started from a tutorial, jam, guide or template. Combines with the status above. -%>
     <% status_param = @status.nil? ? Admin::ShipsController::ALL : (@status == "submitted" ? nil : @status) %>
-    <nav class="admin-filters" aria-label="Filter by tutorial">
-      <%= link_to "Any ship", admin_ships_path(status: status_param), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": !@tutorial), "aria-current": (@tutorial ? nil : "page") %>
-      <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: status_param, tutorial: "1"), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @tutorial), "aria-current": (@tutorial ? "page" : nil) %>
-    </nav>
+    <div class="ship-queue__filters">
+      <nav class="admin-filters" aria-label="Filter by status">
+        <% filters = [ [ "submitted", "Waiting", @counts.fetch("submitted", 0) ] ] + (Admin::ShipsController::FILTERS - [ "submitted" ]).map { |status| [ status, status.humanize, @counts.fetch(status, 0) ] } + [ [ nil, "All", @counts.values.sum ] ] %>
+        <% filters.each do |status, label, count| %>
+          <% param = status.nil? ? Admin::ShipsController::ALL : (status == "submitted" ? nil : status) %>
+          <%= link_to "#{label} (#{count})", admin_ships_path(status: param, tutorial: (@tutorial ? "1" : nil)), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @status == status), "aria-current": (@status == status ? "page" : nil) %>
+        <% end %>
+      </nav>
+      <nav class="admin-filters" aria-label="Filter by tutorial">
+        <%= link_to "Any ship", admin_ships_path(status: status_param), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": !@tutorial), "aria-current": (@tutorial ? nil : "page") %>
+        <%= link_to "Based on a tutorial (#{@tutorial_count})", admin_ships_path(status: status_param, tutorial: "1"), class: class_names("btn btn--sm admin-filter", "btn--primary admin-filter--current": @tutorial), "aria-current": (@tutorial ? "page" : nil) %>
+      </nav>
+    </div>
 
     <% if @ships.empty? %>
       <% empty = if @status != "submitted" then "No ships here yet." elsif @waiting.zero? then "Nothing is waiting. The queue is empty." elsif @tutorial then "No tutorial ships are waiting." else "No ships here yet." end %>
-      <p class="alert"><%= empty %></p>
+      <p class="ship-queue__empty"><%= empty %></p>
     <% else %>
-      <%= table_region("Ships") do %>
-        <table class="table table--zebra admin-table admin-table--cards">
-          <caption>Ships</caption>
-          <thead>
-            <tr>
-              <th scope="col">Teen</th>
-              <th scope="col">Project</th>
-              <th scope="col">Tutorial</th>
-              <th scope="col" class="num admin-table__num">Coded</th>
-              <th scope="col">Window</th>
-              <th scope="col">Submitted</th>
-              <th scope="col">Status</th>
-              <th scope="col"><span class="visually-hidden">Review</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% @ships.each do |ship| %>
-              <tr>
-                <th scope="row" class="admin-card__title"><%= ship.user.display_name.presence || "No name" %></th>
-                <td data-label="Project"><%= ship.project.display_name %><%= safe_join([ " ", admin_badge("Flagged project", "badge--danger") ]) if ship.project.review_flagged? %></td>
-                <td data-label="Tutorial"><%= ship.tutorial_based? ? tag.span("Based on a tutorial", class: "badge badge--warning") : tag.span(ship.tutorial_based == false ? "No" : "Not asked", class: "muted") %></td>
-                <td data-label="Coded" class="num admin-table__num"><%= ship_hours(ship.coded_seconds) %></td>
-                <td data-label="Window"><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></td>
-                <td data-label="Submitted"><%= ship.submitted_at.utc.strftime("%b %-d %H:%M UTC") %></td>
-                <td data-label="Status">
-                  <% if ship.status_submitted? %>
-                    <%= admin_wait_badge(ship) %> <%= admin_claim_badge(ship, current_user) %>
-                  <% else %>
-                    <%= admin_ship_badge(ship) %>
-                  <% end %>
-                </td>
-                <%# Showing a ship never claims it (only Review next, Start review and Take over, all POSTs, do); prefetch stays off because nothing should load ship pages unasked. -%>
-                <td class="admin-card__action"><%= link_to(ship.status_submitted? ? "Review" : "View", admin_ship_path(ship), class: class_names("btn btn--sm", "btn--primary": ship.status_submitted?), "aria-label": "#{ship.status_submitted? ? 'Review' : 'View'} #{ship.project.display_name}", data: { turbo_prefetch: false }) %></td>
-              </tr>
+      <ol class="ship-list">
+        <% @ships.each do |ship| %>
+          <% holder = ship.status_submitted? && Ships::Claim.live?(ship) ? ship.claimed_by : nil %>
+          <% shot = feature?(:ship_screenshots) ? ship.staff_images.first : nil %>
+          <% player = queue_username(ship.user) || ship.user.display_name.presence || "No name" %>
+          <li class="ship-list__item">
+            <%# Showing a ship never claims it (only Review next, Start review and Take over, all POSTs, do); prefetch stays off because nothing should load ship pages unasked. -%>
+            <%= link_to admin_ship_path(ship), class: class_names("ship-card", "ship-card--late": ship.status_submitted? && Time.current - ship.submitted_at >= Admin::ShipsController::LATE), data: { turbo_prefetch: false } do %>
+              <% if shot %>
+                <%= image_tag ship_image_path(ship, shot.position), alt: "", class: "ship-card__thumb", loading: "lazy" %>
+              <% else %>
+                <span class="ship-card__thumb ship-card__thumb--none" aria-hidden="true"></span>
+              <% end %>
+              <span class="ship-card__body">
+                <span class="ship-card__project"><%= ship.project.display_name %></span>
+                <span class="ship-card__player"><%= player %></span>
+                <span class="ship-card__meta">
+                  <span><%= ship_hours(ship.coded_seconds) %></span>
+                  <span><%= ship_dates_text(ship.window_start_date, ship.window_end_date) %></span>
+                  <% unless ship.status_submitted? %><span>Submitted <%= admin_wait_text(ship.submitted_at) %> ago</span><% end %>
+                </span>
+              </span>
+              <span class="ship-card__badges">
+                <% if ship.project.review_flagged? %><%= admin_badge("Flagged project", "badge--danger") %><% end %>
+                <% if ship.tutorial_based? %><%= admin_badge("Tutorial", "badge--warning") %><% end %>
+                <%= ship.status_submitted? ? admin_wait_badge(ship) : admin_ship_badge(ship) %>
+              </span>
+              <% if holder %>
+                <span class="ship-card__holder" title="<%= holder.display_name.presence || 'Another reviewer' %> is on this one"><%= reviewer_avatar(holder) %><span class="visually-hidden"><%= holder.id == current_user.id ? "You are" : "#{holder.display_name.presence || 'Another reviewer'} is" %> reviewing this</span></span>
+              <% end %>
             <% end %>
-          </tbody>
-        </table>
-      <% end %>
+          </li>
+        <% end %>
+      </ol>
     <% end %>
-  <% end %>
+  </div>
 </div>

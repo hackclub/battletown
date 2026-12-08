@@ -28,7 +28,10 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/crescent/sync" => "only queues the background copy of the Crescent ships from Airtable into a local table; nothing about anyone changes",
     "POST /admin/terra/sync" => "only queues the background copy of the Terra ships from Airtable into a local table; nothing about anyone changes",
     "POST /admin/ships/next" => "opens the next waiting ship and moves the review queue's soft lock (Ships::Claim); the decision is audited when it is made",
+    "POST /admin/ships/:id/presence" => "the review page's heartbeat: renews the review queue's soft lock (Ships::Claim); nothing about the ship or the teen changes",
+    "POST /admin/ships/:id/release" => "lets go of the reviewer's own soft lock when they leave the page; nothing about the ship or the teen changes",
     "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
+    "PATCH /admin/ships/:id/draft" => "saves the reviewer's unsent work on the review page (answers, message); nothing about the ship or the teen changes, and the decision is audited",
     "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
   }.freeze
 
@@ -114,7 +117,12 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/shop/:key/restore" => [ "shop_item_restored", -> { ShopItem.find_by!(key: "tshirt").update!(active: false); patch "/admin/shop/tshirt/restore" } ],
       "PATCH /admin/shop/:key/move" => [ "shop_item_reordered", -> { patch "/admin/shop/keychain/move", params: { direction: "up" } } ],
       "PATCH /admin/ships/:id/approve" => [ "ship_approved", -> { patch approve_admin_ship_path(a_ship(name: "Approve me", hackatime: "approve-me")) } ],
+      "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
+      "PATCH /admin/ships/:id/reviewer_ai" => [ "ship_ai_coding_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_ai_admin_ship_path(ship), params: { reviewer_ai_hours: "0.5", reviewer_ai_reason: "Generated boilerplate" } } ],
+      "PATCH /admin/ships/:id/reviewer_figures" => [ "ship_figures_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_figures_admin_ship_path(ship), params: { ai_hours: "0.5", art_hours: "0", ai_reason: "Generated boilerplate" } } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
+      "POST /admin/ships/:ship_id/images" => [ "ship_screenshot_changed", -> { post "/admin/ships/#{a_ship(name: "Needs picture", hackatime: "needs-picture").id}/images", params: { images: { "1" => { file: upload_file(png_bytes(40, 40), name: "shot.png") } } } } ],
+      "PATCH /admin/ships/:ship_id/images/order" => [ "ship_screenshots_reordered", -> { reorder_screenshots } ],
       "DELETE /admin/ships/:ship_id/images/:position" => [ "ship_screenshot_removed", -> { delete_screenshot } ],
       "POST /admin/bosses" => [ "boss_started", -> { Boss.live.update_all(ended_at: Time.current); post "/admin/bosses" } ], # a ship made above may already have started the chain: end that boss first
       "POST /admin/bosses/images" => [ "boss_image_added", -> { post "/admin/bosses/images", params: { boss_image: { files: [ upload_file(png_bytes(30, 30), name: "castle.png") ], alt: "A castle" } } } ],
@@ -191,6 +199,13 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     post "/admin/#{program}", params: { q: "someone@example.com", account: @teen.email }
   ensure
     YswsImport::Fake.reset!
+  end
+
+  def reorder_screenshots
+    ship = Ship.where(user_id: @teen.id, status: "submitted").order(:id).first || a_ship(name: "Two pictures", hackatime: "two-pictures") # a teen may only have 10 projects
+    ShipImage.where(ship_id: ship.id).delete_all
+    [ [ 1, "a" ], [ 2, "b" ] ].each { |position, char| ShipImage.create!(ship: ship, user: @teen, position: position, content: "RIFFxxxxWEBP", byte_size: 12, width: 1, height: 1, sha256: char * 64) }
+    patch "/admin/ships/#{ship.id}/images/order", params: { order: [ 2, 1 ] }
   end
 
   def delete_screenshot

@@ -25,7 +25,7 @@ class Ship < ApplicationRecord
   WINDOW_STATUSES = %w[submitted approved].freeze
   DESCRIPTION_MAX = 1000
   URL_MAX = 300
-  REASON_MAX = 300
+  REASON_MAX = 1000
   NOTE_MAX = 300
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
@@ -38,6 +38,8 @@ class Ship < ApplicationRecord
   # The staff member who has claimed this waiting ship in the review queue, and when the claim was taken or last renewed (Ships::Claim, a soft lock that lapses by itself). Nulled
   # when that staff member is deleted. Written only by Ships::Claim.
   belongs_to :claimed_by, class_name: "User", optional: true
+  # Who last saved the review page's draft (`review_draft`), nulled when that staff member is deleted.
+  belongs_to :review_draft_updated_by, class_name: "User", optional: true
   # Optional: a draft has no boss yet, and a ship from before the chain may have none. The database refuses to delete a boss that has ships.
   belongs_to :boss, optional: true
   # The ledger rows that reference this ship (approval and streak bonus). Read-only here: only for preloading
@@ -48,7 +50,10 @@ class Ship < ApplicationRecord
   has_one :team_payout, dependent: nil
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);
   # the database deletes them with the ship.
-  has_many :images, -> { without_content.in_order }, class_name: "ShipImage", inverse_of: :ship
+  # `images` is the player's own view: what they submitted, however staff changed the review copy. `staff_images` is the reviewers' view: staff
+  # additions included, staff removals left out, in the order staff gave (ShipImage#staff_position).
+  has_many :images, -> { without_content.where(staff_added: false).in_order }, class_name: "ShipImage", inverse_of: :ship
+  has_many :staff_images, -> { without_content.where(staff_removed: false).order(Arel.sql("COALESCE(staff_position, position), id")) }, class_name: "ShipImage", inverse_of: :ship
   # The database deletes the images with the ship (ON DELETE CASCADE) and a cascade runs no callbacks, so a screenshot kept in R2 would keep its object
   # for good. Queue the keys (same transaction as the delete; prepended so it runs before the ship, and with it the cascade, goes).
   before_destroy :queue_image_objects, prepend: true
@@ -65,13 +70,32 @@ class Ship < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :description, length: { maximum: DESCRIPTION_MAX }
   validates :description, presence: { message: "needs a few words about what you built" }, unless: :status_draft?
+  # A playable link is needed to ship; checked when a player ships (Ships::Submit saves with context :submission), so older ships and drafts are untouched.
+  validates :demo_url, presence: { message: "is needed so people can try it" }, on: :submission
   validates :repo_url, presence: { message: "is needed so a reviewer can look at your code" }, unless: :status_draft?
   validates :coded_seconds, numericality: { only_integer: true, greater_than: 0 }
   validates :window_start_date, :window_end_date, presence: true
   validates :rejection_reason, length: { maximum: REASON_MAX }
+  validates :approved_hours_reason, length: { maximum: 800 }
+  SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
+
+  # The staff view of a snapshot field: the reviewer's correction when there is one, else what the player wrote. Never shown to the player.
+  def snapshot_value(field) = (snapshot_edits || {}).fetch(field.to_s) { self[field] }
+
+  # Puts the reviewer's corrections on this loaded record for staff pages, without marking anything changed, so a later save can never copy them
+  # onto the player's own fields.
+  def show_snapshot_edits!
+    (snapshot_edits || {}).slice(*SNAPSHOT_FIELDS).each { |field, value| self[field] = value }
+    clear_attribute_changes(SNAPSHOT_FIELDS)
+    self
+  end
+
+  validates :reviewer_ai_reason, length: { maximum: REASON_MAX }
   validates :rejection_reason, presence: true, if: :status_rejected?
   validates :rejection_reason, absence: true, unless: :status_rejected?
   validates :payout_note, length: { maximum: NOTE_MAX }
+  # Set by the reviewer on approval: the "Specific Technical Features" the Unified YSWS table asks for.
+  validates :technical_features, length: { maximum: DESCRIPTION_MAX }
   validates :submitted_at, presence: true, unless: :status_draft?
   validates :reviewed_at, presence: true, if: -> { status_approved? || status_rejected? }
   validate :project_belongs_to_user

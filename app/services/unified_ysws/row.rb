@@ -10,12 +10,13 @@ module UnifiedYsws
   #   Screenshot                            a one-hour signed link to the ship's first screenshot in R2; Airtable copies the file when it makes the row
   #   Optional - Override Hours Spent       the ship's approved hours, to two decimals (each Battletown ship covers only the time since the last one)
   #   Justification - Hackatime ...         "name M/D/YYYY-M/D/YYYY, ..." and the Hackatime id, as the template asks
+  #   Justification - Specific Technical Features   the reviewer's box on approval (the field id is optional in airtable.yml)
   #   Justification - Deflation ...         only when fewer hours were approved than coded
   #   Justification - Additional ...        the approval and a link to the ship's staff page
   #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
   #   Automation - Submit to Unified YSWS   true when the row is complete (always, unless `allow_incomplete` lets an incomplete one through unticked)
-  # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else), "Justification - Specific Technical Features"
-  # and "Justification - Alternate Tracking Method" (Battletown's review form asks for neither), and "Optional - Override Hours Spent
+  # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else) and
+  # "Justification - Alternate Tracking Method" (Battletown counts Hackatime only), and "Optional - Override Hours Spent
   # Justification" (left empty, as Save Point leaves it, so the template's formula joins the Justification fields). Never sent anywhere: the
   # phone number, the Slack id, the display name, the time zone, an order address.
   module Row
@@ -27,13 +28,13 @@ module UnifiedYsws
       address = identity&.address
       row = {
         ship_id: key(ship),
-        code_url: ship.repo_url.presence,
-        playable_url: ship.demo_url.presence,
+        code_url: ship.snapshot_value(:repo_url).presence,
+        playable_url: ship.snapshot_value(:demo_url).presence,
         first_name: identity&.first_name,
         last_name: identity&.last_name,
         email: identity&.email,
         screenshot: ([ { "url" => screenshot_url } ] if screenshot_url.present?),
-        description: rich_text(ship.description),
+        description: rich_text(ship.snapshot_value(:description)),
         address_line_1: address&.line_1,
         address_line_2: address&.line_2,
         city: address&.city,
@@ -45,6 +46,7 @@ module UnifiedYsws
         justification_hackatime: hackatime_projects(ship),
         justification_hackatime_id: ship.user.hackatime_connection&.hackatime_uid,
         justification_deflation: deflation(ship),
+        justification_technical: ship.technical_features.presence,
         justification_additional: additional(ship, app_url),
         duplicate_justification: duplicate_justification(ship, lookup)
       }
@@ -63,7 +65,7 @@ module UnifiedYsws
       address = identity&.address
       [
         ("no_screenshot" if screenshot_url.blank?),
-        ("no_playable_url" if ship.demo_url.blank?),
+        ("no_playable_url" if ship.snapshot_value(:demo_url).blank?),
         ("no_email" if identity&.email.blank?),
         ("missing_name" if identity&.first_name.blank? || identity&.last_name.blank?),
         ("missing_birthday" if identity&.birthday.nil?),
@@ -108,8 +110,12 @@ module UnifiedYsws
       coded = (ship.coded_seconds.to_i / 3600.0).round(2)
       return unless approved < coded
 
-      "Deflated from #{format('%g', coded)} to #{hours_text(approved)} by the Battletown reviewer. Battletown's review form records the approved hours, " \
-        "not a reason for the cut."
+      base = "Deflated from #{format('%g', coded)} to #{hours_text(approved)} by the Battletown reviewer."
+      if ship.approved_hours_reason.present?
+        "#{base} Reason: #{ship.approved_hours_reason}"
+      else
+        "#{base} Battletown's review form records the approved hours, not a reason for the cut."
+      end
     end
 
     def additional(ship, app_url)

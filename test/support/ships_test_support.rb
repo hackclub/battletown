@@ -7,7 +7,7 @@ module ShipsTestSupport
 
   # A project with one linked Hackatime project ("space-farm") for the user.
   def make_project(user, name: "Space Farm", hackatime: "space-farm")
-    project = Project.create!(user: user, name: name, kind: "game")
+    project = Project.create!(user: user, name: name, kind: "game", demo_url: "https://play.example.com/play")
     project.hackatime_links.create!(user_id: user.id, hackatime_project: hackatime, link_method: "manual") if hackatime
     project
   end
@@ -19,7 +19,7 @@ module ShipsTestSupport
   end
 
   # Sending a ship for review needs the tutorial question answered (the tutorial guard), so a ship from these helpers says "no, my own idea" unless it says otherwise.
-  def ship_attrs(**extra) = { description: "Built the cow physics.", repo_url: REPO, tutorial_based: false }.merge(extra)
+  def ship_attrs(**extra) = { description: "Built the cow physics.", repo_url: REPO, demo_url: "https://example.com/play", tutorial_based: false }.merge(extra)
 
   def submit_ship(project, submit: true, **attrs)
     Ships::Submit.call(project: project, attributes: ship_attrs(**attrs), submit: submit)

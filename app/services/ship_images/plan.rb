@@ -32,11 +32,12 @@ module ShipImages
     # `hack_club_consent`: the form showed the copy that says the first screenshot goes to Hack Club with an approved ship (the Unified YSWS push is
     # on), so new uploads are stamped `hack_club_consent_at`. `additions_only`: a ship already submitted may only get pictures in its EMPTY slots
     # (nothing replaced, removed or relabelled), so a player can add the screenshot the push needs while their ship waits for review.
-    def self.build(params:, ship: nil, carry_from: nil, config: Config.current, hack_club_consent: false, additions_only: false)
-      new(params: params, ship: ship, carry_from: carry_from, config: config, hack_club_consent: hack_club_consent, additions_only: additions_only).tap(&:build)
+    def self.build(params:, ship: nil, carry_from: nil, config: Config.current, hack_club_consent: false, additions_only: false, staff_edit: false)
+      new(params: params, ship: ship, carry_from: carry_from, config: config, hack_club_consent: hack_club_consent, additions_only: additions_only, staff_edit: staff_edit).tap(&:build)
     end
 
-    def initialize(params:, ship:, carry_from:, config:, hack_club_consent: false, additions_only: false)
+    def initialize(params:, ship:, carry_from:, config:, hack_club_consent: false, additions_only: false, staff_edit: false)
+      @staff_edit = staff_edit
       @params = indifferent(params)
       @ship = ship
       @carry_from = carry_from
@@ -56,7 +57,7 @@ module ShipImages
       return if slots.empty? && @carry_from.nil?
 
       touched = slots.select { |slot| slot.upload || slot.remove || slot.alt }
-      if @additions_only
+      if @additions_only || @staff_edit
         return unless additions_allowed?(touched)
       elsif touched.any? && !editable?
         @errors << "Screenshots can't be changed once a ship has been submitted."
@@ -132,6 +133,7 @@ module ShipImages
 
       ensure_staged!
       ImageStore.delete_rows(ShipImage.where(ship_id: ship.id, position: @removals + @prepared.map(&:position)))
+      ShipImage.fix_staff_order!(ship) if @staff_edit
       @prepared.each { |picture| store(ship, picture) }
       @alt_changes.each { |position, alt| ShipImage.where(ship_id: ship.id, position: position).update_all(alt: alt) }
     end
@@ -143,7 +145,8 @@ module ShipImages
       hash.is_a?(Hash) ? hash.with_indifferent_access : {}
     end
 
-    def editable? = @ship.nil? || EDITABLE_STATUSES.include?(@ship.status)
+    # `staff_edit`: a reviewer fixing a ship that waits for review (Admin::ShipImagesController); any slot may be added, replaced or removed.
+    def editable? = @ship.nil? || EDITABLE_STATUSES.include?(@ship.status) || (@staff_edit && @ship.status_submitted?)
 
     # A submitted ship: only new pictures, only in empty slots.
     def additions_allowed?(touched)
@@ -155,7 +158,7 @@ module ShipImages
       @errors.empty?
     end
 
-    def existing = @existing ||= (@ship&.persisted? ? @ship.images.index_by(&:position) : {})
+    def existing = @existing ||= (@ship&.persisted? ? ShipImage.without_content.where(ship_id: @ship.id).index_by(&:position) : {})
 
     def carried_images = @carried_images ||= (@carry_from ? @carry_from.images.index_by(&:position) : {})
 
@@ -240,7 +243,7 @@ module ShipImages
       processed = picture.processed
       ShipImage.create!(ImageStore::Slots::SHIP.attributes_for(processed, picture.staged).merge(
         ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt,
-        hack_club_consent_at: picture.consent_at
+        hack_club_consent_at: picture.consent_at, staff_added: @staff_edit, staff_position: (ShipImage.where(ship_id: ship.id, staff_removed: false).count + 1 if @staff_edit)
       ))
     end
 

@@ -32,7 +32,7 @@ class Ships::BossDoubleHitTest < ActiveSupport::TestCase
 
   def reject(ship) = Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "Not yet")
 
-  def approve(ship, seconds) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: seconds)
+  def approve(ship, seconds) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: seconds, reduction_reason: "Fewer hours")
 
   # Everything every boss was dealt, in raw shipped seconds: must never exceed the hours the player coded.
   def raw_damage_everywhere = Boss.all.sum { |boss| Bosses::Damage.raw_seconds(boss) }

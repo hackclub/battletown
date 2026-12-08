@@ -4,7 +4,9 @@ module Admin
   # queue is empty. Skip passes a ship for this session. A ship that is not waiting any more (withdrawn, or decided by another admin) is reported,
   # never changed. Drafts are the teen's own and are never listed.
   #
-  # Looking is never claiming: a ship page opened from a link only shows who has it and offers "Start review" (a POST). A decision works for the
+  # The review page claims the ship by itself while the reviewer is really there (the tab is showing, the window has focus and they are not idle):
+  # the page sends a heartbeat (`presence`) that takes or renews the claim and a `release` when they leave. A claim someone else holds is never
+  # taken by a heartbeat; only "Take over" does that. A decision works for the
   # holder and on a ship nobody holds; on a ship another reviewer holds it is refused and the page comes back with what was typed, offering to take
   # over and decide in one step.
   class ShipsController < BaseController
@@ -13,15 +15,18 @@ module Admin
     LIMIT = 100
     # A waiting ship's age badge: muted under a day, a warning from a day, danger from three days.
     LATE = 1.day
+    # How many waiting ships the strip of cards on a ship page shows.
+    QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show approve reject skip claim]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject skip claim presence release draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
       # The queue is the waiting ships unless another status (or all) is asked for.
       @status = params[:status].to_s == ALL ? nil : (params[:status].to_s.presence_in(FILTERS) || "submitted")
-      scope = visible.includes(:user, :project, :claimed_by)
+      scope = visible.includes({ user: :slack_profile }, :project, :claimed_by)
+      scope = scope.includes(:staff_images) if Features.enabled?(:ship_screenshots)
       scope = scope.where(status: @status) if @status
       # Only ships whose teen said they started from a tutorial (the tutorial guard); combines with the status.
       @tutorial = params[:tutorial].to_s == "1"
@@ -40,6 +45,7 @@ module Admin
     end
 
     def show
+      Ships::AiCoding.fetch!(@ship)
       load_context
     end
 
@@ -56,7 +62,23 @@ module Admin
       open_next
     end
 
-    # Start review (claim a ship nobody holds, or renew your own claim), or with take_over=1 take it over from someone else. Never a decision.
+    # The page's heartbeat: the reviewer is here, so take or renew the claim on a ship nobody else holds. Answers with who holds it, never changes a
+    # ship that someone else has open.
+    def presence
+      return render(json: { held: false, own: true }) if @ship.user_id == current_user.id
+
+      mine = Ships::Claim.acquire(@ship, current_user)
+      holder = (holder_name(@ship) unless mine || !Ships::Claim.live?(@ship))
+      render json: { held: mine, holder: holder, expires_at: (Ships::Claim.expires_at(@ship) if mine)&.iso8601 }
+    end
+
+    # The reviewer left (hidden tab, lost focus, idle): let go of their own claim so others can take the ship.
+    def release
+      Ships::Claim.release(@ship, reviewer: current_user)
+      head :no_content
+    end
+
+    # Take over (claim a ship nobody holds, or renew your own claim), or with take_over=1 take it over from someone else. Never a decision.
     def claim
       take_over = params[:take_over].to_s == "1"
       if @ship.user_id == current_user.id
@@ -70,16 +92,52 @@ module Admin
       end
     end
 
+    # The slider's orange and green handles, saved as they are let go (JSON in, JSON out: the figures and what the limits make of them).
+    def reviewer_figures
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      if Ships::AiCoding.set_reviewer_figures!(@ship, ai_hours: params[:ai_hours], art_hours: params[:art_hours], ai_reason: params[:ai_reason].is_a?(String) ? params[:ai_reason] : nil,
+                                               lapse_hours: params.fetch(:lapse_hours, :keep), lapse_coding_hours: params.fetch(:lapse_coding_hours, :keep))
+        AdminAudit.record!(actor: current_user, action: "ship_figures_set", subject: @ship,
+                           metadata: { ship_id: @ship.id, reviewer_ai_hours: @ship.reviewer_ai_hours&.to_s, reviewer_art_hours: @ship.reviewer_art_hours&.to_s, reviewer_lapse_hours: @ship.reviewer_lapse_hours&.to_s, reviewer_lapse_coding_hours: @ship.reviewer_lapse_coding_hours&.to_s, reason: @ship.reviewer_ai_reason.to_s })
+        limits = Ships::Limits.for(@ship)
+        render json: { ai: limits.ai_coding / 3600.0, art: limits.art / 3600.0, most: limits.most / 3600.0, cut: limits.cut?, ai_cut: limits.ai_cut.positive?, art_cut: limits.art_cut.positive?,
+                       reason: limits.reason, ai_raised: limits.ai_raised?, over_third: limits.over_third?, ai_reason: @ship.reviewer_ai_reason.to_s, most_text: Ships::Limits.format(limits.most), lapse: limits.lapse / 3600.0, lapse_cut: limits.lapse_cut / 3600.0, lapse_coding: limits.lapse_coding / 3600.0 }
+      else
+        render json: { error: @ship.errors.full_messages.first || "Not saved" }, status: :unprocessable_content
+      end
+    end
+
+    # Savepoint's reviewer AI override: the reviewer sets AI coding above Hackatime's figure, with what looked AI-generated.
+    def reviewer_ai
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      if Ships::AiCoding.set_reviewer_ai!(@ship, params[:reviewer_ai_hours], params[:reviewer_ai_reason].is_a?(String) ? params[:reviewer_ai_reason] : nil)
+        AdminAudit.record!(actor: current_user, action: "ship_ai_coding_set", subject: @ship,
+                           metadata: { ship_id: @ship.id, hackatime_seconds: @ship.ai_coding_seconds.to_i, reviewer_ai_hours: @ship.reviewer_ai_hours&.to_s, reason: @ship.reviewer_ai_reason.to_s })
+        redirect_to admin_ship_path(@ship), notice: (@ship.reviewer_ai_hours ? "AI coding set to #{@ship.reviewer_ai_hours.to_f} hrs." : "AI coding back to Hackatime's figure.")
+      else
+        redirect_to admin_ship_path(@ship), alert: @ship.errors.full_messages.first || "AI coding was not changed."
+      end
+    end
+
     def approve
       seconds = Ships::Approve.seconds_from_hours(@ship, params[:approved_hours])
+      Ships::ApprovalBlockers.check!(@ship, overrides_param)
       # One transaction with the audit row: the coins and the decision are never unrecorded.
       result = ActiveRecord::Base.transaction do
-        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids).tap do |done|
+        Ships::Approve.call(ship: @ship, reviewer: current_user, approved_seconds: seconds, confirmed_quest_ids: confirmed_quest_ids, technical_features: params[:technical_features].is_a?(String) ? params[:technical_features] : nil,
+                            overrides: overrides_param, reduction_reason: params[:approved_hours_reason].is_a?(String) ? params[:approved_hours_reason] : nil).tap do |done|
           next unless done.approved?
 
           AdminAudit.record!(actor: current_user, action: "ship_approved", subject: @ship,
-                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
+                             metadata: { ship_id: @ship.id, approved_seconds: done.ship.approved_seconds, hours_reason: done.ship.approved_hours_reason.to_s, base_coins: done.credit.base_coins, bonus_coins: done.credit.bonus_coins,
                                        quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
+          if done.ship.approval_overrides.any?
+            AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
+                               metadata: done.ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: @ship.id))
+          end
+          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
         end
       end
@@ -98,7 +156,10 @@ module Admin
         Ships::Reject.call(ship: @ship, reviewer: current_user, reason: reason).tap do |done|
           next unless done.rejected?
 
-          AdminAudit.record!(actor: current_user, action: "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
+          # The bar's two ways of sending a ship back are one rejection (the teen can fix it and ship again); the audit trail keeps which one it was.
+          changes = params[:outcome].to_s == "changes"
+          AdminAudit.record!(actor: current_user, action: changes ? "ship_changes_needed" : "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
+          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
         end
       end
@@ -113,11 +174,88 @@ module Admin
       refuse_with_typed("The boss chain is busy. Try again in a moment.")
     end
 
+    # Autosave of the review page's unsent work (checklist answers, the outcome picked, the message, technical features). Last save wins, but a save
+    # made over someone else's newer draft is refused (409) with who and when, so two reviewers don't silently overwrite each other. Never a decision.
+    DRAFT_KEYS = %w[answers outcome note technical_features overrides inputs].freeze
+    DRAFT_MAX = 10_000
+
+    def draft
+      return head(:forbidden) if @ship.user_id == current_user.id || !@ship.status_submitted?
+
+      known = params[:base].to_s.presence && Time.zone.parse(params[:base].to_s)
+      other = @ship.review_draft_updated_by_id.present? && @ship.review_draft_updated_by_id != current_user.id
+      if other && @ship.review_draft_updated_at && (known.nil? || @ship.review_draft_updated_at > known) && params[:force].blank?
+        return render json: { conflict: true, by: @ship.review_draft_updated_by&.display_name.presence || "Another reviewer", at: @ship.review_draft_updated_at.iso8601 }, status: :conflict
+      end
+
+      body = params.permit(:outcome, :note, :technical_features, answers: {}, overrides: {}, inputs: {}).to_h.slice(*DRAFT_KEYS)
+      return head(:payload_too_large) if body.to_json.bytesize > DRAFT_MAX
+
+      now = Time.current
+      @ship.update_columns(review_draft: body, review_draft_updated_at: now, review_draft_updated_by_id: current_user.id)
+      render json: { saved: true, at: now.iso8601 }
+    end
+
+    # The repository's visibility and commits inside the window, with coded time between commits when Hackatime can say (Ships::RepoActivity). Read by the
+    # review page after it loads, so a slow GitHub never slows the page.
+    def activity
+      activity = Ships::RepoActivity.call(@ship)
+      # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
+      lapse = Lapse.timelapses(@ship.user, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse)
+    end
+
+    # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
+    # audit row names the fields that changed and how long each now is, never the words (they are the teen's).
+    SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
+
+    def snapshot
+      refusal = if !@ship.status_submitted? then "This ship is not waiting for review, so its snapshot can't change."
+      elsif @ship.user_id == current_user.id then Ships::Approve::OWN_SHIP_MESSAGE
+      elsif Ships::Claim.held_by_other?(@ship, current_user) then "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed."
+      end
+      if refusal
+        return render(json: { error: refusal }, status: :unprocessable_content) if request.format.json?
+
+        return redirect_to(admin_ship_path(@ship), alert: refusal, status: :see_other)
+      end
+
+      values = params.require(:ship).permit(*SNAPSHOT_FIELDS).to_h.transform_values { |value| value.to_s.strip.presence }
+      # Corrections are the reviewers' own and internal: they are kept apart from the player's ship, which keeps what the player wrote.
+      candidate = @ship.dup.tap { |copy| copy.assign_attributes(values) }
+      invalid = values.keys.flat_map { |field| candidate.valid? ? [] : candidate.errors.full_messages_for(field) }
+      saved = invalid.empty? && ActiveRecord::Base.transaction do
+        edits = (@ship.snapshot_edits || {}).dup
+        values.each { |field, value| value == @ship[field] ? edits.delete(field) : edits[field] = value }
+        changed = SNAPSHOT_FIELDS.select { |field| values.key?(field) && edits[field] != @ship.snapshot_edits[field] }
+        next true if changed.empty?
+
+        @ship.update_columns(snapshot_edits: edits, updated_at: Time.current)
+        AdminAudit.record!(actor: current_user, action: "ship_snapshot_edited", subject: @ship,
+                           metadata: { ship_id: @ship.id, fields: changed.join(","), **changed.to_h { |field| [ "#{field}_length", values[field].to_s.length ] } })
+        true
+      end
+      @ship.errors.add(:base, invalid.to_sentence) if invalid.any?
+      if saved
+        return render(json: { ok: true }) if request.format.json?
+
+        redirect_to admin_ship_path(@ship), notice: "Snapshot saved.", status: :see_other
+      else
+        return render(json: { error: @ship.errors.full_messages.to_sentence }, status: :unprocessable_content) if request.format.json?
+
+        flash.now[:alert] = @ship.errors.full_messages.to_sentence
+        load_context
+        render :show, status: :unprocessable_content
+      end
+    end
+
     private
+
+    def overrides_param = params[:overrides].respond_to?(:to_unsafe_h) ? params[:overrides].to_unsafe_h : {}
 
     def visible = Ship.where.not(status: "draft")
 
-    def set_ship = @ship = visible.includes(:user, :project, :reviewer, :claimed_by).find(params[:id])
+    def set_ship = @ship = visible.includes(:user, :project, :reviewer, :claimed_by).find(params[:id]).show_snapshot_edits!
 
     # Another reviewer holds this ship: nothing is decided, and the page comes back (422) with the hours, reason and note just typed, and forms
     # that take over and decide in one step (take_over=1). The holder, and anyone on a ship nobody holds, decides as usual (a decided ship has no
@@ -127,7 +265,7 @@ module Admin
       return Ships::Claim.acquire(@ship, current_user, force: true) if params[:take_over].to_s == "1"
 
       @refused = true
-      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = "#{holder_name(@ship)} is reviewing this ship right now, so nothing was changed. What you typed is kept below: take over and decide, or leave it to them."
       load_context
       render :show, status: :unprocessable_content
@@ -136,7 +274,7 @@ module Admin
     # A decision the server refused (a bad hours figure, a missing reason, a busy chain): the ship page comes back (422) with the message and the
     # hours, reason and note just typed, instead of a blank form.
     def refuse_with_typed(message)
-      @form = { approved_hours: text(:approved_hours), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
+      @form = { approved_hours: text(:approved_hours), approved_hours_reason: text(:approved_hours_reason), reason_preset: text(:reason_preset), reason_note: text(:reason_note) }
       flash.now[:alert] = message
       load_context
       render :show, status: :unprocessable_content
@@ -178,8 +316,11 @@ module Admin
 
     def load_context
       @unsettled = Ships::Approve.unsettled_dates(@ship)
+      @blockers = Ships::ApprovalBlockers.call(@ship)
+      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:quests, @ship.user) ? scope.includes(ship_quests: :quest) : scope }.then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:staff_images) : scope }.order(submitted_at: :desc, id: :desc).to_a
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
+      load_previous_screenshots
       @streak = DailyResult.where(user_id: @ship.user_id).chronological.last
       quests_on = Features.enabled?(:quests, @ship.user)
       @attached_quests = quests_on ? @ship.ship_quests.includes(:quest).order(:id).to_a : []
@@ -188,12 +329,32 @@ module Admin
       load_queue_place if @ship.status_submitted?
     end
 
+    # The newest earlier ship of this project that has screenshots, and whether any of its pictures is byte-for-byte one of this ship's (same sha256 of
+    # the stored WebP). Nil when there is no earlier ship with pictures, or this ship has none. Only for the "is this a new screenshot?" check.
+    def load_previous_screenshots
+      @screenshot_compare = nil
+      return unless Features.enabled?(:ship_screenshots)
+
+      mine = @ship.staff_images.to_a
+      return if mine.empty?
+
+      earlier = visible.where(project_id: @ship.project_id).where.not(id: @ship.id).where("ships.submitted_at < ?", @ship.submitted_at || Time.current)
+                       .order(submitted_at: :desc, id: :desc).detect { |ship| ship.staff_images.exists? }
+      return unless earlier
+
+      theirs = earlier.staff_images.to_a
+      @screenshot_compare = { ship: earlier, images: theirs, same: (mine.map(&:sha256) & theirs.map(&:sha256)).any? }
+    end
+
     # Where this ship sits in the queue (oldest first) and its neighbours, for "3 of 12 waiting" and Previous / Next.
     def load_queue_place
       key = [ @ship.submitted_at, @ship.id ]
-      @queue_total, @queue_position = Ship.waiting.pick(Arel.sql("COUNT(*)"), Arel.sql(Ship.sanitize_sql_array([ "COUNT(*) FILTER (WHERE (ships.submitted_at, ships.id) <= (?, ?))", *key ])))
-      @queue_previous_id = Ship.waiting.where("(ships.submitted_at, ships.id) < (?, ?)", *key).order(submitted_at: :desc, id: :desc).pick(:id)
-      @queue_next_id = Ship.waiting.where("(ships.submitted_at, ships.id) > (?, ?)", *key).order(:submitted_at, :id).pick(:id)
+      @queue = Ship.waiting.includes({ user: :slack_profile }, :project, :claimed_by).then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(:submitted_at, :id).limit(QUEUE_CARDS).to_a
+      @queue << @ship unless @queue.any? { |entry| entry.id == @ship.id }
+      @queue_total = Ship.waiting.count
+      at = @queue.index { |entry| entry.id == @ship.id }
+      @queue_previous_id = @queue[at - 1].id if at.to_i.positive?
+      @queue_next_id = @queue[at + 1]&.id if at
     end
 
     def quest_notice(quests)

@@ -23,7 +23,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     returning: [],
     earning_boosts: [],
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
-    ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position], %w[POST /ships/:ship_id/images] ],
+    ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position], %w[POST /admin/ships/:ship_id/images], %w[PATCH /admin/ships/:ship_id/images/order], %w[POST /ships/:ship_id/images] ],
     merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
                    %w[PATCH /admin/merch/:id/cancel], %w[PATCH /admin/merch/:id/resolve_week] ],
     email: [ %w[GET /email/unsubscribe/:token], %w[POST /email/unsubscribe/:token], %w[GET /admin/email] ],
@@ -222,7 +222,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_jobs do
       assert_emails 0 do
-        result = Ships::Approve.call(ship: @ship, reviewer: reviewer, approved_seconds: @ship.coded_seconds)
+        result = Ships::Approve.call(ship: @ship, reviewer: reviewer, approved_seconds: @ship.coded_seconds, reduction_reason: "Fewer hours")
         assert result.approved?
         Game::Settle.call(@teen)
         assert_equal 0, Teams::PayPending.scan.scanned

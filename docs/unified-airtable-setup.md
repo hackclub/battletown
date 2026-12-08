@@ -44,7 +44,7 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 | 22 | `Justification - Hackatime Project Name(s) + Date Range(s)` | Long text | yes: `space-farm 11/20/2026-11/24/2026, ...` |
 | 23 | `Justification - Submitter Hackatime ID` | Single line text | yes, when the player linked Hackatime |
 | 24 | `Justification - Lapse Links, comma-separated` | Long text | no |
-| 25 | `Justification - Specific Technical Features` | Long text | **no**: Battletown's review form has no such field |
+| 25 | `Justification - Specific Technical Features` | Long text | yes, optional: the reviewer's "Specific technical features" box on approval (`justification_technical` in `config/airtable.yml`; leave the id blank and it is simply not sent) |
 | 26 | `Justification - Deflation Justification` | Long text | yes, when fewer hours were approved than coded |
 | 27 | `Justification - Alternate Tracking Method` | Long text | no |
 | 28 | `Justification - Additional Justification` | Long text | yes: the approval, and a link to the ship's staff page |

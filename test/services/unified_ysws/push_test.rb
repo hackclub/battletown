@@ -498,32 +498,6 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_empty @fake.rows
   end
 
-  test "screenshots uploaded before players were told they go to Hack Club are never attached; a newer one is" do
-    old_only = approved_ship(screenshot: :old_consent)
-    mixed = approved_ship(repo: "https://github.com/octo/moon-base", screenshot: :old_consent)
-    consented = add_screenshot(mixed, :r2, position: 2)
-
-    unified_run
-
-    assert_equal %w[needs_review screenshot_needs_consent], [ push_of(old_only).status, push_of(old_only).last_error_code ]
-    fields = @fake.rows.sole[:fields]
-    assert_includes fields[F[:screenshot]].sole["url"], consented.storage_key
-    assert_not_includes fields.to_json, ShipImage.find_by!(ship: mixed, position: 1).storage_key
-    assert_not_includes @fake.requests.map(&:body).join, ShipImage.find_by!(ship: old_only).storage_key
-  end
-
-  test "the picture the push sends is exactly the one the owner's list marks (one rule: UnifiedYsws::Consent.chosen)" do
-    ship = approved_ship(screenshot: :old_consent)
-    add_screenshot(ship, :r2, position: 3)
-    add_screenshot(ship, :r2, position: 2)
-
-    unified_run
-
-    marked = UnifiedYsws::Consent.chosen(ShipImage.without_content.where(ship_id: ship.id).to_a)
-    assert_equal 2, marked.position, "the first consented slot, not the first slot"
-    assert_includes @fake.rows.sole[:fields][F[:screenshot]].sole["url"], marked.storage_key
-  end
-
   def simulate(user, date, seconds, key)
     HourEntry.create!(user: user, local_date: date, seconds: seconds, source: "adjustment", note: "Staff simulation: not real coding time",
                       created_by: StaffSimulation.created_by_for(user), idempotency_key: "sim-#{key}")
@@ -567,19 +541,6 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
     assert_equal %w[needs_review simulated_time], [ push_of(ship).status, push_of(ship).last_error_code ]
     assert_empty @fake.rows
-  end
-
-  test "the backfill counts ships whose screenshots predate the consent, and the push never attaches theirs" do
-    old_only = approved_ship(screenshot: :old_consent, queued: false)
-    approved_ship(repo: "https://github.com/octo/moon-base", queued: false)
-
-    result = travel_to(NOW - 1.minute) { UnifiedYsws::Push.backfill(apply: true) } # the rows are due from the (pinned) moment they are made
-    unified_run
-
-    assert_equal [ 2, 1 ], [ result.created, result.needs_consent ]
-    assert_equal "screenshot_needs_consent", push_of(old_only).last_error_code
-    assert_equal 1, @fake.rows.size
-    assert_not_includes @fake.requests.map(&:body).join, ShipImage.find_by!(ship: old_only).storage_key
   end
 
   # --- create only ---

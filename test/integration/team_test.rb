@@ -325,7 +325,7 @@ class TeamTest < ActionDispatch::IntegrationTest
     (1..3).each { |day| code(@ann, Date.new(2026, 11, day), 4 * HOUR) }
     (1..2).each { |day| code(@ben, Date.new(2026, 11, day), HOUR) }
     ship = submit_ship(project)
-    Ships::Approve.call(ship: ship, reviewer: @ben, approved_seconds: ship.coded_seconds, now: NOW)
+    Ships::Approve.call(ship: ship, reviewer: @ben, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: NOW)
     ship.reload
   end
 end

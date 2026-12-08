@@ -17,6 +17,8 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = [ @amy.hca_uid, @ben.hca_uid ].join(",")
     # Oldest first: a, b, c.
     @a, @b, @c = [ 3, 2, 1 ].map.with_index { |days, n| a_ship("Ship #{%w[A B C][n]}", days: days) }
+    # One repository each: another player's ship on the same one is an approval blocker (Ships::ApprovalBlockers).
+    [ @a, @b, @c ].each_with_index { |ship, n| ship.update_columns(repo_url: "https://github.com/octo/queue-#{n}") }
   end
 
   teardown do
@@ -75,9 +77,9 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     travel_to(NOW + 1.minute) { ben.post "/admin/ships/next" }
     assert_equal "/admin/ships/#{@b.id}", URI(ben.response.location).path, "Amy has A, so Ben gets B"
     travel_to(NOW + 1.minute) { ben.follow_redirect! }
-    assert_includes ben.response.body, "Ship 2 of 3 waiting."
-    assert_includes ben.response.body, "You are reviewing it"
-    assert_includes ben.response.body, "Keep it 15 more minutes"
+    page = Nokogiri::HTML(ben.response.body)
+    assert_equal 1, page.css(".review-queue__card--current[href='/admin/ships/#{@b.id}']").size
+    assert_equal 3, page.css(".review-queue__card").size
   end
 
   test "Review next never gives a reviewer their own ship, nor one they already hold" do
@@ -116,18 +118,22 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
 
   # --- the claim ---
 
-  test "opening a ship from a link only shows it; Start review claims it" do
+  test "opening a ship from a link only shows it; the page's heartbeat claims it and release lets go" do
     amy = session_for(@amy)
     travel_to(NOW) { amy.get "/admin/ships/#{@a.id}" }
-    assert_nil holder(@a), "looking is not claiming"
-    assert_includes amy.response.body, "Start review"
+    assert_nil holder(@a), "loading the page claims nothing by itself"
+    assert_equal 1, Nokogiri::HTML(amy.response.body).css("[data-controller~=review-presence]").size
     assert_includes amy.response.body, "/admin/ships/#{@a.id}/approve", "a ship nobody holds can still be decided"
 
+    travel_to(NOW) { amy.post "/admin/ships/#{@a.id}/presence", as: :json }
+    assert_equal @amy.id, holder(@a)
+    assert_equal true, amy.response.parsed_body["held"]
+    travel_to(NOW) { amy.post "/admin/ships/#{@a.id}/release" }
+    assert_nil holder(@a)
     travel_to(NOW) { amy.post "/admin/ships/#{@a.id}/claim" }
     assert_equal @amy.id, holder(@a)
     travel_to(NOW) { amy.follow_redirect! }
     assert_includes amy.response.body, "You are reviewing this ship. Others see it as yours for 15 minutes."
-    assert_includes amy.response.body, "Others see it as yours until"
   end
 
   test "a second tab never drops the first: Amy keeps ship A while she looks at B, Ben is not given A, and her reject goes through" do
@@ -180,7 +186,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_includes body, "/admin/ships/#{@a.id}/reject?take_over=1"
     assert_includes body, "Take over and reject"
 
-    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "1.5" } }
+    travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/approve", params: { approved_hours: "1.5", approved_hours_reason: "Idle" } }
     assert_equal 422, ben.response.status
     assert_includes ben.response.body, 'value="1.5"'
 
@@ -332,17 +338,28 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_equal "/admin/ships/#{@a.id}", URI(amy.response.location).path
   end
 
-  test "a waiting ship shows its place in the queue with Previous and Next, which do not prefetch" do
+  test "a waiting ship shows the queue as cards: this one highlighted, the others linked, a picture on one someone else is on" do
     amy = session_for(@amy)
+    ben = session_for(@ben)
+    travel_to(NOW) { ben.post "/admin/ships/#{@c.id}/presence", as: :json }
     travel_to(NOW) { amy.get "/admin/ships/#{@b.id}" }
-    body = amy.response.body
-    assert_includes body, "Ship 2 of 3 waiting."
-    assert_match %r{<a [^>]*href="/admin/ships/#{@a.id}"[^>]*data-turbo-prefetch="false"[^>]*>Previous waiting</a>|<a [^>]*data-turbo-prefetch="false"[^>]*href="/admin/ships/#{@a.id}"[^>]*>Previous waiting</a>}, body
-    assert_match %r{href="/admin/ships/#{@c.id}"[^>]*>Next waiting</a>}, body
-    assert_includes body, "Waiting 2 days"
-    travel_to(NOW) { amy.get "/admin/ships/#{@a.id}" }
-    assert_includes amy.response.body, "Ship 1 of 3 waiting."
-    assert_includes amy.response.body, "<span class=\"btn btn--sm\" aria-disabled=\"true\">Previous waiting</span>"
+    page = Nokogiri::HTML(amy.response.body)
+    assert_equal 1, page.css(".review-queue__card--current[href='/admin/ships/#{@b.id}']").size
+    assert_equal 1, page.css(".review-queue__card[href='/admin/ships/#{@a.id}'][data-turbo-prefetch=false][data-shortcut=k]").size
+    assert_equal 1, page.css(".review-queue__card[href='/admin/ships/#{@c.id}'][data-shortcut=j] .review-queue__holder").size
+    assert_empty page.css(".review-queue__card[href='/admin/ships/#{@a.id}'] .review-queue__holder")
+    assert_empty page.css(".admin-queue")
+  end
+
+  test "a heartbeat never takes a ship someone else holds" do
+    amy = session_for(@amy)
+    ben = session_for(@ben)
+    travel_to(NOW) { ben.post "/admin/ships/#{@a.id}/presence", as: :json }
+    travel_to(NOW + 1.minute) { amy.post "/admin/ships/#{@a.id}/presence", as: :json }
+    assert_equal @ben.id, holder(@a)
+    assert_equal false, amy.response.parsed_body["held"]
+    travel_to(NOW + 1.minute) { amy.post "/admin/ships/#{@a.id}/release" }
+    assert_equal @ben.id, holder(@a), "releasing never drops somebody else's claim"
   end
 
   # --- counts ---
@@ -353,12 +370,12 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     amy = session_for(@amy)
     amy.get "/admin/ships"
     body = amy.response.body
-    rows = amy.css_select("tbody tr").size
+    rows = amy.css_select(".ship-card").size
     assert_equal 3, rows
     assert_includes body, "Waiting (3)"
     assert_includes body, "3 ships waiting."
     assert_includes body, "1 being reviewed right now."
-    assert_includes body, "Being reviewed by Ben Staff"
+    assert_includes body, "Ben Staff"
     amy.get "/admin"
     amy.assert_select ".admin-total", text: /3\s+waiting/
     amy.assert_select "a.admin-tile[href=?]", "/admin/ships", text: /3\s+Ships waiting/

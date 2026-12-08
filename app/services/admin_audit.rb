@@ -63,6 +63,12 @@ module AdminAudit
     project_cleared
     project_note_added
   ].freeze
+  # The ship review page: a ship sent back as "changes needed", an approval that lifted a blocker with a typed reason, and a fix to a submission's snapshot.
+  SHIP_REVIEW_ACTIONS = %w[
+    ship_changes_needed
+    ship_approval_overridden
+    ship_snapshot_edited
+  ].freeze
 
   # Orders (Orders::* services and the CSV export): ids, statuses and reason codes only, never a note or a tracking number.
   ORDER_ACTIONS = %w[
@@ -97,8 +103,12 @@ module AdminAudit
   # merch-track claims and the feature-flag console. Ids, amounts and codes only (the reason a teen is shown stays on the ship).
   OTHER_ACTIONS = %w[
     ship_approved
+    ship_ai_coding_set
+    ship_figures_set
     ship_rejected
     ship_screenshot_removed
+    ship_screenshot_changed
+    ship_screenshots_reordered
     boss_created
     boss_updated
     short_link_created
@@ -115,7 +125,7 @@ module AdminAudit
     ysws_ships_attached
   ].freeze
 
-  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
+  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
 
   module_function
 

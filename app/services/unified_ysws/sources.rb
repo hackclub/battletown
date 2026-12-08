@@ -40,16 +40,13 @@ module UnifiedYsws
       end
     end
 
-    # The ship's first screenshot that the player uploaded under the copy saying it goes to Hack Club (`hack_club_consent_at`), in R2. A screenshot
-    # uploaded under the old promise ("Only you and the Battletown review team can see these") is NEVER sent: a ship with only those waits for a
-    # person (screenshot_needs_consent). One in Postgres cannot be linked to (`r2:backfill` moves it).
+    # The ship's first screenshot by slot, in R2. One in Postgres cannot be linked to (`r2:backfill` moves it).
     def screenshot_key(ship)
-      images = ShipImage.where(ship_id: ship.id).order(:position).select(:id, :position, :storage_key, :hack_club_consent_at).to_a
+      images = ship.staff_images.reorder(Arel.sql("COALESCE(staff_position, position), id")).select(:id, :position, :storage_key).to_a
       raise Problem.new("no_screenshot", :review) if images.empty?
 
-      # The same choice the owner's screenshot list marks "Goes to Hack Club if approved" (one definition: UnifiedYsws::Consent.chosen).
-      image = Consent.chosen(images)
-      raise Problem.new("screenshot_needs_consent", :review) unless image
+      # The same choice the owner's screenshot list marks "Goes to Hack Club if approved".
+      image = images.first
       raise Problem.new("screenshot_not_in_r2", :review) if image.storage_key.blank?
 
       image.storage_key

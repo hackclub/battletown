@@ -54,7 +54,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
   end
 
   def approve(ship, now: NOW + 1.day)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, now: now)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: now)
   end
 
   # ---- ships and the boss ----
@@ -172,13 +172,13 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
     assert_equal({ "hours_bucket" => "2-5", "nth" => "1", "waited" => "1d" }, only(:ship_approved).props)
     ActiveSupport::Notifications.instrument("ship_approved.battletown", ship_id: ship.id)
     assert_equal 1, events(:ship_approved).count
-    assert Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds).unavailable?, "a second approval does nothing"
+    assert Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours").unavailable?, "a second approval does nothing"
     assert_equal 1, events(:ship_approved).count
   end
 
   test "approved hours are bucketed from what was approved, not what was coded" do
     ship = submit_ship(shippable_project(hours: 6))
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 90 * 60, now: NOW)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 90 * 60, reduction_reason: "Fewer hours", now: NOW)
 
     assert_equal %w[1-2 same_day], only(:ship_approved).props.values_at("hours_bucket", "waited")
   end

@@ -1,6 +1,6 @@
 module Ships
   # Staff rejection of a submitted ship, under `ship.with_lock` with the status checked again. The reason (a preset
-  # and/or free text, at most 300 characters in all) is shown to the teen. The window is not consumed: a rejected
+  # and/or free text, at most 1000 characters in all) is shown to the teen. The window is not consumed: a rejected
   # ship's hours are free again, so the project can be fixed and shipped as a NEW ship for the same window.
   # Emits `ship_rejected.battletown` (ship_id only) after the change is saved. The boss is not re-checked: a rejected
   # ship stops counting as damage, which can only lower it, and a recorded defeat is never cleared.
@@ -25,7 +25,7 @@ module Ships
 
     module_function
 
-    # Joins a preset and extra text into the stored reason; raises Invalid when empty or longer than 300 characters.
+    # Joins a preset and extra text into the stored reason; raises Invalid when empty or longer than 1000 characters.
     def reason_from(preset:, note:, config: Config.current)
       preset = preset.to_s.squish
       preset = "" unless config.rejection_reasons.include?(preset)

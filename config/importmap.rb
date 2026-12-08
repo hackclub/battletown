@@ -9,3 +9,5 @@ pin_all_from "app/javascript/controllers", under: "controllers"
 pin "basecoat", preload: false
 # Notyf 3.10.0 (MIT, vendor/javascript/notyf-VERSION): the toast library behind controllers/toasts_controller. It injects no <style> tag; its CSS is in toasts.css.
 pin "notyf"
+# SortableJS 1.15.7 (MIT, vendor/javascript/sortablejs-VERSION): drag-to-reorder with animation for the ship screenshots (controllers/shot_sort_controller).
+pin "sortablejs"

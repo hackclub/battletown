@@ -102,7 +102,7 @@ module Ships
 
         apply(ship, window)
         Bosses::Assign.attach(ship) if @submit
-        saved = ship.save
+        saved = @submit ? ship.save(context: :submission) : ship.save
         @after_save&.call(ship) if saved
         outcome = Bosses::Assign.settle(ship) if saved && @submit
         @ship = ship

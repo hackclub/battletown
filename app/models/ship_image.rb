@@ -11,7 +11,7 @@ class ShipImage < ApplicationRecord
   include ImageStore::Backed
   stores_image_in ImageStore::Slots::SHIP
 
-  POSITIONS = (1..3).freeze
+  POSITIONS = (1..5).freeze
   ALT_MAX = 140
   # The schema's hard ceiling (db check ship_images_byte_size_check); config can lower the upload limit, never raise it.
   MAX_BYTES_CEILING = 5_000_000
@@ -33,6 +33,13 @@ class ShipImage < ApplicationRecord
 
   scope :without_content, -> { select(column_names - [ "content" ]) }
   scope :in_order, -> { order(:position) }
+
+  # Gives every picture staff can see its place in the reviewers' order, so staff additions and reordering never touch the player's own `position`.
+  def self.fix_staff_order!(ship)
+    where(ship_id: ship.id, staff_removed: false).order(Arel.sql("COALESCE(staff_position, position), id")).pluck(:id).each_with_index do |id, index|
+      where(id: id).update_all(staff_position: index + 1)
+    end
+  end
 
   # What a screenshot says to a screen reader: a description stored before the field was removed, else a plain default that names the project.
   def alt_text(project_name = nil) = alt.presence || (project_name.present? ? "Screenshot #{position} of #{project_name}" : "Screenshot #{position}")

@@ -56,6 +56,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
   test "a yes with a short explanation comes back from the server with the answer kept and the box open" do
     visit new_project_ship_path(@project)
     fill_in "project_repo_url", with: REPO
+    fill_in "project_demo_url", with: "https://play.example.com/farm"
     fill_in "ship_description", with: "Cows with physics"
     choose "Yes, I started from one"
     fill_in "ship_made_it_own", with: "x" * 130
@@ -70,6 +71,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
   test "the server's 'you have N characters' line goes as soon as the player types, so it never contradicts the live count" do
     visit new_project_ship_path(@project)
     fill_in "project_repo_url", with: REPO
+    fill_in "project_demo_url", with: "https://play.example.com/farm"
     fill_in "ship_description", with: "Cows with physics"
     choose "Yes, I started from one"
     fill_in "ship_made_it_own", with: "I changed the colors."
@@ -86,6 +88,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
   test "picking an answer drops the 'tell us whether' line" do
     visit new_project_ship_path(@project)
     fill_in "project_repo_url", with: REPO
+    fill_in "project_demo_url", with: "https://play.example.com/farm"
     fill_in "ship_description", with: "Cows with physics"
     click_button "Submit ship"
     assert_selector "#tutorial-answer-error"

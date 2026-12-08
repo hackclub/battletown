@@ -69,9 +69,9 @@ class AdminReviewCountsTest < ActionDispatch::IntegrationTest
     as_admin(@admin)
     get "/admin/ships", params: { status: "submitted" }
     assert_select ".admin-filter", text: "Waiting (3)"
-    assert_select "tbody tr", 3
-    assert_equal @waiting_names.sort, css_select("tbody tr td[data-label=Project]").map { |cell| cell.children.first.text.strip }.sort
-    assert_select "tbody tr td[data-label=Project] .badge", text: "Flagged project", count: 1
+    assert_select ".ship-card", 3
+    assert_equal @waiting_names.sort, css_select(".ship-card__project").map { |cell| cell.text.strip }.sort
+    assert_select ".ship-card .badge", text: "Flagged project", count: 1
   end
 
   test "the project tool's waiting chip and filter list exactly the projects with a ship waiting" do

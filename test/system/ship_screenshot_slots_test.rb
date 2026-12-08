@@ -48,7 +48,7 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
     with_feature(:ship_screenshots) do
       visit new_project_ship_path(@project)
       assert_selector ".shot-picker--ready", match: :first
-      assert_selector "label.shot-picker__zone", text: "Add a screenshot", count: 3
+      assert_selector "label.shot-picker__zone", text: "Add a screenshot", count: 5
       attach_file("ship-image-1-file", @png, make_visible: true)
       within first(".shot-picker") do
         assert_selector "img.shot-picker__preview[src^='data:image']", visible: :visible
@@ -79,6 +79,7 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
       with_feature(:unified_airtable) do
         visit new_project_ship_path(@project)
         fill_in "project_repo_url", with: REPO
+        fill_in "project_demo_url", with: "https://play.example.com/farm"
         fill_in "ship_description", with: "Cows with physics"
         choose "No, it is my own idea"
         click_button "Submit ship"

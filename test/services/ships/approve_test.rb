@@ -22,7 +22,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
   end
 
   def approve(ship, hours: nil, now: NOW)
-    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), now: now)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: Ships::Approve.seconds_from_hours(ship, hours), reduction_reason: (hours ? "Part of it was idle time" : nil), now: now)
   end
 
   def ledger = CoinTransaction.where(user_id: @user.id).order(:id)
@@ -72,6 +72,16 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     approve(ship, hours: "2")
     assert_equal 2 * HOUR, ship.reload.approved_seconds
     assert_equal 20, ship.coin_breakdown[:base]
+    assert_equal "Part of it was idle time", ship.approved_hours_reason
+  end
+
+  test "lowering the hours needs a reason, and all the hours keep none" do
+    ship = three_hour_ship
+    error = assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 2 * HOUR, now: NOW) }
+    assert_match(/why/, error.message)
+    assert_equal "submitted", ship.reload.status
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "ignored", now: NOW)
+    assert_nil ship.reload.approved_hours_reason
   end
 
   test "approved hours are bounded: above zero, a step multiple, and never above the coded time" do
@@ -216,15 +226,15 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 0, ledger.count
   end
 
-  test "a rejection reason is a preset and/or free text of at most 300 characters" do
+  test "a rejection reason is a preset and/or free text of at most 1000 characters" do
     preset = Ships::Config.current.rejection_reasons.first
     assert_equal preset, Ships::Reject.reason_from(preset: preset, note: "")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "", note: " Hello ")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "not a preset", note: "Hello"), "an unknown preset is ignored"
     assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "  ") }
-    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "x" * 301) }
-    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: preset, note: "x" * 300) }
-    assert_equal 300, Ships::Reject.reason_from(preset: "", note: "x" * 300).length
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "x" * 1001) }
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: preset, note: "x" * 1000) }
+    assert_equal 1000, Ships::Reject.reason_from(preset: "", note: "x" * 1000).length
   end
 
   test "events carry ids only, never a name or an email" do

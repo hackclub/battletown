@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -243,7 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_170000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "local_date"], name: "index_day_marks_on_user_id_and_local_date", unique: true
     t.index ["user_id"], name: "index_day_marks_on_user_id"
-    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying, 'sync'::character varying]::text[])", name: "day_marks_source_check"
+    t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying::text, 'sync'::character varying::text])", name: "day_marks_source_check"
   end
 
   create_table "flipper_features", force: :cascade do |t|
@@ -780,18 +780,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_170000) do
     t.string "storage_key", limit: 120
     t.string "storage_content_type", limit: 40
     t.datetime "hack_club_consent_at"
-    t.index ["ship_id", "position"], name: "index_ship_images_on_ship_id_and_position", unique: true
+    t.boolean "staff_added", default: false, null: false
+    t.boolean "staff_removed", default: false, null: false
+    t.integer "staff_position"
     t.index ["ship_id", "sha256"], name: "index_ship_images_on_ship_id_and_sha256", unique: true
     t.index ["storage_key"], name: "index_ship_images_on_storage_key", unique: true, where: "(storage_key IS NOT NULL)"
     t.index ["user_id"], name: "index_ship_images_on_user_id"
     t.check_constraint "(storage_key IS NULL) = (storage_content_type IS NULL) AND (storage_key IS NULL OR storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND storage_content_type::text = 'image/webp'::text)", name: "ship_images_storage_key_check"
-    t.check_constraint "\"position\" >= 1 AND \"position\" <= 3", name: "ship_images_position_check"
+    t.check_constraint "\"position\" >= 1 AND \"position\" <= 5", name: "ship_images_position_check"
     t.check_constraint "alt IS NULL OR char_length(alt::text) <= 140", name: "ship_images_alt_check"
     t.check_constraint "byte_size >= 1 AND byte_size <= 5000000", name: "ship_images_byte_size_check"
     t.check_constraint "content IS NOT NULL OR storage_key IS NOT NULL", name: "ship_images_stored_somewhere_check"
     t.check_constraint "octet_length(content) = byte_size", name: "ship_images_content_size_check"
     t.check_constraint "sha256::text ~ '^[0-9a-f]{64}$'::text", name: "ship_images_sha256_check"
     t.check_constraint "width > 0 AND height > 0", name: "ship_images_dimensions_check"
+    t.unique_constraint ["ship_id", "position"], deferrable: :immediate, name: "ship_images_ship_id_position_key"
   end
 
   create_table "ship_quests", force: :cascade do |t|
@@ -826,7 +829,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_170000) do
     t.integer "approved_seconds"
     t.bigint "reviewer_id"
     t.datetime "reviewed_at"
-    t.string "rejection_reason", limit: 300
+    t.string "rejection_reason", limit: 1000
     t.string "payout_note", limit: 300
     t.datetime "submitted_at"
     t.datetime "created_at", null: false
@@ -840,6 +843,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_170000) do
     t.boolean "hours_spent", default: false, null: false
     t.bigint "claimed_by_id"
     t.datetime "claimed_at"
+    t.text "technical_features"
+    t.jsonb "review_draft", default: {}, null: false
+    t.datetime "review_draft_updated_at"
+    t.bigint "review_draft_updated_by_id"
+    t.jsonb "approval_overrides", default: {}, null: false
+    t.jsonb "review_record", default: {}, null: false
+    t.string "approved_hours_reason", limit: 800
+    t.bigint "ai_coding_seconds"
+    t.decimal "reviewer_ai_hours", precision: 6, scale: 2
+    t.string "reviewer_ai_reason", limit: 1000
+    t.bigint "art_seconds"
+    t.bigint "lapse_seconds"
+    t.jsonb "snapshot_edits", default: {}, null: false
+    t.decimal "reviewer_art_hours", precision: 6, scale: 2
+    t.decimal "reviewer_lapse_hours", precision: 6, scale: 2
+    t.decimal "reviewer_lapse_coding_hours", precision: 6, scale: 2
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"

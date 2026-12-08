@@ -1,0 +1,10 @@
+<%# One screenshot, filling its tile with no frame. On the live ship it can be dragged to reorder (shot_sort_controller), a file dropped on it replaces it, and a small cross removes
+    it. Locals: entry, image, live, chosen (the picture that goes to Hack Club, if any), types. -%>
+<figure class="snapshot-tile" data-position="<%= image.position %>"
+        <% if live %>data-action="dragover->inline-edit#dragOver dragleave->inline-edit#dragLeave drop->inline-edit#drop"<% end %>>
+  <%= link_to image_tag(ship_image_path(entry, image.position), alt: image.alt_text, loading: "lazy", draggable: "false"), ship_image_path(entry, image.position), target: "_blank", rel: "noopener" %>
+  <figcaption class="snapshot-tile__tag">Primary</figcaption>
+  <% if live %>
+    <%= button_to icon("close", size: 16), admin_ship_image_path(entry, image.position), method: :delete, class: "snapshot-tile__remove", form: { class: "snapshot-tile__remove-form" }, "aria-label": "Remove screenshot #{image.position}", title: "Remove" %>
+  <% end %>
+</figure>

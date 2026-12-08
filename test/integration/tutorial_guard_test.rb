@@ -5,6 +5,7 @@ require_relative "../support/ships_test_support"
 # page, the reviewer's badge / filter / one-click rejection, the Hack Club Jams links, analytics and log privacy.
 class TutorialGuardTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
+  include ShipImagesHelper
 
   D = ->(day) { Date.new(2026, 11, day) }
   RULE = "A tutorial followed exactly as written can't be shipped."
@@ -291,6 +292,115 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-tutorial input[type=submit][value=?]", "Reject: this is the tutorial as written"
   end
 
+  test "the review page lists the checklist with its evidence, and ids the approve button and reject note the checklist drives" do
+    ship = tutorial_ship
+    sign_in_admin
+    get admin_ship_path(ship)
+    assert_response :success
+    assert_select ".review-checklist[data-controller=review-checklist] .review-check", minimum: 8
+    assert_select ".review-check__name", text: "Casey Teen"
+    assert_select "#ship-approve-submit"
+    assert_select "#ship-reject-submit"
+    assert_select ".review-bar [data-outcome]", 3
+    assert_select "form#ship-approve-form"
+    assert_select "textarea[name=technical_features][form=ship-approve-form]"
+    assert_select "textarea#ship-reject-note"
+  end
+
+  test "the snapshot tab lists the history, and fixing it changes only the description and links and is audited without the words" do
+    ship = tutorial_ship
+    sign_in_admin
+    get admin_ship_path(ship)
+    assert_select ".snapshot-card", minimum: 1
+    assert_select "textarea[data-field=description]"
+    assert_select "[data-field=repo_url]"
+    assert_difference -> { AdminAuditEvent.where(action: "ship_snapshot_edited").count }, 1 do
+      patch snapshot_admin_ship_path(ship), params: { ship: { description: "Fixed the description of the cows.", repo_url: ship.repo_url, demo_url: "" } }
+    end
+    assert_redirected_to admin_ship_path(ship)
+    assert_equal "Fixed the description of the cows.", ship.reload.snapshot_value(:description) # a reviewer's correction is kept apart from what the player wrote
+    assert_equal "Built the cow physics.", ship.description
+    assert_nil ship.snapshot_value(:demo_url)
+    assert_equal "submitted", ship.status
+    assert_no_match(/cows/, AdminAuditEvent.where(action: "ship_snapshot_edited").last.metadata.to_json)
+  end
+
+  test "an inline edit saves as JSON and a refusal comes back as JSON, not a redirect" do
+    ship = tutorial_ship
+    sign_in_admin
+    patch snapshot_admin_ship_path(ship), params: { ship: { description: "Edited inline." } }, as: :json
+    assert_response :success
+    assert_equal "Edited inline.", ship.reload.snapshot_value(:description)
+    patch snapshot_admin_ship_path(ship), params: { ship: { repo_url: "" } }, as: :json
+    assert_response :unprocessable_content
+    assert_match(/error/, response.body)
+  end
+
+  test "staff can add and remove screenshots while the ship waits, and the player's own list never changes" do
+    Flipper.enable(:ship_screenshots)
+    ship = tutorial_ship
+    sign_in_admin
+    assert_difference -> { ShipImage.where(ship_id: ship.id).count }, 1 do
+      post admin_ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(40, 40), name: "a.png") } } }
+    end
+    added = ShipImage.find_by(ship_id: ship.id)
+    assert added.staff_added
+    assert_empty ship.reload.images # the player's own view is untouched
+    assert_equal 1, ship.staff_images.size
+    assert_equal 1, AdminAuditEvent.where(action: "ship_screenshot_changed").count
+    get admin_ship_path(ship)
+    assert_select ".snapshot-tile--drop, .snapshot-tile[draggable=true]"
+    delete admin_ship_image_path(ship, added.position)
+    assert_equal 0, ShipImage.where(ship_id: ship.id).count
+  end
+
+  test "staff can drag screenshots into a new order, and a wrong order changes nothing" do
+    Flipper.enable(:ship_screenshots)
+    ship = tutorial_ship
+    sign_in_admin
+    [ [ 40, 40, [ 200, 0, 0 ] ], [ 50, 30, [ 0, 200, 0 ] ], [ 30, 50, [ 0, 0, 200 ] ] ].each_with_index do |(w, h, color), index|
+      post admin_ship_images_path(ship), params: { images: { (index + 1).to_s => { file: upload_file(png_bytes(w, h, color), name: "s#{index}.png") } } }
+    end
+    before = ship.reload.staff_images.map(&:sha256)
+    assert_equal 3, before.size
+    patch admin_ship_images_order_path(ship), params: { order: [ 3, 1, 2 ] }
+    assert_equal [ before[2], before[0], before[1] ], ship.reload.staff_images.map(&:sha256)
+    assert_equal 1, AdminAuditEvent.where(action: "ship_screenshots_reordered").count
+    patch admin_ship_images_order_path(ship), params: { order: [ 1, 1, 2 ] }
+    assert_equal [ before[2], before[0], before[1] ], ship.reload.staff_images.map(&:sha256)
+  end
+
+  test "the review draft saves, refuses to overwrite another reviewer's newer draft, and a decision clears it" do
+    ship = tutorial_ship
+    sign_in_admin
+    patch draft_admin_ship_path(ship), params: { answers: { name: "yes" }, outcome: "changes", note: "Changes needed:\n- x" }, as: :json
+    assert_response :success
+    assert_equal "yes", ship.reload.review_draft.dig("answers", "name")
+    ship.update_columns(review_draft_updated_by_id: users(:onboarded).id, review_draft_updated_at: 1.minute.from_now)
+    patch draft_admin_ship_path(ship), params: { answers: { name: "no" } }, as: :json
+    assert_response :conflict
+    assert_equal "yes", ship.reload.review_draft.dig("answers", "name")
+    patch reject_admin_ship_path(ship), params: { reason_note: "Nope, fix it", outcome: "changes" }
+    assert_equal({}, ship.reload.review_draft)
+    assert AdminAuditEvent.exists?(action: "ship_changes_needed")
+  end
+
+  test "approving a ship whose repository another player already shipped needs a typed reason, which is kept and audited" do
+    ship = tutorial_ship
+    other_project = make_project(@admin, name: "Copy", hackatime: "copy")
+    Ship.create!(user: @admin, project: other_project, status: "approved", description: "Same repo", repo_url: ship.repo_url, coded_seconds: HOUR, approved_seconds: HOUR,
+                 window_start_date: D[9], window_end_date: D[9], daily_seconds: { "2026-11-09" => HOUR }, submitted_at: 1.day.ago, reviewed_at: 1.day.ago, reviewer: @user)
+    sign_in_admin
+    assert_equal [ "duplicate" ], Ships::ApprovalBlockers.call(ship).map(&:key)
+    patch approve_admin_ship_path(ship)
+    assert_response :unprocessable_content
+    assert_equal "submitted", ship.reload.status
+    patch approve_admin_ship_path(ship), params: { overrides: { duplicate: "Teammates on one repo, checked with both" } }
+    assert_equal "approved", ship.reload.status
+    assert_equal "Teammates on one repo, checked with both", ship.approval_overrides["duplicate"]
+    assert AdminAuditEvent.exists?(action: "ship_approval_overridden")
+  end
+
   test "the one-click rejection rejects with the template reason and the player reads it" do
     ship = tutorial_ship
     sign_in_admin
@@ -311,16 +421,16 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get admin_ship_path(own)
     assert_select ".badge", text: "Based on a tutorial", count: 0
     assert_select ".admin-tutorial", 0
-    assert_select ".admin-dashboard__note", text: /not based on a tutorial/
+    assert_select ".badge", text: "Own idea", count: 0
     get admin_ship_path(legacy)
     assert_select ".badge", text: "Based on a tutorial", count: 0
-    assert_select ".admin-dashboard__note", text: /not based on a tutorial/, count: 0
+    assert_select ".badge", text: "Own idea", count: 0
     assert_select "form[action=?]", reject_admin_ship_path(legacy) # the ordinary reject form is still there
   end
 
   test "an approved tutorial ship still shows the badge but offers no one-click rejection" do
     ship = tutorial_ship
-    Ships::Approve.call(ship: ship, reviewer: @admin, approved_seconds: HOUR, now: Time.current)
+    Ships::Approve.call(ship: ship, reviewer: @admin, approved_seconds: HOUR, reduction_reason: "Fewer hours", now: Time.current)
     sign_in_admin
     get admin_ship_path(ship)
     assert_select ".admin-tutorial .badge", text: "Based on a tutorial"
@@ -349,6 +459,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "the hint on a waiting ship mentions the demo only when there is one" do
     ship = tutorial_ship
+    ship.update_columns(demo_url: nil)
     sign_in_admin
     get admin_ship_path(ship)
     assert_select ".admin-tutorial .admin-warning", text: /Open the repository and compare it with the tutorial link/
@@ -372,7 +483,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "nav[aria-label='Filter by status'] a", text: "All (1)"
     assert_select "nav[aria-label='Filter by status'] a", text: "Waiting (1)"
     assert_select "nav[aria-label='Filter by status'] a", text: "Rejected (0)"
-    assert_select "tbody tr", 1
+    assert_select ".ship-card", 1
 
     # The tutorial chips keep the status, and the status chips keep the tutorial filter.
     get admin_ships_path(tutorial: "1", status: "submitted")
@@ -383,14 +494,13 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_equal "submitted", own.reload.status
   end
 
-  test "each cell of the queue names itself, so a phone can show the table as cards" do
+  test "each queue card names the project, the player and the wait" do
     submit_ship(@project)
     sign_in_admin
     get admin_ships_path
-    assert_select "table.admin-table--cards"
-    assert_select "tbody tr td[data-label]", minimum: 6
-    assert_select "tbody tr td[data-label=Status]"
-    assert_select "tbody tr td.admin-card__action a", text: "Review"
+    assert_select "a.ship-card .ship-card__project", text: "Space Farm"
+    assert_select "a.ship-card .ship-card__badges .badge"
+    assert_select "a.ship-card .ship-card__meta span", minimum: 2
   end
 
   test "a reviewer cannot one-click reject their own ship" do
@@ -411,22 +521,21 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_admin
 
     get admin_ships_path
-    assert_select "th", text: "Tutorial"
-    assert_select "tbody tr", 2
-    assert_select "tbody tr", text: /Guide Game.*Based on a tutorial/m
-    assert_select "tbody tr", text: /Space Farm.*Based on a tutorial/m, count: 0
+    assert_select ".ship-card", 2
+    assert_select ".ship-card", text: /Guide Game.*Tutorial/m
+    assert_select ".ship-card", text: /Space Farm.*Tutorial/m, count: 0
     assert_select "nav[aria-label='Filter by tutorial'] a", text: "Based on a tutorial (1)"
 
     get admin_ships_path(tutorial: "1")
-    assert_select "tbody tr", 1
-    assert_select "tbody tr", text: /Guide Game/
+    assert_select ".ship-card", 1
+    assert_select ".ship-card", text: /Guide Game/
     assert_select "nav[aria-label='Filter by tutorial'] a[aria-current=page]", text: /Based on a tutorial/
 
     Ships::Reject.call(ship: tutorial, reviewer: @admin, reason: "Please add more to the project and ship again")
     get admin_ships_path(tutorial: "1", status: "submitted")
-    assert_select ".alert", text: "No tutorial ships are waiting." # the other ship still waits, so the queue is not empty
+    assert_select ".ship-queue__empty", text: "No tutorial ships are waiting." # the other ship still waits, so the queue is not empty
     get admin_ships_path(tutorial: "1", status: "rejected")
-    assert_select "tbody tr", 1
+    assert_select ".ship-card", 1
     assert_equal "submitted", own.reload.status
   end
 
