@@ -1,0 +1,31 @@
+module Hackatime
+  # Keeps a player's hours fresh without waiting for the hourly `hackatime:sync` cron: a dashboard visit asks for a background sync of that one
+  # player's last two days, at most once per MIN_INTERVAL each (so Hackatime sees at most ~1 small request pair per player per minute, and only for
+  # players who are looking). The cron stays as the safety net for everyone else.
+  #
+  #   Hackatime::SyncNow.later(user)   # cheap, never raises, does nothing unless live hours are on and the player is connected
+  module SyncNow
+    MIN_INTERVAL = 60.seconds
+    DAYS = 2
+
+    module_function
+
+    def later(user)
+      return unless due?(user)
+      return unless Rails.cache.write("hackatime_sync_now:#{user.id}", true, expires_in: MIN_INTERVAL, unless_exist: true)
+
+      ActiveRecord.after_all_transactions_commit { HackatimeSyncJob.perform_later(user.id) }
+      nil
+    rescue StandardError => error
+      Rails.logger.warn("Hackatime::SyncNow: could not queue a sync (#{error.class})")
+      nil
+    end
+
+    def due?(user)
+      return false unless user && Hackatime.source_name == "http"
+
+      connection = user.hackatime_connection
+      connection.present? && !connection.needs_reconnect? && (connection.last_synced_at.nil? || connection.last_synced_at < MIN_INTERVAL.ago)
+    end
+  end
+end

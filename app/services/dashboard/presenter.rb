@@ -146,6 +146,24 @@ module Dashboard
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
     def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix commit]) && hackatime_connect_step.nil?
 
+    # The one-line warning about the lower rate past the deflation threshold (Game::Config: hours past it in one ship earn the deflated rate).
+    # It starts an hour before the threshold, while there is still time to ship, and counts the active project's unshipped coding time
+    # (the ship window, the same number the Ship page uses). Nil below that, and with no project. Every number comes from the config.
+    def deflation_line
+      return unless project
+
+      config = Game::Config.current
+      limit = config.deflation_after_seconds
+      return if project.window_seconds < limit - 3600
+
+      hours = limit / 3600
+      if project.window_seconds > limit
+        "Past #{hours}h: each hour from here earns #{config.deflated_coins_per_hour} coins instead of #{config.coins_per_hour}."
+      else
+        "Ship before #{hours}h: hours past #{hours} earn #{config.deflated_coins_per_hour} coins an hour instead of #{config.coins_per_hour}."
+      end
+    end
+
     def quick_streak = @quick_streak ||= build_quick_streak
 
     def goal_streak = @goal_streak ||= build_goal_streak
