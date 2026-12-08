@@ -138,3 +138,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ship-left > li, .ship-check--pending .ship-check__mark { transition: none; animation: none; }
 }
+
+/* The tutorial question: the two answers are boxed rows, one under the other. */
+.ship-form .tutorial-field__choices { flex-direction: column; gap: var(--space-2); }
+.ship-form .tutorial-field__choices .option { align-items: center; padding: var(--space-2) var(--space-4); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); background: var(--color-bg); }
+.ship-form .tutorial-field__choices .option:has(input:checked) { border-color: var(--color-ink-blue); }
+.ship-form .tutorial-field__detail { margin-top: var(--space-2); border-top: 0; padding-top: 0; }
+.ship-side .ship-submit { font-size: 1.05rem; padding-inline: var(--space-3); }

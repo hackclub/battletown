@@ -217,9 +217,9 @@ export default class extends Controller {
       li.dataset.met = line.ok ? "1" : "0"
       if (line.todo) li.querySelector(".ship-left__text").textContent = line.todo
     })
-    this.openCountTarget.textContent = `${left} to do`
-    this.leftCountTarget.textContent = `${left} to go`
-    this.barCountTarget.textContent = `${left} to do`
+    this.openCountTarget.textContent = left === 0 ? "All done" : `${left} to do`
+    this.leftCountTarget.textContent = left === 0 ? "Ready" : `${left} to go`
+    this.barCountTarget.textContent = left === 0 ? "All done" : `${left} to do`
     ;[this.openCountTarget, this.leftCountTarget, this.barCountTarget].forEach((pill) => { pill.dataset.zero = left === 0 ? "1" : "0" })
     this.submitTargets.forEach((button) => { button.disabled = left > 0 })
   }
