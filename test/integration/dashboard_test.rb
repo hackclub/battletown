@@ -247,7 +247,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code(@user, @today - 2, 1800)
     get dashboard_path
     assert_select "h2#stage-title", "You have enough coding time to ship Space Farm."
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship 1 hour on Space Farm"
     assert_select "#stage-reason", 0
     assert_select "#dash-goal", 0, "the progress bar gives way to the Ship button"
   end
@@ -453,10 +453,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code(@user, @today - 1, 3600)
     code(@user, @today - 2, 3600)
     dashboard
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship 2 hours on Space Farm"
     assert_select "#{CONNECT_FORM} .next-step__label", "Connect Hackatime"
     labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
-    assert_equal [ "Ship Space Farm", "Connect Hackatime" ], labels, "the ship first, then connecting"
+    assert_equal [ "Ship 2 hours on Space Farm", "Connect Hackatime" ], labels, "the ship first, then connecting"
 
     connect_hackatime(@user)
     get dashboard_path

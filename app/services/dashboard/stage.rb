@@ -110,7 +110,7 @@ module Dashboard
 
     def cta_label
       case cta
-      when :ship then "Ship #{project.name}"
+      when :ship then "Ship #{project.window_text} on #{project.name}"
       when :fix then "Your ship needs changes"
       when :continue then "Continue your draft"
       when :view then "View your ship"
