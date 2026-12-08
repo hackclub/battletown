@@ -1,6 +1,8 @@
 <%# The one onboarding funnel (OnboardingFunnel), then who is stuck on each step. locals: data, computed_at, week %>
 <% funnel = data.funnel %>
 <% pct = ->(value) { number_to_percentage(value, precision: 1, strip_insignificant_zeros: true) } %>
+<%# Shares are of the widest step, so a step that outnumbers the first (people who never hit the landing page) cannot show 25500%. %>
+<% widest = [funnel.steps.map(&:count).max.to_i, 1].max %>
 <% first_key = OnboardingFunnel::KEYS.first %>
 <% worst = funnel.steps.find(&:biggest_drop) %>
 <% worst_index = worst && funnel.steps.index(worst) %>
@@ -21,9 +23,9 @@
       <span class="admin-funnel__label">
         <%= step.label %>
       </span>
-      <progress class="progress__bar progress__bar--admin" max="100" value="<%= step.percent %>" aria-hidden="true"></progress>
+      <progress class="progress__bar progress__bar--admin" max="100" value="<%= (step.count * 100.0 / widest).round(1) %>" aria-hidden="true"></progress>
       <span class="admin-funnel__count"><%= number_with_delimiter(step.count) %></span>
-      <span class="admin-funnel__share"><%= pct.call(step.percent) %></span>
+      <span class="admin-funnel__share"><%= pct.call(step.count * 100.0 / widest) %></span>
       <span class="admin-funnel__lost"><%= step.key == first_key || step.lost.zero? ? "" : "-#{number_with_delimiter(step.lost)}" %></span>
     </li>
   <% end %>
