@@ -145,10 +145,10 @@ module Ships
     end
 
     # [status code, body] from GitHub, or [nil, nil] on any network problem.
-    def fetch(path)
+    def fetch(path, accept: "application/vnd.github+json")
       uri = URI("#{API}#{path}")
       request = Net::HTTP::Get.new(uri)
-      request["Accept"] = "application/vnd.github+json"
+      request["Accept"] = accept
       request["User-Agent"] = "battletown-review"
       request["Authorization"] = "Bearer #{ENV['GITHUB_TOKEN']}" if ENV["GITHUB_TOKEN"].present?
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 5) { |connection| connection.request(request) }

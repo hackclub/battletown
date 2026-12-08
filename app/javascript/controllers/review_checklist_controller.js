@@ -14,7 +14,7 @@ const SEND = { approve: "Confirm approval", changes: "Send to teen: changes need
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -39,6 +39,26 @@ export default class extends Controller {
     this.applyCarry()
     this.render()
     this.loadActivity()
+    this.loadReadme()
+  }
+
+  // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
+  async loadReadme() {
+    const body = this.element.querySelector("[data-readme]")
+    if (!body || !this.readmeUrlValue) return
+    const say = (text) => { body.textContent = text; body.classList.add("field__hint") }
+    try {
+      const response = await fetch(this.readmeUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      if (!response.ok) throw new Error(response.status)
+      const data = await response.json()
+      if (data.status === "missing") return say("This repository has no README.")
+      if (data.status !== "ok") return say("GitHub did not answer: open the README yourself.")
+      body.classList.remove("field__hint")
+      body.innerHTML = data.html || ""
+      if (!body.textContent.trim() && !body.querySelector("img")) say("The README is empty.")
+    } catch {
+      say("Could not load the README: open it on GitHub.")
+    }
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub

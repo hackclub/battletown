@@ -559,3 +559,14 @@
 .lapse-split__range:last-of-type::-moz-range-thumb { background: var(--h-blue); }
 .lapse-split__range:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lapse-split__legend { margin: 0; font-size: 0.85rem; }
+
+/* The README inline in the review checklist: a scrollable, collapsible box so a long one never pushes the checks away. */
+.readme-inline { margin-top: var(--space-2); border: 1px solid var(--border, #d9d2c3); border-radius: var(--radius-sm, 8px); background: #fff; }
+.readme-inline > summary { cursor: pointer; padding: var(--space-2) var(--space-3); font-weight: 700; }
+.readme-inline__body { max-height: 24rem; overflow: auto; padding: var(--space-2) var(--space-3) var(--space-3); overflow-wrap: anywhere; line-height: 1.5; }
+.readme-inline__body img { max-width: 100%; height: auto; }
+.readme-inline__body pre { overflow: auto; padding: var(--space-2); background: #f6f3ec; border-radius: 6px; }
+.readme-inline__body table { border-collapse: collapse; display: block; overflow: auto; }
+.readme-inline__body th, .readme-inline__body td { border: 1px solid #d9d2c3; padding: 0.25rem 0.5rem; }
+.readme-inline__body h1, .readme-inline__body h2, .readme-inline__body h3 { font-size: 1.1em; margin: 0.8em 0 0.3em; }
+.readme-inline__body h1:first-child { margin-top: 0; }

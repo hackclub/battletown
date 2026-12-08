@@ -38,7 +38,8 @@
                             tag.figure(safe_join(compare[:images].first(1).map { |image| image_tag(ship_image_path(compare[:ship], image.position), alt: "Previous ship screenshot", class: "review-check__shot", loading: "lazy") }) + tag.figcaption("Previous ship (#{ship_dates_text(compare[:ship].window_start_date, compare[:ship].window_end_date)})")), class: "review-check__pair") } ]
     else [] end),
   { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "Add to your README what the project is and how to run it",
-    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) },
+    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) +
+              (repo.present? ? tag.details(tag.summary("README, as GitHub shows it") + tag.div("Loading the README...", class: "readme-inline__body field__hint", data: { readme: "" }), class: "readme-inline", open: true) : "".html_safe) },
   { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "Code with Hackatime running on the project's own files, with no long idle stretches, and ship again",
     evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number]) },
   *lapse_checks,
@@ -61,7 +62,7 @@
 <section class="review-checklist" aria-label="Checklist"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
          data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
-         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
+         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-readme-url-value="<%= readme_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-outcome-field-value="ship-reject-outcome"
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>

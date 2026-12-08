@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject skip claim presence release draft snapshot activity readme]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
@@ -203,6 +203,11 @@ module Admin
       # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
       lapse = Lapse.timelapses(@ship.user, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
       render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse)
+    end
+
+    # The repository's README as sanitized HTML, loaded by the review page when the README check is opened so GitHub never slows the page.
+    def readme
+      render json: Ships::Readme.call(@ship)
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
