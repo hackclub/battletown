@@ -63,6 +63,8 @@ class User < ApplicationRecord
 
   before_validation :drop_unused_coding_times
   before_save :set_signed_up_on, if: :signed_up_on_open?
+  # Becoming verified / eligible releases the ships the Unified YSWS push is holding back for it (never raises, never touches the save).
+  after_commit -> { UnifiedYsws::Push.eligibility_changed(self) }, if: -> { saved_change_to_verification_status? || saved_change_to_ysws_eligible? }
   # A new daily pace is an analytics event (the onboarding choice, or a later change); it never fails the save.
   after_save -> { Analytics::Product.pace_set(self) }, if: :saved_change_to_pace_minutes?
 
