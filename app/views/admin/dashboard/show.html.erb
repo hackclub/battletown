@@ -1,232 +1,44 @@
 <% content_for :title, "Admin" %>
-<% order_counts = Order.where(status: %w[requested on_hold]).group(:status).count %>
-<% requested_orders = order_counts.fetch("requested", 0) %>
-<% held_orders = order_counts.fetch("on_hold", 0) %>
-<div class="container container--wide">
-  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <header class="page-header">
-      <h1>Admin dashboard</h1>
-      <p class="admin-dashboard__note">The numbers on this page are aggregate counts only: no names, emails or ids. They leave out staff, simulated players and test accounts, so an admin signed in on a development copy can see zeros. Days on this page are <%= AdminClock.label %> dates, midnight to midnight.</p>
-      <p class="admin-dashboard__note">The daily active people and the tables at the bottom are worked out at most every <%= pluralize(AdminCache::TTL.in_minutes.to_i, "minute") %> (these at <%= tag.time(AdminClock.time(@numbers_computed_at), datetime: @numbers_computed_at.iso8601) %>). The waiting counts are live.</p>
-    </header>
+<%# What waits on staff, live, straight under the heading and before anything that has to be worked out. A tile is a link to its filtered queue;
+    big and warm while something is in it, quiet at zero. %>
+<% tiles = [
+     { label: "Ships waiting", count: @waiting.ships, path: admin_ships_path, hint: (@waiting.oldest_at ? ["oldest #{admin_wait_text(@waiting.oldest_at)}", ("#{@waiting.ships_flagged} on a flagged project" if @waiting.ships_flagged.positive?)].compact.join(" · ") : "none waiting"), tone: :hot },
+     { label: "Orders requested", count: @waiting.orders_requested, path: admin_orders_path(status: "requested"), tone: :hot },
+     { label: "Orders on hold", count: @waiting.orders_held, path: admin_orders_path(status: "on_hold"), tone: :hot },
+     ({ label: "Merch claims", count: @waiting.merch_requested, path: admin_merch_claims_path(status: "requested"), tone: :hot } if @waiting.merch_requested),
+     { label: "Flagged projects", count: @waiting.flagged_projects, path: admin_projects_path(review: "flagged"), tone: :alert },
+     ({ label: "Unified push", count: @waiting.unified, path: admin_unified_path, hint: "needs a look", tone: :alert } if @waiting.unified),
+     { label: "Image deletions", count: @waiting.r2, path: admin_r2_path, hint: "stuck", tone: :alert },
+     ({ label: "Survey sync", count: @waiting.nps, path: admin_nps_path, hint: "needs a look", tone: :alert } if @waiting.nps)
+   ].compact %>
+<div class="container container--wide admin-dashboard">
+  <header class="admin-dashboard__head">
+    <h1>Admin</h1>
+    <p class="admin-total<%= ' admin-total--zero' if @waiting.total.zero? %>"><strong><%= number_with_delimiter(@waiting.total) %></strong> waiting</p>
+    <%= button_to "Review next", next_admin_ships_path, class: "btn btn--sm btn--primary", form_class: "admin-dashboard__next" if @waiting.ships.positive? %>
+  </header>
 
-    <%# Daily active people (the same AdminMetrics definition as /admin/metrics, one query for 14 days; the headline is 15 minutes of Hackatime time on a linked Battletown project, visits are secondary figures): first thing staff read. %>
-    <% dau_top = [ @dau_days.map(&:active_users).max.to_i, 1 ].max %>
-    <% dau_average = number_with_precision(@dau_average, precision: 1, strip_insignificant_zeros: true) %>
-    <% dau_day = ->(date) { date.strftime("%a %-d %b") } %>
-    <section class="admin-dau" aria-labelledby="admin-dau-title">
-      <h2 id="admin-dau-title" class="admin-sections__title">Daily active people</h2>
-      <dl class="admin-stat grid admin-dau__stats">
-        <div class="card card--tight admin-stat__item">
-          <dt>Today so far (<%= AdminClock.label %>)</dt>
-          <dd><%= number_with_delimiter(@dau_today.active_users) %></dd>
-          <dd class="admin-dau__hint">Still filling in</dd>
-        </div>
-        <div class="card card--tight admin-stat__item">
-          <dt>Yesterday</dt>
-          <dd><%= number_with_delimiter(@dau_yesterday.active_users) %></dd>
-          <dd class="admin-dau__hint"><%= dau_day.call(@dau_yesterday.date) %></dd>
-        </div>
-        <div class="card card--tight admin-stat__item">
-          <dt>7-day average</dt>
-          <dd><%= dau_average %></dd>
-          <dd class="admin-dau__hint">The last 7 complete days</dd>
-        </div>
-        <div class="card card--tight admin-stat__item">
-          <dt>Last <%= @dau_week_ago.date.strftime("%A") %></dt>
-          <dd><%= number_with_delimiter(@dau_week_ago.active_users) %></dd>
-          <dd class="admin-dau__hint">The same weekday, a week ago</dd>
-        </div>
-      </dl>
+  <ul class="admin-tiles" aria-label="Waiting for you">
+    <% tiles.each do |tile| %>
+      <li>
+        <%= link_to tile[:path], class: class_names("admin-tile", "admin-tile--#{tile[:tone]}": tile[:count].positive?) do %>
+          <span class="admin-tile__count"><%= number_with_delimiter(tile[:count]) %></span>
+          <span class="admin-tile__label"><%= tile[:label] %></span>
+          <% hint = tile[:hint] %>
+          <% if hint && (tile[:count].positive? || tile[:label] == "Ships waiting") %><span class="admin-tile__hint"><%= hint %></span><% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
 
-      <figure class="admin-dau__trend">
-        <figcaption class="small">Daily active people (Hackatime time), last <%= @dau_days.size %> days (<%= AdminClock.label %> dates), today on the right</figcaption>
-        <ol class="admin-dau__bars">
-          <% @dau_days.each_with_index do |day, index| %>
-            <% today = index == @dau_days.size - 1 %>
-            <% level = day.active_users.zero? ? 0 : [ (day.active_users * 10.0 / dau_top).round, 1 ].max %>
-            <li class="admin-dau__day<%= " admin-dau__day--today" if today %>">
-              <span class="visually-hidden"><%= dau_day.call(day.date) %>: <%= pluralize(day.active_users, "active person") %><%= " (today, so far)" if today %></span>
-              <span class="admin-dau__count" aria-hidden="true"><%= number_with_delimiter(day.active_users) %></span>
-              <span class="admin-dau__bar" data-level="<%= level %>" aria-hidden="true"></span>
-              <span class="admin-dau__label" aria-hidden="true"><%= day.date.strftime("%a") %><br><%= day.date.day %></span>
-            </li>
-          <% end %>
-        </ol>
-      </figure>
-
-      <% min_coded = (@dau_min_coded_seconds % 60).zero? ? pluralize(@dau_min_coded_seconds / 60, "minute") : pluralize(@dau_min_coded_seconds, "second") %>
-      <% either_min = (@dau_either_min_coded_seconds % 60).zero? ? pluralize(@dau_either_min_coded_seconds / 60, "minute") : pluralize(@dau_either_min_coded_seconds, "second") %>
-      <%# At the default of one minute this reads "coded at all"; a tuned minimum is named. %>
-      <% either_coding = @dau_either_min_coded_seconds == 60 ? "coded at all" : "coded #{either_min} or more" %>
-      <p class="admin-metrics__definition admin-dau__definition">
-        People with at least <%= min_coded %> of Hackatime time on a Battletown project that day. Leaves out staff, simulated players and test accounts.
-        A person's day is the date their hours are kept under, their own calendar date (no time of day is kept), so it is midnight to midnight <%= AdminClock.label %> for people in <%= AdminClock.label %>.
-        <%= link_to "All daily and weekly numbers", admin_metrics_path %>
-      </p>
-      <p class="admin-dau__also">
-        Also, <%= dau_day.call(@dau_yesterday.date) %>:
-        <strong><%= number_with_delimiter(@dau_yesterday.visited) %></strong> used the platform (visited while signed in).
-        <strong><%= number_with_delimiter(@dau_yesterday.active_either) %></strong> active either way (visited, or <%= either_coding %> on a linked project).
-        <span class="admin-dau__hint">Visit data starts Nov 26, and misses people who send Do Not Track or Global Privacy Control and any time analytics is paused.</span>
-      </p>
+  <% { people: "People", pipeline: "Onboarding", program: "Program" }.each do |key, title| %>
+    <section class="admin-section" id="<%= key %>" aria-labelledby="admin-<%= key %>-title">
+      <%= turbo_frame_tag "admin-#{key}", src: admin_overview_path(key), loading: :lazy do %>
+        <div class="admin-section__loading" aria-busy="true">
+          <h2 id="admin-<%= key %>-title"><%= title %></h2>
+          <p class="small"><%= link_to "Loading…", admin_overview_path(key) %></p>
+        </div>
+      <% end %>
     </section>
-
-    <nav aria-label="Admin sections" class="admin-sections">
-      <%# Grouped by what staff do: decide things people are waiting on, set up the game, read the numbers, switch features. %>
-      <h2 class="admin-sections__title">Waiting for you</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Ship review queue", admin_ships_path %></h3>
-          <p class="admin-link__count"><%= admin_badge("#{@pending_ships} waiting", @pending_ships.positive? ? "badge--warning" : "badge--muted") %> <%= admin_badge("#{@pending_flagged} on flagged #{'project'.pluralize(@pending_flagged)}", "badge--danger") if @pending_flagged.positive? %></p>
-          <p class="small">Approve or reject submitted ships. Only ships sent for review wait here.<%= " The oldest has waited #{admin_wait_text(@oldest_waiting_at)}." if @oldest_waiting_at %></p>
-          <%= button_to "Review next", next_admin_ships_path, class: "btn btn--sm btn--primary" if @pending_ships.positive? %>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Shop orders", admin_orders_path %></h3>
-          <p class="admin-link__count"><%= admin_badge("#{requested_orders} requested", requested_orders.positive? ? "badge--warning" : "badge--muted") %> <%= admin_badge("#{held_orders} on hold", "badge--muted") if held_orders.positive? %></p>
-          <p class="small">Ship, fulfil, hold or cancel what people ordered.</p>
-        </li>
-        <% if feature?(:merch_track) %>
-          <% requested_merch = MerchClaim.where(status: "requested").count %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Merch claims", admin_merch_claims_path %></h3>
-            <p class="admin-link__count"><%= admin_badge("#{requested_merch} requested", requested_merch.positive? ? "badge--warning" : "badge--muted") %></p>
-            <p class="small">Fulfil or cancel weekly reward claims.</p>
-          </li>
-        <% end %>
-      </ul>
-
-      <h2 class="admin-sections__title">People</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "People", admin_users_path %></h3>
-          <p class="small">Find a person, see their hours and coins, adjust with a reason.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Audit trail", admin_audit_path %></h3>
-          <p class="small">What staff changed or opened, and when.</p>
-        </li>
-      </ul>
-
-      <h2 class="admin-sections__title">Review</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Project review", admin_projects_path %></h3>
-          <%# Not a queue: projects never wait for review, ships do (the queue above). The flag count is every flagged project. %>
-          <p class="admin-link__count"><%= admin_badge("#{@flagged_projects} flagged", @flagged_projects.positive? ? "badge--danger" : "badge--muted") %></p>
-          <p class="small">Look at any project, shipped or not, and mark it OK or flag it. A flag shows on its ships' review pages. Staff only.</p>
-        </li>
-      </ul>
-
-      <h2 class="admin-sections__title">Set up the game</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Shop items", admin_shop_items_path %></h3>
-          <p class="small">Names, prices in coins, pictures and order of the shop.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Boss chain", admin_bosses_path %></h3>
-          <p class="small">The boss pictures, the list of silly names, and what the next boss gets. A new boss appears the moment the live one is defeated.</p>
-          <% if @live_boss %>
-            <p class="small"><strong><%= @live_boss.name %></strong> is live: <%= number_with_delimiter(@boss_hp_left) %> of <%= number_with_delimiter(@live_boss.hp) %> HP left.</p>
-          <% else %>
-            <p class="small"><strong>No boss is live.</strong> Open the page and start the chain so players have something to fight.</p>
-          <% end %>
-          <% if @boss_images_enabled.zero? %>
-            <p class="small"><strong>No boss pictures are switched on,</strong> so bosses use the built-in picture. Add some under Pictures.</p>
-          <% end %>
-          <% if @boss_names_total.zero? %>
-            <p class="small"><strong>The name list is empty,</strong> so bosses are called "Boss". Add some under Names.</p>
-          <% end %>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Quest schedule", admin_quests_path %></h3>
-          <p class="small">Write the daily quests and schedule them ahead.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Short links", admin_short_links_path %></h3>
-          <p class="small">Addresses like /xyz that open a page with utm tags, and how many clicks each got.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Feature flags", flipper_ui_path, data: { turbo: false } %></h3>
-          <p class="small">Switch new features on or off.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Image storage", admin_r2_path %></h3>
-          <p class="small">Where pictures are kept (R2 or Postgres), what is waiting to be deleted. Counts only.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Unified YSWS push", admin_unified_path %></h3>
-          <p class="small">Approved ships sent to the YSWS submission base (and from there to Unified): waiting, waiting for a sign-in, pushed. Counts only.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Crescent matches", admin_ysws_imports_path %></h3>
-          <p class="small">Attach someone's Crescent ships to their account by hand, and check the Airtable lookup works.</p>
-        </li>
-      </ul>
-
-      <h2 class="admin-sections__title">Numbers</h2>
-      <ul class="grid admin-links">
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Metrics", admin_metrics_path %></h3>
-          <p class="small">Daily and weekly actives, last active day.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Onboarding funnel", admin_funnel_path %></h3>
-          <p class="small">Landing page to first purchase: where people drop out, by sign-up week.</p>
-        </li>
-        <li class="card card--tight admin-link">
-          <h3 class="card__title"><%= link_to "Analytics", admin_analytics_path %></h3>
-          <p class="small">Visitor and player funnels, sign-ups, sources, events, jobs and table sizes. CSV and JSON.</p>
-        </li>
-        <% if feature?(:team) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Teams", admin_teams_path %></h3>
-            <p class="small">Team sizes and bonus coins paid.</p>
-          </li>
-        <% end %>
-        <% if feature?(:plinko) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Plinko", admin_plinko_path %></h3>
-            <p class="small">Balls dropped and players per day and week.</p>
-          </li>
-        <% end %>
-        <% if feature?(:nps) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "NPS survey", admin_nps_path %></h3>
-            <p class="small">Score, trend, how the survey is running and staff-only comments.</p>
-            <% if @nps_airtable_attention %>
-              <p class="small"><span class="admin-nps__dot" aria-hidden="true"></span><strong>The Airtable sync needs a look.</strong></p>
-            <% end %>
-          </li>
-        <% end %>
-        <% if feature?(:email) %>
-          <li class="card card--tight admin-link">
-            <h3 class="card__title"><%= link_to "Email", admin_email_path %></h3>
-            <p class="small">Email rows per week, by status.</p>
-          </li>
-        <% end %>
-      </ul>
-    </nav>
-
-    <dl class="admin-stat grid">
-      <div class="card card--tight admin-stat__item">
-        <dt>Total users</dt>
-        <dd><%= number_with_delimiter(@stats.total_users) %></dd>
-      </div>
-      <div class="card card--tight admin-stat__item">
-        <dt>Onboarded</dt>
-        <dd><%= number_with_delimiter(@stats.onboarded) %></dd>
-      </div>
-    </dl>
-
-    <div class="admin-grid grid grid--2">
-      <%= render "admin/dashboard/table", caption: "Signups per day (last #{AdminStats::SIGNUP_DAYS} days)", heading: "Day (#{AdminClock.label})", rows: @stats.signups_per_day %>
-      <%= render "admin/dashboard/table", caption: "Verification status", heading: "Status", rows: @stats.verification %>
-      <%= render "admin/dashboard/table", caption: "How people heard about us", heading: "Source", rows: @stats.referral_sources %>
-      <%= render "admin/dashboard/table", caption: "Prize picks", heading: "Prize", rows: @stats.prizes %>
-      <%= render "admin/dashboard/table", caption: "Project kinds", heading: "Kind", rows: @stats.project_kinds %>
-    </div>
   <% end %>
 </div>

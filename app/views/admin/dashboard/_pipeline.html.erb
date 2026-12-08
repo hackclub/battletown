@@ -1,0 +1,62 @@
+<%# The one onboarding funnel (OnboardingFunnel), then who is stuck on each step. locals: data, computed_at, week %>
+<% funnel = data.funnel %>
+<% pct = ->(value) { number_to_percentage(value, precision: 1, strip_insignificant_zeros: true) } %>
+<% first_key = OnboardingFunnel::KEYS.first %>
+<% worst = funnel.steps.find(&:biggest_drop) %>
+<% worst_index = worst && funnel.steps.index(worst) %>
+<%= render "admin/dashboard/heading", key: "pipeline", title: "Onboarding", computed_at: computed_at %>
+
+<p class="admin-biggest">
+  <% if worst %>
+    Biggest drop: <strong><%= funnel.steps[worst_index - 1].label %></strong> to <strong><%= worst.label %></strong>,
+    <%= number_with_delimiter(worst.lost) %> lost (<%= pct.call(worst.lost_percent) %>).
+  <% else %>
+    No drop yet.
+  <% end %>
+</p>
+
+<ol class="admin-funnel">
+  <% funnel.steps.each do |step| %>
+    <li class="admin-funnel__step<%= ' admin-funnel__step--worst' if step.biggest_drop %>">
+      <span class="admin-funnel__label">
+        <%= step.label %>
+      </span>
+      <progress class="progress__bar progress__bar--admin" max="100" value="<%= step.percent %>" aria-hidden="true"></progress>
+      <span class="admin-funnel__count"><%= number_with_delimiter(step.count) %></span>
+      <span class="admin-funnel__share"><%= pct.call(step.percent) %></span>
+      <span class="admin-funnel__lost"><%= step.key == first_key || step.lost.zero? ? "" : "-#{number_with_delimiter(step.lost)}" %></span>
+    </li>
+  <% end %>
+</ol>
+
+<dl class="admin-medians">
+  <% funnel.medians.each do |median| %>
+    <div><dt><%= median.label %></dt><dd><%= funnel_duration(median) %><% if median.value %> <small>(<%= number_with_delimiter(median.people) %>)</small><% end %></dd></div>
+  <% end %>
+</dl>
+
+<details class="admin-cohort"<%= " open" if week %>>
+  <summary><%= week ? "Signed up the week of #{Date.iso8601(week).strftime('%-d %b')}" : "All sign-ups" %></summary>
+  <%= form_with url: admin_overview_path(:pipeline), method: :get, class: "admin-cohort__form" do %>
+    <%= label_tag :week, "Sign-up week", class: "visually-hidden" %>
+    <%= select_tag :week, options_for_select([ [ "All time", "" ] ] + funnel.weeks.map { |one| [ "#{one.starts_on.strftime('%-d %b')} to #{one.ends_on.strftime('%-d %b')}", one.starts_on.iso8601 ] }, week), class: "select" %>
+    <%= submit_tag "Show", name: nil, class: "btn btn--sm" %>
+  <% end %>
+</details>
+
+<h3 class="admin-subhead">Stuck</h3>
+<div class="admin-stuck">
+  <% data.stuck.each do |group| %>
+    <details class="admin-stuck__group"<%= " data-empty" if group.total.zero? %>>
+      <summary><span><%= group.label %></span><b><%= number_with_delimiter(group.total) %></b></summary>
+      <% if group.people.any? %>
+        <ul>
+          <% group.people.each do |person| %>
+            <li><%= link_to person.name, admin_user_path(person.id) %> <small>signed up <%= person.signed_up_on.strftime("%-d %b") %></small></li>
+          <% end %>
+          <% if group.total > group.people.size %><li class="admin-stuck__more"><%= link_to "and #{number_with_delimiter(group.total - group.people.size)} more", admin_users_path %></li><% end %>
+        </ul>
+      <% end %>
+    </details>
+  <% end %>
+</div>

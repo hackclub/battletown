@@ -223,8 +223,12 @@ Rails.application.routes.draw do
   # Staff-only, read-only; a non-admin gets a 404. Keep above the /:ref catch-all (a referral slug can never be "admin").
   namespace :admin do
     root "dashboard#show"
-    resource :metrics, only: :show
-    resource :funnel, only: :show, controller: "funnel"
+    # The sections of the dashboard that load as lazy Turbo Frames (and open on their own without JavaScript).
+    get "overview/:section", to: "dashboard#section", as: :overview, constraints: { section: /people|pipeline|program/ }, format: false
+    # The old metrics and funnel pages are sections of the dashboard now.
+    # (Through the controller, so a visitor who is not staff still gets the same 404 as any other admin path.)
+    get "metrics", to: "dashboard#metrics", as: :metrics, format: false
+    get "funnel", to: "dashboard#funnel", as: :funnel, format: false
     # Analytics tables (visitor and participant funnels, per-day numbers, events, jobs, table sizes) and their CSV/JSON (.csv?report=daily).
     # Aggregates only; the POST only drops the cached numbers.
     resource :analytics, only: :show, controller: "analytics"

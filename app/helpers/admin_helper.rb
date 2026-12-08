@@ -1,5 +1,51 @@
 # Small markup helpers for the admin pages (app/views/admin), so every table and status looks the same.
 module AdminHelper
+  # The admin pages, in one list the nav above every admin page reads (layouts/_admin_nav): the ones staff use every day sit in the bar, the rest
+  # (setting up the game, the systems) under "More". A page behind a feature flag is listed only while the flag is on.
+  def admin_pages
+    [ { label: "Dashboard", path: admin_root_path },
+      { label: "Ships", path: admin_ships_path },
+      { label: "Orders", path: admin_orders_path },
+      ({ label: "Merch", path: admin_merch_claims_path } if feature?(:merch_track)),
+      { label: "Projects", path: admin_projects_path },
+      { label: "People", path: admin_users_path },
+      { label: "Analytics", path: admin_analytics_path },
+      { label: "Audit", path: admin_audit_path } ].compact
+  end
+
+  def admin_more_pages
+    [ { label: "Shop items", path: admin_shop_items_path },
+      { label: "Boss chain", path: admin_bosses_path },
+      { label: "Quests", path: admin_quests_path },
+      { label: "Short links", path: admin_short_links_path },
+      ({ label: "Teams", path: admin_teams_path } if feature?(:team)),
+      ({ label: "Plinko", path: admin_plinko_path } if feature?(:plinko)),
+      ({ label: "NPS survey", path: admin_nps_path } if feature?(:nps)),
+      ({ label: "Email", path: admin_email_path } if feature?(:email)),
+      { label: "Image storage", path: admin_r2_path },
+      { label: "Unified push", path: admin_unified_path },
+      { label: "Crescent", path: admin_ysws_imports_path },
+      { label: "Feature flags", path: flipper_ui_path, external: true } ].compact
+  end
+
+  # Whether a nav link is the page the staff member is on: the dashboard only exactly, any other page also for the pages under it.
+  def admin_page_current?(path)
+    request.path == path || (path != admin_root_path && request.path.start_with?("#{path}/"))
+  end
+
+  # "+3 (+33%)" for `now` against `before`; "same" when equal; nil when there is nothing to compare with.
+  def admin_change(now, before)
+    return unless before&.positive?
+
+    diff = now - before
+    return "same as" if diff.zero?
+
+    format("%<sign>s%<diff>s (%<sign>s%<percent>d%%) vs", sign: diff.positive? ? "+" : "-", diff: number_with_precision(diff.abs, precision: 1, strip_insignificant_zeros: true), percent: (diff.abs * 100.0 / before).round)
+  end
+
+  # Time as hours with one decimal: "12.5 h".
+  def admin_hours(seconds) = "#{number_with_precision(seconds / 3600.0, precision: 1, delimiter: ',', strip_insignificant_zeros: true)} h"
+
   # What a staff member typed into one form that the server refused (@typed = { form:, values: }), so the page comes back with it instead of blank.
   # Only the form that was submitted gets its values back: the order page has several forms with a field of the same name.
   def typed_value(form, key, fallback = nil)
