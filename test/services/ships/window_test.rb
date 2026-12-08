@@ -68,7 +68,7 @@ class Ships::WindowTest < ActiveSupport::TestCase
     assert window.empty?
     ship.update_columns(status: "withdrawn")
     assert_equal HOUR, window.seconds
-    ship.update_columns(status: "rejected", rejection_reason: "no", reviewed_at: Time.current)
+    ship.update_columns(status: "changes_needed", rejection_reason: "no", reviewed_at: Time.current)
     assert_equal HOUR, window.seconds
   end
 
@@ -117,7 +117,7 @@ class Ships::WindowTest < ActiveSupport::TestCase
     move_link(@project, other)
     ship.update_columns(status: "withdrawn")
     assert_equal 2 * HOUR, Ships::Window.call(other).seconds
-    ship.update_columns(status: "rejected", rejection_reason: "no", reviewed_at: Time.current)
+    ship.update_columns(status: "changes_needed", rejection_reason: "no", reviewed_at: Time.current)
     assert_equal 2 * HOUR, Ships::Window.call(other).seconds
   end
 

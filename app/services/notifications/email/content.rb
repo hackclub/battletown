@@ -10,6 +10,7 @@ module Notifications
         case row.kind
         when "ship_approved" then ship_approved(row, user)
         when "ship_rejected" then ship_rejected(row, user)
+        when "ship_changes_needed" then ship_changes_needed(row, user)
         when "returning_nudge" then returning_nudge(row, user)
         when "order_shipped" then order_shipped(row, user)
         end
@@ -45,7 +46,16 @@ module Notifications
         ship = user.ships.find_by(id: row.subject_id, status: "rejected")
         return nil unless ship
 
-        { project: Message.short(ship.project.display_name), reason: Message.sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
+        { project: Message.short(ship.project.display_name), reason: Message.sentence(ship.rejection_reason), link: Links.ship(ship) }
+      end
+
+      def ship_changes_needed(row, user)
+        ship = user.ships.find_by(id: row.subject_id, status: "changes_needed")
+        return nil unless ship
+
+        notes = Ships::ReviewerNotes.for(ship)
+        { project: Message.short(ship.project.display_name), todos: notes.todos.map { |todo| todo.to_s.squish.then { |line| line.include?("](") ? line : line.truncate(Message::REASON_MAX) } }, quote: (Message.sentence(notes.quote) if notes.quote),
+          link: Links.fix_ship(ship) }
       end
     end
   end

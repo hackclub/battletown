@@ -40,7 +40,7 @@
     <% if ship.counts_for_good? %>
       <div class="alert alert--warning admin-warning" role="note">
         <p class="alert__title admin-warning__title">This ship's boss has already been defeated</p>
-        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, its hours are spent for good: the player can't ship them again and no coins are paid. The player can't withdraw it either. Approving (even with fewer hours) pays as usual.</p>
+        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, or ask for changes, its hours are spent for good: the player can't ship them again and no coins are paid. The player can't withdraw it either. Approving (even with fewer hours) pays as usual.</p>
       </div>
     <% end %>
 
@@ -73,13 +73,13 @@
           <dt>Made it their own</dt><dd class="admin-text"><%= ship.made_it_own %></dd>
         </dl>
         <% if ship.status_submitted? %>
-          <p class="alert admin-warning" role="note"><strong>Is this more than the tutorial?</strong> Open the repository<%= " and the demo" if ship.demo_url.present? %> and compare<%= " it with the tutorial link" if ship.tutorial_url.present? %>. Reject it if it is the tutorial followed as written. A project that adds its own features, design or data is fine to approve.</p>
+          <p class="alert admin-warning" role="note"><strong>Is this more than the tutorial?</strong> Open the repository<%= " and the demo" if ship.demo_url.present? %> and compare<%= " it with the tutorial link" if ship.tutorial_url.present? %>. Ask for changes if it is the tutorial followed as written. A project that adds its own features, design or data is fine to approve.</p>
         <% end %>
         <% if ship.status_submitted? && ship.user_id != current_user.id && !held %>
-          <%= form_with url: reject_admin_ship_path(ship), method: :patch, class: "admin-form",
-                        data: { turbo_confirm: "Reject this ship? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
+          <%= form_with url: request_changes_admin_ship_path(ship), method: :patch, class: "admin-form",
+                        data: { turbo_confirm: "Ask for changes? The teen will see this message: #{config.tutorial_rejection_reason}. Their hours stay theirs to ship again, and no coins are paid for this ship." } do |form| %>
             <%= form.hidden_field :reason_preset, value: config.tutorial_rejection_reason, id: nil %>
-            <%= form.submit "Reject: this is the tutorial as written", class: "btn btn--danger" %>
+            <%= form.submit "Ask for changes: this is the tutorial as written", class: "btn" %>
           <% end %>
         <% end %>
       </section>
@@ -105,11 +105,28 @@
           <div><%= form.submit(@refused ? "Take over and approve" : (@unsettled.any? ? "Approve anyway" : "Approve"), class: "btn btn--primary", id: "ship-approve-submit", hidden: true) %></div>
         <% end %>
 
-        <%# With the checklist, the floating bar sends the rejection (its message box fills the note), so these fields and button stay out of sight. -%>
+        <%# Two outcomes besides approving. With the checklist, the floating bar sends them (its message box fills the note), so these fields and buttons stay out of sight. -%>
+        <section class="card admin-panel" aria-labelledby="ship-changes" <%= "hidden" if editable %>>
+          <h2 id="ship-changes" class="card__title">Changes needed</h2>
+          <%= form_with url: request_changes_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-changes-form",
+                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Ask for changes? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Ask for changes? The teen sees your list and can ship the same hours again once they have done it.'}" } do |form| %>
+            <div class="field">
+              <%= form.label :reason_preset, "Quick to-do" %>
+              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence, }, class: "select", id: "ship-changes-preset" %>
+            </div>
+            <div class="field" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>">
+              <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note" %>
+              <%= form.text_area :reason_note, id: "ship-changes-note", value: form_values[:reason_note].presence, class: "textarea", rows: 4, maxlength: Ship::CHANGES_MAX, placeholder: "One thing per line, as a to-do", "aria-describedby": "changes-hint", data: { todo_list_target: "field" } %>
+              <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
+              <span id="changes-hint" class="field__hint admin-form__hint">Each line becomes a box the teen ticks before shipping again. Up to <%= Ship::TODO_MAX %> lines.</span>
+            </div>
+            <div><%= form.submit(@refused ? "Take over and ask for changes" : "Ask for changes", class: "btn", id: "ship-changes-submit", hidden: editable) %></div>
+          <% end %>
+        </section>
         <section class="card admin-panel" aria-labelledby="ship-reject" <%= "hidden" if editable %>>
           <h2 id="ship-reject" class="card__title">Reject</h2>
           <%= form_with url: reject_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-reject-form",
-                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Reject this ship? The teen sees your reason and can ship the same hours again.'}" } do |form| %>
+                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Reject this ship? The teen sees your reason, and this project can never be shipped again.'}" } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick reason" %>
               <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
@@ -117,7 +134,7 @@
             <div class="field">
               <%= form.label :reason_note, "Your own words (optional if you picked one)" %>
               <%= form.text_area :reason_note, id: "ship-reject-note", value: form_values[:reason_note].presence, class: "textarea", rows: 3, maxlength: Ship::REASON_MAX, "aria-describedby": "reject-hint" %>
-              <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this. Up to <%= Ship::REASON_MAX %> characters in all.</span>
+              <span id="reject-hint" class="field__hint admin-form__hint">The teen sees this, and the project can't be shipped again. Up to <%= Ship::REASON_MAX %> characters in all.</span>
             </div>
             <%= hidden_field_tag :outcome, "reject", id: "ship-reject-outcome" %>
             <div><%= form.submit(@refused ? "Take over and reject" : "Reject", class: "btn btn--danger", id: "ship-reject-submit", hidden: editable) %></div>

@@ -31,6 +31,7 @@ module Notifications
       when "ship_reminder", "ship_mvp" then ship_reminder(row, user)
       when "ship_approved" then ship_approved(row, user)
       when "ship_rejected" then ship_rejected(row, user)
+      when "ship_changes_needed" then ship_changes_needed(row, user)
       when "order_shipped" then order_status(row, user, %w[shipped fulfilled])
       when "order_fulfilled" then order_status(row, user, %w[fulfilled])
       when "order_cancelled" then order_status(row, user, %w[cancelled])
@@ -116,7 +117,22 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "rejected")
       return nil unless ship
 
-      { project: short(ship.project.display_name), reason: sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
+      { project: short(ship.project.display_name), reason: sentence(ship.rejection_reason), link: Links.ship(ship) }
+    end
+
+    # Changes needed: the to-dos as one line each ("- one - two"), or the reviewer's words when they wrote free text; the link opens "Fix and ship again".
+    def ship_changes_needed(row, user)
+      ship = user.ships.find_by(id: row.subject_id, status: "changes_needed")
+      return nil unless ship
+
+      { project: short(ship.project.display_name), reason: changes_text(ship), link: Links.fix_ship(ship) }
+    end
+
+    def changes_text(ship)
+      notes = Ships::ReviewerNotes.for(ship)
+      return sentence(notes.quote) if notes.todos.empty?
+
+      notes.todos.map { |todo| "\u2022 #{Ships::TodoText.plain(todo.to_s.squish).truncate(REASON_MAX)}" }.join(" ")
     end
 
     # Only while the `returning` flag is on, only while the idle period it was queued for is still the current one, and

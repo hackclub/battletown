@@ -359,21 +359,24 @@ class DashboardTest < ActionDispatch::IntegrationTest
     project = make_project(@user)
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "The demo link does not open.")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
     connect_hackatime(@user)
     dashboard
     assert_select ".stage__next[data-step='fix']"
     assert_select ".stage a.stage__cta[href^='#{new_project_ship_path(project)}'] .next-step__label", "Your ship needs changes"
     assert_equal new_project_ship_path(project, from: ship.id), css_select(".stage a.stage__cta").first["href"]
-    assert_select ".stage__next .next-step__note", "The demo link does not open."
+    assert_select ".stage__next .changes-todos label", "The demo link does not open."
+    assert_select ".stage__next .next-step__note", 0, "the to-dos are listed above, so the step does not repeat them"
     assert_select "h2#stage-title", "Your ship needs changes."
     assert_select ".stage__next #dash-goal", 0, "it stands in the progress bar's place"
   end
 
-  test "a long reason is cut short, and the Connect step still shows under it" do
+  test "a note that is not a to-do list is cut short under the step, and the Connect step still shows under it" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
-    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: ("The demo is broken and the README is empty. " * 6).strip)
+    ship = submit_ship(project)
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "placeholder" ])
+    ship.update_columns(review_todos: [], rejection_reason: ("The demo is broken and the README is empty. " * 6).strip)
     dashboard
     note = css_select(".stage__next .next-step__note").first.text
     assert_operator note.length, :<=, 140
@@ -385,7 +388,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "once the ship is sent again the fix step goes away" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
-    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: "Add a real README.")
+    Ships::RequestChanges.call(ship: submit_ship(project), reviewer: users(:new_user), todos: [ "Add a real README." ])
     connect_hackatime(@user)
     again = submit_ship(project)
     get_ok = dashboard

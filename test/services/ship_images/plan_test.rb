@@ -28,7 +28,7 @@ class ShipImages::PlanTest < ActiveSupport::TestCase
   def force_status(ship, status)
     columns = { status: status, submitted_at: Time.current, reviewed_at: nil, approved_seconds: nil, rejection_reason: nil }
     columns.merge!(reviewed_at: Time.current, approved_seconds: HOUR) if status == "approved"
-    columns.merge!(reviewed_at: Time.current, rejection_reason: "Needs more") if status == "rejected"
+    columns.merge!(reviewed_at: Time.current, rejection_reason: "Needs more") if status == "changes_needed"
     ship.update_columns(columns)
   end
 
@@ -146,7 +146,7 @@ class ShipImages::PlanTest < ActiveSupport::TestCase
     end
     assert_equal 1, stored(ship).size
 
-    force_status(ship, "rejected")
+    force_status(ship, "changes_needed")
     assert_not plan({ "1" => { remove: "1" } }, ship: Ship.find(ship.id)).errors?
   end
 
@@ -161,7 +161,7 @@ class ShipImages::PlanTest < ActiveSupport::TestCase
   def rejected_ship_with_images
     ship = save_ship(plan("1" => slot(bytes: png_bytes(30, 30)), "2" => slot(bytes: png_bytes(31, 31))), submit: true)
     ShipImage.where(ship_id: ship.id, position: 1).update_all(alt: "First") # a description stored before the field was removed
-    force_status(ship, "rejected")
+    force_status(ship, "changes_needed")
     Ship.find(ship.id)
   end
 

@@ -74,7 +74,7 @@ class AnalyticsProductEventsTest < ActiveSupport::TestCase
   test "a second ship is the second, and shipping again after a rejection says so" do
     project = shippable_project
     first = submit_ship(project)
-    Ships::Reject.call(ship: first, reviewer: @reviewer, reason: "Needs a demo")
+    Ships::RequestChanges.call(ship: first, reviewer: @reviewer, todos: [ "Needs a demo" ])
     second = submit_ship(project)
 
     assert_equal second.id, Ship.where(user_id: @user.id, status: "submitted").sole.id

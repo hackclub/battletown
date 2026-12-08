@@ -1,0 +1,10 @@
+<%# Shown instead of the ship form when a reviewer rejected this project's last ship (Project#rejected_ship). Locals: project, ship (the rejected one). -%>
+<section class="card ship-window ship-result--rejected stack" aria-labelledby="ship-rejected-heading">
+  <h2 id="ship-rejected-heading" class="card__title">This project was rejected</h2>
+  <p class="alert alert--danger">A reviewer said: <%= ship.rejection_reason %></p>
+  <p><strong><%= project_saved_name(project) %></strong> can't be shipped again, and the hours in the rejected ship can't be shipped again either. You can keep coding, and a new project starts a ship of its own.</p>
+  <p class="projects-actions">
+    <%= link_to "See the rejected ship", ship_path(ship), class: "btn" %>
+    <%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %>
+  </p>
+</section>
