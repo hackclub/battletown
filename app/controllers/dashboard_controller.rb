@@ -4,6 +4,7 @@ class DashboardController < ApplicationController
   before_action :require_login, :require_onboarded
 
   def show
+    Hackatime::SyncNow.later(current_user) # fresh hours within a minute of looking, in the background; the hourly cron is only the safety net
     settle_finished_days
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
     hackatime_options = link_the_only_hackatime_project
