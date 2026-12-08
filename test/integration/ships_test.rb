@@ -39,6 +39,46 @@ class ShipsTest < ActionDispatch::IntegrationTest
       project: { repo_url: repo_url, demo_url: demo_url, based_on_tutorial: based_on_tutorial, tutorial_url: tutorial_url }.compact, ship_action: action }
   end
 
+  # --- autosave and the form's ticks ---
+
+  test "the autosave saves a draft and answers JSON, the second one updates the same draft" do
+    three_hours
+    sign_in_as @user
+    post project_ships_path(@project), params: ship_params(action: "draft").merge(autosave: "1"), as: :json
+    assert_response :success
+    first = response.parsed_body
+    assert first["ok"]
+    ship = Ship.find(first["ship_id"])
+    assert ship.status_draft?
+    assert_equal edit_ship_path(ship), first["edit_path"]
+    patch first["update_path"], params: ship_params(description: "More words.", action: "draft").merge(autosave: "1", confirm: { readme: "1", playable: "0", shots: "0" })
+    assert_response :success
+    assert_equal "More words.", ship.reload.description
+    assert_equal({ "shots" => false, "readme" => true, "playable" => false }, ship.confirmations)
+  end
+
+  test "a post the autosave cannot save answers 422 with words, not a page" do
+    three_hours
+    sign_in_as @user
+    post project_ships_path(@project), params: ship_params(repo_url: "https://example.com/not-github", action: "draft").merge(autosave: "1")
+    assert_response :unprocessable_content
+    assert_equal false, response.parsed_body["ok"]
+    assert response.parsed_body["errors"].any?
+  end
+
+  test "sending a ship needs the form's boxes ticked when the form sent them" do
+    three_hours
+    sign_in_as @user
+    assert_no_difference "Ship.count" do
+      post project_ships_path(@project), params: ship_params.merge(confirm: { readme: "1", playable: "0" })
+    end
+    assert_response :unprocessable_content
+    assert_select ".alert, .form-errors, [role=alert]", /The playable link is updated/
+    assert_difference "Ship.count", 1 do
+      post project_ships_path(@project), params: ship_params.merge(confirm: { readme: "1", playable: "1" })
+    end
+  end
+
   # --- access ---
 
   test "signed-out visitors are sent home from every ships route" do

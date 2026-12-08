@@ -30,8 +30,8 @@ class ShipsController < ApplicationController
     track_event(:ship_form_viewed)
   end
 
-  # The ship form's two kinds of post: "Save draft" and "Submit ship" write the ship (Ships::Submit); "Save details" (the form shown while
-  # there is nothing to ship yet) writes only the project's details and Hackatime projects.
+  # The ship form's kinds of post: the form saves itself as it is filled in (autosave=1: a draft, answered as JSON, see `autosave?`), "Submit ship" sends it
+  # (Ships::Submit); "Save details" (the form shown while there is nothing to ship yet) writes only the project's details and Hackatime projects.
   def create
     return save_details_only if params[:ship_action].to_s == "details"
 
@@ -82,6 +82,25 @@ class ShipsController < ApplicationController
     (raw.is_a?(ActionController::Parameters) ? raw : ActionController::Parameters.new).permit(:description, :made_it_own)
   end
 
+  # What the player ticked that no check can know (the picture shows the project running, the README says how to run it, the playable link is up to
+  # date). nil when the form sent none of the boxes (an older form, a script): the ship's saved ticks stay as they were.
+  CONFIRMATIONS = { "shots" => "This screenshot shows my project running", "readme" => "My README says how to run it",
+                    "playable" => "The playable link is updated with all of the changes I've made" }.freeze
+
+  def confirmations_sent
+    raw = params[:confirm]
+    return unless raw.is_a?(ActionController::Parameters)
+
+    CONFIRMATIONS.keys.to_h { |key| [ key, raw[key].to_s == "1" ] }
+  end
+
+  # The ship's own attributes for Ships::Submit: its text and the ticks.
+  def ship_attributes
+    attributes = ship_params.to_h.symbolize_keys
+    ticks = confirmations_sent
+    ticks ? attributes.merge(confirmations: ticks) : attributes
+  end
+
   # The project fields the form sent. A form from before the two were merged (an open tab, a script) sent the links as ship[repo_url]
   # and ship[demo_url] with no project fields: they are taken as the project's.
   def project_attributes
@@ -93,8 +112,11 @@ class ShipsController < ApplicationController
     raw.permit(:repo_url, :demo_url).to_h.symbolize_keys
   end
 
-  # The form has two buttons: "Save draft" sends ship_action=draft, "Submit ship" anything else.
+  # The form's one button, "Submit N hours for review", sends ship_action=submit. The autosave sends ship_action=draft (and an older form's "Save draft" did too).
   def submitting? = params[:ship_action].to_s != "draft"
+
+  # The form saving itself while it is filled in (ships/_form, ship_form_controller.js): the same save as "Save draft", answered as JSON instead of a page.
+  def autosave? = params[:autosave].to_s == "1" && !submitting?
 
   def submit_and_respond(ship)
     submitting = submitting?
@@ -109,6 +131,11 @@ class ShipsController < ApplicationController
       plan.errors << "Add at least one screenshot of your project before you submit it."
       @screenshot_error = plan.errors.last # shown beside the first slot too (ships/_image_fields), as well as in the box at the top
       return render_image_errors(ship, plan)
+    end
+
+    if submitting
+      @confirmations_missing = confirmations_missing(plan)
+      return render_confirmation_errors(ship) if @confirmations_missing.any?
     end
 
     # With the flag `r2_storage` on, the new pictures are put to R2 NOW, before the ship's transaction (which holds locks and must not wait on the
@@ -128,10 +155,12 @@ class ShipsController < ApplicationController
       plan.commit!(saved_ship) if plan&.changes?
       Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids, notes: quest_notes) unless quest_ids.nil?
     end
-    saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_params, submit: submitting, after_save: after_save,
+    saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_attributes, submit: submitting, after_save: after_save,
                                project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
                                shown_names: shown_hackatime_names)
     if saved.persisted? && saved.errors.empty? && @project.errors.empty?
+      return render_autosaved(saved) if autosave?
+
       notice = submitting ? "Ship submitted. A staff member will review it." : "Draft saved."
       redirect_to ship_path(saved), notice: notice, status: :see_other
     else
@@ -140,8 +169,12 @@ class ShipsController < ApplicationController
       render_form(ship)
     end
   rescue Ships::Submit::AlreadyOpen => error
+    return render(json: { open_path: open_ship_path(error.ship) }, status: :conflict) if autosave?
+
     redirect_to open_ship_path(error.ship), notice: "This project already has a ship in progress.", status: :see_other
   rescue Ships::Submit::Busy
+    return render(json: { busy: true }, status: :service_unavailable) if autosave?
+
     # The boss chain lock was not free in time and Submit rolled EVERYTHING back, the project details too: say so and keep what the player typed.
     flash.now[:alert] = "Busy, please try again in a moment. Nothing was saved or sent, and what you typed is still in the form: press the button again."
     @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
@@ -210,11 +243,46 @@ class ShipsController < ApplicationController
     render_form(ship)
   end
 
+  # The ticks a submit needs: the README and the playable link always, the picture when the ship will hold one. The labels are the form's own.
+  # A form that sent none of the boxes (an older tab, a script) is not asked: only the new form's boxes are enforced.
+  def confirmations_missing(plan)
+    sent = confirmations_sent
+    return [] unless sent
+
+    needed = %w[readme playable]
+    needed.unshift("shots") if plan && plan.count_after.positive?
+    needed.reject { |key| sent[key] }
+  end
+
+  def render_confirmation_errors(ship)
+    @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @ship.assign_attributes(ship_params)
+    @project.assign_attributes(project_attributes)
+    @confirmations_missing.each { |key| @ship.errors.add(:base, "Tick \"#{CONFIRMATIONS.fetch(key)}\".") }
+    @details_saved = false
+    render_form(ship)
+  end
+
+  # The autosave's answer: where the draft lives now (the first save makes it), and the pictures it holds, so the form can show what is saved
+  # instead of the files it sent.
+  def render_autosaved(saved)
+    images = saved.images.reorder(:position).map { |image| { position: image.position, url: ship_image_path(saved, image.position), alt: image.alt_text(saved.project&.name) } }
+    render json: { ok: true, ship_id: saved.id, update_path: ship_path(saved), edit_path: edit_ship_path(saved), images: images }
+  end
+
   def render_form(ship)
+    return render_autosave_errors if autosave?
+
     load_window
     @chosen = chosen_hackatime_names if ticked_hackatime_names
     load_picker(@project)
     render(ship ? :edit : :new, status: :unprocessable_content)
+  end
+
+  # What stopped the autosave, as words (the form shows them near the field, not as "could not save"): nothing was written.
+  def render_autosave_errors
+    messages = helpers.project_error_messages(@project) + helpers.ship_error_messages(@ship)
+    render json: { ok: false, errors: messages.uniq }, status: :unprocessable_content
   end
 
   def save_details_only
