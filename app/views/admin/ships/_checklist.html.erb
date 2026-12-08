@@ -144,9 +144,10 @@
       <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" data-char-limit-target="field" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
     </div>
   </div>
-  <div class="review-bar__panel" data-review-checklist-target="panel" hidden>
+  <div class="review-bar__panel" data-review-checklist-target="panel" data-controller="todo-list" data-todo-list-active-value="false" data-todo-list-max-value="<%= Ship::TODO_MAX %>" hidden>
     <p class="field__hint" data-review-checklist-target="noteHint"></p>
-    <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
+    <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-todo-list-target="field" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
+    <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
   </div>
   <div class="review-bar__main">
     <button type="button" class="btn btn--icon review-bar__collapse" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>

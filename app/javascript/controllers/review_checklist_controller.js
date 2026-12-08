@@ -355,7 +355,7 @@ export default class extends Controller {
 
   edited() {
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
-    this.edited_ = this.noteTarget.value.trim() !== ""
+    this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
     this.save()
   }
@@ -368,7 +368,7 @@ export default class extends Controller {
       return
     }
     if (!this.noteTarget.value.trim()) {
-      this.noteTarget.focus()
+      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
       return
     }
     const changes = outcome === "changes"
@@ -450,6 +450,7 @@ export default class extends Controller {
       if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
       if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
       this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
@@ -472,5 +473,6 @@ export default class extends Controller {
   // The counter lives in the box (char_limit_controller.js); programmatic changes to the note ask it to look again.
   updateCount() {
     this.noteTarget.closest("[data-controller~='char-limit']")?.dispatchEvent(new CustomEvent("char-limit:refresh"))
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:load"))
   }
 }
