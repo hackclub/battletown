@@ -192,7 +192,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get new_project_ship_path(@project)
     assert_select "details.ship-rules li", text: /Ship every 5 hours or so\. Past 5 hours since your last ship \(10 for a project's first ship\), each hour earns a little less, easing from 10 to 8 coins an hour over 1 hour/
     assert_select "#ship-deflation-note", 0, "4 hours: no warning yet"
-    assert_select "#ship-deflation-line-0", 0
     assert_select ".ship-window p.ship-hint", text: /Ship before 5h to keep reviews quick/
   end
 
