@@ -42,3 +42,4 @@ Known gaps:
 - The daily-goal slider tops out at 5 hours a day (was 3).
 - The slider offers only paces that reach the prize by Dec 31; to code less, pick a cheaper prize. 5 hours a day is the cap everywhere (onboarding, Change goal, Settings); coding past the goal still counts.
 - "When do you usually code?" stays, but each answer names a time: "In the morning, around 7am", "After school, around 4pm", "In the evening, around 7pm", "Late at night, around 9pm". The time becomes the daily reminder time, and the plan sentence says "in the evening" again.
+- The team step ("Code with a friend?") is option rows like every other question: Start a team, I have a team link (opens a box for the link; sending it asks that team to let you in), Not now. Lead: "A team earns +5% on days you both code." Shown to Armand 2026-12-08, not yet approved.
