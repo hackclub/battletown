@@ -2,9 +2,9 @@ module Ships
   # The words about the coin gradient and the "ship now" prompt, for the active project's unshipped time (the ship window). One place, so
   # the dashboard and the ship form say the same thing; every number comes from Game::Config and Coins::Conversion.
   #
-  #   * `warning` (loud: an alert box) from `coins.ship_warning_hours` on, for EVERY ship, first or not. Shipping often keeps reviews quick.
+  #   * `warning` (loud: an alert box) from an hour before `coins.ship_warning_hours` ("Ship in the next 45 minutes…") and from it on, for EVERY ship, first or not. Shipping often keeps reviews quick.
   #     Where the project's gradient has started (a normal ship from the warning on) it also says what an hour earns now.
-  #   * `note` (quiet): from an hour before the warning, "Ship before Nh"; during a first ship's taper, what an hour earns now (its warning
+  #   * `note` (quiet): from an hour before the warning, "Ship in the next hour…"; during a first ship's taper, what an hour earns now (its warning
   #     does not say); past the floor, "You're at 8 coins an hour now."
   #
   # Nothing here is stored or paid: it only reads the config and the seconds.
@@ -36,6 +36,7 @@ module Ships
     def warn_at = config.ship_warning_seconds
 
     def warning
+      return soon if seconds >= warn_at - 3600 && seconds < warn_at
       return if seconds < warn_at
 
       since = first? ? "on this project" : "since your last ship"
@@ -53,9 +54,15 @@ module Ships
       end
     end
 
+    # The hour before the warning hour: the same alert box, with how long is left.
+    def soon
+      return "Ship in #{time_left} to keep reviews quick." if first?
+
+      "Ship in #{time_left} to get the full #{config.coins_per_hour} coins for every hour. Hours past #{hours(start)} earn less."
+    end
+
     def notes
       list = []
-      list << "Ship before #{hours(warn_at)} #{first? ? 'to keep reviews quick' : "to keep the full #{config.coins_per_hour} coins an hour"}." if seconds >= warn_at - 3600 && seconds < warn_at
       if seconds > start && seconds < full
         list << "You're earning about #{rate} coins an hour now, easing to #{floor} by #{hours(full)}." if first?
       elsif seconds >= full
@@ -76,6 +83,14 @@ module Ships
     def hours(total_seconds)
       value = Rational(total_seconds, 3600)
       "#{value.denominator == 1 ? value.to_i : value.round(2).to_f}h"
+    end
+
+    # The time until the warning hour: "the next hour", or "the next 45 minutes" (rounded up, so never less than there is).
+    def time_left
+      minutes = ((warn_at - seconds) / 60.0).ceil
+      return "the next hour" if minutes >= 60
+
+      "the next #{minutes} #{minutes == 1 ? 'minute' : 'minutes'}"
     end
 
     # "5h" or "5h 12m", rounded down: never more than there is.

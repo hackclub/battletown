@@ -186,13 +186,12 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-window h2", text: /You've coded 2 hours on this project since your last ship/
   end
 
-  test "the form has no coin-rate rule in its rules list, and no visible line under the warning hour" do
+  test "the form has no coin-rate rule in its rules list, and from 4 hours the warning box says how long is left" do
     code(@user, D[1], 4 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "details.ship-rules li", text: /coins an hour/, count: 0
-    assert_select "#ship-deflation-note", 0, "4 hours: no warning yet"
-    assert_select ".ship-window p.ship-hint", text: /Ship before 5h to keep reviews quick/
+    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship in the next hour to keep reviews quick."
   end
 
   test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do

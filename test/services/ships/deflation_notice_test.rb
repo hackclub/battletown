@@ -13,10 +13,12 @@ class Ships::DeflationNoticeTest < ActiveSupport::TestCase
     end
   end
 
-  test "from 4 hours a quiet note says to ship before 5, worded by whether the full rate is at stake" do
-    assert_equal [ "Ship before 5h to keep the full 10 coins an hour." ], notice(4 * H).notes
-    assert_equal [ "Ship before 5h to keep reviews quick." ], notice(4 * H, first_ship: true).notes
-    assert_nil notice(5 * H - 1).warning
+  test "from 4 hours the warning box says how long is left, worded by whether the full rate is at stake" do
+    assert_equal "Ship in the next hour to get the full 10 coins for every hour. Hours past 5h earn less.", notice(4 * H).warning
+    assert_equal "Ship in the next hour to keep reviews quick.", notice(4 * H, first_ship: true).warning
+    assert_equal "Ship in the next 1 minute to get the full 10 coins for every hour. Hours past 5h earn less.", notice(5 * H - 1).warning
+    assert_equal "Ship in the next 45 minutes to keep reviews quick.", notice(4 * H + 15 * 60, first_ship: true).warning
+    assert_empty notice(4 * H).notes
   end
 
   test "the warning is at 5 hours for every ship; a normal ship's already says what an hour earns" do

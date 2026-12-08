@@ -271,16 +271,15 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-ship-warning", 0
   end
 
-  test "from 4 hours a quiet note says to ship before 5, under the Ship step" do
+  test "from 4 hours the warning box says how long is left, under the Ship step" do
     sign_in_as @user
     deflation_dashboard(4 * 3600)
-    assert_select ".stage__next #dash-deflation-line", "Ship before 5h to keep reviews quick."
-    assert_select "#dash-ship-warning", 0
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship in the next hour to keep reviews quick."
   end
 
-  test "one second short of 5 hours there is no alert yet" do
+  test "just under 4 hours there is no warning yet" do
     sign_in_as @user
-    deflation_dashboard(5 * 3600 - 1)
+    deflation_dashboard(4 * 3600 - 60)
     assert_select "#dash-ship-warning", 0
   end
 
@@ -301,8 +300,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     long = Ships::Config.current.with(min_seconds: 100 * 3600) # a project that cannot ship yet keeps the goal bar
     stub_method(Ships::Config, :current, ->(*) { long }) { deflation_dashboard(4 * 3600 + 600) }
-    assert_select "#dash-goal .goal-card__foot #dash-deflation-line.goal-card__text", /\AShip before 5h/
-    assert_select ".stage__next > #dash-deflation-line", 0, "one line, not two"
+    assert_select "#dash-goal .goal-card__foot #dash-ship-warning.alert", /\AShip in the next/
+    assert_select ".stage__next > #dash-ship-warning", 0, "one box, not two"
   end
 
   test "the Slack notice shows as a toast until their account is linked to Slack" do
