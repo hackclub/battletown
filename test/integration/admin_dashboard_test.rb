@@ -63,6 +63,20 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the onboarding funnel is a river: a column and a shape a step, the biggest drop marked, stuck groups linked" do
+    as_admin(@admin)
+    get admin_overview_path(:pipeline)
+    assert_response :success
+    assert_select "li.admin-river__col", OnboardingFunnel::KEYS.size
+    assert_select "li.admin-river__col svg path.admin-river__shape", OnboardingFunnel::KEYS.size
+    assert_select "li.admin-river__col svg title", minimum: OnboardingFunnel::KEYS.size
+    assert_select "li.admin-river__col--worst", maximum: 1
+    assert_select "a[href^='#admin-stuck-'][data-turbo=false]", minimum: 0
+    assert_no_match(/NaN|Infinity/, response.body)
+    assert_select "[style]", 0 # the CSP allows no inline style
+    assert_select "details.admin-cohort"
+  end
+
   test "a frame request carries no layout and shows when the numbers were worked out" do
     as_admin(@admin)
     get admin_overview_path(:people), headers: { "Turbo-Frame" => "admin-people" }

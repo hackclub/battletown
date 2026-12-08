@@ -92,26 +92,30 @@
 .admin-split__none { color: var(--color-text-muted); }
 .admin-split__swatch { display: inline-block; inline-size: 0.75rem; block-size: 0.75rem; border-radius: var(--radius-sm); background: var(--tone); }
 
-/* The funnel: a row a step. */
+/* The funnel. */
 .admin-biggest { margin: 0; }
-.admin-funnel { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.admin-funnel__step { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(4rem, 1fr) 4.5rem 4rem 4rem; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
-.admin-funnel__step--worst { background: var(--color-danger-bg); color: var(--color-danger-ink); }
-.admin-funnel__step .progress__bar { inline-size: 100%; }
-.admin-funnel__count, .admin-funnel__share, .admin-funnel__lost { white-space: nowrap; text-align: end; font-variant-numeric: tabular-nums; }
-.admin-funnel__count { font-weight: 700; }
-.admin-funnel__lost { color: var(--color-danger-ink); }
-.admin-medians { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; }
-.admin-medians dt { font-size: var(--text-sm); color: var(--color-text-muted); }
-.admin-medians dd { margin: 0; font-weight: 700; }
+/* The funnel river: a column a step, scrolling sideways inside its card on a phone (never the page). Each column draws its own piece of the river. */
+.admin-river { overflow-x: auto; min-inline-size: 0; max-inline-size: 100%; padding-block-end: var(--space-2); }
+.admin-section__body { min-inline-size: 0; }
+.admin-river__cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(5.25rem, 1fr); margin: 0; padding: 0; list-style: none; min-inline-size: max-content; }
+.admin-river__col { display: grid; grid-template-rows: subgrid; grid-row: span 9; justify-items: center; gap: var(--space-1); padding-inline: var(--space-1); border-inline-start: 2px dashed var(--color-border); text-align: center; font-variant-numeric: tabular-nums; }
+.admin-river__col:first-child { border-inline-start: 0; }
+.admin-river__col--worst { background: var(--color-danger-bg); color: var(--color-danger-ink); }
+.admin-river__cols { grid-template-rows: auto 9rem repeat(7, auto); }
+.admin-river__label { font-size: var(--text-sm); font-weight: 700; align-self: end; overflow-wrap: anywhere; }
+.admin-river__chart { inline-size: 100%; block-size: 100%; overflow: visible; }
+.admin-river__shape { fill: var(--color-primary); }
+.admin-river__col--worst .admin-river__shape { fill: var(--color-danger); }
+.admin-river__baseline { stroke: var(--color-border); stroke-width: 2; }
+.admin-river__count { font-size: var(--text-lg); font-weight: 700; }
+.admin-river__share, .admin-river__kept, .admin-river__median, .admin-river__stuck { font-size: var(--text-sm); color: var(--color-text-muted); }
+.admin-river__col--worst .admin-river__share, .admin-river__col--worst .admin-river__kept, .admin-river__col--worst .admin-river__median { color: var(--color-danger-ink); }
+.admin-river__lost { font-size: var(--text-sm); font-weight: 700; color: var(--color-danger-ink); }
+.admin-river__flag { font-size: var(--text-sm); font-weight: 700; }
+.admin-river__stuck a { color: inherit; }
+.admin-stuck__group:target { outline: 3px solid var(--color-primary); }
 .admin-cohort summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-text-muted); }
 .admin-cohort__form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
-@media (max-width: 40rem) {
-  .admin-funnel__step { grid-template-columns: minmax(0, 1fr) 4rem 5rem; gap: var(--space-1) var(--space-2); }
-  .admin-funnel__label { grid-column: 1 / -1; }
-  .admin-funnel__step .progress__bar { grid-column: 1; }
-  .admin-funnel__lost { display: none; }
-}
 
 /* Who is stuck. */
 .admin-stuck { display: grid; gap: var(--space-1); }
