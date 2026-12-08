@@ -531,6 +531,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
       assert_select "dialog.modal--guide p", 0, "no body text"
       assert_select "dialog.modal--guide button", count: 2
       assert_select "dialog.modal--guide button", text: "Yes, guide me"
+      assert_select "dialog.modal--guide form[target=_blank] button", text: "Yes, guide me" # the guide opens in a new tab; the dashboard stays
+      assert_select "dialog.modal--guide form[target=_blank]", 1, "only Yes leaves the page"
       assert_select "dialog.modal--guide button", text: "No, I'll do it myself"
     end
     %w[few lots].each do |answer|
