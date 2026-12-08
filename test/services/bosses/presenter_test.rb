@@ -445,7 +445,6 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
   end
 
   test "with no unshipped hours nothing is shown and the summary is just the summary" do
-    unshipped_project("tiny", seconds: 600) # under the minimum a ship needs: ignored
     presenter = present(user: nil)
     payload = presenter.public_payload
 

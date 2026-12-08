@@ -87,7 +87,7 @@ class Onboarding::StoryTest < ActiveSupport::TestCase
     assert_equal 1, S.obstacle_lines(%w[idea none], team: true).size
     assert_equal 1, S.obstacle_lines(%w[stuck], team: false).size
     time_line = S.obstacle_lines(%w[time], team: false).first.last
-    assert_includes time_line, "#{Ships::Config.current.min_seconds / 3600} hour"
+    assert_includes time_line, "whenever you like"
     lost = S.obstacle_lines(%w[lost], team: false).first.last
     assert_equal "A new boss appears the moment one is defeated, so there's always something new to fight.", lost
     assert_equal "Getting stuck?", S.obstacle_lines(%w[stuck], team: false).first.first

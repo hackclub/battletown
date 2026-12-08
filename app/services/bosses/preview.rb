@@ -10,7 +10,7 @@ module Bosses
   # Hackatime name linked to the project, the owner's ledger entries from the later of their first counted date and `ships.project_time_from`, and only
   # dates AFTER the last window end of any counting ship that covers that name (a legacy ship with no names covers the names linked to its own
   # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected after its boss fell: `hours_spent`).
-  # Only projects that could be shipped now: active, linked to Hackatime, at least `ships.min_hours` of net time, no ship waiting for review
+  # Only projects that could be shipped now: active, linked to Hackatime, any net time, no ship waiting for review
   # (a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
   # Anything below the minimum, on an archived project or on one waiting for review is ignored, never summed.
   #
@@ -73,7 +73,7 @@ module Bosses
         HAVING SUM(hour_entries.seconds) > 0
       ),
       per_project AS (
-        SELECT project_id, user_id, SUM(seconds) AS seconds FROM daily GROUP BY project_id, user_id HAVING SUM(seconds) >= :min_seconds
+        SELECT project_id, user_id, SUM(seconds) AS seconds FROM daily GROUP BY project_id, user_id HAVING SUM(seconds) > 0
       )
       SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS projects FROM per_project
     SQL
@@ -83,7 +83,7 @@ module Bosses
       SELECT COALESCE(SUM(seconds), 0)::bigint AS total_seconds, COUNT(*)::bigint AS players FROM (
         SELECT SUM(hour_entries.seconds) AS seconds FROM hour_entries JOIN users ON users.id = hour_entries.user_id
         WHERE users.hca_uid LIKE :prefix AND hour_entries.hackatime_project IS NULL AND hour_entries.local_date >= CURRENT_DATE - 1
-        GROUP BY hour_entries.user_id HAVING SUM(hour_entries.seconds) >= :min_seconds
+        GROUP BY hour_entries.user_id HAVING SUM(hour_entries.seconds) > 0
       ) per_player
     SQL
 
@@ -147,14 +147,13 @@ module Bosses
 
     # The simulated players' coded-today minutes, one project each: [seconds, players]. Only players at or above the minimum a ship needs.
     def simulated_totals
-      sql = ApplicationRecord.sanitize_sql_array([ SIMULATED_SQL, { min_seconds: Ships::Config.current.min_seconds, prefix: "#{DevSimulator::UID_PREFIX}%" } ])
+      sql = ApplicationRecord.sanitize_sql_array([ SIMULATED_SQL, { prefix: "#{DevSimulator::UID_PREFIX}%" } ])
       row = ApplicationRecord.connection.select_one(sql)
       [ row.fetch("total_seconds").to_i, row.fetch("players").to_i ]
     end
 
     def sql_for(ships_config, hours_config)
       bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
-                                                            min_seconds: ships_config.min_seconds,
                                                             staff_simulation: HourEntry::STAFF_SIMULATION_LIKE } ])
       bound.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
     end

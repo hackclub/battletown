@@ -563,24 +563,17 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   white-space: nowrap;
 }
 /* The goal tick at the bar's far end stands inside the bar (not half out of it), so the bar, the tick and its label end at the same right margin as the left. */
-.goal-tick--ship.is-marked { margin-inline-start: -0.25rem; }
-.goal-tick--ship .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
+.goal-tick--goal.is-marked { margin-inline-start: -0.25rem; }
+.goal-tick--goal .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
 .goal-ticks { list-style: none; margin: 0; padding: 0; }
-/* Below 40rem the goal's long label ("goal · ship") could reach the last commit label on a long day (3h · commit at 75% of a 4-hour bar), so the end says
-   just "goal" there. The long words stay for assistive tech (the short copy is aria-hidden). */
-.goal-tick__short { display: none; }
-@media (max-width: 40rem) {
-  .goal-tick--ship .goal-tick__full:has(+ .goal-tick__short) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .goal-tick--ship .goal-tick__short { display: inline; }
-}
 /* A mark the bar has passed: its tick sits on the filled part in a darker shade of the ground, and its label is checked. An upcoming one stays cream. */
 .goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
-/* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the commit and goal labels
+/* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the goal label
    under it, starting at the tick so it never runs off the bar's left end. Gold once today has reached it (and its label is checked). */
 :root { --flame: #f4ae3d; --flame-off: #a9adb8; }
 .goal-card__track--streak { --streak-room: 1.5rem; padding-block-start: calc(var(--streak-room) + var(--space-1)); }
-.goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the commit and goal ticks start where they did, just above the bar */
+.goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the goal tick starts where it did, just above the bar */
 .goal-streak-mark { display: none; }
 .goal-streak-mark.is-marked {
   display: block;

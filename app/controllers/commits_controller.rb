@@ -3,10 +3,10 @@ class CommitsController < ApplicationController
   before_action :require_login
   before_action :require_onboarded
 
-  # "Skip for now": skips the commit mark that is due today, whichever it is (the server decides, so a request can only ever skip what is due).
+  # "Skip for now": starts the active project's uncommitted-time clock over, as a commit would. Only while a commit is the next step (the server decides,
+  # so a request can only ever skip what is due).
   def skip
-    mark = dashboard.stage.commit_mark
-    CommitSkip.find_or_create_by!(user_id: current_user.id, day: dashboard.today_date, mark: mark) if mark
+    CommitSkip.create!(user_id: current_user.id, project_id: dashboard.project.id) if dashboard.stage.cta == :commit
     back
   end
 

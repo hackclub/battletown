@@ -1,9 +1,16 @@
 module Dashboard
-  # What the commit marks need to know, nothing more: whether commit checking is on at all, how many commits were found today (the player's local
-  # day, on the active project's repo) and which marks they skipped today. Mark k (at k hours of coding) is satisfied by k commits or a skip.
-  CommitProgress = Data.define(:enabled, :count, :skipped) do
-    def satisfied?(mark) = !enabled || count >= mark || skipped.include?(mark)
+  # What the commit step needs to know, nothing more: whether commit checking is on at all (a game with no GitHub app never asks for a commit) and the
+  # UNCOMMITTED TIME, in seconds: the coding on the active project since the player's last commit found on GitHub or their last "Skip for now", or since
+  # their last ship if that is later. Time of THRESHOLD seconds or less counts as nothing (a few minutes of coding is not worth a commit), so this is
+  # either 0 or more than THRESHOLD.
+  class CommitProgress < Data.define(:enabled, :uncommitted_seconds)
+    THRESHOLD = 10 * 60
 
-    def self.off = new(enabled: false, count: 0, skipped: [])
+    # Settles a raw number of seconds into the figure above.
+    def self.settle(seconds) = seconds > THRESHOLD ? seconds : 0
+
+    def self.off = new(enabled: false, uncommitted_seconds: 0)
+
+    def uncommitted? = uncommitted_seconds.positive?
   end
 end

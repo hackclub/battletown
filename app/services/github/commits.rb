@@ -1,7 +1,7 @@
 module Github
-  # The commits a player made today (their local day) on their active project's repository, for the dashboard's commit marks. They are found through the
+  # The commits a player made (today in their local day, or since a time) on their active project's repository, for the dashboard's commit step. They are found through the
   # player's own GitHub connection (their token, `author=<their login>`), cached for a minute. Never raises: any answer GitHub will not give is "no commits
-  # found" (status :error), so a failed check can never break the dashboard. The player can always skip a mark instead.
+  # found" (status :error), so a failed check can never break the dashboard. The player can always skip instead.
   #
   #   status    :off (no GitHub app set up), :no_connection, :no_repo (the project has no GitHub link), :ok or :error
   #   commits   [{ message (first line, 120 characters), at (epoch seconds) }], newest first
@@ -18,6 +18,17 @@ module Github
 
     # `date` is the player's local date; `fresh` skips the cache ("Check again").
     def today(user:, project:, date:, fresh: false)
+      zone = Hours::Days.zone(user.time_zone)
+      from = zone.local(date.year, date.month, date.day).beginning_of_day
+      between(user: user, project: project, from: from, to: from + 1.day, fresh: fresh)
+    end
+
+    # The player's commits from `from` until now, newest first: how the dashboard finds the last commit (it may be from an earlier day).
+    def since(user:, project:, from:, fresh: false)
+      between(user: user, project: project, from: from, to: Time.current + 1.minute, fresh: fresh)
+    end
+
+    def between(user:, project:, from:, to:, fresh: false)
       return result(:off) unless Config.enabled?
 
       connection = user.github_connection
@@ -26,15 +37,12 @@ module Github
       repo = repo_path(project&.repo_url)
       return result(:no_repo) unless repo
 
-      zone = Hours::Days.zone(user.time_zone)
-      from = zone.local(date.year, date.month, date.day).beginning_of_day
-      to = from + 1.day
       if DevFake.active?(connection)
         commits = DevFake.commits(user).select { |commit| commit[:at] >= from.to_f && commit[:at] < to.to_f }
         return Result.new(status: :ok, commits: shape(commits), repo: repo)
       end
 
-      key = "github-commits/#{user.id}/#{repo}/#{date}/#{connection.updated_at.to_i}"
+      key = "github-commits/#{user.id}/#{repo}/#{from.to_i}/#{connection.updated_at.to_i}"
       Rails.cache.delete(key) if fresh
       Rails.cache.fetch(key, expires_in: TTL) { fetch(connection, repo, from, to) }
     rescue StandardError

@@ -46,15 +46,30 @@ module Ships
       names = project.hackatime_links.order(:hackatime_project).pluck(:hackatime_project)
       return build({}, names) if names.empty?
 
+      by_date = entries(project, names, config, simulated).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+      build(by_date, names)
+    end
+
+    # The window's coded time that the ledger recorded after `time` (the sync that credited it, HourEntry#recorded_at), in seconds. The whole window when
+    # `time` is nil. This is how long the player has coded since a commit, a skip or the like (the dashboard's uncommitted time).
+    def seconds_after(project, time, config: Ships::Config.current, simulated: true)
+      names = project.hackatime_links.pluck(:hackatime_project)
+      return 0 if names.empty?
+
+      scope = entries(project, names, config, simulated)
+      scope = scope.where("hour_entries.recorded_at > ?", time) if time
+      [ scope.sum(:seconds), 0 ].max
+    end
+
+    # The ledger rows inside the window: each linked name from the day after its last counting ship, never before the first counted date.
+    def entries(project, names, config, simulated)
       covered = covered_until(project, names)
-      entries = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
-      entries = entries.without_staff_simulation unless simulated
-      entries = names.map do |name|
-        scope = entries.where(hackatime_project: name)
+      rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
+      rows = rows.without_staff_simulation unless simulated
+      names.map do |name|
+        scope = rows.where(hackatime_project: name)
         covered[name] ? scope.where("local_date > ?", covered[name]) : scope
       end.reduce(:or)
-      by_date = entries.group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
-      build(by_date, names)
     end
 
     # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent.
@@ -70,6 +85,6 @@ module Ships
       Result.new(seconds: by_date.values.sum, start_date: by_date.keys.first, end_date: by_date.keys.last,
                  hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze)
     end
-    private_class_method :covered_until, :build
+    private_class_method :entries, :covered_until, :build
   end
 end

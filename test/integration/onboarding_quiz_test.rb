@@ -63,7 +63,7 @@ class OnboardingQuizTest < ActionDispatch::IntegrationTest
     assert_redirected_to onboarding_step_path("stops_answer")
     follow_redirect!
     assert_select ".info__pairs li", 4
-    assert_select ".info__pairs", /1 hour/
+    assert_select ".info__pairs", /whenever you like/
     assert_select ".info__pairs", /A new boss appears the moment one is defeated/
     assert_select ".info__pairs", /Getting stuck\?/
     assert_select ".info__pairs", /Not sure what to build\?/

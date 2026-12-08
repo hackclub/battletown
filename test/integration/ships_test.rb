@@ -143,14 +143,13 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "details.ship-rules", 1
   end
 
-  test "a linked project with too few hours explains the minimum and shows no form" do
+  test "a linked project with a short window still shows the ship form: there is no minimum" do
     code(@user, D[9], 1800)
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
     assert_select ".ship-window", text: /0\.5 hours/
-    assert_select ".ship-window", text: /at least 1 hour/
-    assert_select "form.ship-form", 0
+    assert_select "form.ship-form", 1
   end
 
   test "a linked project with no hours says to keep coding" do
@@ -261,11 +260,10 @@ class ShipsTest < ActionDispatch::IntegrationTest
   end
 
   test "submitting a project that cannot be shipped is explained, not an error page" do
-    code(@user, D[9], 600)
     sign_in_as @user
     post project_ships_path(@project), params: ship_params
     assert_response :unprocessable_content
-    assert_select ".ship-window", text: /at least 1 hour/
+    assert_select ".ship-window", text: /No coded time/
     assert_equal 0, Ship.count
   end
 

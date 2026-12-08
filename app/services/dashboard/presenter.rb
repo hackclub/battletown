@@ -27,7 +27,7 @@ module Dashboard
 
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
-    ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :min_text, :readiness,
+    ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :readiness,
                                :reason, :can_ship, :ship, :details_needed)
 
     HackatimePanel = Data.define(:state, :title, :message)
@@ -144,7 +144,7 @@ module Dashboard
     def pace_changeable? = pace_choices.size > 1
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
-    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix commit]) && hackatime_connect_step.nil?
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide commit done]) && hackatime_connect_step.nil?
 
     # The one-line warning about the lower rate past the deflation threshold (Game::Config: hours past it in one ship earn the deflated rate).
     # It starts an hour before the threshold, while there is still time to ship, and counts the active project's unshipped coding time
@@ -203,19 +203,15 @@ module Dashboard
       end
     end
 
-    # --- commit marks (Dashboard::Stage reads `commit_progress`; the commit pop-up reads `commit_check`) ---
+    # --- the commit step (Dashboard::Stage reads `commit_progress`; the commit pop-up reads `commit_check`) ---
 
-    # What the commit marks need: commits found today and the marks skipped today. GitHub is only asked once the first mark is reached (before that
-    # nothing can be due), and CommitProgress.off when no GitHub app is set up.
+    # How long the player has coded on the active project since their last commit or skip (or their last ship): see Dashboard::CommitProgress.
+    # GitHub is only asked when the time since the last skip alone is already over the threshold (below it nothing can be due), and not at all when no
+    # GitHub app is set up.
     def commit_progress
       return @commit_progress if defined?(@commit_progress)
 
-      enabled = Github::Config.enabled?
-      @commit_progress = if !enabled || today.seconds < [ today.goal_minutes * 60, 3600 ].min
-        Dashboard::CommitProgress.new(enabled: enabled, count: 0, skipped: [])
-      else
-        Dashboard::CommitProgress.new(enabled: true, count: commit_check.count, skipped: commit_skips)
-      end
+      @commit_progress = build_commit_progress
     end
 
     # The full answer for the pop-up: whether GitHub is connected, the project has a repository, and the commits found today. `fresh:` is for "Check again".
@@ -224,8 +220,6 @@ module Dashboard
 
       @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh)
     end
-
-    def commit_skips = @commit_skips ||= CommitSkip.where(user_id: user.id, day: today_date).pluck(:mark)
 
     # --- the active project (nil when the user has none) ---
 
@@ -453,38 +447,53 @@ module Dashboard
 
     # --- project ---
 
+    # How far back the last commit is looked for (a commit older than this is as good as none: the skip or the ship's own window decides).
+    COMMIT_LOOKBACK = 30.days
+
+    def build_commit_progress
+      return Dashboard::CommitProgress.off unless Github::Config.enabled?
+
+      active = user.active_project
+      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless active
+
+      skipped_at = CommitSkip.last_at(user_id: user.id, project_id: active.id)
+      raw = Ships::Window.seconds_after(active, skipped_at)
+      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
+
+      committed_at = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK).commits.first&.dig(:at)
+      since = [ skipped_at, (Time.zone.at(committed_at) if committed_at) ].compact.max
+      seconds = since == skipped_at ? raw : Ships::Window.seconds_after(active, since)
+      Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))
+    end
+
     def build_project
       active = user.active_project
       return unless active
 
       window = Ships::Window.call(active)
       links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
-      min_seconds = Ships::Config.current.min_seconds
       latest = active.ships.newest_first.first
-      readiness = project_readiness(links, window, min_seconds, latest)
+      readiness = project_readiness(links, window, latest)
       ProjectPanel.new(id: active.id, name: active.display_name, linked_count: links.size,
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
-                       window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds), min_text: hours_text(min_seconds),
-                       readiness: readiness, reason: readiness_reason(readiness, window.seconds, min_seconds),
+                       window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
+                       readiness: readiness, reason: readiness_reason(readiness),
                        can_ship: readiness == :ready, ship: latest && ship_summary(latest),
                        details_needed: active.repo_url.blank?)
     end
 
-    def project_readiness(links, window, min_seconds, latest)
+    def project_readiness(links, window, latest)
       return :ship_open if latest&.open?
       return :no_link if links.empty?
       return :no_hours if window.empty?
 
-      window.seconds < min_seconds ? :too_few : :ready
+      :ready
     end
 
-    def readiness_reason(readiness, seconds, min_seconds)
+    def readiness_reason(readiness)
       case readiness
       when :no_link then "Link a Hackatime project to this project first, so we know which of your coding time to ship."
       when :no_hours then "No coded time on this project since your last ship yet. Code on a linked Hackatime project and it shows up here."
-      when :too_few
-        "You need at least #{hours_text(min_seconds)} on this project to ship. You have #{duration_text(seconds)} so far, " \
-          "#{duration_text(min_seconds - seconds)} to go."
       end
     end
 

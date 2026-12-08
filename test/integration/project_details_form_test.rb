@@ -318,11 +318,10 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
 
     @project.update_columns(name: "Space Farm")
     HourEntry.delete_all
-    code(@user, D[9], 600)
     post project_ships_path(@project), params: ship_post
     assert_response :unprocessable_content
-    assert_select ".ship-window", text: /at least 1 hour/
-    assert_equal "Space Farm 2", @project.reload.name, "refused for too few hours, the details still went in"
+    assert_select ".ship-window", text: /No coded time/
+    assert_equal "Space Farm 2", @project.reload.name, "refused for no coded time, the details still went in"
   end
 
   test "a draft keeps the project and the ship consistent, and continuing it edits the same fields" do

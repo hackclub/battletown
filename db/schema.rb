@@ -205,13 +205,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_050100) do
   end
 
   create_table "commit_skips", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.date "day", null: false
-    t.integer "mark", null: false
     t.datetime "created_at", null: false
+    t.bigint "project_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "day", "mark"], name: "index_commit_skips_on_user_id_and_day_and_mark", unique: true
-    t.check_constraint "mark >= 1 AND mark <= 24", name: "commit_skips_mark_check"
+    t.bigint "user_id", null: false
+    t.index ["user_id", "project_id", "created_at"], name: "index_commit_skips_on_user_id_and_project_id_and_created_at"
   end
 
   create_table "daily_results", force: :cascade do |t|
@@ -1236,6 +1234,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_050100) do
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
+  add_foreign_key "commit_skips", "projects", on_delete: :cascade
   add_foreign_key "commit_skips", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "day_marks", "users", on_delete: :cascade

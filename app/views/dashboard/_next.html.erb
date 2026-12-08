@@ -2,12 +2,12 @@
 <%# The next-step slot, in the right column: always the one next thing to do, in the same place and about the same size. Exactly one of these shows:
       * nothing linked yet and Hackatime has seen a project: the "Pick your project" step, the list of their Hackatime projects (ticking one and pressing Link it links it);
       * nothing linked yet and Hackatime has seen nothing: one slim step row to connect Hackatime, or, once it is linked, a plain line saying to start coding (the page rechecks by itself);
-      * a project that can ship: the Ship step row (its page holds everything a ship needs);
-      * a commit mark reached and not yet committed (or skipped): the "Time to commit" step row (or "Commit and ship <project>" at the daily goal), which opens the commit pop-up
-        (dashboard/_commit_dialog); it comes before the ship, draft and ship-sent rows;
-      * a ship sent back for changes: its step row ("Your ship needs changes", the reviewer's reason under it, to the Fix and ship again page); it comes before the ship and draft rows and the progress bar, after only the Connect Hackatime row;
+      * uncommitted coding (see Dashboard::Stage for the order of the rules): the "Commit" step row, or "Commit and ship <project>", which opens the commit pop-up
+        (dashboard/_commit_dialog); it comes before the ship row;
+      * a ship ready to go, the player's goal met and nothing uncommitted: the Ship step row (its page holds everything a ship needs);
       * a draft or a ship sent: its step row;
-      * a project still short of hours: the progress bar, in the place a step row would be.
+      * the goal met, nothing uncommitted and nothing left to ship: the calm "Done for the day." line;
+      * keep working (the goal not met yet, or a project still short of hours): the progress bar, in the place a step row would be.
     Whenever Hackatime is not connected (or needs reconnecting) the Connect
     Hackatime step shows too, project linked or not: it takes the progress bar's place (nothing is syncing, so the bar would look connected)
     and stands under a Ship, draft or ship-sent step. -%>
@@ -51,10 +51,8 @@
         <div class="next-step"><p class="next-step__note">Hackatime is linked. Start coding to connect your projects.</p></div>
       <% end %>
     </div>
-  <% when :fix %>
-    <%# The latest ship was sent back: say so with the reviewer's reason, and go to the same "Fix and ship again" page the ship and Projects pages use. -%>
-    <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
-                                      note: (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.") %>
+  <% when :done %>
+    <div class="next-step"><p class="next-step__note">Done for the day.</p></div>
   <% when :commit %>
     <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog" %>
   <% when :ship, :continue, :view %>

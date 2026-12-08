@@ -1,7 +1,8 @@
 require "test_helper"
 
-# The dashboard's commit step and pop-up, GitHub linking and "Skip for now" (Github::Commits is stubbed: nothing here touches the network).
-class CommitMarksTest < ActionDispatch::IntegrationTest
+# GitHub linking and the commit pop-up's buttons ("Skip for now", the development fake). The dashboard's own commit step is in DashboardTest, and the
+# rules for it in Dashboard::StageTest (Github::Commits is stubbed: nothing here touches the network).
+class CommitStepTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:onboarded)
     @user.update_columns(pace_minutes: 120)
@@ -49,18 +50,19 @@ class CommitMarksTest < ActionDispatch::IntegrationTest
     assert_nil @user.reload.github_connection
   end
 
-  test "skipping records the due mark for today and is idempotent" do
+  test "skipping records a skip on the active project while a commit is the next step" do
     sign_in @user
-    due = Dashboard::Stage::View.new(phase: :ship, headline: "", cta: :commit, cta_label: "", reason: nil, ticks: [], streak_tick: nil, commit_mark: 1)
-    stage_result = Struct.new(:stage, :today_date).new(due, Date.new(2026, 11, 14))
+    project = Project.create!(user: @user, name: "Space Farm", kind: "game")
+    due = Dashboard::Stage::View.new(headline: "", cta: :commit, cta_label: "", reason: nil, ticks: [], streak_tick: nil)
+    stage_result = Struct.new(:stage, :project).new(due, Struct.new(:id).new(project.id))
     stub_method(Dashboard::Presenter, :new, ->(**) { stage_result }) do
-      2.times { post "/dashboard/commit/skip" }
+      post "/dashboard/commit/skip"
     end
     assert_redirected_to dashboard_path(commit: 1)
-    assert_equal [ [ 1, Date.new(2026, 11, 14) ] ], CommitSkip.where(user: @user).pluck(:mark, :day)
+    assert_equal [ project.id ], CommitSkip.where(user: @user).pluck(:project_id)
   end
 
-  test "skipping when no mark is due writes nothing" do
+  test "skipping when no commit is due writes nothing" do
     sign_in @user
     post "/dashboard/commit/skip"
     assert_equal 0, CommitSkip.where(user: @user).count

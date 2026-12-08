@@ -37,7 +37,7 @@ module EveryTableRows
     WelcomeBackWindow.create!(user: user, starts_on: Date.new(2026, 11, 8), ends_on: Date.new(2026, 11, 10), idle_days: 7)
     ImportedShip.create!(user: user, ysws: "crescent", record_id: "recGuard#{user.id}", title: "Guard ship", description: "guard words", project: project)
     GithubConnection.create!(user: user, github_uid: "1", login: "guard-login", access_token: "guard-github-token", scopes: "read:user", connected_at: Time.current)
-    CommitSkip.create!(user: user, day: Date.new(2026, 11, 9), mark: 1)
+    CommitSkip.create!(user: user, project: project)
     HackatimeConnection.create!(user: user, hackatime_uid: "1", access_token: "guard-token", scopes: "profile read", connected_at: Time.current)
     HcaCredential.create!(user: user, access_token: "guard-hca-token", scopes: "openid address", expires_at: 1.day.from_now, connected_at: Time.current)
     HackatimeDayWindow.create!(user: user, local_date: Date.new(2026, 11, 9), starts_at: Time.utc(2026, 11, 9), ends_at: Time.utc(2026, 11, 10), hackatime_uid: "1")

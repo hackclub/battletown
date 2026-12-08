@@ -1,107 +1,157 @@
 require "test_helper"
 
-# The next-step slot's rules for commits and shipping (Dashboard::Stage), against a plain stand-in for the presenter.
+# The next-step slot's cascade (Dashboard::Stage), against a plain stand-in for the presenter. Each rule has its own test; the first match wins.
 class Dashboard::StageTest < ActiveSupport::TestCase
   Today = Struct.new(:seconds, :goal_minutes, :quick_met, :goal_met, keyword_init: true)
   Project = Struct.new(:name, :can_ship, :readiness, :ship, :window_seconds, keyword_init: true)
-  Fake = Struct.new(:today, :project, :commit_progress, keyword_init: true) do
-    def hackatime_project_to_link? = false
+  Fake = Struct.new(:today, :project, :commit_progress, :link, keyword_init: true) do
+    def hackatime_project_to_link? = link
   end
 
-  def stage(minutes:, goal:, can_ship: true, commits: 0, skipped: [], enabled: true, ship: nil, readiness: nil)
-    today = Today.new(seconds: minutes * 60, goal_minutes: goal, quick_met: true, goal_met: minutes >= goal)
-    project = Project.new(name: "Pocket Pets", can_ship: can_ship, readiness: readiness || (can_ship ? :ready : :too_few), ship: ship, window_seconds: 0)
-    progress = Dashboard::CommitProgress.new(enabled: enabled, count: commits, skipped: skipped)
-    Dashboard::Stage.for(Fake.new(today: today, project: project, commit_progress: progress))
+  HOUR = 3600
+
+  # `today` is today's coding in minutes, `window` the project's coding since its last ship in minutes, `uncommitted` the uncommitted time in minutes
+  # (settled the way the presenter does: 10 minutes or less is none).
+  def stage(today: 0, goal: 60, window: 90, uncommitted: 0, readiness: nil, ship: nil, linked: true, link: false, enabled: true)
+    can_ship = readiness.nil? ? window.positive? : readiness == :ready
+    readiness ||= can_ship ? :ready : :no_hours
+    readiness = :no_link unless linked
+    todays = Today.new(seconds: today * 60, goal_minutes: goal, quick_met: true, goal_met: today >= goal)
+    project = Project.new(name: "Pocket Pets", can_ship: can_ship && linked, readiness: readiness, ship: ship, window_seconds: window * 60)
+    progress = Dashboard::CommitProgress.new(enabled: enabled, uncommitted_seconds: Dashboard::CommitProgress.settle(uncommitted * 60))
+    Dashboard::Stage.for(Fake.new(today: todays, project: project, commit_progress: progress, link: link))
   end
 
-  test "a 2 hour goal at exactly one hour asks for a commit, not a ship" do
-    view = stage(minutes: 60, goal: 120)
-    assert_equal :commit, view.cta
-    assert_equal "Time to commit", view.cta_label
+  def draft = Struct.new(:status, :reason).new("draft", nil)
+  def sent = Struct.new(:status, :reason).new("submitted", nil)
+
+  # --- rule 0: a ship is open ---
+
+  test "rule 0: a ship in review reads View your ship, ahead of everything else" do
+    view = stage(readiness: :ship_open, ship: sent, window: 400, uncommitted: 120, today: 600)
+    assert_equal :view, view.cta
+    assert_equal "View your ship", view.cta_label
   end
 
-  test "before the first mark it is still the countdown" do
-    view = stage(minutes: 59, goal: 120, can_ship: false)
-    assert_equal :commit, view.phase
-    refute_equal :commit, view.cta
+  test "rule 0: a draft reads Continue your draft" do
+    view = stage(readiness: :ship_open, ship: draft, window: 400, uncommitted: 120, today: 600)
+    assert_equal :continue, view.cta
+    assert_equal "Continue your draft", view.cta_label
   end
 
-  test "a detected commit satisfies the mark and the countdown moves on" do
-    view = stage(minutes: 60, goal: 120, commits: 1)
-    assert_not_equal :commit, view.cta
-    assert view.ticks.first.done
-    refute view.ticks.last.done
+  test "a rejected ship is no step of its own: the cascade goes on as if it were not there" do
+    ship = Struct.new(:status, :reason).new("rejected", "no")
+    view = stage(readiness: :ready, ship: ship, today: 60, goal: 60, window: 90)
+    assert_equal :ship, view.cta
+    assert_equal "Ship Pocket Pets", view.cta_label
   end
 
-  test "skipping the mark satisfies it" do
-    view = stage(minutes: 60, goal: 120, skipped: [ 1 ])
-    assert_not_equal :commit, view.cta
-    assert view.ticks.first.done
+  # --- rule 1: nothing linked ---
+
+  test "rule 1: no Hackatime project linked is the guide, or the link step once Hackatime has seen a project" do
+    assert_equal :guide, stage(linked: false, uncommitted: 120, today: 600).cta
+    assert_equal "Follow a guide", stage(linked: false).cta_label
+    view = stage(linked: false, link: true)
+    assert_equal :link, view.cta
+    assert_equal "Link your Hackatime project", view.cta_label
   end
 
-  test "one commit does not cover the second mark on a 3 hour goal" do
-    assert_equal :commit, stage(minutes: 120, goal: 180, commits: 1).cta
-    assert_not_equal :commit, stage(minutes: 120, goal: 180, commits: 2).cta
-    assert_not_equal :commit, stage(minutes: 120, goal: 180, commits: 1, skipped: [ 2 ]).cta
-  end
+  # --- rule 2: over 4.5 hours since the last ship ---
 
-  test "an earlier unsatisfied mark stays due when a later one is reached" do
-    assert_equal :commit, stage(minutes: 120, goal: 180, commits: 0, skipped: [ 2 ]).cta
-  end
-
-  test "an hour goal has one commit and ship tick, commit first then ship" do
-    view = stage(minutes: 60, goal: 60)
+  test "rule 2: over 4.5 hours since the last ship with uncommitted time is Commit and ship" do
+    view = stage(window: 4 * 60 + 31, uncommitted: 30, today: 10, goal: 120)
     assert_equal :commit, view.cta
     assert_equal "Commit and ship Pocket Pets", view.cta_label
-    assert_equal [ :ship ], view.ticks.map(&:key)
-    assert_equal "goal · commit + ship", view.ticks.first.label
-    refute view.ticks.first.done
-    after = stage(minutes: 60, goal: 60, commits: 1)
-    assert_equal :ship, after.cta
-    assert after.ticks.first.done
   end
 
-  test "the goal is a commit mark too: a 2 hour goal needs two commits before ship" do
-    assert_equal :commit, stage(minutes: 120, goal: 120, commits: 1).cta
-    assert_equal "Commit and ship Pocket Pets", stage(minutes: 120, goal: 120, commits: 1).cta_label
-    assert_equal :ship, stage(minutes: 120, goal: 120, commits: 2).cta
-    assert_equal :ship, stage(minutes: 120, goal: 120, commits: 1, skipped: [ 2 ]).cta
-    assert_equal "goal · commit + ship", stage(minutes: 120, goal: 120).ticks.last.label
+  test "rule 2: exactly 4.5 hours is not over it, and the goal rules decide instead" do
+    assert_equal :wait, stage(window: 270, uncommitted: 30, today: 10, goal: 120).cta
+    assert_equal "Commit and ship Pocket Pets", stage(window: 271, uncommitted: 30, today: 10, goal: 120).cta_label
   end
 
-  test "a 90 minute goal counts as the second commit" do
-    assert_equal "Time to commit", stage(minutes: 60, goal: 90).cta_label
-    assert_equal :commit, stage(minutes: 90, goal: 90, commits: 1).cta
-    assert_equal :ship, stage(minutes: 90, goal: 90, commits: 2).cta
+  test "rule 2: over 4.5 hours with nothing uncommitted falls through to Ship, even short of the goal" do
+    view = stage(window: 300, uncommitted: 0, today: 10, goal: 120)
+    assert_equal :ship, view.cta
+    assert_equal "Ship Pocket Pets", view.cta_label
   end
 
-  test "marks below the goal read Time to commit" do
-    assert_equal "Time to commit", stage(minutes: 120, goal: 180, commits: 1).cta_label
+  # --- rule 3: goal met ---
+
+  test "rule 3: goal met with uncommitted time is Commit and ship" do
+    view = stage(today: 60, goal: 60, uncommitted: 11)
+    assert_equal :commit, view.cta
+    assert_equal "Commit and ship Pocket Pets", view.cta_label
   end
 
-  test "ship shows only once the daily goal is met" do
-    view = stage(minutes: 90, goal: 120, commits: 1)
+  test "rule 3: the same button becomes Ship once the commit is found (or skipped)" do
+    assert_equal "Commit and ship Pocket Pets", stage(today: 60, goal: 60, uncommitted: 45).cta_label
+    view = stage(today: 60, goal: 60, uncommitted: 0)
+    assert_equal :ship, view.cta
+    assert_equal "Ship Pocket Pets", view.cta_label
+  end
+
+  # --- rule 4: over an hour uncommitted ---
+
+  test "rule 4: over an hour of uncommitted time, short of the goal, is Commit" do
+    view = stage(today: 61, goal: 240, window: 90, uncommitted: 61)
+    assert_equal :commit, view.cta
+    assert_equal "Commit", view.cta_label
+  end
+
+  test "rule 4: exactly an hour uncommitted is not over it" do
+    assert_equal :wait, stage(today: 60, goal: 240, uncommitted: 60).cta
+  end
+
+  # --- rule 5: keep working ---
+
+  test "rule 5: goal not met, under 4.5 hours and little uncommitted keeps working: no Ship, no button, the goal bar" do
+    view = stage(today: 30, goal: 120, window: 90, uncommitted: 30)
     assert_equal :wait, view.cta
-    assert_equal :goal_ahead, view.phase
-    assert_equal :ship, stage(minutes: 120, goal: 120, commits: 2).cta
+    assert_equal "About 90 minutes until you reach today's goal. Then you can ship Pocket Pets.", view.headline
+    assert_equal [ :goal ], view.ticks.map(&:key)
+    assert_not view.ticks.first.done
   end
 
-  test "a goal met with no shippable project keeps the prep wording" do
-    assert_equal :commit, stage(minutes: 30, goal: 30, can_ship: false).cta
-    assert_equal "Time to commit", stage(minutes: 30, goal: 30, can_ship: false).cta_label
-    view = stage(minutes: 30, goal: 30, can_ship: false, commits: 1)
-    assert_equal :ship_prep, view.phase
-    assert_equal :wait, view.cta
+  test "the dashboard never prompts a Ship below 4.5 hours with the goal unmet, however long the window" do
+    [ 1, 10, 60, 270 ].each do |window|
+      assert_not_equal :ship, stage(today: 30, goal: 120, window: window, uncommitted: 0).cta, "window #{window}"
+    end
   end
 
-  test "a rejected ship outranks the commit row" do
-    ship = Struct.new(:status, :reason).new("rejected", "no")
-    assert_equal :fix, stage(minutes: 60, goal: 120, ship: ship).cta
+  test "goal met, nothing uncommitted and nothing left to ship is Done for the day: a calm line, no button" do
+    view = stage(today: 120, goal: 120, window: 0, uncommitted: 0)
+    assert_equal :done, view.cta
+    assert_equal "Done for the day.", view.headline
   end
 
-  test "with commit checking off nothing is due" do
-    assert_equal :wait, stage(minutes: 60, goal: 120, enabled: false).cta
-    assert_equal :ship, stage(minutes: 120, goal: 120, enabled: false).cta
+  test "Done for the day gives way to Commit and ship once new coding passes 10 minutes uncommitted" do
+    assert_equal :done, stage(today: 120, goal: 120, window: 0, uncommitted: 10).cta
+    assert_equal "Commit and ship Pocket Pets", stage(today: 130, goal: 120, window: 11, uncommitted: 11).cta_label
+  end
+
+  test "a window of 10 minutes is enough to be prompted to ship once the goal is met" do
+    assert_equal :ship, stage(today: 120, goal: 120, window: 10, uncommitted: 0).cta
+  end
+
+  # --- the 10 minute threshold ---
+
+  test "uncommitted time of 10 minutes or less counts as none, over it counts" do
+    assert_equal 0, Dashboard::CommitProgress.settle(10 * 60)
+    assert_equal 601, Dashboard::CommitProgress.settle(601)
+    assert_equal :ship, stage(today: 60, goal: 60, uncommitted: 10).cta
+    assert_equal :commit, stage(today: 60, goal: 60, uncommitted: 11).cta
+  end
+
+  # --- GitHub app not set up ---
+
+  test "with commit checking off nothing is uncommitted, so the goal alone decides" do
+    assert_equal :wait, stage(today: 60, goal: 120, uncommitted: 0, enabled: false).cta
+    assert_equal :ship, stage(today: 120, goal: 120, enabled: false).cta
+  end
+
+  test "the goal bar's one tick sits at the end, with the streak mark before it" do
+    view = stage(today: 10, goal: 120)
+    assert_equal 100.0, view.ticks.first.percent
+    assert_equal 12.5, view.streak_tick.percent
   end
 end

@@ -122,11 +122,8 @@ module Onboarding
 
     # The same lines with the thing that stops them: [[key, acknowledgement, feature]], in the order picked (the key picks the screen's icon).
     def obstacle_entries(picked, team: Features.enabled?(:team))
-      cfg = Ships::Config.current
-      min = (cfg.min_seconds / 3600.0)
-      min = min == min.to_i ? min.to_i : min
       lines = {
-        "time" => [ "Short on time?", "You can ship a project after just #{hours_phrase(min)} of coding." ],
+        "time" => [ "Short on time?", "You can ship a project whenever you like, even after a short session of coding." ],
         "stuck" => [ "Getting stuck?", "Ask in Hack Club's Slack and someone will help you get unstuck." ],
         "lost" => [ "Losing interest?", "A new boss appears the moment one is defeated, so there's always something new to fight." ],
         "idea" => [ "Not sure what to build?", "Teens share what they're building on Hack Club's Slack every day. Borrow an idea." ]
