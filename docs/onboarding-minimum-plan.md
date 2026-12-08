@@ -41,3 +41,4 @@ Known gaps:
 - Open: the guide pop-up's audience now that nobody answers "coded before" (default: players with no linked Hackatime project).
 - The daily-goal slider tops out at 5 hours a day (was 3).
 - The slider offers only paces that reach the prize by Dec 31; to code less, pick a cheaper prize. 5 hours a day is the cap everywhere (onboarding, Change goal, Settings); coding past the goal still counts.
+- "When do you usually code?" stays, but each answer names a time: "In the morning, around 7am", "After school, around 4pm", "In the evening, around 7pm", "Late at night, around 9pm". The time becomes the daily reminder time, and the plan sentence says "in the evening" again.
