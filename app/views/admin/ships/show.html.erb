@@ -115,8 +115,8 @@
               <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence, }, class: "select", id: "ship-changes-preset" %>
             </div>
             <div class="field" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>">
-              <%= form.label :reason_note, "What should they fix? One thing per line, as a to-do: \"Make the demo link open the game\"", for: "ship-changes-note" %>
-              <%= form.text_area :reason_note, id: "ship-changes-note", value: form_values[:reason_note].presence, class: "textarea", rows: 4, maxlength: Ship::REASON_MAX, "aria-describedby": "changes-hint", data: { todo_list_target: "field" } %>
+              <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note" %>
+              <%= form.text_area :reason_note, id: "ship-changes-note", value: form_values[:reason_note].presence, class: "textarea", rows: 4, maxlength: Ship::REASON_MAX, placeholder: "One thing per line, as a to-do", "aria-describedby": "changes-hint", data: { todo_list_target: "field" } %>
               <%= render "admin/ships/todo_rows", max: Ship::TODO_MAX %>
               <span id="changes-hint" class="field__hint admin-form__hint">Each line becomes a box the teen ticks before shipping again. Up to <%= Ship::TODO_MAX %> lines.</span>
             </div>

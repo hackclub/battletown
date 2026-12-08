@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 // Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
 // Reject sends it as the reason (the project can't be shipped again).
 const OPENINGS = { changes: "", reject: "Rejected:" }
-const NOTE_HINTS = { changes: "What should they fix? One thing per line, as a to-do: Make the demo link open the game", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
+const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
 const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
 
