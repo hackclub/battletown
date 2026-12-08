@@ -223,7 +223,7 @@ class Bosses::CheckDefeatTest < ActiveSupport::TestCase
     code(@user, AT.to_date, 2 * HOUR)
     first = travel_to(AT) { Ships::Submit.call(project: project, attributes: ship_attrs, submit: true, now: AT) }
     assert_equal 2 * HOUR, Bosses::Damage.for(big)
-    Ships::Reject.call(ship: first, reviewer: @other, reason: "Add a demo link")
+    Ships::RequestChanges.call(ship: first, reviewer: @other, todos: [ "Add a demo link" ])
     assert_equal 0, Bosses::Damage.for(big), "a rejected ship gives its hours back"
 
     # Meanwhile somebody else's ship brings the boss down.

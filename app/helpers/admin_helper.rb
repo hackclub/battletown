@@ -130,7 +130,7 @@ module AdminHelper
     respond_to?(:admin_user_path) ? link_to(name, admin_user_path(user)) : name
   end
 
-  SHIP_COUNT_LABELS = { "submitted" => "waiting", "approved" => "approved", "rejected" => "rejected", "withdrawn" => "withdrawn" }.freeze
+  SHIP_COUNT_LABELS = { "submitted" => "waiting", "approved" => "approved", "rejected" => "rejected", "changes_needed" => "changes needed", "withdrawn" => "withdrawn" }.freeze
 
   # "2 ships (1 waiting, 1 approved)" from { "submitted" => 1, "approved" => 1 }; "None" when empty.
   def admin_ship_counts_text(counts)

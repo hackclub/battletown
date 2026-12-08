@@ -1,16 +1,16 @@
 module Ships
-  # Staff rejection of a submitted ship, under `ship.with_lock` with the status checked again. The reason (a preset
-  # and/or free text, at most 1000 characters in all) is shown to the teen. The window is not consumed: a rejected
-  # ship's hours are free again, so the project can be fixed and shipped as a NEW ship for the same window.
-  # Emits `ship_rejected.battletown` (ship_id only) after the change is saved. The boss is not re-checked: a rejected
-  # ship stops counting as damage, which can only lower it, and a recorded defeat is never cleared.
+  # Staff REJECTION of a submitted ship, under `ship.with_lock` with the status checked again. The reason (a preset and/or free text, at most 1000
+  # characters in all) is shown to the teen. A rejected ship ends the project's shipping: its hours stay spent (`hours_spent`, and `Ship.window_taken`
+  # counts every rejected ship), and the project cannot be shipped again (Project#rejected_ship, Ships::Submit::ProjectRejected). The softer outcome,
+  # where the teen fixes things and ships the same hours again, is Ships::RequestChanges, which shares this service's lock and boss handling (`decide`).
+  # Emits `ship_rejected.battletown` (ship_id only) after the change is saved. The boss is not re-checked: a rejected ship stops counting as damage,
+  # which can only lower it, and a recorded defeat is never cleared.
   #
-  # ONE HOUR HITS ONE BOSS. The exception: when the ship's boss has already been DEFEATED, the ship's hours were part of the damage that brought it
-  # down, so they are not given back (`hours_spent`): Ships::Window keeps them covered and the player cannot ship them again onto the next boss.
-  # No coins were paid (only approval pays), so the player loses the hours' coins and nothing else; the reviewer is told before rejecting (the
-  # admin ship page) and the teen is told on the ship page. The boss is read under the boss chain lock (after the ship's lock, the order of
-  # Ships::Submit), so a rejection and the defeat that counts the ship take turns: rejected first, the ship no longer counts toward the
-  # defeat and the hours are free as usual; defeat first, the hours are spent. Raises Bosses::Chain::Busy when the lock was not free in time.
+  # ONE HOUR HITS ONE BOSS. For a CHANGES-NEEDED ship the hours are given back, except when the ship's boss has already been DEFEATED: its hours were part
+  # of the damage that brought the boss down, so they are not given back (`hours_spent`) and the player cannot ship them again onto the next boss. No
+  # coins were paid (only approval pays), so the player loses the hours' coins and nothing else. The boss is read under the boss chain lock (after the
+  # ship's lock, the order of Ships::Submit), so a decision and the defeat that counts the ship take turns. Raises Bosses::Chain::Busy when the lock was
+  # not free in time.
   module Reject
     class Invalid < ArgumentError; end
 
@@ -19,8 +19,11 @@ module Ships
       def initialize(message = Approve::OWN_SHIP_MESSAGE) = super
     end
 
+    # `status` is :rejected, :changes_needed, or :unavailable (the ship was no longer waiting).
     Result = Data.define(:status, :ship) do
       def rejected? = status == :rejected
+      def changes_needed? = status == :changes_needed
+      def decided? = rejected? || changes_needed?
     end
 
     module_function
@@ -37,16 +40,22 @@ module Ships
     end
 
     def call(ship:, reviewer:, reason:, now: Time.current)
+      decide(ship: ship, reviewer: reviewer, status: "rejected", reason: reason, todos: [], now: now)
+    end
+
+    # The shared transition: `status` is "rejected" or "changes_needed"; `todos` is the changes-needed list (empty for a rejection).
+    def decide(ship:, reviewer:, status:, reason:, todos:, now: Time.current)
       raise OwnShip if ship.user_id == reviewer&.id
 
       result = nil
       ship.with_lock do
         next result = Result.new(status: :unavailable, ship: ship) unless ship.status_submitted?
 
-        ship.update!(status: "rejected", rejection_reason: reason, reviewer: reviewer, reviewed_at: now, hours_spent: Bosses::Chain.defeated?(ship.boss_id))
-        result = Result.new(status: :rejected, ship: ship)
+        spent = status == "rejected" || Bosses::Chain.defeated?(ship.boss_id)
+        ship.update!(status: status, rejection_reason: reason, review_todos: todos, reviewer: reviewer, reviewed_at: now, hours_spent: spent)
+        result = Result.new(status: status.to_sym, ship: ship)
       end
-      ActiveSupport::Notifications.instrument("ship_rejected.battletown", ship_id: ship.id) if result.rejected?
+      ActiveSupport::Notifications.instrument(result.rejected? ? "ship_rejected.battletown" : "ship_changes_needed.battletown", ship_id: ship.id) if result.decided?
       result
     end
   end

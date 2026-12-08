@@ -197,7 +197,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     other = submit_ship(approved)
     assert_equal [ 0, 0 ], totals
 
-    Ships::Reject.call(ship: ship, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    Ships::RequestChanges.call(ship: ship, reviewer: reviewer, todos: [ Ships::Config.current.rejection_reasons.first ])
     Ships::Withdraw.call(ship: mine)
     Ships::Approve.call(ship: other, reviewer: reviewer, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours")
 
@@ -212,9 +212,9 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     make_boss(hp: 500)
     kept = unshipped_project("kept", seconds: 2 * HOUR)
     freed = submit_ship(kept)
-    Ships::Reject.call(ship: freed, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first) # on the live successor: gives its hours back
+    Ships::RequestChanges.call(ship: freed, reviewer: reviewer, todos: [ Ships::Config.current.rejection_reasons.first ]) # on the live successor: gives its hours back
 
-    Ships::Reject.call(ship: ship, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    Ships::RequestChanges.call(ship: ship, reviewer: reviewer, todos: [ Ships::Config.current.rejection_reasons.first ])
 
     assert ship.reload.hours_spent
     assert_not freed.reload.hours_spent
@@ -305,7 +305,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     code(shipped.user, CODED_ON + 3, 2 * HOUR, hackatime: "pv-shipped")
     # Rejected and withdrawn give hours back; a draft counts.
     rejected = unshipped_project("rejected", seconds: 2 * HOUR)
-    Ships::Reject.call(ship: submit_ship(rejected), reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    Ships::RequestChanges.call(ship: submit_ship(rejected), reviewer: reviewer, todos: [ Ships::Config.current.rejection_reasons.first ])
     withdrawn = unshipped_project("withdrawn", seconds: 2 * HOUR)
     Ships::Withdraw.call(ship: submit_ship(withdrawn))
     drafted = unshipped_project("drafted", seconds: 2 * HOUR)

@@ -112,6 +112,10 @@
     <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "projects-form ship-form stack" do |f| %>
       <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
 
+      <%# What the reviewer asked for on the last ship, one box to tick each. Only while the project's last ship needed changes. -%>
+      <% notes_ship = reviewer_notes_source(ship) %>
+      <%= render "ships/reviewer_notes", notes_ship: notes_ship, error: @reviewer_notes_error if notes_ship %>
+
       <h2 id="project-details" class="card__title">About the project</h2>
       <p class="muted">These are the project's details: change them here or on the project's edit page, it is the same thing.</p>
       <%= render "projects/details_fields", f: f, project: project, require_repo: true, compact: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>

@@ -88,24 +88,25 @@ class BossDoubleHitPagesTest < ActionDispatch::IntegrationTest
     assert_select ".projects-lead", text: /withdraw it below and send it again/
   end
 
-  test "a reviewer is warned that rejecting spends the hours, and the rejection says so" do
+  test "a reviewer is warned that deciding spends the hours, and asking for changes says so" do
     @ship = ship_that_kills
     sign_in_admin
 
     get "/admin/ships/#{@ship.id}"
     assert_select ".admin-warning", text: /Mossback has already been defeated|boss has already been defeated/
+    assert_select "form[action=?][data-turbo-confirm*=?]", request_changes_admin_ship_path(@ship), "spent for good"
     assert_select "form[action=?][data-turbo-confirm*=?]", reject_admin_ship_path(@ship), "spent for good"
 
-    patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "The demo does not open" }
+    patch "/admin/ships/#{@ship.id}/request_changes", params: { reason_note: "The demo does not open" }
 
     assert_redirected_to admin_ships_path
     assert_match(/hours are spent/, flash[:notice])
     assert @ship.reload.hours_spent
   end
 
-  test "a player whose ship was rejected after the fall is told the hours are spent, with no fix-and-ship-again link" do
+  test "a player whose ship needed changes after the fall is told the hours are spent, with no fix-and-ship-again link" do
     @ship = ship_that_kills
-    Ships::Reject.call(ship: @ship, reviewer: @reviewer, reason: "The demo does not open")
+    Ships::RequestChanges.call(ship: @ship, reviewer: @reviewer, todos: [ "The demo does not open" ])
     sign_in_as @user
 
     get ship_path(@ship)
@@ -117,9 +118,9 @@ class BossDoubleHitPagesTest < ActionDispatch::IntegrationTest
     assert_select "a", text: /Fix and ship again/, count: 0
   end
 
-  test "a ship rejected while its boss is live still offers fix and ship again" do
+  test "a ship that needs changes while its boss is live still offers fix and ship again" do
     @ship = ship_on_live_boss
-    Ships::Reject.call(ship: @ship, reviewer: @reviewer, reason: "The demo does not open")
+    Ships::RequestChanges.call(ship: @ship, reviewer: @reviewer, todos: [ "The demo does not open" ])
     sign_in_as @user
 
     get ship_path(@ship)

@@ -10,7 +10,7 @@ module Admin
   # holder and on a ship nobody holds; on a ship another reviewer holds it is refused and the page comes back with what was typed, offering to take
   # over and decide in one step.
   class ShipsController < BaseController
-    FILTERS = %w[submitted approved rejected withdrawn].freeze
+    FILTERS = %w[submitted approved changes_needed rejected withdrawn].freeze
     ALL = "all".freeze
     LIMIT = 100
     # A waiting ship's age badge: muted under a day, a warning from a day, danger from three days.
@@ -19,8 +19,8 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject skip claim presence release draft snapshot activity]
-    before_action :refuse_while_held, only: %i[approve reject]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity]
+    before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
       # The queue is the waiting ships unless another status (or all) is asked for.
@@ -150,21 +150,27 @@ module Admin
       refuse_with_typed(error.message)
     end
 
+    # REJECT: the project can't be shipped again and the hours stay spent (Ships::Reject).
     def reject
       reason = Ships::Reject.reason_from(preset: params[:reason_preset], note: params[:reason_note])
-      result = ActiveRecord::Base.transaction do
-        Ships::Reject.call(ship: @ship, reviewer: current_user, reason: reason).tap do |done|
-          next unless done.rejected?
-
-          # The bar's two ways of sending a ship back are one rejection (the teen can fix it and ship again); the audit trail keeps which one it was.
-          changes = params[:outcome].to_s == "changes"
-          AdminAudit.record!(actor: current_user, action: changes ? "ship_changes_needed" : "ship_rejected", subject: @ship, metadata: { ship_id: @ship.id })
-          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
-          Ships::Claim.release(@ship)
-        end
-      end
+      result = decide("ship_rejected") { Ships::Reject.call(ship: @ship, reviewer: current_user, reason: reason) }
       if result.rejected?
-        open_next(notice: result.ship.hours_spent? ? "Ship rejected. Its boss had already been defeated, so its hours are spent and cannot be shipped again." : "Ship rejected. The teen can fix it and ship again.")
+        open_next(notice: "Ship rejected. This project can't be shipped again, and its hours stay spent.")
+      else
+        redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
+      end
+    rescue Ships::Reject::Invalid => error
+      refuse_with_typed(error.message)
+    rescue Bosses::Chain::Busy
+      refuse_with_typed("The boss chain is busy. Try again in a moment.")
+    end
+
+    # CHANGES NEEDED: the notes are a to-do list for the next ship, one thing per line, and the hours are free again (Ships::RequestChanges).
+    def request_changes
+      todos = Ships::RequestChanges.todos_from(preset: params[:reason_preset], note: params[:reason_note])
+      result = decide("ship_changes_needed") { Ships::RequestChanges.call(ship: @ship, reviewer: current_user, todos: todos) }
+      if result.changes_needed?
+        open_next(notice: result.ship.hours_spent? ? "Changes asked for. Its boss had already been defeated, so its hours are spent and cannot be shipped again." : "Changes asked for. The teen can do them and ship again.")
       else
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end
@@ -250,6 +256,19 @@ module Admin
     end
 
     private
+
+    # The decision (the block calls the service) and its audit row in one transaction, then the review page's draft and the claim are cleared.
+    def decide(audit_action)
+      ActiveRecord::Base.transaction do
+        yield.tap do |done|
+          next unless done.decided?
+
+          AdminAudit.record!(actor: current_user, action: audit_action, subject: @ship, metadata: { ship_id: @ship.id })
+          @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
+          Ships::Claim.release(@ship)
+        end
+      end
+    end
 
     def overrides_param = params[:overrides].respond_to?(:to_unsafe_h) ? params[:overrides].to_unsafe_h : {}
 
