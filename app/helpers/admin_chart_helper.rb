@@ -46,7 +46,7 @@ module AdminChartHelper
     width = (COLUMN_SLOT * count).to_f
     days = Array.new(count) { |index| series.map { |one| one[:values][index] } }
     peak_at = days.each_index.select { |index| days[index].max.to_f.positive? }.max_by { |index| [ days[index].max.to_f, index ] }
-    peak_far = peak_at && count - 1 - peak_at >= 3
+    peak_far = peak_at && (!days.last.max.to_f.positive? || count - 1 - peak_at >= 3) # an empty last day has no number to crowd the tallest
     texts = []
     days.each_with_index do |amounts, index|
       tallest = amounts.map(&:to_f).max
@@ -55,7 +55,7 @@ module AdminChartHelper
       distance = count - 1 - index
       shown = amounts.map { |amount| on_bar.call(amount) }.join("/")
       px = shown.length * VALUE_CHAR_PX + VALUE_PAD_PX
-      # The last day is always labelled, and so is the tallest day when it is not next to the last one; beside the tallest day the neighbours wait
+      # The last day is always labelled (if it has anything), and so is the tallest day when it is not next to a labelled last one; beside the tallest day the neighbours wait
       # for full width, so nothing ever sits against an always-on number.
       always = distance.zero? || (peak_far && index == peak_at)
       spread = (peak_far && (index - peak_at).abs == 1) ? 1 : (distance % 4).zero? ? 4 : (distance % 2).zero? ? 2 : 1

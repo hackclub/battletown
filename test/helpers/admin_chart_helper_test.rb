@@ -49,6 +49,11 @@ class AdminChartHelperTest < ActionView::TestCase
     assert_equal %w[90 1], always
   end
 
+  test "the tallest day is always shown when the last day is empty, even right next to it" do
+    html = admin_columns(dates(14), [ { name: "People", values: [ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 53, 0 ] } ], label: "x")
+    assert_equal %w[53], texts(html).select { |node| node["class"].include?("w0") }.map(&:text)
+  end
+
   test "paired series read as one number a day, in legend order; the hours format reads 12.5 h" do
     html = admin_columns(dates(3), [ { name: "Sent", values: [ 2, 0, 6 ] }, { name: "Approved", values: [ 1, 0, 3 ] } ], label: "x")
     assert_equal %w[2/1 6/3], texts(html).map(&:text)
