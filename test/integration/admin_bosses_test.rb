@@ -314,19 +314,18 @@ class AdminBossesTest < ActionDispatch::IntegrationTest
     make_boss_image
     BossName.create!(name: "Gary")
     as_admin
-    get "/admin"
-    assert_select ".admin-only a[href='/admin/bosses']", "Boss chain"
-    assert_select ".admin-link", text: /Sir Segfault is live: 450 of 500 HP left/
-    assert_select ".admin-link", text: /No boss pictures are switched on/, count: 0
-    assert_select ".admin-link", text: /The name list is empty/, count: 0
+    get admin_overview_path(:program)
+    assert_select ".admin-boss", text: /Sir Segfault\s+450 of 500 HP left/
+    assert_select "meter.admin-boss__meter[value='450'][max='500']"
+    assert_select ".admin-boss__nudge", 0
   end
 
   test "the dashboard tile warns about no live boss, no pictures and no names" do
     as_admin
-    get "/admin"
-    assert_select ".admin-link", text: /No boss is live/
-    assert_select ".admin-link", text: /No boss pictures are switched on/
-    assert_select ".admin-link", text: /The name list is empty/
+    get admin_overview_path(:program)
+    assert_select ".admin-boss", text: /No boss is live/
+    assert_select ".admin-boss__nudge", text: /No pictures on/
+    assert_select ".admin-boss__nudge", text: /No names/
   end
 
   test "the chain page carries no copy about weeks of bosses, queues or escapes" do

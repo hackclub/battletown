@@ -93,6 +93,7 @@ linked: "a staff filter: yes/no"
 tutorial: "a staff filter: 1"
 waiting: "a staff filter: yes/no (projects with a ship waiting for review)"
 reset: "a flag: the review queue's Start again (forget the ships skipped this session)"
+keep: "not a request parameter: the :keep default for params.fetch(:lapse_hours, :keep) in the review decision"
 take_over: "a flag: take over another reviewer's claim on a ship (the review queue)"
 
 # --- flags and confirmations ---
@@ -157,6 +158,7 @@ utm_content: "a staff-set campaign tag"
 utm_term: "a staff-set campaign tag"
 destination_path: "a staff-set path on this site"
 week: "a sign-up week start date from a fixed list"
+section: "which admin dashboard section to load: one of people, pipeline, program"
 
 # --- the in-app survey (Orpheus) and its staff page: fixed lists the controllers check, never a teen's words (the answers themselves are nps[...], filtered) ---
 source: "enum: which survey channel took the answer (orpheus or strip), checked against a fixed list"

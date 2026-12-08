@@ -1,0 +1,72 @@
+<%# The program: ships sent in and approved, how long a decision takes, approved time against the end date, the shop and the survey. locals: data, computed_at %>
+<% ships = data.ships %>
+<% dates = ships.map(&:date) %>
+<% decision = data.decision %>
+<% decided = decision.approved + decision.rejected %>
+<% pace = data.pace %>
+<% wait = decision.median_seconds %>
+<%= render "admin/dashboard/heading", key: "program", title: "Program", computed_at: computed_at %>
+
+<dl class="admin-stats">
+  <div>
+    <dt>Median wait for a decision</dt>
+    <dd><%= wait ? funnel_duration(OnboardingFunnel::Median.new(key: :decision, label: "", value: wait, people: decided, unit: :seconds)) : "–" %></dd>
+    <dd class="admin-stats__note">ships decided in 14 days: <%= number_with_delimiter(decided) %></dd>
+  </div>
+  <div>
+    <dt>Approved</dt>
+    <dd><%= decided.zero? ? "–" : "#{number_with_precision(decision.approved * 100.0 / decided, precision: 0)}%" %></dd>
+    <dd class="admin-stats__note"><%= number_with_delimiter(decision.approved) %> approved, <%= number_with_delimiter(decision.rejected) %> sent back</dd>
+  </div>
+  <div>
+    <dt>Approved time</dt>
+    <dd><%= admin_hours(pace.total_seconds) %></dd>
+    <dd class="admin-stats__note"><%= admin_hours(pace.per_day_seconds) %> a day lately</dd>
+  </div>
+  <div>
+    <dt><%= pace.ends_on ? "By #{pace.ends_on.strftime('%-d %b')}" : "Program end" %></dt>
+    <dd><%= pace.projected_seconds ? admin_hours(pace.projected_seconds) : "no date" %></dd>
+    <dd class="admin-stats__note"><%= pace.days_left ? "#{pluralize(pace.days_left, 'day')} left at this pace" : "set program_ends_on" %></dd>
+  </div>
+</dl>
+
+<% boss = data.boss %>
+<div class="admin-boss">
+  <% if boss.name %>
+    <label for="admin-boss-hp"><strong><%= boss.name %></strong> <span><%= number_with_delimiter(boss.hp_left) %> of <%= number_with_delimiter(boss.hp) %> HP left</span></label>
+    <meter id="admin-boss-hp" class="admin-boss__meter" min="0" max="<%= boss.hp %>" value="<%= boss.hp_left %>" optimum="<%= boss.hp %>" low="<%= boss.hp / 4 %>"><%= boss.hp_left %> HP left</meter>
+  <% else %>
+    <strong>No boss is live</strong> <%= link_to "Start the chain", admin_bosses_path %>
+  <% end %>
+  <% if boss.images.zero? %><span class="admin-boss__nudge">No pictures on (<%= link_to "add", admin_boss_images_path %>)</span><% end %>
+  <% if boss.names.zero? %><span class="admin-boss__nudge">No names (<%= link_to "add", admin_boss_names_path %>)</span><% end %>
+</div>
+
+<div class="admin-charts">
+  <figure class="admin-chart">
+    <figcaption><span class="admin-chart__name">Ships sent in and approved</span><strong><%= number_with_delimiter(ships.sum(&:submitted)) %> / <%= number_with_delimiter(ships.sum(&:approved)) %></strong><small>14 days</small></figcaption>
+    <%= admin_columns(dates, [ { name: "Sent in", values: ships.map(&:submitted), tone: 1 }, { name: "Approved", values: ships.map(&:approved), tone: 5 } ], label: "Ships sent in and approved per day", unit: "ships") %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-1" aria-hidden="true"></i>sent in <i class="admin-split__swatch admin-tone-5" aria-hidden="true"></i>approved</span><span>today</span></p>
+  </figure>
+  <figure class="admin-chart">
+    <figcaption><span class="admin-chart__name">Hours approved</span><strong><%= admin_hours(ships.sum(&:approved_seconds)) %></strong><small>14 days</small></figcaption>
+    <%= admin_columns(dates, [ { name: "Hours approved", values: ships.map { |day| (day.approved_seconds / 3600.0).round(1) }, tone: 5 } ], label: "Hours approved per day", unit: "h") %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= admin_hours(ships.map(&:approved_seconds).max) %></span><span>today</span></p>
+  </figure>
+  <% if data.nps %>
+    <% nps = data.nps %>
+    <% svg, legend = admin_split([ { label: "Promoters", count: nps.promoters }, { label: "Passives", count: nps.passives }, { label: "Detractors", count: nps.detractors } ], label: "Survey answers") %>
+    <figure class="admin-split admin-split--chart">
+      <figcaption><span class="admin-chart__name"><abbr title="Net Promoter Score: promoters minus detractors, as a percent of answers. One score per person, their newest in the last 30 days.">Survey</abbr></span><strong><%= nps.score.nil? ? "–" : nps.score %></strong><small>score</small></figcaption>
+      <%= svg %>
+      <ul class="admin-split__legend">
+        <% legend.each do |row| %><li><i class="admin-split__swatch admin-tone-<%= row[:tone] %>" aria-hidden="true"></i><span><%= row[:label] %></span><b><%= number_with_precision(row[:percent], precision: 0) %>%</b><small><%= number_with_delimiter(row[:count]) %></small></li><% end %>
+        <% if legend.empty? %><li class="admin-split__none">No answers yet</li><% end %>
+      </ul>
+    </figure>
+  <% end %>
+  <figure class="admin-chart admin-chart--plain">
+    <figcaption><span class="admin-chart__name">Shop</span><strong><%= number_with_delimiter(data.shop.coins) %></strong><small>coins spent</small></figcaption>
+    <p class="admin-shop"><abbr title="Orders paid in coins, not counting canceled or refunded ones."><%= pluralize(number_with_delimiter(data.shop.orders), "order") %></abbr> by <%= pluralize(number_with_delimiter(data.shop.buyers), "person") %></p>
+  </figure>
+</div>

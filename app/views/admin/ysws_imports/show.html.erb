@@ -1,7 +1,6 @@
 <% content_for :title, "#{program.ysws_name} matches" %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1><%= program.ysws_name %> matches</h1>
       <p class="admin-dashboard__note">Find someone's <%= program.ysws_name %> ships by the email they used there, then attach them to a Battletown account.</p>

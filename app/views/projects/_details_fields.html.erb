@@ -13,6 +13,12 @@
 </div>
 
 <% if local_assigns[:compact] %>
+<div class="field">
+  <%= f.label :demo_url, local_assigns[:require_repo] ? "Playable link (required to ship)" : (local_assigns[:needed_to_ship] ? "Playable link (you need one to ship)" : "Playable link") %>
+  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
+  <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
+</div>
+<%# The playable link is a must to ship, so it stays in view; a required field inside a closed <details> cannot be focused and blocks Submit. -%>
 <%# On the ship page only what a ship needs is in view; the rest of the project's details are one click away (the same fields, saved with the ship). -%>
 <details class="field">
   <summary>More about the project (optional)</summary>
@@ -28,11 +34,6 @@
   <p class="field__hint" id="project-idea-hint">Up to <%= Project::IDEA_MAX %> characters. This is about the project as a whole; what you built in each ship is written when you ship.</p>
 </div>
 
-<div class="field">
-  <%= f.label :demo_url, local_assigns[:require_repo] ? "Playable link (required to ship)" : (local_assigns[:needed_to_ship] ? "Playable link (you need one to ship)" : "Playable link") %>
-  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
-  <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
-</div>
 
   </div>
 </details>

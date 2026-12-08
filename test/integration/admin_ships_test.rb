@@ -161,8 +161,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
   test "the admin dashboard links to the queue with the waiting count" do
     sign_in_admin
     get "/admin"
-    assert_select ".admin-only a[href='/admin/ships']", "Ship review queue"
-    assert_select ".admin-link p", text: /1 waiting/
+    assert_select "a.admin-tile[href=?]", "/admin/ships", text: /1\s+Ships waiting/
+    assert_select ".admin-total", text: /1\s+waiting/
   end
 
   # --- one ship ---

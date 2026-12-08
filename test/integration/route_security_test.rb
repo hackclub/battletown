@@ -127,7 +127,8 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     sign_in_as users(:onboarded)
     routes.select { |verb, path, *| verb == "GET" && !path.include?(":") }.each do |_verb, path, *|
       get path
-      assert_response :success, "GET #{path} should open for an admin"
+      # The old metrics and funnel pages now send an admin to their place on the dashboard.
+      assert_response(%w[/admin/metrics /admin/funnel].include?(path) ? :moved_permanently : :success, "GET #{path} should open for an admin")
     end
   end
 

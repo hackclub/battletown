@@ -1,0 +1,65 @@
+# Small charts for the admin dashboard, drawn as SVG. The page's content security policy refuses inline `style` attributes, so a bar's height cannot
+# be a style: it is a geometry attribute of an SVG shape, which the policy does not touch. The charts stretch to the width they are given
+# (preserveAspectRatio none) and hold no text; every number a chart shows is also in its title, in the heading above it, or in a list beside it.
+module AdminChartHelper
+  COLUMN_HEIGHT = 60
+  COLUMN_SLOT = 10
+  # A split's parts after this many are folded into one grey "Other".
+  SPLIT_PARTS = 5
+
+  # Columns, one slot a day, one bar a series in the slot (one or two series). `dates` are the days, oldest first and the last is today (still
+  # filling in, so it is drawn lighter); `series` is [{ name:, values: [numbers], tone: 1..N }], the values aligned with the dates; `unit` and `format` say
+  # how a value reads in its tooltip ("people", ->(value) { admin_hours(value) }).
+  def admin_columns(dates, series, label:, unit: "", format: ->(value) { number_with_delimiter(value) })
+    top = [ series.flat_map { |one| one[:values] }.max.to_f, 1 ].max
+    width = COLUMN_SLOT * dates.size
+    bar = (COLUMN_SLOT - 2.0) / series.size
+    shapes = dates.each_with_index.flat_map do |date, index|
+      series.each_with_index.map do |one, which|
+        value = one[:values][index].to_f
+        height = (value / top * COLUMN_HEIGHT).round(2)
+        tag.rect(tag.title("#{date.strftime('%a %-d %b')}#{' (so far)' if index == dates.size - 1}: #{format.call(one[:values][index])} #{unit}".squish),
+                 x: (index * COLUMN_SLOT + 1 + which * bar).round(2), y: (COLUMN_HEIGHT - height).round(2), width: (bar - (series.size > 1 ? 0.4 : 0)).round(2),
+                 height: height, class: class_names("admin-chart__bar", "admin-tone-#{one[:tone] || 1}", "admin-chart__bar--today": index == dates.size - 1))
+      end
+    end
+    summary = "#{label}, #{dates.first.strftime('%-d %b')} to #{dates.last.strftime('%-d %b')}: peak #{format.call(series.flat_map { |one| one[:values] }.max.to_i)} #{unit}".squish
+    tag.svg(safe_join(shapes), viewBox: "0 0 #{width} #{COLUMN_HEIGHT}", preserveAspectRatio: "none", class: "admin-chart__svg", role: "img", "aria-label": summary, focusable: "false")
+  end
+
+  # A line of percentages (0 to 100) across `points` ([value or nil]); gaps (nil) break the line. Each point has a title with its `labels` entry.
+  def admin_line(points, labels, label:)
+    step = 100.0 / [ points.size - 1, 1 ].max
+    runs = points.each_with_index.chunk_while { |(a, _), (b, _)| !a.nil? && !b.nil? }.reject { |run| run.first.first.nil? }
+    lines = runs.map do |run|
+      tag.polyline(points: run.map { |value, index| "#{(index * step).round(2)},#{(COLUMN_HEIGHT - value.clamp(0, 100) * COLUMN_HEIGHT / 100.0).round(2)}" }.join(" "), class: "admin-chart__line")
+    end
+    titles = points.each_with_index.map do |value, index|
+      next if value.nil?
+
+      tag.rect(tag.title("#{labels[index]}: #{value.round}%"), x: (index * step - step / 2).round(2), y: 0, width: step.round(2), height: COLUMN_HEIGHT, class: "admin-chart__hit")
+    end
+    tag.svg(safe_join(lines + titles.compact), viewBox: "0 0 100 #{COLUMN_HEIGHT}", preserveAspectRatio: "none", class: "admin-chart__svg", role: "img", "aria-label": label, focusable: "false")
+  end
+
+  # A stacked bar of `parts` ([{ label:, count: }], any order): the biggest few, then the rest as one grey part. Returns [svg, rows] where each row
+  # is { label:, count:, percent:, tone: } for the legend beside it. A split of nobody is an empty bar and no rows.
+  def admin_split(parts, label:)
+    total = parts.sum { |part| part[:count] }
+    ordered = parts.select { |part| part[:count].positive? }.sort_by { |part| -part[:count] }
+    shown = ordered.first(SPLIT_PARTS)
+    rest = ordered.drop(SPLIT_PARTS)
+    rows = shown.each_with_index.map { |part, index| part.merge(tone: index + 1) }
+    rows << { label: "Other (#{rest.size})", count: rest.sum { |part| part[:count] }, tone: 0 } if rest.any?
+    rows.each { |row| row[:percent] = total.zero? ? 0 : (row[:count] * 100.0 / total) }
+    offset = 0.0
+    shapes = rows.map do |row|
+      rect = tag.rect(tag.title("#{row[:label]}: #{number_with_delimiter(row[:count])} (#{number_with_precision(row[:percent], precision: 1, strip_insignificant_zeros: true)}%)"),
+                      x: offset.round(3), y: 0, width: row[:percent].round(3), height: 12, class: "admin-split__part admin-tone-#{row[:tone]}")
+      offset += row[:percent]
+      rect
+    end
+    svg = tag.svg(safe_join(shapes), class: "admin-split__svg", role: "img", "aria-label": label, focusable: "false", preserveAspectRatio: "none", viewBox: "0 0 100 12")
+    [ svg, rows ]
+  end
+end

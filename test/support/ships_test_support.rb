@@ -7,7 +7,7 @@ module ShipsTestSupport
 
   # A project with one linked Hackatime project ("space-farm") for the user.
   def make_project(user, name: "Space Farm", hackatime: "space-farm")
-    project = Project.create!(user: user, name: name, kind: "game")
+    project = Project.create!(user: user, name: name, kind: "game", demo_url: "https://play.example.com/play")
     project.hackatime_links.create!(user_id: user.id, hackatime_project: hackatime, link_method: "manual") if hackatime
     project
   end

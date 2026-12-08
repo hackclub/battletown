@@ -4,7 +4,6 @@
 <% totals = result.totals %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>People</h1>
       <p class="admin-dashboard__note">Find someone, then open them to see their projects, hours and coins. The list shows display names only: an email, Slack id or Hack Club Auth id can be searched (exact match) but is never listed. These are teenagers' accounts, so open a person only when you need to; each time you open one it is written to the <%= link_to "audit trail", admin_audit_path %>.</p>

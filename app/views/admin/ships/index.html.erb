@@ -6,6 +6,26 @@
       <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     <% end %>
 
+    <%# The whole queue, live, whatever the filters below. -%>
+    <section class="admin-queue ship-queue__summary" aria-labelledby="queue-now">
+      <h2 id="queue-now" class="visually-hidden">The queue now</h2>
+      <% if @waiting.zero? %>
+        <p class="admin-queue__summary"><strong>The queue is empty.</strong> No ship is waiting for review.</p>
+      <% else %>
+        <p class="admin-queue__summary">
+          <strong><%= pluralize(@waiting, "ship") %> waiting.</strong>
+          The oldest has waited <%= admin_wait_text(@oldest_submitted_at) %>.
+          <%= @being_reviewed.zero? ? "Nobody has one open." : "#{@being_reviewed} being reviewed right now." %>
+        </p>
+        <div class="admin-queue__actions">
+          <%= button_to "Review next", next_admin_ships_path, class: "btn btn--primary", form: { class: "admin-queue__form" }, data: { shortcut: "n" }, title: "Key: n" %>
+          <% if @skipped.positive? %>
+            <%= button_to "Start again (#{@skipped} skipped)", next_admin_ships_path(reset: 1), class: "btn", form: { class: "admin-queue__form" } %>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+
     <% status_param = @status.nil? ? Admin::ShipsController::ALL : (@status == "submitted" ? nil : @status) %>
     <div class="ship-queue__filters">
       <nav class="admin-filters" aria-label="Filter by status">

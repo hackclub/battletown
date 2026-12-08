@@ -53,24 +53,25 @@ class AdminReviewCountsTest < ActionDispatch::IntegrationTest
   test "the dashboard counts the submitted ships, live, and no card calls a project waiting for review" do
     as_admin(@admin)
     get "/admin"
-    assert_select ".admin-link .badge", text: "3 waiting"
-    assert_select ".admin-link .badge", text: "1 on flagged project"
-    assert_select ".admin-link .badge", text: "2 flagged"
-    assert_select ".admin-link .badge", text: /waiting for review/, count: 0
+    assert_select ".admin-total", text: /3\s+waiting/
+    assert_select "a.admin-tile[href=?]", "/admin/ships", text: /3\s+Ships waiting/
+    assert_select "a.admin-tile[href=?]", "/admin/ships", text: /1 on a flagged project/
+    assert_select "a.admin-tile[href=?]", admin_projects_path(review: "flagged"), text: /2\s+Flagged projects/
+    assert_no_match(/waiting for review/, response.body)
     assert_not_includes response.body, "projects waiting"
 
     a_ship(a_project("Just sent"), "submitted", submitted_at: Time.current)
     get "/admin"
-    assert_select ".admin-link .badge", text: "4 waiting"
+    assert_select ".admin-total", text: /4\s+waiting/
   end
 
   test "the ship queue's waiting chip and waiting rows are the submitted ships" do
     as_admin(@admin)
     get "/admin/ships", params: { status: "submitted" }
     assert_select ".admin-filter", text: "Waiting (3)"
-    assert_select "tbody tr", 3
-    assert_equal @waiting_names.sort, css_select("tbody tr td[data-label=Project]").map { |cell| cell.children.first.text.strip }.sort
-    assert_select "tbody tr td[data-label=Project] .badge", text: "Flagged project", count: 1
+    assert_select ".ship-card", 3
+    assert_equal @waiting_names.sort, css_select(".ship-card__project").map { |cell| cell.text.strip }.sort
+    assert_select ".ship-card .badge", text: "Flagged project", count: 1
   end
 
   test "the project tool's waiting chip and filter list exactly the projects with a ship waiting" do

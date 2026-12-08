@@ -52,13 +52,12 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "every admin table sits in a named, keyboard-focusable scroll region, and the page has one h1" do
+  test "the dashboard has one h1, the admin nav and no inline style" do
     make_admin(users(:onboarded))
     sign_in_as users(:onboarded)
     get "/admin"
-    assert_select ".table-wrap[tabindex='0'][role=region][aria-label] > table.admin-table", 5
     assert_select "h1", 1
-    assert_select "nav[aria-label='Admin sections'] a", minimum: 6
+    assert_select "nav.admin-nav[aria-label='Admin pages'] a", minimum: 6
     assert_select "[style]", 0
   end
 
@@ -69,10 +68,10 @@ class AdminTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
     assert_select "title", text: "Admin - Battletown", count: 1
-    assert_select "h1", "Admin dashboard"
-    assert_select ".admin-only table.admin-table", 5
-    assert_select "table caption", /Signups per day/
-    assert_select "a[href=?]", "/admin/funnel"
+    assert_select "h1", "Admin"
+    assert_select "ul.admin-tiles a.admin-tile", minimum: 4
+    assert_select "turbo-frame[id='admin-people'][src=?][loading=lazy]", "/admin/overview/people"
+    assert_select "nav.admin-nav a[aria-current=page]", "Dashboard"
   end
 
   test "removing the uid from the env takes effect on the next request" do

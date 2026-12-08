@@ -1,7 +1,6 @@
 <% content_for :title, "Admin shop" %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Shop items</h1>
       <p class="admin-dashboard__note">What people can spend coins on. Changes show up straight away: no deploy. Prices are in coins only. An archived item is hidden from the shop, the landing page and the prize picker, but people who picked it and orders already made keep working. Items are never deleted. Counts only: no names.</p>

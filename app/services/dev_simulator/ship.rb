@@ -107,7 +107,7 @@ module DevSimulator
                            created_by: CREATED_BY, idempotency_key: "sim:ship:#{project.id}:#{date.iso8601}")
       end
       credit_overflow(player, project, name, seconds - plan.sum(&:last))
-      ship = ::Ships::Submit.call(project: project, attributes: { description: "A simulated ship.", repo_url: "https://github.com/sim-players/sim-#{project.id}", tutorial_based: false }, submit: true)
+      ship = ::Ships::Submit.call(project: project, attributes: { description: "A simulated ship.", repo_url: "https://github.com/sim-players/sim-#{project.id}", demo_url: "https://sim-players.example.com/sim-#{project.id}", tutorial_based: false }, submit: true)
       ship.persisted? && ship.status_submitted? ? ship : :refused
     rescue Hours::Credit::Rejected, ::Ships::Submit::Refused
       :refused

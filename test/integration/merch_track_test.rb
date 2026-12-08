@@ -422,8 +422,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       claim_for(@user)
       as_admin
       get admin_root_path
-      assert_select "a[href='/admin/merch']", "Merch claims"
-      assert_select ".admin-link", /1 requested/
+      assert_select "a.admin-tile[href=?]", admin_merch_claims_path(status: "requested"), text: /1\s+Merch claims/
     end
   end
 

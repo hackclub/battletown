@@ -1,0 +1,5 @@
+<%# A section's heading and when its numbers were worked out (a small grey stamp, in Eastern time). locals: key, title, computed_at %>
+<div class="admin-section__head">
+  <h2 id="admin-<%= key %>-title"><%= title %></h2>
+  <%= tag.time("as of #{AdminClock.time(computed_at)}", datetime: computed_at.iso8601, class: "admin-stamp") %>
+</div>

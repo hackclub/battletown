@@ -429,11 +429,10 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
   test "the dashboard card shows a dot with words only when the push needs a look" do
     sign_in_admin
     get admin_root_path
-    assert_select ".admin-nps__dot", 0
+    assert_select "a.admin-tile--alert[href=?]", admin_nps_path, 0
     queued_answer(status: "failed", last_error_code: "invalid_value")
     get admin_root_path
-    assert_select ".admin-link .admin-nps__dot"
-    assert_select ".admin-link", text: /The Airtable sync needs a look/
+    assert_select "a.admin-tile--alert[href=?]", admin_nps_path, text: /Survey sync.*needs a look/m
   end
 
   test "the dashboard card does not read the outbox while the survey flag is off" do
@@ -441,7 +440,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     without_feature(:nps) do
       get admin_root_path
-      assert_select ".admin-nps__dot", 0
+      assert_select "a.admin-tile[href=?]", admin_nps_path, 0
     end
   end
 end

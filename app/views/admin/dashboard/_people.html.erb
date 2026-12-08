@@ -1,0 +1,97 @@
+<%# People: who is coding, signing up and coming back. Active = 15 minutes of Hackatime time on a linked project that day (AdminMetrics). locals: data, computed_at %>
+<% days = data.days %>
+<% yesterday = days[-2] %>
+<% average = days[-8..-2].sum(&:active_users) / 7.0 %>
+<% change = admin_change(yesterday.active_users, average) %>
+<% signups = data.signups %>
+<% onboarded_percent = data.total_users.zero? ? 0 : (data.onboarded * 100.0 / data.total_users) %>
+<% day_one = data.day_one %>
+<% day_one_signed = day_one.sum(&:signed_up) %>
+<% day_one_coded = day_one.sum(&:coded) %>
+<% dates = days.map(&:date) %>
+<% weeks = data.retention.reject(&:partial) %>
+<%= render "admin/dashboard/heading", key: "people", title: "People", computed_at: computed_at %>
+
+<dl class="admin-stats">
+  <div>
+    <dt><abbr title="15 minutes or more of Hackatime time on a project linked to a live Battletown project that day. Leaves out staff, simulated players and test accounts.">Active</abbr> yesterday</dt>
+    <dd><%= number_with_delimiter(yesterday.active_users) %></dd>
+    <dd class="admin-stats__note"><%= change ? "#{change} #{number_with_precision(average, precision: 1, strip_insignificant_zeros: true)} avg" : "#{number_with_precision(average, precision: 1, strip_insignificant_zeros: true)} avg" %></dd>
+  </div>
+  <div>
+    <dt>Hours coded yesterday</dt>
+    <dd><%= admin_hours(yesterday.seconds) %></dd>
+    <dd class="admin-stats__note"><abbr title="Everyone's net Hackatime time that day, on every project, including ones not linked to Battletown.">all projects</abbr></dd>
+  </div>
+  <div>
+    <dt>Sign-ups yesterday</dt>
+    <dd><%= number_with_delimiter(signups[-2].count) %></dd>
+    <dd class="admin-stats__note"><%= number_with_delimiter(data.total_users) %> in all</dd>
+  </div>
+  <div>
+    <dt>Onboarded</dt>
+    <dd><%= number_with_precision(onboarded_percent, precision: 0) %>%</dd>
+    <dd class="admin-stats__note"><%= number_with_delimiter(data.onboarded) %> of <%= number_with_delimiter(data.total_users) %></dd>
+  </div>
+</dl>
+
+<div class="admin-charts">
+  <figure class="admin-chart">
+    <figcaption><span class="admin-chart__name">Active people</span><strong><%= number_with_delimiter(days.last.active_users) %></strong><small>today so far</small></figcaption>
+    <%= admin_columns(dates, [ { name: "Active people", values: days.map(&:active_users) } ], label: "Active people per day", unit: "active") %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= number_with_delimiter(days.map(&:active_users).max) %></span><span>today</span></p>
+  </figure>
+  <figure class="admin-chart">
+    <figcaption><span class="admin-chart__name">Hours coded</span><strong><%= admin_hours(days.last.seconds) %></strong><small>today so far</small></figcaption>
+    <%= admin_columns(dates, [ { name: "Hours coded", values: days.map { |day| (day.seconds / 3600.0).round(1) }, tone: 2 } ], label: "Hours coded per day", unit: "h") %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= admin_hours(days.map(&:seconds).max) %></span><span>today</span></p>
+  </figure>
+  <figure class="admin-chart">
+    <figcaption><span class="admin-chart__name">Sign-ups</span><strong><%= number_with_delimiter(signups.last.count) %></strong><small>today so far</small></figcaption>
+    <%= admin_columns(dates, [ { name: "Sign-ups", values: signups.map(&:count), tone: 3 } ], label: "Sign-ups per day", unit: "sign-ups") %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= number_with_delimiter(signups.map(&:count).max) %></span><span>today</span></p>
+  </figure>
+  <figure class="admin-chart">
+    <figcaption>
+      <span class="admin-chart__name">Coded on sign-up day</span>
+      <strong><%= day_one_signed.zero? ? "–" : "#{number_with_precision(day_one_coded * 100.0 / day_one_signed, precision: 0)}%" %></strong>
+      <small><%= number_with_delimiter(day_one_coded) %> of <%= number_with_delimiter(day_one_signed) %></small>
+    </figcaption>
+    <%= admin_columns(dates, [ { name: "Coded on sign-up day", values: day_one.map { |day| day.signed_up.zero? ? 0 : (day.coded * 100.0 / day.signed_up).round }, tone: 4 } ], label: "Share of each day's sign-ups who coded that day", unit: "%", format: ->(value) { value.to_s }) %>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span><abbr title="Of the people who signed up that day, the share with 15 minutes of coding on any project the same day.">what is this?</abbr></span><span>today</span></p>
+  </figure>
+  <figure class="admin-chart">
+    <% last = weeks.last %>
+    <figcaption>
+      <span class="admin-chart__name">Came back</span>
+      <strong><%= last&.percent ? "#{number_with_precision(last.percent, precision: 0)}%" : "–" %></strong>
+      <small>week on week</small>
+    </figcaption>
+    <%= admin_line(weeks.map(&:percent), weeks.map { |week| "Week of #{week.starts_on.strftime('%-d %b')}" }, label: "Share of each week's active people who were also active the week before") %>
+    <p class="admin-chart__axis"><span><%= weeks.first&.starts_on&.strftime("%-d %b") %></span><span><abbr title="Of the people active the week before, the share active again this week. Weeks run Friday to Thursday. Weeks still going are left out.">what is this?</abbr></span><span><%= weeks.last&.starts_on&.strftime("%-d %b") %></span></p>
+  </figure>
+  <% if data.returning %>
+    <% back = data.returning.weeks %>
+    <figure class="admin-chart">
+      <figcaption><span class="admin-chart__name">Welcome-backs</span><strong><%= number_with_delimiter(data.returning.windows_total) %></strong><small><%= number_with_delimiter(data.returning.nudges_total) %> nudges sent</small></figcaption>
+      <%= admin_columns(back.map(&:starts_on), [ { name: "Windows started", values: back.map(&:windows_started), tone: 4 }, { name: "Nudges sent", values: back.map(&:nudges_sent), tone: 2 } ], label: "Welcome-back windows started and nudges sent per week", unit: "") %>
+      <p class="admin-chart__axis"><span><%= back.first.starts_on.strftime("%-d %b") %></span><span class="admin-chart__keys"><i class="admin-split__swatch admin-tone-4" aria-hidden="true"></i>windows <i class="admin-split__swatch admin-tone-2" aria-hidden="true"></i>nudges</span><span>this week</span></p>
+    </figure>
+  <% end %>
+</div>
+
+<div class="admin-splits">
+  <% [ [ "Verification", data.splits.verification ], [ "How they heard about us", data.splits.referrals ], [ "Prize picks", data.splits.prizes ], [ "Project kinds", data.splits.kinds ] ].each do |title, rows| %>
+    <% svg, legend = admin_split(rows.map { |row| { label: row.label, count: row.count } }, label: title) %>
+    <figure class="admin-split">
+      <figcaption><%= title %></figcaption>
+      <%= svg %>
+      <ul class="admin-split__legend">
+        <% legend.each do |row| %>
+          <li><i class="admin-split__swatch admin-tone-<%= row[:tone] %>" aria-hidden="true"></i><span><%= row[:label] %></span><b><%= number_with_precision(row[:percent], precision: 0) %>%</b><small><%= number_with_delimiter(row[:count]) %></small></li>
+        <% end %>
+        <% if legend.empty? %><li class="admin-split__none">Nobody yet</li><% end %>
+      </ul>
+    </figure>
+  <% end %>
+</div>
