@@ -252,6 +252,47 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-goal", 0, "the progress bar gives way to the Ship button"
   end
 
+  # The lower-rate warning: from an hour before the deflation threshold (5 of 6 hours of unshipped coding), worded by whether the threshold is passed.
+  def deflation_dashboard(seconds)
+    make_project(@user)
+    connect_hackatime(@user)
+    code(@user, @today - 1, seconds)
+    get dashboard_path
+    assert_response :success
+  end
+
+  test "under 5 unshipped hours the dashboard says nothing about the lower rate" do
+    sign_in_as @user
+    deflation_dashboard(4 * 3600 + 3000)
+    assert_select "#dash-deflation-line", 0
+  end
+
+  test "from 5 hours the dashboard says to ship before 6 hours, under the Ship step" do
+    sign_in_as @user
+    deflation_dashboard(5 * 3600)
+    assert_select ".stage__next #dash-deflation-line", "Ship before 6h: hours past 6 earn 8 coins an hour instead of 10."
+  end
+
+  test "past 6 hours the dashboard says each hour earns the lower rate" do
+    sign_in_as @user
+    deflation_dashboard(6 * 3600 + 60)
+    assert_select "#dash-deflation-line", "Past 6h: each hour from here earns 8 coins instead of 10."
+  end
+
+  test "exactly 6 hours is still before the threshold" do
+    sign_in_as @user
+    deflation_dashboard(6 * 3600)
+    assert_select "#dash-deflation-line", /\AShip before 6h/
+  end
+
+  test "the lower-rate line stands in the goal card under the minutes line while the goal bar shows" do
+    sign_in_as @user
+    long = Ships::Config.current.with(min_seconds: 100 * 3600) # a project that cannot ship yet keeps the goal bar
+    stub_method(Ships::Config, :current, ->(*) { long }) { deflation_dashboard(5 * 3600 + 600) }
+    assert_select "#dash-goal .goal-card__foot #dash-deflation-line.goal-card__text", /\AShip before 6h/
+    assert_select ".stage__next > #dash-deflation-line", 0, "one line, not two"
+  end
+
   test "the Slack notice shows as a toast until their account is linked to Slack" do
     @user.update!(slack_id: nil)
     dashboard

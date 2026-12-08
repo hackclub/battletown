@@ -62,6 +62,8 @@
     <%= render "dashboard/next_step", label: stage.cta_label, url: path %>
   <% end %>
   <%= connect_step if connect && stage.cta != :guide %>
+  <%# A project past the goal bar's reach (it can ship) has no goal card, so the lower-rate warning stands here instead. -%>
+  <%= render "dashboard/deflation_note", d: d unless d.goal_bar? %>
 
   <%# The progress bar stands where a step row would: only when no step shows (a project short of hours, with Hackatime connected). -%>
   <% if d.goal_bar? %>
