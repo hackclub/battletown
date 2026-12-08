@@ -310,12 +310,23 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "starting a team in onboarding makes one and moves on" do
+  test "starting a team in onboarding makes one and stays to invite people: the team's link with Copy, then Continue moves on" do
     with_feature(:team) do
       user = onboarding_player
       patch onboarding_step_path("crew"), params: { crew_action: "create" }
-      assert_redirected_to onboarding_step_path("celebrate")
+      assert_redirected_to onboarding_step_path("crew", invite: 1)
       assert TeamMembership.exists?(user_id: user.id)
+      team = TeamMembership.find_by(user_id: user.id).team
+      follow_redirect!
+      assert_response :success
+      assert_select "h1", "Invite your team"
+      assert_select ".crew-invite[data-controller=team-invite][data-team-invite-general-link-value=?]", team_join_url(team.invite_token)
+      assert_select ".crew-invite__copy", "Copy"
+      assert_select ".crew-invite__plus", Teams::Config.current.max_size - 1
+      patch onboarding_step_path("crew"), params: { crew_action: "done" }
+      assert_redirected_to onboarding_step_path("celebrate")
+      get onboarding_step_path("crew")
+      assert_redirected_to onboarding_step_path("celebrate"), "once past it, someone in a team is not asked again"
     end
   end
 

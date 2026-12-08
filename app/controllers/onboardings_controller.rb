@@ -107,7 +107,7 @@ class OnboardingsController < ApplicationController
     return false unless signed_in? && !current_user.onboarded?
 
     (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?)) ||
-      (@step == "crew" && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask
+      (@step == "crew" && params[:invite].blank? && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask (unless they just started it and are inviting)
   end
 
   # The optional crew step (flag `team`, so the step is only ever visible with it on): start a team or skip. Every answer
@@ -116,7 +116,10 @@ class OnboardingsController < ApplicationController
     return redirect_to onboarding_step_path("celebrate") unless signed_in?
 
     case params[:crew_action].to_s
-    when "create" then Teams::Crew.create!(user: current_user)
+    when "create"
+      # Starting a team keeps them here to invite people: the same link and Copy button as the dashboard's team pop-up, then Continue (Armand, 2026-12-08).
+      Teams::Invites.general_link_team!(current_user)
+      return redirect_to(onboarding_step_path("crew", invite: 1))
     when "join"
       link = params[:crew_link].to_s.strip
       @crew_join = true
