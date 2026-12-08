@@ -1,39 +1,38 @@
 module Ships
-  # The reviewer's notes on a rejected ship, as a short list of things to fix, for the next ship's form ("From the reviewer"). A rejection is stored as
-  # ONE squished line (Ship#rejection_reason: Ships::Reject.reason_from joins a quick reason and the reviewer's own words with ": "), so there are no
-  # line breaks to split on. The split is, in order:
-  #   1. the quick reason (one of Ships::Config#rejection_reasons) is its own item, then the rest is split by 2. and 3.;
-  #   2. a note written as a list ("- one - two", "1. one 2. two", "* one") is split at its markers;
-  #   3. a note of several sentences is split at the end of each sentence.
-  # Anything that would mangle (an abbreviation like "e.g.", a piece under MIN_LENGTH characters, or more than MAX_ITEMS items) stays ONE item.
+  # The reviewer's notes on a ship that needs changes, for the next ship's form ("Before you ship, do what the reviewer asked") and the ship page.
+  # A reviewer writes them as a to-do list (Ships::RequestChanges stores one text per to-do in `review_todos`), so each is a box to tick with the to-do
+  # itself as its label. A ship from before the list existed, or any ship whose notes are free text (`rejection_reason` only), is NOT cut into
+  # sentences: its words are shown as a quote above ONE box, "I did what the reviewer asked". The one exception is text that already is a list (it
+  # starts with a list marker, "- one - two", "1. one 2. two", "* one"), which is split at its markers.
   module ReviewerNotes
-    MIN_LENGTH = 12
-    MAX_ITEMS = 8
+    CONFIRM_ALL = "I did what the reviewer asked".freeze
+    MIN_LENGTH = 4
+    MAX_ITEMS = Ship::TODO_MAX
+    LIST_START = /\A(?:[-*•]|\d{1,2}[.)])\s+/
     BULLET = /(?:\A|\s)(?:[-*•]|\d{1,2}[.)])\s+/
-    ABBREVIATION = /\b(?:e\.g|i\.e|etc|vs|approx|incl)\./i
+
+    # `todos`: the to-dos (empty for free text); `quote`: the reviewer's own words when they are free text, else nil.
+    Notes = Data.define(:todos, :quote) do
+      # The labels of the boxes to tick: each to-do, or the single confirmation for free text.
+      def checks = todos.any? ? todos : [ CONFIRM_ALL ]
+    end
 
     module_function
 
-    def items(reason, config: Config.current)
-      text = reason.to_s.squish
-      return [] if text.empty?
+    def for(ship)
+      return Notes.new(todos: ship.review_todos.map(&:to_s), quote: nil) if ship.review_todos.present?
 
-      preset = config.rejection_reasons.find { |reason_text| text == reason_text || text.start_with?("#{reason_text}: ") }
-      rest = preset ? text.delete_prefix(preset).delete_prefix(":").strip : text
-      [ preset, *split(rest) ].compact_blank
+      text = ship.rejection_reason.to_s.squish
+      list = list_items(text)
+      list ? Notes.new(todos: list, quote: nil) : Notes.new(todos: [], quote: text.presence)
     end
 
-    def split(text)
-      return [] if text.blank?
+    # The pieces of a text that is a marked list; nil when it is not one (or the pieces would be too small or too many).
+    def list_items(text)
+      return unless text.match?(LIST_START)
 
-      pieces = text.match?(/\A(?:[-*•]|\d{1,2}[.)])\s+/) ? text.split(BULLET).map(&:strip).compact_blank : sentences(text)
-      pieces.size > 1 && pieces.size <= MAX_ITEMS && pieces.all? { |piece| piece.length >= MIN_LENGTH } ? pieces : [ text ]
-    end
-
-    def sentences(text)
-      return [ text ] if text.match?(ABBREVIATION)
-
-      text.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
+      pieces = text.split(BULLET).map(&:strip).compact_blank
+      pieces if pieces.size > 1 && pieces.size <= MAX_ITEMS && pieces.all? { |piece| piece.length >= MIN_LENGTH }
     end
   end
 end

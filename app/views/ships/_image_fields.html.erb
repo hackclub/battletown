@@ -15,7 +15,7 @@
   <ol class="ship-images__slots">
     <% (1..config.max_files).each do |position| %>
       <% image = existing[position] %>
-      <li class="ship-images__slot">
+      <li class="ship-images__slot<%= " ship-images__slot--filled" if image %>">
         <p class="ship-images__label"><strong>Screenshot <%= position %></strong></p>
         <% if image %>
           <%# A saved picture, or one carried over from the rejected ship: shown as a preview in its slot, with the way to drop it. %>

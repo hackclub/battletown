@@ -108,11 +108,11 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal "approved", ship.reload.status
   end
 
-  test "a rejected ship can be fixed and resubmitted as a new ship for the same window" do
+  test "a ship that needs changes can be fixed and resubmitted as a new ship for the same window" do
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
-    Ships::Reject.call(ship: first, reviewer: users(:new_user), reason: "The demo link does not open")
-    assert_equal "rejected", first.reload.status
+    Ships::RequestChanges.call(ship: first, reviewer: users(:new_user), todos: [ "The demo link does not open" ])
+    assert_equal "changes_needed", first.reload.status
 
     second = submit_ship(@project, description: "Fixed the demo")
     assert second.persisted?
@@ -336,7 +336,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     stub_method(Bosses::Chain, :lock!, -> { locked << true }) do
       Ships::Approve.call(ship: ships[0], reviewer: users(:new_user), approved_seconds: HOUR)
       assert_empty locked, "approval never takes the chain lock"
-      Ships::Reject.call(ship: ships[1], reviewer: users(:new_user), reason: "No")
+      Ships::RequestChanges.call(ship: ships[1], reviewer: users(:new_user), todos: [ "No" ])
       assert_equal 1, locked.size
       Ships::Withdraw.call(ship: ships[2])
       assert_equal 2, locked.size

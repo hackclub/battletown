@@ -123,6 +123,9 @@ shared:
     ship_rejected:
       nth: { enum: *nth }
       waited: { enum: *waited }
+    ship_changes_needed:
+      nth: { enum: *nth }
+      waited: { enum: *waited }
     ship_withdrawn:
       nth: { enum: *nth }
     shop_viewed: {}

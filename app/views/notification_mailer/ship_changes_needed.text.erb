@@ -1,0 +1,14 @@
+A few changes before we can approve it
+
+Thanks for shipping <%= @values[:project] %>. Here is what the reviewer asked for:
+
+<% if @values[:todos].present? -%>
+<% @values[:todos].each do |todo| -%>
+- <%= todo %>
+<% end -%>
+<% else -%>
+<%= @values[:quote] %>
+<% end %>
+Do those and ship again whenever you're ready. Your hours are still yours: <%= @values[:link] %>
+
+<%= render "footer" %>

@@ -459,7 +459,7 @@ class R2ShipImagesTest < ActionDispatch::IntegrationTest
       project = make_project(@user, name: "Copy #{source} #{destination}", hackatime: "copy-#{source}-#{destination}")
       (7..9).each { |day| code(@user, Date.new(2026, 11, day), HOUR, hackatime: "copy-#{source}-#{destination}") }
       rejected = (source == :r2 ? ship_with_r2_image(project: project, seed: 6) : ship_with_postgres_image(project: project, seed: 6))
-      rejected.update_columns(status: "rejected", rejection_reason: "More please", reviewed_at: Time.current)
+      rejected.update_columns(status: "changes_needed", rejection_reason: "More please", reviewed_at: Time.current)
       sign_in_as @user
 
       fresh = nil
@@ -485,7 +485,7 @@ class R2ShipImagesTest < ActionDispatch::IntegrationTest
 
   test "a copy that cannot be read from R2 (down) saves nothing and says so" do
     rejected = ship_with_r2_image(seed: 6)
-    rejected.update_columns(status: "rejected", rejection_reason: "More please", reviewed_at: Time.current)
+    rejected.update_columns(status: "changes_needed", rejection_reason: "More please", reviewed_at: Time.current)
     sign_in_as @user
     @r2.fail_all(:get, status: 500)
 

@@ -56,7 +56,7 @@ module Bosses
       covered AS (
         SELECT links.project_id, links.name, MAX(ships.window_end_date) AS until_date
         FROM links
-        JOIN ships ON ships.user_id = links.user_id AND (ships.status IN ('submitted', 'approved') OR ships.hours_spent)
+        JOIN ships ON ships.user_id = links.user_id AND (ships.status IN ('submitted', 'approved', 'rejected') OR ships.hours_spent)
                   AND (links.name = ANY (ships.hackatime_projects)
                        OR (cardinality(ships.hackatime_projects) = 0 AND ships.project_id = links.project_id))
         GROUP BY links.project_id, links.name

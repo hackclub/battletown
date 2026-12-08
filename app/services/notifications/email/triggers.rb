@@ -19,7 +19,7 @@ module Notifications
     module Triggers
       module_function
 
-      # The ship decision email, queued next to the Slack DM. `kind` is "ship_approved" or "ship_rejected".
+      # The ship decision email, queued next to the Slack DM. `kind` is "ship_approved", "ship_rejected" or "ship_changes_needed".
       def ship_decision(ship, kind)
         return nil unless Email.enabled? && Email::KINDS.include?(kind)
 

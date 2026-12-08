@@ -16,7 +16,7 @@ module Dashboard
   class Stage
     Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
-    # `cta` is :fix (the latest ship was sent back and not reshipped), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
+    # `cta` is :fix (the latest ship needed changes and was not reshipped), :rejected (the latest ship was rejected: the project can't be shipped again), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
     View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks, :streak_tick)
 
     def self.for(presenter) = new(presenter).view
@@ -63,6 +63,7 @@ module Dashboard
 
     def headline
       return "Your ship needs changes." if cta == :fix
+      return "This project was rejected." if cta == :rejected
       return no_project_headline if first_step?
 
       case phase
@@ -97,8 +98,12 @@ module Dashboard
     # The latest ship on the active project was rejected and nothing newer has been started: nothing is open, so the newest ship is the rejected one.
     def rejected? = project&.ship&.status == "rejected"
 
+    # The latest ship needs changes (Ships::RequestChanges) and nothing newer has been started: it can be fixed and shipped again.
+    def changes_needed? = project&.ship&.status == "changes_needed"
+
     def cta
-      return :fix if rejected?
+      return :rejected if rejected?
+      return :fix if changes_needed?
       return :ship if project&.can_ship
       return (linkable? ? :link : :guide) if nothing_linked?
 
@@ -112,6 +117,7 @@ module Dashboard
       case cta
       when :ship then "Ship #{project.name}"
       when :fix then "Your ship needs changes"
+      when :rejected then "This project was rejected"
       when :continue then "Continue your draft"
       when :view then "View your ship"
       when :guide then "Follow a guide"
@@ -123,7 +129,7 @@ module Dashboard
     # Said under the button when it is not a live ship button, so a disabled button always explains itself. Short on purpose.
     def reason
       return unless project
-      return if first_step? || rejected?
+      return if first_step? || rejected? || changes_needed?
 
       case project.readiness
       when :no_hours then "No coding on this project yet."
