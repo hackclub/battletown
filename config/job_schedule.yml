@@ -23,6 +23,8 @@ jobs:
   privacy:purge_tokens: { interval_minutes: 1440 }
   orders:purge_address_offers: { interval_minutes: 1440 }
   analytics:snapshot: { interval_minutes: 60 }
+  # Keeps the cached /admin numbers fresh (AdminCache) so a request never works them out itself.
+  admin:warm: { interval_minutes: 5 }
   # Delete the objects the r2_deletions outbox is holding (R2 image storage), retrying the ones that failed; and the weekly orphan sweep (a dry run until
   # the cron line says APPLY=1). Neither is behind the r2_storage flag: objects exist, and must be deleted, whatever the flag says now.
   r2:drain: { interval_minutes: 5 }

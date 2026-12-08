@@ -1,27 +1,77 @@
-# A short-lived cache for the staff-only aggregate numbers (/admin and /admin/metrics): counts and sums, never a name, email or id, where a few
-# minutes old is fine. Without it every tab and every reload worked out the same all-time aggregates again, and with three Puma threads a handful
-# of admin tabs held every thread (and the database) for many seconds while players waited.
+# The cache for the staff-only aggregate numbers on /admin: counts and sums, never a name, email or id, where a few minutes old is fine.
+# Without it every tab and every reload worked out the same all-time aggregates again, and with three Puma threads a handful of admin tabs
+# held every thread (and the database) for many seconds while players waited.
 #
-#   entry = AdminCache.fetch("admin-metrics/v2/America/New_York/2026-12-02/900/900/60") { AdminMetrics.call }
+# Stale-while-revalidate. An entry is kept for KEEP but is only FRESH for TTL. A request that finds a fresh entry reads it. One that finds a stale
+# entry still gets it at once and queues AdminCacheRefreshJob to work out the next one (at most one refresh in flight per key). Only a request
+# that finds nothing at all (first load, or after KEEP) works the numbers out itself, under a lock of that key alone, so a slow section never
+# holds up another section or another page. A scheduled `admin:warm` keeps the entries fresh so that nobody finds nothing.
+#
+#   entry = AdminCache.fetch(:overview_people, today: "2026-12-08")
 #   entry.value, entry.computed_at   # the page says when the numbers were worked out
 #
-# Keys say what was worked out and for which date and settings, never anything about a person, and carry a version (v1): bump it when the
-# shape of a cached value changes. Only one request in this process works out a missing entry at a time (a lock); a request that waited for it
-# reads the entry the first one wrote instead of running the queries again. Things staff act on (ships waiting, orders requested) are never
-# cached: they are cheap counts and must be current.
+# A computation is registered by name (COMPUTATIONS) so the refresh job can run it from its name and params, which are plain strings and numbers.
+# Keys say what was worked out and for which date and settings, never anything about a person, and carry a version: bump VERSION when the shape
+# of a cached value changes. Things staff act on (ships waiting, orders requested) are never cached: they are cheap counts and must be current.
 module AdminCache
   TTL = 5.minutes
+  KEEP = 1.hour
+  REFRESH_LOCK = 2.minutes
+  VERSION = "v5".freeze
 
-  Entry = Data.define(:value, :computed_at)
+  Entry = Data.define(:value, :computed_at) do
+    def fresh?(now = Time.current) = computed_at > now - TTL
+  end
 
-  # A Monitor, not a Mutex: re-entrant, so a cached computation may itself read another cached one.
-  LOCK = Monitor.new
+  # name => callable taking the params as keywords.
+  COMPUTATIONS = {
+    overview_people: ->(today:) { AdminOverview.people(today: Date.iso8601(today)) },
+    overview_pipeline: ->(today:, week: nil) { AdminOverview.pipeline(today: Date.iso8601(today), week: week) },
+    overview_program: ->(today:) { AdminOverview.program(today: Date.iso8601(today)) }
+  }.freeze
+
+  # One lock per key (re-entrant, so a computation may read another cached one), never one for everything.
+  LOCKS = Concurrent::Map.new
 
   module_function
 
-  def fetch(key, &block)
-    Rails.cache.read(key) || LOCK.synchronize do
-      Rails.cache.fetch(key, expires_in: TTL) { Entry.new(value: block.call, computed_at: Time.current.utc) }
+  def fetch(name, **params)
+    key = key_for(name, params)
+    entry = read(key)
+    return entry if entry&.fresh?
+    return refresh_later(name, params, key, entry) if entry
+
+    compute(name, params, key)
+  end
+
+  # Works the entry out now and stores it: what the refresh job and `admin:warm` call, and what a request with nothing cached does.
+  def compute(name, params, key = key_for(name, params))
+    LOCKS.compute_if_absent(key) { Monitor.new }.synchronize do
+      entry = read(key)
+      # A request that waited for the lock reads the entry the first one wrote instead of running the queries again.
+      return entry if entry&.fresh?
+
+      entry = Entry.new(value: COMPUTATIONS.fetch(name.to_sym).call(**params.symbolize_keys.compact), computed_at: Time.current.utc)
+      Rails.cache.write(key, entry, expires_in: KEEP)
+      entry
     end
+  ensure
+    Rails.cache.delete("#{key}/refreshing")
+  end
+
+  def key_for(name, params)
+    config = AdminMetrics::Config.current
+    settings = [ config.dau_min_coded_seconds, config.dau_either_min_coded_seconds, Game::Config.current.quick_seconds ].join("/")
+    "admin-cache/#{VERSION}/#{name}/#{AdminClock.zone_name}/#{params.compact.sort.map { |k, v| "#{k}=#{v}" }.join("/")}/#{settings}"
+  end
+
+  def read(key)
+    entry = Rails.cache.read(key)
+    entry if entry.is_a?(Entry)
+  end
+
+  def refresh_later(name, params, key, entry)
+    AdminCacheRefreshJob.perform_later(name.to_s, params.stringify_keys) if Rails.cache.write("#{key}/refreshing", true, expires_in: REFRESH_LOCK, unless_exist: true)
+    entry
   end
 end
