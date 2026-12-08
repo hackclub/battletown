@@ -473,8 +473,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     order_in("on_hold")
     as_staff
     get admin_root_path
-    assert_select "a[href='#{admin_orders_path}']", text: "Shop orders"
-    assert_select ".admin-link p", text: /2 requested/
-    assert_select ".admin-link p", text: /1 on hold/
+    assert_select "a.admin-tile[href=?]", admin_orders_path(status: "requested"), text: /2\s+Orders requested/
+    assert_select "a.admin-tile[href=?]", admin_orders_path(status: "on_hold"), text: /1\s+Orders on hold/
   end
 end

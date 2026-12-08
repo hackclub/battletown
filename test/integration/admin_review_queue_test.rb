@@ -360,8 +360,9 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_includes body, "1 being reviewed right now."
     assert_includes body, "Being reviewed by Ben Staff"
     amy.get "/admin"
-    assert_includes amy.response.body, "3 waiting"
-    assert_includes amy.response.body, "Review next"
+    amy.assert_select ".admin-total", text: /3\s+waiting/
+    amy.assert_select "a.admin-tile[href=?]", "/admin/ships", text: /3\s+Ships waiting/
+    amy.assert_select "button", text: "Review next"
   end
 
   test "the queue actions write nothing personal to the request log" do

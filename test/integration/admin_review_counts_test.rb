@@ -53,15 +53,16 @@ class AdminReviewCountsTest < ActionDispatch::IntegrationTest
   test "the dashboard counts the submitted ships, live, and no card calls a project waiting for review" do
     as_admin(@admin)
     get "/admin"
-    assert_select ".admin-link .badge", text: "3 waiting"
-    assert_select ".admin-link .badge", text: "1 on flagged project"
-    assert_select ".admin-link .badge", text: "2 flagged"
-    assert_select ".admin-link .badge", text: /waiting for review/, count: 0
+    assert_select ".admin-total", text: /3\s+waiting/
+    assert_select "a.admin-tile[href=?]", "/admin/ships", text: /3\s+Ships waiting/
+    assert_select "a.admin-tile[href=?]", "/admin/ships", text: /1 on a flagged project/
+    assert_select "a.admin-tile[href=?]", admin_projects_path(review: "flagged"), text: /2\s+Flagged projects/
+    assert_no_match(/waiting for review/, response.body)
     assert_not_includes response.body, "projects waiting"
 
     a_ship(a_project("Just sent"), "submitted", submitted_at: Time.current)
     get "/admin"
-    assert_select ".admin-link .badge", text: "4 waiting"
+    assert_select ".admin-total", text: /4\s+waiting/
   end
 
   test "the ship queue's waiting chip and waiting rows are the submitted ships" do
