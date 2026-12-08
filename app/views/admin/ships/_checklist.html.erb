@@ -18,6 +18,13 @@
                  tag.blockquote(row.note.presence || "They did not say what they did.", class: "snapshot-quest__note") +
                  tag.p(safe_join([ project_external_link("Commits#{" (since #{previous_ship.submitted_at.to_date})" if previous_ship&.submitted_at}", repo.presence ? "#{repo}/commits" : nil), project_external_link("Repository", repo.presence), (project_external_link("Playable link", demo) if demo.present?) ].compact, " · ")) }
    end %>
+<%# When this ship follows one sent back for changes, each thing the reviewer asked for then is a check at the top: Yes it was done, No sends it back to
+    the player again (the to-do goes back on the Changes needed list). A to-do written as free text is one check with the text as the evidence. -%>
+<% last_asked = previous_ship&.status_changes_needed? ? (Ships::ReviewerNotes.for(previous_ship).then { |notes| notes.todos.presence || [ notes.quote ].compact }) : [] %>
+<% asked_checks = last_asked.each_with_index.map do |todo, index|
+     { key: "asked_#{index}", required: true, group: "Last time you asked for", question: Ships::TodoText.words(todo), fail: todo,
+       evidence: tag.p(safe_join([ "You asked for this on ship #{history_list.size - history_list.index { |entry| entry.id == previous_ship.id }}.", *Ships::TodoText.parts(todo).grep(Array).map { |label, url| safe_join([ " ", link_to(label, url, target: "_blank", rel: "noopener noreferrer") ]) } ]), class: "field__hint") }
+   end %>
 <%# Lapse time is presumed to be art. This check lets the reviewer watch the recordings, count less of the time, and say how much of it was coding (the hours slider follows). -%>
 <% lapse_limits = Ships::Limits.for(ship) %>
 <% lapse_checks = lapse_limits.lapse_recorded.positive? ? [
@@ -27,7 +34,8 @@
               render("admin/ships/lapse_split", limits: lapse_limits) }
 ] : [] %>
 <% checks = [
-  { key: "name", required: true, question: "Does this look like a real first and last name? A preferred name is fine; a handle or placeholder is not.", fail: "Use a real first and last name on [Hack Club Auth](#{Rails.configuration.x.hca.issuer}/identity/edit). A preferred name is fine, but no nicknames or handles.",
+  *asked_checks,
+  { key: "name", required: true, question: "Is this a first and last name, not a handle? It doesn't have to be their legal name.", fail: "Put a first and last name on [Hack Club Auth](#{Rails.configuration.x.hca.issuer}/identity/edit), not a handle. It doesn't have to be your legal name.",
     evidence: tag.p(name, class: "review-check__name") },
   { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "Replace the screenshot with one of your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
@@ -67,7 +75,10 @@
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
     <ol class="review-checklist__list">
-    <% checks.each do |check| %>
+    <% checks.each_with_index do |check, position| %>
+      <% if check[:group] && check[:group] != checks[position - 1]&.dig(:group) %>
+        <li class="review-checklist__group" role="presentation"><h2 class="review-checklist__heading"><%= check[:group] %></h2></li>
+      <% end %>
       <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" <%= tag.attributes(data: { quest_id: check[:quest_id] }) if check[:quest_id] %> data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>" data-auto-source="<%= check[:auto_source] %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check[:question] %></h3>

@@ -571,3 +571,7 @@
 @media (hover: none) { .todo-list__remove { opacity: 1; } }
 .todo-list__add { margin-inline-start: 0; }
 .todo-list[hidden] { display: none; }
+
+/* The heading above the checks about what the reviewer asked for last time. */
+.review-checklist__group { list-style: none; margin: var(--space-2) 0 0; }
+.review-checklist__heading { margin: 0; font-size: var(--text-base); font-weight: 700; }

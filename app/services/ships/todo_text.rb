@@ -25,6 +25,11 @@ module Ships
       parts(text).map { |piece| piece.is_a?(Array) ? "#{piece[0]} (#{piece[1]})" : piece }.join
     end
 
+    # The line with each link as just its words (no address): for a question or a label, where the address would only be noise.
+    def self.words(text)
+      parts(text).map { |piece| piece.is_a?(Array) ? piece[0] : piece }.join
+    end
+
     def self.host(url)
       URI.parse(url).host.presence || url
     rescue URI::InvalidURIError
