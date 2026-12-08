@@ -150,6 +150,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
         end
         assert_response :unprocessable_content
         assert_match(/Add at least one screenshot of your project before you submit it/, response.body)
+        assert_select "input[name='project[repo_url]'][value=?]", PROJECT_FIELDS[:repo_url] if PROJECT_FIELDS[:repo_url].present? # typed links survive the re-render
 
         draft = create_with
         assert_equal "draft", draft.status

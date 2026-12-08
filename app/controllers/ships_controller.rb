@@ -224,6 +224,7 @@ class ShipsController < ApplicationController
   def render_image_errors(ship, plan)
     @ship = ship || @project.ships.build(user: current_user)
     @ship.assign_attributes(ship_params)
+    @project.assign_attributes(project_attributes) # keep the typed GitHub link and tutorial answer (nothing is saved here)
     plan.errors.each { |message| @ship.errors.add(:base, message) }
     render_form(ship)
   end
