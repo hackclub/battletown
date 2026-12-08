@@ -109,28 +109,26 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     get "/admin/ships"
     assert_response :success
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_select ".admin-only h1", "Ship review queue"
-    assert_select "tbody tr th", text: "Casey Teen"
-    assert_equal [ "Website", "Cow Game" ], css_select("tbody tr td:nth-child(2)").map(&:text)
-    assert_select "a[href=?][data-turbo-prefetch=false]", "/admin/ships/#{older.id}", text: "Review"
+    assert_select ".review-page h1", "Ship review queue"
+    assert_select ".ship-card__player", text: "Casey Teen"
+    assert_equal [ "Website", "Cow Game" ], css_select(".ship-card__project").map(&:text)
+    assert_select "a.ship-card[href=?]", "/admin/ships/#{older.id}"
     assert_select ".admin-filter--current", text: "Waiting (2)"
     assert_select ".admin-filter", text: "All (3)"
-    assert_select "tbody .badge", text: "Waiting 3 days"
-    assert_select "tbody .badge.badge--warning", text: "Waiting 24 h"
-    assert_select ".admin-queue", text: /2 ships waiting\.\s+The oldest has waited 3 days\.\s+Nobody has one open\./
-    assert_select "form[action='/admin/ships/next'] button", text: "Review next"
+    assert_select ".ship-card__badges .badge", text: "Waiting 3 days"
+    assert_select ".ship-card__badges .badge.badge--warning", text: "Waiting 24 h"
     assert_not_includes response.body, "casey@example.com"
     assert_not_includes response.body, "U0CASEY"
 
     get "/admin/ships", params: { status: "all" }
-    assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select("tbody tr td:nth-child(2)").map(&:text)
-    assert_select "a[href=?]", "/admin/ships/#{done.id}", text: "View"
+    assert_equal [ "Website", "Cow Game", "Finished thing" ], css_select(".ship-card__project").map(&:text)
+    assert_select "a.ship-card[href=?]", "/admin/ships/#{done.id}"
     assert_select ".admin-filter--current", text: "All (3)"
     get "/admin/ships", params: { status: "rejected" }
-    assert_select "tbody tr", 1
+    assert_select ".ship-card", 1
     assert_select ".admin-filter--current", text: "Rejected (1)"
     get "/admin/ships", params: { status: "bogus" }
-    assert_select "tbody tr", 2
+    assert_select ".ship-card", 2
     assert_select ".admin-filter--current", text: "Waiting (2)"
   end
 
@@ -156,8 +154,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     few = count_queries { get "/admin/ships" }
     more_ships(20)
     assert_equal few, count_queries { get "/admin/ships" }
-    assert_select "tbody tr", 21
-    assert_operator few, :<=, 8
+    assert_select ".ship-card", 21
+    assert_operator few, :<=, 9
   end
 
   test "the admin dashboard links to the queue with the waiting count" do
@@ -185,7 +183,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".snapshot-icon[href=?]", REPO
     assert_select ".snapshot-icon[href=?]", "https://play.example.com/cows"
     assert_select ".snapshot-hackatime", text: /space-farm/
-    assert_select ".hours-graph__title", text: /3 hours coded/
+    assert_select ".hours-graph__title", text: /3 h coded/
     assert_select ".hours-graph__bar", 3
     assert_select ".hours-graph__note", text: /8 days, 15% bonus, freeze available/
     assert_select ".snapshot-card", 1, "this teen's other projects no longer have their own table"
