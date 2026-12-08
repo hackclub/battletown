@@ -102,13 +102,13 @@ class Coins::ShipPayoutTest < ActiveSupport::TestCase
 
   test "a ship coded wholly after the cutoff gets the gradient" do
     by_date = { D1 => 7 * HOUR + 1800, D2 => 8 * HOUR, D3 => 7 * HOUR }
-    assert_equal coins(22 * HOUR + 1800), cutoff_payout(by_date, Set[ D1, D2, D3 ]).base_coins
-    assert_equal 191, cutoff_payout(by_date, Set[ D1, D2, D3 ]).base_coins # 5h full (50), the fall hour (9), 16.5h at 8 (132)
-    assert_equal cutoff_payout(by_date, nil).base_coins, cutoff_payout(by_date, Set[ D1, D2, D3 ]).base_coins, "no cutoff (nil) is the same as every date after it"
+    assert_equal coins(22 * HOUR + 1800), cutoff_payout(by_date, Set[D1, D2, D3]).base_coins
+    assert_equal 191, cutoff_payout(by_date, Set[D1, D2, D3]).base_coins # 5h full (50), the fall hour (9), 16.5h at 8 (132)
+    assert_equal cutoff_payout(by_date, nil).base_coins, cutoff_payout(by_date, Set[D1, D2, D3]).base_coins, "no cutoff (nil) is the same as every date after it"
   end
 
   test "mixed: 4 old hours then 8 new ones, a 12 hour ship, pays full for the old hours and the gradient only for new time past the 5h mark" do
-    result = cutoff_payout({ D1 => 4 * HOUR, D2 => 8 * HOUR }, Set[ D2 ])
+    result = cutoff_payout({ D1 => 4 * HOUR, D2 => 8 * HOUR }, Set[D2])
     # 4h old at the full rate (40), then new time from 4h: one hour at 10, the fall hour (9), 6 hours at 8 (48): 107
     assert_equal 107, result.base_coins
     assert_equal [ false, true ], [ D1, D2 ].map { |d| result.per_date[d][:deflates] }
@@ -116,12 +116,12 @@ class Coins::ShipPayoutTest < ActiveSupport::TestCase
   end
 
   test "mixed: old hours that sit past the 5h mark still pay full, and the new ones after them pay the floor" do
-    result = cutoff_payout({ D1 => 8 * HOUR, D2 => 4 * HOUR }, Set[ D2 ])
+    result = cutoff_payout({ D1 => 8 * HOUR, D2 => 4 * HOUR }, Set[D2])
     assert_equal 80 + 4 * 8, result.base_coins # 8 old hours at 10, then 4 new hours at position 8 to 12: all on the floor
   end
 
   test "the cutoff keeps one rounding at the end and is continuous: a second either side of the cutoff date changes the total by a second's worth at most" do
-    old = cutoff_payout({ D1 => 6 * HOUR, D2 => 3601 }, Set[ D2 ])
+    old = cutoff_payout({ D1 => 6 * HOUR, D2 => 3601 }, Set[D2])
     older = cutoff_payout({ D1 => 6 * HOUR, D2 => 3601 }, Set.new)
     assert_operator older.base_coins - old.base_coins, :<=, 2
     assert_operator older.base_coins, :>=, old.base_coins

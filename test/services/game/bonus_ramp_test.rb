@@ -113,8 +113,8 @@ class Game::BonusRampTest < ActiveSupport::TestCase
     utc = Time.find_zone!("UTC")
     sydney = Time.find_zone!("Australia/Sydney") # Dec 10 00:00 there is Dec 9 13:00 UTC: before the cutoff
     dates = [ Date.new(2026, 12, 8), Date.new(2026, 12, 9), Date.new(2026, 12, 10), Date.new(2026, 12, 11) ]
-    assert_equal Set[ Date.new(2026, 12, 10), Date.new(2026, 12, 11) ], config.deflating_dates(dates, utc)
-    assert_equal Set[ Date.new(2026, 12, 11) ], config.deflating_dates(dates, sydney)
+    assert_equal Set[Date.new(2026, 12, 10), Date.new(2026, 12, 11)], config.deflating_dates(dates, utc)
+    assert_equal Set[Date.new(2026, 12, 11)], config.deflating_dates(dates, sydney)
     assert_nil Game::Config.current.deflating_dates(dates, utc), "no cutoff: nil means every date"
   end
 end
