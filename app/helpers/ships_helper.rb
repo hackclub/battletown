@@ -5,7 +5,7 @@ module ShipsHelper
   # The ship form's own error lines: the tutorial question's are shown next to the question.
   TUTORIAL_FIELDS = %i[tutorial_based made_it_own].freeze
 
-  FIELD_LABELS = { description: "Description", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "",
+  FIELD_LABELS = { description: "Description", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "", reviewer_notes: "",
                    base: "" }.freeze
 
   # "GitHub link should look like ..." sentences with the labels people see on the form.
