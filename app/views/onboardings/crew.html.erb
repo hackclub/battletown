@@ -3,7 +3,7 @@
     step for the link a friend sent; sending it asks that team to let you in (Teams::Invites.request_join!), and a teammate accepts on their dashboard.
     Every answer moves on; nothing here is required (OnboardingsController#update_crew). -%>
 <% joining = @crew_join || params[:crew_action] == "join" %>
-<%= render layout: "onboardings/frame", locals: { step: "crew", encouragement: "A team earns +#{team_bonus_percent_text}% on days you both code." } do %>
+<%= render layout: "onboardings/frame", locals: { step: "crew", encouragement: "You both get #{team_bonus_percent_text}% more coins on days you both code." } do %>
   <% if joining %>
     <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false }, class: "crew-join stack" do %>
       <%= hidden_field_tag :crew_action, "join", id: nil %>
