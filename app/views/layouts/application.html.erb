@@ -63,6 +63,7 @@
     <% end %>
 
     <main id="main" class="page" tabindex="-1">
+      <%= render "layouts/admin_nav" if controller_path.start_with?("admin/") %>
       <%= yield %>
       <%# Orpheus, the in-app survey prompt: only when flag nps_prompt is on, a prompt is due and the page may carry it (NpsHelper#nps_orpheus). %>
       <%= nps_orpheus %>

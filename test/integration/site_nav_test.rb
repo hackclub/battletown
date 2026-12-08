@@ -55,13 +55,14 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     me = users(:onboarded)
     make_admin(me)
     sign_in_as me
-    [ admin_root_path, admin_users_path, admin_orders_path, admin_ships_path, admin_bosses_path, admin_shop_items_path, admin_metrics_path ].each do |path|
+    [ admin_root_path, admin_users_path, admin_orders_path, admin_ships_path, admin_bosses_path, admin_shop_items_path ].each do |path|
       assert_no_header(path)
       assert_select "footer .admin-only a[href='#{admin_root_path}']", text: "Admin", count: 1, message: path
       assert_select "footer a[href='#{dashboard_path}']", text: "Dashboard", count: 1
     end
     get admin_users_path
-    assert_select ".admin-back a[href='#{admin_root_path}']", text: "Back to the admin dashboard"
+    assert_select "nav.admin-nav a[href='#{admin_root_path}']", text: "Dashboard"
+    assert_select ".admin-back", 0
   end
 
   test "an onboarded player's footer has Dashboard, Armoury, Settings and Sign out, in that order, in one labelled landmark" do

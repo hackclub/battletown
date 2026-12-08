@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The "Returning users" panel on /admin/metrics (feature flag `returning`): weekly aggregates, admins only.
+# The welcome-back chart in the people section of /admin (feature flag `returning`): weekly aggregates, admins only.
 class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
   setup do
     OmniAuth.config.test_mode = true
@@ -62,11 +62,11 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @admin
     with_feature(:returning) do
-      get admin_metrics_path
+      get admin_overview_path(:people)
       assert_response :success
-      assert_select "h2#metrics-returning", "Returning users"
-      assert_select "table caption", /Welcome-back windows and nudges per week/
-      assert_no_match(/#{Regexp.escape(@teen.display_name)}|#{Regexp.escape(@teen.email)}/, response.body.split("metrics-returning").last)
+      assert_select "figcaption .admin-chart__name", "Welcome-backs"
+      assert_select "svg[aria-label*=?]", "Welcome-back windows started and nudges sent per week"
+      assert_no_match(/#{Regexp.escape(@teen.display_name)}|#{Regexp.escape(@teen.email)}/, response.body)
     end
   end
 
@@ -74,10 +74,9 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @admin
     without_feature(:returning) do
-      get admin_metrics_path
+      get admin_overview_path(:people)
       assert_response :success
-      assert_select "#metrics-returning", 0
-      assert_no_match(/Returning users|welcome-back/i, response.body)
+      assert_no_match(/Welcome-backs|welcome-back/i, response.body)
     end
   end
 
@@ -85,7 +84,7 @@ class AdminReturningMetricsTest < ActionDispatch::IntegrationTest
     ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
     sign_in_as @teen
     with_feature(:returning) do
-      get admin_metrics_path
+      get admin_overview_path(:people)
       assert_response :not_found
     end
   end

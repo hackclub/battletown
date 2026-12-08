@@ -4,7 +4,6 @@
 <% saved = @saved_count %>
 <div class="container container--wide">
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
-    <p class="admin-back"><%= link_to "Back to the admin dashboard", admin_root_path %></p>
     <header class="page-header">
       <h1>Boss names</h1>
       <p class="admin-dashboard__note">Each new boss gets a random name from this list, and never the same one twice in a row (unless there is only one). A boss keeps the name it spawned with, so changing the list never renames a boss that exists. With an empty list, bosses are called "Boss".</p>

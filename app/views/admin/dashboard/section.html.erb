@@ -1,0 +1,9 @@
+<% content_for :title, { "people" => "Admin: people", "pipeline" => "Admin: onboarding", "program" => "Admin: program" }.fetch(@section) %>
+<%# One section of the dashboard: the frame's content when Turbo asks for it, the same inside the page when it is opened on its own. %>
+<%= tag.div(class: ("container container--wide admin-dashboard" unless turbo_frame_request?)) do %>
+  <%= turbo_frame_tag "admin-#{@section}" do %>
+    <section class="admin-section__body" aria-labelledby="admin-<%= @section %>-title">
+      <%= render "admin/dashboard/#{@section}", data: @data, computed_at: @computed_at, week: @week %>
+    </section>
+  <% end %>
+<% end %>

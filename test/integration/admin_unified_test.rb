@@ -151,7 +151,7 @@ class AdminUnifiedTest < ActionDispatch::IntegrationTest
     callback = ->(*, payload) { queries << payload[:sql] }
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get admin_root_path }
 
-    assert_select "a[href=?]", admin_unified_path, text: "Unified YSWS push"
+    assert_select "nav.admin-nav a[href=?]", admin_unified_path, text: "Unified push"
     assert_empty queries.grep(/unified_airtable_pushes/)
   end
 end

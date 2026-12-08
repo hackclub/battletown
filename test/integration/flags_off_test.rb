@@ -173,7 +173,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
 
     delete logout_path
     sign_in_as admin
-    [ admin_root_path, admin_ships_path, admin_ship_path(@ship), admin_orders_path, admin_bosses_path, admin_metrics_path ].each do |path|
+    [ admin_root_path, admin_ships_path, admin_ship_path(@ship), admin_orders_path, admin_bosses_path, admin_overview_path(:people), admin_overview_path(:pipeline), admin_overview_path(:program) ].each do |path|
       statements = sql_of { get path }
       assert_response :success, path
       assert_empty statements.select { |sql| touches_flagged_table?(sql) }, "#{path} queried a flagged table with every flag off"
