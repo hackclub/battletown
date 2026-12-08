@@ -31,7 +31,7 @@ export default class extends Controller {
   // Rows from the textarea's lines, unless they already say the same (so typing never rebuilds the row you are in).
   load() {
     if (!this.activeValue) return
-    const lines = this.lines()
+    const lines = this.lines().filter((line, index, all) => all.findIndex((other) => other.toLowerCase() === line.toLowerCase()) === index)
     if (this.hasRowsTarget && this.rowsTarget.children.length && this.values().join("\n") === lines.join("\n")) return
     this.rowsTarget.replaceChildren()
     ;(lines.length ? lines : [""]).forEach((text) => this.build(text))
@@ -109,10 +109,21 @@ export default class extends Controller {
   // so a click on "Add a to-do" or the x still lands where it was aimed.
   blur(event) {
     const input = event.target
+    if (input.value.trim() !== "" && this.duplicate(input)) {
+      input.closest(".todo-list__row").remove()
+      return this.refresh()
+    }
     if (input.value.trim() !== "" || this.inputs().length < 2) return
     if (event.relatedTarget?.closest?.(".todo-list__remove, [data-todo-list-add]")) return
     input.closest(".todo-list__row").remove()
     this.refresh()
+  }
+
+  // The same to-do as a row above it (trimmed, any case, old [words](address) markup read as its words): the second is dropped, the first stays.
+  duplicate(input) {
+    const key = (text) => text.replace(/\[([^\[\]]*)\]\([^()]*\)/g, "$1").replace(/\s+/g, " ").trim().toLowerCase()
+    const inputs = this.inputs()
+    return inputs.slice(0, inputs.indexOf(input)).some((other) => key(other.value) === key(input.value))
   }
 
   paste(event) {

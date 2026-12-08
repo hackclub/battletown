@@ -7,7 +7,7 @@ namespace :dev do
     mira = User.find_by(display_name: "Mira K", hca_uid: "dev-one") || abort("Sign in once at /dev_login?email=one@example.com first, so Mira exists.")
     project = mira.projects.find_by(name: "Moss Runner") || Project.create!(user: mira, name: "Moss Runner", kind: "game", status: "active", active: true)
     reviewer = User.find_by(hca_uid: "dev-user") || abort("Sign in once at /dev_login first, so the reviewer exists.")
-    todos = [ "Put a first and last name on [Hack Club Auth](#{Rails.configuration.x.hca.issuer}/identity/edit), not a handle. It doesn't have to be your legal name.",
+    todos = [ "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine.",
               "Make the demo link open the game", "Add a line to the README on how to play" ]
 
     waiting = project.ships.where(status: "submitted").order(:id).last
@@ -18,7 +18,7 @@ namespace :dev do
                               window_start_date: waiting.window_start_date - 6, window_end_date: waiting.window_start_date - 3,
                               daily_seconds: { (waiting.window_start_date - 6).to_s => 3600, (waiting.window_start_date - 5).to_s => 3600 },
                               reviewer: reviewer, reviewed_at: 4.days.ago, submitted_at: 5.days.ago, hackatime_projects: waiting.hackatime_projects,
-                              review_todos: todos, todos_done: [], rejection_reason: todos.map { |todo| Ships::TodoText.words(todo) }.join("; ")[0, 1000])
+                              review_todos: todos, todos_done: [], rejection_reason: todos.map { |todo| todo }.join("; ")[0, 1000])
     earlier.save!(validate: false)
 
     Flipper.enable(:quests) if defined?(Flipper)

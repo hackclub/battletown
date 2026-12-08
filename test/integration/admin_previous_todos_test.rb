@@ -7,7 +7,7 @@ class AdminPreviousTodosTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
 
   D = ->(day) { Date.new(2026, 11, day) }
-  NAME_TODO = "Put a first and last name on [Hack Club Auth](https://auth.hackclub.com/identity/edit), not a handle. It doesn't have to be your legal name.".freeze
+  NAME_TODO = "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine.".freeze
 
   setup do
     OmniAuth.config.test_mode = true
@@ -38,8 +38,8 @@ class AdminPreviousTodosTest < ActionDispatch::IntegrationTest
     keys = css_select(".review-check").map { |item| item["data-key"] }
     assert_equal %w[asked_0 asked_1 name], keys.first(3)
     assert_select ".review-checklist__heading", "Last time you asked for"
-    assert_select ".review-check[data-key=asked_0][data-required=true][data-fail*='[Hack Club Auth](']"
-    assert_select ".review-check[data-key=asked_0] h3", "Put a first and last name on Hack Club Auth, not a handle. It doesn't have to be your legal name."
+    assert_select ".review-check[data-key=asked_0][data-required=true][data-fail*='Hack Club Auth.']"
+    assert_select ".review-check[data-key=asked_0] h3", "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine."
     assert_select ".review-check[data-key=asked_0] .review-check__evidence a[href='https://auth.hackclub.com/identity/edit'][target=_blank]", "Hack Club Auth"
     assert_select ".review-check[data-key=asked_1] h3", "Add a README"
     assert_select ".review-check[data-key=asked_0] .review-check__severe, .review-check[data-key^=asked][data-severe=true]", 0

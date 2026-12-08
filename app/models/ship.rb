@@ -29,6 +29,8 @@ class Ship < ApplicationRecord
   DESCRIPTION_MAX = 1000
   URL_MAX = 300
   REASON_MAX = 1000
+  # The reviewer's to-do list for a ship sent back for changes (one line each, joined into `rejection_reason`): room for every check a review can fail.
+  CHANGES_MAX = 4000
   NOTE_MAX = 300
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
@@ -78,7 +80,7 @@ class Ship < ApplicationRecord
   validates :repo_url, presence: { message: "is needed so a reviewer can look at your code" }, unless: :status_draft?
   validates :coded_seconds, numericality: { only_integer: true, greater_than: 0 }
   validates :window_start_date, :window_end_date, presence: true
-  validates :rejection_reason, length: { maximum: REASON_MAX }
+  validates :rejection_reason, length: { maximum: ->(ship) { ship.status_changes_needed? ? CHANGES_MAX : REASON_MAX } }
   validates :approved_hours_reason, length: { maximum: 800 }
   SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
 
@@ -202,7 +204,7 @@ class Ship < ApplicationRecord
     ImageStore::Deletions.drain_later
   end
 
-  TODO_MAX = 8
+  TODO_MAX = 30
 
   def review_todos_are_a_short_list
     return errors.add(:review_todos, "must be a list") unless review_todos.is_a?(Array)

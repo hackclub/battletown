@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -829,7 +829,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.integer "approved_seconds"
     t.bigint "reviewer_id"
     t.datetime "reviewed_at"
-    t.string "rejection_reason", limit: 1000
+    t.string "rejection_reason", limit: 4000
     t.string "payout_note", limit: 300
     t.datetime "submitted_at"
     t.datetime "created_at", null: false
@@ -883,6 +883,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_100000) do
     t.check_constraint "payout_note IS NULL OR status::text = 'approved'::text", name: "ships_payout_note_check"
     t.check_constraint "rejection_reason IS NULL OR char_length(btrim(rejection_reason::text)) >= 1", name: "ships_rejection_reason_blank_check"
     t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text", name: "ships_repo_url_check"
+    t.check_constraint "status::text <> 'rejected'::text OR char_length(rejection_reason::text) <= 1000", name: "ships_rejected_reason_length_check"
     t.check_constraint "status::text = 'draft'::text OR description IS NOT NULL AND char_length(btrim(description)) >= 1", name: "ships_description_required_check"
     t.check_constraint "status::text = 'draft'::text OR repo_url IS NOT NULL", name: "ships_repo_required_check"
     t.check_constraint "status::text = 'draft'::text OR submitted_at IS NOT NULL", name: "ships_submitted_at_check"

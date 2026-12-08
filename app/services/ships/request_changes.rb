@@ -10,15 +10,15 @@ module Ships
     module_function
 
     # The to-dos from a quick reason (it leads the list) and the reviewer's lines. Each line loses a list marker ("- ", "1. ", "* "). Raises Invalid when
-    # there is nothing, when there are more than Ship::TODO_MAX, or when the joined text is over the 1000 character limit.
+    # there is nothing, when there are more than Ship::TODO_MAX, or when the joined text is over Ship::CHANGES_MAX characters.
     def todos_from(preset:, note:, config: Config.current)
       preset = preset.to_s.squish
       preset = "" unless config.rejection_reasons.include?(preset)
       lines = note.to_s.split(/\r\n?|\n/).map { |line| line.sub(/\A\s*(?:[-*•]|\d{1,2}[.)])\s+/, "").squish }.compact_blank
-      todos = [ preset.presence, *lines ].compact
+      todos = Ships::TodoText.unique([ preset.presence, *lines ].compact) # the same to-do twice is one
       raise Invalid, "Write what they should fix: one thing per line." if todos.empty?
       raise Invalid, "Ask for up to #{Ship::TODO_MAX} things at a time (this has #{todos.size})." if todos.size > Ship::TODO_MAX
-      raise Invalid, "The list can be up to #{Ship::REASON_MAX} characters (this one is #{reason_from(todos).length})." if reason_from(todos).length > Ship::REASON_MAX
+      raise Invalid, "The list can be up to #{Ship::CHANGES_MAX} characters (this one is #{reason_from(todos).length})." if reason_from(todos).length > Ship::CHANGES_MAX
 
       todos
     end

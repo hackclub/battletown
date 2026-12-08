@@ -84,7 +84,7 @@ class ShipTodosDashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "a link in a to-do is a real link on the dashboard and on the ship form, outside the tick: its words, a new tab, and the rest escaped" do
-    @ship.update_columns(review_todos: [ "Use a real name on [Hack Club Auth](https://auth.hackclub.com/identity/edit). <b>Please</b>", "Add a README" ])
+    @ship.update_columns(review_todos: [ "Update your name on Hack Club Auth. <b>Please</b>", "Add a README" ])
     sign_in
     [ dashboard_path, new_project_ship_path(@project, from: @ship.id) ].each do |path|
       get path
