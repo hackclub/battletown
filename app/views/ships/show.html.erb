@@ -36,7 +36,7 @@
       <% if notes.todos.any? %>
         <p>A reviewer asked for this before you ship again:</p>
         <ul class="ship-result__todos">
-          <% notes.todos.each do |todo| %><li><%= todo %></li><% end %>
+          <% notes.todos.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
         </ul>
       <% else %>
         <blockquote class="alert alert--warning ship-result__quote">A reviewer said: <%= notes.quote %></blockquote>

@@ -1,4 +1,10 @@
 module ShipsHelper
+  # A reviewer's to-do line with its links made real (Ships::TodoText): each opens in a new tab. Everything else is escaped text. Put the result OUTSIDE a
+  # <label> that toggles a tick box, or the click toggles the box too.
+  def todo_html(text, link_options = {})
+    safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : piece })
+  end
+
   STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Rejected",
                     "changes_needed" => "Changes needed", "withdrawn" => "Withdrawn" }.freeze
 

@@ -82,4 +82,15 @@ class ShipTodosDashboardTest < ActionDispatch::IntegrationTest
       assert_response :unprocessable_content
     end
   end
+
+  test "a link in a to-do is a real link on the dashboard and on the ship form, outside the tick: its words, a new tab, and the rest escaped" do
+    @ship.update_columns(review_todos: [ "Use a real name on [Hack Club Auth](https://auth.hackclub.com/identity/edit). <b>Please</b>", "Add a README" ])
+    sign_in
+    [ dashboard_path, new_project_ship_path(@project, from: @ship.id) ].each do |path|
+      get path
+      assert_select "a[href='https://auth.hackclub.com/identity/edit'][target=_blank][rel~=noopener]", text: "Hack Club Auth"
+      assert_select "b", 0
+      assert_includes response.body, "&lt;b&gt;Please&lt;/b&gt;"
+    end
+  end
 end
