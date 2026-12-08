@@ -1,17 +1,15 @@
-<%# locals: (path:, label:, signing: nil, stickers: true) -%>
+<%# locals: (path:, label:, note: nil, signing: nil) -%>
 <%# The hold-to-sign button of the pledge: pressing fills it left to right and a full fill posts the form to `path` (the sign-up request on the normal
     pledge, the plain accept on the Crescent one). A plain press works without JavaScript and with reduced motion. `signing` replaces the hint shown once
-    the hold completes (the controller's default says "Signing in with Hack Club"). `stickers: false` leaves out the sticker fan behind the button. -%>
+    the hold completes (the controller's default says "Signing in with Hack Club"). `note` is the small line under the button. -%>
 <div class="pledge__sign" data-controller="pledge-hold"<% if signing %> data-pledge-hold-signing-text-value="<%= signing %>"<% end %>>
   <%# The landing hero's sticker fan (landing.css .hero__stickers), tucked behind the button the same way. Decoration only. %>
   <div class="hero__cta pledge__cta">
-    <% if stickers %>
     <div class="hero__stickers" aria-hidden="true">
       <%= image_tag "landing/sticker-hack-macintosh.svg", alt: "", class: "hero__sticker-img hero__sticker-img--mac", width: 335, height: 432 %>
       <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "hero__sticker-img hero__sticker-img--red", width: 586, height: 311 %>
       <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "hero__sticker-img hero__sticker-img--black", width: 399, height: 173 %>
     </div>
-    <% end %>
     <%= button_to path, method: :post, class: "slab-btn pledge__hold cta",
           form: { data: { turbo: false, pledge_hold_target: "form" } },
           data: { pledge_hold_target: "button",
@@ -22,5 +20,6 @@
       </span>
     <% end %>
   </div>
+  <% if note %><p class="pledge__stickers"><%= note %></p><% end %>
   <p class="pledge__hint" aria-live="polite" data-pledge-hold-target="hint"></p>
 </div>
