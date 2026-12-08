@@ -4,7 +4,7 @@ module OnboardingsHelper
     "prize" => { label: "Prize", title: "Pick your prize", encouragement: "Every hour you code earns coins toward it.", progress: "onboarding progress (the fun part: picking a prize)" },
     "project" => { label: "Project", title: "What do you want to make?", encouragement: "You can change it later.", progress: "onboarding progress" },
     "schedule" => { label: "Schedule", title: "When do you want to code?", encouragement: "Small, regular sessions beat big, rare ones. We'll nudge you on Slack.", progress: "onboarding progress" },
-    "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
+    "signup" => { label: "Sign up", progress: "onboarding progress (one quick sign in to go)" }, # no heading or lead: the screen is only the sign button
     "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own.", progress: "onboarding progress (almost done)" },
     "found" => { label: "One question", title: "How did you find Battletown?", progress: "onboarding progress (almost done)" },
     "crew" => { label: "Team", title: "Code with a friend?", encouragement: "Optional. A team earns a bonus on days you both code.", progress: "onboarding progress (optional step)" },
@@ -252,42 +252,6 @@ module OnboardingsHelper
 
     seconds = Rational(prize.coins * 3600, Game::Config.current.coins_per_hour)
     [ (seconds / (minutes * 60)).ceil, 1 ].max
-  end
-
-  # The pledge sentence, built only from what the person answered: the pace in human units, the prize by name, and the days the same arithmetic as the
-  # pace step gives. Parts nobody answered are left out (no invented pace, no invented prize).
-  # The plan on the sign-up screen, from the person's own answers (the parts they gave are marked):
-  # "I'll make a puzzle game, code 1 hour a day after school, and get my 8BitDo Ultimate 2C by December 2."
-  # The date is the same one the pace slider showed (Onboarding::Story.date_at).
-  def onboarding_pledge_sentence(subject)
-    prize = subject.prize
-    minutes = subject.pace.to_i
-    mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
-    usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
-    clauses = []
-    clauses << safe_join([ "code ", mark.([ "#{pace_text(minutes)} a day", usual ].compact.join(" ")) ]) if minutes.positive?
-    if prize
-      date = Onboarding::Story.date_at(prize.hours, minutes) if minutes.positive? && Onboarding::DailyTime.reachable?(prize.hours, minutes)
-      clauses << safe_join([ "get my ", mark.(prize.name), *([ " by ", mark.(Onboarding::Story.date_text(date)) ] if date) ])
-    end
-    return "I'll show up and code." if clauses.empty?
-
-    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30): "I'll code 2 hours a day in the morning," / "and get my … by December 1."
-    lines = clauses.each_with_index.map do |clause, i|
-      lead = i.zero? ? "I'll " : (i == clauses.size - 1 ? "and " : "")
-      tail = i == clauses.size - 1 ? "." : ","
-      tag.span(safe_join([ lead, clause, tail ]), class: "pledge__line")
-    end
-    safe_join(lines, " ")
-  end
-
-  # "a puzzle game" / "a website" for the plan; nil when they have no idea yet.
-  def onboarding_make_phrase(subject)
-    kind = subject.project_kind.presence || answers.kind
-    return if kind.blank? || kind == "undecided"
-
-    head = Onboarding::Story::DETAILS.dig(kind, answers["detail"]) || Onboarding::Story::DETAILS.dig(kind, "other")
-    head&.sub(/\A(A|An) /) { $1.downcase + " " }
   end
 
   # The slider's second line: "You'll get your 8BitDo Ultimate 2C by December 2", the same date the plan repeats. When the pace cannot earn the prize

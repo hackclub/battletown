@@ -606,7 +606,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 /* Each clause on its own line: the sentence may be wider than the column, so a clause never breaks where there is room (phones still wrap). */
 .pledge__text { width: max-content; max-width: calc(100vw - 2 * var(--space-4)); justify-self: start; position: relative; left: 50%; translate: -50% 0; } /* centered even when wider than the column */
 .pledge__cta { margin-top: 3rem; width: 100%; max-width: 26rem; }
-.pledge__stickers { margin: var(--space-2) 0 0; font-weight: 700; font-size: var(--text-lg); color: var(--color-ink-blue); }
 /* The terms line sits at the foot of the page, not under the button. */
 .pledge { padding-bottom: 4rem; }
 .pledge__terms { position: fixed; inset-inline: 0; bottom: var(--space-4); text-align: center; padding-inline: var(--space-4); }
@@ -801,17 +800,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .ob-how__step:nth-child(3) { animation-delay: 0.75s; } .ob-how__step:nth-child(4) { animation-delay: 1s; }
 }
 @keyframes how-in { from { opacity: 0; translate: 0 0.75rem; } to { opacity: 1; translate: 0 0; } }
-/* stops_answer: a flat icon badge on each row; rows appear in order. The finished state is the base style. */
-.info__pairs .help__row { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-4); } /* the badge-to-text gap matches the row's inner rhythm */
-.help__badge { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-blue); }
-.help__badge svg { display: block; width: 1.5rem; height: 1.5rem; }
-.help__white { fill: var(--color-surface); }
-.help__hand { fill: none; stroke: var(--color-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.help__text { display: grid; gap: var(--space-1); }
-@media (prefers-reduced-motion: no-preference) {
-  .help__row { animation: how-in 0.35s ease-out both; }
-  .help__row:nth-child(1) { animation-delay: 0.25s; } .help__row:nth-child(2) { animation-delay: 0.5s; } .help__row:nth-child(3) { animation-delay: 0.75s; }
-}
 /* small: three flat bars from the baseline, then their values. The finished state is the base style. */
 .bars { display: grid; gap: var(--space-2); width: min(100%, 28rem); margin: 0; }
 .bars__svg { display: block; width: 100%; height: auto; overflow: visible; }

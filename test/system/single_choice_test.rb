@@ -89,12 +89,6 @@ class SingleChoiceSystemTest < ApplicationSystemTestCase
     assert_current_path "/onboarding/prize"
     assert_operator page.evaluate_script(VISIBLE_PRIZE_PICTURES), :>=, 6 # the pick step is the one place with many
     find("label.choice", match: :first).click
-    %w[made coding_when].each do |step|
-      assert_current_path "/onboarding/#{step}"
-      sleep 1.6 # the flight and the entrance finish
-      assert_operator page.evaluate_script(VISIBLE_PRIZE_PICTURES), :<=, 1, "more than one prize picture is visible on #{step}"
-      find("label.choice", text: (step == "made" ? "A few times" : "After school")).click
-    end
     assert_current_path "/onboarding/schedule"
     sleep 1.6
     assert_operator page.evaluate_script(VISIBLE_PRIZE_PICTURES), :<=, 1, "more than one prize picture is visible on the pace step"

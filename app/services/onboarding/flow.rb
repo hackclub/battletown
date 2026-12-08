@@ -22,12 +22,7 @@ module Onboarding
     STEPS = [
       step("age", :choice, 0, question: true),
       step("prize", :prize, 1, question: true),
-      step("made", :choice, 2, question: true),
-      step("support", :info, 2, show: ->(a) { %w[never little].include?(a["made"]) }), # reassurance for new coders (Armand, 2026-11-30)
-      step("coding_when", :choice, 2, question: true),
       step("schedule", :choice, 3, question: true),
-      step("stops", :multi, 3, question: true, show: ->(a) { a["made"] != "never" }),
-      step("stops_answer", :info, 3, show: ->(a) { a["made"] != "never" && (a["stops"].nil? || Story.obstacle_lines(a.multi("stops")).any?) }),
       step("signup", :pledge, 4),
       step("account", :system, 5), # Step 2 of 2 of signing up: Hackatime. Passes with no screen once it works.
       step("found", :system, 5), # "How did you find us?", skipped when a referral link already told us (Armand, 2026-11-30)

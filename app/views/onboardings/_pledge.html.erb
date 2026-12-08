@@ -1,9 +1,9 @@
-<%# locals: (subject: nil, name: nil, sentence: nil) -%>
-<%# The pledge: one sentence built from the person's own answers (the parts they filled in are marked in blue), one short line for the rules,
+<%# locals: (name: nil, sentence: nil) -%>
+<%# The pledge (only the Crescent continue-a-project page now): one sentence, one short line for the rules,
     and a signature line that keeps its room, so nothing shifts when a name goes on it. %>
 <div class="pledge__body">
   <%# `sentence` replaces the plan sentence (the Crescent pledge names the imported project instead). -%>
-  <p class="pledge__text"><%= sentence || onboarding_pledge_sentence(subject) %></p>
+  <p class="pledge__text"><%= sentence %></p>
   <%# The rules open in the site's pop-up so nobody leaves onboarding to read them (shop-item#open only opens a dialog by id); without JavaScript the
       link goes to the rules page in a new tab, so the pledge page stays where it is. -%>
   <p class="pledge__rules" data-controller="shop-item">I'll follow the <%= link_to "rules", coding_time_docs_path, target: "_blank", rel: "noopener", data: { action: "shop-item#open", shop_item_dialog_param: "pledge-rules-dialog" } %>.</p>

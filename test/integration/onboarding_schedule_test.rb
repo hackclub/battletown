@@ -53,7 +53,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     assert_select ".slider__stop[data-minutes='60'][data-pace='1 hour a day']", 1
     assert_match(/\AYou'll get your .+ by \w+ \d+\z/, css_select(".slider__stop[data-minutes='60']").first["data-finish"])
     assert_select "input[type=hidden][name='user[coding_day_names][]']", 7
-    assert_select "input[type=hidden][name='user[coding_time]'][value='07:00']"
+    assert_select "input[type=hidden][name='user[coding_time]'][value='18:00']"
     assert_select "select#user_time_zone", 0 # the browser's zone is sent in a hidden field; nothing is asked
     assert_select "input[type=hidden][name='user[time_zone]']"
     assert_select "#pace-hint", 0
@@ -185,14 +185,14 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     schedule
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
-    assert_select ".pledge__text"
+    assert_select "form[action='/auth/hack_club'] button"
     assert_equal({}, draft_times)
 
     schedule(days: %w[monday friday], times: { "monday" => "", "friday" => " " })
     assert_equal({}, draft_times, "blank means the usual time")
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
-    assert_select ".pledge__text"
+    assert_select "form[action='/auth/hack_club'] button"
   end
 
   test "a time that is not HH:MM is an error that points at the field, and nothing is saved" do

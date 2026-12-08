@@ -71,10 +71,13 @@
           <p class="alert alert--<%= type == "alert" ? "danger" : "success" %> onboarding__flash" role="<%= type == "alert" ? "alert" : "status" %>" tabindex="-1" data-onboarding-step-target="errors"><%= message %></p>
         <% end %>
 
+        <%# A step with no title and no lead (the sign-up screen) has no heading. %>
+        <% if (title || copy[:title]).present? || (encouragement || copy[:encouragement]).present? %>
         <header class="onboarding__header">
           <h1 tabindex="-1" data-onboarding-step-target="heading"><span class="onboarding__title"><%= title || copy[:title] %></span></h1>
           <% if (lead = encouragement || copy[:encouragement]).present? %><p class="lead onboarding__encouragement" id="onboarding-lead"><%= lead %></p><% end %>
         </header>
+        <% end %>
 
         <%= yield %>
         <%# After a /crescent or /terra sign-in that found no ship in that program (OnboardingsController#step sets it once). %>

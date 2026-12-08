@@ -81,7 +81,7 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
   test "viewed, completed, completion rate, drop-off, cumulative retention and change from the step before, for a whole flow of visits" do
     10.times { visit(viewed("age")) }                                                                       # 10 saw age
     8.times { visit(viewed("age"), done("age"), viewed("prize")) }                                           # 8 passed, 8 saw prize
-    6.times { visit(viewed("age"), done("age"), viewed("prize"), done("prize"), viewed("made")) }            # 6 passed prize
+    6.times { visit(viewed("age"), done("age"), viewed("prize"), done("prize"), viewed("schedule")) }        # 6 passed prize
     result = drop_off
     age = row(result, "age")
     assert_equal [ 24, 14, 10 ], age.values_at(:viewed, :completed, :dropped)
@@ -89,11 +89,11 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
     prize = row(result, "prize")
     assert_equal [ 14, 6, 8, 42.9, 57.1 ], prize.values_at(:viewed, :completed, :dropped, :completed_percent, :dropped_percent)
     assert_equal [ 58.3, -41.7 ], prize.values_at(:retention_percent, :change_percent)
-    made = row(result, "made")
-    assert_equal [ 6, 0, 6, 0.0 ], made.values_at(:viewed, :completed, :dropped, :completed_percent)
-    assert_equal [ 25.0, -57.1 ], made.values_at(:retention_percent, :change_percent)
-    assert_equal 0, row(result, "schedule")[:viewed]
-    assert_nil row(result, "schedule")[:completed_percent], "no viewers, no rate, no division by zero"
+    schedule = row(result, "schedule")
+    assert_equal [ 6, 0, 6, 0.0 ], schedule.values_at(:viewed, :completed, :dropped, :completed_percent)
+    assert_equal [ 25.0, -57.1 ], schedule.values_at(:retention_percent, :change_percent)
+    assert_equal 0, row(result, "signup")[:viewed]
+    assert_nil row(result, "signup")[:completed_percent], "no viewers, no rate, no division by zero"
   end
 
   test "repeat views and repeat completions of a step by the same visit count once" do
@@ -109,24 +109,24 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
   end
 
   test "a conditional step is read from its own viewers, not the step before, and its change from the step before is left blank" do
-    4.times { visit(viewed("made"), done("made"), viewed("support"), done("support"), viewed("coding_when")) }  # said little: saw support
-    6.times { visit(viewed("made"), done("made"), viewed("coding_when")) }                                     # skipped it
-    2.times { visit(viewed("made"), done("made"), viewed("support")) }                                         # saw it and left
+    4.times { visit(viewed("account"), viewed("found"), done("found"), viewed("celebrate")) }  # saw the question
+    6.times { visit(viewed("account"), viewed("celebrate")) }                                  # skipped it (a referral link told us)
+    2.times { visit(viewed("account"), viewed("found")) }                                      # saw it and left
     result = drop_off
-    support = row(result, "support")
-    assert_equal [ 6, 4, 2, 66.7, 33.3 ], support.values_at(:viewed, :completed, :dropped, :completed_percent, :dropped_percent)
-    assert_nil support[:change_percent]
-    assert_match(/little or nothing/, support[:about])
-    # The step after it is compared with the last step everyone is shown (made), not with support.
-    assert_equal [ 10, -16.7 ], [ row(result, "coding_when")[:viewed], row(result, "coding_when")[:change_percent] ]
-    assert_equal 12, row(result, "made")[:viewed]
+    found = row(result, "found")
+    assert_equal [ 6, 4, 2, 66.7, 33.3 ], found.values_at(:viewed, :completed, :dropped, :completed_percent, :dropped_percent)
+    assert_nil found[:change_percent]
+    assert_match(/referral link/, found[:about])
+    # The step after the conditional ones is compared with the last step everyone is shown (account), not with found.
+    assert_equal [ 10, -16.7 ], [ row(result, "celebrate")[:viewed], row(result, "celebrate")[:change_percent] ]
+    assert_equal 12, row(result, "account")[:viewed]
   end
 
   test "a visit that skipped a conditional step is not a drop-off at it" do
-    visit(viewed("made"), done("made"), viewed("coding_when"), done("coding_when"))
+    visit(viewed("account"), viewed("celebrate"))
     result = drop_off
-    assert_equal [ 0, 0, 0 ], row(result, "stops_answer").values_at(:viewed, :completed, :dropped)
-    assert_equal [ 1, 1 ], row(result, "coding_when").values_at(:viewed, :completed)
+    assert_equal [ 0, 0, 0 ], row(result, "crew").values_at(:viewed, :completed, :dropped)
+    assert_equal 1, row(result, "celebrate")[:viewed]
   end
 
   test "the ineligible exit counts visits that said they are not a teen, as part of the age drop-off" do
@@ -212,19 +212,18 @@ class ParticipantFunnelDropOffTest < ActiveSupport::TestCase
   end
 
   test "the three steps that lose the most people carry the badges, and a step losing fewer than five is never one" do
-    stops = [ [ "age" ], [ "age", "prize" ], [ "age", "prize", "made" ], [ "age", "prize", "made", "coding_when" ], [ "age", "prize", "made", "coding_when", "schedule" ] ]
-    { 0 => 9, 1 => 5, 2 => 7, 3 => 6, 4 => 4 }.each do |depth, people|
+    stops = %w[age prize schedule signup]
+    { 0 => 9, 1 => 4, 2 => 7, 3 => 6 }.each do |depth, people|
       people.times do
-        passed = stops.last.first(depth)
-        visit(*passed.flat_map { |step| [ viewed(step), done(step) ] }, viewed(stops.last[depth]))
+        passed = stops.first(depth)
+        visit(*passed.flat_map { |step| [ viewed(step), done(step) ] }, viewed(stops[depth]))
       end
     end
     result = drop_off
-    assert_equal({ "age" => 9, "prize" => 5, "made" => 7, "coding_when" => 6, "schedule" => 4 }, %w[age prize made coding_when schedule].to_h { |key| [ key, row(result, key)[:dropped] ] })
+    assert_equal({ "age" => 9, "prize" => 4, "schedule" => 7, "signup" => 6 }, stops.to_h { |key| [ key, row(result, key)[:dropped] ] })
     flags = result[:rows].filter_map { |candidate| [ candidate[:key], candidate[:flag] ] if candidate[:flag] }.to_h
-    assert_equal({ "age" => "drop_1", "made" => "drop_2", "coding_when" => "drop_3" }, flags)
-    assert_nil row(result, "prize")[:flag], "the fourth is not a headline"
-    assert_nil row(result, "schedule")[:flag], "four people lost is not a headline"
+    assert_equal({ "age" => "drop_1", "schedule" => "drop_2", "signup" => "drop_3" }, flags)
+    assert_nil row(result, "prize")[:flag], "four people lost is not a headline"
   end
 
   # --- exclusion, empty, privacy ---------------------------------------------------------------------------------------------------------

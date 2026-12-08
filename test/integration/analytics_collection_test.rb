@@ -360,9 +360,6 @@ class AnalyticsCollectionTest < ActionDispatch::IntegrationTest
     assert session[:av]
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }, headers: browser_headers
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }, headers: browser_headers
-    patch onboarding_step_path("made"), params: { answer: { value: "never" } }, headers: browser_headers
-    patch onboarding_step_path("support"), headers: browser_headers
-    patch onboarding_step_path("coding_when"), params: { answer: { value: "morning" } }, headers: browser_headers
     patch onboarding_step_path("schedule"), headers: browser_headers,
           params: { user: { coding_day_names: week, coding_time: "18:30", time_zone: "UTC", pace_minutes: "240", coding_times: week.to_h { |day| [ day, "23:59" ] } } }
 

@@ -31,7 +31,7 @@ Rails.application.routes.draw do
       get "screenshots/:id", action: :screenshot, as: :screenshot, constraints: { id: /\d{1,12}/ }
     end
   end
-  scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS) }, format: false do
+  scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS + OnboardingsController::REMOVED_STEPS) }, format: false do
     get "", to: "onboardings#step", as: :onboarding_step
     patch "", to: "onboardings#update"
   end

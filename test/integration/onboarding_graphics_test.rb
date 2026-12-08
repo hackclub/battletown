@@ -16,18 +16,6 @@ class OnboardingGraphicsTest < ActionDispatch::IntegrationTest
 
   def assert_no_inline_style = assert_select "[style]", 0
 
-  test "each thing that stops them gets a row with an icon badge, in the order picked, and no statistic" do
-    begin_quiz
-    patch onboarding_step_path("made"), params: { answer: { value: "few" } }
-    reach_quiz_step("stops")
-    patch onboarding_step_path("stops"), params: { answer: { values: %w[lost time] } }
-    get onboarding_step_path("stops_answer")
-    assert_select "ul.help li.help__row", 2
-    assert_select "ul.help li.help__row .help__badge svg", 2
-    assert_select "ul.help li.help__row:first-child strong", "Losing interest?"
-    assert_no_inline_style
-  end
-
   test "the pace step is a slider with a stop for every pace that finishes in time, and its Continue posts the same param" do
     travel_to Time.utc(2026, 11, 22, 12) do # the paces that finish depend on the days left in the program, so the clock is pinned
       begin_quiz(prize: "mechanical_keyboard")
