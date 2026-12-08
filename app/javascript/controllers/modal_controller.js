@@ -246,6 +246,12 @@ export default class extends Controller {
     this.chosen = true
   }
 
+  // "Yes, guide me": the form posts into a new tab (target=_blank), so this page stays; once the post is on its way the pop-up closes here.
+  choseElsewhere() {
+    this.chosen = true
+    setTimeout(() => this.element.close())
+  }
+
   // An offer that is only a nudge (the free sticker) is put away for the rest of this browser session once it is closed (data-modal-remember-value).
   putAway() {
     if (!this.rememberValue) return false
