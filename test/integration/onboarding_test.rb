@@ -576,7 +576,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "answers live in the session until sign-in: no user is created, and the sign-up step is only the button and the terms" do
+  test "answers live in the session until sign-in: no user is created, the sign-up step summarises them" do
     assert_no_difference [ "User.count", "Project.count" ] do
       anonymous_through("schedule")
     end
@@ -585,7 +585,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button", /Hold to sign with Hack Club/
     assert_select ".pledge__fine", /By signing up you agree to/
-    assert_select "h1, .pledge__text, .pledge__rules, .hero__stickers, .pledge__stickers", 0
+    assert_select ".pledge__text", /8BitDo Pro 2/
   end
 
   test "signing in at the end carries the answers onto the new account, makes no project and goes to the account step" do

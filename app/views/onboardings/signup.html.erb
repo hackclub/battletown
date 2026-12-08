@@ -1,8 +1,10 @@
 <%= render layout: "onboardings/frame", locals: { step: "signup" } do %>
   <div class="pledge">
+    <%= render "onboardings/pledge", subject: subject %>
+
     <%# Holding the button signs the pledge, and signing the pledge is signing in with Hack Club: the hold sends the same sign-up request the plain
         button did. A plain press works without JavaScript and with reduced motion. %>
-    <%= render "onboardings/pledge_hold", path: "/auth/hack_club", label: "Hold to sign with Hack Club", stickers: false %>
+    <%= render "onboardings/pledge_hold", path: "/auth/hack_club", label: "Hold to sign with Hack Club", note: "Free stickers when you sign up!" %>
 
     <p class="pledge__fine pledge__terms">By signing up you agree to <%= legal_link %>.</p>
   </div>

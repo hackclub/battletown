@@ -35,12 +35,18 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     File.write(File.join(dir, "#{name}.html"), response.body) if dir.present?
   end
 
-  test "the sign-up step is only the hold-to-sign button that sends the sign-up request, and the terms line" do
+  test "the sign-up step is a pledge built from the answers, with one hold-to-sign button that sends the same sign-up request" do
     visitor_to_reveal
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
     assert_response :success
-    assert_select "h1, .lead, .pledge__text, .pledge__rules, dialog#pledge-rules-dialog, .hero__stickers, .pledge__stickers", 0
+    assert_select "h1", "Here's your plan"
+    assert_select ".pledge__text", /\AI'll code 1 hour a day, and get my .+ by \w+ \d+\.\z/
+    assert_select ".pledge__text .pledge__mark", 3 # the pace, the prize, the date
+    assert_select ".pledge__rules a[href='#{coding_time_docs_path}'][target=_blank][rel=noopener][data-shop-item-dialog-param=pledge-rules-dialog]", "rules"
+    assert_select "dialog#pledge-rules-dialog[data-controller=modal]"
+    assert_select ".hero__stickers"
+    assert_select ".pledge__stickers", /Free stickers when you sign up!/
     assert_select ".pledge__signature .pledge__name", 0
     assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button.slab-btn", /Hold to sign with Hack Club/
     assert_select "button.slab-btn", 1
