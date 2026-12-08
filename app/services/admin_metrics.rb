@@ -37,7 +37,7 @@
 # Each breakdown is grouped in SQL (GROUP BY / COUNT DISTINCT / generate_series), so the query count never grows with the number of users.
 # The time series are bounded by their date range; the funnel and the dropout view are all-time by definition. `call` reads each source once:
 # one PERSON_DAYS pass for the daily and the weekly people, one pass over the counted ledger for the hours per day and the last active day, and
-# the funnel: three queries. The staff pages read it through `cached` (AdminCache), so many tabs or reloads work it out once every few minutes.
+# the funnel: three queries. /admin reads the pieces it shows through AdminOverview, which AdminCache keeps for a few minutes.
 class AdminMetrics
   DAYS = 28
   WEEKS = 8
@@ -46,6 +46,7 @@ class AdminMetrics
   # active_users is the HEADLINE (15 minutes of linked Hackatime time); visited and active_either are the secondary figures (see the top of the file).
   Day = Data.define(:date, :active_users, :visited, :active_either, :seconds)
   Week = Data.define(:starts_on, :ends_on, :active_users, :visited, :active_either, :partial)
+  Retention = Data.define(:starts_on, :active, :retained, :previous, :percent, :partial)
   Step = Data.define(:label, :count, :percent)
   Bucket = Data.define(:label, :count)
   Metrics = Data.define(:today, :minimum_seconds, :min_coded_seconds, :either_min_coded_seconds, :daily, :weekly, :funnel, :dropout)
@@ -119,15 +120,6 @@ class AdminMetrics
     new(today: today, minimum_seconds: minimum_seconds, min_coded_seconds: min_coded_seconds, either_min_coded_seconds: either_min_coded_seconds).call
   end
 
-  # `call` for /admin/metrics, kept for AdminCache::TTL: an AdminCache::Entry (the Metrics and when they were worked out). The key is the zone the
-  # days run in, the date and the three minimums, nothing about a person. (v2: the days became Eastern; a v1 entry was worked out on a UTC today.)
-  def self.cached(today: AdminClock.today)
-    minimum = Game::Config.current.quick_seconds
-    config = Config.current
-    key = "admin-metrics/v2/#{config.dau_time_zone}/#{today.iso8601}/#{minimum}/#{config.dau_min_coded_seconds}/#{config.dau_either_min_coded_seconds}"
-    AdminCache.fetch(key) { call(today: today) }
-  end
-
   # Just the active people of the last `days` dates (one query, nothing else): for the /admin landing page, which must not run the funnel
   # and dropout queries that `call` does. Each Day has `seconds` nil: the hours are not read.
   def self.daily_active(days:, today: AdminClock.today, min_coded_seconds: Config.current.dau_min_coded_seconds,
@@ -173,6 +165,33 @@ class AdminMetrics
   def weekly
     weeks = Game::Weeks.recent(WEEKS, today: @today)
     week_rows(weeks, people(nil, weeks.first.starts_on).last)
+  end
+
+  # Weekly retention, over the event weeks of `weeks` (WEEKS by default, oldest first): how many people were active that week (the headline's
+  # definition: 15 minutes of linked Hackatime time on a day of the week) and how many of them were also active the week before. The first week
+  # has no week before in view, so its `percent` is nil; a week still going (`partial`) is returned too, but its percent is not final.
+  # One query over PERSON_DAYS.
+  def retention(weeks = WEEKS)
+    list = Game::Weeks.recent(weeks, today: @today)
+    first = list.first.starts_on
+    rows = select(<<~SQL, first: first, last: @today, first_week: first).to_h { |row| [ row["starts_on"].to_date, row ] }
+      WITH person_days AS (SELECT * FROM #{PERSON_DAYS}),
+      active_weeks AS (
+        SELECT DISTINCT person_days.user_id, CAST(:first_week AS date) + 7 * ((person_days.day - CAST(:first_week AS date)) / 7) AS starts_on
+        FROM person_days WHERE person_days.day >= :first_week AND person_days.linked_seconds >= :min_coded
+      )
+      SELECT this_week.starts_on, COUNT(*) AS active, COUNT(last_week.user_id) AS retained
+      FROM active_weeks this_week
+      LEFT JOIN active_weeks last_week ON last_week.user_id = this_week.user_id AND last_week.starts_on = this_week.starts_on - 7
+      GROUP BY this_week.starts_on
+    SQL
+    list.each_with_index.map do |week, index|
+      active = rows.dig(week.starts_on, "active").to_i
+      retained = rows.dig(week.starts_on, "retained").to_i
+      before = index.zero? ? nil : rows.dig(list[index - 1].starts_on, "active").to_i
+      Retention.new(starts_on: week.starts_on, active: active, retained: retained, previous: before,
+                    percent: before.to_i.positive? ? (retained * 100.0 / before).round(1) : nil, partial: week.ends_on > @today)
+    end
   end
 
   # How many users ever reached each step (each step on its own, all-time), and the share of everyone who signed up.
