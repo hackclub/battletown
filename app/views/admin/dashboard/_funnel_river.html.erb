@@ -33,7 +33,7 @@
         <span class="admin-river__lost"><%= lost.positive? ? "−#{number_with_delimiter(lost)}" : "" %></span>
         <span class="admin-river__median"><%= median&.value ? funnel_duration(median) : "" %></span>
         <span class="admin-river__flag"><%= step.biggest_drop ? "Biggest drop" : "" %></span>
-        <span class="admin-river__stuck"><% if group && group.total.positive? %><%= link_to "#{number_with_delimiter(group.total)} stuck", "#admin-stuck-#{group.key}", data: { turbo: false } %><% end %></span>
+        <span class="admin-river__stuck"><% if group && group.total.positive? %><%= link_to "#{number_with_delimiter(group.total)} stuck", admin_users_path(stuck_at: group.key), data: { turbo: false } %><% end %></span>
       </li>
     <% end %>
   </ol>

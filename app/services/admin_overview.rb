@@ -85,6 +85,16 @@ module AdminOverview
 
   # People who stopped at each step, newest first (the nearest to coming back). Someone who signed up today or yesterday is not stuck yet.
   def stuck(today)
+    stuck_conditions(today).map do |key, label, condition|
+      rows = User.analytics_included.where(Arel.sql(condition)).order(id: :desc).limit(STUCK_SHOWN)
+                 .pluck(:id, :display_name, :signed_up_on, Arel.sql("COUNT(*) OVER()"))
+      Stuck.new(key: key, label: label, total: rows.first&.last.to_i, people: rows.map { |id, name, on, _| Person.new(id: id, name: name.presence || "No name", signed_up_on: on) })
+    end
+  end
+
+  # The one definition of "stuck at a step": [key, label, SQL condition on users]. The people list (/admin/users?stuck_at=key) filters with the
+  # same conditions, so its count is the figure on the dashboard.
+  def stuck_conditions(today = AdminClock.today)
     hackatime = "(EXISTS (SELECT 1 FROM hackatime_connections WHERE hackatime_connections.user_id = users.id) " \
                 "OR EXISTS (SELECT 1 FROM hour_entries WHERE hour_entries.user_id = users.id AND hour_entries.source = 'hackatime'))"
     shipped = "EXISTS (SELECT 1 FROM ships WHERE ships.user_id = users.id AND ships.submitted_at IS NOT NULL)"
@@ -97,11 +107,7 @@ module AdminOverview
       [ :coding, "Connected, never coded a day", "#{hackatime} AND NOT EXISTS (#{coded_day_sql}) AND #{settled}" ],
       [ :shipping, "Coded, never shipped", "EXISTS (#{coded_day_sql}) AND NOT #{shipped}" ],
       [ :buying, "Ship approved, never bought", "#{approved} AND NOT #{bought}" ]
-    ].map do |key, label, condition|
-      rows = User.analytics_included.where(Arel.sql(condition)).order(id: :desc).limit(STUCK_SHOWN)
-                 .pluck(:id, :display_name, :signed_up_on, Arel.sql("COUNT(*) OVER()"))
-      Stuck.new(key: key, label: label, total: rows.first&.last.to_i, people: rows.map { |id, name, on, _| Person.new(id: id, name: name.presence || "No name", signed_up_on: on) })
-    end
+    ]
   end
 
   # ---- program ----

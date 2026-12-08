@@ -25,6 +25,7 @@
       <%# The search stays with the filters. %>
       <%= hidden_field_tag :by, query.by, id: nil %>
       <%= hidden_field_tag :q, query.q, id: nil %>
+      <%= hidden_field_tag :stuck_at, query.stuck_at, id: nil if query.stuck_at %>
       <div class="field">
         <%= label_tag :onboarded, "Onboarded" %>
         <%= select_tag :onboarded, options_for_select(admin_tristate_options, query.onboarded), class: "select" %>
@@ -59,6 +60,13 @@
       </div>
       <%= button_tag "Apply", type: "submit", name: nil, class: "btn btn--primary" %>
       <%= link_to "Clear all", admin_users_path, class: "btn btn--sm" %>
+    <% end %>
+
+    <% if query.stuck_at %>
+      <p class="admin-flagged-chip" id="stuck-at-chip">
+        <span class="badge badge--info">Stuck: <%= AdminOverview.stuck_conditions.find { |key, _, _| key.to_s == query.stuck_at }.second %></span>
+        <%= link_to "Remove filter", admin_users_path(request.query_parameters.except("stuck_at", "page")), "aria-label": "Remove the stuck filter" %>
+      </p>
     <% end %>
 
     <dl class="admin-stat grid" aria-label="Totals for this list">

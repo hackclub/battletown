@@ -29,6 +29,34 @@ class AdminUsersTest < ActionDispatch::IntegrationTest
     Rails.logger, ActiveRecord::Base.logger, ActionController::Base.logger = original
   end
 
+  # --- stuck filter (the dashboard's "N stuck" links) ---
+  test "stuck_at lists exactly the people the dashboard counts as stuck at that step, for every step" do
+    travel_to Time.utc(2026, 11, 20, 15) # the people from the setup signed up days ago, so they are settled
+    as_admin(@staff)
+    stuck = AdminOverview.stuck(AdminClock.today)
+    assert_equal AdminOverview.stuck_conditions.map(&:first), stuck.map(&:key)
+    stuck.each do |group|
+      get admin_users_path(stuck_at: group.key)
+      assert_response :success
+      assert_select "#total-users", group.total.to_s, group.key.to_s
+      assert_select "#stuck-at-chip", /#{Regexp.escape(group.label)}/
+    end
+  end
+
+  test "an unknown stuck_at is ignored: the whole list, no chip, no error" do
+    as_admin(@staff)
+    get admin_users_path(stuck_at: "nonsense'); DROP TABLE users;--")
+    assert_response :success
+    assert_select "#stuck-at-chip", 0
+    assert_select "#total-users", User.count.to_s
+  end
+
+  test "the stuck chip's remove link keeps the other filters and drops stuck_at" do
+    as_admin(@staff)
+    get admin_users_path(stuck_at: "onboarding", verified: "yes")
+    assert_select "#stuck-at-chip a[href=?]", admin_users_path(verified: "yes")
+  end
+
   # --- the list ---
   # The generic tables in route_security_test.rb read the router, so these routes are already covered there; this pins the list
   # so that dropping or adding one is a visible decision.

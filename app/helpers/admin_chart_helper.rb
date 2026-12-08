@@ -1,30 +1,83 @@
 # Small charts for the admin dashboard, drawn as SVG. The page's content security policy refuses inline `style` attributes, so a bar's height cannot
-# be a style: it is a geometry attribute of an SVG shape, which the policy does not touch. The charts stretch to the width they are given
-# (preserveAspectRatio none) and hold no text; every number a chart shows is also in its title, in the heading above it, or in a list beside it.
+# be a style: it is a geometry attribute of an SVG shape, which the policy does not touch. The bars stretch to the width they are given
+# (preserveAspectRatio none, so text cannot live in that SVG); a second SVG with no viewBox lies over it and holds each bar's number as a <text>
+# positioned in percent. Every number a chart shows is also in its title, in the heading above it, or in a list beside it.
 module AdminChartHelper
   COLUMN_HEIGHT = 60
   COLUMN_SLOT = 10
   # A split's parts after this many are folded into one grey "Other".
   SPLIT_PARTS = 5
+  # The tallest bar stops here (of COLUMN_HEIGHT), leaving room above it for its number.
+  BAR_SCALE = 0.74
+  # Roughly the width of one character of a bar's number at the label size, and its padding, in px; used to decide how many numbers fit.
+  VALUE_CHAR_PX = 6.6
+  VALUE_PAD_PX = 8
+  VALUE_WIDTH_STEPS = 14 # the stylesheet has one container-query rule a 100px step up to this
 
   # Columns, one slot a day, one bar a series in the slot (one or two series). `dates` are the days, oldest first and the last is today (still
   # filling in, so it is drawn lighter); `series` is [{ name:, values: [numbers], tone: 1..N }], the values aligned with the dates; `unit` and `format` say
   # how a value reads in its tooltip ("people", ->(value) { admin_hours(value) }).
-  def admin_columns(dates, series, label:, unit: "", format: ->(value) { number_with_delimiter(value) })
+  # `on_bar` is how a number reads on its bar (admin_compact_number by default; pass ->(v) { "#{admin_compact_number(v)} h" } for hours). Zero is never
+  # labelled: an empty slot is an empty slot, in every chart.
+  def admin_columns(dates, series, label:, unit: "", format: ->(value) { number_with_delimiter(value) }, on_bar: method(:admin_compact_number))
     top = [ series.flat_map { |one| one[:values] }.max.to_f, 1 ].max
     width = COLUMN_SLOT * dates.size
     bar = (COLUMN_SLOT - 2.0) / series.size
     shapes = dates.each_with_index.flat_map do |date, index|
       series.each_with_index.map do |one, which|
         value = one[:values][index].to_f
-        height = (value / top * COLUMN_HEIGHT).round(2)
+        height = (value / top * COLUMN_HEIGHT * BAR_SCALE).round(2)
         tag.rect(tag.title("#{date.strftime('%a %-d %b')}#{' (so far)' if index == dates.size - 1}: #{format.call(one[:values][index])} #{unit}".squish),
                  x: (index * COLUMN_SLOT + 1 + which * bar).round(2), y: (COLUMN_HEIGHT - height).round(2), width: (bar - (series.size > 1 ? 0.4 : 0)).round(2),
                  height: height, class: class_names("admin-chart__bar", "admin-tone-#{one[:tone] || 1}", "admin-chart__bar--today": index == dates.size - 1))
       end
     end
     summary = "#{label}, #{dates.first.strftime('%-d %b')} to #{dates.last.strftime('%-d %b')}: peak #{format.call(series.flat_map { |one| one[:values] }.max.to_i)} #{unit}".squish
-    tag.svg(safe_join(shapes), viewBox: "0 0 #{width} #{COLUMN_HEIGHT}", preserveAspectRatio: "none", class: "admin-chart__svg", role: "img", "aria-label": summary, focusable: "false")
+    bars = tag.svg(safe_join(shapes), viewBox: "0 0 #{width} #{COLUMN_HEIGHT}", preserveAspectRatio: "none", class: "admin-chart__svg", role: "img", "aria-label": summary, focusable: "false")
+    tag.div(safe_join([ bars, admin_column_values(dates.size, series, top, on_bar) ]), class: "admin-chart__plot")
+  end
+
+  # The same chart's numbers, one <text> above each day that has any, in an SVG that is not stretched (two series read "8/4", in the order of the legend).
+  # x and y are percents of the chart, so they follow the bars at any width. Which numbers show depends on the width the chart has (container queries,
+  # in steps of 100px, class `wN`): the last day's and the tallest day's always; then every fourth, every second and finally all of them, as soon as
+  # they fit side by side. Hidden from screen readers (aria-hidden): the same figures are in the summary and in each bar's title. A day with nothing
+  # on it has no number.
+  def admin_column_values(count, series, top, on_bar)
+    width = (COLUMN_SLOT * count).to_f
+    days = Array.new(count) { |index| series.map { |one| one[:values][index] } }
+    peak_at = days.each_index.select { |index| days[index].max.to_f.positive? }.max_by { |index| [ days[index].max.to_f, index ] }
+    peak_far = peak_at && count - 1 - peak_at >= 3
+    texts = []
+    days.each_with_index do |amounts, index|
+      tallest = amounts.map(&:to_f).max
+      next unless tallest.positive?
+
+      distance = count - 1 - index
+      shown = amounts.map { |amount| on_bar.call(amount) }.join("/")
+      px = shown.length * VALUE_CHAR_PX + VALUE_PAD_PX
+      # The last day is always labelled, and so is the tallest day when it is not next to the last one; beside the tallest day the neighbours wait
+      # for full width, so nothing ever sits against an always-on number.
+      always = distance.zero? || (peak_far && index == peak_at)
+      spread = (peak_far && (index - peak_at).abs == 1) ? 1 : (distance % 4).zero? ? 4 : (distance % 2).zero? ? 2 : 1
+      steps = always ? 0 : (count * px / spread / 100.0).ceil.clamp(1, VALUE_WIDTH_STEPS + 1)
+      texts << tag.text(shown, x: "#{((index + 0.5) * COLUMN_SLOT / width * 100).round(2)}%", y: "#{(100.0 - tallest / top * 100.0 * BAR_SCALE).round(2)}%",
+                        dy: "-0.4em", "text-anchor": "middle", class: "admin-chart__value w#{steps}")
+    end
+    tag.svg(safe_join(texts), class: "admin-chart__values", "aria-hidden": "true", focusable: "false")
+  end
+
+  # 950 as 950, 1,234 as 1.2k, 12,345 as 12k, 1,234,567 as 1.2M; one decimal under 100 when the number has one (12.5), none above.
+  def admin_compact_number(number)
+    amount = number.to_f
+    return "0" if amount.zero?
+
+    plain = ->(figure, digits) { figure.round(digits).to_s.sub(/\.0\z/, "") }
+    if amount >= 1_000_000 then "#{plain.call(amount / 1_000_000, 1)}M"
+    elsif amount >= 10_000 then "#{(amount / 1000).round}k"
+    elsif amount >= 1000 then "#{plain.call(amount / 1000, 1)}k"
+    elsif amount >= 100 then amount.round.to_s
+    else plain.call(amount, 1)
+    end
   end
 
   # A line of percentages (0 to 100) across `points` ([value or nil]); gaps (nil) break the line. Each point has a title with its `labels` entry.
