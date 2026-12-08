@@ -50,7 +50,7 @@
   </figure>
   <figure class="admin-chart">
     <figcaption><span class="admin-chart__name">Hours approved</span><strong><%= admin_hours(ships.sum(&:approved_seconds)) %></strong><small>14 days</small></figcaption>
-    <%= admin_columns(dates, [ { name: "Hours approved", values: ships.map { |day| (day.approved_seconds / 3600.0).round(1) }, tone: 5 } ], label: "Hours approved per day", unit: "h") %>
+    <%= admin_columns(dates, [ { name: "Hours approved", values: ships.map { |day| (day.approved_seconds / 3600.0).round(1) }, tone: 5 } ], label: "Hours approved per day", unit: "h", on_bar: ->(amount) { "#{admin_compact_number(amount)} h" }) %>
     <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= admin_hours(ships.map(&:approved_seconds).max) %></span><span>today</span></p>
   </figure>
   <% if data.nps %>

@@ -34,7 +34,7 @@ module AdminUsers
                       :last_coded, :hackatime)
     Totals = Data.define(:users, :onboarded, :verified, :eligible, :hackatime)
     # The cleaned request: every value is either a known choice or nil/blank.
-    Query = Data.define(:by, :q, :onboarded, :verified, :eligible, :hackatime, :referral, :from, :to, :sort) do
+    Query = Data.define(:by, :q, :onboarded, :verified, :eligible, :hackatime, :referral, :from, :to, :sort, :stuck_at) do
       def searching? = q.present?
     end
     Result = Data.define(:rows, :pager, :totals, :query)
@@ -59,13 +59,19 @@ module AdminUsers
       by = SEARCH_FIELDS.include?(@params[:by].to_s) ? @params[:by].to_s : "name"
       Query.new(by: by, q: clean_text(@params[:q]), onboarded: tristate(:onboarded), verified: tristate(:verified),
                 eligible: tristate(:eligible), hackatime: tristate(:hackatime), referral: referral, from: date(:from), to: date(:to),
-                sort: SORTS.key?(@params[:sort].to_s) ? @params[:sort].to_s : "newest")
+                sort: SORTS.key?(@params[:sort].to_s) ? @params[:sort].to_s : "newest", stuck_at: stuck_at)
     end
 
     # Text from the form: a string without NUL bytes (Postgres refuses them), trimmed and cut to a sane length.
     def clean_text(raw) = raw.is_a?(String) ? raw.delete("\u0000").strip.first(300) : ""
 
     def tristate(name) = (@params[name].to_s if TRISTATE.include?(@params[name].to_s))
+
+    # One of the dashboard's stuck steps (AdminOverview.stuck_conditions); anything else is ignored.
+    def stuck_at
+      key = @params[:stuck_at].to_s
+      key if AdminOverview.stuck_conditions.any? { |known, _, _| known.to_s == key }
+    end
 
     def referral
       value = @params[:referral].to_s
@@ -92,9 +98,16 @@ module AdminUsers
       scope = scope.where(HackatimeConnection.where("hackatime_connections.user_id = users.id").arel.exists) if query.hackatime == "yes"
       scope = scope.where.not(HackatimeConnection.where("hackatime_connections.user_id = users.id").arel.exists) if query.hackatime == "no"
       scope = query.referral == "none" ? scope.where(referral_source: nil) : scope.where(referral_source: query.referral) if query.referral
+      scope = stuck_scope(scope, query.stuck_at) if query.stuck_at
       scope = scope.where(signed_up_on: query.from..) if query.from
       scope = scope.where(signed_up_on: ..query.to) if query.to
       scope
+    end
+
+    # The same people the dashboard counts as stuck at that step (staff and testers left out, as there).
+    def stuck_scope(scope, key)
+      _, _, condition = AdminOverview.stuck_conditions.find { |known, _, _| known.to_s == key }
+      scope.merge(User.analytics_included).where(Arel.sql(condition))
     end
 
     def search(scope, query)

@@ -61,7 +61,26 @@
 .admin-chart__name { font-size: var(--text-sm); font-weight: 700; }
 .admin-chart figcaption strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
 .admin-chart figcaption small, .admin-split figcaption small { color: var(--color-text-muted); }
-.admin-chart__svg { display: block; inline-size: 100%; block-size: 5rem; border-bottom: 2px solid var(--color-border); overflow: visible; }
+.admin-chart { container-type: inline-size; }
+.admin-chart__plot { position: relative; }
+.admin-chart__values { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
+.admin-chart__value { display: none; font-size: 0.7rem; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
+.admin-chart__value.w0 { display: inline; }
+@container (min-width: 100px) { .admin-chart__value.w1 { display: inline; } }
+@container (min-width: 200px) { .admin-chart__value.w2 { display: inline; } }
+@container (min-width: 300px) { .admin-chart__value.w3 { display: inline; } }
+@container (min-width: 400px) { .admin-chart__value.w4 { display: inline; } }
+@container (min-width: 500px) { .admin-chart__value.w5 { display: inline; } }
+@container (min-width: 600px) { .admin-chart__value.w6 { display: inline; } }
+@container (min-width: 700px) { .admin-chart__value.w7 { display: inline; } }
+@container (min-width: 800px) { .admin-chart__value.w8 { display: inline; } }
+@container (min-width: 900px) { .admin-chart__value.w9 { display: inline; } }
+@container (min-width: 1000px) { .admin-chart__value.w10 { display: inline; } }
+@container (min-width: 1100px) { .admin-chart__value.w11 { display: inline; } }
+@container (min-width: 1200px) { .admin-chart__value.w12 { display: inline; } }
+@container (min-width: 1300px) { .admin-chart__value.w13 { display: inline; } }
+@container (min-width: 1400px) { .admin-chart__value.w14 { display: inline; } }
+.admin-chart__svg { display: block; inline-size: 100%; block-size: 6rem; border-bottom: 2px solid var(--color-border); overflow: visible; }
 .admin-chart__bar { fill: var(--tone, var(--color-admin)); }
 .admin-chart__bar--today { opacity: 0.5; }
 .admin-chart__bar:hover { opacity: 0.8; }

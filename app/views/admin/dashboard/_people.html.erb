@@ -43,7 +43,7 @@
   </figure>
   <figure class="admin-chart">
     <figcaption><span class="admin-chart__name">Hours coded</span><strong><%= admin_hours(days.last.seconds) %></strong><small>today so far</small></figcaption>
-    <%= admin_columns(dates, [ { name: "Hours coded", values: days.map { |day| (day.seconds / 3600.0).round(1) }, tone: 2 } ], label: "Hours coded per day", unit: "h") %>
+    <%= admin_columns(dates, [ { name: "Hours coded", values: days.map { |day| (day.seconds / 3600.0).round(1) }, tone: 2 } ], label: "Hours coded per day", unit: "h", on_bar: ->(amount) { "#{admin_compact_number(amount)} h" }) %>
     <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= admin_hours(days.map(&:seconds).max) %></span><span>today</span></p>
   </figure>
   <figure class="admin-chart">
@@ -57,7 +57,7 @@
       <strong><%= day_one_signed.zero? ? "–" : "#{number_with_precision(day_one_coded * 100.0 / day_one_signed, precision: 0)}%" %></strong>
       <small><%= number_with_delimiter(day_one_coded) %> of <%= number_with_delimiter(day_one_signed) %></small>
     </figcaption>
-    <%= admin_columns(dates, [ { name: "Coded on sign-up day", values: day_one.map { |day| day.signed_up.zero? ? 0 : (day.coded * 100.0 / day.signed_up).round }, tone: 4 } ], label: "Share of each day's sign-ups who coded that day", unit: "%", format: ->(value) { value.to_s }) %>
+    <%= admin_columns(dates, [ { name: "Coded on sign-up day", values: day_one.map { |day| day.signed_up.zero? ? 0 : (day.coded * 100.0 / day.signed_up).round }, tone: 4 } ], label: "Share of each day's sign-ups who coded that day", unit: "%", format: ->(amount) { amount.to_s }, on_bar: ->(amount) { "#{amount}%" }) %>
     <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span><abbr title="Of the people who signed up that day, the share with 15 minutes of coding on any project the same day.">what is this?</abbr></span><span>today</span></p>
   </figure>
   <figure class="admin-chart">

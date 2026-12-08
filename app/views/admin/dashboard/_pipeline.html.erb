@@ -35,7 +35,7 @@
           <% group.people.each do |person| %>
             <li><%= link_to person.name, admin_user_path(person.id) %> <small>signed up <%= person.signed_up_on.strftime("%-d %b") %></small></li>
           <% end %>
-          <% if group.total > group.people.size %><li class="admin-stuck__more"><%= link_to "and #{number_with_delimiter(group.total - group.people.size)} more", admin_users_path %></li><% end %>
+          <% if group.total > group.people.size %><li class="admin-stuck__more"><%= link_to "and #{number_with_delimiter(group.total - group.people.size)} more", admin_users_path(stuck_at: group.key) %></li><% end %>
         </ul>
       <% end %>
     </details>

@@ -49,7 +49,7 @@
           <% if fact[:lost].positive? %><span class="admin-river__lost">−<%= number_with_delimiter(fact[:lost]) %></span><% end %>
           <% if fact[:median]&.value %><span><%= funnel_duration(fact[:median]) %></span><% end %>
           <% if fact[:worst] %><span class="admin-river__flag">Biggest drop</span><% end %>
-          <% if fact[:group] && fact[:group].total.positive? %><span><%= link_to "#{number_with_delimiter(fact[:group].total)} stuck", "#admin-stuck-#{fact[:group].key}", data: { turbo: false } %></span><% end %>
+          <% if fact[:group] && fact[:group].total.positive? %><span><%= link_to "#{number_with_delimiter(fact[:group].total)} stuck", admin_users_path(stuck_at: fact[:group].key), data: { turbo: false } %></span><% end %>
         </li>
       <% end %>
     </ol>
@@ -69,7 +69,7 @@
           <% if fact[:lost].positive? %><span class="admin-river__lost">−<%= number_with_delimiter(fact[:lost]) %></span><% end %>
           <% if fact[:median]&.value %><span><%= funnel_duration(fact[:median]) %></span><% end %>
           <% if fact[:worst] %><span class="admin-river__flag">Biggest drop</span><% end %>
-          <% if fact[:group] && fact[:group].total.positive? %><span><%= link_to "#{number_with_delimiter(fact[:group].total)} stuck", "#admin-stuck-#{fact[:group].key}", data: { turbo: false } %></span><% end %>
+          <% if fact[:group] && fact[:group].total.positive? %><span><%= link_to "#{number_with_delimiter(fact[:group].total)} stuck", admin_users_path(stuck_at: fact[:group].key), data: { turbo: false } %></span><% end %>
         </span>
       </li>
     <% end %>
