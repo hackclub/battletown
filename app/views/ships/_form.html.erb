@@ -28,24 +28,9 @@
   <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "card projects-form ship-form stack" do |f| %>
     <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
 
-    <%# What the reviewer said about the last ship, as one box to tick each: "Done: ..." for every note. Only while the project's last ship was rejected. -%>
+    <%# What the reviewer asked for on the last ship, one box to tick each. Only while the project's last ship needed changes. -%>
     <% notes_ship = reviewer_notes_source(ship) %>
-    <% if notes_ship %>
-      <% notes = Ships::ReviewerNotes.items(notes_ship.rejection_reason) %>
-      <fieldset class="field reviewer-notes<%= " field--invalid" if @reviewer_notes_error %>" aria-describedby="reviewer-notes-hint">
-        <legend>From the reviewer</legend>
-        <p class="field__hint" id="reviewer-notes-hint">Your last ship was sent back. Tick each note to confirm you did it before you ship. A draft doesn't need them.</p>
-        <% if @reviewer_notes_error %>
-          <p class="field__error" id="reviewer-notes-error" role="alert"><%= @reviewer_notes_error %></p>
-        <% end %>
-        <% notes.each_with_index do |note, index| %>
-          <label class="option" for="reviewer-note-<%= index %>">
-            <%= check_box_tag "notes_done[]", index, reviewer_notes_ticked.include?(index.to_s), id: "reviewer-note-#{index}" %>
-            <span>Done: <%= note %></span>
-          </label>
-        <% end %>
-      </fieldset>
-    <% end %>
+    <%= render "ships/reviewer_notes", notes_ship: notes_ship, error: @reviewer_notes_error if notes_ship %>
 
     <details class="ship-details" id="project-details"<%= " open" if open_details %>>
       <summary class="ship-details__row">
