@@ -113,26 +113,43 @@
 
 /* The funnel. */
 .admin-biggest { margin: 0; }
-/* The funnel river: a column a step, scrolling sideways inside its card on a phone (never the page). Each column draws its own piece of the river. */
-.admin-river { overflow-x: auto; min-inline-size: 0; max-inline-size: 100%; padding-block-end: var(--space-2); }
-.admin-section__body { min-inline-size: 0; }
-.admin-river__cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(5.25rem, 1fr); margin: 0; padding: 0; list-style: none; min-inline-size: max-content; }
-.admin-river__col { display: grid; grid-template-rows: subgrid; grid-row: span 9; justify-items: center; gap: var(--space-1); padding-inline: var(--space-1); border-inline-start: 2px dashed var(--color-border); text-align: center; font-variant-numeric: tabular-nums; }
-.admin-river__col:first-child { border-inline-start: 0; }
-.admin-river__col--worst { background: var(--color-danger-bg); color: var(--color-danger-ink); }
-.admin-river__cols { grid-template-rows: auto 9rem repeat(7, auto); }
-.admin-river__label { font-size: var(--text-sm); font-weight: 700; align-self: end; overflow-wrap: anywhere; }
-/* 1px wide, at least the column: an SVG's own width (300px in WebKit) must not set the column's size. */
-.admin-river__chart { inline-size: 1px; min-inline-size: 100%; block-size: 100%; overflow: visible; }
+/* The funnel river. It fits its card at every width: a column a step (the whole row shares the width, text shrinks with the card) while the card
+   is wide, a row a step with a bar when it is not (a container query on the card, not the window). One SVG spans every column, so there are no seams. */
+.admin-river { container-type: inline-size; min-inline-size: 0; }
+.admin-river ol { margin: 0; padding: 0; list-style: none; }
+.admin-river__wide { display: grid; gap: var(--space-1); font-variant-numeric: tabular-nums; }
+.admin-river__heads, .admin-river__figs { display: flex; }
+.admin-river__heads > li, .admin-river__figs > li { flex: 1 1 0; min-inline-size: 0; padding-inline: 2px; text-align: center; overflow-wrap: anywhere; }
+.admin-river__heads > li { align-self: end; font-size: clamp(0.62rem, 0.95cqi, 0.875rem); font-weight: 700; line-height: 1.15; }
+.admin-river__figs > li { display: grid; align-content: start; justify-items: center; gap: 2px; font-size: clamp(0.58rem, 0.8cqi, 0.8rem); color: var(--color-text-muted); }
+.admin-river__figs > li > * { max-inline-size: 100%; }
+.admin-river__heads > li.is-worst, .admin-river__figs > li.is-worst { background: var(--color-danger-bg); color: var(--color-danger-ink); }
+.admin-river__chart { display: block; inline-size: 100%; block-size: clamp(7rem, 12cqi, 12rem); }
 .admin-river__shape { fill: var(--color-primary); }
-.admin-river__col--worst .admin-river__shape { fill: var(--color-danger); }
+.admin-river__band { fill: var(--color-danger-bg); }
+.admin-river__divider { stroke: var(--color-border); stroke-width: 2; stroke-dasharray: 4 4; }
 .admin-river__baseline { stroke: var(--color-border); stroke-width: 2; }
-.admin-river__count { font-size: var(--text-lg); font-weight: 700; }
-.admin-river__share, .admin-river__kept, .admin-river__median, .admin-river__stuck { font-size: var(--text-sm); color: var(--color-text-muted); }
-.admin-river__col--worst .admin-river__share, .admin-river__col--worst .admin-river__kept, .admin-river__col--worst .admin-river__median { color: var(--color-danger-ink); }
-.admin-river__lost { font-size: var(--text-sm); font-weight: 700; color: var(--color-danger-ink); }
-.admin-river__flag { font-size: var(--text-sm); font-weight: 700; }
-.admin-river__stuck a { color: inherit; }
+.admin-river__hit { fill: transparent; }
+.admin-river__count { font-size: clamp(0.8rem, 1.45cqi, 1.25rem); font-weight: 700; color: var(--color-text); }
+.is-worst .admin-river__count { color: inherit; }
+.admin-river__lost { font-weight: 700; color: var(--color-danger-ink); }
+.admin-river__flag { font-weight: 700; color: var(--color-danger-ink); }
+.admin-river a { color: inherit; }
+.admin-river__rows { display: none; }
+@container (max-width: 56rem) {
+  .admin-river__wide { display: none; }
+  .admin-river__rows { display: grid; gap: var(--space-2); }
+  .admin-river__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-3); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
+  .admin-river__row.is-worst { background: var(--color-danger-bg); color: var(--color-danger-ink); }
+  .admin-river__row-label { font-weight: 700; overflow-wrap: anywhere; }
+  .admin-river__row .admin-river__count { text-align: end; font-size: var(--text-base); }
+  .admin-river__row-bar { grid-column: 1 / -1; inline-size: 100%; block-size: 0.5rem; }
+  .admin-river__row-track { fill: var(--color-border); }
+  .admin-river__row-fill { fill: var(--color-primary); }
+  .is-worst .admin-river__row-fill { fill: var(--color-danger); }
+  .admin-river__row-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
+  .is-worst .admin-river__row-meta { color: var(--color-danger-ink); }
+}
 .admin-stuck__group:target { outline: 3px solid var(--color-primary); }
 .admin-cohort summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-text-muted); }
 .admin-cohort__form { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }

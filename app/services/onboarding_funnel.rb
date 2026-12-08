@@ -95,7 +95,8 @@ class OnboardingFunnel
       Step.new(key: key, label: labels.fetch(key), kind: kinds.fetch(key), count: count, percent: percent(count, first), lost: lost,
                lost_percent: previous.to_i.positive? ? percent(lost, previous) : 0.0, biggest_drop: false)
     end
-    worst = rows.select { |row| row.lost.positive? }.max_by(&:lost_percent)
+    # The biggest drop is where the most people were lost (the first such step on a tie): a share of a handful of people is not the drop to look at.
+    worst = rows.select { |row| row.lost.positive? }.max_by(&:lost)
     worst ? rows.map { |row| row.equal?(worst) ? row.with(biggest_drop: true) : row } : rows
   end
 
