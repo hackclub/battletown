@@ -292,7 +292,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "a first ship in its fall says what an hour earns, alongside the alert" do
     sign_in_as @user
     deflation_dashboard(10 * 3600 + 1800)
-    assert_select "#dash-ship-warning", /Ship now! You've coded 10h 30m on this project, and each hour from here earns less\./
+    assert_select "#dash-ship-warning", /Ship now! You've coded 10h 30m on this project\. Each extra hour earns fewer coins, down to 8 an hour\./
     assert_select "#dash-deflation-line", "You're earning about 9 coins an hour now, easing to 8 by 11h."
   end
 

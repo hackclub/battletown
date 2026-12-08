@@ -207,7 +207,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     (1..4).each { |day| code(@user, D[day], 3 * HOUR) } # 12 hours: past the fall (10h to 11h)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "#ship-deflation-note", text: /Ship now! You've coded 12h on this project, and each hour from here earns less\./
+    assert_select "#ship-deflation-note", text: /Ship now! You've coded 12h on this project\. Each extra hour earns only 8 coins\./
     assert_select ".ship-hint", text: "You're at 8 coins an hour now. Ship to reset to 10."
   end
 

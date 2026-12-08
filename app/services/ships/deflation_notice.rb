@@ -43,14 +43,16 @@ module Ships
       lead = "Ship now! You've coded #{coded} #{since}"
       if first? && seconds < start
         "#{lead}. Shipping often keeps reviews quick, and from #{hours(start)} each hour earns less."
+      elsif first? && seconds < full
+        "#{lead}. Each extra hour earns fewer coins, down to #{floor} an hour."
       elsif first?
-        "#{lead}, and each hour from here earns less."
+        "#{lead}. Each extra hour earns only #{floor} coins."
       elsif seconds < start
         "#{lead}. Shipping often keeps reviews quick, and from #{hours(start)} each hour earns less."
       elsif seconds < full
-        "#{lead}, and each hour from here earns less (about #{rate} coins an hour, down to #{floor})."
+        "#{lead}. Each extra hour earns fewer coins, down to #{floor} an hour."
       else
-        "#{lead}, and each hour from here earns only #{floor} coins."
+        "#{lead}. Each extra hour earns only #{floor} coins."
       end
     end
 
