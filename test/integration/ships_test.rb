@@ -186,11 +186,11 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-window h2", text: /You've coded 2 hours on this project since your last ship/
   end
 
-  test "the form always explains the gradient in its rules, with no visible line under the warning hour" do
+  test "the form has no coin-rate rule in its rules list, and no visible line under the warning hour" do
     code(@user, D[1], 4 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Ship every 5 hours or so\. Past 5 hours since your last ship \(10 for a project's first ship\), each hour earns a little less, easing from 10 to 8 coins an hour over 1 hour/
+    assert_select "details.ship-rules li", text: /coins an hour/, count: 0
     assert_select "#ship-deflation-note", 0, "4 hours: no warning yet"
     assert_select ".ship-window p.ship-hint", text: /Ship before 5h to keep reviews quick/
   end
@@ -212,14 +212,6 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-hint", text: "You're at 8 coins an hour now. Ship to reset to 10."
   end
 
-  test "the form's gradient numbers follow the config" do
-    config = Game::Config.current.with(coins_per_hour: 20, deflation_start_seconds: 4 * HOUR, first_ship_deflation_start_seconds: 8 * HOUR,
-                                       deflation_taper_seconds: 2 * HOUR, ship_warning_seconds: 3 * HOUR, deflation_multiplier_milli: 500)
-    three_hours
-    sign_in_as @user
-    stub_method(Game::Config, :current, ->(*) { config }) { get new_project_ship_path(@project) }
-    assert_select "details.ship-rules li", text: /Ship every 3 hours or so\. Past 4 hours since your last ship \(8 for a project's first ship\), each hour earns a little less, easing from 20 to 10 coins an hour over 2 hours/
-  end
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
     three_hours
