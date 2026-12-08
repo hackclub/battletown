@@ -54,7 +54,7 @@
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p("Checking GitHub...", class: "field__hint", data: { evidence: "public_repo" }) },
   { key: "timeline", required: true, auto_source: "commits", question: "Are they committing regularly?", fail: "Commit as you work, at least once every coding session, so the history shows the project growing and not one big upload",
     evidence: tag.p("Loading the commit timeline...", class: "field__hint", data: { evidence: "timeline" }) + tag.div("", class: "review-timeline", data: { review_checklist_target: "timeline" }) },
-  { key: "original", severe: true, required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "Build your own project, not a copy, fork or one you already shipped",
+  { key: "original", required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "Build your own project, not a copy, fork or one you already shipped",
     evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") + tag.div("Checking...", class: "field__hint", data: { evidence: "original" }) },
   *quest_checks
 ] %>
