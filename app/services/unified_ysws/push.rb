@@ -84,7 +84,7 @@ module UnifiedYsws
         included = scope.joins(:user).merge(User.analytics_included)
         to_create = included.count
         excluded = scope.count - to_create
-        needs_consent = 0 # any screenshot may go (UnifiedYsws::Consent)
+        needs_consent = 0 # any screenshot may go
         return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded, needs_consent: needs_consent) unless apply
 
         created = 0

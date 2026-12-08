@@ -226,15 +226,15 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 0, ledger.count
   end
 
-  test "a rejection reason is a preset and/or free text of at most 300 characters" do
+  test "a rejection reason is a preset and/or free text of at most 1000 characters" do
     preset = Ships::Config.current.rejection_reasons.first
     assert_equal preset, Ships::Reject.reason_from(preset: preset, note: "")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "", note: " Hello ")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "not a preset", note: "Hello"), "an unknown preset is ignored"
     assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "  ") }
-    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "x" * 301) }
-    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: preset, note: "x" * 300) }
-    assert_equal 300, Ships::Reject.reason_from(preset: "", note: "x" * 300).length
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "x" * 1001) }
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: preset, note: "x" * 1000) }
+    assert_equal 1000, Ships::Reject.reason_from(preset: "", note: "x" * 1000).length
   end
 
   test "events carry ids only, never a name or an email" do

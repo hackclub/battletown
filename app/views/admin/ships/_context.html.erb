@@ -4,16 +4,16 @@
 <% by_date = ship.daily_seconds_by_date.to_h %>
 <% dates = (ship.window_start_date..ship.window_end_date).to_a %>
 <% peak = [ by_date.values.max.to_i, 1 ].max %>
-<section class="card admin-panel" aria-labelledby="ship-hours">
+<section class="hours-context" aria-labelledby="ship-hours">
   <figure class="hours-graph" role="img" aria-label="Coded time by day, <%= ship_dates_text(ship.window_start_date, ship.window_end_date) %>: <%= dates.map { |date| "#{date.strftime('%b %-d')} #{ship_hours(by_date.fetch(date, 0))}" }.to_sentence %>">
     <figcaption id="ship-hours" class="hours-graph__title">
-      <strong><%= ship_hours(ship.coded_seconds) %></strong> coded<% ai = Ships::Limits.for(ship) %><% if ai.cut? %><span class="hours-graph__ai">, <%= ship_hours(ai.ai_coding) %> of it AI coding (−<%= ship_hours(ai.ai_cut) %>)</span><% end %>
+      <% h = ->(seconds) { "#{Ships::Limits.format(seconds)} h" } %><strong><%= h.call(ship.coded_seconds) %></strong> coded<% lim = Ships::Limits.for(ship) %><% if lim.ai_known? || lim.art_known? %><span class="hours-graph__ai">: <%= safe_join([ ("#{h.call(lim.ai_coding)} AI" if lim.ai_known?), ("#{h.call(lim.art)} art#{" (#{h.call(lim.lapse_recorded)} Lapse)" if lim.lapse_recorded.positive?}" if lim.art_known?), ("max #{h.call(lim.most)}" if lim.cut?) ].compact, " · ") %></span><% end %>
     </figcaption>
     <div class="hours-graph__bars" aria-hidden="true" data-controller="hours-graph" data-hours-graph-days-value="<%= dates.size %>">
       <% dates.each do |date| %>
         <% seconds = by_date.fetch(date, 0) %>
         <div class="hours-graph__day ">
-          <span class="hours-graph__value"><%= seconds.zero? ? "" : "#{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)} h" %></span>
+          <span class="hours-graph__value"><%= seconds.zero? ? "" : "#{Ships::Limits.format(seconds)} h" %></span>
           <span class="hours-graph__plot"><span class="hours-graph__bar" data-hours-graph-target="bar" data-share="<%= seconds.zero? ? 0 : [ (seconds * 100.0 / peak).round, 4 ].max / 100.0 %>"></span></span>
           <span class="hours-graph__date"><%= date.strftime("%b %-d") %></span>
         </div>

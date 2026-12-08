@@ -3,38 +3,60 @@
     approving waits for every required check to be Yes. Locals: ship, links (Hackatime project names), screenshots (true when the screenshots flag is on). -%>
 <% repo = ship.repo_url.to_s %>
 <% demo = ship.demo_url.to_s %>
-<% images = local_assigns[:screenshots] ? ship.images.to_a : [] %>
+<% images = local_assigns[:screenshots] ? ship.staff_images.to_a : [] %>
 <% name = ship.user.display_name.presence || "No name" %>
-<% hours = lambda { |seconds| ship_hours(seconds) } %>
+<% hours = lambda { |seconds| "#{Ships::Limits.format(seconds)} h" } %>
+<%# One check per quest the player attached (not one already counted or confirmed): Yes ticks that quest's confirmation in the approve form, so it pays;
+    No is a Changes needed note that says what to add or to take the quest off. -%>
+<% history_list = local_assigns[:history].to_a
+   at = history_list.index { |entry| entry.id == ship.id }
+   previous_ship = at ? history_list[at + 1] : nil
+   quest_checks = (local_assigns[:attached_quests] || []).reject { |row| row.confirmed? || (local_assigns[:already_counted] || []).include?(row.quest_id) }.map do |row|
+     { key: "quest_#{row.quest_id}", quest_id: row.quest_id, required: true, question: "Did they really do the \"#{row.quest.title}\" quest?",
+       fail: "Add what the \"#{row.quest.title}\" quest asks for to your project and say where, or remove the quest from your ship",
+       evidence: tag.p(tag.strong(row.quest.title) + " " + quest_tier_pill(row.quest)) + tag.p(row.quest.description, class: "field__hint") +
+                 tag.blockquote(row.note.presence || "They did not say what they did.", class: "snapshot-quest__note") +
+                 tag.p(safe_join([ project_external_link("Commits#{" (since #{previous_ship.submitted_at.to_date})" if previous_ship&.submitted_at}", repo.presence ? "#{repo}/commits" : nil), project_external_link("Repository", repo.presence), (project_external_link("Playable link", demo) if demo.present?) ].compact, " · ")) }
+   end %>
+<%# Lapse time is presumed to be art. This check lets the reviewer watch the recordings, count less of the time, and say how much of it was coding (the hours slider follows). -%>
+<% lapse_limits = Ships::Limits.for(ship) %>
+<% lapse_checks = lapse_limits.lapse_recorded.positive? ? [
+  { key: "lapse", required: true, question: "Is the Lapse time real work on this project, and how much of it was coding?", fail: "Record your Lapse timelapses of work on this project, and tell reviewers which part was coding and which was art",
+    evidence: tag.p("#{hours.call(lapse_limits.lapse_recorded)} of the coded time is Lapse, counted as art unless you say otherwise. " + "".html_safe) + tag.p(link_to("All their recordings on Telescreen", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener")) +
+              tag.div("Loading their recordings...", class: "lapse-list field__hint", data: { evidence: "lapse" }) +
+              render("admin/ships/lapse_split", limits: lapse_limits) }
+] : [] %>
 <% checks = [
-  { key: "name", severe: true, required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Please use your real first and last name",
+  { key: "name", severe: true, required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Change your name to your real first and last name",
     evidence: tag.p(name, class: "review-check__name") },
-  { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "The screenshot should show your project running, not a custom thumbnail",
+  { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "Replace the screenshot with one of your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
   *(if (compare = local_assigns[:compare])
-      [ { key: "new_shot", required: true, auto: (compare[:same] ? "no" : "yes"), question: "Is this a new screenshot, not the same as last time?", fail: "The screenshot is the same as your last ship's; show the project as it is now",
+      [ { key: "new_shot", required: true, auto: (compare[:same] ? "no" : "yes"), question: "Is this a new screenshot, not the same as last time?", fail: "Replace the screenshot with a new one that shows your project as it is now",
           evidence: tag.p(compare[:same] ? "Checked automatically: a picture here is identical to one on the previous ship." : "Checked automatically: no picture here is identical to the previous ship's (an edited copy would not be caught).", class: "field__hint") +
                     tag.div(tag.figure(safe_join(images.first(1).map { |image| image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy") }) + tag.figcaption("This ship")) +
                             tag.figure(safe_join(compare[:images].first(1).map { |image| image_tag(ship_image_path(compare[:ship], image.position), alt: "Previous ship screenshot", class: "review-check__shot", loading: "lazy") }) + tag.figcaption("Previous ship (#{ship_dates_text(compare[:ship].window_start_date, compare[:ship].window_end_date)})")), class: "review-check__pair") } ]
     else [] end),
-  { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "The README needs to describe the project and how to run it",
-    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) + tag.p(ship.description, class: "admin-text") },
-  { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "The Hackatime activity does not look like real coding time",
-    evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + tag.ul(safe_join(ship.daily_seconds_by_date.map { |date, seconds| tag.li("#{date.strftime('%a %b %-d')}: #{hours.call(seconds)}") })) },
-  { key: "demo", required: true, question: "Does this demo link run?", fail: "The demo link does not open or does not run",
-    evidence: tag.p(demo.present? ? project_external_link(demo.delete_prefix("https://"), demo) : "No demo link.") },
-  { key: "demo_updated", required: true, question: "Is the demo updated with the changes described?", fail: "The demo does not show the changes you describe yet",
-    evidence: tag.p(ship.description, class: "admin-text") + (demo.present? ? tag.p(project_external_link(demo.delete_prefix("https://"), demo)) : "".html_safe) },
-  { key: "time", required: true, question: "Does the time seem right for what is described?", fail: "The hours do not match what is in the project",
-    evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") + tag.p(ship.description, class: "admin-text") },
-  { key: "ai", severe: true, required: true, question: "Was this made with a third or less AI?", fail: (Ships::Limits.for(ship).over_third? ? "AI use over a third" : "Too much of the project looks AI generated"), auto: (Ships::Limits.for(ship).over_third? ? "no" : nil),
+  { key: "readme", required: true, question: "Does the README describe the project and how to run it?", fail: "Add to your README what the project is and how to run it",
+    evidence: tag.p(project_external_link("#{repo.delete_prefix('https://')} (README)", repo.presence ? "#{repo}#readme" : nil)) },
+  { key: "hackatime", severe: true, required: true, question: "Does the Hackatime activity look real? No big idle blocks, no time on files that do not exist.", fail: "Code with Hackatime running on the project's own files, with no long idle stretches, and ship again",
+    evidence: tag.p(hackatime_hours(ship).any? ? safe_join(hackatime_hours(ship).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") : "No linked Hackatime project") + tag.p(telescreen_link(ship.user, ship.hackatime_projects, label: "Open in Telescreen")) + render("admin/ships/context", ship: ship, breakdown: local_assigns[:breakdown], streak: local_assigns[:streak], ship_number: local_assigns[:ship_number]) },
+  *lapse_checks,
+  { key: "demo", required: true, question: "Does the playable link run?", fail: "Fix your playable link so it opens and runs for anyone",
+    evidence: tag.p(demo.present? ? project_external_link(demo.delete_prefix("https://"), demo) : "No playable link.") },
+  { key: "demo_updated", required: true, question: "Is the playable link updated with the changes described?", fail: "Update your playable link so it includes the changes you describe",
+    evidence: (demo.present? ? tag.p(project_external_link(demo.delete_prefix("https://"), demo)) : "".html_safe) },
+  { key: "time", required: true, question: "Does the time seem right for what is described?", fail: "Describe in your ship what you built in those hours, or ship again once the project matches the time",
+    evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") },
+  { key: "ai", severe: true, required: true, question: "Was this made with a third or less AI?", fail: (Ships::Limits.for(ship).over_third? ? "Rewrite the AI-made parts yourself so AI is a third or less of the project" : "Rewrite the AI-generated parts yourself and ship again"), auto: (Ships::Limits.for(ship).over_third? ? "no" : nil),
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
-  { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "The GitHub repository is private or does not exist, so nobody can look at the code",
+  { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "Make your GitHub repository public, or fix the link, so reviewers can see the code",
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p("Checking GitHub...", class: "field__hint", data: { evidence: "public_repo" }) },
-  { key: "timeline", required: false, question: "Do the commits fit the time that was coded?", fail: "The commit history does not match the time coded",
+  { key: "timeline", required: true, auto_source: "commits", question: "Are they committing regularly?", fail: "Commit as you work, at least once every coding session, so the history shows the project growing and not one big upload",
     evidence: tag.p("Loading the commit timeline...", class: "field__hint", data: { evidence: "timeline" }) + tag.div("", class: "review-timeline", data: { review_checklist_target: "timeline" }) },
-  { key: "original", severe: true, required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "This looks like a copy, a fork or a project that was already shipped",
-    evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") + tag.div("Checking...", class: "field__hint", data: { evidence: "original" }) }
+  { key: "original", severe: true, required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "Build your own project, not a copy, fork or one you already shipped",
+    evidence: tag.p(ship.tutorial_based? ? "The teen says it started from a tutorial." : "The teen says it is their own idea.") + tag.div("Checking...", class: "field__hint", data: { evidence: "original" }) },
+  *quest_checks
 ] %>
 <section class="review-checklist" aria-label="Checklist"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note"
@@ -46,7 +68,7 @@
   <p class="field__hint" data-review-checklist-target="saved" aria-live="polite"></p>
     <ol class="review-checklist__list">
     <% checks.each do |check| %>
-      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>" data-auto-source="<%= check[:auto_source] %>">
+      <li class="review-check" data-review-checklist-target="item" data-key="<%= check[:key] %>" <%= tag.attributes(data: { quest_id: check[:quest_id] }) if check[:quest_id] %> data-required="<%= check[:required] %>" data-fail="<%= check[:fail] %>" data-severe="<%= check[:severe] ? true : false %>" data-auto="<%= check[:auto] %>" data-auto-source="<%= check[:auto_source] %>">
         <div class="review-check__open">
           <h3 class="review-check__q"><%= check[:question] %></h3>
           <div class="review-check__evidence"><%= check[:evidence] %></div>
@@ -67,14 +89,14 @@
 <%# The floating bar: the state of the review and ONE send button. The outcome (Approve, Changes needed or Reject) follows the checks by itself and the
     button's label says what pressing it does; the arrow beside it opens a short menu to pick another outcome. Changes needed and Reject open a message box
     filled with a bullet per No. Sending presses the real forms above (hours, quests, confirmations). -%>
-<div class="review-bar">
+<div class="review-bar" data-controller="bar-collapse" data-bar-collapse-key-value="review-bar-collapsed-<%= current_user.id %>">
   <div class="review-bar__panel review-final" data-review-checklist-target="final" hidden>
     <%# Only when Hack Club's row would be missing something: the screenshot that can go, the playable URL or the code URL. Nothing when all three are there. -%>
     <% if Features.enabled?(:unified_airtable) %>
       <% missing = []
-         missing << "a screenshot" unless UnifiedYsws::Consent.chosen(ship.images.to_a)
-         missing << "a playable URL" if ship.demo_url.blank?
-         missing << "a code URL" if ship.repo_url.blank? %>
+         missing << "screenshot" if ship.staff_images.empty?
+         missing << "playable URL" if ship.demo_url.blank?
+         missing << "code URL" if ship.repo_url.blank? %>
       <% if missing.any? %>
         <p class="alert alert--warning review-final__missing" role="note">The Hack Club row will wait: this ship has no <%= missing.to_sentence(last_word_connector: ", or ", two_words_connector: " or ") %>.</p>
       <% end %>
@@ -98,35 +120,25 @@
     <%# The approved hours: a slider from one step up to everything coded, with notches at 25, 50, 75 and 100%. The hidden field is what the form sends (empty = all). -%>
     <% limits = Ships::Limits.for(ship); claimed = ship.coded_seconds / 3600.0; step = local_assigns[:step_hours].to_f; top = limits.most / 3600.0 %>
     <% earlier_reason = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approved_hours_reason.present? }.max_by(&:submitted_at) %>
-    <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-ai-value="<%= limits.ai_coding / 3600.0 %>" data-hours-slider-art-value="<%= limits.art / 3600.0 %>" data-hours-slider-art-allowed-value="<%= limits.art_allowed / 3600.0 %>" data-hours-slider-step-value="<%= step %>">
+    <div class="field hours-slider" data-controller="hours-slider" data-hours-slider-claimed-value="<%= claimed %>" data-hours-slider-top-value="<%= top %>" data-hours-slider-ai-value="<%= limits.ai_coding / 3600.0 %>" data-hours-slider-art-value="<%= limits.art / 3600.0 %>" data-hours-slider-lapse-recorded-value="<%= limits.lapse_recorded / 3600.0 %>" data-hours-slider-lapse-cut-value="<%= limits.lapse_cut / 3600.0 %>" data-hours-slider-lapse-coding-value="<%= limits.lapse_coding / 3600.0 %>" data-action="lapse-split:change@window->hours-slider#lapseChanged" data-hours-slider-art-allowed-value="<%= limits.art_allowed / 3600.0 %>" data-hours-slider-step-value="<%= step %>" data-hours-slider-hackatime-ai-value="<%= limits.hackatime_ai / 3600.0 %>" data-hours-slider-hackatime-art-value="<%= limits.hackatime_art.to_i / 3600.0 %>" data-hours-slider-url-value="<%= reviewer_figures_admin_ship_path(ship) %>" data-hours-slider-editable-value="<%= ship.status_submitted? %>" data-hours-slider-cap-label-value="<%= [ ('AI' if limits.ai_cut.positive?), ('art' if limits.art_cut.positive?) ].compact.join(' + ') %>">
       <div class="hours-slider__track">
         <div class="hours-slider__notches" aria-hidden="true" data-hours-slider-target="notches"></div>
         <label for="ship-approved-hours-range" class="visually-hidden">Approved hours</label>
         <input type="range" id="ship-approved-hours-range" class="hours-slider__range" data-hours-slider-target="range" data-shortcut="a" data-action="input->hours-slider#move change->hours-slider#settle">
         <output class="hours-slider__value" aria-hidden="true" data-hours-slider-target="output"></output>
       </div>
-      <% if limits.cut? %><p class="hours-slider__ai small" id="ship-ai-note"><%= Ships::Limits.format(limits.ai_coding) %> h of AI coding counts at a third<% if limits.ai_raised? %> (Hackatime has <%= Ships::Limits.format(limits.hackatime_ai) %> h, raised by the reviewer)<% end %>, so at most <%= Ships::Limits.format(limits.most) %> h of the <%= Ships::Limits.format(ship.coded_seconds) %> h.</p><% end %>
-      <% if limits.art_cut.positive? %><p class="hours-slider__ai small"><%= Ships::Limits.format(limits.art) %> h of art (designing and Lapse) counts at most 30% of the approved hours (<%= Ships::Limits.format(limits.art_allowed) %> h).</p><% end %>
-      <% if limits.lapse.positive? %><p class="hours-slider__ai small"><%= Ships::Limits.format(limits.lapse) %> h of it is Lapse. <%= link_to "Lapse review", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener" %></p><% end %>
+      <p class="hours-slider__ai small" role="alert" data-hours-slider-target="note" hidden></p>
+      <div class="field" data-hours-slider-target="aiReason" <%= "hidden" unless limits.ai_raised? %>>
+        <label for="ship-ai-reason">What looked AI-generated</label>
+        <input id="ship-ai-reason" class="input" maxlength="<%= Ship::REASON_MAX %>" value="<%= ship.reviewer_ai_reason %>" autocomplete="off" data-hours-slider-target="aiReasonInput" data-action="change->hours-slider#saveReason">
+      </div>
       <input type="hidden" id="ship-approved-hours" name="approved_hours" form="ship-approve-form" value="<%= local_assigns[:form_values]&.dig(:approved_hours).presence %>" data-hours-slider-target="field" data-action="input->review-checklist#save">
-      <div class="field" data-hours-slider-target="reason" hidden>
+      <div class="field" data-hours-slider-target="reason" <%= "hidden" unless limits.cut? %>>
         <label for="ship-approved-hours-reason">Deflation reason</label>
-        <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="ship-approved-hours-reason" name="approved_hours_reason" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="<%= Ship::REASON_MAX %>" value="<%= local_assigns[:form_values]&.dig(:approved_hours_reason).presence || earlier_reason&.approved_hours_reason %>" data-hours-slider-target="reasonInput" data-action="input->review-checklist#save"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
-        <% if earlier_reason && local_assigns[:form_values]&.dig(:approved_hours_reason).blank? %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier_reason.id } %>)</span><% end %>
+        <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><input id="ship-approved-hours-reason" name="approved_hours_reason" form="ship-approve-form" class="input" data-char-limit-target="field" maxlength="800" value="<%= local_assigns[:form_values]&.dig(:approved_hours_reason).presence || (limits.cut? ? limits.reason : earlier_reason&.approved_hours_reason) %>" data-hours-slider-target="reasonInput" data-action="input->review-checklist#save input->hours-slider#edited"><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
+        <% if earlier_reason && !limits.cut? && local_assigns[:form_values]&.dig(:approved_hours_reason).blank? %><span class="field__hint">(from ship <%= history.size - history.index { |other| other.id == earlier_reason.id } %>)</span><% end %>
       </div>
     </div>
-    <% if limits.ai_known? && ship.status_submitted? %>
-      <details class="field ai-override" id="raise-ai" <%= "open" if limits.ai_raised? %>>
-        <summary>Raise AI coding</summary>
-        <%= form_with url: reviewer_ai_admin_ship_path(ship), method: :patch, id: "reviewer-ai", class: "ai-override__form", html: { autocomplete: "off" }, data: { turbo: false } do |ai| %>
-          <%= ai.label :reviewer_ai_hours, "AI coding hours (Hackatime has #{Ships::Limits.format(limits.hackatime_ai)})" %>
-          <%= ai.number_field :reviewer_ai_hours, value: (ship.reviewer_ai_hours&.to_f), min: (limits.hackatime_ai / 3600.0).round(2), max: claimed.round(2), step: 0.01, class: "input" %>
-          <%= ai.label :reviewer_ai_reason, "What looked AI-generated" %>
-          <%= ai.text_field :reviewer_ai_reason, value: ship.reviewer_ai_reason, maxlength: Ship::REASON_MAX, class: "input" %>
-          <%= ai.submit "Set", class: "btn btn--secondary" %>
-        <% end %>
-      </details>
-    <% end %>
     <div class="field">
       <label for="ship-technical-features">Specific technical features</label>
       <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="ship-technical-features" name="technical_features" form="ship-approve-form" class="textarea" data-char-limit-target="field" rows="4" maxlength="<%= Ship::DESCRIPTION_MAX %>" data-action="input->review-checklist#save" placeholder="What is technically interesting here: the hard parts, libraries, algorithms, hardware."></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
@@ -136,11 +148,12 @@
     <div class="limit-field" data-controller="char-limit" data-action="input->char-limit#update char-limit:refresh->char-limit#update"><textarea id="review-bar-note" aria-label="Message to the teen" class="textarea" data-char-limit-target="field" rows="5" maxlength="<%= Ship::REASON_MAX %>" data-review-checklist-target="note" data-action="input->review-checklist#edited"></textarea><span class="limit-field__count" data-char-limit-target="count" hidden aria-hidden="true"></span></div>
   </div>
   <div class="review-bar__main">
+    <button type="button" class="btn btn--icon review-bar__collapse" data-bar-collapse-target="button" data-action="bar-collapse#toggle" aria-expanded="true" aria-label="Hide the review panel"><%= icon("chevron-down", size: 20) %></button>
     <p class="review-bar__status small" data-review-checklist-target="status" aria-live="polite"></p>
     <div class="review-split" data-sends="approve">
       <button type="button" class="btn review-split__send" data-review-checklist-target="send" data-action="review-checklist#send">Confirm approval</button>
       <details class="review-split__menu" data-review-checklist-target="menu">
-        <summary class="btn review-split__toggle" aria-label="Change the outcome"><span aria-hidden="true">&#9662;</span></summary>
+        <summary class="btn review-split__toggle" aria-label="Change the outcome"><%= icon("chevron-down", size: 20) %></summary>
         <div class="review-split__list" role="menu">
           <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="approve" data-action="review-checklist#pick">Approve</button>
           <button type="button" role="menuitemradio" class="btn" data-review-checklist-target="outcome" data-outcome="changes" data-action="review-checklist#pick">Changes needed</button>

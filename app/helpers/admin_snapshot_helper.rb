@@ -14,7 +14,7 @@ module AdminSnapshotHelper
   # With `label` the whole text is the link (the review check); without, only the icon is.
   def telescreen_link(user, projects, label: nil)
     link_to Telescreen.hackatime_url(user, projects), target: "_blank", rel: "noopener", class: (label ? "snapshot-telescreen" : "snapshot-icon"), title: "Open in Telescreen", "aria-label": "Open in Telescreen" do
-      tag.svg(tag.circle(cx: 7, cy: 7, r: 4.6) + tag.path(d: "M10.5 10.5 14 14", "stroke-linecap": "round"), viewBox: "0 0 16 16", width: (label ? 16 : 22), height: (label ? 16 : 22), fill: "none", stroke: "currentColor", "stroke-width": 1.5, "aria-hidden": "true") + (label ? tag.span(label) : "".html_safe)
+      icon("search", size: (label ? 16 : 22))
     end
   end
 
@@ -30,14 +30,14 @@ module AdminSnapshotHelper
 
     host = repo_host(url)
     path = REPO_ICONS.fetch(host, GENERIC_REPO_ICON)
-    svg = tag.svg(tag.path(d: path), viewBox: "0 0 16 16", width: 22, height: 22, fill: "currentColor", "aria-hidden": "true")
+    svg = host == "github.com" ? icon("github", size: 22) : tag.svg(tag.path(d: path), viewBox: "0 0 16 16", width: 22, height: 22, fill: "currentColor", "aria-hidden": "true")
     icon_link(svg, url, "Code on #{host.presence || 'the web'}", editable ? "repo_url" : nil)
   end
 
   def demo_icon_link(url, editable: false)
     return unless url.to_s.start_with?("https://") || editable
 
-    svg = tag.svg(tag.path(d: "M3 1.5v13L14 8z"), viewBox: "0 0 16 16", width: 22, height: 22, fill: "none", stroke: "currentColor", "stroke-width": 1.4, "stroke-linejoin": "round", "aria-hidden": "true")
+    svg = icon("play", size: 22)
     icon_link(svg, url, "Open the demo", editable ? "demo_url" : nil)
   end
 

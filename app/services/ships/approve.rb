@@ -41,14 +41,15 @@ module Ships
       reduction = reduction_reason.to_s.squish
       limits = Limits.for(ship)
       raise Invalid, "AI use is over a third of the coded time, so this ship is rejected rather than approved." if limits.over_third?
+      raise Invalid, "Say what looked AI-generated, since the AI figure was raised." if limits.ai_raised? && ship.reviewer_ai_reason.to_s.strip.empty?
       lowered = seconds < ship.coded_seconds
       # The AI cut needs no reason (Savepoint); only going below what the limits allow does.
       if lowered && !limits.top?(seconds)
-        raise Invalid, "Say why the hours were lowered." if reduction.empty?
-        raise Invalid, "The reason for lowering the hours can be up to #{Ship::REASON_MAX} characters." if reduction.length > Ship::REASON_MAX
+        raise Invalid, "Say why the hours were lowered." if reduction.empty? || reduction == limits.reason.to_s
+        raise Invalid, "The reason for lowering the hours can be up to 800 characters." if reduction.length > 800
       end
-      # The limits' own words ahead of the reviewer's, as Savepoint keeps them in deflation_reason.
-      stored_reason = ([ limits.reason, reduction.first(Ship::REASON_MAX).presence ].compact.join(" ").presence if lowered)
+      # The reason box comes filled with the limits' own sentence (the reviewer may add to or change it), as Savepoint keeps it in deflation_reason.
+      stored_reason = ((reduction.presence || limits.reason)&.first(800) if lowered)
       # The blockers are enforced by the review page (Admin::ShipsController, through ApprovalBlockers.check!); here the reasons that lifted them are only kept.
       blockers = ApprovalBlockers.call(ship)
       Game::Settle.call(ship.user, through: now)

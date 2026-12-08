@@ -8,7 +8,7 @@
   <ul class="quest-checks__list">
     <% attached.each do |row| %>
       <% counted = already_counted.include?(row.quest_id) %>
-      <li class="quest-checks__item">
+      <li class="quest-checks__item" <%= "hidden" unless counted || row.confirmed? %>>
         <label class="option" for="confirm-quest-<%= row.quest_id %>">
           <%= check_box_tag "confirmed_quest_ids[]", row.quest_id, false, id: "confirm-quest-#{row.quest_id}", disabled: counted || row.confirmed?, "aria-describedby": "confirm-quest-#{row.quest_id}-text" %>
           <span id="confirm-quest-<%= row.quest_id %>-text">

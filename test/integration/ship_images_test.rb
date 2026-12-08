@@ -39,19 +39,15 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     { file: upload_file(bytes), alt: alt }.compact.then { |slot| { position.to_s => slot } }
   end
 
-  PROJECT_FIELDS = { repo_url: REPO, based_on_tutorial: "false" }.freeze
+  PROJECT_FIELDS = { repo_url: REPO, demo_url: "https://demo.example.com", based_on_tutorial: "false" }.freeze
 
-  # What a form that showed the Hack Club notice sends back with it (UnifiedYsws::Consent). Pages without the notice do not have it.
-  def consent_token = { UnifiedYsws::Consent::FIELD => UnifiedYsws::Consent.version }
-
-  def ship_form(action: "draft", consent: true, **images)
+  def ship_form(action: "draft", **images)
     { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: action, images: images.values.reduce({}, :merge) }
-      .merge(consent ? consent_token : {})
   end
 
-  def create_with(*slots, action: "draft", consent: true)
+  def create_with(*slots, action: "draft")
     post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: action,
-                                                 images: slots.reduce({}, :merge) }.merge(consent ? consent_token : {})
+                                                 images: slots.reduce({}, :merge) }
     Ship.order(:id).last
   end
 
@@ -118,10 +114,10 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       get new_project_ship_path(@project)
       assert_select "form[enctype='multipart/form-data']"
-      assert_select "input[type=file][accept='image/png,image/jpeg,image/webp,image/gif']", 3
+      assert_select "input[type=file][accept='image/png,image/jpeg,image/webp,image/gif']", 5
       assert_select "input[type=file][name='images[2][file]']"
       assert_select "input[name='images[1][alt]'][maxlength='140']"
-      assert_match(/Add up to 3 screenshots so reviewers can see what you made \(optional\)/, response.body)
+      assert_match(/Add up to 5 screenshots so reviewers can see what you made \(optional\)/, response.body)
       assert_match(/leave out your face, address, passwords and anyone else's personal info/, response.body)
       assert_match(/Only you and the Battletown review team can see these/, response.body)
     end
@@ -185,50 +181,19 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- consent: which screenshots may go to Hack Club (the Unified YSWS push) ---
-
   def both_flags(&block) = with_feature(:ship_screenshots) { with_feature(:unified_airtable, &block) }
 
-  test "a picture uploaded under the 'goes to Hack Club' copy is stamped with consent; one uploaded before is not, and a copy keeps its source's" do
-    sign_in_as @user
-    old = with_feature(:ship_screenshots) { create_with(pic(1)) }
-    assert_nil stored(old).sole.hack_club_consent_at, "uploaded under 'Only you and the Battletown review team can see these'"
-
-    both_flags { patch ship_path(old), params: ship_form(action: "draft", two: pic(2)) }
-    assert_equal [ false, true ], stored(old).map { |image| image.hack_club_consent_at.present? }
-
-    old.update_columns(status: "rejected", rejection_reason: "Fix it", reviewed_at: Time.current, submitted_at: Time.current)
-    both_flags { post project_ships_path(@project, from: old.id), params: ship_form(action: "draft") }
-    carried = Ship.order(:id).last
-    assert_equal [ false, true ], stored(carried).map { |image| image.hack_club_consent_at.present? }, "carrying a picture is not a new upload"
-  end
-
-  test "both flags on: a draft whose only pictures predate the consent cannot be submitted until a new one is added" do
-    sign_in_as @user
-    draft = with_feature(:ship_screenshots) { create_with(pic(1)) }
-
-    both_flags { patch ship_path(draft), params: ship_form(action: "submit") }
-    assert_equal "draft", draft.reload.status
-    assert_match(/Add at least one new screenshot before you submit it/, response.body)
-
-    both_flags { patch ship_path(draft), params: ship_form(action: "submit", two: pic(2)) }
-    assert_equal "submitted", draft.reload.status
-  end
-
-  test "both flags on: the owner can add a screenshot to their ship while it waits for review, into an empty slot only, with consent" do
+  test "both flags on: the owner can add a screenshot to their ship while it waits for review, into an empty slot only" do
     ship = ship_with_image
     sign_in_as @user
 
     both_flags { get ship_path(ship) }
     assert_select "#ship-add-shots-heading", text: "Add a screenshot"
-    assert_match(/goes to Hack Club with it, like every You Ship, We Ship project/, css_select("#ship-add-shots-hint").text)
     assert_select "form[action=?] input[type=file][name='images[2][file]']", ship_images_path(ship)
 
-    both_flags { post ship_images_path(ship), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } }.merge(consent_token) }
+    both_flags { post ship_images_path(ship), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } } }
     assert_redirected_to ship_path(ship)
     assert_equal [ 1, 2 ], stored(ship).map(&:position)
-    assert stored(ship).last.hack_club_consent_at
-    assert_nil stored(ship).first.hack_club_consent_at, "the old one stays as it was"
 
     both_flags { post ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(41, 12)) } } } }
     assert_equal "A ship waiting for review can only get new screenshots in its empty slots.", flash[:alert]
@@ -251,142 +216,6 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     both_flags { upload.call }
     assert_response :not_found
     assert_equal 1, stored(mine).size
-  end
-
-  test "both flags on: reviewers see a note on a ship with no screenshot that can be sent to Hack Club" do
-    ship = ship_with_image
-    make_admin(@other)
-    sign_in_as @other
-
-    both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", text: /No shareable screenshot/
-    with_feature(:ship_screenshots) { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", count: 0
-
-    ShipImage.where(ship_id: ship.id).update_all(hack_club_consent_at: Time.current)
-    both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", count: 0
-  end
-
-  # --- consent is bound to the notice the page showed (round 3) ---
-
-  test "a form rendered before the push was switched on, posted after, carries no notice version: the picture is kept, never shared, and the player is told" do
-    sign_in_as @user
-    with_feature(:ship_screenshots) { get new_project_ship_path(@project) }
-    assert_select "input[name=?]", UnifiedYsws::Consent::FIELD, count: 0
-    assert_match(/Only you and the Battletown review team can see these/, response.body)
-
-    ship = both_flags { create_with(pic(1), consent: false) }
-
-    assert_nil stored(ship).sole.hack_club_consent_at
-    assert_equal "Draft saved. This screenshot was added before the Hack Club notice, so it will not be shared; add it again to share it.", flash[:notice]
-  end
-
-  test "the notice's form carries its version, and only the current version stamps consent: forged, stale or absent ones do not" do
-    sign_in_as @user
-    both_flags { get new_project_ship_path(@project) }
-    assert_select "input[type=hidden][name=?][value=?]", UnifiedYsws::Consent::FIELD, UnifiedYsws::Consent.version
-
-    good = both_flags { create_with(pic(1)) }
-    assert stored(good).sole.hack_club_consent_at
-    assert_equal "Draft saved.", flash[:notice]
-
-    [ { UnifiedYsws::Consent::FIELD => "999" }, { UnifiedYsws::Consent::FIELD => (UnifiedYsws::Consent.version.to_i - 1).to_s }, {} ].each do |token|
-      project = make_project(@user, name: "Other #{token.values.first || 'none'}", hackatime: "other-#{token.values.first || 'none'}")
-      code(@user, Date.new(2026, 11, 8), HOUR, hackatime: "other-#{token.values.first || 'none'}")
-      both_flags do
-        post project_ships_path(project), params: { project: PROJECT_FIELDS, ship: { description: "d" }, ship_action: "draft", images: pic(1) }.merge(token)
-      end
-      assert_nil stored(Ship.order(:id).last).sole.hack_club_consent_at, token.inspect
-    end
-  end
-
-  test "the add-a-screenshot route stamps consent only with the notice's version; without it the picture is kept, unshared, and the player is told" do
-    ship = ship_with_image
-    sign_in_as @user
-
-    both_flags { post ship_images_path(ship), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } } }
-    assert_nil stored(ship).last.hack_club_consent_at
-    # Slot 3 is still free: the way to share one is a DIFFERENT picture there (the same file would be refused as a duplicate).
-    assert_equal "Screenshot added. This screenshot was added before the Hack Club notice, so it will not be shared. To share one, add a different " \
-                 "screenshot in a free slot.", flash[:alert]
-
-    both_flags { get ship_path(ship) }
-    assert_select "form[action=?] input[type=hidden][name=?][value=?]", ship_images_path(ship), UnifiedYsws::Consent::FIELD, UnifiedYsws::Consent.version
-    both_flags { post ship_images_path(ship), params: { images: { "3" => { file: upload_file(png_bytes(41, 12)) } } }.merge(consent_token) }
-    assert stored(ship).last.hack_club_consent_at
-    assert_equal "Screenshot added.", flash[:notice]
-  end
-
-  test "the owner's list marks exactly the picture that goes to Hack Club (the first consented one), and the rest 'Not shared'" do
-    ship = ship_with_image # slot 1, before the notice
-    both_flags_sign_in_and_add(ship, 3)
-    both_flags { get ship_path(ship) }
-
-    assert_select "#ship-shot-1 .ship-shots__sharing", text: "Not shared"
-    assert_select "#ship-shot-3 .ship-shots__sharing", text: "Goes to Hack Club if approved"
-    assert_equal 3, UnifiedYsws::Consent.chosen(ShipImage.without_content.where(ship_id: ship.id).to_a).position
-    assert_match(/the screenshot marked "Goes to Hack Club if approved" goes to Hack Club with it/, css_select(".ship-shots .field__hint").text)
-  end
-
-  test "a waiting ship with every slot full and nothing shareable tells the player how to fix it; the reviewer note says the slots are full" do
-    ship = ship_with_image
-    [ 2, 3 ].each do |position|
-      processed = ShipImages::Processor.call(upload_file(png_bytes(30 + position, 20)))
-      ShipImage.create!(ship: ship, user: @user, position: position, content: processed.content, width: processed.width, height: processed.height,
-                        byte_size: processed.byte_size, sha256: processed.sha256)
-    end
-    sign_in_as @user
-    both_flags { get ship_path(ship) }
-    assert_select "#ship-add-shots-full", text: /withdraw this ship .* and submit it again with a new screenshot/m
-    assert_select "form[action=?]", ship_images_path(ship), count: 0
-
-    sign_out
-    make_admin(@other)
-    sign_in_as @other
-    both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", text: /all slots are full/
-  end
-
-  test "an approved ship's reviewer note is in the past tense; with both flags off the staff hint is main's own words" do
-    ship = ship_with_image
-    ship.update_columns(status: "approved", approved_seconds: ship.coded_seconds, reviewed_at: Time.current, reviewer_id: @other.id)
-    make_admin(@other)
-    sign_in_as @other
-
-    both_flags { get admin_ship_path(ship) }
-    assert_select "#ship-unified-screenshot-note", text: /No shareable screenshot/
-    assert_no_match(/If you approve it/, css_select("#ship-unified-screenshot-note").text)
-
-    with_feature(:ship_screenshots) { get admin_ship_path(ship) }
-    assert_select ".snapshot-tile__tag", text: "Primary"
-  end
-
-  test "the unshared-upload message fits the ship: a draft adds it again, a waiting ship with a free slot adds a different one, a full one withdraws" do
-    sign_in_as @user
-    draft = both_flags { create_with(pic(1), consent: false) }
-    assert_match(/; add it again to share it\.\z/, flash[:notice])
-    assert_equal "This screenshot was added before the Hack Club notice, so it will not be shared; add it again to share it.",
-                 UnifiedYsws::Consent.unshared_note(draft)
-
-    waiting = ship_with_image(project: make_project(@user, name: "Waiting one", hackatime: "waiting-one").tap { code(@user, Date.new(2026, 11, 8), HOUR, hackatime: "waiting-one") })
-    both_flags { post ship_images_path(waiting), params: { images: { "2" => { file: upload_file(png_bytes(42, 12)) } } } }
-    assert_match(/To share one, add a different screenshot in a free slot\.\z/, flash[:alert])
-
-    both_flags { post ship_images_path(waiting), params: { images: { "3" => { file: upload_file(png_bytes(43, 12)) } } } }
-    assert_equal 3, stored(waiting).size
-    assert_equal "Screenshot added. This screenshot was added before the Hack Club notice, so it will not be shared. All 3 screenshot slots are full: to " \
-                 "share one, #{UnifiedYsws::Consent::FULL_SLOTS_WAY_OUT}.", flash[:alert]
-
-    both_flags { get ship_path(waiting) }
-    assert_select "#ship-add-shots-full", text: UnifiedYsws::Consent.full_slots_text(3)
-    assert_includes css_select("#ship-add-shots-full").text, UnifiedYsws::Consent::FULL_SLOTS_WAY_OUT, "one wording for both"
-  end
-
-  def both_flags_sign_in_and_add(ship, position)
-    sign_in_as @user
-    both_flags { post ship_images_path(ship), params: { images: { position.to_s => { file: upload_file(png_bytes(50 + position, 12)) } } }.merge(consent_token) }
-    assert stored(ship).find { |image| image.position == position }.hack_club_consent_at
   end
 
   test "flag on: uploaded pictures are stored as WebP at their positions and the ship page shows them to the owner" do
@@ -424,10 +253,10 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     with_feature(:ship_screenshots) do
       sign_in_as @user
       post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft",
-                                                  images: pic(1, png_bytes(6000, 6000)).merge("4" => { file: upload_file(png_bytes) }) }
+                                                  images: pic(1, png_bytes(6000, 6000)).merge("6" => { file: upload_file(png_bytes) }) }
       assert_response :unprocessable_content
       assert_select ".alert--danger li", text: /Screenshot 1: That picture is too large/
-      assert_select ".alert--danger li", text: /You can add up to 3 screenshots/
+      assert_select ".alert--danger li", text: /You can add up to 5 screenshots/
       assert_equal 0, Ship.count
     end
   end
@@ -588,8 +417,38 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
 
       delete admin_ship_image_path(ship_id: ship.id, position: 1)
       assert_redirected_to admin_ship_path(ship)
-      assert_equal 0, ShipImage.count
+      assert_equal [ 0, 1 ], [ ship.staff_images.to_a.size, ship.images.to_a.size ], "hidden from the reviewers' copy only: the player still sees theirs"
       assert_equal "submitted", ship.reload.status
+
+      sign_out
+      sign_in_as @user
+      get ship_path(ship)
+      assert_select "#ship-shot-1"
+    end
+  end
+
+  test "flag on: a reviewer's added, reordered or removed screenshots are internal: the player's own list and order stay as submitted" do
+    with_feature(:ship_screenshots) do
+      ship = ship_with_image
+      make_admin(@other)
+      sign_in_as @other
+
+      post admin_ship_images_path(ship_id: ship.id), params: { images: { "2" => { file: upload_file(png_bytes(44, 12)) } } }
+      assert_equal [ 1, 2 ], ship.staff_images.map(&:position)
+      assert_equal [ 1 ], ship.images.map(&:position), "the player never gets the reviewer's picture"
+
+      patch admin_ship_images_order_path(ship_id: ship.id), params: { order: [ 2, 1 ] }
+      assert_equal [ 2, 1 ], ship.reload.staff_images.map(&:position)
+      assert_equal [ 1 ], ship.images.map(&:position)
+
+      delete admin_ship_image_path(ship_id: ship.id, position: 2)
+      assert_equal [ 1 ], ship.reload.staff_images.map(&:position)
+      assert_equal 1, ShipImage.where(ship_id: ship.id).count, "a staff-added picture is deleted outright"
+
+      sign_out
+      sign_in_as @user
+      get ship_path(ship)
+      assert_select ".ship-shots__item", count: 1
     end
   end
 

@@ -104,6 +104,7 @@ module AdminAudit
   OTHER_ACTIONS = %w[
     ship_approved
     ship_ai_coding_set
+    ship_figures_set
     ship_rejected
     ship_screenshot_removed
     ship_screenshot_changed

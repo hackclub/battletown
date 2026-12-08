@@ -92,7 +92,7 @@ shared:
     # How long the signed link to the screenshot lives (Airtable copies the file when it makes the row, within seconds).
     screenshot_url_ttl_seconds: 3600
     # The version of the "a screenshot goes to Hack Club" notice on the ship forms. The forms send it back in a hidden field rendered only next to
-    # the notice; a picture is stamped as consented only when the posted value equals this one (UnifiedYsws::Consent). Raise it when the notice's
+    # the notice; a picture is stamped as consented only when the posted value equals this one. Raise it when the notice's
     # wording changes in a way players must see again: pictures sent from a page with the older notice are then kept but never shared.
     screenshot_consent_version: 1
     # A ship whose player has to sign in again (no usable Hack Club Auth token, or a detail missing there) is tried again daily, and goes to a

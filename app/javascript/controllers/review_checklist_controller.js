@@ -17,6 +17,13 @@ export default class extends Controller {
   static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
+    // The outcome menu closes on a click outside it and on Escape.
+    this.closeMenu = (event) => {
+      if (!this.hasMenuTarget || !this.menuTarget.open) return
+      if (event.type === "keydown" ? event.key === "Escape" : !this.menuTarget.contains(event.target)) this.menuTarget.open = false
+    }
+    document.addEventListener("click", this.closeMenu)
+    document.addEventListener("keydown", this.closeMenu)
     this.answers = new Map()
     this.manual = null
     this.edited_ = false
@@ -64,6 +71,7 @@ export default class extends Controller {
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
+    this.drawLapse(data.lapse)
     this.drawTimeline(data)
     this.render()
   }
@@ -94,45 +102,155 @@ export default class extends Controller {
     this.autos.add(key)
   }
 
-  // Commit markers on a time axis over the ship's window, with the coded time (heartbeat spans, when Hackatime could give them) as shaded blocks and
-  // the time between commits in each marker's tooltip. All text goes in as text: commit messages come from GitHub.
+  // The commit timeline: one block per stretch of coding, ending in the commit that closed it, then a last block for coding after the final commit.
+  // Block widths are proportional to the coded hours they hold (the whole window's hours when Hackatime cannot say: equal blocks, no hours). It opens
+  // fully zoomed out, the whole window fitting the width; the zoom slider widens it (the row scrolls) until each commit can be read. A block narrower
+  // than its caption needs shows no caption until zoomed in; its tooltip still says everything. Lapse recordings sit on the block they fall in, at their
+  // time inside it. All text goes in as text: commit messages come from GitHub.
   drawTimeline(data) {
     if (!this.hasTimelineTarget) return
     const box = this.timelineTarget
     box.replaceChildren()
     const commits = data.commits || []
     if (data.repo !== "public") { this.evidence("timeline", "No commit history to show."); return }
-    this.evidence("timeline", commits.length
-      ? `${commits.length} commit${commits.length === 1 ? "" : "s"} in this window${data.spans ? "; shaded blocks are coded time" : "; coded time by commit is not available for this player"}.`
-      : "No commits in this window.")
-    const W = 720, H = 90, span = Math.max(data.to - data.from, 1)
-    const x = (t) => Math.min(Math.max(((t - data.from) / span) * W, 0), W)
-    const NS = "http://www.w3.org/2000/svg"
-    const el = (name, attrs, text) => {
-      const node = document.createElementNS(NS, name)
-      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value))
-      if (text) node.textContent = text
-      return node
-    }
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Commit timeline" })
-    svg.appendChild(el("line", { x1: 0, y1: 60, x2: W, y2: 60, stroke: "currentColor", "stroke-opacity": 0.4 }))
-    ;(data.spans || []).forEach(([a, b]) => svg.appendChild(el("rect", { x: x(a), y: 40, width: Math.max(x(b) - x(a), 1), height: 20, fill: "currentColor", "fill-opacity": 0.2 })))
-    const days = Math.max(Math.round(span / 86400), 1)
-    for (let i = 0; i <= days; i++) {
-      const at = data.from + i * 86400
-      svg.appendChild(el("line", { x1: x(at), y1: 60, x2: x(at), y2: 66, stroke: "currentColor" }))
-      if (days <= 14 && i < days) svg.appendChild(el("text", { x: x(at) + 2, y: 82, "font-size": 10, fill: "currentColor" }, new Date(at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })))
-    }
-    commits.forEach((commit) => {
-      const marker = el("line", { x1: x(commit.at), y1: 20, x2: x(commit.at), y2: 60, stroke: "currentColor", "stroke-width": 3 })
-      const minutes = commit.seconds == null ? "" : `, ${Math.round(commit.seconds / 60)} min coded since the last commit`
-      marker.appendChild(el("title", {}, `${new Date(commit.at * 1000).toLocaleString()} ${commit.sha}: ${commit.message}${minutes}`))
-      svg.appendChild(marker)
-    })
-    box.appendChild(svg)
+    const stats = this.cadence(data, commits)
+    this.evidence("timeline", stats.text)
+    if (stats.verdict) this.auto("timeline", stats.verdict)
+    const known = !!data.spans
+    const HOUR = 3600
+    const blocks = commits.map((commit, i) => ({ commit, from: i ? commits[i - 1].at : data.from, to: commit.at, seconds: commit.seconds }))
+    const last = commits.length ? commits[commits.length - 1].at : data.from
+    blocks.push({ commit: null, from: last, to: data.to, seconds: known ? data.uncommitted || 0 : null })
+    const sizes = blocks.map((block) => (known ? block.seconds : HOUR))
+    const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
+    const bar = make("div", "commit-zoom")
+    const label = make("label", "commit-zoom__label", "Zoom")
+    const zoom = make("input", "commit-zoom__range")
+    zoom.type = "range"
+    zoom.min = 1
+    zoom.max = 24
+    zoom.step = 0.5
+    zoom.value = 1
+    zoom.setAttribute("aria-label", "Zoom the commit timeline")
+    label.appendChild(zoom)
+    bar.appendChild(label)
+    const scroller = make("div", "commit-scroller")
+    box.append(bar, scroller)
+    const draw = () => this.renderTimeline(scroller, blocks, sizes, data, known, parseFloat(zoom.value) || 1)
+    zoom.addEventListener("input", draw)
+    draw()
   }
 
-  disconnect() { clearTimeout(this.timer) }
+  // One drawing of the timeline at a zoom (1 = the whole window fits the width). The fit scale is found so the block widths, each held at a floor that
+  // grows with the zoom, add up to the width.
+  renderTimeline(scroller, blocks, sizes, data, known, zoom) {
+    const HOUR = 3600, FLOOR = 24, READABLE = 96, CAPTION = 160
+    const boxWidth = scroller.clientWidth || 720
+    const floor = Math.min(FLOOR * zoom, READABLE)
+    const widthAt = (perSecond, minimum) => sizes.reduce((sum, size) => sum + Math.max(size * perSecond, minimum), 0)
+    let low = 0, high = 1
+    while (widthAt(high, FLOOR) < boxWidth && high < 1e6) high *= 2
+    for (let i = 0; i < 40; i++) { const mid = (low + high) / 2; if (widthAt(mid, FLOOR) < boxWidth) low = mid; else high = mid }
+    const perSecond = low * zoom
+    const fmt = (seconds) => { const hours = seconds / HOUR; return hours >= 10 ? `${Math.round(hours)}h` : hours >= 1 ? `${+hours.toFixed(1)}h` : `${Math.round(seconds / 60)}m` }
+    const short = (at) => new Date(at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text != null) node.textContent = text; return node }
+    const lapse = Array.isArray(data.lapse) ? data.lapse : []
+    const row = make("div", "commit-line")
+    blocks.forEach((block, i) => {
+      const width = Math.max(sizes[i] * perSecond, floor)
+      const cell = make("div", `commit-line__cell${width < CAPTION ? " commit-line__cell--tight" : ""}`)
+      cell.style.width = `${width}px`
+      const bar = make("div", `commit-line__block${block.commit ? "" : " commit-line__block--open"}`)
+      if (block.commit) bar.appendChild(make("span", "commit-line__date", short(block.commit.at)))
+      const hours = make("span", "commit-line__hours", block.commit ? (known ? fmt(block.seconds) : "") : (known ? fmt(block.seconds) : ""))
+      if (!block.commit) hours.appendChild(make("span", "commit-line__question", `${known ? " " : ""}uncommitted work?`))
+      bar.appendChild(hours)
+      const commit = block.commit
+      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short}: ${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
+      lapse.filter((item) => item.at >= block.from && item.at < block.to).forEach((item) => {
+        const mark = make("a", "commit-line__lapse")
+        mark.href = item.url
+        mark.target = "_blank"
+        mark.rel = "noopener"
+        mark.style.left = `${((item.at - block.from) / Math.max(block.to - block.from, 1)) * 100}%`
+        mark.title = `Lapse: ${item.name || "timelapse"}, ${new Date(item.at * 1000).toLocaleString()}`
+        bar.appendChild(mark)
+      })
+      cell.appendChild(bar)
+      if (commit) {
+        const caption = make("div", "commit-line__caption")
+        caption.appendChild(make("strong", "commit-line__title", commit.message || commit.short))
+        if (typeof commit.additions === "number") {
+          const lines = make("span", "commit-line__lines")
+          lines.appendChild(make("span", "commit-line__add", `+${commit.additions}`))
+          lines.append(" ")
+          lines.appendChild(make("span", "commit-line__del", `\u2212${commit.deletions}`))
+          caption.appendChild(lines)
+        }
+        if (commit.body) caption.appendChild(make("span", "commit-line__body", commit.body))
+        cell.appendChild(caption)
+      }
+      row.appendChild(cell)
+    })
+    scroller.replaceChildren(row)
+  }
+
+  // The player's published timelapses in the window, each playable here (Lapse's own pages cannot be framed) with a link to its page. Text goes in as
+  // text: names come from Lapse.
+  drawLapse(list) {
+    const box = this.element.querySelector('[data-evidence="lapse"]')
+    if (!box) return
+    box.replaceChildren()
+    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings found for this window: use the Telescreen link."; return }
+    list.forEach((row) => {
+      const item = document.createElement("div")
+      item.className = "lapse-item"
+      if (row.playback_url) {
+        const video = document.createElement("video")
+        video.controls = true
+        video.preload = "none"
+        video.src = row.playback_url
+        video.className = "lapse-item__video"
+        item.appendChild(video)
+      }
+      const link = document.createElement("a")
+      link.href = row.url
+      link.target = "_blank"
+      link.rel = "noopener"
+      const minutes = row.duration ? `, ${Math.round(row.duration / 60)} min` : ""
+      link.textContent = `${row.name || "Timelapse"} (${new Date(row.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${minutes})`
+      item.appendChild(link)
+      box.appendChild(item)
+    })
+  }
+
+  // Regular means a commit in each stretch of coding: none in the window is a No, and so is a single gap (or the time after the last commit) that holds
+  // more than four coded hours. Without coded time (Hackatime could not say) it is a Yes when commits fall on at least half the days; otherwise the
+  // reviewer decides.
+  cadence(data, commits) {
+    const HOUR = 3600, LIMIT = 4 * HOUR
+    if (!commits.length) return { verdict: "no", text: "No commits in this window." }
+    const days = Math.max(Math.round((data.to - data.from) / 86400), 1)
+    const perDay = new Set(commits.map((commit) => Math.floor((commit.at - data.from) / 86400))).size
+    const base = `${commits.length} commit${commits.length === 1 ? "" : "s"} on ${perDay} of ${days} day${days === 1 ? "" : "s"}`
+    const gaps = commits.map((commit) => commit.seconds).filter((seconds) => typeof seconds === "number")
+    if (typeof data.uncommitted === "number") gaps.push(data.uncommitted)
+    if (data.spans && gaps.length) {
+      const longest = Math.max(...gaps)
+      const hours = (longest / HOUR).toFixed(longest >= 10 * HOUR ? 0 : 1)
+      return longest > LIMIT
+        ? { verdict: "no", text: `${base}. The longest stretch of coding between two commits is ${hours} h.` }
+        : { verdict: "yes", text: `${base}. The longest stretch of coding between two commits is ${hours} h.` }
+    }
+    return { verdict: perDay * 2 >= days ? "yes" : null, text: `${base}; coded time by commit is not available for this player.` }
+  }
+
+  disconnect() {
+    document.removeEventListener("click", this.closeMenu)
+    document.removeEventListener("keydown", this.closeMenu)
+    clearTimeout(this.timer)
+  }
 
   // The reviewer's unsent work from last time (this page's draft), put back as it was. A draft someone else saved is shown with their name.
   restoreDraft() {
@@ -284,7 +402,17 @@ export default class extends Controller {
     return failed.length ? "changes" : "approve"
   }
 
+  // A quest's check is also its confirmation in the approve form: Yes ticks it (the bonus pays), anything else unticks it.
+  syncQuests() {
+    this.itemTargets.forEach((item) => {
+      if (!item.dataset.questId) return
+      const box = document.getElementById(`confirm-quest-${item.dataset.questId}`)
+      if (box && !box.disabled) box.checked = this.answers.get(item.dataset.key) === "yes"
+    })
+  }
+
   render() {
+    this.syncQuests()
     this.itemTargets.forEach((item) => {
       const answer = this.answers.get(item.dataset.key)
       item.querySelector(".review-check__open").hidden = !!answer

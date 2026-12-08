@@ -29,8 +29,8 @@
 </div>
 
 <div class="field">
-  <%= f.label :demo_url, "Demo link (optional)" %>
-  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
+  <%= f.label :demo_url, local_assigns[:require_repo] ? "Playable link (required to ship)" : (local_assigns[:needed_to_ship] ? "Playable link (you need one to ship)" : "Playable link") %>
+  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
   <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
 </div>
 
@@ -49,8 +49,8 @@
 </div>
 
 <div class="field">
-  <%= f.label :demo_url, "Demo link (optional)" %>
-  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
+  <%= f.label :demo_url, local_assigns[:require_repo] ? "Playable link (required to ship)" : (local_assigns[:needed_to_ship] ? "Playable link (you need one to ship)" : "Playable link") %>
+  <%= f.url_field :demo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://your-project.example.com", autocomplete: "off", "aria-describedby": "project-demo-hint" %>
   <p class="field__hint" id="project-demo-hint">Where people can try it. Must start with https://</p>
 </div>
 

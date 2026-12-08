@@ -56,7 +56,7 @@ module ShipImages
       return if slots.empty? && @carry_from.nil?
 
       touched = slots.select { |slot| slot.upload || slot.remove || slot.alt }
-      if @additions_only
+      if @additions_only || @staff_edit
         return unless additions_allowed?(touched)
       elsif touched.any? && !editable?
         @errors << "Screenshots can't be changed once a ship has been submitted."
@@ -132,6 +132,7 @@ module ShipImages
 
       ensure_staged!
       ImageStore.delete_rows(ShipImage.where(ship_id: ship.id, position: @removals + @prepared.map(&:position)))
+      ShipImage.fix_staff_order!(ship) if @staff_edit
       @prepared.each { |picture| store(ship, picture) }
       @alt_changes.each { |position, alt| ShipImage.where(ship_id: ship.id, position: position).update_all(alt: alt) }
     end
@@ -156,7 +157,7 @@ module ShipImages
       @errors.empty?
     end
 
-    def existing = @existing ||= (@ship&.persisted? ? @ship.images.index_by(&:position) : {})
+    def existing = @existing ||= (@ship&.persisted? ? ShipImage.without_content.where(ship_id: @ship.id).index_by(&:position) : {})
 
     def carried_images = @carried_images ||= (@carry_from ? @carry_from.images.index_by(&:position) : {})
 
@@ -242,7 +243,7 @@ module ShipImages
       processed = picture.processed
       ShipImage.create!(ImageStore::Slots::SHIP.attributes_for(processed, picture.staged).merge(
         ship: ship, user_id: ship.user_id, position: picture.position, width: processed.width, height: processed.height, alt: picture.alt,
-        hack_club_consent_at: picture.consent_at
+        hack_club_consent_at: picture.consent_at, staff_added: @staff_edit, staff_position: (ShipImage.where(ship_id: ship.id, staff_removed: false).count + 1 if @staff_edit)
       ))
     end
 

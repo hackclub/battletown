@@ -38,6 +38,54 @@ module Ships
       nil
     end
 
+    # The slider's two draggable handles: the reviewer's AI figure (never below Hackatime's) and art figure (either way). A figure equal to Hackatime's
+    # clears the reviewer's. The "what looked AI-generated" words are saved with it when given; approving a raised figure needs them (Ships::Approve).
+    # Returns true, or false with errors on the ship.
+    def set_reviewer_figures!(ship, ai_hours:, art_hours:, ai_reason: nil, lapse_hours: :keep, lapse_coding_hours: :keep)
+      unless ship.status_submitted?
+        ship.errors.add(:base, "Only a ship in review takes this")
+        return false
+      end
+      top = ship.coded_seconds / 3600.0
+      hackatime_ai = ship.ai_coding_seconds.to_i / 3600.0
+      ai = Float(ai_hours.to_s, exception: false)
+      art = Float(art_hours.to_s, exception: false)
+      if ai.nil? || art.nil? || !ai.finite? || !art.finite?
+        ship.errors.add(:base, "Enter hours as numbers")
+        return false
+      end
+      ai = [ [ ai, hackatime_ai ].max, top ].min.round(2)
+      art = [ [ art, 0 ].max, top - ai ].min.round(2)
+      raised = ai - hackatime_ai >= 0.01
+      art_h = ship.art_seconds&.then { |seconds| seconds / 3600.0 }
+      art_raised = art_h.nil? ? art.positive? : (art - art_h).abs >= 0.01
+      why = ai_reason.nil? ? ship.reviewer_ai_reason : ai_reason.to_s.squish
+      ship.errors.add(:reviewer_ai_reason, "Up to #{Ship::REASON_MAX} characters") if why.to_s.length > Ship::REASON_MAX
+      return false if ship.errors.any?
+
+      attrs = { reviewer_ai_hours: (ai if raised), reviewer_ai_reason: (why.presence if raised), reviewer_art_hours: (art if art_raised) }
+      attrs.merge!(lapse_figures(ship, lapse_hours, lapse_coding_hours)) unless lapse_hours == :keep && lapse_coding_hours == :keep
+      return false if ship.errors.any?
+
+      ship.update!(attrs)
+      true
+    end
+
+    # The Lapse check's two figures, in hours: how much of the recorded Lapse time counts at all, and how much of that was coding rather than art. A figure
+    # that equals the default (all of it, none of it) clears the reviewer's.
+    def lapse_figures(ship, counted, coding)
+      recorded = ship.lapse_seconds.to_i / 3600.0
+      counted = counted == :keep ? (ship.reviewer_lapse_hours || recorded).to_f : Float(counted.to_s, exception: false)
+      coding = coding == :keep ? ship.reviewer_lapse_coding_hours.to_f : Float(coding.to_s, exception: false)
+      unless counted&.finite? && coding&.finite?
+        ship.errors.add(:base, "Enter hours as numbers")
+        return {}
+      end
+      counted = [ [ counted, 0 ].max, recorded ].min.round(2)
+      coding = [ [ coding, 0 ].max, counted ].min.round(2)
+      { reviewer_lapse_hours: (counted if (recorded - counted).abs >= 0.01), reviewer_lapse_coding_hours: (coding if coding >= 0.01) }
+    end
+
     # Savepoint's Ship#set_reviewer_ai!: the reviewer sets AI coding above Hackatime's figure with what looked AI-generated; blank hours clear it.
     # Returns true, or false with errors on the ship.
     def set_reviewer_ai!(ship, value, reason)
@@ -57,9 +105,9 @@ module Ships
       if hours.nil? || !hours.finite?
         ship.errors.add(:reviewer_ai_hours, "Enter the AI coding hours, like 3.5")
       elsif hours < hackatime
-        ship.errors.add(:reviewer_ai_hours, "Hackatime has #{Limits.format(ship.ai_coding_seconds.to_i)} hrs of AI coding, so it can't be less")
+        ship.errors.add(:reviewer_ai_hours, "Hackatime has #{Limits.format(ship.ai_coding_seconds.to_i)} h of AI coding, so it can't be less")
       elsif hours > top
-        ship.errors.add(:reviewer_ai_hours, "Only #{Limits.format(ship.coded_seconds)} hrs were coded, so AI coding can't be more")
+        ship.errors.add(:reviewer_ai_hours, "Only #{Limits.format(ship.coded_seconds)} h were coded, so AI coding can't be more")
       end
       ship.errors.add(:reviewer_ai_reason, "Say what looked AI-generated") if why.empty?
       ship.errors.add(:reviewer_ai_reason, "Up to #{Ship::REASON_MAX} characters") if why.length > Ship::REASON_MAX

@@ -335,10 +335,10 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: "", reason_note: "  " }
     assert_response :unprocessable_content
     assert_select ".flash--alert", text: /Give a reason/
-    patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 301 }
+    patch "/admin/ships/#{@ship.id}/reject", params: { reason_note: "x" * 1001 }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", text: /up to 300 characters/
-    assert_select "textarea[name=reason_note]", text: /\Ax{301}\z/
+    assert_select ".flash--alert", text: /up to 1000 characters/
+    assert_select "textarea[name=reason_note]", text: /\Ax{1001}\z/
     assert_equal "submitted", @ship.reload.status
   end
 

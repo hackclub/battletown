@@ -1,7 +1,8 @@
 <%# The Snapshot tab: who the player is, then one card per submission of this project (newest first), each showing what that submission froze. The
     current ship, while it waits for review, edits in place: text saves by itself, screenshots are dropped in, dragged into order or removed, and the
     code and demo links are changed with a right click on their icons. Every change is audited. Older ships are read-only.
-    Locals: ship, history (this project's ships except drafts, newest first), editable. -%>
+    Locals: ship, history (this project's ships except drafts, newest first), editable; only (optional: show just that ship's card, as the Review tab does, with scope "-review" so ids stay unique). -%>
+<% scope = local_assigns[:scope].to_s %>
 <% player = ship.user %>
 <% screenshots = feature?(:ship_screenshots) %>
 <% max_shots = ShipImages::Config.current.max_files %>
@@ -15,12 +16,12 @@
     <% if !player.verification_verified? %>
       <% detail = "Identity: #{player.verification_status.humanize}. Coins stay locked until verified." %>
       <span class="snapshot-warn" tabindex="0" role="img" title="<%= detail %>" aria-label="<%= detail %>">
-        <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 1.2 15.3 14H.7zM7.3 6h1.4v4H7.3zm0 5h1.4v1.4H7.3z" fill-rule="evenodd"/></svg>
+        <%= icon("warning", size: 18) %>
       </span>
     <% elsif feature?(:eligibility_gate, player) && (!player.ysws_eligible? || player.verification_stale?) %>
       <% detail = "Verified, but #{player.ysws_eligible? ? 'the verification needs a re-check' : 'not YSWS eligible'}#{' (coins stay locked)' if player.spend_state == :not_eligible}." %>
       <span class="snapshot-warn" tabindex="0" role="img" title="<%= detail %>" aria-label="<%= detail %>">
-        <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 1.2 15.3 14H.7zM7.3 6h1.4v4H7.3zm0 5h1.4v1.4H7.3z" fill-rule="evenodd"/></svg>
+        <%= icon("warning", size: 18) %>
       </span>
     <% end %>
     <% if player.slack_id.present? %>
@@ -32,14 +33,15 @@
   </header>
 
   <% history.each_with_index do |entry, index| %>
+    <% next if local_assigns[:only] && entry.id != local_assigns[:only].id %>
     <% current = entry.id == ship.id %>
     <% live = current && editable %>
-    <% images = screenshots ? entry.images.to_a : [] %>
+    <% images = screenshots ? entry.staff_images.to_a : [] %>
     <% quests = quests_on ? entry.ship_quests.sort_by(&:id) : [] %>
-    <% chosen = Features.enabled?(:unified_airtable) ? UnifiedYsws::Consent.chosen(images) : nil %>
-    <article class="card snapshot-card" aria-labelledby="snapshot-title-<%= entry.id %>" data-live="<%= live %>">
+    <% chosen = Features.enabled?(:unified_airtable) ? images.min_by(&:position) : nil %>
+    <article class="card snapshot-card" aria-labelledby="snapshot-title-<%= entry.id %><%= scope %>" data-live="<%= live %>">
       <header class="snapshot-card__head">
-        <h3 id="snapshot-title-<%= entry.id %>" class="snapshot-card__title">
+        <h3 id="snapshot-title-<%= entry.id %><%= scope %>" class="snapshot-card__title">
           <%= entry.project.display_name %> <span class="snapshot-card__meta">&middot; ship <%= history.size - index %> &middot; <%= ship_hours(entry.coded_seconds) %></span>
         </h3>
         <%= admin_ship_badge(entry) %>
@@ -49,7 +51,7 @@
         <%= render "admin/projects/flagged_chip", project: entry.project if current %>
         <% if entry.hackatime_projects.any? %>
           <span class="snapshot-hackatime" title="Hackatime: <%= entry.hackatime_projects.join(', ') %> (<%= ship_hours(entry.coded_seconds) %>)">
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.2V8l2.6 1.6" stroke-linecap="round"/></svg>
+            <%= icon("clock", size: 16) %>
             <%= safe_join(hackatime_hours(entry).map { |name, seconds| tag.span(hackatime_hours_label(name, seconds), class: "chip-name") }, " ") %>
           </span>
         <% end %>
@@ -93,9 +95,9 @@
       <% end %>
 
       <section class="snapshot-section">
-        <h4 class="snapshot-section__label"><label for="snapshot-description-<%= entry.id %>">What changed</label></h4>
+        <h4 class="snapshot-section__label"><label for="snapshot-description<%= scope %>-<%= entry.id %>">What changed</label></h4>
         <% if live %>
-          <%= text_area_tag "description", entry.description, id: "snapshot-description-#{entry.id}", class: "snapshot-inline snapshot-inline--area", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
+          <%= text_area_tag "description", entry.description, id: "snapshot-description#{scope}-#{entry.id}", class: "snapshot-inline snapshot-inline--area", rows: 4, maxlength: Ship::DESCRIPTION_MAX, data: { field: "description", saved: entry.description.to_s, action: "input->inline-edit#queue blur->inline-edit#flush" } %>
         <% else %>
           <p class="admin-text"><%= entry.description %></p>
         <% end %>

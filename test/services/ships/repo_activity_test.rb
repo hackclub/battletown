@@ -34,6 +34,25 @@ class Ships::RepoActivityTest < ActiveSupport::TestCase
     assert_equal %w[first second], result[:commits].map { |c| c[:message] }
     assert_equal [ 3400, 1400 ], result[:commits].map { |c| c[:seconds] }
     assert_equal 1200, result[:readme]
+    assert_equal 600, result[:uncommitted] # the last span runs ten minutes past the last commit
+    assert_equal "second", result[:commits].last[:message]
+  end
+
+  test "line counts come from each commit's own request, and coded time after the last commit is returned" do
+    spans = [ [ @from + 3600, @from + 20_000 ] ]
+    http = lambda do |path|
+      if path.include?("/commits/") then [ 200, { stats: { additions: 130, deletions: 12 } }.to_json ]
+      elsif path.include?("/commits?") then [ 200, [ commit("a", @from + 7000, "first") ].to_json ]
+      elsif path.end_with?("/readme") then [ 200, { size: 1 }.to_json ]
+      else [ 200, repo_json ]
+      end
+    end
+
+    result = Ships::RepoActivity.call(@ship, http: http, spans_source: -> { spans })
+
+    assert_equal [ 130, 12 ], result[:commits].first.values_at(:additions, :deletions)
+    assert_equal "body", result[:commits].first[:body]
+    assert_equal 13_000, result[:uncommitted]
   end
 
   test "a repository GitHub says does not exist is private, and an unreachable GitHub is unknown, never an answer" do

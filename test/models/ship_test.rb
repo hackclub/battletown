@@ -68,10 +68,10 @@ class ShipTest < ActiveSupport::TestCase
     assert_not build_ship(approved_seconds: 600).valid?, "a submitted ship has no approved hours"
   end
 
-  test "a rejected ship needs a reason, up to 300 characters, and nothing else has one" do
+  test "a rejected ship needs a reason, up to 1000 characters, and nothing else has one" do
     assert_not build_ship(status: "rejected", reviewed_at: Time.current).valid?
-    assert_not build_ship(status: "rejected", reviewed_at: Time.current, rejection_reason: "x" * 301).valid?
-    assert build_ship(status: "rejected", reviewed_at: Time.current, rejection_reason: "x" * 300).valid?
+    assert_not build_ship(status: "rejected", reviewed_at: Time.current, rejection_reason: "x" * 1001).valid?
+    assert build_ship(status: "rejected", reviewed_at: Time.current, rejection_reason: "x" * 1000).valid?
     assert_not build_ship(rejection_reason: "no").valid?
   end
 
@@ -117,7 +117,7 @@ class ShipTest < ActiveSupport::TestCase
       "approved without a review time" => { status: "approved", approved_seconds: 100 },
       "rejected without a reason" => { status: "rejected", reviewed_at: "2026-11-10 13:00:00" },
       "reason on a submitted ship" => { rejection_reason: "no" },
-      "reason over 300" => { status: "rejected", rejection_reason: "x" * 301, reviewed_at: "2026-11-10 13:00:00" },
+      "reason over 1000" => { status: "rejected", rejection_reason: "x" * 1001, reviewed_at: "2026-11-10 13:00:00" },
       "submitted without a submission time" => { submitted_at: nil },
       "payout note on a submitted ship" => { payout_note: "n" },
       "daily seconds not an object" => { daily_seconds: "[1]" }

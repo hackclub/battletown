@@ -168,9 +168,66 @@ export default class extends Controller {
     return { x: ox + tx * scale, y: oy + ty * scale }
   }
 
+  // Nobody stands past the sides of the window, under the quest card, on the boss or on each other: each circle's own place (the stylesheet's --x, --y,
+  // --nx, --ny) is measured with the glide off and, where it collides, nudged through --sx and --sy (px), which the circle's position adds. A few passes
+  // of pushing apart settle even a full crowd on a phone. Whoever is least disturbed is moved least: each pair shares the push.
+  keepInView() {
+    const fans = [...this.crowdTarget.querySelectorAll(".stage__fan:not(.stage__fan--leaving)")]
+    if (!fans.length) return
+    fans.forEach((fan) => { fan.style.setProperty("transition", "none"); fan.style.setProperty("--sx", "0px"); fan.style.setProperty("--sy", "0px") })
+    const gap = 6
+    const width = document.documentElement.clientWidth
+    const rest = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2, r: Math.min(box.width, box.height) / 2 })
+    const circles = fans.map((fan) => rest(fan.getBoundingClientRect()))
+    const base = circles.map((circle) => ({ x: circle.x, y: circle.y }))
+    const cards = [".stage__quest-rows", ".stage__quests-open", ".stage__gear"].map((selector) => document.querySelector(selector)).filter((el) => el?.offsetParent).map((el) => el.getBoundingClientRect()).filter((box) => box.width)
+    const boss = this.hasRingTarget ? this.ringTarget.getBoundingClientRect() : null
+    const heart = boss && boss.width ? rest(boss) : null
+    for (let pass = 0; pass < 60; pass++) {
+      let moved = false
+      for (let i = 0; i < circles.length; i++) {
+        for (let j = i + 1; j < circles.length; j++) {
+          const a = circles[i], b = circles[j]
+          let dx = b.x - a.x, dy = b.y - a.y
+          let distance = Math.hypot(dx, dy)
+          const need = a.r + b.r + gap
+          if (distance >= need) continue
+          if (distance < 0.01) { dx = 1; dy = 0; distance = 1 }
+          const push = (need - distance) / 2
+          a.x -= (dx / distance) * push; a.y -= (dy / distance) * push
+          b.x += (dx / distance) * push; b.y += (dy / distance) * push
+          moved = true
+        }
+      }
+      circles.forEach((circle) => {
+        if (heart) {
+          const dx = circle.x - heart.x, dy = circle.y - heart.y
+          const distance = Math.hypot(dx, dy) || 1
+          const need = heart.r + circle.r + gap
+          if (distance < need) { circle.x = heart.x + (dx / distance) * need; circle.y = heart.y + (dy / distance) * need; moved = true }
+        }
+        cards.forEach((card) => {
+          const hit = circle.x + circle.r > card.left - gap && circle.x - circle.r < card.right && circle.y + circle.r > card.top - gap && circle.y - circle.r < card.bottom + gap
+          if (hit) { circle.x = card.left - gap - circle.r; moved = true }
+        })
+        const left = gap + circle.r, right = width - gap - circle.r
+        if (circle.x < left) { circle.x = left; moved = true }
+        if (circle.x > right) { circle.x = right; moved = true }
+      })
+      if (!moved) break
+    }
+    fans.forEach((fan, index) => {
+      fan.style.setProperty("--sx", `${Math.round(circles[index].x - base[index].x)}px`)
+      fan.style.setProperty("--sy", `${Math.round(circles[index].y - base[index].y)}px`)
+    })
+    void this.crowdTarget.offsetWidth
+    fans.forEach((fan) => fan.style.removeProperty("transition"))
+  }
+
   aim() {
     const art = this.artTarget.getBoundingClientRect()
     if (!art.width || !art.height) return
+    this.keepInView()
     const mask = this.bodyMask()
     // Without a readable body the target is the middle part of the picture's box: the nearest point of the box pulled in from the sides and the top.
     const left = art.left + art.width * 0.12

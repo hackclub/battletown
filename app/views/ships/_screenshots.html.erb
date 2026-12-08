@@ -1,11 +1,10 @@
 <%# The screenshots on a ship (flag `ship_screenshots`). Only the owner's ship page and the staff review page render this; nothing else embeds them.
     Locals: ship, staff (true on the review page: adds the remove button)
-    While the Unified YSWS push is on, each picture says whether it goes to Hack Club: exactly the one UnifiedYsws::Consent.chosen picks, the same
-    rule the push uses, is marked "Goes to Hack Club if approved"; every other is "Not shared". %>
+    While the Unified YSWS push is on, each picture says whether it goes to Hack Club: the first by slot (the same rule the push uses), is marked "Goes to Hack Club if approved"; every other is "Not shared". %>
 <% images = ship.images.to_a %>
 <% if images.any? %>
   <% pushing = Features.enabled?(:unified_airtable) %>
-  <% chosen = UnifiedYsws::Consent.chosen(images) %>
+  <% chosen = images.min_by(&:position) %>
   <section class="<%= local_assigns[:staff] ? 'card admin-panel' : 'card' %> ship-shots stack" aria-labelledby="ship-shots-heading-<%= ship.id %>">
     <h2 id="ship-shots-heading-<%= ship.id %>" class="card__title">Screenshots</h2>
     <% if chosen %>

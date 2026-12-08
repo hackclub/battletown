@@ -25,7 +25,7 @@ class Ship < ApplicationRecord
   WINDOW_STATUSES = %w[submitted approved].freeze
   DESCRIPTION_MAX = 1000
   URL_MAX = 300
-  REASON_MAX = 300
+  REASON_MAX = 1000
   NOTE_MAX = 300
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
@@ -50,7 +50,10 @@ class Ship < ApplicationRecord
   has_one :team_payout, dependent: nil
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);
   # the database deletes them with the ship.
-  has_many :images, -> { without_content.in_order }, class_name: "ShipImage", inverse_of: :ship
+  # `images` is the player's own view: what they submitted, however staff changed the review copy. `staff_images` is the reviewers' view: staff
+  # additions included, staff removals left out, in the order staff gave (ShipImage#staff_position).
+  has_many :images, -> { without_content.where(staff_added: false).in_order }, class_name: "ShipImage", inverse_of: :ship
+  has_many :staff_images, -> { without_content.where(staff_removed: false).order(Arel.sql("COALESCE(staff_position, position), id")) }, class_name: "ShipImage", inverse_of: :ship
   # The database deletes the images with the ship (ON DELETE CASCADE) and a cascade runs no callbacks, so a screenshot kept in R2 would keep its object
   # for good. Queue the keys (same transaction as the delete; prepended so it runs before the ship, and with it the cascade, goes).
   before_destroy :queue_image_objects, prepend: true
@@ -67,6 +70,8 @@ class Ship < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :description, length: { maximum: DESCRIPTION_MAX }
   validates :description, presence: { message: "needs a few words about what you built" }, unless: :status_draft?
+  # A playable link is needed to ship; checked when a player ships (Ships::Submit saves with context :submission), so older ships and drafts are untouched.
+  validates :demo_url, presence: { message: "is needed so people can try it" }, on: :submission
   validates :repo_url, presence: { message: "is needed so a reviewer can look at your code" }, unless: :status_draft?
   validates :coded_seconds, numericality: { only_integer: true, greater_than: 0 }
   validates :window_start_date, :window_end_date, presence: true

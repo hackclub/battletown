@@ -12,7 +12,7 @@
     <%# What was typed into a decision that was refused because someone else holds the ship (Admin::ShipsController#refuse_while_held). -%>
     <% form_values = @form || {} %>
     <%= link_to admin_ships_path, class: "review-backbtn", "aria-label": "Back to all ships", title: "All ships" do %>
-      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      <%= icon("back", size: 28) %>
     <% end %>
     <% if ship.status_submitted? && ship.user_id != current_user.id %>
       <%= render "admin/ships/queue_strip", ship: ship, queue: @queue, total: @queue_total, previous_id: @queue_previous_id, next_id: @queue_next_id %>
@@ -46,7 +46,10 @@
 
     <%# Two tabs: Snapshot (what was shipped, every submission of this project, and a fix-up form) and Review (the checks, the floating bar, the forms). %>
     <% editable = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
-    <div data-controller="tabs" data-tabs-active-value="<%= editable ? 'review' : 'snapshot' %>" class="review-tabs-wrap">
+    <%# With one snapshot (a first ship, no earlier versions) History would only repeat the Review tab, so there is no switcher: the Review tab's own snapshot is the editable one. -%>
+    <% single = @history.size <= 1 %>
+    <div data-controller="tabs" data-tabs-active-value="<%= editable || single ? 'review' : 'snapshot' %>" class="review-tabs-wrap">
+      <% unless single %>
       <div class="review-tabs" role="tablist" aria-label="Ship review">
         <button type="button" role="tab" id="tab-snapshot" class="review-tab" data-tabs-target="tab" data-name="snapshot" data-action="tabs#show" aria-controls="panel-snapshot">History</button>
         <button type="button" role="tab" id="tab-review" class="review-tab" data-tabs-target="tab" data-name="review" data-action="tabs#show" aria-controls="panel-review">Review</button>
@@ -54,8 +57,13 @@
       <div role="tabpanel" id="panel-snapshot" aria-labelledby="tab-snapshot" data-tabs-target="panel" data-name="snapshot" class="review-panel stack">
         <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable %>
       </div>
+      <% end %>
       <div role="tabpanel" id="panel-review" aria-labelledby="tab-review" data-tabs-target="panel" data-name="review" class="review-panel stack" hidden>
-    <%= render "admin/ships/context", ship: ship, breakdown: @breakdown, streak: @streak, ship_number: (@history.index { |entry| entry.id == ship.id } ? @history.size - @history.index { |entry| entry.id == ship.id } : nil) %>
+    <%= render "admin/ships/snapshot", ship: ship, history: @history, editable: editable, only: ship, scope: (single ? "" : "-review") %>
+    <% ship_number = (@history.index { |entry| entry.id == ship.id } ? @history.size - @history.index { |entry| entry.id == ship.id } : nil) %>
+    <%# The hours graph: inside the Hackatime check while the ship is being reviewed, on its own once it is decided or held. -%>
+    <% checklist_on = ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
+    <%= render "admin/ships/context", ship: ship, breakdown: @breakdown, streak: @streak, ship_number: ship_number unless checklist_on %>
     <%# The tutorial guard: what the player declared, and what a reviewer should check. Nothing is shown for a ship from before the question existed. -%>
     <% if ship.tutorial_based? %>
       <section class="card admin-panel admin-tutorial" aria-labelledby="ship-tutorial">
@@ -78,7 +86,7 @@
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
-      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, carry: Ships::ReviewCarry.for(ship, @history), history: @history, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
+      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, carry: Ships::ReviewCarry.for(ship, @history), history: @history, breakdown: @breakdown, streak: @streak, ship_number: ship_number, attached_quests: (feature?(:quests, ship.user) ? @attached_quests : []), already_counted: @already_counted, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id == current_user.id %>

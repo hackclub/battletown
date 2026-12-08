@@ -101,7 +101,7 @@ Rails.application.routes.draw do
   # Ship screenshots (flag `ship_screenshots`: the routes do not exist while it is off). The owner and staff only; others get a 404.
   constraints Features::Constraint.new(:ship_screenshots) do
     get "ships/:ship_id/images/:position", to: "ship_images#show", as: :ship_image, format: false,
-                                           constraints: { ship_id: /\d+/, position: /[1-3]/ }
+                                           constraints: { ship_id: /\d+/, position: /[1-5]/ }
     # Adding a screenshot to one's own ship while it waits for review (only while the Unified YSWS push is on: its rows need one).
     post "ships/:ship_id/images", to: "ship_images#create", as: :ship_images, format: false, constraints: { ship_id: /\d+/ }
   end
@@ -320,6 +320,7 @@ Rails.application.routes.draw do
       member do
         patch :approve
         patch :reviewer_ai
+        patch :reviewer_figures
         patch :reject
         patch :draft
         patch :snapshot
@@ -384,7 +385,7 @@ Rails.application.routes.draw do
       post "ships/:ship_id/images", to: "ship_images#create", as: :ship_images, format: false, constraints: { ship_id: /\d+/ }
       patch "ships/:ship_id/images/order", to: "ship_images#reorder", as: :ship_images_order, format: false, constraints: { ship_id: /\d+/ }
       delete "ships/:ship_id/images/:position", to: "ship_images#destroy", as: :ship_image, format: false,
-                                                constraints: { ship_id: /\d+/, position: /[1-3]/ }
+                                                constraints: { ship_id: /\d+/, position: /[1-5]/ }
     end
   end
 

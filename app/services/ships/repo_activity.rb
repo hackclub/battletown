@@ -15,6 +15,10 @@ module Ships
     API = "https://api.github.com".freeze
     TTL = 10.minutes
     MAX_COMMITS = 100
+    # Lines added and removed need one GitHub request per commit (the list does not carry them), so only the newest few are fetched without a token:
+    # 60 requests an hour per server is all GitHub gives. The rest show no line counts.
+    MAX_STATS = 12
+    MAX_STATS_WITH_TOKEN = 60
 
     module_function
 
@@ -38,7 +42,10 @@ module Ships
         readme = readme_size(http.call("#{path}/readme")) if repo == "public"
         commits = commit_list(http.call("#{path}/commits?per_page=#{MAX_COMMITS}&since=#{from.utc.iso8601}&until=#{to.utc.iso8601}")) if repo == "public"
       end
-      { repo: repo, info: info || {}, readme: readme, commits: attribute(commits, spans, from.to_f), spans: spans, from: from.to_f, to: to.to_f }
+      commits = with_stats(commits, http, path) if repo == "public"
+      attributed = attribute(commits, spans, from.to_f)
+      { repo: repo, info: info || {}, readme: readme, commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
+        uncommitted: spans && overlap(spans, (commits.last&.dig(:at) || from.to_f), to.to_f).round }
     end
 
     def visibility(response)
@@ -78,10 +85,24 @@ module Ships
 
       Array(JSON.parse(body.to_s)).filter_map do |row|
         at = Time.zone.parse(row.dig("commit", "committer", "date").to_s)&.to_f
-        { sha: row["sha"].to_s.first(7), message: row.dig("commit", "message").to_s.lines.first.to_s.strip.first(120), at: at } if at
+        full = row.dig("commit", "message").to_s
+        { sha: row["sha"].to_s, short: row["sha"].to_s.first(7), message: full.lines.first.to_s.strip.first(120), body: full.lines.drop(1).join.strip.first(300), at: at } if at
       end.sort_by { |commit| commit[:at] }
     rescue JSON::ParserError
       []
+    end
+
+    # Adds `additions` / `deletions` to the newest commits (see MAX_STATS); a commit GitHub would not give stats for keeps none.
+    def with_stats(commits, http, path)
+      limit = ENV["GITHUB_TOKEN"].present? ? MAX_STATS_WITH_TOKEN : MAX_STATS
+      newest = commits.last(limit).map { |commit| commit[:sha] }
+      commits.map do |commit|
+        next commit unless newest.include?(commit[:sha])
+
+        code, body = http.call("#{path}/commits/#{commit[:sha]}")
+        stats = code == 200 ? (JSON.parse(body.to_s)["stats"] rescue nil) : nil
+        stats ? commit.merge(additions: stats["additions"], deletions: stats["deletions"]) : commit
+      end
     end
 
     # Each commit gets the coded time between the commit before it (the window's start for the first) and itself.
@@ -98,12 +119,23 @@ module Ships
 
     # The player's heartbeat spans for the ship's Hackatime projects inside its window, or nil when the live source is off or says nothing.
     def spans(ship)
+      return demo_spans(ship) if Rails.env.development? && ENV["DEMO_SPANS"].present?
       return unless Hackatime.source_name == "http"
 
       source = Hackatime.source
       zone = ActiveSupport::TimeZone[ship.user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]
       source.spans(user: ship.user, from: ship.window_start_date.in_time_zone(zone).beginning_of_day, to: ship.window_end_date.in_time_zone(zone).end_of_day,
                    projects: Array(ship.hackatime_projects).compact_blank)
+    end
+
+    # Development only (DEMO_SPANS=1): invented coding time, a long morning and a long afternoon stretch of varying length on each day of the window, so the
+    # review page's timeline can be tried without a Hackatime account.
+    def demo_spans(ship)
+      zone = ActiveSupport::TimeZone[ship.user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]
+      (ship.window_start_date..ship.window_end_date).flat_map.with_index do |date, i|
+        day = zone.local(date.year, date.month, date.day)
+        [ [ day + 8.hours, day + 8.hours + (180 + (i * 37) % 180).minutes ], [ day + 13.hours, day + 13.hours + (240 + (i * 53) % 180).minutes ] ].map { |a, b| [ a.to_f, b.to_f ] }
+      end
     end
 
     def safely

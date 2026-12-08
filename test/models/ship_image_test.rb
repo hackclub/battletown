@@ -23,9 +23,9 @@ class ShipImageTest < ActiveSupport::TestCase
 
   # --- the model ---
 
-  test "a screenshot needs a position of 1 to 3, a size, a SHA-256 and the ship's owner" do
+  test "a screenshot needs a position of 1 to 5, a size, a SHA-256 and the ship's owner" do
     assert create_image.persisted?
-    [ 0, 4, -1 ].each { |position| assert_not ShipImage.new(attributes(position: position)).valid?, position }
+    [ 0, 6, -1 ].each { |position| assert_not ShipImage.new(attributes(position: position)).valid?, position }
     assert_not ShipImage.new(attributes(width: 0)).valid?
     assert_not ShipImage.new(attributes(byte_size: ShipImage::MAX_BYTES_CEILING + 1)).valid?
     assert_not ShipImage.new(attributes(sha256: "nope")).valid?
@@ -61,10 +61,10 @@ class ShipImageTest < ActiveSupport::TestCase
     ShipImage.transaction(requires_new: true) { ShipImage.insert!(values) }
   end
 
-  test "the database refuses a position outside 1 to 3, a size over the ceiling, a wrong size, bad dimensions and a bad hash" do
+  test "the database refuses a position outside 1 to 5, a size over the ceiling, a wrong size, bad dimensions and a bad hash" do
     insert_raw(position: 3)
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 0, sha256: "c" * 64) }
-    assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 4, sha256: "d" * 64) }
+    assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 6, sha256: "d" * 64) }
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 2, byte_size: 13, sha256: "e" * 64) }
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 2, width: 0, sha256: "f" * 64) }
     assert_raises(ActiveRecord::StatementInvalid) { insert_raw(position: 2, sha256: "NOT-HEX") }

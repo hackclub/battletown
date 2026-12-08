@@ -147,7 +147,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
   # --- the project's details ride along (Projects::SaveDetails inside the same transaction) ---
 
   def submit_with_details(project_attributes, submit: true, ship: nil, **extra)
-    Ships::Submit.call(project: @project, ship: ship, attributes: { description: "Built it", tutorial_based: false }, submit: submit, project_attributes: project_attributes, **extra)
+    Ships::Submit.call(project: @project, ship: ship, attributes: { description: "Built it", demo_url: "https://example.com/play", tutorial_based: false }, submit: submit, project_attributes: project_attributes, **extra)
   end
 
   test "the project's details are saved with the ship and the ship's links are stamped from the project" do
@@ -221,7 +221,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     code(@user, D[9], HOUR)
     draft = submit_with_details({ repo_url: REPO }, submit: false)
     assert_equal "draft", draft.status
-    updated = submit_with_details({ repo_url: "https://github.com/octo/other" }, ship: draft)
+    updated = submit_with_details({ repo_url: "https://github.com/octo/other", demo_url: "https://example.com/play" }, ship: draft)
     assert_equal draft.id, updated.id
     assert_equal "https://github.com/octo/other", @project.reload.repo_url
     assert_equal @project.repo_url, updated.reload.repo_url

@@ -375,8 +375,8 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   --reach: 1; /* the arrow flies the whole way: the page's script sets --gap to the real distance to the boss, so it ends on contact */
   --drift: calc((var(--lb) - 3) * 0.2rem);
   position: absolute;
-  inset-inline-start: calc(var(--x) + var(--nx) * var(--ring-x));
-  inset-block-start: calc(var(--y) + var(--ny) * var(--ring));
+  inset-inline-start: calc(var(--x) + var(--nx) * var(--ring-x) + var(--sx, 0px)); /* --sx: the page's script nudges a circle back into view (boss_fighters_controller keepInView) */
+  inset-block-start: calc(var(--y) + var(--ny) * var(--ring) + var(--sy, 0px));
   --fsize: min(calc(var(--size) * var(--boost, 1)), var(--size-max)); /* the band's size, larger when few people fight (--boost on the crowd) but never past the biggest circle the ring has room for */
   inline-size: var(--fsize);
   block-size: var(--fsize);

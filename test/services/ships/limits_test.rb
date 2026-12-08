@@ -12,7 +12,7 @@ class Ships::LimitsTest < ActiveSupport::TestCase
     limits = Ships::Limits.new(coded_seconds: 10 * H, ai_coding_seconds: 3 * H)
     assert_equal 8 * H, limits.most
     assert_equal 2 * H, limits.ai_cut
-    assert_equal "Hackatime has 3 hrs of AI coding on this game, which counts at a third (1 hr).", limits.reason
+    assert_equal "Hackatime has 3 h of AI coding on this project, which counts at a third (1 h).", limits.reason
   end
 
   test "art counts at most 30% of the approved hours (Savepoint's worked example: claimed 10, ai 3, art 4 gives 5.71)" do
@@ -36,7 +36,7 @@ class Ships::LimitsTest < ActiveSupport::TestCase
     assert limits.ai_raised?
     assert_equal 6 * H, limits.ai_coding
     assert_equal 6 * H, limits.most
-    assert_match(/the reviewer raised it to 6 hrs/, limits.reason)
+    assert_match(/the reviewer raised it to 6 h/, limits.reason)
     assert_equal 10 * H, Ships::Limits.new(coded_seconds: 10 * H, ai_coding_seconds: 0, reviewer_ai_hours: 40).ai_coding - 0
   end
 
@@ -58,7 +58,7 @@ class Ships::LimitsTest < ActiveSupport::TestCase
 
     result = Ships::Approve.call(ship: ship, reviewer: reviewer, approved_seconds: most)
     assert result.approved?
-    assert_equal "Hackatime has 1 hr of AI coding on this game, which counts at a third (0.33 hrs).", ship.reload.approved_hours_reason
+    assert_equal "Hackatime has 1 h of AI coding on this project, which counts at a third (0.33 h).", ship.reload.approved_hours_reason
   end
 
   test "fetch! stores the ai coding seconds Hackatime reports for the ship's window" do

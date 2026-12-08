@@ -13,12 +13,12 @@ class ShipImages::ConfigAndPruneTest < ActiveSupport::TestCase
 
   test "the defaults are the ones decided for the first run" do
     config = ShipImages::Config.current
-    assert_equal [ 3, 5_000_000, 24, 1600, 82, 30 ], [ config.max_files, config.max_upload_bytes, config.max_megapixels, config.max_edge_px, config.webp_quality, config.withdrawn_retention_days ]
+    assert_equal [ 5, 5_000_000, 24, 1600, 82, 30 ], [ config.max_files, config.max_upload_bytes, config.max_megapixels, config.max_edge_px, config.webp_quality, config.withdrawn_retention_days ]
     assert_equal 24_000_000, config.max_pixels
   end
 
   test "bad values are refused at load, including anything the database could not store" do
-    [ { max_files: 4 }, { max_files: 0 }, { max_upload_bytes: 5_000_001 }, { max_upload_bytes: "lots" }, { webp_quality: 101 }, { max_megapixels: -1 } ].each do |bad|
+    [ { max_files: 6 }, { max_files: 0 }, { max_upload_bytes: 5_000_001 }, { max_upload_bytes: "lots" }, { webp_quality: 101 }, { max_megapixels: -1 } ].each do |bad|
       assert_raises(ArgumentError, bad.inspect) { ShipImages::Config.from_hash(raw.merge(bad)) }
     end
     assert_raises(KeyError) { ShipImages::Config.from_hash(raw.except(:max_edge_px)) }

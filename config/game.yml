@@ -164,9 +164,9 @@ shared:
     # extra spaces and line breaks are collapsed (the most is Ship::MADE_IT_OWN_MAX, 1000, which the database enforces too).
     tutorial_own_min_chars: 120
     # The one-click rejection for a tutorial followed as written (shown to a reviewer on a ship that says "yes"). It is the player's own message,
-    # so it says what to do next. Must be one of the rejection_reasons below (the anchor keeps the two the same text) and at most 300 characters.
+    # so it says what to do next. Must be one of the rejection_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
     tutorial_rejection_reason: &tutorial_rejection_reason "This is the tutorial as it is written. Add your own features, design or data, then ship again"
-    # Quick reasons offered to a reviewer when rejecting; free text (up to 300 characters in all) can be added.
+    # Quick reasons offered to a reviewer when rejecting; free text (up to 1000 characters in all) can be added.
     rejection_reasons:
       - The GitHub link does not open, or the repository is private
       - The demo link does not open
@@ -330,8 +330,8 @@ shared:
 
   # Ship screenshots (app/services/ship_images/**), read through ShipImages::Config. Behind the Flipper flag `ship_screenshots`.
   ship_screenshots:
-    # How many screenshots one ship can carry (1 to 3: the database allows positions 1 to 3 only).
-    max_files: 3
+    # How many screenshots one ship can carry (1 to 5: the database allows positions 1 to 5 only).
+    max_files: 5
     # The biggest single upload accepted, in bytes (5 MB). Checked before the file is read; at most 5,000,000, the
     # database's own ceiling for a stored image. A whole request is capped at max_files x this plus a small allowance.
     max_upload_bytes: 5000000

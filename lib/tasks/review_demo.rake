@@ -7,7 +7,7 @@ namespace :dev do
     require "vips"
     count = (args[:count].presence || 50).to_i
     users = User.where("hca_uid LIKE 'demo-%'")
-    ShipImage.where(user_id: users.select(:id)).delete_all
+    ImageStore.delete_rows(ShipImage.where(user_id: users.select(:id)))
     Ship.where(user_id: users.select(:id)).delete_all
     Project.where(user_id: users.select(:id)).delete_all
     users.destroy_all
@@ -46,9 +46,13 @@ namespace :dev do
                            hackatime_projects: [ project.name.parameterize ])
         earlier.save!(validate: false)
       end
+      # Every sixth ship is over a third AI (auto-reject); the rest cycle through 20% AI (deflated), 35% art with Lapse (over the cap), 12% art (within it) and no figures.
+      total = daily.values.sum
+      share = ->(part) { (total * part / 900).round * 900 }
+      ai_art = case i % 6 when 5 then [ share.(0.4), 0, 0 ] when 0 then [ share.(0.2), 0, 0 ] when 1 then [ 0, share.(0.35), share.(0.15) ] when 2 then [ 0, share.(0.12), 0 ] else [ nil, nil, nil ] end
       ship = Ship.new(user: user, project: project, status: "submitted", description: "#{project.name}: #{i % 4 == 1 ? 'new levels, a settings page and a faster renderer' : 'a first playable version with menus and saving'}.",
-                      repo_url: repo, demo_url: (i % 3 == 0 ? nil : "https://example.com/demo-#{i}"), coded_seconds: daily.values.sum, window_start_date: start, window_end_date: finish,
-                      daily_seconds: daily, submitted_at: (20 + i * 17).minutes.ago - (i % 7).hours, hackatime_projects: [ project.name.parameterize ], tutorial_based: (i % 9 == 4 ? true : false), ai_coding_seconds: (i % 3 == 0 ? (daily.values.sum * 0.4 / 900).round * 900 : nil),
+                      repo_url: repo, demo_url: "https://example.com/demo-#{i}", coded_seconds: daily.values.sum, window_start_date: start, window_end_date: finish,
+                      daily_seconds: daily, submitted_at: (20 + i * 17).minutes.ago - (i % 7).hours, hackatime_projects: [ project.name.parameterize ], tutorial_based: (i % 9 == 4 ? true : false), ai_coding_seconds: ai_art[0], art_seconds: ai_art[1], lapse_seconds: ai_art[2],
                       tutorial_url: (i % 9 == 4 ? "https://example.com/tutorial" : nil), made_it_own: (i % 9 == 4 ? "Followed the guide for the basics, then added my own levels, art and a score system." : nil))
       ship.save!(validate: false)
       bytes = colour.call(i)
@@ -65,12 +69,16 @@ namespace :dev do
     quests = [ [ "Add a boss fight", "An enemy that takes more than one hit to beat.", "medium" ], [ "Make it accessible", "Add remappable keys, captions or a colour-blind mode.", "easy" ] ].map do |title, description, difficulty|
       Quest.find_or_initialize_by(title: title).tap { |quest| quest.assign_attributes(starts_on: today - 30, ends_on: today + 30, description: description, difficulty: difficulty, reward_coins: 10, legacy: false); quest.save!(validate: false) }
     end
-    notes = [ "Built a three-phase boss in boss.js: it gets faster at 66% and 33% health, and I added a health bar. The attack patterns are in patterns.json.",
-              "Added colour-blind palettes (3 options) and made every key remappable from the settings screen. Tested with a screen reader too.",
-              "Wrote the boss as a state machine, then spent most of the time tuning damage numbers so a first run is hard but fair." ]
+    notes = { "Add a boss fight" => [ "Built a three-phase boss in boss.js: it gets faster at 66% and 33% health, and I added a health bar. The attack patterns are in patterns.json.",
+                                      "Wrote the boss as a state machine, then spent most of the time tuning damage numbers so a first run is hard but fair." ],
+              "Make it accessible" => [ "Added colour-blind palettes (3 options) and made every key remappable from the settings screen. Tested with a screen reader too." ] }
     Ship.where(status: "submitted").joins(:user).where("users.hca_uid LIKE 'demo-%'").order(:id).limit(4).each_with_index do |waiting, n|
       ShipQuest.where(ship_id: waiting.id).delete_all
-      quests.first(n.even? ? 2 : 1).each_with_index { |quest, k| ShipQuest.create!(ship: waiting, quest: quest, user_id: waiting.user_id, note: notes[(n + k) % notes.size]) }
+      quests.first(n.even? ? 2 : 1).each do |quest|
+        note = notes.fetch(quest.title)[n % notes.fetch(quest.title).size]
+        note = notes.fetch("Make it accessible").first if n == 3 # the one deliberate mismatch: a boss-fight quest with an accessibility note, to test the reviewer catching it
+        ShipQuest.create!(ship: waiting, quest: quest, user_id: waiting.user_id, note: note)
+      end
     end
     puts "dev:review_demo ships=#{made} waiting=#{Ship.waiting.count}"
   end

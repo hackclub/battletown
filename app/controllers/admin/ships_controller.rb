@@ -19,13 +19,14 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai approve reject skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject skip claim presence release draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject]
 
     def index
       # The queue is the waiting ships unless another status (or all) is asked for.
       @status = params[:status].to_s == ALL ? nil : (params[:status].to_s.presence_in(FILTERS) || "submitted")
-      scope = visible.includes(:user, :project, :claimed_by)
+      scope = visible.includes({ user: :slack_profile }, :project, :claimed_by)
+      scope = scope.includes(:staff_images) if Features.enabled?(:ship_screenshots)
       scope = scope.where(status: @status) if @status
       # Only ships whose teen said they started from a tutorial (the tutorial guard); combines with the status.
       @tutorial = params[:tutorial].to_s == "1"
@@ -88,6 +89,22 @@ module Admin
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       else
         redirect_to admin_ship_path(@ship), alert: "#{holder_name(@ship.reload)} has just started reviewing this ship.", status: :see_other
+      end
+    end
+
+    # The slider's orange and green handles, saved as they are let go (JSON in, JSON out: the figures and what the limits make of them).
+    def reviewer_figures
+      return head(:forbidden) if @ship.user_id == current_user.id
+
+      if Ships::AiCoding.set_reviewer_figures!(@ship, ai_hours: params[:ai_hours], art_hours: params[:art_hours], ai_reason: params[:ai_reason].is_a?(String) ? params[:ai_reason] : nil,
+                                               lapse_hours: params.fetch(:lapse_hours, :keep), lapse_coding_hours: params.fetch(:lapse_coding_hours, :keep))
+        AdminAudit.record!(actor: current_user, action: "ship_figures_set", subject: @ship,
+                           metadata: { ship_id: @ship.id, reviewer_ai_hours: @ship.reviewer_ai_hours&.to_s, reviewer_art_hours: @ship.reviewer_art_hours&.to_s, reviewer_lapse_hours: @ship.reviewer_lapse_hours&.to_s, reviewer_lapse_coding_hours: @ship.reviewer_lapse_coding_hours&.to_s, reason: @ship.reviewer_ai_reason.to_s })
+        limits = Ships::Limits.for(@ship)
+        render json: { ai: limits.ai_coding / 3600.0, art: limits.art / 3600.0, most: limits.most / 3600.0, cut: limits.cut?, ai_cut: limits.ai_cut.positive?, art_cut: limits.art_cut.positive?,
+                       reason: limits.reason, ai_raised: limits.ai_raised?, over_third: limits.over_third?, ai_reason: @ship.reviewer_ai_reason.to_s, most_text: Ships::Limits.format(limits.most), lapse: limits.lapse / 3600.0, lapse_cut: limits.lapse_cut / 3600.0, lapse_coding: limits.lapse_coding / 3600.0 }
+      else
+        render json: { error: @ship.errors.full_messages.first || "Not saved" }, status: :unprocessable_content
       end
     end
 
@@ -184,7 +201,8 @@ module Admin
     def activity
       activity = Ships::RepoActivity.call(@ship)
       # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
-      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]))
+      lapse = Lapse.timelapses(@ship.user, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse)
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
@@ -299,7 +317,7 @@ module Admin
     def load_context
       @unsettled = Ships::Approve.unsettled_dates(@ship)
       @blockers = Ships::ApprovalBlockers.call(@ship)
-      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:quests, @ship.user) ? scope.includes(ship_quests: :quest) : scope }.then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:images) : scope }.order(submitted_at: :desc, id: :desc).to_a
+      @history = visible.where(project_id: @ship.project_id).then { |scope| Features.enabled?(:quests, @ship.user) ? scope.includes(ship_quests: :quest) : scope }.then { |scope| Features.enabled?(:ship_screenshots) ? scope.includes(:staff_images) : scope }.order(submitted_at: :desc, id: :desc).to_a
       @links = @ship.project.hackatime_links.order(:id).pluck(:hackatime_project)
       @previous = visible.where(user_id: @ship.user_id).where.not(id: @ship.id).includes(:project).order(submitted_at: :desc, id: :desc).limit(10)
       load_previous_screenshots
@@ -317,14 +335,14 @@ module Admin
       @screenshot_compare = nil
       return unless Features.enabled?(:ship_screenshots)
 
-      mine = @ship.images.to_a
+      mine = @ship.staff_images.to_a
       return if mine.empty?
 
       earlier = visible.where(project_id: @ship.project_id).where.not(id: @ship.id).where("ships.submitted_at < ?", @ship.submitted_at || Time.current)
-                       .order(submitted_at: :desc, id: :desc).detect { |ship| ship.images.exists? }
+                       .order(submitted_at: :desc, id: :desc).detect { |ship| ship.staff_images.exists? }
       return unless earlier
 
-      theirs = earlier.images.to_a
+      theirs = earlier.staff_images.to_a
       @screenshot_compare = { ship: earlier, images: theirs, same: (mine.map(&:sha256) & theirs.map(&:sha256)).any? }
     end
 

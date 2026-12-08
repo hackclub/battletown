@@ -14,6 +14,7 @@ class ShipImagesController < ApplicationController
 
   def show
     image = ShipImage.without_content.find_by!(ship_id: @ship.id, position: params[:position])
+    not_found if image.staff_added && @ship.user_id == current_user.id # staff additions are internal
     bytes = stored_image_bytes(ImageStore::Slots::SHIP, image)
     response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -27,9 +28,7 @@ class ShipImagesController < ApplicationController
   def create
     not_found unless @ship.user_id == current_user.id && @ship.status_submitted? && Features.enabled?(:unified_airtable)
 
-    # Consent only with proof the notice was on the page that sent this (UnifiedYsws::Consent); without it the picture is kept and never shared.
-    consent = UnifiedYsws::Consent.given?(params)
-    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: consent, additions_only: true)
+    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: true, additions_only: true)
     return back_to_ship(alert: plan.errors.first) if plan.errors?
     return back_to_ship(alert: "Choose a picture to add.") unless plan.changes?
 
@@ -47,7 +46,7 @@ class ShipImagesController < ApplicationController
     end
     return back_to_ship(alert: "This ship has been reviewed already, so it can't get new screenshots.") unless added
 
-    back_to_ship(**(consent ? { notice: "Screenshot added." } : { alert: "Screenshot added. #{UnifiedYsws::Consent.unshared_note(@ship.reload)}" }))
+    back_to_ship(notice: "Screenshot added.")
   ensure
     plan&.finish!
   end

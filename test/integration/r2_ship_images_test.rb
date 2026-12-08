@@ -498,20 +498,18 @@ class R2ShipImagesTest < ActionDispatch::IntegrationTest
 
   # --- staff removal and prune ---
 
-  test "staff removing a screenshot queues its object, and the audit row carries no key" do
+  test "staff removing a screenshot hides it from the review copy only; the player's picture and its object stay, and the audit row carries no key" do
     ship = ship_with_r2_image
     key = ShipImage.find_by!(ship_id: ship.id).storage_key
     make_admin(@other)
     sign_in_as @other
 
-    assert_enqueued_with(job: ImageStore::DrainJob) { delete admin_ship_image_path(ship_id: ship.id, position: 1) }
+    delete admin_ship_image_path(ship_id: ship.id, position: 1)
 
-    assert_equal 0, ShipImage.count
-    assert_equal [ key ], pending_keys
+    assert_equal [ 0, 1 ], [ ship.staff_images.to_a.size, ShipImage.count ]
+    assert_empty pending_keys
     event = AdminAuditEvent.where(action: "ship_screenshot_removed").last
     assert_not_includes event.metadata.to_json, key
-    drain!
-    assert_empty @r2.keys
   end
 
   test "staff removal in a transaction that fails afterwards keeps the picture and enqueues nothing" do
