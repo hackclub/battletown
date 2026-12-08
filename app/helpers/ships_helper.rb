@@ -75,6 +75,19 @@ module ShipsHelper
   # multiplier that would make it a fraction of a coin).
   def ship_deflated_rate(config = Game::Config.current) = config.deflated_coins_per_hour
 
+  # The ship form (views/ships/_sheet) is shown when the project can be shipped, or when a saved draft waits for more hours; otherwise the page says what is missing.
+  def ship_form_shown?(readiness, ship) = readiness == :ready || (readiness == :too_few && ship.persisted?)
+
+  # The quiet line above the sheet: "Pixel Pup · ship 3 · 4 hours · Not sent yet". The coins ride in a span the phone shows (the sidebar has them on a desktop).
+  def ship_project_line(project, window, coins)
+    number = project.ships.where.not(status: %w[draft withdrawn]).count + 1
+    safe_join([ [ project_saved_name(project), "ship #{number}", ship_hours(window.seconds), "Not sent yet" ].join(" \u00B7 "),
+                tag.span(" \u00B7 about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}", class: "ship-bar__coins") ])
+  end
+
+  # Where the checks look for commits: the player's own day the last ship's window closed (nil for a first ship). Only for the label ("since your last ship").
+  def ship_has_earlier_ship?(project) = project.ships.window_taken.exists?
+
   # The Hack Club Auth verify link (the shop and merch pages use the same one).
   def ship_verify_link
     link_to "Verify with Hack Club", "https://auth.hackclub.com", target: "_blank", rel: "noopener noreferrer"

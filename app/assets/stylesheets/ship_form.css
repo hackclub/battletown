@@ -1,0 +1,140 @@
+/* The ship form (views/ships/_form, ship_form_controller.js): one white sheet of hairline-divided sections, "Not done" above "Done", a sticky "What's left"
+   card beside it on a desktop and a bar at the bottom on a phone. Tokens only; hard edges, no soft shadows; the page is the sky. */
+.ship-page { max-width: 72rem; }
+.ship-form { display: grid; gap: var(--space-4); min-width: 0; --ship-rule: 1px solid var(--color-cream-edge); --ship-pad: var(--space-6); }
+.ship-form [hidden] { display: none !important; }
+
+.ship-bar-line { display: flex; align-items: center; gap: var(--space-4); margin: 0; }
+.ship-back { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 3px 0 var(--color-cool-tint-edge); }
+.ship-line { font-weight: 700; color: var(--color-text-muted); }
+.ship-bar__coins { display: none; }
+
+.ship-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+@media (min-width: 62rem) {
+  .ship-layout { grid-template-columns: minmax(0, 1fr) 20.5rem; }
+}
+
+/* The sheet. */
+.ship-sheet { min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); overflow: hidden; animation: ship-reveal 0s 1.2s forwards; }
+.ship-form[data-ship-form-ready] .ship-sheet { animation: none; }
+.ship-form:not([data-ship-form-ready]) .ship-sheet { opacity: 0; }
+@keyframes ship-reveal { to { opacity: 1; } }
+.ship-sheet > .alert, .ship-sheet > div > .alert { margin: var(--space-4) var(--ship-pad) 0; }
+.ship-sheet > .alert { margin: var(--space-4) var(--ship-pad) 0; }
+.ship-sheet__open, .ship-sheet__done { padding: var(--ship-pad); }
+.ship-sheet__done { border-top: var(--ship-rule); }
+.ship-sheet__open:not(:has(.ship-item)), .ship-sheet__done:not(:has(.ship-item)) { display: none; }
+.ship-sheet__heading { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.ship-pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; line-height: 1.4; }
+.ship-pill[data-zero="1"] { background: var(--color-success-bg); color: var(--color-success-ink); }
+
+/* One section. Open: its heading and editor. Done: one row (label, value, Change) with the editor folded away until Change. */
+.ship-item { min-width: 0; padding-block: var(--space-4); }
+.ship-item + .ship-item { border-top: var(--ship-rule); }
+.ship-item__title { margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.ship-item__hint { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-weight: 600; }
+.ship-item__edit { display: grid; gap: var(--space-3); min-width: 0; }
+.ship-item__edit > * { margin: 0; }
+.ship-item__row { display: none; }
+.ship-item[data-state="open"] .ship-item__row { display: none; }
+.ship-item[data-state="open"] .ship-item__edit { display: grid; }
+
+.ship-item[data-state="done"] { padding-block: var(--space-2); }
+.ship-item[data-state="done"] .ship-item__row { display: grid; grid-template-columns: auto 9rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 3rem; }
+.ship-item[data-state="done"] .ship-item__edit { display: none; }
+.ship-item[data-state="done"][data-editing="1"] .ship-item__edit { display: grid; padding-block: var(--space-2) var(--space-3); }
+.ship-item[data-state="done"] .ship-item__title, .ship-item[data-state="done"] .ship-item__hint { display: none; }
+.ship-item__tick { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: var(--radius-full); background: var(--color-success); color: #fff; }
+.ship-item__label { font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.ship-item__value { min-width: 0; font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
+.ship-item__change { background: var(--color-surface-raised); }
+@media (max-width: 40rem) {
+  .ship-item[data-state="done"] .ship-item__row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ship-item__value { grid-column: 2 / -1; }
+  .ship-item__change { grid-column: 3; grid-row: 1; }
+}
+.ship-item .field__hint, .ship-count { color: var(--color-text-muted); }
+.ship-count { margin: var(--space-2) 0 0; text-align: right; font-weight: 800; }
+.ship-bonus { display: inline-block; padding: 0.05rem 0.5rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; vertical-align: 0.1em; }
+
+/* The reviewer's to-dos sit as the first open section. */
+.ship-item--notes .reviewer-notes > legend { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+
+/* Screenshots: a tile each, the first empty one is the "Add screenshot" tile. */
+.ship-shots { display: grid; gap: var(--space-3); min-width: 0; }
+.ship-shots__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.ship-shot { position: relative; aspect-ratio: 4 / 3; min-width: 0; --tile-radius: var(--radius-md); }
+.ship-shot__input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.ship-shot__remove { display: none; }
+.ship-shot__add, .ship-shot__filled { position: absolute; inset: 0; border-radius: var(--tile-radius); overflow: hidden; }
+.ship-shot__add { display: grid; justify-items: center; align-content: center; gap: var(--space-2); border: 2px dashed var(--color-field-border); background: #f1f6ff; color: var(--color-ink-blue); font-weight: 800; text-align: center; cursor: pointer; }
+.ship-shot__add:hover, .ship-shot__input:focus-visible + .ship-shot__remove + .ship-shot__add { border-style: solid; border-color: var(--color-primary); }
+.ship-shot[data-state="empty"] .ship-shot__filled { display: none; }
+.ship-shot:not([data-state="empty"]) .ship-shot__add { display: none; }
+.ship-shot__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--tile-radius); background: var(--color-surface-raised); }
+.ship-shot__replace { position: absolute; inset: 0; display: grid; align-items: end; justify-items: center; padding: var(--space-2); border: 0; border-radius: var(--tile-radius); background: transparent; color: #fff; font-weight: 800; cursor: pointer; }
+.ship-shot__replace > span { padding: 0.2rem 0.75rem; border-radius: var(--radius-full); background: var(--color-navy); opacity: 0; }
+.ship-shot__bin { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: var(--radius-full); background: var(--color-navy); color: #fff; opacity: 0; cursor: pointer; }
+.ship-shot:hover :is(.ship-shot__replace > span, .ship-shot__bin), .ship-shot:focus-within :is(.ship-shot__replace > span, .ship-shot__bin), .ship-shot[data-active] :is(.ship-shot__replace > span, .ship-shot__bin) { opacity: 1; }
+.ship-shot:hover .ship-shot__replace::before, .ship-shot:focus-within .ship-shot__replace::before, .ship-shot[data-active] .ship-shot__replace::before { content: ""; position: absolute; inset: 0; border-radius: var(--tile-radius); background: rgb(16 40 90 / 0.28); }
+.ship-shot__replace > span { position: relative; }
+.ship-shots__problem { margin: 0; }
+
+/* Check lines under the two link fields. */
+.ship-checks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ship-checks:empty { display: none; }
+.ship-check { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-weight: 700; }
+.ship-check__mark { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); color: #fff; }
+.ship-check--ok .ship-check__mark { background: var(--color-success); }
+.ship-check--fail .ship-check__mark { background: var(--color-danger); }
+.ship-check--fail { color: var(--color-danger-ink); }
+.ship-check--pending .ship-check__mark { border: 2.5px solid var(--color-cream-edge); border-top-color: var(--color-ink-blue); animation: ship-spin 0.8s linear infinite; }
+@keyframes ship-spin { to { transform: rotate(360deg); } }
+
+/* Quests in Done: chips with a cross, and the add menu. */
+.ship-item--quests .ship-item__row { align-items: start; }
+.ship-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ship-chip { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.5rem 0.25rem 0.75rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-size: var(--text-base); font-weight: 800; }
+.ship-chip .ship-bonus { background: #fff; }
+.ship-chip__x { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-pink-deep); cursor: pointer; }
+.ship-none { color: var(--color-text-muted); font-weight: 700; }
+.ship-addquest { position: relative; }
+.ship-add { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.25rem; padding: 0 var(--space-3); border: 2px dashed var(--color-field-border); border-radius: var(--radius-full); font-size: var(--text-base); font-weight: 800; color: var(--color-ink-blue); cursor: pointer; list-style: none; }
+.ship-add::-webkit-details-marker { display: none; }
+.ship-addquest__menu { position: absolute; z-index: 5; left: 0; top: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 16rem; margin: 0; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); list-style: none; }
+.ship-addquest__menu button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap-size); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; font-weight: 700; cursor: pointer; }
+.ship-addquest__menu button:hover { background: var(--color-surface-raised); }
+
+/* The coding-time editor reuses the Hackatime picker's rows. */
+.ship-item--coding .multi { margin: 0; }
+
+/* The side card. */
+.ship-side { position: sticky; top: var(--space-4); align-self: start; }
+.ship-side__card { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); max-height: calc(100vh - var(--space-8)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.ship-side__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: var(--ship-rule); }
+.ship-side__hours { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+.ship-coins { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-weight: 800; }
+.ship-side__heading { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.ship-left { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; }
+.ship-left > li { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); font-weight: 700; transition: opacity 0.25s ease, max-height 0.3s ease, min-height 0.3s ease; max-height: 4rem; overflow: hidden; }
+.ship-left > li[data-met="1"] { opacity: 0; max-height: 0; min-height: 0; pointer-events: none; }
+.ship-ring { flex: none; width: 1.625rem; height: 1.625rem; border: 2.5px solid var(--color-ink-blue); border-radius: var(--radius-full); }
+.ship-submit { width: 100%; justify-content: center; gap: var(--space-2); }
+.ship-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.ship-lock { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.ship-save-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* A phone: the card is gone, a bar at the bottom holds the count and Submit. */
+.ship-phone-bar { display: none; }
+@media (max-width: 61.99rem) {
+  .ship-side { display: none; }
+  .ship-bar__coins { display: inline; }
+  .ship-form { padding-bottom: 5.5rem; }
+  .ship-phone-bar { position: fixed; z-index: 20; inset: auto 0 0 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface); box-shadow: 0 -3px 0 var(--color-cool-tint-edge); }
+  .ship-phone-bar .ship-submit { flex: 1; width: auto; }
+  .ship-phone-bar .ship-pill { padding: 0.5rem 1rem; font-size: var(--text-base); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ship-left > li, .ship-check--pending .ship-check__mark { transition: none; animation: none; }
+}

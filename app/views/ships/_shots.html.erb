@@ -1,0 +1,34 @@
+<%# The screenshots on the ship form (flag `ship_screenshots`): one slot per position, the first empty one shows as "Add screenshot". A picture has no swap button:
+    clicking it replaces it; Replace and the bin show on hover or focus (the first tap on a phone). The real file inputs stay in the page (ship_shot_controller.js). Locals: ship, carry. -%>
+<% config = ShipImages::Config.current %>
+<% source = ship.persisted? ? ship : carry %>
+<% existing = source ? source.images.index_by(&:position) : {} %>
+<%= hidden_field_tag :from, carry.id, id: nil if carry %>
+<div class="ship-shots" data-ship-form-target="shots" data-max="<%= config.max_files %>"
+     data-types="<%= ShipImage::UPLOAD_TYPES.to_json %>" data-max-bytes="<%= config.max_upload_bytes %>" data-max-mb="<%= number_with_precision(config.max_upload_bytes / 1_000_000.0, precision: 1, strip_insignificant_zeros: true) %>">
+  <p class="field__error ship-shots__problem" role="alert" data-ship-form-target="shotProblem" hidden></p>
+  <% if @screenshot_error %><p class="field__error" role="alert"><%= @screenshot_error %></p><% end %>
+  <ol class="ship-shots__grid">
+    <% (1..config.max_files).each do |position| %>
+      <% image = existing[position] %>
+      <li class="ship-shot" data-controller="ship-shot" data-position="<%= position %>" data-state="<%= image ? 'saved' : 'empty' %>">
+        <%= file_field_tag "images[#{position}][file]", id: "ship-image-#{position}-file", class: "ship-shot__input", accept: ShipImage::UPLOAD_TYPES.join(","), "aria-label": "Screenshot #{position}",
+                           data: { ship_shot_target: "input", action: "change->ship-shot#pick" } %>
+        <%= check_box_tag "images[#{position}][remove]", "1", false, id: "ship-image-#{position}-remove", class: "ship-shot__remove", data: { ship_shot_target: "remove" }, hidden: true %>
+        <label for="ship-image-<%= position %>-file" class="ship-shot__add" data-ship-shot-target="add">
+          <%= icon "plus", size: 22 %><span>Add screenshot</span>
+        </label>
+        <div class="ship-shot__filled" data-ship-shot-target="filled">
+          <%= image_tag(image ? ship_image_path(source, position) : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", alt: (image ? image.alt_text(source.project&.name) : "Screenshot #{position}"),
+                        class: "ship-shot__img", data: { ship_shot_target: "img" }, loading: "lazy") %>
+          <button type="button" class="ship-shot__replace" data-action="ship-shot#open" data-ship-shot-target="replace" aria-label="Replace screenshot <%= position %>"><span>Replace</span></button>
+          <button type="button" class="ship-shot__bin" data-action="ship-shot#bin" aria-label="Remove screenshot <%= position %>"><%= icon "delete", size: 18 %></button>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+  <div class="ship-confirm" data-ship-form-target="shotsConfirm" hidden>
+    <%= hidden_field_tag "confirm[shots]", "0", id: nil %>
+    <label class="option"><%= check_box_tag "confirm[shots]", "1", ship.confirmations["shots"] == true, id: "confirm-shots", data: { ship_form_target: "confirm", key: "shots" } %><span data-ship-form-target="shotsConfirmText">This screenshot shows my project running</span></label>
+  </div>
+</div>
