@@ -2,21 +2,29 @@ module Dashboard
   # What the top of the dashboard says to do next: one headline (said in words for assistive tech) and the ship button's state.
   # The numbers come from the game config and the active project, nothing here is stored:
   #
-  #   * Before the commit mark (half of the daily goal) it is the coding time until the next commit.
-  #   * After it, it is the project's coding time since its last ship toward the minimum to ship.
-  #   * A project that can ship says so: the ship button is the whole message.
+  #   * Before the first commit mark it is the coding time until the next commit.
+  #   * A commit mark reached and not satisfied is the one next step, "Time to commit" (cta :commit), ahead of ship, continue and view (only a
+  #     ship sent back for changes comes first). Mark k, at k hours of coding, is satisfied when the player has at least k commits today (their local
+  #     day, on the active project's repo, found through their GitHub connection) or skipped mark k today. With no connection no commit is found, so the row
+  #     stays until they connect or skip. (Dashboard::CommitProgress; switched off, a game with no GitHub app, nothing is ever due.)
+  #   * Otherwise it is the project's coding time since its last ship toward the minimum to ship.
+  #   * The loop is: code to a commit mark, commit, repeat to the daily goal, then commit and ship. The goal is itself a commit mark (the last one, number
+  #     ceil(goal in hours)), so at the goal the row reads "Commit and ship <project>" and opens the same commit pop-up until that commit is found or skipped.
+  #   * The ship button shows only once today's daily goal is met, the project can ship and no commit is due (the goal's own included). Short of the goal a
+  #     project that can ship still shows the goal bar and the time to go. A goal met on a project that cannot ship yet (a goal under the ship minimum)
+  #     still needs its commit, then keeps the "until you can ship" wording.
   #
   # With no linked Hackatime project the first step is "Follow a guide or start coding"; once Hackatime has seen a project of
   # theirs it is "Link your Hackatime project" (linking makes the project when there is none).
   #
-  # "Commit" is a pacing mark for now (a nudge to commit once for every hour of coding); it is not checked against GitHub.
   # The goal bar's ticks (`ticks`) sit at every full hour below the player's daily goal (a commit each) and at the goal, which is
-  # where the player ships. A goal of an hour or less has one tick at its end, "commit + ship". The daily goal is the player's pace.
+  # where the player ships. The goal's tick is always "commit + ship": its commit is due first, then the ship. A commit
+  # tick is done once its mark is reached and satisfied. The daily goal is the player's pace.
   # `streak_tick` is the 15-minute streak's mark on the same bar.
   class Stage
     Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
-    # `cta` is :fix (the latest ship was sent back and not reshipped), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
+    # `cta` is :fix (the latest ship was sent back and not reshipped), :commit (a commit mark is due), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
     View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks, :streak_tick)
 
     def self.for(presenter) = new(presenter).view
@@ -49,9 +57,33 @@ module Dashboard
 
     def seconds = today.seconds
 
+    def commits = presenter.commit_progress
+
+    # The commit marks: [k, seconds] for each full hour below the goal, then the goal itself, which counts as mark ceil(goal in hours): a 2 hour goal
+    # needs 2 commits (one at 1h, one at 2h), a 90 minute goal 2 (one at 1h, one at 90m), a goal of an hour or less 1. The goal's mark is the last.
+    def commit_marks
+      hours = (HOUR...goal_seconds).step(HOUR).map.with_index(1) { |at, k| [ k, at ] }
+      hours + [ [ (goal_seconds / HOUR.to_f).ceil, goal_seconds ] ]
+    end
+
+    def goal_mark = commit_marks.last.first
+
+    # The first mark reached and not satisfied, or nil. Only for a project that counts (something to commit to).
+    def due_mark
+      return if nothing_linked?
+
+      commit_marks.find { |k, at| seconds >= at && !commits.satisfied?(k) }&.first
+    end
+
+    def commit_due? = !due_mark.nil?
+
+    # Today's goal reached, a project that can ship, and no commit due: the one case the ship button shows.
+    def ship_ready? = project&.can_ship && seconds >= goal_seconds && !commit_due?
+
     def phase
-      return :ship if project&.can_ship
+      return :ship if ship_ready?
       return :commit if seconds < commit_seconds
+      return :goal_ahead if project&.can_ship && !commit_due?
 
       :ship_prep
     end
@@ -64,8 +96,10 @@ module Dashboard
     def headline
       return "Your ship needs changes." if cta == :fix
       return no_project_headline if first_step?
+      return "Time to commit your work to GitHub." if cta == :commit
 
       case phase
+      when :goal_ahead then "About #{to_go(goal_seconds - seconds)} until you reach today's goal. Then you can ship #{project.name}."
       when :ship then sentence("You have enough coding time to ship #{project.name}")
       when :commit then "You have about #{to_go(commit_seconds - seconds)} until your next commit. What are you going to do?"
       else prep_headline
@@ -99,7 +133,8 @@ module Dashboard
 
     def cta
       return :fix if rejected?
-      return :ship if project&.can_ship
+      return :commit if commit_due?
+      return :ship if ship_ready?
       return (linkable? ? :link : :guide) if nothing_linked?
 
       case project.readiness
@@ -110,6 +145,7 @@ module Dashboard
 
     def cta_label
       case cta
+      when :commit then due_mark == goal_mark && project&.can_ship ? "Commit and ship #{project.name}" : "Time to commit"
       when :ship then "Ship #{project.name}"
       when :fix then "Your ship needs changes"
       when :continue then "Continue your draft"
@@ -133,15 +169,10 @@ module Dashboard
 
     def ticks
       goal = goal_seconds
-      hours = (HOUR...goal).step(HOUR).to_a
-      marks = hours.map do |at|
-        Tick.new(key: :commit, percent: percent(at, goal), label: "#{at / HOUR}h · commit", short_label: "#{at / HOUR}h", done: seconds >= at)
+      list = commit_marks.reject { |_k, at| at >= goal }.map do |k, at|
+        Tick.new(key: :commit, percent: percent(at, goal), label: "#{at / HOUR}h · commit", short_label: "#{at / HOUR}h", done: seconds >= at && commits.satisfied?(k))
       end
-      marks << if hours.empty?
-        Tick.new(key: :ship, percent: 100.0, label: "goal · commit + ship", short_label: "goal", done: seconds >= goal)
-      else
-        Tick.new(key: :ship, percent: 100.0, label: "goal · ship", short_label: "goal", done: seconds >= goal)
-      end
+      list << Tick.new(key: :ship, percent: 100.0, label: "goal · commit + ship", short_label: "goal", done: seconds >= goal && commits.satisfied?(goal_mark))
     end
 
     # The 15-minute streak's mark on the same bar (streaks.quick_minutes, "15m"), done once today's streak day counts (it has reached the mark and the cooldown after the last counted day is over). Nil when the goal is no longer

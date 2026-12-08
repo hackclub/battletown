@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_050100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -204,6 +204,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
+  create_table "commit_skips", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "day", null: false
+    t.integer "mark", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "day", "mark"], name: "index_commit_skips_on_user_id_and_day_and_mark", unique: true
+    t.check_constraint "mark >= 1 AND mark <= 24", name: "commit_skips_mark_check"
+  end
+
   create_table "daily_results", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "local_date", null: false
@@ -260,6 +270,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["feature_key", "key", "value"], name: "index_flipper_gates_on_feature_key_and_key_and_value", unique: true
+  end
+
+  create_table "github_connections", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "github_uid", null: false
+    t.string "login", null: false
+    t.text "access_token", null: false
+    t.string "scopes", default: "", null: false
+    t.datetime "connected_at", null: false
+    t.boolean "needs_reconnect", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_uid"], name: "index_github_connections_on_github_uid", unique: true
+    t.index ["user_id"], name: "index_github_connections_on_user_id", unique: true
+    t.check_constraint "char_length(access_token) <= 4000", name: "github_connections_access_token_length_check"
+    t.check_constraint "char_length(github_uid::text) >= 1 AND char_length(github_uid::text) <= 40", name: "github_connections_uid_length_check"
+    t.check_constraint "char_length(login::text) >= 1 AND char_length(login::text) <= 39", name: "github_connections_login_length_check"
+    t.check_constraint "char_length(scopes::text) <= 100", name: "github_connections_scopes_length_check"
   end
 
   create_table "hackatime_connections", force: :cascade do |t|
@@ -1208,8 +1236,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
+  add_foreign_key "commit_skips", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "day_marks", "users", on_delete: :cascade
+  add_foreign_key "github_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade
   add_foreign_key "hackatime_links", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade

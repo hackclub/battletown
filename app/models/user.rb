@@ -18,6 +18,8 @@ class User < ApplicationRecord
 
   # Deleted by the database (ON DELETE CASCADE), so the data-deletion API removes the Hackatime tokens too.
   has_one :hackatime_connection, dependent: nil
+  has_one :github_connection, dependent: nil
+  has_many :commit_skips, dependent: nil
   has_one :hca_credential, dependent: nil # the sign-in token kept for the checkout's address lookup (see HcaCredential); the database cascades the delete
   has_one :slack_profile, dependent: nil # the Slack name and picture a player lets other players see (SlackProfiles); the database cascades the delete
 
