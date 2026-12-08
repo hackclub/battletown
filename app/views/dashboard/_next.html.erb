@@ -30,7 +30,8 @@
     <% end %>
   <% end %>
 
-  <%= render "dashboard/changes_todos", ship_id: project.ship.id if stage.cta == :fix %>
+  <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
+  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
 
   <% case stage.cta %>
   <% when :link %>
@@ -54,7 +55,7 @@
   <% when :fix %>
     <%# The latest ship was sent back: say so with the reviewer's reason, and go to the same "Fix and ship again" page the ship and Projects pages use. -%>
     <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
-                                      note: (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.") %>
+                                      note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
   <% when :rejected %>
     <%# The latest ship was rejected: the project can't be shipped again. Say so with the reviewer's reason, and open that ship. -%>
     <%= render "dashboard/next_step", label: stage.cta_label, url: ship_path(project.ship.id),
