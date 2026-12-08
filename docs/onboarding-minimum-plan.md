@@ -35,7 +35,7 @@ Known gaps:
 
 ### 2026-12-08, Armand
 - Cut: "Have you coded a project before?", the reassurance screen, "When do you usually code?", "What usually stops you from finishing?", "Here's how Battletown helps".
-- The sign-up screen is just the "Hold to sign with Hack Club" button (plus the terms line).
+- The sign-up screen keeps its full plan page (heading, plan sentence without the "after school" part, rules line, stickers). Armand first said "just a button", then asked for it all back after seeing it bare.
 - Copy stays as it is until the removals are done; Armand rewrites it after.
 - Prizes that need more than 5 hours a day to reach by Dec 31 are not offered in the onboarding prize picker (they stay in the shop). The "pick another prize" list on the daily-goal step goes.
 - Open: the guide pop-up's audience now that nobody answers "coded before" (default: players with no linked Hackatime project).
