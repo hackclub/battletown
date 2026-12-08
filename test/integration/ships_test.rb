@@ -186,11 +186,29 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-window h2", text: /You've coded 2 hours on this project since your last ship/
   end
 
-  test "past the deflation threshold the form warns about the lower rate" do
+  test "the form always states the lower rate in its rules, and adds a visible line only once past the threshold" do
+    three_hours
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
+    assert_select "#ship-deflation-note", 0, "3 hours is under the threshold: no visible line"
+  end
+
+  test "past the deflation threshold the form also shows a visible line near the hours" do
     (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
+    assert_select ".ship-window > p#ship-deflation-note.ship-hint", text: /past 6 hours: hours past 6 earn 8 coins an hour instead of 10/
+    assert_select "details.ship-rules #ship-deflation-note", 0, "the visible line is outside the collapsed details"
+  end
+
+  test "the form's lower-rate numbers follow the config" do
+    config = Game::Config.current.with(coins_per_hour: 20, deflation_after_seconds: 4 * HOUR, deflation_multiplier_milli: 500)
+    three_hours
+    sign_in_as @user
+    stub_method(Game::Config, :current, ->(*) { config }) { get new_project_ship_path(@project) }
+    assert_select "details.ship-rules li", text: /Hours past 4 in one ship earn 10 coins an hour instead of 20/
   end
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
