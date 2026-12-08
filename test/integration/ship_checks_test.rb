@@ -31,7 +31,8 @@ class ShipChecksTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "repo", response.parsed_body["items"].first["key"]
     assert_equal "private, no-store", response.headers["Cache-Control"]
-    assert_raises(ActiveRecord::RecordNotFound) { get project_ship_checks_path(@theirs) }
+    get project_ship_checks_path(@theirs)
+    assert_response :not_found
   end
 
   test "signed out is sent home" do
