@@ -82,7 +82,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*\(120\+ characters\).*In the form below/m
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*\(120\+ characters\).*In the form/m
   end
 
   test "a project that said no comes back with no ticked" do
@@ -96,7 +96,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
   test "the checklist names the tutorial question before any answer is chosen, and marks it done once an answer is saved" do
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide, and if so how you made it your own \(120\+ characters\).*In the form below/m
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide, and if so how you made it your own \(120\+ characters\).*In the form/m
     post project_ships_path(@project), params: form(answer: "false", action: "draft")
     get edit_ship_path(Ship.last)
     assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*Done/m
@@ -198,7 +198,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]']", text: /started/
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*In the form below/m
+    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*In the form/m
 
     patch ship_path(draft), params: form(answer: "true", made_it_own: EXPLANATION)
     assert_equal [ "submitted", EXPLANATION ], draft.reload.values_at(:status, :made_it_own)

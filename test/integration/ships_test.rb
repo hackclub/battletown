@@ -193,6 +193,13 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
   end
 
+  test "the lower rate past the threshold is listed even when the window is short" do
+    three_hours
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
+  end
+
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
     three_hours
     sign_in_as @user
