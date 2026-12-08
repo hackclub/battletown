@@ -48,7 +48,7 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
     with_feature(:ship_screenshots) do
       visit new_project_ship_path(@project)
       assert_selector ".shot-picker--ready", match: :first
-      assert_selector "label.shot-picker__zone", text: "Add a screenshot", count: 5
+      assert_selector "label.shot-picker__zone", text: /\AAdd( screenshot \d)?\z/, count: 5
       attach_file("ship-image-1-file", @png, make_visible: true)
       within first(".shot-picker") do
         assert_selector "img.shot-picker__preview[src^='data:image']", visible: :visible
@@ -82,7 +82,7 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
         fill_in "project_demo_url", with: "https://play.example.com/farm"
         fill_in "ship_description", with: "Cows with physics"
         choose "No, it is my own idea"
-        click_button "Submit ship"
+        click_button "Ship it"
         message = "Add at least one screenshot of your project before you submit it."
         assert_selector "#project-errors", text: message
         assert_selector "#ship-image-1-file-error", text: message

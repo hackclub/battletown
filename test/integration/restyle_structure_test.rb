@@ -51,8 +51,8 @@ class RestyleStructureTest < ActionDispatch::IntegrationTest
     (7..9).each { |day| code(@user, Date.new(2026, 11, day), 3600) }
     get new_project_ship_path(@project)
     assert_page_structure
-    assert_select ".ship-checklist li", 5
-    assert_select "progress.progress__bar[max][value]", 1
+    assert_select "progress", 0, "no progress bar on the ship form"
+    assert_select "button[name=ship_action][value=submit]", "Ship it"
     ship = submit_ship(@project)
     get projects_path
     assert_page_structure

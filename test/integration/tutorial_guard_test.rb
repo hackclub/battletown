@@ -65,7 +65,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".tutorial-field", text: /No, it is my own idea/
     assert_select ".tutorial-field", text: /Yes, I started from one/
     assert_select "input[name='project[based_on_tutorial]'][checked]", 0 # nothing is assumed
-    assert_select ".tutorial-rule", text: /Starting from a tutorial or a Jam is fine.*never held against you.*make it yours: your own idea, features, design or data\. #{Regexp.escape(RULE)}/
+    assert_select ".tutorial-rule", text: /Starting from a tutorial or a Jam is fine.*never held against you.*Make it yours first: #{Regexp.escape(RULE.downcase)}/
     assert_select "textarea[name='ship[made_it_own]']"
     assert_select "label[for=ship_made_it_own]", text: "What did you change or add to make it your own?"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0 # the script makes it required while the answer is yes; the server judges the rest
@@ -82,7 +82,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*\(120\+ characters\).*In the form/m
   end
 
   test "a project that said no comes back with no ticked" do
@@ -90,16 +89,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='project[based_on_tutorial]'][value=false][checked]"
-    assert_select ".ship-checklist li", text: /Made your own/, count: 0
-  end
-
-  test "the checklist names the tutorial question before any answer is chosen, and marks it done once an answer is saved" do
-    sign_in_as @user
-    get new_project_ship_path(@project)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide, and if so how you made it your own \(120\+ characters\).*In the form/m
-    post project_ships_path(@project), params: form(answer: "false", action: "draft")
-    get edit_ship_path(Ship.last)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*Done/m
   end
 
   test "the edit page never asks the question" do
@@ -198,7 +187,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]']", text: /started/
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*In the form/m
 
     patch ship_path(draft), params: form(answer: "true", made_it_own: EXPLANATION)
     assert_equal [ "submitted", EXPLANATION ], draft.reload.values_at(:status, :made_it_own)

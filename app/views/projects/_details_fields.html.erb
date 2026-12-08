@@ -6,9 +6,6 @@
   <p class="field__hint" id="project-name-hint">Up to <%= Project::NAME_RANGE.max %> characters. You can rename it any time.</p>
 </div>
 
-<%# `between` (ship form only): markup shown right after the name and before the links: the ship's own description and the tutorial question. -%>
-<%= local_assigns[:between] %>
-
 <% compact = local_assigns[:compact] %>
 <% if compact %><div class="ship-pair"><% end %>
 <div class="field">

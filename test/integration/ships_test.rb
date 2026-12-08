@@ -140,7 +140,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
       assert_select "input[name='project[repo_url]']:not([required])", 1
       assert_select "button", text: "Save details"
     end
-    assert_select "details.ship-rules", 1
+    assert_select ".ship-window", text: /Link a Hackatime project first/
   end
 
   test "a linked project with too few hours explains the minimum and shows no form" do
@@ -166,14 +166,15 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
-    assert_select ".ship-window h2", text: /You've coded 3 hours on this project so far/
-    assert_select ".ship-window", text: /Nov 7 to Nov 9/
-    assert_select "details.ship-rules li", text: /since your last ship/
+    assert_select ".ship-summary", text: /\A3 hours coded since Nov 7 · about \d+ coins\z/
+    assert_select ".ship-window", 0, "no hours card and no progress bar once there is a form"
+    assert_select "progress", 0
+    assert_select "button[name=ship_action][value=submit]", "Ship it"
     assert_select "textarea[name='ship[description]'][required]"
     assert_select "input[name='project[repo_url]'][required][value=?]", REPO
     assert_select "input[name='project[demo_url]'][value=?]", "https://play.example.com/farm"
     assert_select "input[name='ship[repo_url]'], input[name='ship[demo_url]']", 0, "the links belong to the project: one field each"
-    assert_select "button[name=ship_action][value=submit]", "Submit ship"
+    assert_select "button[name=ship_action][value=submit]", "Ship it"
   end
 
   test "after a ship the form says hours since the last ship" do
@@ -183,21 +184,21 @@ class ShipsTest < ActionDispatch::IntegrationTest
     code(@user, D[10], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-window h2", text: /You've coded 2 hours on this project since your last ship/
+    assert_select ".ship-summary", text: /\A2 hours coded since Nov 10/
   end
 
   test "past the deflation threshold the form warns about the lower rate" do
     (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
+    assert_select "p.ship-rate", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
   end
 
   test "the lower rate past the threshold is listed even when the window is short" do
     three_hours
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
+    assert_select "p.ship-rate", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
   end
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
@@ -289,7 +290,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert_equal "withdrawn", ship.reload.status
     get new_project_ship_path(@project)
-    assert_select ".ship-window h2", text: /3 hours/
+    assert_select ".ship-summary", text: /\A3 hours coded/
     patch withdraw_ship_path(ship)
     assert_redirected_to ship_path(ship)
   end
@@ -311,7 +312,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
     get new_project_ship_path(@project, from: ship.id)
     assert_select "textarea[name='ship[description]']", text: /First try/
-    post project_ships_path(@project), params: ship_params(description: "Fixed it")
+    post project_ships_path(@project), params: ship_params(description: "Fixed it").merge(notes_done: %w[0 1])
     again = Ship.order(:id).last
     assert_not_equal ship.id, again.id
     assert_equal ship.window_dates, again.window_dates

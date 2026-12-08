@@ -75,7 +75,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     fill_in "ship_description", with: "Cows with physics"
     choose "Yes, I started from one"
     fill_in "ship_made_it_own", with: "I changed the colors."
-    click_button "Submit ship"
+    click_button "Ship it"
     assert_selector "#tutorial-own-error", text: /you have 21/
     assert_selector "#ship_made_it_own[aria-invalid=true]"
 
@@ -90,7 +90,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     fill_in "project_repo_url", with: REPO
     fill_in "project_demo_url", with: "https://play.example.com/farm"
     fill_in "ship_description", with: "Cows with physics"
-    click_button "Submit ship"
+    click_button "Ship it"
     assert_selector "#tutorial-answer-error"
     choose "No, it is my own idea"
     assert_no_selector "#tutorial-answer-error"

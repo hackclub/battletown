@@ -1,31 +1,36 @@
-/* Ships: the form (hours window, checklist) and one ship. Reuses the projects classes (projects.css) and the
+/* Ships: the form and one ship. Reuses the projects classes (projects.css) and the
    shared components (components.css). Staff review pieces live in admin.css. Tokens only. */
-/* The page, as on Save Point's ship page: the form on the left, the ship checker (hours, what a ship needs, the buttons) on the right and in view
-   while you scroll; on a phone the checker sits under the form. */
-.ship-layout { display: grid; gap: var(--space-6); align-items: start; }
-.ship-main { min-width: 0; }
-@media (min-width: 60rem) {
-  .ship-layout { grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-8); }
-  .ship-checker { position: sticky; top: var(--space-4); }
-}
-/* The two links side by side once there is room. */
+/* The ship form: one calm column. The header line ("4 hours coded since Dec 6 · about 40 coins") is plain text. */
+.ship-summary { margin: 0; color: var(--color-text-muted); font-weight: 700; }
+/* The project's details folded into one pill row (name · GitHub · playable link) with an Edit toggle; the details open under it. The toggle is
+   a pill inside a pill row: inner radius = outer radius - padding, both full. */
+.ship-details__row { display: flex; align-items: center; gap: var(--space-3); padding: 6px 6px 6px var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg); cursor: pointer; list-style: none; }
+.ship-details__row::-webkit-details-marker { display: none; }
+.ship-details__row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.ship-details__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ship-details__toggle { flex: none; pointer-events: none; }
+.ship-details__close, .ship-details[open] .ship-details__edit { display: none; }
+.ship-details[open] .ship-details__close { display: inline; }
+.ship-details__body { margin-top: var(--space-4); }
+/* The two links side by side once there is room (the details body). */
 .ship-pair { display: grid; gap: var(--space-4); align-items: start; }
 @media (min-width: 40rem) { .ship-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Buttons stack and fill the checker's width. */
-.ship-actions { display: grid; gap: var(--space-2); }
-.ship-actions > .btn { inline-size: 100%; justify-content: center; }
-/* Screenshot slots: two to a row when the column is wide enough. */
-@media (min-width: 40rem) { .ship-images__slots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ship-window .progress { margin-block: var(--space-1); }
-/* The empty bar is cream on a white card: give it a rim so "0 hours of 1 hour needed" can be seen. */
-.ship-window .progress__bar { border-color: var(--color-border); }
-.ship-checklist { display: grid; gap: var(--space-2); }
-.ship-checklist__title { margin: 0; font-size: var(--text-base); letter-spacing: 0; }
-.ship-checklist .list > li { gap: var(--space-2) var(--space-3); padding-block: var(--space-2); }
-.ship-rules { color: var(--color-text-muted); font-size: var(--text-sm); }
-.ship-rules summary { color: var(--color-link); font-weight: 700; }
-.ship-rules ul { margin: 0; padding-inline-start: var(--space-6); }
-.ship-rules li + li { margin-top: var(--space-2); }
+/* Buttons: the big one on its own row, the quiet one beside or under it. */
+.ship-actions { gap: var(--space-3); }
+.ship-rate { margin: 0; font-size: var(--text-sm); }
+/* Screenshot slots: small tiles in one row, wrapping on a phone. */
+.ship-images { --slot-pad: var(--space-2); }
+.ship-images__slots { grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: var(--space-2); }
+.ship-images .shot-picker__zone { min-height: 3.5rem; padding: var(--space-2); gap: var(--space-1); }
+.ship-images .shot-picker__icon { display: none; }
+.ship-images .shot-picker__drop { display: none; }
+.ship-images .shot-picker__preview { flex: 1 1 100%; width: 100%; }
+.ship-images .shot-picker__body { flex-basis: 100%; }
+.ship-images__label { font-size: var(--text-sm); }
+/* Everything in the card lines up on one left edge: the legend and hints are not pushed in. */
+.ship-form .ship-images > legend, .ship-form .ship-images > .field__hint { padding-inline: 0; }
+/* The two tutorial answers side by side. */
+.tutorial-field__choices { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
 .ship-hint { margin: 0; }
 
 /* "Your coins unlock when you verify": the identity-lock note, a callout with a title */

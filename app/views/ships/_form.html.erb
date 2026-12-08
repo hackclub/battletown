@@ -15,92 +15,119 @@
     <% end %>
   <% end %>
 <% end %>
-<%# The page is laid out like Save Point's ship page: the form on the left (your project, screenshots, quests) and the ship checker on the right
-    (hours, what a ship needs, the buttons), which sits under the form on a phone. One form holds both, so the buttons submit it. While a ship cannot be
-    written yet (nothing linked, no hours) the form saves only the project's details. -%>
+<%# One calm column: the project's details folded into one row, what you built, the tutorial question, screenshots, quests, and the buttons, all in one
+    card. While a ship cannot be written yet (nothing linked, no hours) there is a short card saying what is missing instead, and a form that saves
+    only the project's details when a Hackatime project still has to be linked. -%>
 <% if form_shown %>
   <% if readiness == :too_few %>
     <p class="alert ship-hint">Your draft is saved. You can submit it once you have at least <%= ship_hours(min_seconds) %>.</p>
   <% end %>
   <%= details_note %>
-  <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "projects-form ship-form ship-layout" do |f| %>
-    <div class="ship-main stack">
-      <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
+  <%# The details row opens by itself when a project field is wrong or a link a ship needs is missing, so nothing wrong is ever out of sight. -%>
+  <% open_details = project_error_messages(project).any? || project.errors.any? || project.repo_url.blank? || project.demo_url.blank? %>
+  <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "card projects-form ship-form stack" do |f| %>
+    <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
 
-      <%# The ship's own words go right after the project's name, then the links and Hackatime, as on Save Point's form. -%>
-      <% reviewer_fields = capture do %>
-        <%= fields_for :ship, ship do |s| %>
-          <div class="field">
-            <%= s.label :description, "What did you build this time? (required)" %>
-            <%= s.text_area :description, class: "textarea", rows: 5, maxlength: Ship::DESCRIPTION_MAX, required: true, placeholder: "A few sentences: what it does and what you did since your last ship.", "aria-describedby": "ship-description-hint" %>
-            <p class="field__hint" id="ship-description-hint">Up to <%= Ship::DESCRIPTION_MAX %> characters. The reviewer reads this. It is about this ship; what the project is goes below.</p>
-          </div>
+    <%# What the reviewer said about the last ship, as one box to tick each: "Done: ..." for every note. Only while the project's last ship was rejected. -%>
+    <% notes_ship = reviewer_notes_source(ship) %>
+    <% if notes_ship %>
+      <% notes = Ships::ReviewerNotes.items(notes_ship.rejection_reason) %>
+      <fieldset class="field reviewer-notes<%= " field--invalid" if @reviewer_notes_error %>" aria-describedby="reviewer-notes-hint">
+        <legend>From the reviewer</legend>
+        <p class="field__hint" id="reviewer-notes-hint">Your last ship was sent back. Tick each note to confirm you did it before you ship. A draft doesn't need them.</p>
+        <% if @reviewer_notes_error %>
+          <p class="field__error" id="reviewer-notes-error" role="alert"><%= @reviewer_notes_error %></p>
         <% end %>
-        <%= render "ships/tutorial_fields", f: f, project: project, ship: ship, focus_error: summary.empty? %>
-      <% end %>
-
-      <section class="card stack" aria-labelledby="project-details">
-        <h2 id="project-details" class="card__title">Your project</h2>
-        <%= render "projects/details_fields", f: f, project: project, require_repo: true, compact: true, between: reviewer_fields, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
-      </section>
-
-      <% if feature?(:ship_screenshots) %>
-        <section class="card" aria-label="Screenshots">
-          <%= render "ships/image_fields", ship: ship, carry: local_assigns[:carry] %>
-        </section>
-      <% end %>
-
-      <% if feature?(:quests, current_user) %>
-        <section class="card" aria-label="Quests">
-          <%= render "ships/quest_picker", ship: ship %>
-        </section>
-      <% end %>
-    </div>
-
-    <%= render layout: "ships/checker", locals: { ship: ship, project: project, readiness: readiness, window: window, previous_ship: previous_ship, min_seconds: min_seconds, form_shown: form_shown, config: config, linked: linked } do %>
-      <% spend_state = current_user.spend_state %>
-      <% if spend_state == :unverified %>
-        <div class="alert ship-note" role="note">
-          <p class="alert__title ship-note__title">You can ship before you verify.</p>
-          <p>Approved coins are saved for you and unlock when you verify your identity with Hack Club. <%= ship_verify_link %> (opens in a new tab) whenever you like.</p>
-        </div>
-      <% elsif spend_state != :ready %>
-        <%# Verified, but the eligibility gate (flag) says not yet: shipping is still always open. %>
-        <div class="alert ship-note" role="note">
-          <p class="alert__title ship-note__title">You can ship any time.</p>
-          <p>Approved coins are saved for you. <%= eligibility_text(spend_state) %></p>
-        </div>
-      <% end %>
-
-      <div class="projects-actions ship-actions">
-        <% if readiness == :ready %>
-          <%= f.button "Submit ship", name: "ship_action", value: "submit", class: "btn btn--primary btn--lg" %>
+        <% notes.each_with_index do |note, index| %>
+          <label class="option" for="reviewer-note-<%= index %>">
+            <%= check_box_tag "notes_done[]", index, reviewer_notes_ticked.include?(index.to_s), id: "reviewer-note-#{index}" %>
+            <span>Done: <%= note %></span>
+          </label>
         <% end %>
-        <%= f.button "Save draft", name: "ship_action", value: "draft", formnovalidate: true, class: "btn" %>
-        <%= link_to "Cancel", dashboard_path, class: "btn btn--ghost" %>
+      </fieldset>
+    <% end %>
+
+    <details class="ship-details" id="project-details"<%= " open" if open_details %>>
+      <summary class="ship-details__row">
+        <span class="ship-details__text"><%= ship_details_summary(project) %></span>
+        <span class="ship-details__toggle btn btn--sm" aria-hidden="true"><span class="ship-details__edit">Edit</span><span class="ship-details__close">Close</span></span>
+      </summary>
+      <div class="ship-details__body stack">
+        <%= render "projects/details_fields", f: f, project: project, require_repo: true, compact: true, retry_path: (ship.persisted? ? edit_ship_path(ship) : new_project_ship_path(project, from: local_assigns[:carry]&.id)) %>
+      </div>
+    </details>
+
+    <%= fields_for :ship, ship do |s| %>
+      <div class="field">
+        <%= s.label :description, "What did you build this time? (required)" %>
+        <%= s.text_area :description, class: "textarea", rows: 4, maxlength: Ship::DESCRIPTION_MAX, required: true, placeholder: "A few sentences: what it does and what you did since your last ship.", "aria-describedby": "ship-description-hint" %>
+        <p class="field__hint" id="ship-description-hint">Up to <%= Ship::DESCRIPTION_MAX %> characters. The reviewer reads this.</p>
       </div>
     <% end %>
+
+    <%= render "ships/tutorial_fields", f: f, project: project, ship: ship, focus_error: summary.empty? %>
+
+    <%= render "ships/image_fields", ship: ship, carry: local_assigns[:carry] if feature?(:ship_screenshots) %>
+
+    <%= render "ships/quest_picker", ship: ship if feature?(:quests, current_user) %>
+
+    <% spend_state = current_user.spend_state %>
+    <% if spend_state == :unverified %>
+      <div class="alert ship-note" role="note">
+        <p class="alert__title ship-note__title">You can ship before you verify.</p>
+        <p>Approved coins are saved for you and unlock when you verify your identity with Hack Club. <%= ship_verify_link %> (opens in a new tab) whenever you like.</p>
+      </div>
+    <% elsif spend_state != :ready %>
+      <%# Verified, but the eligibility gate (flag) says not yet: shipping is still always open. %>
+      <div class="alert ship-note" role="note">
+        <p class="alert__title ship-note__title">You can ship any time.</p>
+        <p>Approved coins are saved for you. <%= eligibility_text(spend_state) %></p>
+      </div>
+    <% end %>
+
+    <div class="projects-actions ship-actions">
+      <% if readiness == :ready %>
+        <%= f.button "Ship it", name: "ship_action", value: "submit", class: "btn btn--primary btn--lg" %>
+      <% end %>
+      <%= f.button "Save draft", name: "ship_action", value: "draft", formnovalidate: true, class: "btn" %>
+    </div>
+    <p class="ship-rate muted">Hours past <%= config.deflation_after_seconds / 3600 %> in one ship earn <%= ship_deflated_rate(config) %> coins an hour instead of <%= config.coins_per_hour %>.</p>
   <% end %>
 <% else %>
   <%= details_note %>
-  <%= form_with model: project, scope: :project, url: project_ships_path(project), method: :post, class: "projects-form details-form ship-layout" do |f| %>
-    <div class="ship-main stack">
-      <%= render "projects/errors", record: project %>
-      <%= hidden_field_tag :ship_action, "details", id: nil %>
-      <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] %>
+  <section class="card ship-window stack" aria-labelledby="ship-window-heading">
+    <h2 id="ship-window-heading" class="card__title">
+      <%= readiness == :no_link ? "Link a Hackatime project first" : (readiness == :too_few ? "A little more to go" : "No time to ship yet") %>
+    </h2>
+    <% case readiness %>
+    <% when :no_link %>
+      <p>To ship <strong><%= project_saved_name(project) %></strong> we need to know which Hackatime project it is. Link one and the time you've logged on it shows up here.</p>
+    <% when :no_hours %>
+      <p>No coded time on <strong><%= project_saved_name(project) %></strong> <%= previous_ship ? "since your last ship" : "yet" %>. Keep coding with Hackatime running<%= " on #{linked.to_sentence}" if linked.any? %>, then come back and ship it.</p>
+    <% else %>
+      <p>That's <%= ship_hours(window.seconds) %> (<%= ship_dates_text(window.start_date, window.end_date) %>). You can ship once you have at least <%= ship_hours(min_seconds) %>, so a little more to go.</p>
+    <% end %>
+    <% if readiness == :no_link %>
+      <p><%= link_to "Link a Hackatime project", "#project-details", class: "btn btn--primary" %></p>
+    <% else %>
+      <p><%= link_to "Back to the dashboard", dashboard_path, class: "btn" %></p>
+    <% end %>
+  </section>
+  <% if readiness == :no_link %>
+    <section class="card" aria-labelledby="project-details">
+      <%= form_with model: project, scope: :project, url: project_ships_path(project), method: :post, class: "projects-form details-form stack" do |f| %>
+        <%= render "projects/errors", record: project %>
+        <%= hidden_field_tag :ship_action, "details", id: nil %>
+        <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] %>
 
-      <section class="card stack" aria-labelledby="project-details">
-        <h2 id="project-details" class="card__title">Your project</h2>
+        <h2 id="project-details" class="card__title">About the project</h2>
         <p class="muted">You can fill these in now. The ship form shows up here as soon as there is coded time on a linked Hackatime project.</p>
         <%= render "projects/details_fields", f: f, project: project, needed_to_ship: true, retry_path: new_project_ship_path(project, from: local_assigns[:carry]&.id) %>
-      </section>
-    </div>
 
-    <%= render layout: "ships/checker", locals: { ship: ship, project: project, readiness: readiness, window: window, previous_ship: previous_ship, min_seconds: min_seconds, form_shown: form_shown, config: config, linked: linked } do %>
-      <div class="projects-actions ship-actions">
-        <%= f.button "Save details", class: "btn btn--primary btn--lg" %>
-        <%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %>
-      </div>
-    <% end %>
+        <div class="projects-actions">
+          <%= f.button "Save details", class: "btn btn--primary btn--lg" %>
+        </div>
+      <% end %>
+    </section>
   <% end %>
 <% end %>

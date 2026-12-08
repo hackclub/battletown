@@ -118,7 +118,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select "input[type=file][name='images[2][file]']"
       assert_select "input[name$='[alt]']", 0
       assert_match(/Add up to 5 screenshots so reviewers can see what you made \(optional\)/, response.body)
-      assert_match(/leave out your face, address, passwords and anyone else's personal info/, response.body)
+      assert_match(/Leave out your face, address and passwords/, response.body)
       assert_match(/Only you and the Battletown review team can see these/, response.body)
     end
   end

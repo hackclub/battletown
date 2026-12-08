@@ -6,12 +6,12 @@
 <fieldset class="field ship-images">
   <% if screenshot_required? %>
     <legend>Screenshots (at least one)</legend>
-    <p class="field__hint" id="ship-images-hint">Add at least one screenshot, and up to <%= config.max_files %>, so reviewers can see what you made. Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees them, and when your ship is approved the first screenshot you add with this note on the page goes to Hack Club with it, like every You Ship, We Ship project. Your ship page marks which one.</p>
+    <p class="field__hint" id="ship-images-hint">Add at least one screenshot, and up to <%= config.max_files %>, so reviewers can see what you made. Leave out your face, address and passwords. When your ship is approved the first screenshot you add with this note on the page goes to Hack Club with it, like every You Ship, We Ship project.</p>
   <% else %>
     <legend>Screenshots (optional)</legend>
-    <p class="field__hint" id="ship-images-hint">Add up to <%= config.max_files %> screenshots so reviewers can see what you made (optional). Please leave out your face, address, passwords and anyone else's personal info. Only you and the Battletown review team can see these.</p>
+    <p class="field__hint" id="ship-images-hint">Add up to <%= config.max_files %> screenshots so reviewers can see what you made (optional). Leave out your face, address and passwords. Only you and the Battletown review team can see these.</p>
   <% end %>
-  <p class="field__hint" id="ship-images-types">PNG, JPEG, WebP or GIF, up to <%= number_with_precision(config.max_upload_bytes / 1_000_000.0, precision: 1, strip_insignificant_zeros: true) %> MB each. We shrink each one and remove hidden details such as where it was taken. If this page shows an error, choose your files again.</p>
+  <p class="field__hint" id="ship-images-types">PNG, JPEG, WebP or GIF, up to <%= number_with_precision(config.max_upload_bytes / 1_000_000.0, precision: 1, strip_insignificant_zeros: true) %> MB each. We shrink them and remove hidden details such as where they were taken.<%= " Your files were not kept: choose them again." if ship.errors.any? || @screenshot_error %></p>
   <ol class="ship-images__slots">
     <% (1..config.max_files).each do |position| %>
       <% image = existing[position] %>
@@ -29,7 +29,7 @@
         <% end %>
         <div class="field">
           <%= render "ships/shot_picker", id: "ship-image-#{position}-file", name: "images[#{position}][file]",
-                     label: (image ? "Replace it with another picture" : "Add a screenshot"), describedby: "ship-images-hint ship-images-types",
+                     label: safe_join([ (image ? "Replace" : "Add"), tag.span(" screenshot #{position}", class: "visually-hidden") ]), describedby: "ship-images-hint ship-images-types",
                      error: (@screenshot_error if position == 1) %>
         </div>
       </li>

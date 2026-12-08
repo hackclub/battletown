@@ -71,34 +71,29 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select ".muted", /What you built this time (and your screenshots )?(is|are) written on the ship page/
   end
 
-  test "the ship checklist counts a saved GitHub link and a saved draft description as done, and a missing one as to do" do
-    sign_in_checklist = lambda do
-      get new_project_ship_path(@project)
-      css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    end
-    todo = sign_in_checklist.call
-    assert_equal "To do", todo["A public GitHub link so the reviewer can open it"]
-    assert_equal "When you can ship", todo["A few words on what you built this time"]
+  test "the project details fold into one row, open when a link a ship needs is missing, and stay folded when both are saved" do
+    three_hours
+    get new_project_ship_path(@project)
+    assert_select "details.ship-details[open]", 1, "no GitHub link yet: the details are open"
+    assert_select "details.ship-details input[name='project[repo_url]']", 1
 
-    @project.update!(repo_url: REPO)
-    saved = sign_in_checklist.call
-    assert_equal "Done", saved["A public GitHub link so the reviewer can open it"]
-    assert_equal "When you can ship", saved["A few words on what you built this time"], "nothing to write a ship about yet"
+    @project.update!(repo_url: REPO, demo_url: "https://play.example.com/farm")
+    get new_project_ship_path(@project)
+    assert_select "details.ship-details", 1
+    assert_select "details.ship-details[open]", 0, "both links saved: folded"
+    assert_select ".ship-details__text", text: /Space Farm · github\.com\/.* · play\.example\.com\/farm/
   end
 
-  test "a draft with a saved description shows that line as done; a typed-but-unsaved link is still to do after a refused save" do
+  test "a refused save opens the project details, so a wrong project field is never out of sight" do
     three_hours
-    draft = submit_ship(@project, submit: false, repo_url: nil, description: "Built the cow physics.")
-    assert draft.persisted?
+    @project.update!(repo_url: REPO, demo_url: "https://play.example.com/farm")
+    draft = submit_ship(@project, submit: false, description: "Built the cow physics.")
     get edit_ship_path(draft)
-    items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    assert_equal "Done", items["A few words on what you built this time"]
-    assert_equal "To do", items["A public GitHub link so the reviewer can open it"]
+    assert_select "details.ship-details[open]", 0
 
     patch ship_path(draft), params: ship_post(project: { repo_url: "not a link" }, action: "draft")
     assert_response :unprocessable_content
-    items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    assert_equal "To do", items["A public GitHub link so the reviewer can open it"], "what is only typed in the form is not saved"
+    assert_select "details.ship-details[open]", 1
   end
 
   test "a ship page with no coded time says how to start, naming the linked Hackatime project" do
@@ -109,7 +104,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   test "the hours line says what the dates are" do
     three_hours
     get new_project_ship_path(@project)
-    assert_select ".ship-window p", text: /\ATime coded Nov 7 to Nov 9, from the Hackatime projects linked to/
+    assert_select ".ship-summary", text: /\A3 hours coded since Nov 7/
   end
 
   test "a draft's page says what you have so far, and a submitted ship says how to change it" do
@@ -285,7 +280,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".flash", /Details saved/
     assert_select "form.ship-form", 1, "the ship form appears once there is time to ship"
-    assert_select ".ship-window h2", /You've coded 2 hours/
+    assert_select ".ship-summary", /\A2 hours coded since/
 
     post project_ships_path(@project), params: ship_post.merge(hackatime_link: { managed: "1", hackatime_projects: [ "another-name" ] })
     ship = Ship.last
