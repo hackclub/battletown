@@ -1,4 +1,4 @@
-<%# The onboarding funnel as a river: a column a step, its height the step's count (FunnelRiver). locals: funnel (OnboardingFunnel::Result), stuck (the stuck groups) %>
+<%# The onboarding funnel as a river: one shape across every step (FunnelRiver), its thickness the step's count. Wide cards get a column a step; narrow ones a row a step. locals: funnel (OnboardingFunnel::Result), stuck (the stuck groups) %>
 <% river = FunnelRiver.new(funnel.steps.map(&:count)) %>
 <% pct = ->(value) { value.positive? && value < 0.1 ? "<0.1%" : number_to_percentage(value, precision: 1, strip_insignificant_zeros: true) } %>
 <% stuck_by_key = stuck.index_by(&:key) %>
@@ -6,34 +6,71 @@
 <%# Which step each stuck group and each median belongs to. %>
 <% stuck_key = { signed_up: :onboarding, onboarded: :hackatime, hackatime: :coding, coded: :shipping, approved: :buying } %>
 <% median_key = { hackatime: :hackatime, coded: :coded, shipped: :ship } %>
+<% facts = funnel.steps.each_with_index.map do |step, index|
+     median = medians[median_key[step.key]]
+     group = stuck_by_key[stuck_key[step.key]]
+     kept = river.kept(index)
+     lost = river.lost(index)
+     title = [ step.label, "#{number_with_delimiter(step.count)} people",
+               (river.share(index) ? "#{pct.call(river.share(index))} of the widest step" : nil),
+               (kept ? "#{pct.call(kept)} kept from the step before, #{number_with_delimiter(lost)} lost" : nil),
+               (median&.value ? "median #{funnel_duration(median)} from sign-up (#{number_with_delimiter(median.people)} people)" : nil) ].compact.join(". ")
+     { step: step, median: median, group: group, kept: kept, lost: lost, title: title, worst: step.biggest_drop }
+   end %>
 <div class="admin-river" role="group" aria-label="Onboarding funnel">
-  <ol class="admin-river__cols">
-    <% funnel.steps.each_with_index do |step, index| %>
-      <% median = medians[median_key[step.key]] %>
-      <% group = stuck_by_key[stuck_key[step.key]] %>
-      <% lost = river.lost(index) %>
-      <% kept = river.kept(index) %>
-      <% title = [ step.label, "#{number_with_delimiter(step.count)} people",
-                   (river.share(index) ? "#{pct.call(river.share(index))} of the widest step" : nil),
-                   (kept ? "#{pct.call(kept)} kept from the step before, #{number_with_delimiter(lost)} lost" : nil),
-                   (median&.value ? "median #{funnel_duration(median)} from sign-up (#{number_with_delimiter(median.people)} people)" : nil) ].compact.join(". ") %>
-      <li class="admin-river__col<%= ' admin-river__col--worst' if step.biggest_drop %>" data-step="<%= step.key %>">
-        <span class="admin-river__label" title="<%= step.label %>"><%= funnel_short_label(step.key) %></span>
-        <svg class="admin-river__chart" viewBox="0 0 <%= FunnelRiver::WIDTH %> <%= FunnelRiver::HEIGHT %>" preserveAspectRatio="none" role="img" aria-label="<%= title %>">
-          <title><%= title %></title>
-          <% if river.empty? %>
-            <line class="admin-river__baseline" x1="0" x2="<%= FunnelRiver::WIDTH %>" y1="<%= FunnelRiver::CENTER.to_i %>" y2="<%= FunnelRiver::CENTER.to_i %>" vector-effect="non-scaling-stroke" />
-          <% else %>
-            <path class="admin-river__shape" d="<%= river.path(index) %>" />
-          <% end %>
+  <div class="admin-river__wide">
+    <ol class="admin-river__heads">
+      <% facts.each do |fact| %>
+        <li class="<%= 'is-worst' if fact[:worst] %>" title="<%= fact[:step].label %>"><%= funnel_short_label(fact[:step].key) %></li>
+      <% end %>
+    </ol>
+    <svg class="admin-river__chart" viewBox="0 0 <%= river.width %> <%= FunnelRiver::HEIGHT %>" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <% facts.each_with_index do |fact, index| %>
+        <% if fact[:worst] %><rect class="admin-river__band" x="<%= index * FunnelRiver::WIDTH %>" y="0" width="<%= FunnelRiver::WIDTH %>" height="<%= FunnelRiver::HEIGHT %>" /><% end %>
+      <% end %>
+      <% (river.size - 1).times do |index| %>
+        <line class="admin-river__divider" x1="<%= river.boundary(index) %>" x2="<%= river.boundary(index) %>" y1="0" y2="<%= FunnelRiver::HEIGHT %>" vector-effect="non-scaling-stroke" />
+      <% end %>
+      <% if river.empty? %>
+        <line class="admin-river__baseline" x1="0" x2="<%= river.width %>" y1="<%= FunnelRiver::CENTER.to_i %>" y2="<%= FunnelRiver::CENTER.to_i %>" vector-effect="non-scaling-stroke" />
+      <% else %>
+        <path class="admin-river__shape" d="<%= river.path %>" />
+      <% end %>
+      <% facts.each_with_index do |fact, index| %>
+        <rect class="admin-river__hit" x="<%= index * FunnelRiver::WIDTH %>" y="0" width="<%= FunnelRiver::WIDTH %>" height="<%= FunnelRiver::HEIGHT %>"><title><%= fact[:title] %></title></rect>
+      <% end %>
+    </svg>
+    <ol class="admin-river__figs">
+      <% facts.each_with_index do |fact, index| %>
+        <li class="<%= 'is-worst' if fact[:worst] %>" data-step="<%= fact[:step].key %>">
+          <b class="admin-river__count"><%= number_with_delimiter(fact[:step].count) %></b>
+          <span><%= river.share(index) ? pct.call(river.share(index)) : "–" %></span>
+          <% if fact[:kept] %><span><%= pct.call(fact[:kept]) %> kept</span><% end %>
+          <% if fact[:lost].positive? %><span class="admin-river__lost">−<%= number_with_delimiter(fact[:lost]) %></span><% end %>
+          <% if fact[:median]&.value %><span><%= funnel_duration(fact[:median]) %></span><% end %>
+          <% if fact[:worst] %><span class="admin-river__flag">Biggest drop</span><% end %>
+          <% if fact[:group] && fact[:group].total.positive? %><span><%= link_to "#{number_with_delimiter(fact[:group].total)} stuck", "#admin-stuck-#{fact[:group].key}", data: { turbo: false } %></span><% end %>
+        </li>
+      <% end %>
+    </ol>
+  </div>
+  <ol class="admin-river__rows">
+    <% facts.each_with_index do |fact, index| %>
+      <li class="admin-river__row<%= ' is-worst' if fact[:worst] %>" data-step="<%= fact[:step].key %>" title="<%= fact[:title] %>">
+        <span class="admin-river__row-label"><%= funnel_short_label(fact[:step].key) %></span>
+        <b class="admin-river__count"><%= number_with_delimiter(fact[:step].count) %></b>
+        <svg class="admin-river__row-bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <rect class="admin-river__row-track" width="100" height="8" />
+          <% if river.fraction(index).positive? %><rect class="admin-river__row-fill" width="<%= (river.fraction(index) * 100).round(2) %>" height="8" /><% end %>
         </svg>
-        <span class="admin-river__count"><%= number_with_delimiter(step.count) %></span>
-        <span class="admin-river__share"><%= river.share(index) ? pct.call(river.share(index)) : "–" %></span>
-        <span class="admin-river__kept"><%= kept ? "#{pct.call(kept)} kept" : "" %></span>
-        <span class="admin-river__lost"><%= lost.positive? ? "−#{number_with_delimiter(lost)}" : "" %></span>
-        <span class="admin-river__median"><%= median&.value ? funnel_duration(median) : "" %></span>
-        <span class="admin-river__flag"><%= step.biggest_drop ? "Biggest drop" : "" %></span>
-        <span class="admin-river__stuck"><% if group && group.total.positive? %><%= link_to "#{number_with_delimiter(group.total)} stuck", "#admin-stuck-#{group.key}", data: { turbo: false } %><% end %></span>
+        <span class="admin-river__row-meta">
+          <span><%= river.share(index) ? pct.call(river.share(index)) : "–" %></span>
+          <% if fact[:kept] %><span><%= pct.call(fact[:kept]) %> kept</span><% end %>
+          <% if fact[:lost].positive? %><span class="admin-river__lost">−<%= number_with_delimiter(fact[:lost]) %></span><% end %>
+          <% if fact[:median]&.value %><span><%= funnel_duration(fact[:median]) %></span><% end %>
+          <% if fact[:worst] %><span class="admin-river__flag">Biggest drop</span><% end %>
+          <% if fact[:group] && fact[:group].total.positive? %><span><%= link_to "#{number_with_delimiter(fact[:group].total)} stuck", "#admin-stuck-#{fact[:group].key}", data: { turbo: false } %></span><% end %>
+        </span>
       </li>
     <% end %>
   </ol>
