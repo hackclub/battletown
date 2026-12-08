@@ -120,7 +120,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select "form[enctype='multipart/form-data']"
       assert_select "input[type=file][accept='image/png,image/jpeg,image/webp,image/gif']", 3
       assert_select "input[type=file][name='images[2][file]']"
-      assert_select "input[name='images[1][alt]'][maxlength='140']"
+      assert_select "input[name$='[alt]']", 0
       assert_match(/Add up to 3 screenshots so reviewers can see what you made \(optional\)/, response.body)
       assert_match(/leave out your face, address, passwords and anyone else's personal info/, response.body)
       assert_match(/Only you and the Battletown review team can see these/, response.body)
@@ -150,6 +150,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
         end
         assert_response :unprocessable_content
         assert_match(/Add at least one screenshot of your project before you submit it/, response.body)
+        assert_select "input[name='project[repo_url]'][value=?]", PROJECT_FIELDS[:repo_url] if PROJECT_FIELDS[:repo_url].present? # typed links survive the re-render
 
         draft = create_with
         assert_equal "draft", draft.status
@@ -393,7 +394,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
   test "flag on: uploaded pictures are stored as WebP at their positions and the ship page shows them to the owner" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
-      ship = create_with(pic(1, jpeg_with_gps_exif(60, 40), alt: "The cows"), pic(3), action: "submit")
+      ship = create_with(pic(1, jpeg_with_gps_exif(60, 40)), pic(3), action: "submit")
       assert_redirected_to ship_path(ship)
       images = stored(ship)
       assert_equal [ 1, 3 ], images.map(&:position)
@@ -402,8 +403,8 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
 
       get ship_path(ship)
       assert_select ".ship-shots img", 2
-      assert_select ".ship-shots img[src='#{ship_image_path(ship, 1)}'][alt='The cows']"
-      assert_select ".ship-shots img[src='#{ship_image_path(ship, 3)}'][alt='Screenshot 3']"
+      assert_select ".ship-shots img[src='#{ship_image_path(ship, 1)}'][alt='Screenshot 1 of #{@project.name}']"
+      assert_select ".ship-shots img[src='#{ship_image_path(ship, 3)}'][alt='Screenshot 3 of #{@project.name}']"
       assert_select "form[action*=images]", 0
     end
   end
@@ -438,7 +439,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       ship = create_with(pic(1), pic(2))
       get edit_ship_path(ship)
-      assert_select ".ship-images__thumb", 2
+      assert_select ".shot-picker__current .shot-picker__preview", 2
       assert_select "input[type=checkbox][name='images[1][remove]']"
 
       before = stored(ship).map(&:sha256)
@@ -481,7 +482,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       sign_in_as @user
       get new_project_ship_path(@project, from: rejected.id)
       assert_select "input[type=hidden][name=from][value='#{rejected.id}']"
-      assert_select ".ship-images__thumb[src='#{ship_image_path(rejected, 1)}']"
+      assert_select ".shot-picker__preview[src='#{ship_image_path(rejected, 1)}']"
 
       post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", from: rejected.id }
       fresh = Ship.order(:id).last
