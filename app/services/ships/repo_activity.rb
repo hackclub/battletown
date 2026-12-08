@@ -1,4 +1,3 @@
-require "net/http"
 require "json"
 
 module Ships
@@ -12,7 +11,6 @@ module Ships
   #   spans     [[start, end]] epoch seconds of coded time inside the window, or nil when Hackatime cannot say
   #   from, to  the window as epoch seconds (the player's own days)
   module RepoActivity
-    API = "https://api.github.com".freeze
     TTL = 10.minutes
     MAX_COMMITS = 100
     # Lines added and removed need one GitHub request per commit (the list does not carry them), so only the newest few are fetched without a token:
@@ -144,17 +142,7 @@ module Ships
       nil
     end
 
-    # [status code, body] from GitHub, or [nil, nil] on any network problem.
-    def fetch(path)
-      uri = URI("#{API}#{path}")
-      request = Net::HTTP::Get.new(uri)
-      request["Accept"] = "application/vnd.github+json"
-      request["User-Agent"] = "battletown-review"
-      request["Authorization"] = "Bearer #{ENV['GITHUB_TOKEN']}" if ENV["GITHUB_TOKEN"].present?
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 5) { |connection| connection.request(request) }
-      [ response.code.to_i, response.body ]
-    rescue StandardError
-      [ nil, nil ]
-    end
+    # [status code, body] from GitHub, or [nil, nil] on any network problem (Github::Api, shared with the dashboard's commit mark).
+    def fetch(path) = Github::Api.get(path)
   end
 end

@@ -1,0 +1,50 @@
+<%# locals: (d:, open: false) -%>
+<%# The commit pop-up, opened by the "Time to commit" step row (dashboard/_next). The shell is the boosts' own (dashboard/_boost_sheet, the site's modal
+    controller), and /dashboard?commit=1 opens it on load: Connect GitHub, Skip for now and Check again all come back that way. Four states:
+    GitHub not connected (Connect GitHub, Skip), connected but the project has no GitHub link (set it on the project's edit page, Skip), connected with a
+    repository (the newest commits found today, Check again, Skip), and nothing due any more (a Ship button when the ship is next). -%>
+<% stage = d.stage %>
+<% check = d.commit_check %>
+<% project = d.project %>
+<% due = stage.cta == :commit %>
+<% zone = Hours::Days.zone(current_user.time_zone) %>
+<% title = due ? stage.cta_label : "Commit" %>
+<%= render layout: "dashboard/boost_sheet", locals: { id: "commit-dialog", title: title, open: open } do %>
+  <section class="boosts__group" data-testid="commit-dialog">
+    <% if !due %>
+      <p class="boosts__big">Your commit is in. Nice work.</p>
+      <% if stage.cta == :ship %>
+        <%= link_to "Ship #{project.name}", new_project_ship_path(project.id), class: "btn btn--primary" %>
+      <% end %>
+    <% elsif check.status == :no_connection %>
+      <p class="boosts__big">Commit your work to GitHub.</p>
+      <p>Connect GitHub so Battletown can see your commits and tick this off for you.</p>
+      <%= button_to "Connect GitHub", "/auth/github", method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+    <% elsif check.status == :no_repo %>
+      <p class="boosts__big">Commit your work to GitHub.</p>
+      <p>Add your project's GitHub link so Battletown knows where to look for your commits.</p>
+      <%= link_to "Add the GitHub link", edit_project_path(project.id, from: "dashboard"), class: "btn btn--primary" %>
+    <% else %>
+      <p class="boosts__big">Commit your work to GitHub.</p>
+      <% if check.status == :error %>
+        <p>We couldn't reach GitHub just now. Try again in a minute.</p>
+      <% elsif check.commits.empty? %>
+        <p>No commit found today yet on <%= check.repo %>.</p>
+      <% else %>
+        <p>Found today on <%= check.repo %>:</p>
+        <ul class="stack">
+          <% check.commits.first(3).each do |commit| %>
+            <li><strong><%= commit[:message] %></strong> <span class="muted"><%= Time.at(commit[:at]).in_time_zone(zone).strftime("%-l:%M%P") %></span></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <%= button_to "Check again", check_commits_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+      <% if Github::Config.dev_fake? %>
+        <%= button_to "Add a fake commit (development only)", fake_commit_path, method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
+      <% end %>
+    <% end %>
+    <% if due %>
+      <%= button_to "Skip for now", skip_commit_path, method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
+    <% end %>
+  </section>
+<% end %>

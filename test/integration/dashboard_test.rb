@@ -26,9 +26,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
     @user = users(:onboarded)
     @today = Hours::Days.today(@user)
     @user.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30) # days before the account existed do not count
+    # These tests are about the page without commit marks (a game with no GitHub app); the commit step has its own tests (CommitMarksTest).
+    @github_client_id = Rails.configuration.x.github.client_id
+    Rails.configuration.x.github.client_id = nil
   end
 
   teardown do
+    Rails.configuration.x.github.client_id = @github_client_id
     stop_fake_hackatime # several tests start a fake Hackatime: it must never outlive them (HackatimeHelper#after_teardown checks)
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
@@ -399,6 +403,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     project = make_project(@user)
     code(@user, @today - 1, 3600)
     code(@user, @today - 2, 3600)
+    code(@user, @today, 3600) # the day's goal (an hour) is met: the ship waits for it
     dashboard
     assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
     assert_select "#{CONNECT_FORM} .next-step__label", "Connect Hackatime"
@@ -885,7 +890,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".goal-card__track--streak .goal-streak-mark[data-goal-mark-percent-value='12.5'][aria-hidden=true]:not(.is-done)", 1
     assert_select ".goal-streak-mark__label", "15m"
     assert_select ".goal-tick--commit .goal-tick__label", /1h · commit/
-    assert_select ".goal-tick--ship .goal-tick__label", /goal · ship/
+    assert_select ".goal-tick--ship .goal-tick__label", /goal · commit \+ ship/
     assert_select "#dash-goal-marks.visually-hidden", "15-minute streak mark not yet. Daily goal 120 minutes, not yet."
 
     add_hours(@user, @today, 8 * 60)
@@ -911,7 +916,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "the goal's end label has a short form for narrow screens, and the long words stay for assistive tech" do
     goal_bar_player!(pace: 240)
     dashboard
-    assert_select ".goal-tick--ship .goal-tick__full", "goal · ship"
+    assert_select ".goal-tick--ship .goal-tick__full", "goal · commit + ship"
     assert_select ".goal-tick--ship .goal-tick__short[aria-hidden=true]", "goal"
     assert_select ".goal-tick--commit .goal-tick__short", 0
   end
@@ -1021,5 +1026,50 @@ class DashboardTest < ActionDispatch::IntegrationTest
     5.times { build_user(created_on: @today - 30).tap { |other| add_hours(other, @today, 900) } }
     more = count_queries { get dashboard_path }
     assert_operator more, :<=, baseline + 3, "baseline #{baseline}, with more data #{more}"
+  end
+
+  # --- commit marks and the ship button (Dashboard::Stage; GitHub on, Github::Commits stubbed) ---
+
+  def with_commits(count, status: :ok)
+    commits = Array.new(count) { |n| { message: "Commit #{n}", at: Time.current.to_f } }
+    result = Github::Result.new(status: status, commits: commits, repo: "octo/cat")
+    stub_method(Github::Commits, :today, ->(**) { result }) { yield }
+  end
+
+  test "at one hour of a 2 hour goal the one next step is Time to commit, and it opens the pop-up" do
+    Rails.configuration.x.github.client_id = @github_client_id
+    goal_bar_player!(pace: 120, today_minutes: 60)
+    with_commits(0, status: :no_connection) { dashboard }
+    assert_select ".stage__next[data-step='commit'] button.stage__cta", "Time to commit"
+    assert_select "#dash-goal", 0, "the row replaces the bar"
+    assert_select "dialog#commit-dialog form[action='/auth/github']"
+    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+  end
+
+  test "a commit found ticks the mark off and the goal bar comes back" do
+    Rails.configuration.x.github.client_id = @github_client_id
+    goal_bar_player!(pace: 120, today_minutes: 60)
+    with_commits(1) { dashboard }
+    assert_select ".stage__next[data-step='wait']"
+    assert_select "#dash-goal .goal-tick.is-done", 1
+  end
+
+  test "a project that can ship does not show Ship below today's goal, and does once the goal is met and committed" do
+    Rails.configuration.x.github.client_id = @github_client_id
+    project = make_project(@user)
+    connect_hackatime(@user)
+    @user.update_columns(pace_minutes: 120)
+    code(@user, @today - 1, 3600)
+    add_hours(@user, @today, 90 * 60)
+    with_commits(1) { dashboard }
+    assert_select ".stage a.stage__cta", 0
+    assert_select "#dash-goal", 1
+
+    add_hours(@user, @today, 30 * 60)
+    with_commits(2) { get dashboard_path }
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
+
+    with_commits(1) { get dashboard_path }
+    assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
   end
 end

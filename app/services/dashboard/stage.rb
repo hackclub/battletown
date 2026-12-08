@@ -24,8 +24,9 @@ module Dashboard
   class Stage
     Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
+    # `commit_mark` is the number of the commit mark that is due now (nil when none is): what "Skip for now" skips.
     # `cta` is :fix (the latest ship was sent back and not reshipped), :commit (a commit mark is due), :ship, :continue, :view, :guide, :link, or :wait (not ready: a disabled button).
-    View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks, :streak_tick)
+    View = Data.define(:phase, :headline, :cta, :cta_label, :reason, :ticks, :streak_tick, :commit_mark)
 
     def self.for(presenter) = new(presenter).view
 
@@ -34,7 +35,7 @@ module Dashboard
     end
 
     def view
-      View.new(phase: phase, headline: headline, cta: cta, cta_label: cta_label, reason: reason, ticks: ticks, streak_tick: streak_tick)
+      View.new(phase: phase, headline: headline, cta: cta, cta_label: cta_label, reason: reason, ticks: ticks, streak_tick: streak_tick, commit_mark: due_mark)
     end
 
     private

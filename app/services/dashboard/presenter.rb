@@ -144,7 +144,7 @@ module Dashboard
     def pace_changeable? = pace_choices.size > 1
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
-    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix]) && hackatime_connect_step.nil?
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix commit]) && hackatime_connect_step.nil?
 
     def quick_streak = @quick_streak ||= build_quick_streak
 
@@ -184,6 +184,30 @@ module Dashboard
                   has_orders: user.orders.exists?)
       end
     end
+
+    # --- commit marks (Dashboard::Stage reads `commit_progress`; the commit pop-up reads `commit_check`) ---
+
+    # What the commit marks need: commits found today and the marks skipped today. GitHub is only asked once the first mark is reached (before that
+    # nothing can be due), and CommitProgress.off when no GitHub app is set up.
+    def commit_progress
+      return @commit_progress if defined?(@commit_progress)
+
+      enabled = Github::Config.enabled?
+      @commit_progress = if !enabled || today.seconds < [ today.goal_minutes * 60, 3600 ].min
+        Dashboard::CommitProgress.new(enabled: enabled, count: 0, skipped: [])
+      else
+        Dashboard::CommitProgress.new(enabled: true, count: commit_check.count, skipped: commit_skips)
+      end
+    end
+
+    # The full answer for the pop-up: whether GitHub is connected, the project has a repository, and the commits found today. `fresh:` is for "Check again".
+    def commit_check(fresh: false)
+      return @commit_check if @commit_check && !fresh
+
+      @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh)
+    end
+
+    def commit_skips = @commit_skips ||= CommitSkip.where(user_id: user.id, day: today_date).pluck(:mark)
 
     # --- the active project (nil when the user has none) ---
 

@@ -3,7 +3,7 @@
     in the place a button would be (dashboard/_next shows it only when no button does). Coding time and goals appear nowhere else on the dashboard.
     The bar runs to the player's daily goal, which is their pace ("How long can you code each day?"; Change goal opens that question in a pop-up,
     dashboard/_pace_dialog). Its marks: the 15-minute streak's (above the bar, "15m"), a commit at every full hour below the goal, and the goal itself at
-    the end, where the player ships. Graphics and short labels only. -%>
+    the end, where the player commits and ships. Graphics and short labels only. -%>
 <% today = d.today %>
 <% stage = d.stage %>
 <% today_part = today.goal_smashed ? "Goal smashed! #{today.minutes} min today" : "#{today.minutes} of #{today.goal_minutes} min today" %>
