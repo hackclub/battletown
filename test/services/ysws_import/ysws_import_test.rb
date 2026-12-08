@@ -94,6 +94,67 @@ class YswsImportTest < ActiveSupport::TestCase
     assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
   end
 
+  test "Terra is a program with its own name and bonus" do
+    assert_equal [ "crescent", "terra" ], YswsImport::PROGRAMS
+    assert_equal [ "Terra", 5, "ysws_import:terra:#{@new.id}", "Terra project" ], [ terra.ysws_name, terra.bonus_coins, terra.bonus_key(@new), terra.fallback_title ]
+    assert_equal "terra:sync", terra.sync_job
+  end
+
+  test "Terra matching is by email, case-insensitively, and only finds Terra ships" do
+    terra_ships_for("new@example.com", terra_ship("recT1"))
+    crescent_ships_for("other@example.com", crescent_ship("rec1"))
+    @new.update_columns(email: "New@Example.com")
+    assert YswsImport::Matcher.call(@new.reload, source: YswsImport::Fake.new)
+    standing = YswsImport::Choice.for(@new)
+    assert_equal [ "terra", :projects ], [ standing.program.key, standing.step ]
+    assert_equal [ "terra" ], @new.imported_ships.pluck(:ysws)
+    assert_equal 1, @new.projects.count
+  end
+
+  test "no Terra match, or the source down, means the normal onboarding" do
+    crescent_ships_for("someone@example.com", crescent_ship("rec1"))
+    assert_not YswsImport::Matcher.call(@new, source: YswsImport::Fake.new)
+    assert_nil YswsImport::Choice.for(@new)
+  end
+
+  test "the Terra bonus is paid once through the ledger, only for a picked Terra project, and apart from Crescent's" do
+    terra_ships_for("new@example.com", terra_ship("recT1"))
+    YswsImport::Matcher.call(@new, source: YswsImport::Fake.new)
+    assert_nil YswsImport::Bonus.credit!(@new, terra)
+    @new.imported_ships.sole.pick!
+    assert_nil YswsImport::Bonus.credit!(@new, crescent)
+    2.times { YswsImport::Bonus.credit!(@new, terra) }
+    assert_equal [ 5 ], CoinTransaction.where(user: @new, kind: "ysws_import").pluck(:amount)
+    assert YswsImport::Bonus.credited?(@new, terra)
+    assert_not YswsImport::Bonus.credited?(@new, crescent)
+  end
+
+  test "an onboarded player's Terra ships are offered, not made into projects, and import pays once" do
+    terra_ships_for("done@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
+    assert_not YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)
+    assert_equal 0, @old.projects.count
+    assert_equal "terra", YswsImport::Offer.for(@old)&.key
+    assert_equal 2, YswsImport::Offer.import!(@old, terra)
+    assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
+    assert_nil YswsImport::Offer.for(@old)
+  end
+
+  test "the fake source finds Terra ships in development for terra addresses only" do
+    original = Rails.env
+    Rails.env = "development"
+    begin
+      fake = YswsImport::Fake.new
+      assert_equal 3, fake.ships_for("terra@example.com", program: terra).size
+      assert_equal 1, fake.ships_for("terra-one@example.com", program: terra).size
+      assert_equal 0, fake.ships_for("terra-none@example.com", program: terra).size
+      assert_equal 0, fake.ships_for("terra@example.com", program: crescent).size
+      assert_equal 0, fake.ships_for("mira@example.com", program: terra).size
+      assert_equal 3, fake.ships_for("mira@example.com", program: crescent).size
+    ensure
+      Rails.env = original
+    end
+  end
+
   test "dismissing hides the offer for good and pays nothing" do
     crescent_ships_for("done@example.com", crescent_ship("rec1"))
     YswsImport::Matcher.call(@old, source: YswsImport::Fake.new)

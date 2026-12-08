@@ -1,4 +1,4 @@
-# One Crescent sync soon after the web server boots, in the background, when the local copy is empty or old (YswsImport::Sync.kick_if_stale; a
+# One sync per program soon after the web server boots, in the background, when the local copy is empty or old (YswsImport::Sync.kick_if_stale; a
 # no-op unless the real Airtable source is in use). Never delays boot, never raises.
 Rails.application.config.after_initialize do
   server = defined?(Rails::Server) || $PROGRAM_NAME.to_s.include?("puma")

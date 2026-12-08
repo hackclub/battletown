@@ -68,9 +68,9 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     sign_in_as(@new, params: { via: "crescent" })
     assert_no_match %r{/crescent}, request.path
     get "/onboarding/prize"
-    assert_select ".crescent-help", "Shipped to Crescent with another email? Ask in #battletown."
+    assert_select ".ysws-help", "Shipped to Crescent with another email? Ask in #battletown."
     get "/onboarding/prize"
-    assert_select ".crescent-help", 0
+    assert_select ".ysws-help", 0
   end
 
   test "choosing a ship makes it the active project and leads to the prize screen, then rules and the welcome coins" do
@@ -96,16 +96,16 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     sign_in_as(@old)
     get "/dashboard"
     assert_response :success
-    assert_select ".crescent-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
-    assert_select ".crescent-offer button", text: "Import"
-    assert_select ".crescent-offer button", text: "Dismiss"
+    assert_select ".ysws-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
+    assert_select ".ysws-offer button", text: "Import"
+    assert_select ".ysws-offer button", text: "Dismiss"
 
     post "/crescent/import"
     assert_redirected_to dashboard_path
     assert_equal 2, @old.projects.count
     assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
     get "/dashboard"
-    assert_select ".crescent-offer", 0
+    assert_select ".ysws-offer", 0
     post "/crescent/import"
     assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
   end
@@ -114,11 +114,11 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     crescent_ships_for("done@example.com", crescent_ship("rec1"))
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".crescent-offer"
+    assert_select ".ysws-offer"
     post "/crescent/import/dismiss"
     assert_redirected_to dashboard_path
     get "/dashboard"
-    assert_select ".crescent-offer", 0
+    assert_select ".ysws-offer", 0
     assert_equal 0, @old.projects.count
     assert_equal 0, CoinTransaction.where(user: @old, kind: "ysws_import").count
   end
@@ -126,7 +126,7 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
   test "the card never shows without Crescent ships, and the import endpoints refuse someone with nothing on offer" do
     sign_in_as(@old)
     get "/dashboard"
-    assert_select ".crescent-offer", 0
+    assert_select ".ysws-offer", 0
     post "/crescent/import"
     assert_redirected_to dashboard_path
     assert_equal 0, CoinTransaction.where(user: @old, kind: "ysws_import").count
@@ -137,7 +137,118 @@ class CrescentImportTest < ActionDispatch::IntegrationTest
     sign_in_as(@old)
     YswsImport::Fake.error = true # any lookup from here on would fail loudly
     get "/dashboard"
-    assert_select ".crescent-offer"
+    assert_select ".ysws-offer"
+  end
+
+  test "a bare GET /terra is Terra's own landing (above the referral catch-all) with the Terra campaign values and referral source" do
+    get "/terra", headers: browser_headers
+    assert_response :success
+    assert_equal "terra", session[:referral_source]
+    visit = AnalyticsVisit.sole
+    assert_equal %w[terra slack terra_continuation], [ visit.utm_source, visit.utm_medium, visit.utm_campaign ]
+    assert_equal "terra", visit.referral_slug
+    assert_select ".hero__lockup-name", "Terra"
+    assert_select "input[name=via][value=terra]"
+    assert_select "button", /Sign in with Hack Club/
+  end
+
+  test "signing in with an email that has Terra ships goes to Terra's projects screen, in Terra's words" do
+    terra_ships_for("new@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
+    get "/terra", headers: browser_headers
+    sign_in_as(@new)
+    assert_redirected_to "/terra/projects"
+    follow_redirect!
+    assert_select "h1", /coming from Terra/
+    assert_no_match(/Crescent/, response.body)
+    assert_select "form[action=?]", "/terra/pick"
+    assert_select "form[action=?]", "/terra/new"
+    get "/terra/pick"
+    assert_select "form[action^=?]", "/terra/ships/"
+  end
+
+  test "Crescent ships do not show up as Terra ships, and the other way round" do
+    crescent_ships_for("new@example.com", crescent_ship("rec1"))
+    sign_in_as(@new)
+    assert_equal [ "crescent" ], @new.imported_ships.pluck(:ysws)
+    assert_redirected_to "/crescent/projects"
+  end
+
+  test "picking a Terra ship, the prize screen, the rules and the welcome pay the bonus once" do
+    terra_ships_for("new@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
+    sign_in_as(@new)
+    ship = @new.imported_ships.for_program("terra").find_by!(title: "Two")
+    post "/terra/ships/#{ship.id}"
+    assert_redirected_to "/onboarding/prize"
+    assert_equal [ "Two" ], @new.projects.where(active: true).map(&:name)
+    @new.update_columns(prize_key: Prize.paid.first.key)
+    get "/terra/rules"
+    assert_response :success
+    assert_select "form[action=?]", "/terra/rules"
+    YswsImport::Bonus.credit!(@new, terra)
+    YswsImport::Bonus.credit!(@new, terra)
+    assert_equal [ 5 ], CoinTransaction.where(user: @new, kind: "ysws_import").pluck(:amount)
+    assert_equal "ysws_import:terra:#{@new.id}", CoinTransaction.find_by!(user: @new, kind: "ysws_import").idempotency_key
+  end
+
+  test "no Terra match after a /terra sign-in carries on to normal onboarding with the Terra help line, once" do
+    sign_in_as(@new, params: { via: "terra" })
+    assert_no_match %r{/terra}, request.path
+    get "/onboarding/prize"
+    assert_select ".ysws-help", "Shipped to Terra with another email? Ask in #battletown."
+    get "/onboarding/prize"
+    assert_select ".ysws-help", 0
+  end
+
+  test "an unknown via value is ignored" do
+    sign_in_as(@new, params: { via: "nonsense" })
+    get "/onboarding/prize"
+    assert_select ".ysws-help", 0
+  end
+
+  test "an existing player with Terra ships sees the Terra card, imports for the coins, and it is gone" do
+    terra_ships_for("done@example.com", terra_ship("recT1"), terra_ship("recT2", title: "Two"))
+    sign_in_as(@old)
+    get "/dashboard"
+    assert_select ".ysws-offer .next-step__title", "You shipped to Terra. Import your projects for 5 coins."
+    assert_select ".ysws-offer form[action=?]", "/terra/import"
+    post "/terra/import"
+    assert_redirected_to dashboard_path
+    assert_equal 2, @old.projects.count
+    assert_equal "ysws_import:terra:#{@old.id}", CoinTransaction.find_by!(user: @old, kind: "ysws_import").idempotency_key
+    get "/dashboard"
+    assert_select ".ysws-offer", 0
+    post "/terra/import"
+    assert_equal 1, CoinTransaction.where(user: @old, kind: "ysws_import").count
+  end
+
+  test "someone with ships in both programs is offered each in turn and paid once per program" do
+    crescent_ships_for("new@example.com", crescent_ship("rec1"))
+    terra_ships_for("new@example.com", terra_ship("recT1"))
+    sign_in_as(@new)
+    assert_redirected_to "/crescent/projects"
+    post "/crescent/new"
+    assert_redirected_to onboarding_path
+    follow_redirect!
+    assert_redirected_to "/terra/projects"
+  end
+
+  test "dismissing the Terra card leaves a Crescent card alone" do
+    crescent_ships_for("done@example.com", crescent_ship("rec1"))
+    terra_ships_for("done@example.com", terra_ship("recT1"))
+    sign_in_as(@old)
+    get "/dashboard"
+    assert_select ".ysws-offer .next-step__title", "You shipped to Crescent. Import your projects for 5 coins."
+    post "/terra/import/dismiss"
+    assert_equal 1, @old.imported_ships.for_program("crescent").where(declined_at: nil).count
+    assert_equal 0, @old.imported_ships.for_program("terra").where(declined_at: nil).count
+  end
+
+  test "the Terra import endpoints refuse someone with nothing from Terra on offer" do
+    crescent_ships_for("done@example.com", crescent_ship("rec1"))
+    sign_in_as(@old)
+    post "/terra/import"
+    assert_redirected_to dashboard_path
+    assert_equal 0, CoinTransaction.where(user: @old, kind: "ysws_import").count
   end
 
   # The web never asks Airtable: with the local source in use, sign-in, the onboarding decision and the dashboard make no Airtable object call and no HTTP.

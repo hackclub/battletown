@@ -1,12 +1,12 @@
 module Admin
-  # /admin/crescent: staff find someone's Crescent ships by the email they used there and attach them to a Battletown account by hand (for people whose
-  # Crescent email is not their Hack Club one). Attaching writes the ships to that account (YswsImport::Importer) and an audit row first (ids and
-  # counts, never the email). It reads the local copy of the Crescent ships (YswsShip) and shows how many it holds and when it was last synced from
+  # /admin/crescent, /admin/terra: staff find someone's ships in that program by the email they used there and attach them to a Battletown account by hand
+  # (for people whose email there is not their Hack Club one). Attaching writes the ships to that account (YswsImport::Importer) and an audit row first (ids and
+  # counts, never the email). It reads the local copy of the program's ships (YswsShip) and shows how many it holds and when it was last synced from
   # Airtable, or the last error; "Sync now" queues a sync in the background (YswsImport::Sync). Read-only against Airtable.
   class YswsImportsController < BaseController
-    PROGRAM = "crescent".freeze
+    before_action :set_program
 
-    helper_method :program
+    helper_method :program, :admin_imports_path, :sync_admin_imports_path
 
     def show
       @status = lookup_status
@@ -15,33 +15,40 @@ module Admin
       return unless @query
 
       @ships = lookup { YswsImport.source.ships_for(@query, program: program) }
-      @held_by = ImportedShip.where(ysws: PROGRAM, record_id: @ships.map(&:record_id)).index_by(&:record_id) if @ships
+      @held_by = ImportedShip.where(ysws: program.key, record_id: @ships.map(&:record_id)).index_by(&:record_id) if @ships
     end
 
     def sync
-      CrescentSyncJob.perform_later
-      redirect_to admin_ysws_imports_path, notice: "Sync started. It runs in the background; reload in a minute to see the result.", status: :see_other
+      YswsSyncJob.perform_later(program.key)
+      redirect_to admin_imports_path, notice: "Sync started. It runs in the background; reload in a minute to see the result.", status: :see_other
     end
 
     def create
       query = params[:q].to_s.strip.downcase
       target = find_user(params[:account])
-      return redirect_to(admin_ysws_imports_path(q: query), alert: "No Battletown account matches that email or id.", status: :see_other) unless target
+      return redirect_to(admin_imports_path(q: query), alert: "No Battletown account matches that email or id.", status: :see_other) unless target
 
       ships = lookup { YswsImport.source.ships_for(query, program: program) }
-      return redirect_to(admin_ysws_imports_path(q: query), alert: "The lookup failed, so nothing was attached.", status: :see_other) if ships.nil?
-      return redirect_to(admin_ysws_imports_path(q: query), alert: "No ships found for that email.", status: :see_other) if ships.empty?
+      return redirect_to(admin_imports_path(q: query), alert: "The lookup failed, so nothing was attached.", status: :see_other) if ships.nil?
+      return redirect_to(admin_imports_path(q: query), alert: "No ships found for that email.", status: :see_other) if ships.empty?
 
       result = ImportedShip.transaction do
-        AdminAudit.record!(actor: current_user, action: "ysws_ships_attached", subject: target, metadata: { program: PROGRAM, ships: ships.size })
+        AdminAudit.record!(actor: current_user, action: "ysws_ships_attached", subject: target, metadata: { program: program.key, ships: ships.size })
         YswsImport::Importer.attach!(user: target, program: program, ships: ships)
       end
-      redirect_to admin_ysws_imports_path(q: query), notice: attached_notice(result, target), status: :see_other
+      redirect_to admin_imports_path(q: query), notice: attached_notice(result, target), status: :see_other
     end
 
     private
 
-    def program = @program ||= YswsImport::Program.find(PROGRAM)
+    def set_program = @program = YswsImport::Program.find(params[:program]) or raise ActionController::RoutingError, "Not Found"
+
+    def program = @program
+
+    # This program's own page and its sync button's path (/admin/crescent, /admin/terra).
+    def admin_imports_path(*args, **options) = public_send("admin_#{program.key}_imports_path", *args, **options)
+
+    def sync_admin_imports_path = public_send("sync_admin_#{program.key}_imports_path")
 
     def find_user(text)
       text = text.to_s.strip
@@ -54,7 +61,7 @@ module Admin
     def lookup
       yield
     rescue StandardError => error
-      Rails.logger.warn("Admin Crescent lookup failed: #{error.class.name}")
+      Rails.logger.warn("Admin #{program.ysws_name} lookup failed: #{error.class.name}")
       nil
     end
 
@@ -69,7 +76,7 @@ module Admin
     end
 
     def sync_status
-      run = YswsImport::Sync.last_run
+      run = YswsImport::Sync.last_run(program)
       return "Never synced from Airtable yet." unless run
 
       synced = run[:last_ok_at] ? "Last synced #{run[:last_ok_at].utc.strftime('%-d %b %Y %H:%M')} UTC." : "Never synced successfully."

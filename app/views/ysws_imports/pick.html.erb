@@ -1,0 +1,12 @@
+<%# Which project from the program to continue, newest first. Tapping a card picks it (no Continue button); the last button gives up the bonus. -%>
+<%= render layout: "onboardings/frame", locals: { step: "made", title: "Awesome! Which project do you want to continue?", encouragement: "" } do %>
+  <div class="basecoat choice-wrap">
+    <div class="ysws-ships">
+      <% ships.each do |ship| %>
+        <%= button_to ysws_route(program, :choose, ship), class: "option-card ysws-ship", form: { data: { turbo: false } } do %><%= render "ysws_imports/ship", ship: ship %><% end %>
+      <% end %>
+    </div>
+  </div>
+  <div class="ysws-nevermind"><%= button_to "Nevermind, I want to start something new (no bonus)", ysws_route(program, :new), class: "btn", form: { data: { turbo: false } } %></div>
+  <p class="ysws-note">Your <%= ship_name %> hours don't carry over. Coding time counts from today.</p>
+<% end %>
