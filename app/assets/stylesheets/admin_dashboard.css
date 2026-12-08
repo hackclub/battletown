@@ -103,7 +103,8 @@
 .admin-river__col--worst { background: var(--color-danger-bg); color: var(--color-danger-ink); }
 .admin-river__cols { grid-template-rows: auto 9rem repeat(7, auto); }
 .admin-river__label { font-size: var(--text-sm); font-weight: 700; align-self: end; overflow-wrap: anywhere; }
-.admin-river__chart { inline-size: 100%; block-size: 100%; overflow: visible; }
+/* 1px wide, at least the column: an SVG's own width (300px in WebKit) must not set the column's size. */
+.admin-river__chart { inline-size: 1px; min-inline-size: 100%; block-size: 100%; overflow: visible; }
 .admin-river__shape { fill: var(--color-primary); }
 .admin-river__col--worst .admin-river__shape { fill: var(--color-danger); }
 .admin-river__baseline { stroke: var(--color-border); stroke-width: 2; }
