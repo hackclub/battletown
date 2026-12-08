@@ -591,7 +591,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 .pledge__sign { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
 /* the hold-to-sign button is the shared .slab-btn (components.css) in the page's blue; the fill runs inside the face, clipped to its rounded shape, so it moves with the face */
-.pledge__hold {
+.pledge__hold, .pledge__button {
   --slab-face: var(--color-blue); --slab-base: var(--color-blue-edge); --slab-fg: var(--color-primary-contrast); --slab-focus: var(--color-ink-blue);
   width: 100%; max-width: 26rem; font: 400 clamp(1.25rem, 5.4vw, 1.625rem)/1 var(--font-display); letter-spacing: -0.05em;
   -webkit-user-select: none; user-select: none; touch-action: manipulation;

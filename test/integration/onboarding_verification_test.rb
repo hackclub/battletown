@@ -73,7 +73,7 @@ class OnboardingVerificationTest < ActionDispatch::IntegrationTest
 
     get onboarding_step_path("signup")
     assert_response :success
-    assert_select "button", /Hold to sign with Hack Club/
+    assert_select "button", /\ASign up with Hack Club\z/
     assert_no_match(/verif|identity/i, css_select("main").text)
   end
 

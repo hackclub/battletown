@@ -45,8 +45,7 @@ class LandingSystemTest < ApplicationSystemTestCase
     # The browser's own zone is sent with the step; nothing is asked. The slider's Continue sends the step.
     find(".onboarding__actions button").click
     assert_current_path "/onboarding/signup"
-    button = find(".pledge__hold")
-    page.driver.browser.action.click_and_hold(button.native).pause(duration: 1.6).release.perform # holding signs
+    click_button "Sign up with Hack Club" # a plain click signs up (no hold since 2026-12-08)
     assert_current_path "/onboarding/account"
     assert_equal 1, User.where(hca_uid: "ident!system-test").count
   end

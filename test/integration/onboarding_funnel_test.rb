@@ -35,7 +35,7 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     File.write(File.join(dir, "#{name}.html"), response.body) if dir.present?
   end
 
-  test "the sign-up step is a pledge built from the answers, with one hold-to-sign button that sends the same sign-up request" do
+  test "the sign-up step is a pledge built from the answers, with one plain sign-up button (no hold)" do
     visitor_to_reveal
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
@@ -48,8 +48,9 @@ class OnboardingFunnelTest < ActionDispatch::IntegrationTest
     assert_select ".hero__stickers"
     assert_select ".pledge__stickers", /Free stickers when you sign up!/
     assert_select ".pledge__signature .pledge__name", 0
-    assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button.slab-btn", /Hold to sign with Hack Club/
+    assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button.slab-btn", /\ASign up with Hack Club\z/
     assert_select "button.slab-btn", 1
+    assert_select "[data-controller~=pledge-hold], .pledge__hold, .pledge__fill", 0 # a click signs up; nothing to hold
     assert_select ".pledge__terms", /By signing up you agree to/
     %w[reveal__plan reveal__boss celebration__summary checks].each { |gone| assert_select ".#{gone}", 0 }
     save_shot("pledge")

@@ -584,7 +584,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
     assert_response :success
-    assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button", /Hold to sign with Hack Club/
+    assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button", /\ASign up with Hack Club\z/
     assert_select ".pledge__fine", /By signing up you agree to/
     assert_select ".pledge__text", /8BitDo Pro 2/
   end
