@@ -101,6 +101,8 @@ Rails.application.routes.draw do
   resources :ships, only: %i[show edit update] do
     member { patch :withdraw }
   end
+  # The ticks on the dashboard's list of what the reviewer asked for; each one saves as it is made.
+  patch "ships/:ship_id/todos", to: "ship_todos#update", as: :ship_todos, format: false, constraints: { ship_id: /\d+/ }
 
   # Ship screenshots (flag `ship_screenshots`: the routes do not exist while it is off). The owner and staff only; others get a 404.
   constraints Features::Constraint.new(:ship_screenshots) do

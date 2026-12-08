@@ -30,6 +30,8 @@
     <% end %>
   <% end %>
 
+  <%= render "dashboard/changes_todos", ship_id: project.ship.id if stage.cta == :fix %>
+
   <% case stage.cta %>
   <% when :link %>
     <% options = d.hackatime_options %>
