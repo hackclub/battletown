@@ -27,7 +27,7 @@
               render("admin/ships/lapse_split", limits: lapse_limits) }
 ] : [] %>
 <% checks = [
-  { key: "name", required: true, question: "Does this name seem like a real name? First name, last name?", fail: "Change your name to your real first and last name",
+  { key: "name", required: true, question: "Does this look like a real first and last name? A preferred name is fine; a handle or placeholder is not.", fail: "Use a real first and last name on [Hack Club Auth](#{Rails.configuration.x.hca.issuer}/identity/edit). A preferred name is fine, but no nicknames or handles.",
     evidence: tag.p(name, class: "review-check__name") },
   { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "Replace the screenshot with one of your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },

@@ -2,7 +2,7 @@
 <p style="margin:0 0 12px;">Thanks for shipping <strong><%= @values[:project] %></strong>. Here is what the reviewer asked for:</p>
 <% if @values[:todos].present? %>
   <ul style="margin:0 0 12px;padding:10px 14px 10px 32px;background:#f4f1ea;border-radius:8px;">
-    <% @values[:todos].each do |todo| %><li style="margin:2px 0;"><%= todo %></li><% end %>
+    <% @values[:todos].each do |todo| %><li style="margin:2px 0;"><%= todo_html(todo, style: "color:#a8481a;") %></li><% end %>
   </ul>
 <% else %>
   <p style="margin:0 0 12px;padding:10px 14px;background:#f4f1ea;border-radius:8px;"><%= @values[:quote] %></p>

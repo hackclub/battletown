@@ -13,7 +13,7 @@
   <% notes.checks.each_with_index do |label, index| %>
     <label class="option" for="reviewer-note-<%= index %>">
       <%= check_box_tag "notes_done[]", index, reviewer_notes_ticked.include?(index.to_s), id: "reviewer-note-#{index}" %>
-      <span><%= label %></span>
+      <span><%= todo_html(label) %></span>
     </label>
   <% end %>
 </fieldset>

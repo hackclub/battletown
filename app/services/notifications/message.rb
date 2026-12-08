@@ -132,7 +132,7 @@ module Notifications
       notes = Ships::ReviewerNotes.for(ship)
       return sentence(notes.quote) if notes.todos.empty?
 
-      notes.todos.map { |todo| "\u2022 #{todo.to_s.squish.truncate(REASON_MAX)}" }.join(" ")
+      notes.todos.map { |todo| "\u2022 #{Ships::TodoText.plain(todo.to_s.squish).truncate(REASON_MAX)}" }.join(" ")
     end
 
     # Only while the `returning` flag is on, only while the idle period it was queued for is still the current one, and

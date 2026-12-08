@@ -12,7 +12,7 @@
     <% notes.checks.each_with_index do |label, index| %>
       <label class="changes-todos__row" for="changes-todo-<%= index %>">
         <%= check_box_tag "done[]", index, ticked.include?(index), id: "changes-todo-#{index}" %>
-        <span><%= label %></span>
+        <span><%= todo_html(label) %></span>
       </label>
     <% end %>
   </div>

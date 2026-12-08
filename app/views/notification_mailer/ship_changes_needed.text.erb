@@ -4,7 +4,7 @@ Thanks for shipping <%= @values[:project] %>. Here is what the reviewer asked fo
 
 <% if @values[:todos].present? -%>
 <% @values[:todos].each do |todo| -%>
-- <%= todo %>
+- <%= Ships::TodoText.plain(todo) %>
 <% end -%>
 <% else -%>
 <%= @values[:quote] %>
