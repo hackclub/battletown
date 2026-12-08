@@ -5,8 +5,8 @@ class ShipTodoLinksTest < ActionView::TestCase
   include ShipsHelper
 
   test "a bracketed link shows its words as the link, in a new tab" do
-    html = todo_html("Use a real name on [Hack Club Auth](https://auth.hackclub.com/identity/edit). A preferred name is fine.")
-    assert_dom_equal %(Use a real name on <a target="_blank" rel="noopener noreferrer" href="https://auth.hackclub.com/identity/edit">Hack Club Auth</a>. A preferred name is fine.), html
+    html = todo_html("Put a first and last name on [Hack Club Auth](https://auth.hackclub.com/identity/edit), not a handle. It doesn't have to be your legal name.")
+    assert_dom_equal %(Put a first and last name on <a target="_blank" rel="noopener noreferrer" href="https://auth.hackclub.com/identity/edit">Hack Club Auth</a>, not a handle. It doesn't have to be your legal name.), html
   end
 
   test "a bare https address is a link labeled with its host" do
