@@ -110,21 +110,25 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
     assert_equal 0, step(result, :visited).lost
   end
 
-  test "the biggest drop is the step that loses the largest share of the step before it, and only one is marked" do
+  test "the biggest drop is the step that loses the most people, not the largest share of a handful, and only one is marked" do
     10.times { walk(:visited) }
     8.times { walk(:age) }
     3.times { walk(:signup) }
     result = funnel
     # visited 21, age 11 (lost 10 of 21, 47.6%), prize 3 (lost 8 of 11, 72.7%), then the three who reached sign-up never signed up (lost 3 of 3, 100%).
-    assert_equal [ :signed_up ], result.steps.select(&:biggest_drop).map(&:key)
-    3.times { |n| player("signer-#{n}") } # once they have signed up, the biggest loss is the prize step
-    result = funnel
-    assert_equal [ :onboarded ], result.steps.select(&:biggest_drop).map(&:key) # none of them finished onboarding
-    3.times { |n| User.find_by!(hca_uid: "funnel-signer-#{n}").update_columns(onboarded_at: Time.utc(2026, 11, 8)) }
-    result = funnel
-    assert_equal [ :hackatime ], result.steps.select(&:biggest_drop).map(&:key)
+    assert_equal [ :age ], result.steps.select(&:biggest_drop).map(&:key)
+    assert_equal [ 10, 47.6 ], [ step(result, :age).lost, step(result, :age).lost_percent ]
     assert_equal [ 8, 72.7 ], [ step(result, :prize).lost, step(result, :prize).lost_percent ]
-    assert_equal 47.6, step(result, :age).lost_percent
+    3.times { |n| player("signer-#{n}") }
+    assert_equal [ :age ], funnel.steps.select(&:biggest_drop).map(&:key)
+  end
+
+  test "a tie in people lost marks the earlier step" do
+    3.times { walk(:visited) }
+    3.times { walk(:age) }
+    result = funnel
+    assert_equal [ 3, 3 ], [ step(result, :age).lost, step(result, :prize).lost ]
+    assert_equal [ :age ], result.steps.select(&:biggest_drop).map(&:key)
   end
 
   test "a step reached by more people than the one before it loses no one" do
