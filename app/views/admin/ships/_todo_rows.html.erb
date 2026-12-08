@@ -5,7 +5,7 @@
 </div>
 <template data-todo-list-target="template">
   <div class="todo-list__row">
-    <input type="text" class="input" aria-label="To-do" autocomplete="off" data-action="input->todo-list#input keydown->todo-list#keydown paste->todo-list#paste">
+    <input type="text" class="input" aria-label="To-do" autocomplete="off" data-action="input->todo-list#input keydown->todo-list#keydown paste->todo-list#paste blur->todo-list#blur">
     <button type="button" class="todo-list__remove" aria-label="Remove this to-do" data-action="todo-list#remove">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
     </button>

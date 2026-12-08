@@ -63,6 +63,8 @@ export default class extends Controller {
   }
 
   add() {
+    const empty = this.inputs().find((input) => input.value.trim() === "")
+    if (empty) return empty.focus() // one empty row at a time
     if (this.inputs().length >= this.maxValue) return
     this.build().focus()
     this.refresh()
@@ -82,8 +84,14 @@ export default class extends Controller {
 
   keydown(event) {
     const input = event.target
-    if (event.key === "Enter") {
+    if (event.key === "Escape") {
+      // Leave the row. The page's own Escape handlers (the outcome menu, a pop-up) are not for this.
       event.preventDefault()
+      event.stopPropagation()
+      input.blur()
+    } else if (event.key === "Enter") {
+      event.preventDefault()
+      if (input.value.trim() === "") return
       if (this.inputs().length >= this.maxValue) return
       this.build("", input.closest(".todo-list__row").nextElementSibling).focus()
       this.refresh()
@@ -95,6 +103,16 @@ export default class extends Controller {
       previous.focus()
       this.refresh()
     }
+  }
+
+  // An empty row that loses focus goes, except the last one left (it stays as the box to type into). Moving to this list's own buttons keeps it,
+  // so a click on "Add a to-do" or the x still lands where it was aimed.
+  blur(event) {
+    const input = event.target
+    if (input.value.trim() !== "" || this.inputs().length < 2) return
+    if (event.relatedTarget?.closest?.(".todo-list__remove, [data-todo-list-add]")) return
+    input.closest(".todo-list__row").remove()
+    this.refresh()
   }
 
   paste(event) {
