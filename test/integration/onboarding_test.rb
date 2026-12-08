@@ -75,13 +75,13 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "progress.onboarding-top__bar[value='1']" # a signed-in person skips the age screen
 
     step("prize", prize_key: "tshirt")
-    assert_redirected_to onboarding_step_path("made")
+    assert_redirected_to onboarding_step_path("coding_when")
     follow_redirect!
     assert_select ".transition--proof", 0 # no others-like-you splash
     assert_select "#onboarding-prize-dock", (Prize.find("tshirt").image.present? ? 1 : 0) # the docked picture, only for a prize that has one
 
     step("schedule", coding_day_names: %w[monday wednesday], coding_time: "18:30", time_zone: "UTC")
-    assert_redirected_to onboarding_step_path("account") # a first-timer has no obstacle questions, and signed in there is no sign-up screen
+    assert_redirected_to onboarding_step_path("account") # signed in there is no sign-up screen
 
     step("account") # Hackatime connects on the way; the account step only sends them back to itself
     assert_redirected_to onboarding_step_path("account")
@@ -227,7 +227,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
     get onboarding_path
     assert_redirected_to dashboard_path
-    %w[age prize made schedule signup account found celebrate].each do |name|
+    %w[age prize schedule signup account found celebrate].each do |name|
       get onboarding_step_path(name)
       assert_redirected_to dashboard_path, "#{name} should be closed"
       assert_equal "no-store", response.headers["Cache-Control"]
@@ -324,14 +324,9 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     user.update!(onboarding_step: 3)
     sign_in_as user
 
-    get onboarding_step_path("made")
-    assert_select "fieldset legend", "Have you coded a project before?"
-    assert_select ".choice-grid--rows .choice input.choice__input[type=radio][name='answer[value]']", 4
-    assert_select "textarea", 0
-
     get onboarding_step_path("schedule")
     assert_select "legend", "Daily pace"
-    assert_select ".choice-grid--rows input[type=radio][name='user[pace_minutes]']", 4
+    assert_select ".choice-grid--rows input[type=radio][name='user[pace_minutes]']", 6
 
     user.update!(onboarding_step: 5)
     reach_found(user)
@@ -364,14 +359,10 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     assert_select "p#onboarding-lead"
 
     finish_through(user, "prize")
-    get onboarding_step_path("made")
-    assert_select "form .choice-grid--rows input[type=radio][name='answer[value]']"
-    assert_select "form button.btn", 0
-
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
-    assert_select "form input[type=range]", 1 # the pace is the one accepted exception: a four-stop slider with its own Continue
-    assert_select "form .slider__stop", 4
+    assert_select "form input[type=range]", 1 # the pace is the one accepted exception: a six-stop slider with its own Continue
+    assert_select "form .slider__stop", 6
   end
 
   test "a missing prize is reported against the first option" do
@@ -581,8 +572,9 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     step("prize", prize_key: "nope")
     assert_response :unprocessable_content
     step("prize", prize_key: "tshirt")
+    walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
-    assert_redirected_to onboarding_step_path("made")
+    assert_response :success
   end
 
   test "answers live in the session until sign-in: no user is created, the sign-up step summarises them" do
@@ -592,8 +584,9 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     walk_quiz_to("signup")
     get onboarding_step_path("signup")
     assert_response :success
+    assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button", /\ASign up with Hack Club\z/
+    assert_select ".pledge__fine", /By signing up you agree to/
     assert_select ".pledge__text", /8BitDo Pro 2/
-    assert_select "form[action='/auth/hack_club'][method=post][data-turbo=false] button", /Hold to sign with Hack Club/
   end
 
   test "signing in at the end carries the answers onto the new account, makes no project and goes to the account step" do
@@ -651,7 +644,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     sign_in_as User.new(hca_uid: "ident!partway")
     assert_equal "tshirt", User.find_by!(hca_uid: "ident!partway").prize_key
     follow_redirect!
-    assert_redirected_to onboarding_step_path("made")
+    assert_redirected_to onboarding_step_path("coding_when")
   end
 
   test "a signed-in user never sees the age or sign-up steps" do
@@ -669,12 +662,12 @@ class OnboardingTest < ActionDispatch::IntegrationTest
   test "the prize step leads straight to the next step with no others-like-you splash" do
     anonymous_through("age")
     step("prize", prize_key: "tshirt")
-    assert_redirected_to onboarding_step_path("made")
+    assert_redirected_to onboarding_step_path("coding_when")
     follow_redirect!
     assert_response :success
     assert_select ".transition--proof", 0
     assert_select "progress.onboarding-top__bar[value='3']"
-    assert_select "h1", "Have you coded a project before?"
+    assert_select "h1", "When do you usually code?"
   end
 
 
@@ -690,7 +683,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     step("prize", prize_key: "tshirt")
     get onboarding_step_path("prize") # not the step after the one just saved: the flag is dropped, not shown here
     assert_select ".transition", 0
-    get onboarding_step_path("made")
+    get onboarding_step_path("schedule")
     assert_select ".transition", 0
   end
 

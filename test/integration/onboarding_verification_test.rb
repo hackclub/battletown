@@ -5,7 +5,7 @@ require "test_helper"
 # eligibility_gate_test, which this file does not change).
 class OnboardingVerificationTest < ActionDispatch::IntegrationTest
   STATUSES = %w[needs_submission pending verified ineligible].freeze
-  SIGNED_IN_STEPS = %w[prize made schedule account found celebrate].freeze
+  SIGNED_IN_STEPS = %w[prize schedule account found celebrate].freeze
 
   setup { OmniAuth.config.test_mode = true }
 
@@ -73,8 +73,7 @@ class OnboardingVerificationTest < ActionDispatch::IntegrationTest
 
     get onboarding_step_path("signup")
     assert_response :success
-    assert_select ".pledge__stickers", "Free stickers when you sign up!"
-    assert_select "button", /Hold to sign with Hack Club/
+    assert_select "button", /\ASign up with Hack Club\z/
     assert_no_match(/verif|identity/i, css_select("main").text)
   end
 

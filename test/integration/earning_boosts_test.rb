@@ -298,22 +298,55 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
       user = onboarding_player
       get onboarding_step_path("crew")
       assert_response :success
-      assert_select "button", "Start a team"
-      assert_select "button", "Skip for now"
-      patch onboarding_step_path("crew")
+      assert_select "h1", "Code with a friend?"
+      assert_select ".option-row input[name=crew_action]", 3 # the same option rows as every other question
+      assert_select ".option-row", text: "Start a team"
+      assert_select ".option-row", text: "I have a team link"
+      assert_select ".option-row", text: "Not now"
+      assert_select "input[name=crew_link]", 0, "the link box opens only after picking I have a team link"
+      patch onboarding_step_path("crew"), params: { crew_action: "skip" }
       assert_redirected_to onboarding_step_path("celebrate")
       assert_not TeamMembership.exists?(user_id: user.id)
     end
   end
 
-  test "starting a team in onboarding makes one and moves on, and the step has no paste-a-code field" do
+  test "starting a team in onboarding makes one and stays to invite people: the team's link with Copy, then Continue moves on" do
     with_feature(:team) do
       user = onboarding_player
-      get onboarding_step_path("crew")
-      assert_select "input[name=invite]", 0
       patch onboarding_step_path("crew"), params: { crew_action: "create" }
-      assert_redirected_to onboarding_step_path("celebrate")
+      assert_redirected_to onboarding_step_path("crew", invite: 1)
       assert TeamMembership.exists?(user_id: user.id)
+      team = TeamMembership.find_by(user_id: user.id).team
+      follow_redirect!
+      assert_response :success
+      assert_select "h1", "Invite your team"
+      assert_select ".crew-invite[data-controller=team-invite][data-team-invite-general-link-value=?]", team_join_url(team.invite_token)
+      assert_select ".crew-invite__copy", "Copy"
+      assert_select ".crew-invite__plus", Teams::Config.current.max_size - 1
+      patch onboarding_step_path("crew"), params: { crew_action: "done" }
+      assert_redirected_to onboarding_step_path("celebrate")
+      get onboarding_step_path("crew")
+      assert_redirected_to onboarding_step_path("celebrate"), "once past it, someone in a team is not asked again"
+    end
+  end
+
+  test "I have a team link opens a box on the same step; a pasted link asks that team to let you in and moves on, and a bad one says so" do
+    with_feature(:team) do
+      founder = users(:onboarded)
+      team = Teams::Crew.create!(user: founder)
+      user = onboarding_player
+      patch onboarding_step_path("crew"), params: { crew_action: "join" }
+      assert_response :success
+      assert_select "input[name=crew_link]", 1
+      assert_select "button", "Ask to join"
+      patch onboarding_step_path("crew"), params: { crew_action: "join", crew_link: "https://example.com/team/join/nope-not-a-real-token" }
+      assert_response :unprocessable_content
+      assert_select "#crew-link-error", /does not work/
+      assert_select "[role=alert]", 1, "the error is said once"
+      patch onboarding_step_path("crew"), params: { crew_action: "join", crew_link: " http://www.example.com/team/join/#{team.invite_token} " }
+      assert_redirected_to onboarding_step_path("celebrate")
+      assert TeamJoinRequest.pending.exists?(team_id: team.id, user_id: user.id), "a request a teammate accepts, not a seat"
+      assert_not TeamMembership.exists?(user_id: user.id, team_id: team.id)
     end
   end
 

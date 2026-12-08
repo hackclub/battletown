@@ -18,6 +18,7 @@ onboarded:
   project_kind: game
   coding_days: 5
   coding_time: "18:30"
+  coding_experience: few # an answer of anything but never or once or twice keeps the dashboard guide pop-up away; no answer plus no linked Hackatime project offers it
   time_zone: UTC
   onboarding_step: 6
   onboarded_at: 2026-11-10 12:00:00

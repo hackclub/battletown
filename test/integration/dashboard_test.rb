@@ -524,9 +524,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the guide pop-up is for new coders only (by their saved quiz answer), until they choose" do
+  test "the guide pop-up is for new coders only (by their saved answer, or with no answer until a Hackatime project is linked), until they choose" do
     dashboard
-    assert_select "dialog.modal--guide", 0, "someone who has not said they are new to coding never sees it"
+    assert_select "dialog.modal--guide", 0, "someone who said they have coded a few times never sees it"
     %w[never little].each do |answer|
       @user.update_columns(coding_experience: answer)
       get dashboard_path
@@ -543,6 +543,15 @@ class DashboardTest < ActionDispatch::IntegrationTest
       get dashboard_path
       assert_select "dialog.modal--guide", 0
     end
+    @user.update_columns(coding_experience: nil)
+    get dashboard_path
+    assert_select "dialog.modal--guide h2", "Do you want to follow a guide for your project?"
+    assert_select "dialog.modal--guide button", count: 2
+    project = @user.projects.first || @user.projects.create!(name: "Guide check", kind: "game")
+    HackatimeLink.create!(user: @user, project: project, hackatime_project: "guide-check", link_method: "manual")
+    get dashboard_path
+    assert_select "dialog.modal--guide", 0, "no answer, but a Hackatime project is linked"
+    HackatimeLink.where(user: @user).delete_all
     @user.update_columns(coding_experience: "never")
     post dashboard_guide_path, params: { choice: "own" }
     assert_redirected_to dashboard_path

@@ -1,5 +1,5 @@
 <%# Right after sign-in, matched by Hack Club email: continue a project from the program (for a bonus) or start something new. With one ship the left card is that project. -%>
-<%= render layout: "onboardings/frame", locals: { step: "made", title: "Hi! It looks like you're coming from #{ship_name}!", encouragement: "You can continue a project you started in #{ship_name} for a bonus, or start something new." } do %>
+<%= render layout: "onboardings/frame", locals: { step: "prize", title: "Hi! It looks like you're coming from #{ship_name}!", encouragement: "You can continue a project you started in #{ship_name} for a bonus, or start something new." } do %>
   <div class="basecoat choice-wrap">
     <div class="ysws-choices">
       <% if @single %>

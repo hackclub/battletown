@@ -31,8 +31,8 @@ class Onboarding::DailyTimeTest < ActiveSupport::TestCase
   end
 
   test "more than the biggest pace choice a day falls back to nothing" do
-    assert_equal 180, DT.minutes_a_day(30, today: TODAY, ends_on: TODAY + 9)
-    assert_nil DT.minutes_a_day(31, today: TODAY, ends_on: TODAY + 9)
+    assert_equal 300, DT.minutes_a_day(50, today: TODAY, ends_on: TODAY + 9)
+    assert_nil DT.minutes_a_day(51, today: TODAY, ends_on: TODAY + 9)
   end
 
   test "the wording" do
@@ -49,18 +49,24 @@ class Onboarding::DailyTimeTest < ActiveSupport::TestCase
     assert_not DT.reachable?(11, 60, today: TODAY, ends_on: ends)
   end
 
-  test "the pace step offers only the paces that finish by the end of the program, else the bigger valid paces, else none" do
+  test "the pace step offers only the paces that finish by the end of the program, up to 5 hours a day, else none" do
     paces = ->(hours, ends_on: nil) { DT.offered_paces(hours, today: TODAY, ends_on: ends_on) }
-    assert_equal [ 30, 60, 120, 180 ], paces.(1)
-    assert_equal [ 30, 60, 120, 180 ], paces.(5)
-    assert_equal [ 60, 120, 180 ], paces.(30)
-    assert_equal [ 120, 180 ], paces.(50)
-    assert_equal [ 240 ], paces.(100) # only a pace past the usual choices finishes it in 30 days
-    assert_equal [], paces.(130) # 130 hours: no valid pace fits in 30 days
-    assert DT.none_in_time?(130, today: TODAY, ends_on: nil)
-    assert_not DT.none_in_time?(100, today: TODAY, ends_on: nil)
-    assert_not DT.none_in_time?(50, today: TODAY, ends_on: nil)
-    assert_equal [ 120, 180 ], paces.(10, ends_on: TODAY + 4) # five days left: 10 hours needs 2 hours a day
+    assert_equal [ 30, 60, 120, 180, 240, 300 ], paces.(1)
+    assert_equal [ 30, 60, 120, 180, 240, 300 ], paces.(5)
+    assert_equal [ 60, 120, 180, 240, 300 ], paces.(30)
+    assert_equal [ 120, 180, 240, 300 ], paces.(50)
+    assert_equal [ 240, 300 ], paces.(100)
+    assert_equal [ 300 ], paces.(130) # 130 hours in 30 days is 4 hours 20 minutes a day: only the 5 hour pace
+    assert_equal [], paces.(160) # no pace up to 5 hours a day fits in 30 days
+    assert_equal [ 120, 180, 240, 300 ], paces.(10, ends_on: TODAY + 4) # five days left: 10 hours needs 2 hours a day
+  end
+
+  test "a prize is pickable in onboarding when the biggest pace (5 hours a day) earns it by the end of the program" do
+    assert DT.pickable?(130, today: TODAY, ends_on: nil)
+    assert_not DT.pickable?(160, today: TODAY, ends_on: nil)
+    assert DT.pickable?(nil, today: TODAY, ends_on: nil)
+    assert_equal 300, DT::PACES.max
+    assert_equal 300, User::PACES.max
   end
 
   test "the committed end date is December 31, 2026; the environment override wins over it" do
