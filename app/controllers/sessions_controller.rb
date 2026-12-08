@@ -75,7 +75,7 @@ class SessionsController < ApplicationController
     return head :not_found unless Rails.env.development?
 
     # ?email=one@example.com (or none@..., or anything at example.com) is another fake person, so the YSWS imports' paths can each be clicked.
-    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com", "terra@example.com" ]) || "dev@example.com"
+    email = params[:email].to_s.strip.downcase.presence_in([ "one@example.com", "none@example.com", "mira@example.com", "terra@example.com", "terra-one@example.com", "terra-none@example.com" ]) || "dev@example.com"
     sub = email == "dev@example.com" ? "dev-user" : "dev-#{email.split('@').first}"
     claims = { "sub" => sub, "name" => (email == "dev@example.com" ? "Dev User" : "Mira K"), "email" => email, "verification_status" => "verified", "ysws_eligible" => true }
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: OnboardingDraft.new(session))
