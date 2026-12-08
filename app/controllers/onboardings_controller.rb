@@ -117,13 +117,20 @@ class OnboardingsController < ApplicationController
 
     case params[:crew_action].to_s
     when "create" then Teams::Crew.create!(user: current_user)
+    when "join"
+      link = params[:crew_link].to_s.strip
+      @crew_join = true
+      return render("crew") if link.empty? # the "I have a team link" row: show the box for the link
+      Teams::Invites.request_join!(user: current_user, token: link[Team::TOKEN_FORMAT_PATH].to_s)
+      flash[:notice] = "Asked to join. A teammate lets you in from their dashboard."
     end
     advance
     subject.save
     track_event(:onboarding_step_completed, step: "crew")
     redirect_to onboarding_step_path(STEPS.fetch(next_index))
   rescue Teams::Crew::Error => error
-    flash.now[:alert] = error.message
+    # A bad link is said once, under its box; anything else (no team made) in the page's banner.
+    @crew_join ? (@crew_error = error.message) : (flash.now[:alert] = error.message)
     render "crew", status: :unprocessable_content
   end
 
