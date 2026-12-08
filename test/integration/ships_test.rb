@@ -322,7 +322,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
 
     get new_project_ship_path(@project, from: ship.id)
     assert_select "textarea[name='ship[description]']", text: /First try/
-    post project_ships_path(@project), params: ship_params(description: "Fixed it")
+    post project_ships_path(@project), params: ship_params(description: "Fixed it").merge(notes_done: %w[0 1])
     again = Ship.order(:id).last
     assert_not_equal ship.id, again.id
     assert_equal ship.window_dates, again.window_dates
