@@ -274,7 +274,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   test "from 4 hours the warning box says how long is left, under the Ship step" do
     sign_in_as @user
     deflation_dashboard(4 * 3600)
-    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within your next hour of coding to keep reviews quick."
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within 1h more coding to keep reviews quick."
   end
 
   test "just under 4 hours there is no warning yet" do
@@ -300,7 +300,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     long = Ships::Config.current.with(min_seconds: 100 * 3600) # a project that cannot ship yet keeps the goal bar
     stub_method(Ships::Config, :current, ->(*) { long }) { deflation_dashboard(4 * 3600 + 600) }
-    assert_select "#dash-goal .goal-card__foot #dash-ship-warning.alert", /\AShip within your next/
+    assert_select "#dash-goal .goal-card__foot #dash-ship-warning.alert", /\AShip within /
     assert_select ".stage__next > #dash-ship-warning", 0, "one box, not two"
   end
 

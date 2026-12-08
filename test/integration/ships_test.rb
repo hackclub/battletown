@@ -191,7 +191,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "details.ship-rules li", text: /coins an hour/, count: 0
-    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship within your next hour of coding to keep reviews quick."
+    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship within 1h more coding to keep reviews quick."
   end
 
   test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do

@@ -2,7 +2,7 @@ module Ships
   # The words about the coin gradient and the "ship now" prompt, for the active project's unshipped time (the ship window). One place, so
   # the dashboard and the ship form say the same thing; every number comes from Game::Config and Coins::Conversion.
   #
-  #   * `warning` (loud: an alert box) from an hour before `coins.ship_warning_hours` ("Ship within your next 45 minutes of coding…") and from it on, for EVERY ship, first or not. Shipping often keeps reviews quick.
+  #   * `warning` (loud: an alert box) from an hour before `coins.ship_warning_hours` ("Ship within 45m more coding…") and from it on, for EVERY ship, first or not. Shipping often keeps reviews quick.
   #     Where the project's gradient has started (a normal ship from the warning on) it also says what an hour earns now.
   #   * `note` (quiet): during a first ship's taper, what an hour earns now (its warning
   #     does not say); past the floor, "You're at 8 coins an hour now."
@@ -56,9 +56,9 @@ module Ships
 
     # The hour before the warning hour: the same alert box, with how long is left.
     def soon
-      return "Ship within #{time_left} of coding to keep reviews quick." if first?
+      return "Ship within #{time_left} more coding to keep reviews quick." if first?
 
-      "Ship within #{time_left} of coding to keep the full #{config.coins_per_hour} coins an hour. Hours past #{hours(start)} earn less."
+      "Ship within #{time_left} more coding to keep the full #{config.coins_per_hour} coins an hour. Hours past #{hours(start)} earn less."
     end
 
     def notes
@@ -85,12 +85,10 @@ module Ships
       "#{value.denominator == 1 ? value.to_i : value.round(2).to_f}h"
     end
 
-    # The time until the warning hour: "your next hour", or "your next 45 minutes" (rounded up, so never less than there is).
+    # The coding time left until the warning hour, in the same short form as the rest: "1h", "45m" (minutes rounded up, so never less than there is).
     def time_left
       minutes = ((warn_at - seconds) / 60.0).ceil
-      return "your next hour" if minutes >= 60
-
-      "your next #{minutes} #{minutes == 1 ? 'minute' : 'minutes'}"
+      minutes >= 60 ? "1h" : "#{minutes}m"
     end
 
     # "5h" or "5h 12m", rounded down: never more than there is.
