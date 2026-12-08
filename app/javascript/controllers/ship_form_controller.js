@@ -376,6 +376,9 @@ export default class extends Controller {
         this.element.prepend(method)
       }
       method.value = "patch"
+      // Rails makes a form's CSRF token for its own address and method: the draft's address needs its own.
+      const token = this.element.querySelector("input[name=authenticity_token]")
+      if (token && data.csrf) token.value = data.csrf
       this.element.querySelectorAll("input[name=from]").forEach((input) => input.remove())
       if (data.edit_path) history.replaceState(null, "", data.edit_path)
     }

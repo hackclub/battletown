@@ -30,6 +30,11 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     assert_current_path dashboard_path
   end
 
+  # The form keeps Submit off until everything is done, so the server's own answers (for an old tab or a script) are reached by switching it on.
+  def force_submit
+    page.execute_script("document.querySelectorAll(\"input[type=checkbox][name^='confirm']\").forEach((box) => { box.checked = true }); const button = document.querySelector('.ship-side .ship-submit'); button.disabled = false; button.form.requestSubmit(button)")
+  end
+
   teardown do
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
@@ -37,7 +42,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
 
   test "yes shows and requires the explanation, no hides it again, and the rule is always visible" do
     visit new_project_ship_path(@project)
-    assert_text "A tutorial followed exactly as written can't be shipped."
+    assert_text(/a tutorial followed exactly as written can.t be shipped\./i)
     assert_no_selector "#ship_made_it_own", visible: :visible # nothing answered yet: the detail is tucked away
     assert_no_selector "#project_tutorial_url", visible: :visible
 
@@ -53,16 +58,16 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     assert_no_selector "#ship_made_it_own[required]", visible: :all
   end
 
-  test "a yes with a short explanation comes back from the server with the answer kept and the box open" do
+  test "a yes with a short explanation is saved as it is typed, and comes back with the answer kept and the box open" do
     visit new_project_ship_path(@project)
-    fill_in "project_repo_url", with: REPO
-    fill_in "project_demo_url", with: "https://play.example.com/farm"
     fill_in "ship_description", with: "Cows with physics"
     choose "Yes, I started from one"
     fill_in "ship_made_it_own", with: "x" * 130
-    click_button "Save draft"
-    assert_text "Draft saved."
-    click_link "Continue draft"
+    sleep 2.5 # the autosave waits a moment after the last keystroke
+    assert_current_path(%r{\A/ships/\d+/edit\z}, wait: 10) # the first autosave made the draft
+    visit current_path
+    assert_selector "#ship-item-tutorial[data-state='done']" # answered and explained: it is a Done row, opened with Change
+    find("#ship-item-tutorial .ship-item__change").click
     assert_checked_field "Yes, I started from one"
     assert_selector "#ship_made_it_own", visible: :visible
     assert_equal "x" * 130, find("#ship_made_it_own").value
@@ -75,7 +80,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     fill_in "ship_description", with: "Cows with physics"
     choose "Yes, I started from one"
     fill_in "ship_made_it_own", with: "I changed the colors."
-    click_button "Ship it"
+    force_submit
     assert_selector "#tutorial-own-error", text: /you have 21/
     assert_selector "#ship_made_it_own[aria-invalid=true]"
 
@@ -90,7 +95,7 @@ class TutorialGuardSystemTest < ApplicationSystemTestCase
     fill_in "project_repo_url", with: REPO
     fill_in "project_demo_url", with: "https://play.example.com/farm"
     fill_in "ship_description", with: "Cows with physics"
-    click_button "Ship it"
+    force_submit
     assert_selector "#tutorial-answer-error"
     choose "No, it is my own idea"
     assert_no_selector "#tutorial-answer-error"
