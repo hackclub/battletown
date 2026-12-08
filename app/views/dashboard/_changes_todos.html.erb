@@ -1,7 +1,6 @@
-<%# locals: (ship_id:) -%>
+<%# locals: (ship:) -%>
 <%# What the reviewer asked for on the project's ship that needs changes, as plain tick boxes above the step. A tick saves as it is made
     (controllers/todo_ticks_controller.js); the ship form asks for each one again before the ship can be sent. -%>
-<% ship = current_user.ships.find(ship_id) %>
 <% notes = Ships::ReviewerNotes.for(ship) %>
 <% ticked = ship.todos_done.map(&:to_i) %>
 <%= form_with url: ship_todos_path(ship.id), method: :patch, class: "changes-todos", data: { controller: "todo-ticks", action: "change->todo-ticks#save" } do %>
