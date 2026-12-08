@@ -99,7 +99,6 @@ take_over: "a flag: take over another reviewer's claim on a ship (the review que
 
 # --- flags and confirmations ---
 refresh: "1 on the address card's check-again button"
-stay: "the step to return to, from a fixed list"
 edit: "a flag"
 cutout: "a flag"
 managed: "1 when the Hackatime picker list was on the form"

@@ -21,8 +21,8 @@ class OnboardingGraphicsTest < ActionDispatch::IntegrationTest
       begin_quiz(prize: "mechanical_keyboard")
       reach_quiz_step("schedule")
       get onboarding_step_path("schedule")
-      assert_select "input[type=range][min='0'][max='2'][step='1'][value='0']", 1 # 30 hours: 1, 2 and 3 hours a day finish in time
-      assert_select ".slider__stop", 3
+      assert_select "input[type=range][min='0'][max='4'][step='1'][value='0']", 1 # 30 hours: 1, 2, 3, 4 and 5 hours a day finish in time
+      assert_select ".slider__stop", 5
       assert_select "input[type=hidden][name='user[pace_minutes]'][value='60']", 1
       assert_select ".onboarding__actions .btn", /Continue/
       assert_no_inline_style

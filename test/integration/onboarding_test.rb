@@ -326,7 +326,7 @@ class OnboardingTest < ActionDispatch::IntegrationTest
 
     get onboarding_step_path("schedule")
     assert_select "legend", "Daily pace"
-    assert_select ".choice-grid--rows input[type=radio][name='user[pace_minutes]']", 4
+    assert_select ".choice-grid--rows input[type=radio][name='user[pace_minutes]']", 6
 
     user.update!(onboarding_step: 5)
     reach_found(user)
@@ -361,8 +361,8 @@ class OnboardingTest < ActionDispatch::IntegrationTest
     finish_through(user, "prize")
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
-    assert_select "form input[type=range]", 1 # the pace is the one accepted exception: a four-stop slider with its own Continue
-    assert_select "form .slider__stop", 4
+    assert_select "form input[type=range]", 1 # the pace is the one accepted exception: a six-stop slider with its own Continue
+    assert_select "form .slider__stop", 6
   end
 
   test "a missing prize is reported against the first option" do

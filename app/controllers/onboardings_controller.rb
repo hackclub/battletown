@@ -157,6 +157,8 @@ class OnboardingsController < ApplicationController
       redirect_to onboarding_step_path(STEPS.fetch(current_user.onboarded? ? first_index : unlocked_index))
     elsif !Onboarding::Flow.visible?(Onboarding::Flow.find(@step), answers, signed_in: signed_in?)
       redirect_to onboarding_step_path(Onboarding::Flow.from(@index, answers, signed_in: signed_in?)) # a screen these answers make pointless
+    elsif @step == "schedule" && !current_user&.onboarded? && prize_cannot_be_earned?
+      redirect_to onboarding_step_path("prize")
     elsif @index > unlocked_index
       redirect_to onboarding_step_path(STEPS.fetch(unlocked_index))
     elsif @step == "celebrate" && signed_in? && !hackatime_ready?
@@ -166,10 +168,14 @@ class OnboardingsController < ApplicationController
 
   # The one onboarding page someone who has finished may still open: the schedule, from "Change pace" or Settings (?edit=1),
   # and the save it sends. Anything else, an old page reached with Back included, goes to the dashboard.
-  def editing_plan? = (@step == "schedule" && (params[:edit].present? || !request.get?)) || switching_prize_from_schedule?
+  def editing_plan? = @step == "schedule" && (params[:edit].present? || !request.get?)
 
-  # The pace step offers other prizes when none can finish in time; picking one saves the prize and comes back to the pace step.
-  def switching_prize_from_schedule? = @step == "prize" && request.patch? && params[:stay] == "schedule"
+  # A saved prize the biggest daily goal cannot earn by the end of the program (it was picked before the picker left such prizes out, or the days
+  # ran out since): the pace slider would have nothing to offer, so the person goes back to pick again.
+  def prize_cannot_be_earned?
+    prize = (Prize.find(subject.prize_key_in_database) if subject.prize_key_in_database.present?)
+    prize.present? && !Onboarding::DailyTime.pickable?(prize.hours)
+  end
 
   def first_index = Onboarding::Flow.index(Onboarding::Flow.from(0, answers, signed_in: signed_in?))
 
@@ -256,6 +262,7 @@ class OnboardingsController < ApplicationController
     user.assign_attributes(step_attributes)
     user.valid?
     REQUIRED.fetch(@step, []).each { |attribute| user.errors.add(attribute, :blank) if user[attribute].blank? }
+    user.errors.add(:prize_key, :blank) if @step == "prize" && user.prize_key.present? && Onboarding::DailyTime.pickable?(Prize.find(user.prize_key)&.hours) == false
     user.errors.add(:coding_days, :blank) if @step == "schedule" && user.coding_days.zero? # worded by OnboardingsHelper
     user.errors.add(:pace_minutes, :inclusion) if @step == "schedule" && pace_not_a_whole_number?(user) && !user.errors.of_kind?(:pace_minutes, :inclusion)
     user.errors.add(:referral_source, :inclusion) if user.referral_source && !ReferralSource.find(user.referral_source)
@@ -302,7 +309,6 @@ class OnboardingsController < ApplicationController
   end
 
   def after_save_path
-    return onboarding_step_path("schedule", edit: (1 if current_user&.onboarded?)) if switching_prize_from_schedule?
     return dashboard_path if current_user&.onboarded?
     # Someone who picked a project from another YSWS (Crescent, Terra) goes from the prize screen to the rules, not through the quiz.
     standing = YswsImport::Choice.for(current_user) if @step == "prize"

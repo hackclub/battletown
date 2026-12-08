@@ -169,7 +169,7 @@ module OnboardingsHelper
   end
 
   def onboarding_error_anchor(attribute)
-    return "user_prize_key_#{Prize.paid.first&.key}" if attribute == :prize_key
+    return "user_prize_key_#{onboarding_pickable_prizes.first&.key}" if attribute == :prize_key
 
     ERROR_ANCHORS[attribute]
   end
@@ -197,7 +197,7 @@ module OnboardingsHelper
   FEATURED_PRIZE_COUNT = 6
 
   def onboarding_featured_prizes
-    paid = Prize.paid
+    paid = onboarding_pickable_prizes
     keys = Array(Rails.application.config_for(:game).dig(:onboarding, :featured_prizes)).map(&:to_s)
     listed = keys.filter_map { |key| paid.find { |prize| prize.key == key } }.uniq
     return listed.first(FEATURED_PRIZE_COUNT) if listed.size >= FEATURED_PRIZE_COUNT && listed.size == keys.size
@@ -208,9 +208,13 @@ module OnboardingsHelper
     Array.new(FEATURED_PRIZE_COUNT) { |i| sorted[(i * (sorted.size - 1) / (FEATURED_PRIZE_COUNT - 1.0)).round] }.uniq
   end
 
+  # The prizes the onboarding picker offers: the paid ones the biggest daily goal can earn by the end of the program (Onboarding::DailyTime.pickable?).
+  # The shop still has all of them.
+  def onboarding_pickable_prizes = Prize.paid.select { |prize| Onboarding::DailyTime.pickable?(prize.hours) }
+
   def onboarding_prize_selection
     picked = subject.prize_key || session[:prize_key]
-    picked if Prize.paid.any? { |prize| prize.key == picked } # an archived item can't be re-picked
+    picked if onboarding_pickable_prizes.any? { |prize| prize.key == picked } # an archived item can't be re-picked, nor one too big to earn by the end of the program
   end
 
   def referral_name(key) = ReferralSource.find(key)&.name
@@ -261,11 +265,6 @@ module OnboardingsHelper
     return unless Onboarding::DailyTime.reachable?(prize.hours, minutes)
 
     "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"
-  end
-
-  # The detail line of an alternative prize on the pace step: its price and when it arrives at the pace it needs.
-  def onboarding_alternative_detail(prize, minutes)
-    "#{coins_text(prize.coins)}. At #{pace_text(minutes)} a day, by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"
   end
 
   # "1 hour 30 minutes" for a daily pace given in minutes (the select's option text).

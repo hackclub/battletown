@@ -61,7 +61,7 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     # this 5-hour prize skips the time frame question (every frame ends at 30 minutes), so no wish exists: the slider starts on the smallest stop
     assert_select "input[type=range][value='0']", 1
     assert_select "input[type=hidden][name='user[pace_minutes]'][value='30']", 1
-    assert_select ".slider__stop", 4
+    assert_select ".slider__stop", 6
     assert_select ".onboarding__actions .btn", /Continue/
   end
 
@@ -319,31 +319,34 @@ class OnboardingScheduleTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "a prize no pace can reach offers other prizes that finish, each with its price and date, and never says too slow" do
-    ShopItem.create!(key: "huge_thing", name: "Huge thing", description: "Very big.", emoji: "x", coins: 2000, tier: "shop", kind: "regular", position: 90)
-    visit_pace_step_for("huge_thing")
-    assert_select "input[type=range]", 0
-    assert_select "input[name='user[pace_minutes]']", 0
-    rows = css_select("form[action='#{onboarding_step_path('prize')}'] input[name='user[prize_key]']")
-    assert_includes 1..3, rows.size
-    rows.each do |input|
-      other = Prize.find(input["value"])
-      assert_operator other.coins, :<, 2000
-      assert Onboarding::DailyTime.offered_paces(other.hours).any?, "#{other.key} must finish at some pace"
+  test "the prize picker leaves out a prize no pace up to 5 hours a day can earn by the end of the program, and the pace step sends such a saved prize back" do
+    travel_to Time.utc(2026, 12, 8, 12) do # 24 days left: 5 hours a day earns 120 hours
+      reachable = ShopItem.create!(key: "big_reachable", name: "Big reachable", description: "Big.", emoji: "x", coins: 1200, tier: "shop", kind: "regular", position: 90)
+      huge = ShopItem.create!(key: "huge_thing", name: "Huge thing", description: "Very big.", emoji: "x", coins: 200_000, tier: "shop", kind: "regular", position: 91)
+      step("age", age_group: "teen")
+      get onboarding_step_path("prize")
+      keys = css_select("input[name='user[prize_key]']").map { |input| input["value"] }
+      assert_includes keys, reachable.key if Onboarding::DailyTime.pickable?(Prize.find(reachable.key).hours)
+      assert_not_includes keys, huge.key
+      assert_not Onboarding::DailyTime.pickable?(Prize.find(huge.key).hours)
+
+      step("prize", prize_key: huge.key)
+      assert_response :unprocessable_content, "a prize the picker does not offer is refused"
+      assert_nil OnboardingDraft.new(session).prize_key
+
+      # A prize saved before (or one the days ran out on) sends the person back to the picker instead of an empty slider.
+      user = users(:new_user)
+      user.update_columns(prize_key: huge.key, onboarding_step: 3)
+      sign_in_as user
+      get onboarding_step_path("schedule")
+      assert_redirected_to onboarding_step_path("prize")
     end
-    assert_select ".option-row .option-row__note", /coins\. At .* a day, by /
-    assert_no_match(/too slow|won't finish|Even 3 hours/i, response.body)
-    patch onboarding_step_path("prize"), params: { user: { prize_key: rows.first["value"] }, stay: "schedule" }
-    assert_redirected_to onboarding_step_path("schedule")
-    assert_equal rows.first["value"], OnboardingDraft.new(session).prize_key
-    get onboarding_step_path("schedule")
-    assert_select "input[type=range], input[name='user[pace_minutes]']"
   end
 
   test "a reachable prize offers only the paces that finish" do
     travel_to Time.utc(2026, 11, 22, 12) do # the paces that finish depend on the days left in the program
       visit_pace_step_for("mechanical_keyboard")
-      assert_select ".slider__stop", 3
+      assert_select ".slider__stop", 5
       assert_select "form[action='#{onboarding_step_path('prize')}']", 0
       assert_no_match(/too slow|won't finish/i, response.body)
     end
@@ -354,7 +357,7 @@ class OnboardingsHelperScheduleTest < ActionView::TestCase
   include OnboardingsHelper
 
   test "paces read in plain words" do
-    assert_equal [ "15 minutes", "30 minutes", "45 minutes", "1 hour", "1 hour 30 minutes", "2 hours", "3 hours", "4 hours" ], pace_options.map(&:first)
+    assert_equal [ "15 minutes", "30 minutes", "45 minutes", "1 hour", "1 hour 30 minutes", "2 hours", "3 hours", "4 hours", "5 hours" ], pace_options.map(&:first)
     assert_equal User::PACES, pace_options.map(&:last)
   end
 

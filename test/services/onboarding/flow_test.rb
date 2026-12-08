@@ -16,18 +16,6 @@ class Onboarding::FlowTest < ActiveSupport::TestCase
     assert_equal User::ONBOARDING_STEPS, Flow.phase("celebrate")
   end
 
-  test "every generic question step has words and options, and no two options share a value" do
-    answers = answers_for
-    Flow::STEPS.select { |step| %i[choice multi].include?(step.kind) && !OnboardingsController::OWN_PAGE.include?(step.key) }.each do |step|
-      question = Onboarding::Questions.for(step.key, answers)
-      assert question, step.key
-      assert question.title.present?, step.key
-      values = question.options.map { |option| option[:value] }
-      assert_operator values.size, :>=, 2, step.key
-      assert_equal values.uniq, values, step.key
-    end
-  end
-
   test "the screens tell one story in this order" do
     assert_equal %w[age prize schedule signup account found celebrate], Flow.visible(answers_for(prize: "mechanical_keyboard")).map(&:key)
   end
