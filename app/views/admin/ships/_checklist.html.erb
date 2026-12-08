@@ -22,7 +22,7 @@
     the player again (the to-do goes back on the Changes needed list). A to-do written as free text is one check with the text as the evidence. -%>
 <% last_asked = previous_ship&.status_changes_needed? ? (Ships::ReviewerNotes.for(previous_ship).then { |notes| notes.todos.presence || [ notes.quote ].compact }) : [] %>
 <% asked_checks = last_asked.each_with_index.map do |todo, index|
-     { key: "asked_#{index}", required: true, group: "Last time you asked for", question: Ships::TodoText.words(todo), fail: todo,
+     { key: "asked_#{index}", required: true, group: "Last time you asked for", question: todo, fail: todo,
        evidence: tag.p(safe_join([ "You asked for this on ship #{history_list.size - history_list.index { |entry| entry.id == previous_ship.id }}.", *Ships::TodoText.parts(todo).grep(Array).map { |label, url| safe_join([ " ", link_to(label, url, target: "_blank", rel: "noopener noreferrer") ]) } ]), class: "field__hint") }
    end %>
 <%# Lapse time is presumed to be art. This check lets the reviewer watch the recordings, count less of the time, and say how much of it was coding (the hours slider follows). -%>
@@ -35,7 +35,7 @@
 ] : [] %>
 <% checks = [
   *asked_checks,
-  { key: "name", required: true, question: "Is this a first and last name, not a handle? It doesn't have to be their legal name.", fail: "Put a first and last name on [Hack Club Auth](#{Rails.configuration.x.hca.issuer}/identity/edit), not a handle. It doesn't have to be your legal name.",
+  { key: "name", required: true, question: "Is this a first and last name, not a handle? A preferred name is fine.", fail: "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine.",
     evidence: tag.p(name, class: "review-check__name") },
   { key: "screenshot", required: true, question: "Does this screenshot show the project running?", fail: "Replace the screenshot with one of your project running, not a custom thumbnail",
     evidence: (images.any? ? safe_join(images.map { |image| link_to(image_tag(ship_image_path(ship, image.position), alt: image.alt_text, class: "review-check__shot", loading: "lazy"), ship_image_path(ship, image.position), target: "_blank", rel: "noopener") }) : tag.p("No screenshot on this ship.", class: "field__hint")) },
@@ -68,7 +68,7 @@
 ] %>
 <section class="review-checklist" aria-label="Checklist"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note" data-review-checklist-changes-value="ship-changes-submit" data-review-checklist-changes-note-value="ship-changes-note"
-         data-review-checklist-max-value="<%= Ship::REASON_MAX %>"
+         data-review-checklist-max-value="<%= Ship::REASON_MAX %>" data-review-checklist-changes-max-value="<%= Ship::CHANGES_MAX %>"
          data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>"
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">

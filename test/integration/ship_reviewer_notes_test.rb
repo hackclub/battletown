@@ -46,7 +46,7 @@ class ShipReviewerNotesTest < ActionDispatch::IntegrationTest
     sign_in
     [ new_project_ship_path(@project), new_project_ship_path(@project, from: rejected.id) ].each do |path|
       get path
-      assert_select "fieldset.reviewer-notes legend", "Before you ship, do what the reviewer asked"
+      assert_select "fieldset.reviewer-notes legend", "Did you do these?"
       assert_select "fieldset.reviewer-notes input[type=checkbox][name='notes_done[]']", 2
       assert_select "fieldset.reviewer-notes label", text: "Make the demo link open the game"
       assert_select "fieldset.reviewer-notes label", text: "Add a README to the repository"

@@ -16,7 +16,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -450,6 +450,7 @@ export default class extends Controller {
       if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
       if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
       this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      this.noteTarget.maxLength = this.limitFor(outcome)
       this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
       this.updateCount()
     }
@@ -462,12 +463,19 @@ export default class extends Controller {
       : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : "All required checks passed"
   }
 
+  // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.
+  limitFor(outcome) { return outcome === "changes" ? this.changesMaxValue : this.maxValue }
+
   bullets(outcome, failed) {
     if (!failed.length) return ""
+    // The same to-do from two checks (a check about last time's to-do and the check it repeats) is listed once: trimmed, any case.
+    const seen = new Set()
+    failed = failed.filter((item) => { const key = item.dataset.fail.replace(/\s+/g, " ").trim().toLowerCase(); return seen.has(key) ? false : seen.add(key) })
     const opening = OPENINGS[outcome] ? `${OPENINGS[outcome]}\n` : ""
     let text = `${opening}${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
-    while (text.length > this.maxValue && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
-    return text.slice(0, this.maxValue)
+    const max = this.limitFor(outcome)
+    while (text.length > max && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
+    return text.slice(0, max)
   }
 
   // The counter lives in the box (char_limit_controller.js); programmatic changes to the note ask it to look again.

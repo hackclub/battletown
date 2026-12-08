@@ -85,8 +85,8 @@ class Ships::TwoOutcomesTest < ActiveSupport::TestCase
 
   test "both need their words, the limits hold, and neither takes a ship that is not waiting" do
     assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: " \n ") }
-    assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: (1..9).map { |n| "Fix thing #{n}" }.join("\n")) }
-    assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: "x" * 1001) }
+    assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: (1..Ship::TODO_MAX + 1).map { |n| "Fix thing #{n}" }.join("\n")) }
+    assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: "x" * (Ship::CHANGES_MAX + 1)) }
     assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "") }
     assert_equal [ "Make the demo link open the game", "Add a README" ], Ships::RequestChanges.todos_from(preset: "", note: "- Make the demo link open the game\n\n2. Add a README\n")
 
@@ -114,5 +114,25 @@ class Ships::TwoOutcomesTest < ActiveSupport::TestCase
 
     @ship.update_columns(rejection_reason: "- Fix the demo link - Add a README line")
     assert_equal [ "Fix the demo link", "Add a README line" ], Ships::ReviewerNotes.for(@ship).checks
+  end
+
+  test "a review that fails a dozen checks sends: more than eight to-dos and about 2500 characters are kept whole, and a rejection reason still stops at 1000" do
+    todos = Array.new(12) { |index| "Fix part #{index + 1} of the project: #{'and tell us where you did it. ' * 6}".squish.first(210) }
+    note = todos.join("\n")
+    assert_operator Ships::RequestChanges.reason_from(todos).length, :>, 2000
+    parsed = Ships::RequestChanges.todos_from(preset: "", note: note)
+    assert_equal 12, parsed.size
+    result = Ships::RequestChanges.call(ship: @ship, reviewer: @reviewer, todos: parsed)
+    assert result.changes_needed?
+    assert_equal parsed, @ship.reload.review_todos
+    assert_equal Ships::RequestChanges.reason_from(parsed), @ship.rejection_reason
+    assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: (Array.new(Ship::TODO_MAX + 1) { |i| "Thing number #{i}" }).join("\n")) }
+    assert_raises(Ships::RequestChanges::Invalid) { Ships::RequestChanges.todos_from(preset: "", note: (1..25).map { |n| "#{n} #{"x" * 200}" }.join("\n")) }
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: "", note: "y" * (Ship::REASON_MAX + 1)) }
+  end
+
+  test "the same to-do twice is kept once, the first" do
+    todos = Ships::RequestChanges.todos_from(preset: "", note: "Add a README\nFix the demo\n- add a  readme\n2. FIX THE DEMO\nCommit more")
+    assert_equal [ "Add a README", "Fix the demo", "Commit more" ], todos
   end
 end
