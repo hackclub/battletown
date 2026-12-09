@@ -160,7 +160,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "screenshots on, push off: submitting needs a screenshot and the form claims nothing about Hack Club; with one it goes through unstamped" do
+  test "screenshots on, push off: submitting needs a screenshot; with one it goes through and the image carries Hack Club consent" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
       get new_project_ship_path(@project)
@@ -174,7 +174,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
 
       ship = create_with(pic(1), action: "submit")
       assert_equal "submitted", ship.status
-      assert_equal [ nil ], stored(ship).map(&:hack_club_consent_at)
+      assert(stored(ship).all?(&:hack_club_consent_at))
     end
   end
 
@@ -187,17 +187,17 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "screenshots on, push off: a waiting ship can add a screenshot, shown without any Hack Club sentence and stored unstamped" do
+  test "screenshots on, push off: a waiting ship can add a screenshot, with the consent copy, stamped with consent" do
     ship = submit_ship(@project)
     sign_in_as @user
     with_feature(:ship_screenshots) do
       get ship_path(ship)
       assert_select "#ship-add-shots-heading", text: "Add a screenshot"
-      assert_no_match(/Goes to Hack Club/, css_select("#ship-add-shots-hint").text)
+      assert_match(/goes to Hack Club/, css_select("#ship-add-shots-hint").text)
       post ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(40, 12)) } } }
     end
     assert_redirected_to ship_path(ship)
-    assert_equal [ nil ], stored(ship).map(&:hack_club_consent_at)
+    assert(stored(ship).all?(&:hack_club_consent_at))
   end
 
   test "both flags on: a screenshot is stamped with Hack Club consent" do

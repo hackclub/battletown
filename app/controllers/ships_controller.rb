@@ -309,18 +309,14 @@ class ShipsController < ApplicationController
     return unless feature?(:ship_screenshots)
 
     ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship,
-                           hack_club_consent: hack_club_consent?)
+                           hack_club_consent: screenshot_required?)
   end
 
   # A screenshot is needed to submit whenever the screenshot upload is on (flag `ship_screenshots`), even with the Airtable push (`unified_airtable`)
-  # off. With the upload off there is no way to add one, and nothing is asked.
+  # off. With the upload off there is no way to add one, and nothing is asked. The form always carries the Hack Club consent (the first screenshot
+  # goes to Hack Club with an approved ship), so uploads are stamped `hack_club_consent_at` even while the push is off: they stay usable when it is turned on.
   def screenshot_required? = feature?(:ship_screenshots)
-
-  # Whether the form may tell the player a screenshot goes to Hack Club with an approved ship, and so whether new uploads are stamped with that
-  # consent (`hack_club_consent_at`): only while the push that sends it (UnifiedYsws::Push) is on. With the push off a screenshot is required but
-  # shared with nobody, and no copy says otherwise.
-  def hack_club_consent? = screenshot_required? && Features.enabled?(:unified_airtable)
-  helper_method :screenshot_required?, :hack_club_consent?
+  helper_method :screenshot_required?
 
   # "Fix and ship again", or a new ship after a withdrawal: the ship (the teen's own, in this project) whose description, screenshots and quests are
   # offered again. A changes-needed ship, or a ship that was sent and then withdrawn. With no `from`, the project's latest ship when it was withdrawn
