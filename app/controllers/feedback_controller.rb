@@ -10,19 +10,18 @@
 # - Not onboarded: onboarding, like every other player page.
 # - Staff, simulated players and testers (not Nps::Eligibility.participant?) see the page with a note that what they send is not recorded,
 #   and sending records nothing.
-# After a send the page says thanks (a redirect, so a reload never sends twice); "Write more" opens the form again. The free text is never
-# logged (the `nps` params are filtered) and never put back in a flash or a URL.
+# After a send the player goes straight back to the dashboard with a thank-you toast (a redirect, so a reload never sends twice). The free
+# text is never logged (the `nps` params are filtered) and never put back in a flash or a URL.
 class FeedbackController < ApplicationController
-  # The flash key of the thank-you state (layouts/application never shows it as a message): "recorded" or "not_recorded".
-  SENT_FLASH = "feedback_sent".freeze
+  THANKS = "Thanks! Your feedback was sent to the Hack Club team.".freeze
+  THANKS_NOT_RECORDED = "Thanks for trying it out. Nothing was recorded, because this is a staff or test account.".freeze
 
   before_action { require_feature!(:nps) }
   before_action :require_sign_in_here, :require_onboarded
   before_action :no_store
 
   def show
-    @sent = flash[SENT_FLASH].presence_in(%w[recorded not_recorded])
-    load_form unless @sent
+    load_form
   end
 
   def create
@@ -35,8 +34,7 @@ class FeedbackController < ApplicationController
       return render(:show, status: :unprocessable_content)
     end
 
-    flash[SENT_FLASH] = result.not_recorded? ? "not_recorded" : "recorded"
-    redirect_to feedback_path, status: :see_other
+    redirect_to dashboard_path, notice: (result.not_recorded? ? THANKS_NOT_RECORDED : THANKS), status: :see_other
   end
 
   private

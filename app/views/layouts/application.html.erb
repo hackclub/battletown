@@ -51,9 +51,8 @@
         (toasts.css), so the message is never lost. Alerts are announced assertively, notices politely. Onboarding shows its flash
         messages inside the step (and focuses them): see onboardings/_frame. A message that carries a button (Make it active, or
         Sign in) becomes a toast with a button: the controller keeps its form reachable. A few keys carry data for the page, not a message,
-        and are never shown: the project of "Make it active", the page a Sign in comes back to (SignInReturn::FLASH) and the feedback page's
-        thank-you (FeedbackController::SENT_FLASH). %>
-    <% page_data_flash = [ "activate_project", SignInReturn::FLASH, FeedbackController::SENT_FLASH ] %>
+        and are never shown: the project of "Make it active" and the page a Sign in comes back to (SignInReturn::FLASH). %>
+    <% page_data_flash = [ "activate_project", SignInReturn::FLASH ] %>
     <% unless content_for?(:flash_in_page) || flash.none? { |type, _| !page_data_flash.include?(type.to_s) } %>
       <div class="toasts" data-controller="toasts">
         <% flash.each do |type, message| %>

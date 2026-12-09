@@ -1,24 +1,17 @@
 <% content_for :title, "Give feedback" %>
+<%# No footer: after sending, the player is taken back to the dashboard. -%>
+<% content_for :hide_footer, true %>
 <%# The feedback page (FeedbackController): the two boxes any time, the 1 to 10 question only while a prompt is due (@ask_score). A plain
     form: real labels, the error next to its field (and a summary on top that links to it), no JavaScript needed. Words for the questions
     come from config/nps_copy.yml and Nps::Copy, the same as Orpheus. Styles in nps.css. -%>
+<%# The landing page's hero scene behind the page, blurred a little (CSS only: nps.css). Decoration, so screen readers skip it. -%>
+<div class="feedback-backdrop" aria-hidden="true"></div>
 <div class="container feedback stack stack--lg">
   <header class="page-header">
     <h1>Give feedback</h1>
     <p class="lead">Tell the Hack Club team what's working and what isn't. You can come back and write more any time.</p>
   </header>
 
-  <% if @sent %>
-    <section class="card feedback__thanks stack" aria-labelledby="feedback-thanks">
-      <%# Focus moves here after the redirect, so a screen reader reads the thanks first. -%>
-      <h2 id="feedback-thanks" tabindex="-1" autofocus><%= @sent == "recorded" ? "Thanks! That really helps." : "Thanks for trying it out." %></h2>
-      <p role="status"><%= @sent == "recorded" ? "Your feedback was sent to the Hack Club team." : "Nothing was recorded, because this is a staff or test account." %></p>
-      <p class="feedback__actions">
-        <%= link_to "Write more", feedback_path, class: "btn btn--primary" %>
-        <%= link_to "Back to the dashboard", dashboard_path, class: "btn btn--ghost" %>
-      </p>
-    </section>
-  <% else %>
     <% unless @participant %>
       <p class="alert alert--warning feedback__note" role="note">You're on a staff or test account, so what you send here is not recorded.</p>
     <% end %>
@@ -67,5 +60,4 @@
         <%= button_tag "Send feedback", type: "submit", class: "btn btn--primary btn--lg" %>
       </div>
     <% end %>
-  <% end %>
 </div>

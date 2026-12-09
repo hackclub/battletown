@@ -1,7 +1,7 @@
 require "application_system_test_case"
 
 # The feedback page in a real browser: a signed-out visitor opens the link, signs in from the alert and comes back to it, answers the 1 to 10
-# question and both boxes, sends, and sees the thanks. The branches and the markup are covered by test/integration/feedback_test.rb.
+# question and both boxes, sends, and is taken back to the dashboard with a thank-you. The branches and the markup are covered by test/integration/feedback_test.rb.
 class FeedbackSystemTest < ApplicationSystemTestCase
   setup do
     @user = users(:onboarded) # onboarded 2026-11-10: the first ask is long due, so the page asks the question
@@ -29,17 +29,17 @@ class FeedbackSystemTest < ApplicationSystemTestCase
     fill_in "How can we improve?", with: "More quests."
     click_button "Send feedback"
 
-    assert_selector "#feedback-thanks", text: "Thanks! That really helps."
-    assert_current_path feedback_path
+    assert_current_path dashboard_path, wait: 10
+    assert_text FeedbackController::THANKS
     row = NpsResponse.sole
     assert_equal [ 9, "link", "The boss fights.", "More quests." ], [ row.score, row.source, row.doing_well, row.improve ]
 
-    click_link "Write more"
+    visit feedback_path
     assert_selector "label", text: "How can we improve?"
     assert_no_selector "fieldset#feedback_score" # the score was just given: the boxes only
     fill_in "How can we improve?", with: "A dark mode."
     click_button "Send feedback"
-    assert_selector "#feedback-thanks"
+    assert_current_path dashboard_path, wait: 10
     assert_equal "More quests. / A dark mode.", NpsResponse.sole.improve
   end
 

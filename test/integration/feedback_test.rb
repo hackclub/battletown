@@ -46,7 +46,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", "Give feedback"
     send_feedback(improve: "Faster pages.")
-    assert_redirected_to feedback_path
+    assert_redirected_to dashboard_path
     assert_equal [ "Faster pages." ], NpsResponse.pluck(:improve)
   end
 
@@ -98,10 +98,8 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_select "textarea#feedback_doing_well"
 
     send_feedback(score: "9", doing_well: "The bosses.")
-    assert_redirected_to feedback_path
-    follow_redirect!
-    assert_select "#feedback-thanks"
-    assert_select ".feedback__thanks", text: /Nothing was recorded/
+    assert_redirected_to dashboard_path
+    assert_equal FeedbackController::THANKS_NOT_RECORDED, flash[:notice]
     assert_equal 0, NpsResponse.count
     assert_nil NpsState.find_by(user_id: person.id), "not even a cadence row"
   end
@@ -151,24 +149,22 @@ class FeedbackTest < ActionDispatch::IntegrationTest
 
   # --- sending ---
 
-  test "a score and text while a prompt is due: one entry from the link, the clock restarts, and the page says thanks" do
+  test "a score and text while a prompt is due: one entry from the link, the clock restarts, and it's back to the dashboard with thanks" do
     sign_in_as @user
     send_feedback(score: "9", doing_well: "The bosses.", improve: "Faster pages.")
-    assert_redirected_to feedback_path
+    assert_redirected_to dashboard_path
     assert_response :see_other
     row = NpsResponse.sole
     assert_equal [ @user.id, 9, "link", "The bosses.", "Faster pages." ], [ row.user_id, row.score, row.source, row.doing_well, row.improve ]
     assert_in_delta Time.current, NpsState.find_by!(user_id: @user.id).last_answered_at, 2
 
+    assert_equal FeedbackController::THANKS, flash[:notice]
     follow_redirect!
-    assert_select "h2#feedback-thanks[tabindex='-1'][autofocus]", "Thanks! That really helps.", "focus lands on the thanks, so it is read first"
-    assert_select ".feedback__thanks a[href='/feedback']", "Write more"
-    assert_select "form[action='/feedback']", 0
-    assert_select ".flash", 0, "the thank-you is the page, not a toast"
-    assert_not_includes response.body, "Faster pages.", "the text is never put back on the page or in the flash"
+    assert_not_includes response.body, "Faster pages.", "the text is never put back on a page or in the flash"
 
     get feedback_path
-    assert_select "form[action='/feedback']", 1, "a reload after the thanks is the form again"
+    assert_select "form[action='/feedback']", 1, "coming back is the form again"
+    assert_select "footer", 0, "the feedback page has no footer"
     assert_empty score_question, "the score was just given"
   end
 
@@ -177,7 +173,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     before = NpsState.find_by!(user_id: @user.id).last_answered_at
     sign_in_as @user
     send_feedback(score: "3", improve: "More quests.")
-    assert_redirected_to feedback_path
+    assert_redirected_to dashboard_path
     assert_equal [ [ nil, "link", "More quests." ] ], NpsResponse.pluck(:score, :source, :improve), "a score sent when none was asked is ignored"
     assert_equal before.to_i, NpsState.find_by!(user_id: @user.id).last_answered_at.to_i
   end
