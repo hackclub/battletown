@@ -52,6 +52,7 @@ class YswsImportsController < ApplicationController
     YswsImport::Bonus.credit!(current_user, @program)
     track_event(:onboarding_completed) if finished
     Notifications::Scheduler.refresh(current_user)
+    Dms::Intro.offer(current_user) if finished # the intro DM, once, at sign-up
     redirect_to ysws_path(:welcome)
   end
 

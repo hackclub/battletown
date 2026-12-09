@@ -29,6 +29,14 @@
           <li class="notification-settings__time-row"><%= render "settings/reminder_time" %></li>
         <% end %>
       <% end %>
+      <li class="notification-settings__item">
+        <%= hidden_field_tag "dms_enabled", "0", id: nil %>
+        <%= check_box_tag "dms_enabled", "1", !current_user.dms_muted?, id: "dms_enabled", class: "notification-settings__box settings-switch", role: "switch", aria: { describedby: "dms_enabled_hint" } %>
+        <label class="notification-settings__label" for="dms_enabled">
+          <span class="notification-settings__title">Battletown DMs</span>
+          <span class="notification-settings__hint" id="dms_enabled_hint">Messages from Battletown on Slack that help you stay on track to get your prize.</span>
+        </label>
+      </li>
     </ul>
   </fieldset>
   <% if feature?(:email) %>

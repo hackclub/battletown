@@ -9,6 +9,8 @@ module Dms
   # over `vars`; both are kept in dm_sends.vars). Returns the DmSend (status "queued", or "held_out" for someone in the holdout), or nil when nothing was
   # offered. A nil is never an error: the reason is logged (`dms.skip key=... reason=...`) and `Engine.check` gives it to a caller that wants it.
   #
+  # The "intro" message (Dms::Intro) goes first: while it is enabled, any other message is held back until the person has been sent it.
+  #
   # Nothing is offered when: the message is missing or off; the person has no Slack id, is not onboarded, muted engine DMs, is an admin, is outside the
   # message's audience, switched off its `preference_kind`; the subject was offered already; the message's cooldown or max_sends_per_user is not met; or (for a
   # message that counts toward them) a global cap in Dms::Caps is reached. Otherwise the person is assigned (Dms::Assigner): the holdout is recorded and
@@ -20,6 +22,7 @@ module Dms
     def offer(user:, key:, vars:, subject_key:, buttons_vars: {}, now: Time.current)
       message, reason = check(user: user, key: key, subject_key: subject_key, now: now)
       return skipped(key, reason) if reason
+      return intro_first(user, key, now) if Intro.pending?(user) && message.key != Intro::KEY
 
       all_vars = serializable(vars).merge(serializable(buttons_vars))
       assignment = Assigner.assign(user: user, message: message)
@@ -31,6 +34,14 @@ module Dms
 
       queue(user, message, variant, subject_key, all_vars)
     end
+
+    # The gate: while the intro message is enabled, no other engine DM goes to a person who has not been sent the intro. It is offered now instead (nil when the
+    # person cannot get it either) and this DM is skipped as :intro_pending.
+    def intro_first(user, key, now)
+      Intro.offer(user, now: now)
+      skipped(key, :intro_pending)
+    end
+    private_class_method :intro_first
 
     # [message, reason]: the reason is nil when `offer` would go ahead with this person and subject (it does not look at variants).
     def check(user:, key:, subject_key:, now: Time.current)

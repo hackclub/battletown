@@ -20,7 +20,10 @@ class SessionsController < ApplicationController
     draft = OnboardingDraft.new(session)
     user = User.from_hca_claims!(claims, referral_source: session[:referral_source], draft: draft)
     new_user = user.previously_new_record?
-    Notifications::Scheduler.refresh(user) if user.saved_change_to_slack_id?
+    if user.saved_change_to_slack_id?
+      Notifications::Scheduler.refresh(user)
+      Dms::Intro.offer(user) # the intro DM, once a Slack id first appears (nothing if they are not onboarded yet: finishing onboarding offers it)
+    end
     sign_in(user)
     keep_hca_credential(user, request.env["omniauth.auth"]&.credentials)
     SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in

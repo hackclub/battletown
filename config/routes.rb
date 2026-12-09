@@ -201,13 +201,9 @@ Rails.application.routes.draw do
     end
   end
 
-  # The links in an engine DM (Dms): /m/:token?b=<n> counts a click and redirects, /m/:token/stop is the stop page (GET shows it, POST stops the person's DMs,
-  # DELETE undoes it). The DmSend's random token is the credential. Keep above the /:ref catch-all.
+  # The links in an engine DM (Dms): /m/:token?b=<n> counts a click and redirects. The DmSend's random token is the credential. Keep above the /:ref catch-all.
   scope "m/:token", constraints: { token: /[A-Za-z0-9_-]{16,100}/ }, format: false do
     get "", to: "dm_links#show", as: :dm_link
-    get "stop", to: "dm_links#stop", as: :dm_stop
-    post "stop", to: "dm_links#mute"
-    delete "stop", to: "dm_links#unmute"
   end
 
   # Battletown has no terms or privacy text of its own (Legal::URL is Hack Club's global page). The old addresses stay as

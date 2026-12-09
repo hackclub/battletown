@@ -26,7 +26,7 @@ class Dms::DeliveryTest < ActiveSupport::TestCase
     with_env("NOTIFICATIONS_ENABLED" => "true", "APP_URL" => APP) { Notifications::Dispatcher.run(now: now, adapter: adapter) }
   end
 
-  test "the dispatcher sends text and Block Kit: a section, the variant's buttons and always a stop link last" do
+  test "the dispatcher sends text and Block Kit: a section, then only the variant's own buttons" do
     send = queue
     adapter = NotificationsHelper::FakeAdapter.new(Notifications::Slack::Result.success(channel: "D0CHAN001", ts: "1700000000.000100"))
 
@@ -38,13 +38,20 @@ class Dms::DeliveryTest < ActiveSupport::TestCase
     assert_equal "Nice work, Sam &lt;@U1&gt; &amp; co! Open <https://battletown.example/p|your project>.", call[:text]
     section, actions = call[:blocks]
     assert_equal({ type: "section", text: { type: "mrkdwn", text: call[:text] } }, section)
-    link, action, stop = actions[:elements]
+    link, action = actions[:elements]
     assert_equal "actions", actions[:type]
     assert_equal [ "button", "Open it", "dm:cheer:link0", "#{APP}/m/#{send.token}?b=0" ], [ link[:type], link[:text][:text], link[:action_id], link[:url] ]
     assert_equal [ "Yes", "dm:cheer:yes", "primary" ], [ action[:text][:text], action[:action_id], action[:style] ]
     assert_equal({ "t" => send.token, "v" => "42" }, JSON.parse(action[:value]))
-    assert_equal [ "Stop these messages", "dm:cheer:stop_link", "#{APP}/m/#{send.token}/stop" ], [ stop[:text][:text], stop[:action_id], stop[:url] ]
-    assert_equal 3, actions[:elements].size
+    assert_equal 2, actions[:elements].size
+  end
+
+  test "a variant with no buttons is a section alone, with no stop link and no empty actions block" do
+    create_dm(key: "plainmsg", variants: [ { label: "p", body: "Just words" } ])
+    offer(@user, "plainmsg", vars: {})
+    adapter = NotificationsHelper::FakeAdapter.new
+    run_dispatcher(adapter)
+    assert_equal [ "section" ], adapter.calls.sole[:blocks].map { |block| block[:type] }
   end
 
   test "Slack's channel and timestamp are stored on the send, and it is marked sent" do

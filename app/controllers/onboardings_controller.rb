@@ -350,6 +350,7 @@ class OnboardingsController < ApplicationController
     finished = current_user.with_lock { !current_user.onboarded? && current_user.update!(onboarded_at: Time.current) }
     track_event(:onboarding_completed) if finished
     Notifications::Scheduler.refresh(current_user)
+    Dms::Intro.offer(current_user) if finished # the intro DM, once, at sign-up (nothing without a Slack id: SessionsController offers it when one appears)
     redirect_to dashboard_path
   end
 end
