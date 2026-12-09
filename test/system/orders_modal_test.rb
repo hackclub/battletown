@@ -79,7 +79,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__coins", text: before.to_s
     within("dialog.modal--orders[open]") do
       accept_confirm { click_button "Cancel order" }
-      assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
+      assert_selector ".orders-frame__result", text: "Order canceled. Your coins are back."
       assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_button "Cancel order"
     end
@@ -271,7 +271,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector ".stage__coins", text: before.to_s
     within("dialog.modal--orders[open]") do
       within("#order-#{@order.id}") { accept_confirm { click_button "Cancel order" } }
-      assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
+      assert_selector ".orders-frame__result", text: "Order canceled. Your coins are back."
       second.update_columns(status: "shipped", shipped_at: Time.current) # sent by the team while the list was open: the next cancel is refused
       within("#order-#{second.id}") { accept_confirm { click_button "Cancel order" } }
       assert_selector ".orders-frame__result.alert", text: /can't be canceled/
