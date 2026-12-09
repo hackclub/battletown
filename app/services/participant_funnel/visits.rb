@@ -16,7 +16,7 @@ class ParticipantFunnel
     PAGE_STEP_PHASES = { age: 0, prize: 1, schedule: 3, signup: 4 }.freeze
     PAGE_STEP_KEYS = PAGE_STEP_PHASES.transform_values { |phase| Onboarding::Flow::STEPS.select { |step| step.phase == phase }.map(&:key).freeze }.freeze
     # Breakdown dimension => the insights.visits column. Values are small enums, allowlisted slugs or "other", never a URL.
-    DIMENSIONS = { referral_slug: "referral_slug", referrer_kind: "referrer_kind", device_class: "device_class", utm_source: "utm_source" }.freeze
+    DIMENSIONS = { referral_slug: "referral_slug", referrer_kind: "referrer_kind", device_class: "device_class", browser_family: "browser_family", in_app: "in_app", utm_source: "utm_source" }.freeze
     EVENTS = %w[landing_viewed onboarding_step_viewed onboarding_ineligible signup_started signed_up signed_in].freeze
     NONE = "none".freeze
 

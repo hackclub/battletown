@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -106,10 +106,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.string "referrer_kind", limit: 12, default: "direct", null: false
     t.string "device_class", limit: 10, default: "unknown", null: false
     t.string "entry_route", limit: 80
+    t.string "browser_family", limit: 8
+    t.string "in_app", limit: 12
     t.index ["started_at"], name: "index_analytics_visits_on_started_at"
     t.index ["user_id"], name: "index_analytics_visits_on_user_id"
     t.index ["visit_key"], name: "index_analytics_visits_on_visit_key", unique: true
+    t.check_constraint "browser_family::text = ANY (ARRAY['chrome'::character varying::text, 'safari'::character varying::text, 'firefox'::character varying::text, 'edge'::character varying::text, 'other'::character varying::text])", name: "analytics_visits_browser_family_check"
     t.check_constraint "device_class::text = ANY (ARRAY['desktop'::character varying::text, 'mobile'::character varying::text, 'tablet'::character varying::text, 'unknown'::character varying::text])", name: "analytics_visits_device_class_check"
+    t.check_constraint "in_app::text = ANY (ARRAY['slack'::character varying::text, 'discord'::character varying::text, 'instagram'::character varying::text, 'other_inapp'::character varying::text, 'none'::character varying::text])", name: "analytics_visits_in_app_check"
     t.check_constraint "referrer_kind::text = ANY (ARRAY['direct'::character varying::text, 'search'::character varying::text, 'social'::character varying::text, 'hack_club'::character varying::text, 'other'::character varying::text])", name: "analytics_visits_referrer_kind_check"
   end
 
@@ -301,6 +305,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.bigint "notification_id"
     t.string "slack_channel", limit: 40
     t.string "slack_ts", limit: 40
+    t.string "gif_url", limit: 500
     t.datetime "sent_at"
     t.integer "clicks", default: 0, null: false
     t.datetime "clicked_at"
@@ -325,6 +330,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.string "label", limit: 60, null: false
     t.text "body", null: false
     t.jsonb "buttons", default: [], null: false
+    t.jsonb "gifs", default: [], null: false
     t.integer "weight", default: 1, null: false
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false

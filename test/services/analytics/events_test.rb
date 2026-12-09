@@ -11,7 +11,7 @@ class AnalyticsEventsTest < ActiveSupport::TestCase
     names = Analytics::Events.names
     assert_equal names.uniq, names
     names.each { |name| assert_match Analytics::Events::NAME_FORMAT, name }
-    %w[landing_viewed referral_link_hit onboarding_step_viewed onboarding_step_completed signup_started signed_up hackatime_linked project_created
+    %w[landing_viewed landing_cta_clicked landing_scrolled_to referral_link_hit onboarding_step_viewed onboarding_step_completed signup_started signed_up hackatime_linked project_created
        first_hours_credited quick_day_reached streak_extended ship_submitted ship_approved boss_defeated boss_spawned shop_viewed order_placed
        purchase_refused notification_sent nps_answered profile_viewed settings_saved].each { |name| assert_includes names, name }
   end

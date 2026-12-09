@@ -8,6 +8,8 @@ Rails.application.routes.draw do
   # "Your orders" is a pop-up on the dashboard (orders/_dialog), not a page: /dashboard?orders=1 opens it (modal_controller.js reads the parameter). Every
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
   direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
+  # The landing page's two visitor events (a call-to-action press, a section scrolled into view), sent by its JavaScript.
+  post "landing/events", to: "landing_events#create", as: :landing_events, format: false
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   # The commit pop-up's buttons (CommitsController): pick the repository to look in, check GitHub again, and (development only) add a fake commit. Each goes back to the dashboard with the pop-up open.
   post "dashboard/commit/check", to: "commits#check", as: :check_commits
