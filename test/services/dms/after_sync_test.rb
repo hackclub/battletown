@@ -16,8 +16,8 @@ class Dms::AfterSyncTest < ActiveSupport::TestCase
     @now = Time.utc(2026, 12, 9, 12, 0)
   end
 
-  test "the steps are an ordered list that holds the project-link nudge" do
-    assert_equal [ Dms::LinkNudge ], Dms::AfterSync::STEPS
+  test "the steps are an ordered list: conversions, the project-link nudge, commit and ship, plugin setup, milestones, then the cheer" do
+    assert_equal [ Dms::Conversions, Dms::LinkNudge, Dms::CommitShipReminder, Dms::PluginSetup, Dms::Milestones, Dms::Cheer ], Dms::AfterSync::STEPS
   end
 
   test "each step runs in order with the player and the time" do
@@ -44,8 +44,16 @@ class Dms::AfterSyncTest < ActiveSupport::TestCase
     assert_equal "boom", reported.first.first
   end
 
-  test "the default step is the nudge" do
-    calls = stub_method(Dms::LinkNudge, :call, ->(*, **) { nil }) { Dms::AfterSync.call(@user, now: @now) }
-    assert_equal [ [ [ @user ], { now: @now } ] ], calls
+  test "the default steps all run, each with the player and the time" do
+    calls = Dms::AfterSync::STEPS.to_h { |step| [ step, [] ] }
+    begin
+      originals = Dms::AfterSync::STEPS.to_h { |step| [ step, step.method(:call) ] }
+      Dms::AfterSync::STEPS.each { |step| step.define_singleton_method(:call) { |*args, **opts| calls[self] << [ args, opts ]; nil } }
+      Dms::AfterSync.call(@user, now: @now)
+    ensure
+      originals.each { |step, original| step.define_singleton_method(:call, original) }
+    end
+
+    calls.each_value { |seen| assert_equal [ [ [ @user ], { now: @now } ] ], seen }
   end
 end

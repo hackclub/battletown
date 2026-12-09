@@ -182,7 +182,7 @@ class Dms::LinkNudgeTest < ActiveSupport::TestCase
   end
 
   test "the intro gate holds it back while the intro has not been sent" do
-    create_dm(key: "intro", max_sends_per_user: 1, counts_toward_caps: false, variants: [ { label: "default", body: "Hi {prize}" } ])
+    create_dm(key: "intro", max_sends_per_user: 1, counts_toward_caps: false, variants: [ { label: "default", body: "Hi {goal}" } ])
     hours(@user, "alpha", 3600)
     assert_nil nudge
     assert_equal [ "intro" ], DmSend.all.map { |s| s.dm_message.key }
