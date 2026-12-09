@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../support/shop_helper"
 
-# What a player sees of the sale: the "Sale" tag and the old price struck through (and said in words) until the sale ends at 23:59 Eastern on
+# What a player sees of the sale: in the Armoury a banner and the old price struck through (and said in words; the landing page also has a "Sale" pill) until the sale ends at 23:59 Eastern on
 # December 31 (config/shop_sale.yml), the Armoury's line saying when; after that neither, and the prices stay where the sale put them.
 class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
   include ShopTestHelper
@@ -30,7 +30,7 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 20, 12)
     get shop_path
     assert_select "[data-testid=shop-sale-note]", /Lower prices until December 31\./
-    assert_select ".shelf-item .sale-tag", text: "Sale"
+    assert_select ".sale-tag", 0, "the banner says there is a sale: no pill on every item"
     assert_select ".shelf-item s.sale-was", text: "50"
     assert_select ".shelf-item .visually-hidden", text: /was/
     get shop_item_path("tshirt")
