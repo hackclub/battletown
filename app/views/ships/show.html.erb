@@ -72,7 +72,11 @@
       <% end %>
     </section>
   <% when "withdrawn" %>
-    <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
+    <% if @ship.project.rejected_ship %>
+      <p class="alert projects-lead">This ship was withdrawn because this project was rejected, so it can't be shipped again.</p>
+    <% else %>
+      <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>
+    <% end %>
   <% when "draft" %>
     <p class="alert projects-lead">This is a draft. Nobody has seen it yet.</p>
   <% end %>

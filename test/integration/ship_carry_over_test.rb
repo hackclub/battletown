@@ -167,6 +167,36 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", ship_path(second)
   end
 
+  test "a ship withdrawn by a rejection says so on its own page" do
+    sign_in_as @user
+    first = send_with_quest(make_quest(starts_on: TODAY))
+    (16..18).each { |day| code(@user, D[day], 3600) }
+    post project_ships_path(@project), params: form_params.merge(notes_done: [])
+    second = Ship.order(:id).last
+    Ships::Reject.call(ship: first, reviewer: @reviewer, reason: "Not your own work")
+
+    get ship_path(second)
+    assert_select ".projects-lead", text: /withdrawn because this project was rejected/
+    get ship_path(first)
+    assert_select ".projects-hint", text: /other open ship on this project was withdrawn too/
+  end
+
+  test "a draft beside a waiting ship that is then sent back still asks for the reviewer's to-dos" do
+    sign_in_as @user
+    first = send_with_quest(make_quest(starts_on: TODAY))
+    (16..18).each { |day| code(@user, D[day], 3600) }
+    post project_ships_path(@project), params: form_params(action: "draft")
+    draft = Ship.order(:id).last
+    assert_predicate draft, :status_draft?
+    Ships::RequestChanges.call(ship: first, reviewer: @reviewer, todos: [ "Add a README", "Fix the demo link" ])
+
+    get new_project_ship_path(@project, from: first.id)
+    assert_redirected_to edit_ship_path(draft)
+    follow_redirect!
+    assert_select "input[type=checkbox][name='notes_done[]']", 2
+    assert_select ".ship-notes, .reviewer-notes", text: /Add a README/
+  end
+
   test "the rake task frees changes-needed ships marked spent, dry run by default, and keeps their kill credit" do
     sign_in_as @user
     ship = send_with_quest(make_quest(starts_on: TODAY))
