@@ -8,7 +8,7 @@
 
   <% case @ship.status %>
   <% when "submitted" %>
-    <p class="alert projects-lead">Waiting for review. A staff member will look at it soon. You can keep coding: time you log from now goes into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn. Ship your next hours as a new ship.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
+    <p class="alert projects-lead">Waiting for review<%= " (#{typical_wait})" if typical_wait %>. You can keep coding and ship again any time: hours you log from now go into your next ship. <% if @ship.counts_for_good? %>This ship helped defeat a boss, so it counts for good and can't be withdrawn.<% else %>To change what you sent, withdraw it below and send it again.<% end %></p>
   <% when "approved" %>
     <section class="card ship-result stack" aria-labelledby="ship-result-heading">
       <h2 id="ship-result-heading" class="card__title">Approved</h2>
@@ -32,6 +32,9 @@
       <% if unconfirmed_quests.any? %>
         <p class="projects-hint muted">Not counted: <%= unconfirmed_quests.join(", ") %></p>
       <% end %>
+      <% if @ship.payout_note.present? %>
+        <p class="projects-hint muted"><%= @ship.payout_note %> That bonus isn't added later.</p>
+      <% end %>
       <%= render "ships/unlock_note" %>
     </section>
   <% when "changes_needed" %>
@@ -50,12 +53,11 @@
       <% if @ship.rejected_as_tutorial? %>
         <p>Starting from a tutorial is a great way to learn, and now the fun part: make it yours. Add your own features, change the design, or use your own data, then ship again.</p>
       <% end %>
-      <% if @ship.hours_spent? %>
-        <p>This ship helped defeat a boss before it was reviewed, so its hours counted toward that fight and can't be shipped again. Your next hours go into a new ship.</p>
-      <% else %>
-        <p>Your hours are still yours: fix it and ship the same hours again.</p>
-        <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn btn--primary btn--lg" %></div>
+      <p>Your hours are still yours: fix it and ship the same hours again.</p>
+      <% if @ship.boss_counted? %>
+        <p class="projects-hint muted">The boss already counted these hours when you shipped them, so they won't hit the next boss again. You are still paid for them when a reviewer approves.</p>
       <% end %>
+      <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn btn--primary btn--lg" %></div>
     </section>
   <% when "rejected" %>
     <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
@@ -65,6 +67,9 @@
         <p>Starting from a tutorial is a great way to learn. This one stayed too close to the tutorial as it is written.</p>
       <% end %>
       <p>This ship was rejected, so this project can't be shipped again and the hours in it can't be shipped again either. No coins were paid for it. You can keep coding, and a new project starts a new ship of its own.</p>
+      <% if @ship.project.ships.where(status: "withdrawn").where("updated_at >= ?", @ship.reviewed_at).exists? %>
+        <p class="projects-hint muted">Your other open ship on this project was withdrawn too.</p>
+      <% end %>
     </section>
   <% when "withdrawn" %>
     <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>

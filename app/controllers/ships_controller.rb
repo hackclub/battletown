@@ -20,8 +20,11 @@ class ShipsController < ApplicationController
 
   def new
     @carry_ship = carry_source
-    open = @project.ships.open_now.first
-    return redirect_to(open_ship_path(open), notice: "This project already has a ship in progress.") if open
+    open = @project.ships.open_now.order(:id).to_a
+    draft = open.find(&:status_draft?)
+    return redirect_to(edit_ship_path(draft), notice: "This project already has a draft ship.") if draft
+    # A waiting ship does not stop the next one; two waiting ships do.
+    return redirect_to(ship_path(open.first), notice: "This project already has two ships waiting for review.") if open.size >= Ship::MAX_OPEN
 
     @ship = @project.ships.build(user: current_user, repo_url: @project.repo_url, demo_url: @project.demo_url)
     prefill_from_rejected
@@ -153,7 +156,7 @@ class ShipsController < ApplicationController
     quest_ids = Array(quest_ids).grep(String) unless quest_ids.nil?
     after_save = lambda do |saved_ship|
       plan.commit!(saved_ship) if plan&.changes?
-      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids, notes: quest_notes) unless quest_ids.nil?
+      Quests::Attach.call(ship: saved_ship, quest_ids: quest_ids, notes: quest_notes, carried: carried_quest_ids) unless quest_ids.nil?
     end
     saved = Ships::Submit.call(project: @project, ship: ship, attributes: ship_attributes, submit: submitting, after_save: after_save,
                                project_attributes: project_attributes, hackatime_names: ticked_hackatime_names, add_names: typed_hackatime_names,
@@ -161,7 +164,8 @@ class ShipsController < ApplicationController
     if saved.persisted? && saved.errors.empty? && @project.errors.empty?
       return render_autosaved(saved) if autosave?
 
-      notice = submitting ? "Ship submitted. A staff member will review it." : "Draft saved."
+      wait = Ships::TypicalWait.text
+      notice = submitting ? "Ship submitted. A staff member will review it#{" (#{wait})" if wait}. You can keep coding and ship again any time." : "Draft saved."
       redirect_to ship_path(saved), notice: notice, status: :see_other
     else
       @ship = saved
@@ -191,13 +195,16 @@ class ShipsController < ApplicationController
     plan&.finish!
   end
 
-  # The project's last real ship (a draft or a withdrawn one is not a ship that was decided, and the ship being edited is this one) when it needed
-  # changes: the ship whose notes this form asks about. Nil when the last one was approved, is waiting, or there is none.
+  # The project's latest ship that needed changes (a draft or a withdrawn one is not a decision, and the ship being edited is this one), unless the player
+  # has sent a ship since it was decided: that one answered it. The ship whose notes this form asks about. Nil when there is none to answer. With two
+  # ships open at once, a waiting ship sent BEFORE the decision does not answer it.
   def reviewer_notes_source(ship)
     scope = @project.ships.where.not(status: %w[draft withdrawn])
     scope = scope.where.not(id: ship.id) if ship&.persisted?
-    last = scope.order(:id).last
-    last if last&.status_changes_needed?
+    changes = scope.where(status: "changes_needed").order(:id).last
+    return unless changes
+
+    changes unless changes.reviewed_at && scope.where("ships.submitted_at > ?", changes.reviewed_at).exists?
   end
   helper_method :reviewer_notes_source
 
@@ -228,7 +235,7 @@ class ShipsController < ApplicationController
 
     config = Quests::Config.current
     ticked = Array(params[:quest_ids]).grep(String).map { |id| Integer(id, exception: false) }.compact.uniq
-    offered = Quests::Board.for(current_user).choices_for(ship).map { |item| item.quest.id }
+    offered = Quests::Board.for(current_user).choices_for(ship, carry: @carry_ship).map { |item| item.quest.id }
     (ticked & offered).first(config.max_per_ship).select { |id| notes[id.to_s].to_s.strip.empty? }
   end
 
@@ -310,12 +317,23 @@ class ShipsController < ApplicationController
   def screenshot_required? = feature?(:ship_screenshots) && Features.enabled?(:unified_airtable)
   helper_method :screenshot_required?
 
-  # "Fix and ship again": the changes-needed ship (the teen's own, in this project) whose screenshots are offered again.
+  # "Fix and ship again", or a new ship after a withdrawal: the ship (the teen's own, in this project) whose description, screenshots and quests are
+  # offered again. A changes-needed ship, or a ship that was sent and then withdrawn. With no `from`, the project's latest ship when it was withdrawn
+  # after being sent (the player takes a ship back to change it and sends it again; nothing they wrote is lost).
   def carry_source
-    return unless feature?(:ship_screenshots) && params[:from].present? && %w[new create].include?(action_name)
+    return unless %w[new create].include?(action_name)
 
-    @project.ships.find_by(id: params[:from], status: "changes_needed")
+    sent_back = @project.ships.where(status: %w[changes_needed withdrawn]).where.not(boss_id: nil)
+    return sent_back.find_by(id: params[:from]) if params[:from].present?
+    return unless action_name == "new"
+
+    latest = @project.ships.where.not(status: "draft").order(:id).last
+    latest if latest&.status_withdrawn? && latest.boss_id
   end
+
+  # The quests of the ship being fixed or taken back: they come with the new ship and stay attachable past the quest window, until it is sent or the
+  # player removes them (Quests::Attach, Quests::Board#choices_for).
+  def carried_quest_ids = Quests::Board.carried_ids(@carry_ship)
 
   def render_image_errors(ship, plan)
     @ship = ship || @project.ships.build(user: current_user)
@@ -344,7 +362,7 @@ class ShipsController < ApplicationController
   # "Fix and ship again": the description of the ship that needed changes (only the user's own). The links are the project's, which
   # may have been fixed since, so they are not taken from the old ship unless the project has none.
   def prefill_from_rejected
-    rejected = @project.ships.find_by(id: params[:from], status: "changes_needed")
+    rejected = @carry_ship
     return unless rejected
 
     @ship.assign_attributes(description: rejected.description, made_it_own: rejected.made_it_own)

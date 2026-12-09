@@ -5,6 +5,9 @@ module ShipsHelper
     safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : piece })
   end
 
+  # "usually about 2 days" (Ships::TypicalWait), or nil when there is too little data to say.
+  def typical_wait = Ships::TypicalWait.text
+
   STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Rejected",
                     "changes_needed" => "Changes needed", "withdrawn" => "Withdrawn" }.freeze
 

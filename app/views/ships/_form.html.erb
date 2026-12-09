@@ -19,10 +19,10 @@
   <% coins = Coins::Conversion.base_coins(window.seconds) %>
   <% notes_ship = reviewer_notes_source(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
-  <% choices = board ? board.choices_for(ship) : [] %>
+  <% choices = board ? board.choices_for(ship, carry: local_assigns[:carry]) : [] %>
   <% quest_config = Quests::Config.current %>
-  <% saved_notes = ship.persisted? ? ship.ship_quests.pluck(:quest_id, :note).to_h : {} %>
-  <% ticked_quests = params[:quest_ids].nil? ? (ship.persisted? ? board&.attached_ids(ship) : board&.active_ids) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
+  <% saved_notes = (ship.persisted? ? ship : local_assigns[:carry])&.ship_quests&.pluck(:quest_id, :note)&.to_h || {} %>
+  <% ticked_quests = params[:quest_ids].nil? ? (ship.persisted? ? board&.attached_ids(ship) : (Quests::Board.carried_ids(local_assigns[:carry]) | Array(board&.active_ids)).first(quest_config.max_per_ship)) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
   <% ticked_quests = Array(ticked_quests) %>
   <% shots_on = feature?(:ship_screenshots) %>
   <% min_chars = Ships::Config.current.tutorial_own_min_chars %>
@@ -32,6 +32,8 @@
   <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: shots_on, id: "ship-form",
                 class: "ship-form", data: { controller: "ship-form", ship_form_checks_url_value: project_ship_checks_path(project), ship_form_tutorial_min_value: min_chars, ship_form_max_quests_value: quest_config.max_per_ship,
                                             ship_form_hours_value: ship_hours(window.seconds), ship_form_busy_value: false, action: "input->ship-form#touched change->ship-form#touched focusout->ship-form#left ship-shot:changed->ship-form#shotChanged submit->ship-form#submitted click->ship-form#clicked" } do |f| %>
+    <%# The ship being fixed or taken back comes with the form (its quests and words), even with the screenshots flag off (ships/_shots adds it too when on). -%>
+    <%= hidden_field_tag :from, local_assigns[:carry].id, id: nil if local_assigns[:carry] && !shots_on %>
     <p class="ship-bar-line"><%= link_to icon("back", size: 20), dashboard_path, class: "ship-back", "aria-label": "Back to the dashboard" %><span class="ship-line"><%= ship_project_line(project, window, coins) %></span></p>
 
     <div class="ship-layout">

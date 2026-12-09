@@ -304,12 +304,13 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Withdraw ship"
     assert_select ".flash", text: /submitted/
 
+    # A waiting ship does not stop the next one: the form opens, and with no new hours there is nothing to send.
     get new_project_ship_path(@project)
-    assert_redirected_to ship_path(ship)
+    assert_response :success
     assert_no_difference -> { Ship.count } do
       post project_ships_path(@project), params: ship_params
     end
-    assert_redirected_to ship_path(ship)
+    assert_response :unprocessable_content
   end
 
   test "a form with problems is sent back with friendly messages and what was typed" do
@@ -379,7 +380,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get projects_path
     assert_select ".project__ships-latest .badge", "Changes needed"
     card = card_for("Space Farm")
-    assert_select card, ".project__ships-reason", text: /The demo link does not open: please check it/
+    assert_select card, ".project__ships-todos li", text: /The demo link does not open: please check it/
     assert_select card, "a[href=?]", new_project_ship_path(@project, from: ship.id), text: /Fix and ship again/
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /The demo link does not open: please check it/
@@ -474,7 +475,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get projects_path
     card = card_for("<b>Bold</b> Farm")
     assert_select card, ".project__ships-fix a[href=?]", new_project_ship_path(@project, from: ship.id), 1
-    assert_select card, ".project__ships-reason", text: /\A\s*A reviewer said: x{1,140}\.\.\.\s*\z/
+    assert_select card, ".project__ships-todos li", text: /x{300}/ # every to-do shown whole, not cut to a line
     assert_select card, ".project__ships-fix .visually-hidden", text: /ship of <b>Bold<\/b> Farm/
     assert_select card, "b", 0, "the name is escaped, not rendered as markup"
 

@@ -14,7 +14,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # The most SQL statements one dashboard render may run for a typical user (everything on the page at once). The page
   # runs about eighteen; the headroom is for small additions, not for an N+1.
-  QUERY_BOUND = 31 # 30, plus the one query for the one-time Crescent import card (YswsImport::Offer)
+  QUERY_BOUND = 32 # 30, plus the one query for the one-time Crescent import card (YswsImport::Offer), plus the typical wait on a waiting ship (cached in production)
 
   # Another user's coin balance, in the two ways the page could write it. Large on purpose: the page is full of record ids (/projects/777/link),
   # and a small balance is sometimes one of them.

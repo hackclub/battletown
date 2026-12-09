@@ -117,7 +117,7 @@ module Dashboard
       case cta
       when :ship then "Ship #{project.name}"
       when :fix then "Your ship needs changes"
-      when :rejected then "This project was rejected"
+      when :rejected then "Start your next project"
       when :continue then "Continue your draft"
       when :view then "View your ship"
       when :guide then "Follow a guide"
