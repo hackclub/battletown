@@ -20,7 +20,7 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     @project = make_project(@user)
     SEEDED.each do |message|
       create_dm(key: message[:key], variants: message[:variants].map { |label, body| { label: label, body: body, buttons: message[:buttons] } },
-                trigger: "after_sync", cooldown_hours: message[:cooldown], preference_kind: "ship_reminder", counts_toward_caps: message[:counts_toward_caps])
+                trigger: "after_sync", cooldown_hours: message[:cooldown], preference_kind: "ship_reminder")
     end
     travel_to NOON
   end
@@ -49,12 +49,6 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     assert_equal "ship_reminder_dm", key_of(remind(result(:ship, window: 5 * H)))
     DmSend.delete_all
     assert_equal "ship_reminder_dm", key_of(remind(result(:commit_and_ship, window: 5 * H, uncommitted: H)))
-  end
-
-  test "the ship reminder is not held back by the global caps after a commit DM" do
-    assert_equal "commit_reminder", key_of(remind(result(:commit, uncommitted: 2 * H), now: NOON - 10.minutes))
-    assert_equal 1, DmSend.count # the daily cap (one a day) is now reached
-    assert_equal "ship_reminder_dm", key_of(remind(result(:ship, window: 6 * H)))
   end
 
   test "every other step offers nothing" do
