@@ -483,8 +483,9 @@ export default class extends Controller {
     this.itemTargets.forEach((item) => {
       const key = item.dataset.key
       if (!this.offered.has(key) || failing.has(key) || !item.dataset.fail) return
-      lines = lines.filter((line) => norm(line) !== norm(item.dataset.fail))
       this.offered.delete(key)
+      if (failed.some((other) => other.dataset.fail && norm(other.dataset.fail) === norm(item.dataset.fail))) return // another failed check asks for the same to-do
+      lines = lines.filter((line) => norm(line) !== norm(item.dataset.fail))
     })
     failed.forEach((item) => {
       const key = item.dataset.key
