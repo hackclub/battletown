@@ -63,7 +63,7 @@
           <% end %>
 
           <% if shots_on %>
-            <%= render "ships/item", key: "shots", order: 20, label: "Screenshots", title: "Screenshots", hint: "Show the reviewer your project working." do %>
+            <%= render "ships/item", key: "shots", order: 20, label: "Screenshots", title: "Screenshots of your project running" do %>
               <%= render "ships/shots", ship: ship, carry: local_assigns[:carry] %>
             <% end %>
           <% end %>

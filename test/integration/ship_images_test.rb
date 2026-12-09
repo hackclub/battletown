@@ -117,7 +117,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select "input[type=file][accept='image/png,image/jpeg,image/webp,image/gif']", 5
       assert_select "input[type=file][name='images[2][file]']"
       assert_select "input[name$='[alt]']", 0
-      assert_select ".ship-item--shots .ship-item__hint", /Show the reviewer your project working/
+      assert_select ".ship-item--shots .ship-item__hint", 0
       assert_select ".ship-shot", 5
       assert_select ".ship-item--shots", text: /\(optional\)/, count: 0
     end
@@ -138,7 +138,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       with_feature(:unified_airtable) do
         sign_in_as @user
         get new_project_ship_path(@project)
-        assert_select ".ship-item--shots .ship-item__title", "Screenshots"
+        assert_select ".ship-item--shots .ship-item__title", "Screenshots of your project running"
         assert_select "label[for=confirm-shots], #confirm-shots", 1
 
         assert_no_difference -> { Ship.count } do
