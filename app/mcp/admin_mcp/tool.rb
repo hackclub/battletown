@@ -7,8 +7,10 @@ class AdminMcp::Tool < MCP::Tool
   MAX_LIMIT = 200
   DEFAULT_LIMIT = 50
 
-  # The most IDs of one list argument that an audit row keeps.
-  MAX_AUDIT_IDS = 20
+  # The most IDs of one list argument that an audit row keeps (as text, under the audit trail's 200 characters a value).
+  MAX_AUDIT_IDS = 15
+  # The longest text a write tool takes when the audit row keeps it (AdminAudit keeps at most 200 characters a value).
+  AUDIT_TEXT_MAX = 200
 
   # The record an audit row is about, from the first of these arguments the call names (else the token itself), so the person's admin page and the
   # audit page's filters find the call.

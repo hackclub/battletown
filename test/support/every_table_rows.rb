@@ -62,6 +62,7 @@ module EveryTableRows
     TeamPayout.create!(user: user, ship: Ship.find_by!(user_id: user.id), team: crew, coins: 1, matched_days: 1)
     UnifiedAirtablePush.find_or_create_by!(ship: Ship.find_by!(user_id: user.id)) # the outbox row of a ship's push to the Unified YSWS DB; reaches the person through the ship
     UserNote.create!(user: user, author: users(:new_user), body: "guard note", created_at: Time.current)
+    AdminToken.generate!(user: user, name: "Guard laptop") # a staff member's admin MCP token goes with them (ON DELETE CASCADE)
     # The staff audit trail: a row about the person (Privacy::Deleter removes it), a row about one of their orders (kept, ids only)
     # and a row where they are the staff member who acted (the actor is nulled, never deleted: other people's history).
     AdminAudit.record!(actor: users(:new_user), action: "coins_adjusted", subject: user, metadata: { coins: 5, reason: "Jamie Doe asked on Slack" })

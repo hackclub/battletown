@@ -11,6 +11,15 @@ module Ships
 
     def self.visible = Ship.where.not(status: "draft")
 
+    # [[hackatime project, seconds]] for the projects a ship counted, inside its window. A linked project with no time shows 0.
+    def self.hackatime_hours(ship)
+      names = ship.hackatime_projects.presence || ship.project.hackatime_links.pluck(:hackatime_project)
+      return [] if names.empty?
+
+      by_name = HourEntry.where(user_id: ship.user_id, hackatime_project: names, local_date: ship.window_start_date..ship.window_end_date).group(:hackatime_project).sum(:seconds)
+      names.map { |name| [ name, by_name.fetch(name, 0).to_i ] }
+    end
+
     def quests? = @quests ||= Features.enabled?(:quests, ship.user)
 
     def screenshots? = Features.enabled?(:ship_screenshots)

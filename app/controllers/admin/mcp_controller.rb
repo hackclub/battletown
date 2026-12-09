@@ -15,7 +15,7 @@ class Admin::McpController < ActionController::API
   MAX_BODY = 1.megabyte
 
   before_action :set_no_store
-  before_action :authenticate, only: :create
+  before_action :authenticate
   before_action :limit_rate, only: :create
 
   def create

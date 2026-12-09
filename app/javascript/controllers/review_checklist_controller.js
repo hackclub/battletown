@@ -80,7 +80,8 @@ export default class extends Controller {
   }
 
   // A pre-review's answers (Claude, through the admin MCP server: Ships::ReviewDraft.suggest!) start answered, collapsed and tagged "(Claude: reason)";
-  // the reviewer changes one with the usual Change button. A check the reviewer answered in the draft keeps their answer. Suggestions are never sent
+  // the reviewer changes one with the usual Change button. A check the reviewer answered in the draft keeps their answer, and one the server answered
+  // itself (data-auto) keeps the server's. Suggestions are never sent
   // back as the reviewer's answers: the server keeps them, minus the ones the reviewer answers or takes back (`dismissed`).
   applySuggestions() {
     this.suggested = new Map()
@@ -89,9 +90,8 @@ export default class extends Controller {
     const human = draft.answers || {}
     const reasons = draft.reasons || {}
     Object.entries(draft.suggested || {}).forEach(([key, answer]) => {
-      if (key in human || !["yes", "no"].includes(answer) || !this.itemTargets.some((item) => item.dataset.key === key)) return
+      if (key in human || this.autos.has(key) || !["yes", "no"].includes(answer) || !this.itemTargets.some((item) => item.dataset.key === key)) return
       this.answers.set(key, answer)
-      this.autos.delete(key)
       this.suggested.set(key, reasons[key] ? `Claude: ${reasons[key]}` : "Claude")
     })
   }

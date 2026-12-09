@@ -35,11 +35,14 @@ module AdminMcp::Tools::Analytics
             max_rows: { type: "integer", minimum: 1, maximum: MAX_ROWS, description: "At most this many rows. Default #{MAX_ROWS}." } },
           required: %w[sql]
 
-    # The audit row holds the query's SHA-256 and length, not its text.
+    # The audit row holds a fingerprint of the query and its length, not its text. The fingerprint is the first 60 bits of its SHA-256 as a number
+    # (`fingerprint`): the audit trail refuses a text value with a long run of digits, which a hex digest often has.
     def self.audit_extra(args)
       sql = args[:sql]
-      sql.is_a?(String) ? { "sql_sha256" => Digest::SHA256.hexdigest(sql), "sql_length" => sql.length } : {}
+      sql.is_a?(String) ? { "sql_hash" => fingerprint(sql), "sql_length" => sql.length } : {}
     end
+
+    def self.fingerprint(sql) = Digest::SHA256.hexdigest(sql)[0, 15].to_i(16)
 
     def self.run(args, _caller)
       connection = ActiveRecord::Base.connection

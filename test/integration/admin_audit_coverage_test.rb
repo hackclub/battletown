@@ -32,7 +32,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/ships/:id/release" => "lets go of the reviewer's own soft lock when they leave the page; nothing about the ship or the teen changes",
     "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
     "PATCH /admin/ships/:id/draft" => "saves the reviewer's unsent work on the review page (answers, message); nothing about the ship or the teen changes, and the decision is audited",
-    "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
+    "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited",
+    "POST /admin/mcp" => "the admin MCP server (bearer token, not the session): AdminMcp::Tool writes mcp_tool_called before every tool runs, and each write tool its own action; test/integration/admin_mcp_test.rb proves it"
   }.freeze
 
   setup do
@@ -134,6 +135,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/bosses/settings" => [ "boss_settings_updated", -> { patch "/admin/bosses/settings", params: { boss_setting: { next_hp: "800", next_hp_per_hour: "5", lock_version: BossSetting.current.lock_version } } } ],
       "POST /admin/crescent" => [ "ysws_ships_attached", -> { crescent_attach } ],
       "POST /admin/terra" => [ "ysws_ships_attached", -> { crescent_attach("terra") } ],
+      "POST /admin/tokens" => [ "admin_token_created", -> { post "/admin/tokens", params: { name: "Laptop" } } ],
+      "DELETE /admin/tokens/:id" => [ "admin_token_revoked", -> { delete "/admin/tokens/#{AdminToken.generate!(user: @admin, name: 'Old laptop').last.id}" } ],
       "POST /admin/short_links" => [ "short_link_created", -> { post "/admin/short_links", params: { short_link: { slug: "poster", utm_source: "zine", utm_medium: "flyer", utm_campaign: "launch" } } } ],
       "PATCH /admin/short_links/:id" => [ "short_link_updated", -> { patch "/admin/short_links/#{ShortLink.find_by!(slug: 'poster').id}", params: { short_link: { active: "0" } } } ],
       "POST /admin/quests" => [ "quest_created", -> { post "/admin/quests", params: { quest: { starts_on: (Date.current + 3).iso8601, title: "Add a duck", description: "Ducks." } } } ],

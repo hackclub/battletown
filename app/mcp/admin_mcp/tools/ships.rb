@@ -91,7 +91,7 @@ module AdminMcp::Tools::Ships
     def self.hours(ship)
       { coded: AdminMcp::Present.hours(ship.coded_seconds), window: { from: ship.window_start_date, to: ship.window_end_date },
         per_day: ship.daily_seconds_by_date.transform_values { AdminMcp::Present.hours(it) },
-        per_hackatime_project: ApplicationController.helpers.hackatime_hours(ship).to_h { |name, seconds| [ name, AdminMcp::Present.hours(seconds) ] } }
+        per_hackatime_project: Ships::ReviewContext.hackatime_hours(ship).to_h { |name, seconds| [ name, AdminMcp::Present.hours(seconds) ] } }
     end
 
     def self.repository(activity)
@@ -220,14 +220,14 @@ module AdminMcp::Tools::Ships
            "figure. Only a waiting ship that is not your own. Answers { saved, limits }.",
            { ship_id: { type: "integer", description: "The ship ID." },
              hours: { type: "string", description: "AI coding hours, such as \"2.5\", or \"\" for Hackatime's figure." },
-             reason: { type: "string", maxLength: Ship::REASON_MAX, description: "What looked AI-generated." } },
+             reason: { type: "string", maxLength: AdminMcp::Tool::AUDIT_TEXT_MAX, description: "What looked AI-generated, in a line." } },
            required: %w[ship_id hours]
 
     def self.run(args, caller)
       ship = AdminMcp::Tools::Ships.visible.find(args[:ship_id])
       AdminMcp::Tools::Ships.open_for_review!(ship, caller)
       ActiveRecord::Base.transaction do
-        raise AdminMcp::Refused, "Not saved: #{ship.errors.full_messages.first || 'AI coding was not changed'}." unless Ships::AiCoding.set_reviewer_ai!(ship, args[:hours].to_s, text(args[:reason], max: Ship::REASON_MAX))
+        raise AdminMcp::Refused, "Not saved: #{ship.errors.full_messages.first || 'AI coding was not changed'}." unless Ships::AiCoding.set_reviewer_ai!(ship, args[:hours].to_s, text(args[:reason], max: AdminMcp::Tool::AUDIT_TEXT_MAX))
 
         AdminAudit.record!(actor: caller.user, action: "ship_ai_coding_set", subject: ship,
                            metadata: { ship_id: ship.id, hackatime_seconds: ship.ai_coding_seconds.to_i, reviewer_ai_hours: ship.reviewer_ai_hours&.to_s, reason: ship.reviewer_ai_reason.to_s })
@@ -245,7 +245,7 @@ module AdminMcp::Tools::Ships
            { ship_id: { type: "integer", description: "The ship ID." },
              ai_hours: { type: "number", minimum: 0, description: "AI coding hours." },
              art_hours: { type: "number", minimum: 0, description: "Art hours." },
-             ai_reason: { type: "string", maxLength: Ship::REASON_MAX, description: "What looked AI-generated (when AI is above Hackatime's figure)." },
+             ai_reason: { type: "string", maxLength: AdminMcp::Tool::AUDIT_TEXT_MAX, description: "What looked AI-generated, in a line (when AI is above Hackatime's figure)." },
              lapse_hours: { type: "number", minimum: 0, description: "How much of the Lapse time counts. Left out: unchanged." },
              lapse_coding_hours: { type: "number", minimum: 0, description: "How much of the counted Lapse time was coding. Left out: unchanged." } },
            required: %w[ship_id ai_hours art_hours]
@@ -254,7 +254,7 @@ module AdminMcp::Tools::Ships
       ship = AdminMcp::Tools::Ships.visible.find(args[:ship_id])
       AdminMcp::Tools::Ships.open_for_review!(ship, caller)
       ActiveRecord::Base.transaction do
-        saved = Ships::AiCoding.set_reviewer_figures!(ship, ai_hours: args[:ai_hours].to_s, art_hours: args[:art_hours].to_s, ai_reason: (text(args[:ai_reason], max: Ship::REASON_MAX) if args.key?(:ai_reason)),
+        saved = Ships::AiCoding.set_reviewer_figures!(ship, ai_hours: args[:ai_hours].to_s, art_hours: args[:art_hours].to_s, ai_reason: (text(args[:ai_reason], max: AdminMcp::Tool::AUDIT_TEXT_MAX) if args.key?(:ai_reason)),
                                                       lapse_hours: args.key?(:lapse_hours) ? args[:lapse_hours].to_s : :keep, lapse_coding_hours: args.key?(:lapse_coding_hours) ? args[:lapse_coding_hours].to_s : :keep)
         raise AdminMcp::Refused, "Not saved: #{ship.errors.full_messages.first || 'nothing changed'}." unless saved
 
