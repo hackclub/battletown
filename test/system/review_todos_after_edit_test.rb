@@ -1,0 +1,80 @@
+require "application_system_test_case"
+require_relative "../support/ships_test_support"
+
+# The admin review page: once the reviewer has typed in the "What should they fix?" list, a check answered No afterwards still adds its to-do, and a
+# check flipped back to Yes takes its line away again. What the reviewer typed is kept.
+class ReviewTodosAfterEditTest < ApplicationSystemTestCase
+  include ShipsTestSupport
+
+  README_TODO = "Add to your README what the project is and how to run it".freeze
+  NAME_TODO = "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine.".freeze
+
+  setup do
+    OmniAuth.config.test_mode = true
+    @original_env = ENV["ADMIN_HCA_UIDS"]
+    @admin = users(:onboarded)
+    @teen = users(:new_user)
+    @teen.update_columns(display_name: "Casey Teen", created_at: Time.utc(2026, 11, 1, 12), signed_up_on: Date.new(2026, 11, 1), onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
+    @project = make_project(@teen, name: "Cow Game")
+    (7..9).each { |day| code(@teen, Date.new(2026, 11, day), HOUR) }
+    @ship = submit_ship(@project)
+    ENV["ADMIN_HCA_UIDS"] = @admin.hca_uid
+    OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: @admin.hca_uid, extra: { raw_info: {} })
+    visit root_path
+    page.execute_script(<<~JS)
+      const form = document.createElement("form")
+      form.method = "post"
+      form.action = "/auth/hack_club"
+      const token = document.createElement("input")
+      token.type = "hidden"
+      token.name = "authenticity_token"
+      token.value = document.querySelector("meta[name=csrf-token]")?.content || ""
+      form.append(token)
+      document.body.append(form)
+      form.submit()
+    JS
+    assert_current_path dashboard_path
+  end
+
+  teardown do
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:hack_club] = nil
+    @original_env.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_env
+  end
+
+  def answer(key, answer)
+    find(".review-check[data-key=#{key}] [data-answer=#{answer}]").click
+  end
+
+  def todo_values = all(".todo-list__row input", visible: :all).map(&:value).reject(&:empty?)
+
+  # The rows are rebuilt by script after an answer, so wait until they say what is expected (a row's value is not something Capybara can wait on).
+  def assert_todos(expected)
+    deadline = Time.now + Capybara.default_max_wait_time
+    sleep 0.05 until todo_values == expected || Time.now > deadline
+    assert_equal expected, todo_values
+  end
+
+  test "a check answered No after the reviewer edited the to-do list adds its to-do, keeps their wording, and loses it again on Yes" do
+    visit admin_ship_path(@ship)
+    # The page answers a few checks by itself once GitHub has (not) been reached; wait for that, so a late answer cannot change the list mid-test.
+    assert_no_text "Checking GitHub..."
+    assert_no_text "Checking..."
+    all(".review-check[data-state=no]").map { |item| item["data-key"] }.each do |key|
+      find(".review-check[data-key=#{key}] [data-action='review-checklist#change']").click
+      answer(key, "yes")
+    end
+    answer("name", "no")
+    assert_todos [ NAME_TODO ]
+
+    find(".todo-list__row input").fill_in(with: "Use your real name on Hack Club Auth")
+    assert_todos [ "Use your real name on Hack Club Auth" ]
+
+    answer("readme", "no")
+    assert_todos [ "Use your real name on Hack Club Auth", README_TODO ]
+
+    find(".review-check[data-key=readme] [data-action='review-checklist#change']").click
+    answer("readme", "yes")
+    assert_todos [ "Use your real name on Hack Club Auth" ]
+  end
+end
