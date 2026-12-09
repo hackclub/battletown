@@ -14,7 +14,7 @@ module Admin
       @view = VIEWS.include?(params[:view]) ? params[:view] : "all"
       @overall = @view == "latest" ? Nps::Stats.tally(Nps::Stats.latest_per_person) : Nps::Stats.overall
       @trend = Nps::Stats.trend
-      @answers = NpsResponse.with_free_text.newest_first.limit(COMMENTS_SHOWN).select(:id, :score, :comment, :doing_well, :improve, :answered_at)
+      @answers = NpsResponse.with_free_text.newest_first.limit(COMMENTS_SHOWN).select(:id, :score, :comment, :doing_well, :improve, :answered_at, :text_added_at)
       @retention_days = Nps::Config.current.comment_retention_days
       @cadence = Nps::AdminSummary.cadence
       @sync = Nps::AdminSummary.airtable

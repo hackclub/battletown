@@ -80,7 +80,11 @@
 
     <section aria-labelledby="nps-comments">
       <h2 id="nps-comments">Recent free-text answers</h2>
-      <p class="admin-dashboard__note">Free text can identify a teen: names are hidden. "Show who wrote this" shows the display name for that one answer and records that you looked.</p>
+      <p class="admin-dashboard__note">
+        Free text can identify a teen: names are hidden. "Show who wrote this" shows the display name for that one answer and records that you looked.
+        Each entry is one person's day: what they wrote later the same day (on Orpheus or the feedback page) is added to the box after " / ", and
+        an entry from the feedback page can have no score.
+      </p>
       <% if @answers.empty? %>
         <p class="empty">No free-text answers yet.</p>
       <% else %>
@@ -91,6 +95,7 @@
               <p class="admin-nps__meta">
                 <%= entry.score.nil? ? admin_badge("No score", "badge--muted") : admin_badge("Score #{entry.score}", entry.score >= 9 ? "badge--success" : (entry.score >= 7 ? "badge--muted" : "badge--danger")) %>
                 <%= tag.time(entry.answered_at.utc.strftime("%-d %b %Y"), datetime: entry.answered_at.utc.iso8601) %>
+                <%= render "added_later", answer: entry %>
                 <%= button_to "Show who wrote this", admin_nps_reveal_path(entry), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Show who wrote this, answer from #{entry.answered_at.utc.strftime('%-d %b')}" %>
               </p>
             </li>

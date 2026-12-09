@@ -50,14 +50,17 @@
     <%# Each flash becomes a toast (controllers/toasts_controller, Notyf). Without JavaScript they stay here as cards at the top
         (toasts.css), so the message is never lost. Alerts are announced assertively, notices politely. Onboarding shows its flash
         messages inside the step (and focuses them): see onboardings/_frame. A message that carries a button (Make it active, or
-        Sign in) becomes a toast with a button: the controller keeps its form reachable. %>
-    <% unless content_for?(:flash_in_page) || flash.none? { |type, _| type.to_s != "activate_project" } %>
+        Sign in) becomes a toast with a button: the controller keeps its form reachable. A few keys carry data for the page, not a message,
+        and are never shown: the project of "Make it active", the page a Sign in comes back to (SignInReturn::FLASH) and the feedback page's
+        thank-you (FeedbackController::SENT_FLASH). %>
+    <% page_data_flash = [ "activate_project", SignInReturn::FLASH, FeedbackController::SENT_FLASH ] %>
+    <% unless content_for?(:flash_in_page) || flash.none? { |type, _| !page_data_flash.include?(type.to_s) } %>
       <div class="toasts" data-controller="toasts">
         <% flash.each do |type, message| %>
-          <% next if type.to_s == "activate_project" %>
+          <% next if page_data_flash.include?(type.to_s) %>
           <div class="flash flash--<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>" data-toasts-target="message" data-toast-type="<%= type %>"><%= message %> <%= flash_make_active_button if type.to_s == "notice" %>
             <%# A signed-out visitor only needs a Sign in after being sent here by a "sign in to continue" alert, so the landing page stays free of one. %>
-            <%= tag.div(render("shared/signup_button", label: "Sign in", css: "btn btn--primary btn--sm"), class: "flash__action") if type.to_s == "alert" && !signed_in? %></div>
+            <%= tag.div(render("shared/signup_button", label: "Sign in", css: "btn btn--primary btn--sm", return_to: SignInReturn.path(flash[SignInReturn::FLASH])), class: "flash__action") if type.to_s == "alert" && !signed_in? %></div>
         <% end %>
       </div>
     <% end %>

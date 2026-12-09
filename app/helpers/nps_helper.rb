@@ -7,6 +7,8 @@ module NpsHelper
   # - the page did not opt out with `content_for :no_nps_orpheus`, and it is a normal 200 page (not an error),
   # - it has not been placed already on this page (one Orpheus, even if a layout and a view both ask).
   # `content_for :nps_orpheus_lift` (the dashboard) is a CSS selector for the page's own controls: Orpheus moves above them if they would be under it.
+  # Someone who wrote feedback in the last few days (Nps::Feedback.wrote_recently?) gets the brief Orpheus: picking a number sends it at once,
+  # with no pop-up of questions, and the thanks carries a small link to the feedback page instead.
   def nps_orpheus
     return if @nps_orpheus_placed
     return unless nps_orpheus_allowed?
@@ -15,7 +17,7 @@ module NpsHelper
     @nps_orpheus_placed = true
     nps_orpheus_shown(verdict)
     render "nps/orpheus", verdict: verdict, copy: Nps::Copy.current, script_copy: Nps::Copy.for_script, window: Nps::WindowToken.generate(current_user, verdict.window_date),
-                          avoid: content_for(:nps_orpheus_lift).to_s.strip
+                          avoid: content_for(:nps_orpheus_lift).to_s.strip, brief: Nps::Feedback.wrote_recently?(current_user)
   end
 
   private

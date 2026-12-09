@@ -1,4 +1,21 @@
-/* Orpheus (the in-app survey prompt, the .nps-ask block at the end) and the staff NPS page (/admin/nps). Tokens only. */
+/* Orpheus (the in-app survey prompt, the .nps-ask block at the end), the feedback page (/feedback) and the staff NPS page (/admin/nps). Tokens only. */
+
+/* The feedback page: one card, the optional 1 to 10 question as ten real radio buttons in a row (five on a phone), then the two boxes. */
+.feedback { max-width: 44rem; }
+.feedback__form { display: grid; gap: var(--space-6); }
+.feedback__form .field, .feedback__note { margin: 0; }
+.feedback__optional { font-weight: 400; color: var(--color-text-muted); }
+.feedback__scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--space-2); }
+.feedback__choice { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border: 2px solid var(--color-field-border); border-radius: var(--radius-md); cursor: pointer; }
+.feedback__choice:has(.feedback__radio:checked) { border-color: var(--color-blue); background: var(--color-blue); color: var(--color-bg); }
+.feedback__choice:has(.feedback__radio:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.feedback__number { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
+.feedback__disclosure { margin: 0; font-size: var(--text-sm); }
+.feedback__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+.feedback__thanks > * { margin: 0; }
+@media (max-width: 40rem) {
+  .feedback__scale { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 
 /* Staff page: the headline number and the comment list. */
 .admin-nps__score { margin: 0; font-family: var(--font-display); font-size: var(--text-sign-title); line-height: 1; }
@@ -83,6 +100,13 @@
 .nps-bubble__question { margin: 0; font-family: var(--font-display); font-size: var(--text-base); line-height: 1.25; letter-spacing: var(--tracking-heading); color: var(--color-ink-blue); }
 .nps-bubble__thanks { margin: 0; padding-block: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.2; text-align: center; color: var(--color-ink-blue); }
 .nps-bubble__thanks:focus { outline: none; } /* focused by the script only, so a screen reader reads it; it is not a control */
+/* The brief Orpheus (no pop-up): the small link under its thanks, and the line that says a send failed. */
+.nps-bubble__more { margin: 0 0 var(--space-2); font-size: var(--text-sm); text-align: center; }
+.nps-bubble__link { color: var(--color-ink-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+.nps-bubble__link:hover { color: var(--color-link-hover); }
+.nps-bubble__link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+.nps-bubble__problem { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-danger-ink); }
+.nps-bubble__more[hidden], .nps-bubble__problem[hidden] { display: none; }
 
 /* The ten boxes: one row, blue, with a pink hover. They are plain buttons (a click is an answer), so the display font and a raised edge show they press. */
 .nps-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25rem; margin-block: var(--space-3) var(--space-2); }

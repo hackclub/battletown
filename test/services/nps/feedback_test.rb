@@ -147,6 +147,41 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_equal 0, AnalyticsEvent.where(name: "nps_answered").count
   end
 
+  # --- what the pages read ---
+
+  test "text_added_at is set when a later answer adds text, not when it only brings a score or repeats the same words" do
+    answered_recently!
+    feedback(improve: "A.", now: NOW - 2.hours)
+    assert_nil NpsResponse.sole.text_added_at, "written once"
+    feedback(improve: "A.", now: NOW - 1.hour)
+    assert_nil NpsResponse.sole.text_added_at, "the same words again are kept once, so nothing was added"
+    feedback(doing_well: "B.", now: NOW)
+    assert_equal NOW, NpsResponse.sole.text_added_at
+
+    NpsState.for_user(@user).update!(last_answered_at: nil) # the first ask is due again, so a score is taken
+    assert feedback(score: "8", now: NOW + 1.minute).updated?
+    assert_equal [ 8, NOW ], NpsResponse.pluck(:score, :text_added_at).sole, "a score alone adds no text"
+  end
+
+  test "full_columns names the boxes of today's entry this answer would take over the day's cap" do
+    texts = { doing_well: "a" * 10, improve: "b" * 200 }
+    assert_empty Nps::DayEntry.full_columns(@user, texts, now: NOW), "no entry today: nothing is full"
+    NpsResponse.create!(user: @user, source: "link", answered_at: NOW - 1.hour, prompt_window_date: NOW.to_date, improve: "y" * 1900)
+    assert_equal [ :improve ], Nps::DayEntry.full_columns(@user, texts, now: NOW)
+    assert_empty Nps::DayEntry.full_columns(@user, texts, now: NOW + 1.day), "tomorrow is a new entry"
+  end
+
+  test "wrote_recently? is true for words in either box in the last 3 days, and not for a score alone or older words" do
+    assert_not Nps::Feedback.wrote_recently?(@user, now: NOW)
+    NpsResponse.create!(user: @user, source: "orpheus", score: 9, answered_at: NOW - 1.day, prompt_window_date: (NOW - 1.day).to_date)
+    assert_not Nps::Feedback.wrote_recently?(@user, now: NOW), "a score with no words"
+    NpsResponse.create!(user: @user, source: "link", answered_at: NOW - 4.days, prompt_window_date: (NOW - 4.days).to_date, doing_well: "Old.")
+    assert_not Nps::Feedback.wrote_recently?(@user, now: NOW), "words older than the interval"
+    NpsResponse.where(answered_on: (NOW - 1.day).to_date).update_all(improve: "New.")
+    assert Nps::Feedback.wrote_recently?(@user, now: NOW)
+    assert_not Nps::Feedback.wrote_recently?(users(:new_user), now: NOW), "only the person's own entries"
+  end
+
   test "text is cleaned like Orpheus's: control characters become spaces and markup stays text" do
     answered_recently!
     feedback(improve: " <b>hi</b>\n\n & bye\u0000 ")

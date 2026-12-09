@@ -6,7 +6,8 @@
 # Orpheus or the /feedback page, is merged into it by Nps::DayEntry: its text is added to the end of the matching box (joined with
 # TEXT_JOINER), a new score replaces the old one, and `answered_at` becomes the time of the latest answer. An entry with no score is written
 # feedback only: the score maths (Nps::Stats, the insights view) skip it. `prompt_window_date` is the Orpheus prompt window a score answered
-# (Nps::Submit checks it), or the local date for an entry that has no score yet; it is no longer unique.
+# (Nps::Submit checks it), or the local date for an entry that has no score yet; it is no longer unique. `text_added_at` is when a later answer
+# added text to the entry (nil when the text was all written at once), for /admin/nps.
 #
 # The free text comes from a teen, so it can hold personal data: plain text only, at most TEXT_MAX characters per answer and
 # STORED_TEXT_MAX per box for the whole day, shown to staff only and emptied by `bin/rails nps:prune` after `nps.comment_retention_days`.

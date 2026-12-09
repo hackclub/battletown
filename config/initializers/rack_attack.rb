@@ -73,6 +73,14 @@ class Rack::Attack
     req.ip if req.post? && %w[/nps /nps/dismiss].include?(path_of(req).chomp("/"))
   end
 
+  # The feedback page's send (POST /feedback): the same human-sized limits as the prompt, counted on their own.
+  throttle("feedback/user", limit: 10, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.post? && path_of(req).chomp("/") == "/feedback"
+  end
+  throttle("feedback/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.post? && path_of(req).chomp("/") == "/feedback"
+  end
+
   # Team invite links (/team/join/<token>): a person opens one link, maybe twice; a script guessing tokens is stopped long
   # before it matters (tokens are 96 random bits). Team changes (create, rename, new link, leave) are human-sized too.
   throttle("team/ip", limit: 30, period: 1.minute) do |req|

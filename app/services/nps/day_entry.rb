@@ -10,7 +10,7 @@ module Nps
   # - Text is added to the end of its box, after NpsResponse::TEXT_JOINER (the same words twice in a row, a double click, are kept once). A
   #   box that would go over NpsResponse::STORED_TEXT_MAX is refused with FULL_MESSAGE, and nothing of this answer is saved.
   # - A score replaces the one there (the newest wins), takes `source`, and records `window_date` as the prompt it answered.
-  # - `answered_at` becomes `now`.
+  # - `answered_at` becomes `now`, and `text_added_at` too when this answer added text (so /admin/nps can say a box was written to later).
   #
   # Only a score restarts the 3-day clock and resets the dismissal count (feedback alone does not), and only a score is an `nps_answered`
   # event. A change to an entry whose Airtable row exists (or is on its way) asks for that row to be updated (Nps::AirtablePush).
@@ -43,15 +43,28 @@ module Nps
       result
     end
 
+    # The boxes of the person's entry for today that this answer would take over NpsResponse::STORED_TEXT_MAX (none without an entry yet), so
+    # the /feedback page can put FULL_MESSAGE next to the right box. A read only; `write` decides.
+    def full_columns(user, texts, now:)
+      response = NpsResponse.find_by(user_id: user.id, answered_on: Hours::Days.local_date(now, user))
+      return [] unless response
+
+      NpsResponse::TEXT_COLUMNS.select { |column| join(response[column], texts[column]).to_s.length > NpsResponse::STORED_TEXT_MAX }
+    end
+
+    # One box with one answer added to its end (the same words again, a double click, are kept once).
+    def join(before, added)
+      if added.nil? || before == added || before.to_s.end_with?("#{NpsResponse::TEXT_JOINER}#{added}") then before
+      elsif before.nil? then added
+      else "#{before}#{NpsResponse::TEXT_JOINER}#{added}"
+      end
+    end
+    private_class_method :join
+
     # Each box with the new answer added to the end, or nil when one would go over the cap.
     def joined_texts(response, texts)
       NpsResponse::TEXT_COLUMNS.to_h do |column|
-        before = response[column]
-        added = texts[column]
-        joined = if added.nil? || before == added || before.to_s.end_with?("#{NpsResponse::TEXT_JOINER}#{added}") then before
-        elsif before.nil? then added
-        else "#{before}#{NpsResponse::TEXT_JOINER}#{added}"
-        end
+        joined = join(response[column], texts[column])
         return nil if joined.to_s.length > NpsResponse::STORED_TEXT_MAX
 
         [ column, joined ]
@@ -64,6 +77,7 @@ module Nps
       return invalid(FULL_MESSAGE) unless joined
 
       changes = joined.merge(answered_at: now)
+      changes[:text_added_at] = now if joined.any? { |column, text| text != response[column] }
       changes.merge!(score: score, source: source, prompt_window_date: window_date) if score
       response.update!(changes)
       AirtablePush.entry_changed(response, now: now)

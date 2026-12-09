@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -602,6 +602,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100100) do
     t.string "doing_well", limit: 2000
     t.string "improve", limit: 2000
     t.date "answered_on", null: false
+    t.datetime "text_added_at"
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
     t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
     t.index ["user_id", "answered_on"], name: "index_nps_responses_on_user_id_and_answered_on", unique: true

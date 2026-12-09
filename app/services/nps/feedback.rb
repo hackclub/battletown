@@ -46,6 +46,12 @@ module Nps
       verdict.window_date if verdict.due? && !NpsResponse.scored.exists?(user_id: user.id, prompt_window_date: verdict.window_date)
     end
 
+    # True when the person wrote in either box in the last nps.interval_days (3 days): then Orpheus, after the score, does not ask the two
+    # questions again, and only offers a link to this page (NpsHelper).
+    def wrote_recently?(user, now: Time.current, config: Config.current)
+      NpsResponse.where(user_id: user.id, answered_at: (now - config.interval)..).where("doing_well IS NOT NULL OR improve IS NOT NULL").exists?
+    end
+
     def invalid(message) = Result.new(status: :invalid, response: nil, errors: [ message ])
     private_class_method :invalid
   end
