@@ -27,4 +27,13 @@ module StaffHelper
       safe_join([ (content_tag(:span, "#{name} only: ", class: "visually-hidden") if label), capture(&block) ].compact)
     end
   end
+
+  # What an order is expected to cost Hack Club (Orders::CostSnapshot): "$84.99 (UK)", "$83.81 (ROW, estimated from the blended cost)", or
+  # why there is none. Staff pages only: a buyer never sees a cost.
+  def order_cost_text(order)
+    return "Not known (the item had no costs when it was ordered)" if order.cost_cents.nil?
+
+    where = [ order.cost_region || "no address", ("estimated from the blended cost" if order.cost_estimated) ].compact.join(", ")
+    "#{number_to_currency(order.cost_cents / 100.0)} (#{where})"
+  end
 end

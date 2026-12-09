@@ -21,6 +21,7 @@
         <dl class="dl dl--key-10">
           <dt>Item</dt><dd><%= order.display_name %> (<%= order.kind.tr("_", " ") %>)</dd>
           <dt>Coins paid</dt><dd><%= order.coins %><%= " (item #{order.base_price} + choices #{order.options_total})" if order.options_total.positive? %></dd>
+          <dt>Expected cost</dt><dd><%= order_cost_text(order) %></dd>
           <% if order.options? %>
             <dt>Choices</dt><dd><%= order.options_labeled %></dd>
           <% end %>
