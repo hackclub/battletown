@@ -36,7 +36,7 @@ class DmIntroSignupTest < ActionDispatch::IntegrationTest
     assert user.reload.onboarded?
     send = DmSend.where(user: user, dm_message: @intro).sole
     assert_equal "queued", send.status
-    assert_equal "*#{Prize.find("tshirt").name}*", send.vars["goal"]
+    assert_equal "your *#{Prize.find("tshirt").name}*", send.vars["goal"]
     assert_equal "intro:#{user.id}", send.subject_key
 
     patch onboarding_step_path("celebrate") # a second submit offers nothing more

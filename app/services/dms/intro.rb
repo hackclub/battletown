@@ -4,7 +4,7 @@ module Dms
   # message through to a person who has not been sent it (the gate), so people who signed up before it existed get it before anything else. With the message off
   # the gate does not apply, so turning it off never blocks the other messages.
   #
-  # The copy uses {goal} (Dms::Goal): "*Raspberry Pi 5*" for the prize the player picked in onboarding, "your prize" when they have none, so the intro
+  # The copy uses {goal} (Dms::Goal): "your *Raspberry Pi 5*" for the prize the player picked in onboarding, "your prize" when they have none, so the intro
   # always renders and the gate never holds anyone for want of a prize. The intro takes no part in the global caps, is offered at most once per person,
   # and a person who muted engine DMs is never sent it.
   module Intro

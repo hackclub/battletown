@@ -32,7 +32,8 @@ class Dms::IntroTest < ActiveSupport::TestCase
 
     assert_equal [ "intro" ], DmSend.all.map { |s| s.dm_message.key }
     assert_equal "queued", DmSend.sole.status
-    assert_equal({ "goal" => "*#{Prize.find("tshirt").name}*" }, DmSend.sole.vars)
+    assert_equal({ "goal" => "your *#{Prize.find("tshirt").name}*" }, DmSend.sole.vars)
+    assert_equal "Stay on track to get your *#{Prize.find("tshirt").name}*.", Dms::Content.for_send(DmSend.sole).text
     assert_not_nil intro
   end
 
