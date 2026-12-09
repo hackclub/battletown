@@ -17,7 +17,7 @@ class ShipToTest < ActionDispatch::IntegrationTest
     start_fake_hca(@user)
     @fake_hca.me_with(FakeHca.address("addr_home", primary: true), FakeHca.address("addr_school", "country" => "GB"))
     sign_in_for_address(@user)
-    ShopItem.find_by!(key: "tshirt").update!(ships_to: %w[US]) # not to the UK
+    ShopItem.find_by!(key: "tshirt").update!(blocked_countries: %w[GB]) # not to the UK
   end
 
   teardown do
@@ -61,6 +61,13 @@ class ShipToTest < ActionDispatch::IntegrationTest
     assert_select "#shop-item-tshirt-dialog", 0, "its pop-up is gone too"
   end
 
+  test "an item only sent to some countries is shown only there, and a country that is neither blocked nor listed elsewhere sees everything else" do
+    ShopItem.find_by!(key: "tshirt").update!(blocked_countries: nil, ships_to: %w[IN])
+    browse
+    assert_not_includes shelf_keys, "tshirt", "only sent to India: not shown to a US address"
+    assert_includes shelf_keys, "poster", "no lists: shown"
+  end
+
   test "an address id that is not one of the player's is refused, and the choice stays" do
     browse
     choose("addr_someone_else")
@@ -82,13 +89,13 @@ class ShipToTest < ActionDispatch::IntegrationTest
     assert_select "select#address-choice option[value=addr_school]", 0, "the T-shirt can't go to the UK"
     assert_select "select#address-choice option[selected][value=addr_home]"
 
-    ShopItem.find_by!(key: "tshirt").update!(ships_to: %w[US GB])
+    ShopItem.find_by!(key: "tshirt").update!(blocked_countries: nil)
     get shop_addresses_path(checkout_params("tshirt")), headers: { "Turbo-Frame" => "address-card" }
     assert_select "select#address-choice option[selected][value=addr_school]", 1, "the Armoury's choice, not the primary address"
   end
 
   test "when none of the player's addresses qualify, checkout says which countries it can't go to" do
-    ShopItem.find_by!(key: "tshirt").update!(ships_to: %w[IN])
+    ShopItem.find_by!(key: "tshirt").update!(blocked_countries: nil, ships_to: %w[IN]) # only sent to India
     get shop_addresses_path(checkout_params("tshirt")), headers: { "Turbo-Frame" => "address-card" }
     assert_select "#address-not-shippable", "This can't be sent to the US and the UK yet. Pick something else, or add an address in another country in Hack Club Auth."
     assert_select "select", 0

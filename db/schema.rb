@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_050300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -972,6 +972,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_050300) do
     t.string "ships_to", array: true
     t.boolean "higher_value", default: false, null: false
     t.integer "was_coins"
+    t.string "blocked_countries", array: true
     t.index ["active", "position"], name: "index_shop_items_on_active_and_position"
     t.index ["id", "kind"], name: "index_shop_items_on_id_and_kind", unique: true
     t.index ["image_storage_key"], name: "index_shop_items_on_image_storage_key", unique: true, where: "(image_storage_key IS NOT NULL)"
@@ -988,6 +989,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_050300) do
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
+    t.check_constraint "blocked_countries IS NULL OR array_to_string(blocked_countries, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_blocked_countries_check"
     t.check_constraint "ships_to IS NULL OR array_to_string(ships_to, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_ships_to_check"
     t.check_constraint "was_coins IS NULL OR kind::text = 'regular'::text AND was_coins > coins", name: "shop_items_was_coins_check"
   end

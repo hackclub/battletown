@@ -1,6 +1,7 @@
 module Admin
   # What a shop item costs Hack Club, for staff, on the item's edit page (/admin/shop/:key/edit, "Cost to Hack Club"; config/shop_costs.yml):
-  # the landed cost per region in US dollars, where it was priced and a note, the countries a posted item can be sent to, and whether it is
+  # the landed cost per region in US dollars, where it was priced and a note, where a posted item can't be sent (and the optional "only sent to"
+  # list), and whether it is
   # a higher-value item. "Use the suggested price" sets the coin price to the blended cost at the item's dollars-an-hour target.
   #
   # Costs are prices, not history: a row is replaced or removed freely (an order keeps its own copy). Every save writes one audit row in the
@@ -15,10 +16,11 @@ module Admin
         changed = save_costs
         fields = params.fetch(:shop_item, {})
         @item.ships_to_text = fields[:ships_to_text].to_s if fields.key?(:ships_to_text) # a field the form did not send is left as it is
+        @item.blocked_countries_text = fields[:blocked_countries_text].to_s if fields.key?(:blocked_countries_text)
         @item.higher_value = ActiveModel::Type::Boolean.new.cast(fields[:higher_value]) == true if fields.key?(:higher_value)
         raise ActiveRecord::Rollback unless @item.errors.empty? && @item.save
 
-        record(changed, before) if changed.any? || @item.saved_changes.key?("ships_to") || @item.saved_changes.key?("higher_value")
+        record(changed, before) if changed.any? || @item.saved_changes.keys.intersect?(%w[ships_to blocked_countries higher_value])
       end
       return refuse if @item.errors.any?
 
@@ -81,10 +83,11 @@ module Admin
 
     def record(regions, before)
       ships_to_changed = @item.saved_changes.key?("ships_to")
+      blocked_changed = @item.saved_changes.key?("blocked_countries")
       after = ShopItems::Costs.blend(@item, costs: @item.costs.reload.to_a)
       AdminAudit.record!(actor: current_user, action: "shop_item_costs_updated", subject: @item,
                          metadata: { regions: regions.join(" "), blend_before_cents: before&.cents, blend_after_cents: after&.cents,
-                                     ships_to_changed: ships_to_changed, higher_value: @item.higher_value })
+                                     ships_to_changed: ships_to_changed, blocked_changed: blocked_changed, higher_value: @item.higher_value })
     end
 
     def refuse

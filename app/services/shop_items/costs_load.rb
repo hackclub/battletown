@@ -1,20 +1,21 @@
 # Loads what shop items cost Hack Club from a file in config/shop_costs/ (`bin/rails shop:costs:load`): per item, its cost per region in US dollars
-# with where it was priced, the countries it can be sent to and whether it is a higher-value item; and items to add that do not exist yet.
+# with where it was priced, the countries it can't be sent to (`blocked`), the optional "only sent to" list (`ships_to`) and whether it is a
+# higher-value item; and items to add that do not exist yet.
 #
 #   items:
-#     aula_f75: { ships_to: [ US, GB ], costs: { US: 79.99, UK: 84.99 }, store: "aulagear.com" }
+#     aula_f75: { blocked: [ BR ], costs: { US: 79.99, UK: 84.99 }, store: "aulagear.com" }
 #   new_items:
 #     xp_pen_deco_fun_s: { name: "...", description: "...", emoji: "✏️", ships_to: [ IN ], costs: { IN: 32.31 }, store: "..." }
 #
-# For each item listed, its cost rows become exactly the regions listed (a region not listed loses its row), `ships_to` becomes the list (none
-# given: no list, sent anywhere) and `higher_value` the flag (false when not given). A new item is added at the end of the shop at its suggested
+# For each item listed, its cost rows become exactly the regions listed (a region not listed loses its row), `blocked_countries` and `ships_to`
+# become the lists given (none given: no list) and `higher_value` the flag (false when not given). A new item is added at the end of the shop at its suggested
 # price (ShopItems::Costs), in the shop at once. Prices of existing items are never touched here: that is the sale's list (ShopItems::Sale).
 #
 # All or nothing: every line is checked first and one problem refuses the whole file, then everything changes in one transaction, with one
 # audit row per item changed (AdminAudit.record_system!, `source: shop:costs:load`). Loading the same file twice changes nothing the second time.
 module ShopItems
   module CostsLoad
-    Line = Data.define(:key, :status, :regions, :ships_to_changed, :higher_value_changed, :blend_cents, :suggested_coins, :coins) do
+    Line = Data.define(:key, :status, :regions, :ships_to_changed, :blocked_changed, :higher_value_changed, :blend_cents, :suggested_coins, :coins) do
       def change? = status != :unchanged
     end
 
@@ -88,28 +89,33 @@ module ShopItems
       return "has costs for regions that don't exist: #{unknown.join(', ')}" if unknown.any?
       bad = entry["costs"].reject { |_, dollars| cents(dollars) }
       return "has costs that are not dollar amounts: #{bad.keys.join(', ')}" if bad.any?
-      return "ships_to must be a list of country codes" unless entry["ships_to"].nil? || entry["ships_to"].is_a?(Array)
+      %w[blocked ships_to].each do |field|
+        return "#{field} must be a list of country codes" unless entry[field].nil? || entry[field].is_a?(Array)
 
-      wrong = Array(entry["ships_to"]).map(&:to_s).reject { |code| code.match?(/\A[A-Z]{2}\z/) && TZInfo::Country.all_codes.include?(code) }
-      "ships_to has codes that are not countries: #{wrong.join(', ')}" if wrong.any?
+        wrong = Array(entry[field]).map(&:to_s).reject { |code| code.match?(/\A[A-Z]{2}\z/) && TZInfo::Country.all_codes.include?(code) }
+        return "#{field} has codes that are not countries: #{wrong.join(', ')}" if wrong.any?
+      end
+      nil
     end
 
     def line_for(key, entry, item)
       wanted = wanted_costs(entry)
       had = item ? item.costs.to_h { |cost| [ cost.region, [ cost.cost_cents, cost.store ] ] } : {}
       regions = (wanted.keys | had.keys).select { |region| wanted[region] != had[region] }.sort_by { |region| Costs::Config.current.regions.index(region) }
-      ships_to = wanted_ships_to(entry)
+      ships_to = wanted_list(entry, "ships_to")
+      blocked = wanted_list(entry, "blocked")
       higher = entry["higher_value"] == true
       ships_changed = item ? item.ships_to != ships_to : !ships_to.nil? # for a new item: whether it gets a list at all
+      blocked_changed = item ? item.blocked_countries != blocked : !blocked.nil?
       higher_changed = item ? item.higher_value != higher : higher
       preview = ShopItem.new(higher_value: higher)
       rows = wanted.map { |region, (cost_cents, _)| ShopItemCost.new(region: region, cost_cents: cost_cents) }
       blend = Costs.blend(preview, costs: rows)
       status = if item.nil? then :create
-      elsif regions.any? || ships_changed || higher_changed then :update
+      elsif regions.any? || ships_changed || blocked_changed || higher_changed then :update
       else :unchanged
       end
-      Line.new(key: key, status: status, regions: regions, ships_to_changed: ships_changed, higher_value_changed: higher_changed,
+      Line.new(key: key, status: status, regions: regions, ships_to_changed: ships_changed, blocked_changed: blocked_changed, higher_value_changed: higher_changed,
                blend_cents: blend&.cents, suggested_coins: Costs.suggested_coins(preview, blend: blend), coins: item&.coins)
     end
 
@@ -126,10 +132,11 @@ module ShopItems
       wanted.each do |region, (cost_cents, store)|
         ShopItemCost.find_or_initialize_by(shop_item_id: item.id, region: region).update!(cost_cents: cost_cents, store: store)
       end
-      item.update!(ships_to: wanted_ships_to(entry), higher_value: entry["higher_value"] == true)
+      item.update!(ships_to: wanted_list(entry, "ships_to"), blocked_countries: wanted_list(entry, "blocked"), higher_value: entry["higher_value"] == true)
       AdminAudit.record_system!(action: "shop_item_costs_updated", subject: item,
                                 metadata: { regions: line.regions.join(" "), blend_before_cents: before&.cents, blend_after_cents: line.blend_cents,
-                                            ships_to_changed: line.ships_to_changed, higher_value: item.higher_value, source: SOURCE })
+                                            ships_to_changed: line.ships_to_changed, blocked_changed: line.blocked_changed, higher_value: item.higher_value,
+                                            source: SOURCE })
     end
 
     # { region => [cents, store] } from an entry.
@@ -138,7 +145,8 @@ module ShopItems
       entry["costs"].to_h { |region, dollars| [ region.to_s, [ cents(dollars), store ] ] }
     end
 
-    def wanted_ships_to(entry) = entry["ships_to"] && Array(entry["ships_to"]).map(&:to_s).uniq.sort
+    # A country list from the entry (`ships_to` or `blocked`), sorted, or nil when it gives none.
+    def wanted_list(entry, field) = entry[field].presence && Array(entry[field]).map(&:to_s).uniq.sort
 
     # 84.99 (a YAML number) or "84.99" to 8499; nil for anything else. Through the decimal text, so 84.99 never becomes 8498.
     def cents(dollars)

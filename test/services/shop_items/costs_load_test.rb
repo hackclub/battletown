@@ -11,7 +11,7 @@ class ShopItems::CostsLoadTest < ActiveSupport::TestCase
   end
 
   def data(items = {}, new_items = {})
-    { "items" => { "tshirt" => { "ships_to" => %w[US GB], "costs" => { "US" => 20.00, "UK" => "24.50" }, "store" => "Printify" } }.merge(items),
+    { "items" => { "tshirt" => { "blocked" => %w[IN BR], "costs" => { "US" => 20.00, "UK" => "24.50" }, "store" => "Printify" } }.merge(items),
       "new_items" => new_items }
   end
 
@@ -20,7 +20,8 @@ class ShopItems::CostsLoadTest < ActiveSupport::TestCase
     assert_equal [ :update ], plan.lines.map(&:status)
     assert_equal({ "UK" => 2450, "US" => 2000 }, @tshirt.costs.reload.to_h { |cost| [ cost.region, cost.cost_cents ] }, "ROW is gone")
     assert_equal [ "Printify" ], @tshirt.costs.map(&:store).uniq
-    assert_equal %w[GB US], @tshirt.reload.ships_to
+    assert_equal %w[BR IN], @tshirt.reload.blocked_countries
+    assert_nil @tshirt.ships_to
     assert_equal 50, @tshirt.coins
     event = AdminAuditEvent.where(action: "shop_item_costs_updated").sole
     assert_nil event.actor_id
@@ -46,12 +47,12 @@ class ShopItems::CostsLoadTest < ActiveSupport::TestCase
 
   test "one bad line refuses the whole file and nothing is written" do
     bad = data("poster" => { "costs" => { "MARS" => 5 } }, "nope" => { "costs" => { "US" => 1 } }, "keychain" => { "costs" => { "US" => "about five" } },
-               "sticker_pack" => { "costs" => { "US" => 3 }, "ships_to" => %w[ZZ] })
+               "sticker_pack" => { "costs" => { "US" => 3 }, "blocked" => %w[ZZ] })
     error = assert_raises(Load::Refused) { Load.load!(bad) }
     assert_match "poster: has costs for regions that don't exist: MARS", error.message
     assert_match "nope: not in the shop", error.message
     assert_match "keychain: has costs that are not dollar amounts: US", error.message
-    assert_match "sticker_pack: ships_to has codes that are not countries: ZZ", error.message
+    assert_match "sticker_pack: blocked has codes that are not countries: ZZ", error.message
     assert_equal [ "ROW" ], @tshirt.costs.reload.map(&:region)
     assert_equal 0, AdminAuditEvent.count
   end

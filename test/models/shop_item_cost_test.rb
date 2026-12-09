@@ -16,7 +16,13 @@ class ShopItemCostTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::StatementInvalid) { ShopItemCost.new(shop_item: @item, region: "US", cost_cents: 0).save!(validate: false) }
   end
 
-  test "the countries an item ships to: a list of real codes, none meaning anywhere, and anything for an item with nothing to post" do
+  test "where an item can't be sent (the blocklist), the optional only-sent-to list, and anything for an item with nothing to post" do
+    @item.update!(blocked_countries_text: "in br")
+    assert_equal %w[BR IN], @item.blocked_countries
+    assert @item.ships_to?("US"), "everywhere not blocked"
+    assert_not @item.ships_to?("IN")
+    @item.update!(blocked_countries: nil)
+
     assert @item.ships_to?("IN"), "no list yet: anywhere"
     @item.update!(ships_to_text: "us, ca  gb")
     assert_equal %w[CA GB US], @item.ships_to

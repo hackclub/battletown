@@ -61,16 +61,30 @@ class ShopItem < ApplicationRecord
 
   def free_signup? = kind == "free_signup"
 
-  # Whether it can be sent to this country (ISO 3166-1 alpha-2). `ships_to` NULL means no list yet: anywhere, as before lists existed.
-  # Nothing to post (requires_shipping off) goes anywhere.
-  def ships_to?(country) = !requires_shipping || ships_to.nil? || ships_to.include?(country.to_s.upcase)
+  # Whether it can be sent to this country (ISO 3166-1 alpha-2): not one of `blocked_countries` (where no allowed store delivers it), and, when
+  # the item has an "only sent to" list (`ships_to`, for an item meant for some countries alone), one of those. Both empty: anywhere. Nothing to
+  # post (requires_shipping off) goes anywhere.
+  def ships_to?(country)
+    code = country.to_s.upcase
+    !requires_shipping || ((ships_to.blank? || ships_to.include?(code)) && !Array(blocked_countries).include?(code))
+  end
 
-  # "US CA GB" from the list, or "" when there is none; and back, from what staff type (spaces or commas, any case). Blank means no list.
+  # "US CA GB" from a list, or "" when there is none; and back, from what staff type (spaces or commas, any case). Blank means no list.
   def ships_to_text = Array(ships_to).join(" ")
 
   def ships_to_text=(text)
+    self.ships_to = self.class.country_list(text)
+  end
+
+  def blocked_countries_text = Array(blocked_countries).join(" ")
+
+  def blocked_countries_text=(text)
+    self.blocked_countries = self.class.country_list(text)
+  end
+
+  def self.country_list(text)
     codes = text.to_s.upcase.split(/[\s,]+/).compact_blank.uniq
-    self.ships_to = codes.empty? ? nil : codes.sort
+    codes.empty? ? nil : codes.sort
   end
 
   # On sale: there is an old price to show struck through, and the sale has not ended (ShopItems::Sale.ends_at).
@@ -131,8 +145,10 @@ class ShopItem < ApplicationRecord
   end
 
   def ships_to_real_countries
-    unknown = Array(ships_to).reject { |code| code.match?(/\A[A-Z]{2}\z/) && TZInfo::Country.all_codes.include?(code) }
-    errors.add(:ships_to, "has codes that are not countries: #{unknown.join(', ')}") if unknown.any?
+    { ships_to: ships_to, blocked_countries: blocked_countries }.each do |field, codes|
+      unknown = Array(codes).reject { |code| code.match?(/\A[A-Z]{2}\z/) && TZInfo::Country.all_codes.include?(code) }
+      errors.add(field, "has codes that are not countries: #{unknown.join(', ')}") if unknown.any?
+    end
   end
 
   # The old price has to be the higher one, or "was" would be a lie.

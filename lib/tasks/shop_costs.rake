@@ -8,7 +8,7 @@
 # reason and exits 1 without changing anything. Prices of existing items are not changed: that is shop:sale:apply.
 namespace :shop do
   namespace :costs do
-    desc "Load shop item costs per region, the countries they ship to and the tier (FILE=config/shop_costs/....yml). Dry run unless APPLY=1"
+    desc "Load shop item costs per region, where they can't be sent and the tier (FILE=config/shop_costs/....yml). Dry run unless APPLY=1"
     task load: :environment do
       apply = ENV["APPLY"] == "1"
       data = ShopItems::CostsLoad.read(ENV["FILE"])
@@ -19,7 +19,7 @@ namespace :shop do
         state = line.change? ? (apply ? line.status.to_s : "would_#{line.status}") : "unchanged"
         blend = line.blend_cents ? format("%.2f", line.blend_cents / 100.0) : "-"
         puts "shop:costs:load key=#{line.key} #{state} regions=#{line.regions.join(',').presence || '-'} ships_to_changed=#{line.ships_to_changed} " \
-             "higher_value_changed=#{line.higher_value_changed} blend_usd=#{blend} coins=#{line.coins || '-'} suggested=#{line.suggested_coins || '-'}"
+             "blocked_changed=#{line.blocked_changed} higher_value_changed=#{line.higher_value_changed} blend_usd=#{blend} coins=#{line.coins || '-'} suggested=#{line.suggested_coins || '-'}"
       end
       puts "shop:costs:load #{apply ? 'APPLIED' : 'DRY RUN (nothing written; add APPLY=1 to write)'} items=#{plan.lines.size} changes=#{plan.lines.count(&:change?)}"
     rescue ShopItems::CostsLoad::Refused => error

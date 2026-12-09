@@ -3,48 +3,48 @@
 # never Amazon) elsewhere, shipped direct, import duty left to the buyer. US dollars. Loaded by `bin/rails shop:costs:load FILE=...`
 # (ShopItems::CostsLoad; a dry run unless APPLY=1). A region left out has no cost (the item is not sent there, or it is unknown).
 #
-# `ships_to`: the countries checked on 2026-12-08 that an allowed store delivers to (from the participants' 17 shipping countries); any other
-# country counts as blocked until someone checks it. Left out for items with nothing to post (gift cards, grants, credits, domains).
+# `blocked`: the countries checked on 2026-12-08 where no allowed store delivers it (from the participants' 17 shipping countries). Every other
+# country can order it, because checking them all is not feasible: an order a store then can't deliver is cancelled (coins refunded) and the
+# country added here. `ships_to` is the "only sent to" list, for an item meant for some countries alone (the XP-Pen, India only).
 # `higher_value`: priced at $5 an approved hour (blended cost over $100).
 items:
   bambu_a1_mini:
     higher_value: true
-    ships_to: [ IN, US, CA, DE, NL, AU, AE, GB, PL, BG, SG, HK, MX, PT ]
     costs: { US: 222.85, CA: 201.74, UK: 196.88, EU: 237.70, AU: 206.43, IN: 224.62, ROW: 299.52 }
     store: "Stardance actuals; ROW: median of Additronix (AE), Tech Yard (SG), Loja Stephan (BR)"
   aula_f75:
-    ships_to: [ IN, US, CA, DE, NL, AU, AE, GB, PL, NP, BG, SG, UZ, HK, MX, PT ]
+    blocked: [ BR ]
     costs: { US: 79.99, CA: 79.99, UK: 84.99, EU: 84.99, AU: 79.99, IN: 87.99, ROW: 79.99 }
     store: "aulagear.com (Stardance actuals; UK and ROW quoted)"
   pinetime:
-    ships_to: [ US, CA, DE, NL, AU, GB, PL, BG, HK, MX, PT ]
+    blocked: [ IN, AE, SG, NP, UZ, BR ]
     costs: { US: 44.99, CA: 61.99, UK: 61.99, EU: 44.99, AU: 56.99, ROW: 50.49 }
     store: "pine64.com only (not pine64eu); does not ship to India"
   pinecil:
-    ships_to: [ US, CA, DE, NL, AU, GB, PL, BG, HK, MX, PT ]
+    blocked: [ IN, AE, SG, NP, UZ, BR ]
     costs: { US: 43.99, CA: 60.99, UK: 60.99, EU: 43.99, AU: 37.98, ROW: 49.49 }
     store: "pine64.com only (not pine64eu); does not ship to India"
   ugee_drawing_tablet:
-    ships_to: [ US, CA, DE, NL, AU, GB, PL, BG, PT ]
+    blocked: [ IN, AE, SG, NP, UZ, HK, MX, BR ]
     costs: { US: 39.00, CA: 41.44, UK: 53.28, EU: 42.38, AU: 38.85 }
     store: "shop.ugee.com (UGEE S640), list price; India gets the XP-Pen Deco Fun S instead"
   8bitdo_ultimate_2:
-    ships_to: [ IN, US, CA, DE, NL, AU, GB, PL, SG, HK, MX, PT ]
+    blocked: [ AE, NP, BG, UZ, BR ]
     costs: { US: 70.18, CA: 62.99, UK: 65.99, EU: 65.99, AU: 61.99, IN: 74.99, ROW: 59.99 }
     store: "shop.8bitdo.com, list price (US tax estimated at 7%)"
   logitech_mx_master_4:
     higher_value: true
-    ships_to: [ IN, US, CA, DE, NL, AU, GB, PL, BG, SG, MX, PT ]
+    blocked: [ AE, BR ]
     costs: { US: 128.39, CA: 126.99, UK: 155.92, EU: 141.25, AU: 129.72, IN: 117.44, ROW: 153.91 }
     store: "logitech.com, list price; AU Officeworks; IN PrimeABGB; ROW COURTS SG"
   logitech_g_pro_x_superlight_2_black:
     higher_value: true
-    ships_to: [ IN, US, CA, DE, NL, AU, GB, PL, BG, SG, MX, PT ]
+    blocked: [ AE, BR ]
     costs: { US: 171.19, CA: 174.61, UK: 181.91, EU: 173.85, AU: 195.57, IN: 131.79, ROW: 192.58 }
     store: "logitechg.com, list price; AU Officeworks; IN PrimeABGB; ROW COURTS SG"
   logitech_g_pro_x_superlight_2_white:
     higher_value: true
-    ships_to: [ IN, US, CA, DE, NL, AU, GB, PL, BG, SG, MX, PT ]
+    blocked: [ AE, BR ]
     costs: { US: 171.19, CA: 174.61, UK: 181.91, EU: 173.85, AU: 195.57, IN: 131.79, ROW: 192.58 }
     store: "logitechg.com, list price; AU Officeworks; IN PrimeABGB; ROW COURTS SG"
   framework_grant:
