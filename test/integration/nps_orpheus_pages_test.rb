@@ -196,7 +196,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
       assert_select "textarea[name='nps[doing_well]'][maxlength='300'][aria-describedby=nps_orpheus_doing_well_count]"
       assert_select "textarea[name='nps[improve]'][maxlength='300'][aria-describedby=nps_orpheus_improve_count]"
       assert_select "#nps_orpheus_doing_well_count", "300 left"
-      assert_select ".nps-sheet__note", "Please don't include personal details. Your answers go to the Hack Club team."
+      assert_select ".nps-sheet__note", "Please don't include personal details."
     assert_no_match(/e-?mail/i, css_select(".nps-ask").text, "no copy in the prompt mentions an email address (the Airtable push still reads it, but the player is not told it is asked for)")
       assert_select "button[type=submit][data-nps-orpheus-target=send]", "Send"
       assert_select "button[type=submit]", 1, "Send is the only submit button"

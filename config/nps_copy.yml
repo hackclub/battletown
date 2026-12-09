@@ -31,7 +31,7 @@ default: &default
   doing_well_label: "What are we doing well?"
   improve_label: "How can we improve?"
   optional_label: "optional"
-  disclosure: "Please don't include personal details. Your answers go to the Hack Club team."
+  disclosure: "Please don't include personal details."
   send_label: "Send"
   close_label: "Close and send my score only"
 

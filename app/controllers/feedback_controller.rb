@@ -13,7 +13,7 @@
 # After a send the player goes straight back to the dashboard with a thank-you toast (a redirect, so a reload never sends twice). The free
 # text is never logged (the `nps` params are filtered) and never put back in a flash or a URL.
 class FeedbackController < ApplicationController
-  THANKS = "Thanks! Your feedback was sent to the Hack Club team.".freeze
+  THANKS = "Thanks for your feedback!".freeze
   THANKS_NOT_RECORDED = "Thanks for trying it out. Nothing was recorded, because this is a staff or test account.".freeze
 
   before_action { require_feature!(:nps) }
