@@ -400,7 +400,7 @@ class MerchTrackTest < ActionDispatch::IntegrationTest
       assert_select "#merch-claim-#{cancelled.id}", 0
       patch "/admin/merch/#{cancelled.id}/fulfill"
       follow_redirect!
-      assert_select ".flash--alert", /cancelled claim can't be fulfilled/
+      assert_select ".flash--alert", /canceled claim can't be fulfilled/
     end
   end
 

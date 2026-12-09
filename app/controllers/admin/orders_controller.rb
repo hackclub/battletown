@@ -13,7 +13,7 @@ module Admin
     TABS = Order::STATUSES
     CONFIRM_WORDS = { "cancel" => "cancel", "refund" => "refund" }.freeze
     NOTICES = { hold: "Put on hold. The buyer still sees Requested.", release: "Taken off hold.", ship: "Marked shipped.", fulfil: "Marked fulfilled.",
-                cancel: "Cancelled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved.",
+                cancel: "Canceled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved.",
                 paid: "Saved what Hack Club paid." }.freeze
 
     before_action :set_order, only: %i[show options hold release ship fulfil cancel refund tracking note paid reveal_address]

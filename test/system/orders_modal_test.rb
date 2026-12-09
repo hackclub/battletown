@@ -80,7 +80,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     within("dialog.modal--orders[open]") do
       accept_confirm { click_button "Cancel order" }
       assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
-      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_button "Cancel order"
     end
     assert_selector "dialog.modal--orders[open]"
@@ -98,7 +98,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     gear.click # the refreshed page's own copy (or a fresh fetch): never the list from before the cancel
     click_link "Your orders"
     within("dialog.modal--orders[open]") do
-      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_button "Cancel order"
     end
   end
@@ -134,7 +134,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     assert_selector "dialog.modal--orders turbo-frame#orders .modal__loading", visible: :all # closed means emptied, as before
   end
 
-  test "a copy more than a minute old is never shown: an order cancelled elsewhere since then opens as Cancelled" do
+  test "a copy more than a minute old is never shown: an order cancelled elsewhere since then opens as Canceled" do
     preloaded!
     Orders::Cancel.call(order: @order, by: @user, as: :buyer) # in another tab, say
     page.execute_script(<<~JS) # the copy is a minute and a bit old
@@ -144,7 +144,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
     gear.click
     click_link "Your orders"
     within("dialog.modal--orders[open]") do
-      assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled"
+      assert_selector "#order-#{@order.id} .shop-status", text: "Canceled"
       assert_no_selector ".shop-status", text: "Requested"
     end
   end
@@ -172,7 +172,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
   end
 
   def assert_only_fresh_list_shown
-    within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Cancelled" }
+    within("dialog.modal--orders[open]") { assert_selector "#order-#{@order.id} .shop-status", text: "Canceled" }
     assert_equal "placeholder", page.evaluate_script("window.ordersSeenAtClick"), "the old copy is gone at the click"
     assert_not_includes page.evaluate_script("window.ordersSeen"), "Requested", "the cancelled order never showed as active"
   end
@@ -274,7 +274,7 @@ class OrdersModalSystemTest < ApplicationSystemTestCase
       assert_selector ".orders-frame__result", text: "Order cancelled. Your coins are back."
       second.update_columns(status: "shipped", shipped_at: Time.current) # sent by the team while the list was open: the next cancel is refused
       within("#order-#{second.id}") { accept_confirm { click_button "Cancel order" } }
-      assert_selector ".orders-frame__result.alert", text: /can't be cancelled/
+      assert_selector ".orders-frame__result.alert", text: /can't be canceled/
       assert_no_selector "[data-modal-target=changed]", visible: :all
     end
     after = Coins::Balance.total(@user)

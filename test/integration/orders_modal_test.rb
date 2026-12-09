@@ -250,7 +250,7 @@ class OrdersModalTest < ActionDispatch::IntegrationTest
     patch cancel_order_path(order_for(@user).tap { |o| o.update_columns(status: "fulfilled", fulfilled_at: Time.current) })
     assert_redirected_to your_orders_path
     follow_redirect!
-    assert_select "dialog.modal--orders p.orders-dialog__note.alert[role=alert][autofocus]", /can't be cancelled/
+    assert_select "dialog.modal--orders p.orders-dialog__note.alert[role=alert][autofocus]", /can't be canceled/
     assert_select ".toasts, .flash", 0
     unlock_sticker!(@user)
     ShopItem.find_by!(key: "signup_sticker").update!(requires_shipping: false) # claimed with no address step

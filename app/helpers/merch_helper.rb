@@ -16,7 +16,7 @@ module MerchHelper
   STATE_BADGES = {
     claimed: [ "Claimed", "badge--warning" ],
     fulfilled: [ "Fulfilled", "badge--success" ],
-    cancelled: [ "Cancelled", "badge--muted" ],
+    cancelled: [ "Canceled", "badge--muted" ],
     claimable: [ "Ready to claim", "badge--success" ],
     needs_verification: [ "Locked for now", "badge--warning" ],
     needs_ship: [ "Locked for now", "badge--warning" ],

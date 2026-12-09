@@ -130,7 +130,7 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open the game", "Add a line to the README on how to play" ])
     assert_empty Notification.where(kind: "ship_rejected")
     text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
-    assert_includes text, "\u2022 Make the demo link open the game \u2022 Add a line to the README on how to play"
+    assert_includes text, "\u2022 Make the demo link open the game\n\u2022 Add a line to the README on how to play\n\nDo those"
     assert_includes text, "#{APP}/projects/#{@project.id}/ships/new?from=#{ship.id}"
   end
 
@@ -140,7 +140,7 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     todos = (1..8).map { |n| "Fix thing number #{n}" }
     Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
     text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
-    assert_includes text, "\u2022 Fix thing number 5 and 3 more on your ship page. Do those"
+    assert_includes text, "\u2022 Fix thing number 5\n\u2026and 3 more on your ship page.\n\nDo those"
     assert_not_includes text, "Fix thing number 6"
   end
 
@@ -152,7 +152,7 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
     text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
     text.scan(%r{https://example\.com/\S*}) { |found| assert_match(/\Ahttps:\/\/example\.com\/a{160}\)?\z/, found) }
-    assert_includes text, "\u2022 Open the repo "
+    assert_includes text, "\u2022 Open the repo\n"
     assert_not_includes text, "](" # markdown reduced to its link text
     assert_no_match(/\u2026\./, text)
 

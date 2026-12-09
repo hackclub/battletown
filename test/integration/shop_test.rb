@@ -574,7 +574,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#orders .orders-frame__result[data-modal-target=changed]", 1, "marks the page behind as out of date: it is refreshed when the pop-up closes"
     assert_no_match(/coins are back/, flash[:notice].to_s, "no toast for later: the pop-up says it itself")
     assert_select "footer, a.skip-link", 0, "the frame's content only"
-    assert_select "#order-#{order.id} .shop-status--cancelled", text: "Cancelled"
+    assert_select "#order-#{order.id} .shop-status--cancelled", text: "Canceled"
     assert_select "#order-#{order.id}", text: /coins refunded/
     assert_select "#order-#{order.id} button", count: 0
     assert_equal 80, Coins::Balance.total(@user)
@@ -605,12 +605,12 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#order-#{order.id} button", count: 0
     patch cancel_order_path(order), headers: OrdersList::FRAME_HEADERS
     assert_response :unprocessable_content
-    assert_select "turbo-frame#orders .orders-frame__result.alert[role=alert]", /can't be cancelled/
+    assert_select "turbo-frame#orders .orders-frame__result.alert[role=alert]", /can't be canceled/
     assert_select "[data-modal-target=changed]", 0, "nothing changed, so the page behind is left alone"
     assert_select "#order-#{order.id} .shop-status--fulfilled", text: "Fulfilled"
     patch cancel_order_path(order)
     assert_redirected_to your_orders_path
-    assert_match(/can't be cancelled/, flash[:alert])
+    assert_match(/can't be canceled/, flash[:alert])
     assert_equal 30, Coins::Balance.total(@user)
   end
 
@@ -671,7 +671,7 @@ class ShopTest < ActionDispatch::IntegrationTest
     get_orders_list
     assert_select "#order-#{requested.id} .badge.badge--warning", text: "Requested"
     assert_select "#order-#{fulfilled.id} .badge.badge--success", text: "Fulfilled"
-    assert_select "#order-#{cancelled.id} .badge.badge--muted", text: "Cancelled"
+    assert_select "#order-#{cancelled.id} .badge.badge--muted", text: "Canceled"
     assert_select "#order-#{requested.id} button", text: "Cancel order"
   end
 
