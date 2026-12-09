@@ -130,6 +130,8 @@ class DashboardTourSystemTest < ApplicationSystemTestCase
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
     assert_selector ".tour__bubble", visible: :visible, wait: 10
     find(".tour__skip").click
+    # Skip saves "seen" in the background: wait for it to land, or it can land after the reset below and the next visit would not start the tour.
+    Timeout.timeout(10) { sleep 0.1 until @user.reload.dashboard_tour_seen_at }
     @user.update_columns(dashboard_tour_seen_at: nil)
     visit dashboard_path
     page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
