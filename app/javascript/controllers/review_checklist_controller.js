@@ -16,7 +16,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -42,6 +42,27 @@ export default class extends Controller {
     this.applyCarry()
     this.render()
     this.loadActivity()
+    this.loadReadme()
+  }
+
+  // The README, rendered and sanitized on the server, shown inline in the README check (a closed <details> still holds it, so nothing is fetched twice).
+  async loadReadme() {
+    const body = this.element.querySelector("[data-readme]")
+    if (!body || !this.readmeUrlValue) return
+    const say = (text) => { body.textContent = text; body.classList.add("field__hint") }
+    try {
+      const response = await fetch(this.readmeUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+      if (!response.ok) throw new Error(response.status)
+      const data = await response.json()
+      if (data.status === "missing") return say("GitHub found no README in this repository (or the repository is private).")
+      if (data.status === "unsupported") return say("The repository link is not a GitHub repository, so the README can't be shown here: open the link above.")
+      if (data.status !== "ok") return say("GitHub did not answer: open the README yourself.")
+      body.classList.remove("field__hint")
+      body.innerHTML = data.html || ""
+      if (!body.textContent.trim() && !body.querySelector("img")) say("The README is empty.")
+    } catch {
+      say("Could not load the README: open it on GitHub.")
+    }
   }
 
   // The checks the server can answer by itself (is the repo public, is it original) and the commit timeline, read after the page is up so a slow GitHub
@@ -74,7 +95,7 @@ export default class extends Controller {
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
-    this.drawLapse(data.lapse)
+    this.drawLapse(data.lapse, data.lapse_checked !== false)
     this.drawTimeline(data)
     this.render()
   }
@@ -226,13 +247,15 @@ export default class extends Controller {
     scroller.replaceChildren(row)
   }
 
-  // The player's published timelapses in the window, each playable here (Lapse's own pages cannot be framed) with a link to its page. Text goes in as
+  // The player's published timelapses filed under one of the ship's Hackatime projects, each playable here (Lapse's own pages cannot be framed) with a
+  // link to its page. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
   // text: names come from Lapse.
-  drawLapse(list) {
+  drawLapse(list, checked = true) {
     const box = this.element.querySelector('[data-evidence="lapse"]')
     if (!box) return
     box.replaceChildren()
-    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings found for this window: use the Telescreen link."; return }
+    if (!checked) { box.textContent = "Could not check which Lapse recordings belong to this ship's projects: use the Telescreen link."; return }
+    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings from this ship's projects found for this window: use the Telescreen link."; return }
     list.forEach((row) => {
       const item = document.createElement("div")
       item.className = "lapse-item"

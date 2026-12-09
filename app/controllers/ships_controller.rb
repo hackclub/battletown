@@ -129,7 +129,7 @@ class ShipsController < ApplicationController
     plan = image_plan(ship)
     return render_image_errors(ship, plan) if plan&.errors?
 
-    # Every ship that will be sent to the YSWS submission base needs a screenshot (flags `ship_screenshots` and `unified_airtable` both on).
+    # Every ship needs a screenshot while the screenshot upload (flag `ship_screenshots`) is on, whether or not the Airtable push is.
     if submitting && plan && screenshot_required? && plan.count_after.zero?
       plan.errors << "Add at least one screenshot of your project before you submit it."
       @screenshot_error = plan.errors.last # shown beside the first slot too (ships/_image_fields), as well as in the box at the top
@@ -309,12 +309,12 @@ class ShipsController < ApplicationController
     return unless feature?(:ship_screenshots)
 
     ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship,
-                           hack_club_consent: screenshot_required?)
+)
   end
 
-  # A screenshot is needed to submit while approved ships go to the YSWS submission base, whose rows need one (UnifiedYsws::Push). Only with
-  # the screenshot upload on too: with `ship_screenshots` off there is no way to add one, and nothing is asked.
-  def screenshot_required? = feature?(:ship_screenshots) && Features.enabled?(:unified_airtable)
+  # A screenshot is needed to submit whenever the screenshot upload is on (flag `ship_screenshots`), even with the Airtable push (`unified_airtable`)
+  # off. With the upload off there is no way to add one, and nothing is asked.
+  def screenshot_required? = feature?(:ship_screenshots)
   helper_method :screenshot_required?
 
   # "Fix and ship again", or a new ship after a withdrawal: the ship (the teen's own, in this project) whose description, screenshots and quests are

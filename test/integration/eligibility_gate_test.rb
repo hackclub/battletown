@@ -326,7 +326,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
         get path
         # The head lists every Stimulus controller by file name (address_card_controller), which is not page text a player reads.
         # The free sticker's pop-up carries its address step (a "Ship to" lazy frame): plumbing for the claim, not a reason given for eligibility.
-        response.body.sub(%r{<head>.*?</head>}m, "").sub(%r{<dialog id="sticker-offer-dialog".*?</dialog>}m, "")
+        # So is the Armoury's own "Ship to" (Shop::ShipTo): where items are shown for, the same for everyone.
+        response.body.sub(%r{<head>.*?</head>}m, "").sub(%r{<dialog id="sticker-offer-dialog".*?</dialog>}m, "").sub(%r{<div class="ship-to".*?</form>}m, "")
       end
       place_order
       order_alert = flash[:alert]

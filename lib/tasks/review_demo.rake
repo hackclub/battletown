@@ -56,10 +56,10 @@ namespace :dev do
                       tutorial_url: (i % 9 == 4 ? "https://example.com/tutorial" : nil), made_it_own: (i % 9 == 4 ? "Followed the guide for the basics, then added my own levels, art and a score system." : nil))
       ship.save!(validate: false)
       bytes = colour.call(i)
-      ShipImage.create!(ship: ship, user_id: user.id, position: 1, content: bytes, width: 1000, height: 600, byte_size: bytes.bytesize, sha256: Digest::SHA256.hexdigest(bytes), alt: "Screenshot", hack_club_consent_at: Time.current)
+      ShipImage.create!(ship: ship, user_id: user.id, position: 1, content: bytes, width: 1000, height: 600, byte_size: bytes.bytesize, sha256: Digest::SHA256.hexdigest(bytes), alt: "Screenshot")
       (i % 2).zero? && (1 + i % 2).times do |extra|
         more = colour.call(i + 7 * (extra + 1))
-        ShipImage.create!(ship: ship, user_id: user.id, position: extra + 2, content: more, width: 1000, height: 600, byte_size: more.bytesize, sha256: Digest::SHA256.hexdigest(more), alt: "Screenshot #{extra + 2}", hack_club_consent_at: Time.current)
+        ShipImage.create!(ship: ship, user_id: user.id, position: extra + 2, content: more, width: 1000, height: 600, byte_size: more.bytesize, sha256: Digest::SHA256.hexdigest(more), alt: "Screenshot #{extra + 2}")
       end
       made += 1
     end

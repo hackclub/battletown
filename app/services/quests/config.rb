@@ -19,7 +19,7 @@ module Quests
           description_max_chars: integer(raw.fetch(:description_max_chars), "quests.description_max_chars", 1, 2000))
     end
 
-    # { "easy" => 15, ... } in tier order (easiest first), each a whole percent.
+    # { "easy" => 5, ... } in tier order (easiest first), each a whole percent.
     def self.difficulties(raw)
       raise ArgumentError, "game.yml: quests.difficulties must name at least one difficulty" unless raw.respond_to?(:to_h) && raw.to_h.any?
 
@@ -41,17 +41,17 @@ module Quests
 
     def default_difficulty = tiers.fetch(tiers.size / 2)
 
-    # One quest's bonus for a difficulty, in percent and in basis points of the base coins it covers (30% is 3000).
+    # One quest's bonus for a difficulty, in percent and in basis points of the base coins it covers (10% is 1000).
     def percent(difficulty) = difficulties.fetch(difficulty.to_s)
 
     def bonus_bps(difficulty) = percent(difficulty) * 100
 
     def bonus_seconds_cap = bonus_hours_cap * 3600
 
-    # The most a ship can gain, in percent (the biggest tier on every one of the most quests it can carry).
-    def max_percent = difficulties.values.max * max_per_ship
+    # The most a ship can gain, in percent: one quest of each tier (a ship never carries two of one), the `max_per_ship` biggest.
+    def max_percent = difficulties.values.sort.reverse.first(max_per_ship).sum
 
-    # "Hard · +45%": what a quest shows a player and a reviewer.
+    # "Hard · +15%": what a quest shows a player and a reviewer.
     def label(difficulty) = "#{difficulty.to_s.capitalize} · +#{percent(difficulty)}%"
   end
 end

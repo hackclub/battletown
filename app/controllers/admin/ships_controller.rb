@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity readme]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -200,8 +200,14 @@ module Admin
     def activity
       activity = Ships::RepoActivity.call(@ship)
       # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
-      lapse = Lapse.timelapses(@ship.user, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
-      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse)
+      # Only the recordings Lapse filed under one of the ship's Hackatime projects (never by title); `lapse_checked` is false when that could not be read.
+      lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known)
+    end
+
+    # The repository's README as sanitized HTML, loaded by the review page when the README check is opened so GitHub never slows the page.
+    def readme
+      render json: Ships::Readme.call(@ship)
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
@@ -355,12 +361,12 @@ module Admin
     def quest_notice(quests)
       return "" if quests.paid.empty?
 
-      " and #{quests.coins} coins for #{helpers.pluralize(quests.paid.size, 'quest')}"
+      " and #{helpers.pluralize(quests.coins, 'coin')} for #{helpers.pluralize(quests.paid.size, 'quest')}"
     end
 
     def approved_notice(result)
       credit = result.credit
-      "Approved. Credited #{credit.base_coins} coins plus #{credit.bonus_coins} streak bonus coins#{quest_notice(result.quests)}."
+      "Approved. Credited #{helpers.pluralize(credit.base_coins, 'coin')} plus #{helpers.pluralize(credit.bonus_coins, 'streak bonus coin')}#{quest_notice(result.quests)}."
     end
   end
 end

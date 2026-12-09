@@ -672,7 +672,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     approved_ship(queued: false)
 
     out, = capture_io { Rake::Task["unified:backfill"].tap(&:reenable).invoke }
-    assert_equal "unified:backfill dry run (APPLY=1 to write) to_create=1 created=0 excluded_staff_and_test=0 without_consented_screenshot=0\n", out
+    assert_equal "unified:backfill dry run (APPLY=1 to write) to_create=1 created=0 excluded_staff_and_test=0\n", out
 
     exited = nil
     out, = with_submission_config(blank_submission_config) do

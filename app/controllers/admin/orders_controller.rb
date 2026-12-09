@@ -13,9 +13,10 @@ module Admin
     TABS = Order::STATUSES
     CONFIRM_WORDS = { "cancel" => "cancel", "refund" => "refund" }.freeze
     NOTICES = { hold: "Put on hold. The buyer still sees Requested.", release: "Taken off hold.", ship: "Marked shipped.", fulfil: "Marked fulfilled.",
-                cancel: "Cancelled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved." }.freeze
+                cancel: "Cancelled.", refund: "Refunded.", note: "Note added.", tracking: "Tracking saved.", options: "Choices saved.",
+                paid: "Saved what Hack Club paid." }.freeze
 
-    before_action :set_order, only: %i[show options hold release ship fulfil cancel refund tracking note reveal_address]
+    before_action :set_order, only: %i[show options hold release ship fulfil cancel refund tracking note paid reveal_address]
 
     def index
       @filters = filters
@@ -67,6 +68,8 @@ module Admin
     def tracking = act(:tracking) { |order| Orders::UpdateTracking.call(order: order, by: current_user, tracking: tracking_params) }
 
     def note = act(:note) { |order| Orders::AddNote.call(order: order, by: current_user, note: text(:note)) }
+
+    def paid = act(:paid) { |order| Orders::RecordPaid.call(order: order, by: current_user, dollars: text(:paid_usd)) }
 
     # POST, not GET: opening a person's full address is a read of personal data, so it needs the CSRF token, is limited per staff
     # member (rack_attack.rb) and writes the audit row and the order's history entry (ids only, never the address) BEFORE the page
@@ -142,7 +145,7 @@ module Admin
     end
 
     def typed_values
-      { note: text(:note), reason_code: text(:reason_code), confirm: text(:confirm), tracking: tracking_params,
+      { note: text(:note), reason_code: text(:reason_code), confirm: text(:confirm), tracking: tracking_params, paid_usd: text(:paid_usd),
         address_override: params[:address_override] == "1", address_override_reason: text(:address_override_reason) }
     end
 

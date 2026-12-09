@@ -1,4 +1,4 @@
-<%# Adding a screenshot to one's own ship while it waits for review (flags `ship_screenshots` and `unified_airtable`: ShipImagesController#create).
+<%# Adding a screenshot to one's own ship while it waits for review (flag `ship_screenshots`: ShipImagesController#create).
     Only empty slots. Locals: ship %>
 <% config = ShipImages::Config.current %>
 <% images = ship.images.to_a %>
@@ -6,7 +6,7 @@
 <% if free.any? %>
   <section class="card stack ship-add-shots" aria-labelledby="ship-add-shots-heading">
     <h2 id="ship-add-shots-heading" class="card__title">Add a screenshot</h2>
-    <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it, and when your ship is approved the screenshot marked "Goes to Hack Club if approved" above goes to Hack Club with it, like every You Ship, We Ship project. Screenshots added before this note was here are never sent.</p>
+    <p class="field__hint" id="ship-add-shots-hint">Please leave out your face, address, passwords and anyone else's personal info. The Battletown review team sees it.</p>
     <%= form_with url: ship_images_path(ship), method: :post, multipart: true, class: "stack", data: { turbo: false } do %>
       <%= render "ships/shot_picker", id: "ship-add-shot-file", name: "images[#{free.first}][file]", label: "Add a screenshot", describedby: "ship-add-shots-hint" %>
       <%= submit_tag "Add screenshot", class: "btn btn--primary" %>

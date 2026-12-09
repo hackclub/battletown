@@ -7,6 +7,15 @@ module ShopHelper
   # A price: "Free" for zero.
   def price_text(amount) = amount.zero? ? "Free" : coins_text(amount)
 
+  # A sale's old price, put just before the price it was cut to: the old price struck through, after the pink "Sale" pill unless `pill: false`
+  # (the Armoury, whose banner already says there is a sale). A strikethrough is not read out, so the old price is also said in words: "Sale,
+  # was 400 coins, now" (or "was 400 coins, now") then the price. `struck` is what is shown struck through ("400", "4 hours"), `unit` what a
+  # screen reader also hears after it when the struck text has no unit of its own ("coins").
+  def sale_was(struck, unit: nil, pill: true)
+    safe_join([ (tag.span("Sale", class: "badge badge--primary sale-tag") if pill), (" " if pill), tag.span("#{', ' if pill}was ", class: "visually-hidden"),
+                tag.s(struck, class: "sale-was"), tag.span("#{" #{unit}" if unit}, now ", class: "visually-hidden"), " " ].compact)
+  end
+
   # Orders carry a calendar date in the person's own zone (UTC when unset).
   def order_date(time, user = current_user)
     zone = ActiveSupport::TimeZone[user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]
@@ -60,5 +69,16 @@ module ShopHelper
     text += ", YSWS eligible: #{user.ysws_eligible? ? 'yes' : 'no'}"
     text += ", needs re-check" if user.verification_verified? && user.verification_stale?
     text
+  end
+
+  # Names that read wrongly in a sentence ("can't be sent to Britain (UK)"): the rest come from TZInfo as they are.
+  COUNTRY_NAMES = { "GB" => "the UK", "US" => "the US", "NL" => "the Netherlands", "AE" => "the United Arab Emirates", "KR" => "South Korea",
+                    "CZ" => "Czechia", "PH" => "the Philippines" }.freeze
+
+  # "the UK" for "GB", "India" for "IN": a country's English name as it reads after "sent to", or the code itself when it is not a country.
+  def country_name(code)
+    COUNTRY_NAMES.fetch(code.to_s) { TZInfo::Country.get(code.to_s).name }
+  rescue TZInfo::InvalidCountryCode
+    code.to_s
   end
 end

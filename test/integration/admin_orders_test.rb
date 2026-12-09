@@ -404,6 +404,56 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     Rack::Attack.enabled = false
   end
 
+  test "the order page and the CSV show what the order is expected to cost Hack Club, and whether it was estimated" do
+    as_staff
+    exact = order_in("requested")
+    exact.update_columns(cost_cents: 8499, cost_region: "UK", cost_estimated: false)
+    guessed = order_in("requested")
+    guessed.update_columns(cost_cents: 8381, cost_region: "ROW", cost_estimated: true)
+    unknown = order_in("requested")
+
+    get admin_order_path(exact)
+    assert_select "dd", "$84.99 (UK)"
+    get admin_order_path(guessed)
+    assert_select "dd", "$83.81 (ROW, estimated from the blended cost)"
+    get admin_order_path(unknown)
+    assert_select "dd", /Not known/
+
+    table = CSV.parse(export, headers: true)
+    rows = table.to_h { |row| [ row["order_id"].to_i, [ row["cost_usd"], row["cost_region"], row["cost_estimated"] ] ] }
+    assert_equal [ "84.99", "UK", "false" ], rows[exact.id]
+    assert_equal [ "83.81", "ROW", "true" ], rows[guessed.id]
+    assert_equal [ "", "", "" ], rows[unknown.id], "empty cells, like every other empty cell in the file"
+  end
+
+  test "staff record what Hack Club paid: shown against the expected cost, in the CSV, audited, and refused for nonsense or a cancelled order" do
+    as_staff
+    order = order_in("shipped")
+    order.update_columns(cost_cents: 8499, cost_region: "UK")
+
+    patch paid_admin_order_path(order), params: { paid_usd: "$88.40" }
+    assert_redirected_to admin_order_path(order)
+    assert_equal 8840, order.reload.paid_cents
+    follow_redirect!
+    assert_select "dd", "$88.40 ($3.41 more than expected)"
+    assert_equal({ "order_id" => order.id, "paid_cents_before" => nil, "paid_cents_after" => 8840, "cost_cents" => 8499 },
+                 AdminAuditEvent.where(action: "order_paid_recorded").sole.metadata)
+    assert_equal "88.40", CSV.parse(export, headers: true).find { |row| row["order_id"] == order.id.to_s }["paid_usd"]
+
+    patch paid_admin_order_path(order), params: { paid_usd: "about 90" }
+    assert_response :unprocessable_content
+    assert_select "input#paid_usd[value=?]", "about 90"
+    assert_equal 8840, order.reload.paid_cents
+
+    patch paid_admin_order_path(order), params: { paid_usd: "" }
+    assert_nil order.reload.paid_cents
+
+    cancelled = order_in("cancelled")
+    patch paid_admin_order_path(cancelled), params: { paid_usd: "10" }
+    assert_response :unprocessable_content
+    assert_nil cancelled.reload.paid_cents
+  end
+
   # --- CSV ---
 
   def export(**params)
@@ -420,7 +470,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_match(/attachment; filename="orders-\d{8}-\d{4}\.csv"/, response.headers["Content-Disposition"])
     assert_equal "no-store", response.headers["Cache-Control"]
     table = CSV.parse(body, headers: true)
-    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days options], table.headers # the choices column is always last
+    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days cost_usd cost_region cost_estimated paid_usd options], table.headers # the choices column is always last
     assert_equal Order.count, table.size
     assert_not_includes body, "Pat Buyer"
     assert_not_includes body, "U0ORDERBUY"
@@ -435,7 +485,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     as_staff
     body = export(include_contact: "1", status: "requested", kind: "purchase", q: Prize.find("tshirt").name.split.first.downcase)
     table = CSV.parse(body, headers: true)
-    assert_equal %w[display_name slack_id ship_country options], table.headers.last(4)
+    assert_equal %w[display_name slack_id ship_country cost_usd cost_region cost_estimated paid_usd options], table.headers.last(8)
     assert_equal [ [ "Pat Buyer", "U0ORDERBUY", "US" ] ], table.map { |row| row.values_at("display_name", "slack_id", "ship_country") }
     audit = AdminAuditEvent.where(action: "order_exported").last
     assert_equal({ "filter_status" => "requested", "filter_kind" => "purchase", "filter_query" => Prize.find("tshirt").name.split.first.downcase, "include_contact" => true, "row_count" => 1, "truncated" => false },

@@ -1,9 +1,9 @@
 require "test_helper"
 
 class Game::BonusRampTest < ActiveSupport::TestCase
-  # The table is one decimal per day. Days 3 to 13 are the line from day 2 (7.0) to day 14 (20.0), rounded half up.
+  # The table is one decimal per day. Days 3 to 13 are the line from day 2 (5.0) to day 14 (15.0), rounded half up.
   def interpolated_percent(day)
-    exact = Rational(7) + Rational((day - 2) * 13, 12)
+    exact = Rational(5) + Rational((day - 2) * 10, 12)
     (exact * 10 + Rational(1, 2)).floor / 10.0
   end
 
@@ -15,18 +15,18 @@ class Game::BonusRampTest < ActiveSupport::TestCase
     end
   end
 
-  test "the anchors: day 1 is 5.0%, day 2 is 7.0%, day 14 is 20.0%" do
-    assert_equal 500, Game::BonusRamp.bps(1)
-    assert_equal 700, Game::BonusRamp.bps(2)
-    assert_equal 2000, Game::BonusRamp.bps(14)
+  test "the anchors: day 1 is 4.0%, day 2 is 5.0%, day 14 is 15.0%" do
+    assert_equal 400, Game::BonusRamp.bps(1)
+    assert_equal 500, Game::BonusRamp.bps(2)
+    assert_equal 1500, Game::BonusRamp.bps(14)
   end
 
-  test "the intermediate values named in the brief" do
-    assert_equal [ 810, 920, 1030, 1130 ], (3..6).map { |day| Game::BonusRamp.bps(day) }
+  test "the intermediate values" do
+    assert_equal [ 580, 670, 750, 830 ], (3..6).map { |day| Game::BonusRamp.bps(day) }
   end
 
   test "days 1, 2, 3, 13, 14, 15 and 30 against the table" do
-    assert_equal [ 500, 700, 810, 1890, 2000, 2000, 2000 ], [ 1, 2, 3, 13, 14, 15, 30 ].map { |day| Game::BonusRamp.bps(day) }
+    assert_equal [ 400, 500, 580, 1420, 1500, 1500, 1500 ], [ 1, 2, 3, 13, 14, 15, 30 ].map { |day| Game::BonusRamp.bps(day) }
   end
 
   test "no streak earns no bonus" do

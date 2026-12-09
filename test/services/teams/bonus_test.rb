@@ -34,7 +34,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
   test "only the matched days of a ship are paid, in proportion to their own coins" do
     result = bonus({ D[2] => 2 * HOUR, D[3] => 4 * HOUR, D[4] => 4 * HOUR }, [ member(D[3] => 3600) ])
     assert_equal [ D[3] ], result.matched_dates
-    assert_equal 2, result.bonus_coins # 40 coins on the 3rd x 5%
+    assert_equal 1, result.bonus_coins # the 3rd crosses the fall: 3 hours at 10 and the falling hour at 9 = 39 coins, x 5% = 1.95, rounded down
   end
 
   test "the teammate needs at least the 15 minute threshold: 899 seconds is not enough, 900 is" do
@@ -57,23 +57,23 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_equal 0, bonus({ D[2] => 4 * HOUR }, []).bonus_coins
   end
 
-  test "the bonus is rounded once to the nearest whole coin, a half rounding up (the ship payout's rule)" do
+  test "the bonus is rounded once, down, like every bonus row (so a ship's bonuses never pass the cap)" do
     assert_equal 3, bonus({ D[2] => 7 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 6 h at 10 + 1 h at 8 = 68; 3.4 rounds down
-    assert_equal 1, bonus({ D[2] => HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 10 coins x 5% = 0.5 rounds up
+    assert_equal 0, bonus({ D[2] => HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # 10 coins x 5% = 0.5 rounds down
     assert_equal 0, bonus({ D[2] => HOUR }, [ member(D[2] => HOUR) ], bps: 490).bonus_coins # 10 coins x 4.9% = 0.49 rounds down
     assert_equal 1, bonus({ D[2] => 2 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins # exactly 1
   end
 
-  test "rounds the sum of the matched days, not each day: three half coins make 2, not 3" do
+  test "rounds the sum of the matched days, not each day: three half coins make 1, not 0" do
     two = bonus({ D[2] => HOUR, D[3] => HOUR }, [ member(D[2] => HOUR, D[3] => HOUR) ])
     assert_equal 1, two.bonus_coins # 0.5 + 0.5
     three = bonus({ D[2] => HOUR, D[3] => HOUR, D[4] => HOUR }, [ member(D[2] => HOUR, D[3] => HOUR, D[4] => HOUR) ])
-    assert_equal 2, three.bonus_coins # 1.5 rounds up to 2
+    assert_equal 1, three.bonus_coins # 1.5 rounds down to 1
   end
 
   test "hours on the gradient carry the eased base" do
-    # 8 hours on one day, a later ship: 5 at 10 coins + the fall hour (9) + 2 at 8 coins = 75 coins; 5% = 3.75, which rounds to 4
-    assert_equal 4, bonus({ D[2] => 8 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins
+    # 8 hours on one day, a later ship: 5 at 10 coins + the fall hour (9) + 2 at 8 coins = 75 coins; 5% = 3.75, which rounds down to 3
+    assert_equal 3, bonus({ D[2] => 8 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins
   end
 
   test "a lowered approval (fewer approved than coded seconds) lowers the base the bonus rides on" do
@@ -140,15 +140,15 @@ class Teams::BonusTest < ActiveSupport::TestCase
 
   # --- the formula, against ship_payout ---
 
-  test "with every date matched the bonus equals the whole base times the bonus, rounded to the nearest coin" do
+  test "with every date matched the bonus equals the whole base times the bonus, rounded down" do
     by_date = { D[2] => 3 * HOUR, D[3] => 5 * HOUR }
     payout = Coins::ShipPayout.call(approved_seconds: 8 * HOUR, coded_seconds_by_date: by_date)
     result = bonus(by_date, [ member(by_date) ], approved: 8 * HOUR)
     assert_equal 75, payout.base_coins
-    assert_equal (Rational(payout.base_coins * BPS, 10_000) + Rational(1, 2)).floor, result.bonus_coins # 75 coins x 5% = 3.75 -> 4
+    assert_equal Rational(payout.base_coins * BPS, 10_000).floor, result.bonus_coins # 75 coins x 5% = 3.75 -> 3
   end
 
-  test "property: the team bonus is a whole number, the exact share rounded once to the nearest coin" do
+  test "property: the team bonus is a whole number, the exact share rounded down once" do
     random = Random.new(5)
     300.times do
       by_date = (2..random.rand(2..6)).to_h { |day| [ D[day], random.rand(1..20_000) ] }
@@ -161,7 +161,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
       result = bonus(by_date, [ member(by_date.transform_values { HOUR }) ], approved: approved, bps: bps) # every date matched
       assert_equal by_date.keys, result.matched_dates
       assert_kind_of Integer, result.bonus_coins
-      assert_equal (exact + Rational(1, 2)).floor, result.bonus_coins, "#{by_date} approved #{approved} bps #{bps}"
+      assert_equal exact.floor, result.bonus_coins, "#{by_date} approved #{approved} bps #{bps}"
     end
   end
 end

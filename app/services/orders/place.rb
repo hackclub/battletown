@@ -8,7 +8,8 @@ module Orders
   # With `address_required: true` (a physical item) the order is made together with its shipping address, in the same transaction:
   # `address_id` must be an address in the buyer's own live offer for this draft (the idempotency key); see Orders::AttachAddress.
   # Either both rows exist afterwards or neither does (a missing, stale or tampered address id rolls the whole order back, coins
-  # included). A repeat of an order that exists never reads the address again.
+  # included). A repeat of an order that exists never reads the address again. A new order gets its expected cost to Hack Club
+  # (Orders::CostSnapshot, staff only) for that address's region.
   class Place
     def self.call(...) = new(...).call
 
@@ -40,7 +41,7 @@ module Orders
         order = Shop::Purchase.call(user: @user, prize_key: @prize_key, idempotency_key: @key, expected_coins: @expected_coins,
                                      options: @options)
         AttachAddress.for_new_order!(order: order, user: @user, draft_key: @key.to_s, address_id: @address_id) if fresh && @address_required
-        order
+        fresh ? CostSnapshot.call(order) : order
       end
     end
 

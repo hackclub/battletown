@@ -123,12 +123,12 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "flag on: a ship still submits without any image" do
+  test "flag on: a draft still saves without any image" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
-      ship = create_with(action: "submit")
+      ship = create_with
       assert_redirected_to ship_path(ship)
-      assert_equal "submitted", ship.status
+      assert_equal "draft", ship.status
       assert_equal 0, ShipImage.count
     end
   end
@@ -160,18 +160,45 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "both flags on: removing the only picture while submitting is refused; with the push flag off nothing is required" do
+  test "screenshots on, push off: submitting needs a screenshot; with one it goes through" do
+    with_feature(:ship_screenshots) do
+      sign_in_as @user
+      get new_project_ship_path(@project)
+      assert_select ".ship-item--shots .ship-item__title", "Screenshots of your project running"
+
+      assert_no_difference -> { Ship.count } do
+        post project_ships_path(@project), params: ship_form(action: "submit")
+      end
+      assert_response :unprocessable_content
+      assert_match(/Add at least one screenshot of your project before you submit it/, response.body)
+
+      ship = create_with(pic(1), action: "submit")
+      assert_equal "submitted", ship.status
+      assert_equal 1, stored(ship).size
+    end
+  end
+
+  test "screenshots on, push off: removing the only picture while submitting is refused" do
     with_feature(:ship_screenshots) do
       sign_in_as @user
       draft = create_with(pic(1))
-      with_feature(:unified_airtable) do
-        patch ship_path(draft), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "submit", images: { "1" => { remove: "1" } } }
-      end
-      assert_equal [ "draft", 1 ], [ draft.reload.status, stored(draft).size ]
-
       patch ship_path(draft), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "submit", images: { "1" => { remove: "1" } } }
-      assert_equal [ "submitted", 0 ], [ draft.reload.status, stored(draft).size ]
+      assert_equal [ "draft", 1 ], [ draft.reload.status, stored(draft).size ]
     end
+  end
+
+  test "screenshots on, push off: a waiting ship can add a screenshot, with no Hack Club sharing copy" do
+    ship = submit_ship(@project)
+    sign_in_as @user
+    with_feature(:ship_screenshots) do
+      get ship_path(ship)
+      assert_select "#ship-add-shots-heading", text: "Add a screenshot"
+      assert_no_match(/Hack Club/, css_select("#ship-add-shots-hint").text)
+      assert_select ".ship-shots__sharing", 0
+      post ship_images_path(ship), params: { images: { "1" => { file: upload_file(png_bytes(40, 12)) } } }
+    end
+    assert_redirected_to ship_path(ship)
+    assert_equal 1, stored(ship).size
   end
 
   test "the push flag alone asks for nothing: with screenshots off there is no way to add one" do
@@ -202,7 +229,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     assert_equal 2, stored(ship).size, "nothing replaced or removed"
   end
 
-  test "adding to a waiting ship: others' ships, drafts, decided ships and the push flag off all get the plain 404" do
+  test "adding to a waiting ship: others' ships, drafts and decided ships get the plain 404" do
     mine = ship_with_image
     sign_in_as @other
     upload = -> { post ship_images_path(mine), params: { images: { "2" => { file: upload_file(png_bytes(40, 12)) } } } }
@@ -211,8 +238,6 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
 
     sign_out
     sign_in_as @user
-    with_feature(:ship_screenshots) { upload.call }
-    assert_response :not_found
     mine.update_columns(status: "changes_needed", rejection_reason: "x", reviewed_at: Time.current)
     both_flags { upload.call }
     assert_response :not_found
@@ -233,7 +258,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       assert_select ".ship-shots img", 2
       assert_select ".ship-shots img[src='#{ship_image_path(ship, 1)}'][alt='Screenshot 1 of #{@project.name}']"
       assert_select ".ship-shots img[src='#{ship_image_path(ship, 3)}'][alt='Screenshot 3 of #{@project.name}']"
-      assert_select "form[action*=images]", 0
+      assert_select "form[action=?]", ship_images_path(ship), 1 # only the "Add a screenshot" form (empty slots remain); no editing form
     end
   end
 

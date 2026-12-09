@@ -28,6 +28,8 @@
 
     <%= render "form", item: @item, url: admin_shop_item_path(@item.key), creating: false %>
 
+    <%= render "costs", item: @item %>
+
     <% unless @item.free_signup? %>
       <section class="card admin-form-card admin-shop-options-link" aria-labelledby="options-heading">
         <h2 id="options-heading">Options</h2>

@@ -5,7 +5,7 @@ module Coins
   #
   # Steps: settle the user's finished days; read each window date's settled bonus_bps and its coded seconds; compute
   # the payout with Coins::ShipPayout; write the rows in one transaction under the user lock. A zero amount writes no
-  # row (the ledger refuses zero).
+  # row (the ledger refuses zero). The base is rounded to the nearest coin and the bonus down (see Coins::Conversion).
   #
   # Window dates that are not settled yet (today, or yesterday inside the grace period) earn no bonus: a bonus is
   # only paid on a day whose streak is final. Dates before the first counted date likewise earn none. The dates that

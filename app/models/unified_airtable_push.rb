@@ -15,7 +15,7 @@
 #   failed           gave up after too many tries that surely created nothing; UnifiedYsws::Push.retry_failed puts it back
 #   skipped          never sent, and never will be: the ship is not approved any more, or it belongs to staff or a test player (`last_error_code`)
 #   needs_review     only a person can move it on: it MAY already be in Airtable, something the row needs is missing, or Airtable kept refusing
-#                    this one ship (`last_error_code` says what: exhausted, no_screenshot, screenshot_needs_consent, refused_422 ...);
+#                    this one ship (`last_error_code` says what: exhausted, no_screenshot, refused_422 ...);
 #                    `resolve_as_pushed!` or `resolve_as_missing!`
 # `in_flight_at` is set (and committed) just before a create request and cleared on any definite answer: it makes the next try wait the settle time.
 # `create_attempted_at` is set with it the first time and NEVER cleared: every later try of a row that has it begins with the exact lookup by

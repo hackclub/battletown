@@ -30,7 +30,7 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
                            ownership: { repo_owner: "hackclub", repo_name: "sprig", player_login: "casey", owner_is_player: false, notes: [ "The repository belongs to hackclub, not to the player (casey)." ] },
                            code_range: { base_sha: "base111", head_sha: "head222", compare_url: "https://github.com/hackclub/sprig/compare/base111...head222", files: [ { name: "a.js", status: "added", additions: 10, deletions: 0 } ], notes: [] })
     answer = nil
-    stub_method(Ships::CodeRange, :call, ->(*) { code_range }) { stub_method(Ships::RepoOwnership, :call, ->(*) { ownership }) do stub_method(Ships::ReadmeText, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
+    stub_method(Ships::CodeRange, :call, ->(*) { code_range }) { stub_method(Ships::RepoOwnership, :call, ->(*) { ownership }) do stub_method(Ships::Readme, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
       stub_method(Lapse, :timelapses, ->(*, **) { [ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ] }) do
         stub_method(Ships::AiCoding, :fetch!, ->(*, **) { nil }) { answer = yield }
       end

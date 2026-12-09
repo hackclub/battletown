@@ -1,0 +1,91 @@
+<%# locals: (item:) -%>
+<%# What the item costs Hack Club (staff only; ShopItems::Costs, config/shop_costs.yml). Saved by Admin::ShopItemCostsController. -%>
+<% config = ShopItems::Costs::Config.current %>
+<% costs = item.costs.index_by(&:region) %>
+<% blend = ShopItems::Costs.blend(item, costs: costs.values) %>
+<% suggested = ShopItems::Costs.suggested_coins(item, blend: blend) %>
+<% per_hour = ShopItems::Costs.cents_per_hour(item, blend: blend) %>
+<% target = config.target_cents_per_hour(item.higher_value) %>
+<section class="card admin-form-card admin-shop-costs" aria-labelledby="costs-heading">
+  <h2 id="costs-heading">Cost to Hack Club</h2>
+  <p class="admin-form__hint">Staff only: players only ever see coins. The landed cost in US dollars for one buyer in each region: the price, the tax or VAT the store charges at checkout, and shipping. Leave out import duty (the buyer pays it). Leave a region empty when it isn't known or the item can't go there.</p>
+
+  <% if blend %>
+    <dl class="admin-stat grid admin-shop-facts" aria-label="What the costs mean">
+      <div class="card card--tight admin-stat__item">
+        <dt>Blended cost</dt>
+        <dd><%= number_to_currency(blend.cents / 100.0) %></dd>
+      </div>
+      <div class="card card--tight admin-stat__item">
+        <dt>An hour is worth, now</dt>
+        <dd><%= per_hour ? number_to_currency(per_hour / 100.0) : "–" %></dd>
+      </div>
+      <div class="card card--tight admin-stat__item">
+        <dt>Suggested price</dt>
+        <dd><%= pluralize(suggested, "coin") %></dd>
+      </div>
+    </dl>
+    <p class="admin-form__hint">
+      <% unless blend.complete? %><strong>Based on <%= blend.regions.size %> of <%= blend.regions_total %> regions</strong> (<%= blend.regions.join(", ") %>); the others are left out. <% end %>
+      The suggestion is the blended cost at <%= number_to_currency(target / 100.0) %> an approved hour (<%= item.higher_value ? "higher value" : "normal" %>) at the base rate, rounded up.
+      With every bonus a ship can carry an hour is worth at most <%= number_to_currency(ShopItems::Costs.max_cents_per_hour(item, blend: blend).to_i / 100.0) %> at the current price.
+      <% if ShopItems::Costs.suggests_higher_value?(blend) != item.higher_value %>
+        <strong><%= item.higher_value ? "The blended cost is not above #{number_to_currency(config.higher_value_from_cents / 100.0)}: consider unticking higher value." : "The blended cost is above #{number_to_currency(config.higher_value_from_cents / 100.0)}: consider ticking higher value." %></strong>
+      <% end %>
+    </p>
+    <% if suggested != item.coins && !item.free_signup? %>
+      <%= button_to "Use the suggested price (#{pluralize(suggested, 'coin')}, now #{item.coins})", admin_apply_shop_item_price_path(item.key), method: :patch,
+                    params: { expected: suggested }, class: "btn",
+                    form: { data: { turbo_confirm: "Change the price of #{item.name} from #{item.coins} to #{suggested} coins? Orders already made keep their price." } } %>
+    <% end %>
+  <% else %>
+    <p class="admin-form__hint">No costs yet, so there is no suggested price.</p>
+  <% end %>
+
+  <%= form_with url: admin_shop_item_costs_path(item.key), method: :patch, scope: nil, class: "admin-form stack" do %>
+    <table class="table admin-table admin-shop-costs__table">
+      <caption class="visually-hidden">Cost per region</caption>
+      <thead>
+        <tr>
+          <th scope="col">Region</th>
+          <th scope="col" class="num admin-table__num">Weight</th>
+          <th scope="col">Cost (USD)</th>
+          <th scope="col">Store</th>
+          <th scope="col">Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% config.regions.each do |region| %>
+          <% row = costs[region] %>
+          <tr>
+            <th scope="row"><%= region %></th>
+            <td class="num admin-table__num"><%= config.weights.fetch(region) %></td>
+            <td><%= text_field_tag "costs[#{region}][dollars]", (row && format("%.2f", row.cost_cents / 100.0)), id: "cost-#{region}-dollars", class: "input", inputmode: "decimal", autocomplete: "off", size: 9, "aria-label": "#{region} cost in US dollars" %></td>
+            <td><%= text_field_tag "costs[#{region}][store]", row&.store, id: "cost-#{region}-store", class: "input", maxlength: ShopItemCost::STORE_MAX, "aria-label": "#{region} store" %></td>
+            <td><%= text_field_tag "costs[#{region}][note]", row&.note, id: "cost-#{region}-note", class: "input", maxlength: ShopItemCost::NOTE_MAX, "aria-label": "#{region} note" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+
+    <% if item.requires_shipping %>
+      <div class="field">
+        <%= label_tag "shop_item_blocked_countries_text", "Can't be sent to" %>
+        <%= text_field_tag "shop_item[blocked_countries_text]", item.blocked_countries_text, id: "shop_item_blocked_countries_text", class: "input", autocapitalize: "characters", autocomplete: "off", spellcheck: false, "aria-describedby": "blocked-hint" %>
+        <span id="blocked-hint" class="field__hint admin-form__hint">Two-letter country codes, separated by spaces, for example <code>IN AE BR</code>: where no allowed store delivers it. Buyers with an address there don't see it. Everywhere else can order it.</span>
+      </div>
+      <div class="field">
+        <%= label_tag "shop_item_ships_to_text", "Only sent to (optional)" %>
+        <%= text_field_tag "shop_item[ships_to_text]", item.ships_to_text, id: "shop_item_ships_to_text", class: "input", autocapitalize: "characters", autocomplete: "off", spellcheck: false, "aria-describedby": "ships-to-hint" %>
+        <span id="ships-to-hint" class="field__hint admin-form__hint">Only for an item meant for some countries alone (like a tablet sent in India in place of another): then nobody else sees it. Usually empty.</span>
+      </div>
+    <% end %>
+
+    <div class="field">
+      <label class="option"><%= hidden_field_tag "shop_item[higher_value]", "0", id: nil %><%= check_box_tag "shop_item[higher_value]", "1", item.higher_value, id: "shop_item_higher_value", "aria-describedby": "higher-value-hint" %> Higher-value item</label>
+      <span id="higher-value-hint" class="field__hint admin-form__hint">Priced at <%= number_to_currency(config.higher_value_cents_per_hour / 100.0) %> an approved hour instead of <%= number_to_currency(config.normal_cents_per_hour / 100.0) %>. It only changes the suggestion; the price changes when you use it.</span>
+    </div>
+
+    <%= submit_tag "Save costs", class: "btn btn--primary" %>
+  <% end %>
+</section>

@@ -172,7 +172,9 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     assert_equal ShopItem.active.in_order.map { |item| "item-#{item.key}" }, keys
     assert_select "tr#item-tshirt td", /50/
     assert_select "tr#item-tshirt", /5 hours/
-    assert_no_match(/\$|dollar|USD/i, response.body)
+    # Prices are coins only; dollars appear only in the staff cost columns and the Spending card (ShopItems::Costs, ShopItems::Spend).
+    assert_no_match(/\$|dollar|USD/i, css_select("tr#item-tshirt td.num").first.text)
+    assert_select "#spend-heading", "Spending"
     assert_select "nav[aria-label='Which items'] a[aria-current=page]", /In the shop \(10\)/
   end
 
