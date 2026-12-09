@@ -26,13 +26,13 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
   end
 
   # get_ship reads GitHub, Hackatime and Lapse, as the review page does: the test answers for them.
-  def with_review_sources(activity = ACTIVITY)
+  def with_review_sources(activity = ACTIVITY, readme: { text: "# Cows\n\nA cow game. Run `bin/dev`.", truncated: false, bytes: 33 })
     answer = nil
-    stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
+    stub_method(Ships::ReadmeText, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
       stub_method(Lapse, :timelapses, ->(*, **) { [ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ] }) do
         stub_method(Ships::AiCoding, :fetch!, ->(*, **) { nil }) { answer = yield }
       end
-    end
+    end }
     answer
   end
 
@@ -211,6 +211,8 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_equal 1234, ship.dig("repository", "readme_bytes")
     assert_equal "Add cows", ship.dig("repository", "commits", 0, "message")
     assert_equal 0.5, ship.dig("repository", "commits", 0, "coded_hours_before")
+    assert_equal "# Cows\n\nA cow game. Run `bin/dev`.", ship.dig("repository", "readme", "text"), "the README's own words, not only its size"
+    assert_equal false, ship.dig("repository", "readme", "truncated")
     assert_equal "Cows", ship.dig("lapse_recordings", 0, "name")
     assert_equal "The duck is in level 2.", ship.dig("quests", 0, "player_note")
 
@@ -228,6 +230,14 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     ship = with_review_sources(unknown) { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
     assert_nil ship.dig("repository", "uncommitted_hours"), "Hackatime could not say"
     assert_nil ship.dig("repository", "commits", 0, "coded_hours_before")
+  end
+
+  test "get_ship says a README it could not fetch, and a cut one, instead of guessing" do
+    ship = with_review_sources(readme: { error: "The repository has no README." }) { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+    assert_equal({ "error" => "The repository has no README." }, ship.dig("repository", "readme"))
+    ship = with_review_sources(readme: { text: "x" * 20_000, truncated: true, bytes: 50_000 }) { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+    assert_equal true, ship.dig("repository", "readme", "truncated")
+    assert_equal 20_000, ship.dig("repository", "readme", "text").length
   end
 
   test "get_ship_screenshot sends the picture the review page shows" do

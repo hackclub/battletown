@@ -13,10 +13,10 @@ module Github
 
     module_function
 
-    def get(path, token: ENV["GITHUB_TOKEN"], user_agent: "battletown-review", quick: false)
+    def get(path, token: ENV["GITHUB_TOKEN"], user_agent: "battletown-review", quick: false, accept: "application/vnd.github+json")
       uri = URI("#{BASE}#{path}")
       request = Net::HTTP::Get.new(uri)
-      request["Accept"] = "application/vnd.github+json"
+      request["Accept"] = accept
       request["User-Agent"] = user_agent
       request["Authorization"] = "Bearer #{token}" if token.present?
       timeouts = quick ? QUICK_TIMEOUTS : TIMEOUTS

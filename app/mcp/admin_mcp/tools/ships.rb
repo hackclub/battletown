@@ -41,7 +41,7 @@ module AdminMcp::Tools::Ships
           "A ship in full, as the review page shows it, for reviewing or pre-reviewing it: what the player sent (description, playable link, repository, " \
           "the tutorial answer, screenshots: get_ship_screenshot shows one), the player (display name and id, verification, eligibility, their other ships), " \
           "coded hours per day and per Hackatime project, the limits on them (AI coding, art, Lapse) and the most hours the rules allow, the repository " \
-          "(public or not, README size in bytes, fork or template, the commit timeline with coded time between commits), the originality signals, Lapse " \
+          "(public or not, the README's own text (up to 20,000 characters, `truncated` says if cut; `readme.error` says why it could not be fetched), its size in bytes, fork or template, the commit timeline with coded time between commits), the originality signals, Lapse " \
           "recordings, the quests attached with the player's notes, what stands in the way of approving, and the CHECKLIST: every check on the page in order " \
           "(key, question, fail_todo is the to-do a No asks for, required, severe, auto_answer when the app answers it, carried when an earlier ship's Yes " \
           "still holds, reviewer_answer from a reviewer's saved draft, suggested and suggested_reason from a pre-review). Also the current review draft. " \
@@ -63,7 +63,7 @@ module AdminMcp::Tools::Ships
                   lapse_recorded: limits.lapse_recorded / 3600.0, lapse_coding: limits.lapse_coding / 3600.0, most_to_approve: limits.most / 3600.0,
                   cut: limits.cut?, over_a_third_ai: limits.over_third?, reason: limits.reason,
                   reviewer_ai_hours: ship.reviewer_ai_hours&.to_f, reviewer_ai_reason: ship.reviewer_ai_reason, reviewer_art_hours: ship.reviewer_art_hours&.to_f },
-        repository: repository(activity), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
+        repository: repository(activity, Ships::ReadmeText.call(ship)), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
         screenshots: screenshots(ship), quests: quests(review),
         approval_blockers: Ships::ApprovalBlockers.call(ship).map { { key: it.key, message: it.message, overridable: it.overridable } },
         checklist: checklist(ship, review, activity, originality),
@@ -94,8 +94,8 @@ module AdminMcp::Tools::Ships
         per_hackatime_project: Ships::ReviewContext.hackatime_hours(ship).to_h { |name, seconds| [ name, AdminMcp::Present.hours(seconds) ] } }
     end
 
-    def self.repository(activity)
-      { status: activity[:repo], source: activity[:source], readme_bytes: activity[:readme], info: activity[:info],
+    def self.repository(activity, readme)
+      { status: activity[:repo], source: activity[:source], readme_bytes: activity[:readme], readme: readme, info: activity[:info],
         all_authors: activity[:all_authors], others_commits: activity[:others_commits],
         window: { from: Time.zone.at(activity[:from].to_f).utc.iso8601, to: Time.zone.at(activity[:to].to_f).utc.iso8601 },
         hackatime_spans_known: !activity[:spans].nil?, uncommitted_hours: activity[:uncommitted]&.then { (it / 3600.0).round(2) },
