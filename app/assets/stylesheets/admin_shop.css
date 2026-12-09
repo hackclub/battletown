@@ -25,6 +25,9 @@
 .admin-options__group-form .field { flex: 1 1 10rem; }
 .admin-options__group-actions { margin-top: var(--space-3); }
 .admin-options__row-form { margin: 0; }
+.admin-options__picture { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.admin-options__thumb { inline-size: 3rem; block-size: 3rem; object-fit: contain; border-radius: var(--radius-sm); }
+.admin-options__file { max-inline-size: 14rem; }
 /* "Add a choice": one row of boxes that share a baseline, with the key's hint under the whole row. A grid, so the boxes stay level whatever the hint's length. */
 .admin-options__add { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); align-items: end; gap: var(--space-3) var(--space-4); max-width: none; }
 .admin-options__add .field { min-width: 0; }

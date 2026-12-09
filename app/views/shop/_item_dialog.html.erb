@@ -1,49 +1,76 @@
-<%# locals: (prize:, total:, goal_key:, swap: false) -%>
+<%# locals: (prize:, total:, goal:, swap: false) -%>
 <%# One item's pop-up on the Armoury: the site's own native <dialog> (modal_controller.js: backdrop click, Escape, nothing left open in Turbo's cache).
     The Armoury tile's link opens it by this id (shop_item_controller.js); that link is the item page, so without JavaScript it simply goes there.
     From the top: a blue stage in perspective with the photo (backdrop removed, as on the tile) standing on it, the white tag across the seam, then the
     site's normal card with the description, the details and the one button. Browsing is open to everyone: nothing here says "locked", and only
     placing the order (on the item page) needs verification. The dashboard opens the same pop-up for your goal prize with `swap: true`
-    (its one button is "Swap prize", to the Armoury). -%>
+    (its one button is "Swap prize", to the Armoury). `goal` is the player's goal (User#goal, a Goal), nil without one.
+    Choices (colour, amount) show here only where they change what you see (ShopHelper#option_choices_in_popup?: a dearer choice or one with its own
+    picture). Then the pop-up is one option picker (option_picker_controller.js): the picture, the progress bar, Enough and the hours left follow the
+    chosen total, and the choices go with Set as goal / Update goal and with Redeem (shop/_item_action). Every id starts with the item's key, so the
+    Armoury's many pop-ups never share one. The dashboard's copy shows the goal as aimed at instead: its picture, its name with the choice and its price. -%>
 <% title_id = "shop-item-#{prize.key}-title" %>
+<% mine = goal&.key == prize.key %>
+<% aimed = goal if swap && mine %>
+<% picker = (Shop::Options::Form.for_item(prize, picks: (mine ? goal.picks : {}), id_prefix: "shop-item-#{prize.key}-") if !swap && option_choices_in_popup?(prize)) %>
+<% price = aimed&.coins || picker&.floor_total || prize.coins %>
 <dialog class="modal modal--item" id="shop-item-<%= prize.key %>-dialog" aria-labelledby="<%= title_id %>" closedby="any"
         data-controller="modal" data-modal-see-through-value="true" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
-  <div class="item-sheet">
+  <%= tag.div class: "item-sheet", data: (option_picker_data(picker, balance: total, art: "cutout", meter: true, saved: (option_picks_signature(picker.picks) if mine)) if picker) do %>
     <div class="item-sheet__stage">
       <span class="item-sheet__panel" aria-hidden="true"></span>
       <span class="item-sheet__glow" aria-hidden="true"></span>
-      <%= render "shared/prize_art", image: prize.cutout_image.presence || prize.image, emoji: prize.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji", image_options: { loading: "lazy" } %>
+      <% if picker %>
+        <%= render "shop/option_art", form: picker, prize: prize, cutout: true, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji", image_options: { loading: "lazy" } %>
+      <% else %>
+        <% shown = aimed || prize %>
+        <%= render "shared/prize_art", image: shown.cutout_image.presence || shown.image, emoji: prize.emoji, image_class: "item-sheet__image", emoji_class: "item-sheet__emoji", image_options: { loading: "lazy" } %>
+      <% end %>
       <button type="button" class="btn btn--ghost shop-sheet__close" aria-label="Close" data-action="modal#close">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <%# The dashboard's copy (swap) is the goal prize as it always was; only the Armoury says "from" where a choice costs more. -%>
-    <%= render "shop/item_tag", prize: prize, name_tag: :h2, name_id: title_id, from: !swap && prize.price_varies? %>
+    <%# The dashboard's copy (swap) is the goal as aimed at (its name with the choice, its price); only the Armoury says "from" where a choice costs more. -%>
+    <% if aimed %>
+      <%= render "shop/item_tag", prize: prize, name_tag: :h2, name_id: title_id, name: aimed.name, amount: aimed.coins, was: aimed.was_coins %>
+    <% else %>
+      <%= render "shop/item_tag", prize: prize, name_tag: :h2, name_id: title_id, from: !swap && prize.price_varies? %>
+    <% end %>
     <div class="card shop-sheet">
       <p class="shop-item__meta shop-sheet__meta">
         <% if prize.tier != "shop" %><span class="badge badge--warning shop-tier"><%= prize.tier.capitalize %></span><% end %>
         <span class="badge badge--muted shop-sheet__delivery"><%= prize.requires_shipping? ? "Posted to you" : "Digital" %></span>
       </p>
       <p class="shop-sheet__description"><%= prize.description %></p>
+      <% if picker %>
+        <%# The choices, tied to the goal form below (form=): picking one moves the picture and the numbers. A goal may leave a required group open
+            (it counts at its cheapest), so the browser never insists on a pick here. -%>
+        <%= render "shop/option_fields", form: picker, form_id: "shop-item-#{prize.key}-goal", ask_required: false %>
+      <% end %>
       <%# The price as one group: the coins you have toward it on the shared .progress bar, and the coding time as one rounded line. -%>
-      <% enough = total >= prize.coins %>
+      <% enough = total >= price %>
       <%# The coding time still needed for the coins you lack; nothing once you have enough. -%>
-      <% hours_left = enough ? nil : Prize.hours_for(prize.coins - total) %>
+      <% hours_left = enough ? nil : Prize.hours_for(price - total) %>
       <% hours_left_text = hours_left && (hours_left < 1 ? "under an hour left" : "about #{hours_left.round} #{'hour'.pluralize(hours_left.round)} left") %>
-      <div class="<%= class_names("progress shop-sheet__price", "shop-sheet__price--done": enough) %>">
-        <div class="progress__head">
+      <% hours_id = "shop-item-#{prize.key}-hours" %>
+      <%= tag.div class: class_names("progress shop-sheet__price", "shop-sheet__price--done": enough), data: { option_picker_target: ("meter" if picker) } do %>
+        <%# With choices the words follow the pick ("10 / 60", the hours left, "Enough"), so they are a polite live region: a screen reader hears the new
+            numbers, not just the choice's own "+10 coins". -%>
+        <%= tag.div class: "progress__head", aria: { live: ("polite" if picker) } do %>
           <span class="shop-sheet__coins">
             <%= image_tag "design/battlecoin.svg", alt: "", class: "shop-sheet__coin", width: 2918, height: 2108 %>
-            <% if enough %>Enough<% else %><%= number_with_delimiter(total) %> / <%= number_with_delimiter(prize.coins) %><% end %>
+            <%= tag.span (enough ? "Enough" : "#{number_with_delimiter(total)} / #{number_with_delimiter(price)}"), data: { option_picker_target: ("coinsText" if picker) } %>
           </span>
-          <% if hours_left_text %><span class="progress__text" id="shop-item-<%= prize.key %>-hours"><%= hours_left_text %></span><% end %>
-        </div>
+          <%# With choices the line is always there (empty and hidden once you have enough), so the picker can bring it back. -%>
+          <% if hours_left_text || picker %><%= tag.span hours_left_text, class: "progress__text", id: hours_id, hidden: hours_left_text.nil?, data: { option_picker_target: ("hours" if picker) } %><% end %>
+        <% end %>
         <label for="shop-item-<%= prize.key %>-progress" class="visually-hidden">Coins toward <%= prize.name %></label>
-        <progress id="shop-item-<%= prize.key %>-progress" class="progress__bar"<% if hours_left_text %> aria-describedby="shop-item-<%= prize.key %>-hours"<% end %> max="<%= prize.coins %>" value="<%= [total, prize.coins].min %>"><%= coins_text(total) %> of <%= coins_text(prize.coins) %></progress>
-      </div>
+        <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress__bar", max: price, value: [ total, price ].min,
+                         aria: { describedby: (hours_id if hours_left_text || picker) }, data: { option_picker_target: ("progress" if picker) } %>
+      <% end %>
       <div class="shop-sheet__actions">
-        <%= render "shop/item_action", prize: prize, total: total, goal_key: goal_key, swap: swap %>
+        <%= render "shop/item_action", prize: prize, total: total, goal: goal, swap: swap, picker: picker %>
       </div>
     </div>
-  </div>
+  <% end %>
 </dialog>

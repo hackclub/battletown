@@ -82,6 +82,10 @@ module Orders
       revision = @order.options_revision + 1
       settle(difference, revision)
       write(choices, held, base, total, revision)
+      # A dearer choice can cost Hack Club more (ShopOption#extra_cost_cents). This re-costs the whole order from today's costs (the item's and every
+      # current choice's, changed or not), even where staff already recorded what they paid (Orders::RecordPaid allows it on a waiting order): the
+      # expected cost then describes the order as it now is, so the paid-vs-expected gap on spend and the CSV moves with it.
+      CostSnapshot.call(@order)
       event = OrderEvent.create!(order: @order, actor: (@by if staff?), actor_kind: @actor, action: "options_changed", from_status: @order.status,
                                  to_status: @order.status, options_revision: revision, coins_change: difference, note: note)
       audit(choices, held, difference, total)

@@ -322,7 +322,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.index ["token"], name: "index_dm_sends_on_token", unique: true
     t.index ["user_id", "dm_message_id", "subject_key"], name: "index_dm_sends_one_offer_per_subject", unique: true
     t.index ["user_id", "sent_at"], name: "index_dm_sends_on_user_id_and_sent_at"
-    t.check_constraint "status::text = ANY (ARRAY['held_out'::character varying::text, 'queued'::character varying::text, 'sent'::character varying::text, 'skipped'::character varying::text, 'failed'::character varying::text])", name: "dm_sends_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['held_out'::character varying, 'queued'::character varying, 'sent'::character varying, 'skipped'::character varying, 'failed'::character varying]::text[])", name: "dm_sends_status_check"
   end
 
   create_table "dm_variants", force: :cascade do |t|
@@ -538,7 +538,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.string "channel", default: "slack_dm", null: false
     t.index ["user_id", "kind", "channel"], name: "index_notification_preferences_on_user_kind_channel", unique: true
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notification_preferences_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text, 'ship_changes_needed'::character varying::text, 'dm'::character varying::text])", name: "notification_preferences_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying, 'ship_changes_needed'::character varying, 'dm'::character varying]::text[])", name: "notification_preferences_kind_check"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -562,7 +562,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "notifications_attempts_check"
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notifications_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text, 'ship_changes_needed'::character varying::text, 'dm'::character varying::text])", name: "notifications_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying, 'ship_changes_needed'::character varying, 'dm'::character varying]::text[])", name: "notifications_kind_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "notifications_last_error_code_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
@@ -1107,14 +1107,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "extra_cost_cents", default: 0, null: false
+    t.integer "was_coins_delta"
+    t.binary "image_content"
+    t.integer "image_width"
+    t.integer "image_height"
+    t.integer "image_byte_size"
+    t.string "image_sha256", limit: 64
+    t.string "image_storage_key", limit: 120
+    t.string "image_storage_content_type", limit: 40
     t.index "shop_option_group_id, lower((label)::text)", name: "index_shop_options_active_label", unique: true, where: "active"
     t.index ["id", "shop_option_group_id"], name: "index_shop_options_on_id_and_shop_option_group_id", unique: true
+    t.index ["image_storage_key"], name: "index_shop_options_on_image_storage_key", unique: true, where: "(image_storage_key IS NOT NULL)"
     t.index ["shop_option_group_id", "active", "position"], name: "index_shop_options_on_group_active_position"
     t.index ["shop_option_group_id", "key"], name: "index_shop_options_on_shop_option_group_id_and_key", unique: true
+    t.check_constraint "(image_storage_key IS NULL) = (image_storage_content_type IS NULL) AND (image_storage_key IS NULL OR image_storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND image_storage_content_type::text = 'image/webp'::text)", name: "shop_options_image_storage_key_check"
     t.check_constraint "\"position\" >= 0 AND \"position\" <= 100000", name: "shop_options_position_check"
     t.check_constraint "char_length(btrim(label::text)) >= 1 AND char_length(btrim(label::text)) <= 40 AND label::text !~ '[[:cntrl:]]'::text", name: "shop_options_label_check"
     t.check_constraint "coins_delta >= 0 AND coins_delta <= 1000000", name: "shop_options_coins_delta_check"
+    t.check_constraint "extra_cost_cents >= 0 AND extra_cost_cents <= 1000000", name: "shop_options_extra_cost_cents_check"
+    t.check_constraint "image_content IS NULL AND image_storage_key IS NULL AND image_width IS NULL AND image_height IS NULL AND image_byte_size IS NULL AND image_sha256 IS NULL OR (image_content IS NOT NULL OR image_storage_key IS NOT NULL) AND image_width > 0 AND image_height > 0 AND image_byte_size >= 1 AND image_byte_size <= 5000000 AND image_sha256::text ~ '^[0-9a-f]{64}$'::text AND (image_content IS NULL OR octet_length(image_content) = image_byte_size AND SUBSTRING(image_content FROM 1 FOR 4) = '\\x52494646'::bytea AND SUBSTRING(image_content FROM 9 FOR 4) = '\\x57454250'::bytea)", name: "shop_options_image_check"
     t.check_constraint "key::text ~ '^[a-z0-9_]{1,40}$'::text", name: "shop_options_key_check"
+    t.check_constraint "was_coins_delta IS NULL OR was_coins_delta > coins_delta AND was_coins_delta <= 1000000", name: "shop_options_was_coins_delta_check"
   end
 
   create_table "short_links", force: :cascade do |t|
@@ -1292,6 +1306,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.datetime "ysws_import_checked_at"
     t.datetime "github_opt_out_at"
     t.datetime "dashboard_tour_seen_at"
+    t.jsonb "prize_options", default: {}, null: false
     t.datetime "dm_muted_at"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
@@ -1303,8 +1318,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.check_constraint "coding_time IS NULL OR coding_time::text ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'::text", name: "users_coding_time_check"
     t.check_constraint "guide_choice IS NULL OR (guide_choice::text = ANY (ARRAY['guide'::character varying::text, 'own'::character varying::text]))", name: "users_guide_choice_check"
     t.check_constraint "jsonb_typeof(coding_times) = 'object'::text", name: "users_coding_times_check"
+    t.check_constraint "jsonb_typeof(prize_options) = 'object'::text", name: "users_prize_options_object_check"
+    t.check_constraint "octet_length(prize_options::text) <= 600", name: "users_prize_options_size_check"
     t.check_constraint "onboarding_step >= 0 AND onboarding_step <= 6", name: "users_onboarding_step_check"
     t.check_constraint "pace_minutes IS NULL OR (pace_minutes = ANY (ARRAY[15, 30, 45, 60, 90, 120, 180, 240, 300]))", name: "users_pace_minutes_check"
+    t.check_constraint "prize_key IS NOT NULL OR prize_options = '{}'::jsonb", name: "users_prize_options_goal_check"
     t.check_constraint "profile_name IS NULL OR char_length(profile_name::text) >= 1 AND char_length(profile_name::text) <= 30", name: "users_profile_name_length_check"
     t.check_constraint "project_kind IS NULL OR (project_kind::text = ANY (ARRAY['game'::character varying::text, 'website'::character varying::text, 'app'::character varying::text, 'tool'::character varying::text, 'hardware'::character varying::text, 'undecided'::character varying::text]))", name: "users_project_kind_check"
     t.check_constraint "verification_status::text = ANY (ARRAY['needs_submission'::character varying::text, 'pending'::character varying::text, 'verified'::character varying::text, 'ineligible'::character varying::text])", name: "users_verification_status_check"

@@ -28,6 +28,7 @@ class ShopOptionsLoggingTest < ActionDispatch::IntegrationTest
     assert_equal ActiveSupport::ParameterFilter::FILTERED, filtered({ "options%5Bsize%5D" => "m" })["options%5Bsize%5D"]
     assert_equal ActiveSupport::ParameterFilter::FILTERED, filtered({ "options[size]" => "m" })["options[size]"]
     assert_equal "m", filtered({ "options_other" => "m" })["options_other"]
+    assert_equal ActiveSupport::ParameterFilter::FILTERED, filtered({ "prize_options" => { "amount" => "usd_100" } })["prize_options"], "a goal's choices (a SQL bind value) too"
   end
 
   test "the parameter filter hides the words of the order's own copy of a choice and the option editor's forms, and nothing nearby" do

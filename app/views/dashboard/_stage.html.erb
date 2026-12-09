@@ -15,7 +15,8 @@
       stands under the message. -%>
   <% prize_link = capture do %>
     <% if prize %>
-      <%# The pop-up needs a paid prize; a free one (the signup sticker) has no pop-up, so its picture goes to the Armoury as it always did. -%>
+      <%# The pop-up needs a paid prize; a free one (the signup sticker) has no pop-up, so its picture goes to the Armoury as it always did. The picture is the
+          goal's (User#goal): the picked choice's own, else the item's. -%>
       <% popup = prize_record && !prize.free %>
       <%= link_to shop_path, class: "stage__prize", data: (popup ? { action: "shop-item#open", shop_item_dialog_param: "shop-item-#{prize_record.key}-dialog" } : {}) do %>
         <span class="stage__prize-box" aria-hidden="true">
