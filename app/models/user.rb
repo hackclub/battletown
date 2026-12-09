@@ -74,7 +74,10 @@ class User < ApplicationRecord
 
   before_validation :drop_unused_coding_times
   # A new prize saved without choices (the onboarding prize step, a draft, a plain Set as goal) starts with none: the old ones were another item's.
-  before_validation -> { self.prize_options = {} }, if: -> { prize_key_changed? && !prize_options_changed? }
+  # "Without choices" means none were assigned in this save, not that they are unchanged: a switch to another item that sends the very picks the
+  # old goal held (two items sharing a Colour group) keeps them.
+  before_validation -> { self.prize_options = {} }, if: -> { prize_key_changed? && !@prize_options_assigned }
+  after_save -> { @prize_options_assigned = false }
   before_save :set_signed_up_on, if: :signed_up_on_open?
   # Becoming verified / eligible releases the ships the Unified YSWS push is holding back for it (never raises, never touches the save).
   after_commit -> { UnifiedYsws::Push.eligibility_changed(self) }, if: -> { saved_change_to_verification_status? || saved_change_to_ysws_eligible? }
@@ -182,6 +185,12 @@ class User < ApplicationRecord
   def coding_time_for(day) = coding_times[day.to_s].presence || coding_time
 
   def prize = Prize.find(prize_key)
+
+  # Notes that this save was given choices (see the before_validation that clears them on a new prize).
+  def prize_options=(value)
+    @prize_options_assigned = true
+    super
+  end
 
   # The goal as the pages show it: the prize with the choices aimed at (Goal), nil without a prize. Built on each call from the per-request
   # catalogue (no query of its own), so it always follows the prize, the choices and the `shop_options` flag as they are now.

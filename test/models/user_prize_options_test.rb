@@ -44,6 +44,22 @@ class UserPrizeOptionsTest < ActiveSupport::TestCase
     assert_equal({}, @user.reload.prize_options)
   end
 
+  # Two items sharing a group and option key: the switch sends the very map the old goal held, so the choices are "unchanged", yet they were sent.
+  test "a new prize saved with the same choices the old goal held keeps them" do
+    keychain_colour = make_group!("keychain", key: "colour", label: "Colour")
+    make_option!(keychain_colour, key: "red", label: "Red", coins_delta: 7)
+    Prize.reload!
+    with_feature(:shop_options) do
+      @user.update!(prize_options: { "colour" => "red" })
+      user = User.find(@user.id)
+      assert user.update(prize_key: "keychain", prize_options: { "colour" => "red" })
+      assert_equal({ "colour" => "red" }, user.reload.prize_options)
+      assert_equal Prize.find("keychain").coins + 7, user.goal.coins
+      user.update!(prize_key: "tshirt")
+      assert_equal({}, user.reload.prize_options, "the next switch that sends none still starts with none")
+    end
+  end
+
   test "a choice archived after it was saved never blocks a later save; the goal just stops counting it" do
     with_feature(:shop_options) do
       @user.update!(prize_options: { "colour" => "red" })

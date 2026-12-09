@@ -4,13 +4,14 @@ module Orders
   # estimated, unless every region the item has costs for costs the same (a gift card), which is then exact. An item with no costs at all
   # leaves the order's cost empty, whatever its choices add (a part of a cost is never stored as if it were the whole).
   #
-  # The order's current choices add their extra cost (ShopOption#extra_cost_cents, US cents, the same in every region: the $100 Steam card costs
-  # $75 more than the $25 one), read live like the item's own costs. The total is capped at what an order's cost may be (orders_cost_cents_check),
+  # The order's current choices add their extra cost (ShopOption#extra_cost_cents, US cents, the same in every region: a dearer version that costs
+  # $15 more to buy), read live like the item's own costs. The total is capped at what an order's cost may be (orders_cost_cents_check),
   # so an absurd catalogue never rolls a purchase back.
   #
   # Called by Orders::Place and Shop::ClaimSticker inside the transaction that makes the order (after its address and its choices), by
   # Orders::AttachAddress.replace! when the buyer changes the address while the order waits, and by Orders::ChangeOptions when the choices
-  # change: the cost follows the order until staff buy it. Later changes to the item's or the options' costs never touch an order.
+  # change. Later changes to the item's or the options' costs never touch an order by themselves, but each of those calls reads them all afresh: a
+  # change of choices re-costs the item and every current choice at today's figures, even after staff recorded what they paid (Orders::RecordPaid).
   module CostSnapshot
     CENTS_MAX = ShopItemCost::CENTS_MAX
 

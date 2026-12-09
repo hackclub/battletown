@@ -111,6 +111,37 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # 55 coins on a goal of L (+10): the pop-up draws 55 / 60, so a "Redeem" there would lead only to "Short by 5 coins" on the item page.
+  test "Redeem is drawn hidden when the goal's chosen total is past the balance, with the goal button primary, for the picker to bring back" do
+    @user.update!(prize_key: "tshirt", prize_options: { "size" => "l" })
+    give_coins(@user, 55)
+    sign_in_as @user
+    get shop_path
+    assert_select "#{dialog} form#shop-item-tshirt-goal" do
+      assert_select "button[type=submit][hidden][data-option-picker-target='redeem']", text: "Redeem"
+      assert_select "button[type=submit][hidden].btn--primary[data-option-picker-target~='update'][data-option-picker-target~='goal']", text: "Update goal"
+    end
+    assert_select "#{dialog} [data-option-picker-target='coinsText']", text: "55 / 60"
+  end
+
+  test "Redeem shows when what is chosen is within the balance, and Set as goal is the picker's goal button" do
+    give_coins(@user, 55)
+    sign_in_as @user
+    get shop_path
+    assert_select "#{dialog} form#shop-item-tshirt-goal" do
+      assert_select "button[type=submit][data-option-picker-target='redeem']:not([hidden])", text: "Redeem"
+      assert_select "button[type=submit][data-option-picker-target='goal']:not(.btn--primary)", text: "Set as goal"
+    end
+  end
+
+  test "with choices the pop-up's coins and hours are a polite live region, and without them they are not" do
+    give_coins(@user, 10)
+    sign_in_as @user
+    get shop_path
+    assert_select "#{dialog} .progress__head[aria-live='polite'] [data-option-picker-target='coinsText']"
+    assert_select "#{dialog('keychain')} .progress__head:not([aria-live])"
+  end
+
   test "on your goal the pop-up starts on the goal's picks and says Your goal, with Update goal ready for when the picks change" do
     @user.update!(prize_key: "tshirt", prize_options: { "colour" => "red" })
     give_coins(@user, 10)
@@ -120,7 +151,7 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
       assert_select ".item-sheet[data-option-picker-saved-value='options[colour]=red']"
       assert_select "input#shop-item-tshirt-shop-option-colour-red[checked]"
       assert_select "button[disabled][data-option-picker-target='kept']", text: "Your goal"
-      assert_select "button[type=submit][hidden][data-option-picker-target='update']", text: "Update goal"
+      assert_select "button[type=submit][hidden][data-option-picker-target~='update']", text: "Update goal"
       assert_select "progress[max='55']"
       assert_select "[data-option-picker-target='coinsText']", text: "10 / 55"
     end
@@ -151,15 +182,33 @@ class ShopGoalOptionsTest < ActionDispatch::IntegrationTest
     assert_select "#{dialog} img.item-sheet__image[src='#{red.cutout_image}']"
   end
 
-  test "Set as goal refuses a choice the item does not offer or a malformed one, and keeps the goal as it was" do
+  test "Set as goal refuses a choice the item does not offer or a malformed one, says to pick again, and keeps the goal as it was" do
     @user.update!(prize_key: "tshirt", prize_options: { "colour" => "red" })
     sign_in_as @user
     [ { colour: "teal" }, { colour: [ "red" ] }, { "a" * 50 => "red" } ].each do |options|
       patch shop_goal_path, params: { prize_key: "tshirt", options: options }
       assert_redirected_to shop_path
-      assert_equal "That item can't be your goal.", flash[:alert]
+      assert_equal "That choice isn't offered any more: pick again.", flash[:alert]
       assert_equal [ "tshirt", { "colour" => "red" } ], [ @user.reload.prize_key, @user.prize_options ]
     end
+  end
+
+  # The item can still be the goal; only the choice went while the pop-up was open, so the alert must not say the item can't.
+  test "a choice archived while the pop-up was open is refused with pick again, not that the item can't be the goal" do
+    sign_in_as @user
+    @shop.large.update!(active: false)
+    patch shop_goal_path, params: { prize_key: "tshirt", options: { size: "l" } }
+    assert_redirected_to shop_path
+    assert_equal "That choice isn't offered any more: pick again.", flash[:alert]
+    assert_equal [ "keychain", {} ], [ @user.reload.prize_key, @user.prize_options ]
+  end
+
+  test "an item that can't be the goal still says so, choices or not" do
+    sign_in_as @user
+    ShopItem.find_by!(key: "tshirt").update!(active: false)
+    patch shop_goal_path, params: { prize_key: "tshirt", options: { colour: "red" } }
+    assert_equal "That item can't be your goal.", flash[:alert]
+    assert_equal "keychain", @user.reload.prize_key
   end
 
   test "Set as goal without choices on another item clears the old item's picks" do

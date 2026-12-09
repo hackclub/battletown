@@ -78,7 +78,7 @@ module ShopItems
         PrizeOption.new(id: option.id, key: option.key, label: option.label, coins_delta: option.coins_delta, active: option.active, position: option.position,
                         image: ShopOption.image_path_for(group.item_key, group.key, option.key, option.image_sha256),
                         cutout_image: ShopOption.image_path_for(group.item_key, group.key, option.key, option.image_sha256, cutout: true),
-                        was_coins_delta: option.was_coins_delta, extra_cost_cents: option.extra_cost_cents)
+                        was_coins_delta: option.was_coins_delta)
       end
       PrizeOptionGroup.new(id: group.id, key: group.key, label: group.label, required: group.required, active: group.active, position: group.position,
                            options: options.freeze)

@@ -5,23 +5,29 @@
     `swap: true` (the dashboard) is the one button "Swap prize" instead, whatever the state.
     With the choices in the pop-up (`picker`, see shop/_item_dialog) it is one form for the choices and two buttons: "Set as goal" with the choices picked
     (on your goal: a quiet "Your goal" that becomes "Update goal" once the picks differ from the goal's), and, once you can afford the item at all, "Redeem",
-    which takes the picks to the order page through the session (ShopController#choose), never its address. -%>
+    which takes the picks to the order page through the session (ShopController#choose), never its address. "Redeem" shows only while you can afford what
+    is chosen (the picker hides it, and gives the goal button the primary look back, as a dearer pick goes past your coins), so it never sits next to a
+    total you can't pay. -%>
 <% mine = goal&.key == prize.key %>
 <% if swap %>
   <%# The dashboard's pop-up (it shows your goal): its one button goes to the Armoury to pick a different prize. -%>
   <%= link_to "Swap prize", shop_path, class: "btn btn--primary btn--block" %>
 <% elsif picker %>
+  <%# `redeem`: some choice is within your coins, so the button is there for the picker to show; `affordable`: what is drawn chosen is. -%>
   <% redeem = total >= prize.coins %>
+  <% affordable = redeem && total >= picker.floor_total %>
   <%= form_with url: shop_goal_path, method: :patch, id: "shop-item-#{prize.key}-goal", data: { turbo: false }, class: "shop-sheet__goal shop-sheet__goal--choices" do %>
     <%= hidden_field_tag :prize_key, prize.key, id: nil %>
     <% if redeem %>
-      <%= button_tag "Redeem", type: "submit", formaction: shop_item_choose_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Redeem: #{prize.name}" %>
+      <%= button_tag "Redeem", type: "submit", formaction: shop_item_choose_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Redeem: #{prize.name}",
+                     hidden: !affordable, data: { option_picker_target: "redeem" } %>
     <% end %>
     <% if mine %>
       <button type="button" class="btn btn--block" disabled data-option-picker-target="kept">Your goal</button>
-      <%= button_tag "Update goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !redeem), hidden: true, data: { option_picker_target: "update" } %>
+      <%= button_tag "Update goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !affordable), hidden: true,
+                     data: { option_picker_target: "update goal" } %>
     <% else %>
-      <%= button_tag "Set as goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !redeem) %>
+      <%= button_tag "Set as goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !affordable), data: { option_picker_target: "goal" } %>
     <% end %>
   <% end %>
 <% elsif total >= prize.coins && current_user&.can_spend_coins? && !prize.options? %>

@@ -19,12 +19,13 @@ import { Controller } from "@hotwired/stimulus"
 // Targets: choice (radios / dropdowns), group, total (the live status line), price, from, after, difference, short, expectedCoins,
 //          confirm and confirmAmount (the staff "charge the extra" tick), submit; on an item also sale and was (the struck old total), art and
 //          emoji (the picture), and in the Armoury pop-up meter, progress, coinsText and hours (the progress bar and its words), kept and update
-//          (the goal's two buttons).
+//          (the goal's two buttons), redeem (shown only while the chosen total is within the balance) and goal (the goal button, primary while
+//          Redeem is hidden).
 export default class extends Controller {
   static values = { base: Number, current: Number, balance: Number, label: String, varies: Boolean, wasBase: Number, art: String,
                     coinsPerHour: Number, saved: String }
   static targets = ["choice", "group", "total", "price", "from", "after", "difference", "short", "expectedCoins", "confirm", "confirmAmount", "submit",
-                    "sale", "was", "art", "emoji", "meter", "progress", "coinsText", "hours", "kept", "update"]
+                    "sale", "was", "art", "emoji", "meter", "progress", "coinsText", "hours", "kept", "update", "redeem", "goal"]
 
   connect() {
     // The browser may bring back picks it remembers (back button, reload): the numbers follow what is checked, not what the server drew.
@@ -51,6 +52,7 @@ export default class extends Controller {
     const shown = this.floor(total)
     this.showSale(shown)
     this.showMeter(shown)
+    this.showRedeem(shown)
     this.showArt()
     this.showGoal()
   }
@@ -80,6 +82,15 @@ export default class extends Controller {
       this.hoursTarget.textContent = enough ? "" : this.hoursLeftText(price - this.balanceValue)
       this.hoursTarget.hidden = enough
     }
+  }
+
+  // The pop-up's "Redeem" only while the chosen price is within the balance (the order page would only say "Short by"); while it is hidden the
+  // goal button is the primary one, as the server draws it.
+  showRedeem(price) {
+    if (!this.hasRedeemTarget) return
+    const enough = this.balanceValue >= price
+    this.redeemTarget.hidden = !enough
+    this.goalTargets.forEach((button) => button.classList.toggle("btn--primary", !enough))
   }
 
   // The same words and rounding as the pop-up's server-drawn line: Prize.hours_for (tenths, half up), then whole hours.

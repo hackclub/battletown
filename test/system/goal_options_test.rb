@@ -68,6 +68,24 @@ class GoalOptionsSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "Redeem steps aside while the chosen total is past the coins, and comes back when it is not" do
+    give_coins(@user, 45) # 55 in all: the item is 50, L makes it 60
+    open_tshirt
+    within "dialog[open]" do
+      assert_button "Redeem"
+      assert_no_selector "button.btn--primary", text: "Set as goal"
+
+      choose "L, +10 coins", allow_label_click: true
+      assert_selector ".shop-sheet__coins", text: "55 / 60"
+      assert_no_button "Redeem"
+      assert_selector "button.btn--primary", text: "Set as goal"
+
+      choose "M", allow_label_click: true
+      assert_button "Redeem"
+      assert_no_selector "button.btn--primary", text: "Set as goal"
+    end
+  end
+
   test "on your goal the pop-up starts on its picks, and Update goal appears only once they differ" do
     @user.update_columns(prize_key: "tshirt", prize_options: { "size" => "l" })
     open_tshirt

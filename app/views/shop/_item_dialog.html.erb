@@ -54,14 +54,16 @@
       <% hours_left_text = hours_left && (hours_left < 1 ? "under an hour left" : "about #{hours_left.round} #{'hour'.pluralize(hours_left.round)} left") %>
       <% hours_id = "shop-item-#{prize.key}-hours" %>
       <%= tag.div class: class_names("progress shop-sheet__price", "shop-sheet__price--done": enough), data: { option_picker_target: ("meter" if picker) } do %>
-        <div class="progress__head">
+        <%# With choices the words follow the pick ("10 / 60", the hours left, "Enough"), so they are a polite live region: a screen reader hears the new
+            numbers, not just the choice's own "+10 coins". -%>
+        <%= tag.div class: "progress__head", aria: { live: ("polite" if picker) } do %>
           <span class="shop-sheet__coins">
             <%= image_tag "design/battlecoin.svg", alt: "", class: "shop-sheet__coin", width: 2918, height: 2108 %>
             <%= tag.span (enough ? "Enough" : "#{number_with_delimiter(total)} / #{number_with_delimiter(price)}"), data: { option_picker_target: ("coinsText" if picker) } %>
           </span>
           <%# With choices the line is always there (empty and hidden once you have enough), so the picker can bring it back. -%>
           <% if hours_left_text || picker %><%= tag.span hours_left_text, class: "progress__text", id: hours_id, hidden: hours_left_text.nil?, data: { option_picker_target: ("hours" if picker) } %><% end %>
-        </div>
+        <% end %>
         <label for="shop-item-<%= prize.key %>-progress" class="visually-hidden">Coins toward <%= prize.name %></label>
         <%= tag.progress "#{coins_text(total)} of #{coins_text(price)}", id: "shop-item-#{prize.key}-progress", class: "progress__bar", max: price, value: [ total, price ].min,
                          aria: { describedby: (hours_id if hours_left_text || picker) }, data: { option_picker_target: ("progress" if picker) } %>

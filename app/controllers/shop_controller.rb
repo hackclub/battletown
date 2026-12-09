@@ -7,20 +7,22 @@ class ShopController < ApplicationController
   before_action :require_login, :require_onboarded
 
   GOAL_REFUSED = "That item can't be your goal.".freeze
+  CHOICE_REFUSED = "That choice isn't offered any more: pick again.".freeze
 
   # "Set as goal" (or "Update goal") in an item's pop-up: the same save as the onboarding prize step (the User validations decide what is
   # pickable), but a player who has finished goes back to the dashboard (where the notice shows) instead of into onboarding. The choices picked
   # in the pop-up (`options[...]`, read only by Shop::Options) are saved with it; none is a goal on the item as it is (User#goal counts a
-  # required group at its cheapest). Nothing new is tracked.
+  # required group at its cheapest). Nothing new is tracked. When only the choices are refused (one staff archived while the pop-up was open),
+  # the item itself can still be the goal, so the alert says to pick again rather than that the item can't be.
   def goal
     prize = Prize.find(params[:prize_key].to_s)
     if prize && current_user.update(prize_key: prize.key, prize_options: submitted_picks)
       redirect_to dashboard_path, notice: "#{current_user.goal.name} is your goal now."
     else
-      redirect_to shop_path, alert: GOAL_REFUSED
+      redirect_to shop_path, alert: (prize && current_user.errors.attribute_names == [ :prize_options ] ? CHOICE_REFUSED : GOAL_REFUSED)
     end
   rescue Shop::OptionsMalformed
-    redirect_to shop_path, alert: GOAL_REFUSED
+    redirect_to shop_path, alert: CHOICE_REFUSED
   end
 
   # "Redeem" in a pop-up with choices: the picks go to the item page through the session (PickedOptions, the same hand-over a refused order
