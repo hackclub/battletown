@@ -222,7 +222,7 @@ module Dashboard
     def commit_check(fresh: false)
       return @commit_check if @commit_check && !fresh
 
-      @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh, quick: !fresh)
+      @commit_check = Github::Commits.today(user: user, project: active_project, date: today_date, fresh: fresh, quick: !fresh)
     end
 
     # True while the dashboard should ask GitHub again by itself (commit-watch): a commit is due, GitHub is connected and the project has a GitHub repository
@@ -234,7 +234,7 @@ module Dashboard
     # True when commits cannot be found for the player, so they say "I've committed" instead: they chose "I don't use GitHub", or the active project's
     # link is to another git host.
     def manual_commit?
-      link = user.active_project&.repo_url
+      link = active_project&.repo_url
       user.github_opted_out? || (link.present? && !Projects::RepoUrl.github?(link))
     end
 
@@ -473,11 +473,12 @@ module Dashboard
     def build_commit_progress
       return Dashboard::CommitProgress.off unless Github::Config.enabled?
 
-      active = user.active_project
+      active = active_project
       return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless active
 
       skipped_at = CommitSkip.last_at(user_id: user.id, project_id: active.id)
-      raw = Ships::Window.seconds_after(active, skipped_at)
+      # With no "I've committed" press the clock runs from the start of the ship window, which the project panel has already read: no second pass over the ledger.
+      raw = skipped_at ? Ships::Window.seconds_after(active, skipped_at) : project.window_seconds
       return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
 
       lookup = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits, quick: !@fresh_commits)
@@ -490,8 +491,11 @@ module Dashboard
       Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))
     end
 
+    # The player's active project, read once for the whole dashboard.
+    def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
+
     def build_project
-      active = user.active_project
+      active = active_project
       return unless active
 
       window = Ships::Window.call(active)

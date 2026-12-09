@@ -209,7 +209,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     sign_in_as @teen
     get dashboard_path
     count = sql_of { get dashboard_path }.size
-    assert_operator count, :<=, 31, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query)
+    assert_operator count, :<=, 32, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query and the commit step's one: the last "I've committed" press)
   end
 
   # --- work ---
