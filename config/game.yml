@@ -106,7 +106,7 @@ shared:
     # 5h / 10h position, but a second whose hour entry was coded before the cutoff always pays the full rate. The hours ledger records the local
     # DATE of the coding (HourEntry#local_date), not an instant, so a date counts as after the cutoff only if the whole date starts at or after it
     # in the player's own time zone. Payouts already credited are never recomputed.
-    deflation_from: ""
+    deflation_from: "2026-12-09 02:30"
 
   streaks:
     # A local day counts for the 15-minute streak (the one that drives the bonus ramp and the freeze) at this many
@@ -424,3 +424,6 @@ production:
 test:
   ships:
     project_time_from:
+  # Tests build their own cutoffs (Game::Config#with); the shared one would put every test date before it.
+  coins:
+    deflation_from: ""
