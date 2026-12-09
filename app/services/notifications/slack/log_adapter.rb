@@ -7,6 +7,11 @@ module Notifications
         Rails.logger.info("notifications.slack.deliver_dm adapter=log")
         Result.success
       end
+
+      def update_message(channel:, ts:, text:, blocks: nil)
+        Rails.logger.info("notifications.slack.update_message adapter=log")
+        Result.success
+      end
     end
   end
 end

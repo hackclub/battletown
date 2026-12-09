@@ -20,6 +20,8 @@ module Notifications
       # conversations.invite (https://api.slack.com/methods/conversations.invite) adds a person to the community channel.
       # Bot scopes: channels:manage for a public channel, groups:write for a private one. Same token, timeouts and error handling.
       INVITE_ENDPOINT = "https://slack.com/api/conversations.invite".freeze
+      # chat.update (https://api.slack.com/methods/chat.update) changes a message the bot posted: same chat:write scope, token and error handling.
+      UPDATE_ENDPOINT = "https://slack.com/api/chat.update".freeze
       OPEN_TIMEOUT = 5
       READ_TIMEOUT = 5
       WRITE_TIMEOUT = 5
@@ -68,6 +70,21 @@ module Notifications
 
         result = interpret(post(URI.parse(INVITE_ENDPOINT), token, channel: channel, users: slack_id))
         result.error_code == "already_in_channel" ? Result.success : result
+      rescue *NETWORK_ERRORS
+        Result.failure("network_error", retryable: true)
+      end
+
+      # Replaces the text (and blocks) of a message the bot posted, found by its channel and ts. `channel` is the id Slack sent with the button press
+      # (for a DM, the DM's channel id, not the person's user id). Blocks are optional; pass [] to remove them.
+      def update_message(channel:, ts:, text:, blocks: nil)
+        token = @token.presence || ENV["SLACK_BOT_TOKEN"].presence
+        return Result.failure("missing_token", retryable: false, systemic: true) unless token
+        return Result.failure("missing_channel", retryable: false) if channel.blank?
+        return Result.failure("missing_ts", retryable: false) if ts.blank?
+
+        payload = { channel: channel, ts: ts, text: text }
+        payload[:blocks] = blocks unless blocks.nil?
+        interpret(post(URI.parse(UPDATE_ENDPOINT), token, payload))
       rescue *NETWORK_ERRORS
         Result.failure("network_error", retryable: true)
       end

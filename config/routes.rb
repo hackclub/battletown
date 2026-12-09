@@ -430,6 +430,9 @@ Rails.application.routes.draw do
     end
   end
 
+  # Slack's Interactivity request URL (config/slack/manifest.yml): a button press in a message the bot sent. Signed by Slack, no session. Keep above the /:ref catch-all.
+  post "slack/interactions", to: "slack_interactions#create", as: :slack_interactions, format: false
+
   # Hack Club's data-deletion service (projects/battletown/specs/privacy-api.md): bearer-token authenticated, JSON only. The catch-all
   # answers other verbs and paths under /api/privacy with JSON. Keep above the /:ref catch-all.
   post "api/privacy/delete", to: "api/privacy#delete", format: false

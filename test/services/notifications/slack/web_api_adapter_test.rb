@@ -148,4 +148,61 @@ class Notifications::Slack::WebApiAdapterTest < ActiveSupport::TestCase
   test "delivers? is true for the real adapter" do
     assert adapter.delivers?
   end
+
+  test "update_message posts channel, ts, text and blocks to chat.update with the bearer token" do
+    blocks = [ { "type" => "section", "text" => { "type" => "mrkdwn", "text" => "Done" } } ]
+    stub_http(response: json_response({ ok: true })) do |seen|
+      assert adapter.update_message(channel: "D123", ts: "1.2", text: "Done", blocks: blocks).ok?
+      request = seen[:http].requests.sole
+      assert_equal "/api/chat.update", request.path
+      assert_equal "Bearer #{TOKEN}", request["Authorization"]
+      assert_equal({ "channel" => "D123", "ts" => "1.2", "text" => "Done", "blocks" => blocks }, JSON.parse(request.body))
+    end
+  end
+
+  test "update_message leaves blocks out when none are given" do
+    stub_http(response: json_response({ ok: true })) do |seen|
+      adapter.update_message(channel: "D123", ts: "1.2", text: "Done")
+      assert_not JSON.parse(seen[:http].requests.sole.body).key?("blocks")
+    end
+  end
+
+  test "update_message maps Slack errors like deliver_dm: retryable, systemic, permanent" do
+    stub_http(response: json_response({ ok: false, error: "ratelimited" })) do
+      result = adapter.update_message(channel: "D1", ts: "1.2", text: "x")
+      assert result.retryable
+    end
+    stub_http(response: json_response({ ok: false, error: "invalid_auth" })) do
+      result = adapter.update_message(channel: "D1", ts: "1.2", text: "x")
+      assert result.systemic
+      assert_not result.retryable
+    end
+    stub_http(response: json_response({ ok: false, error: "message_not_found" })) do
+      result = adapter.update_message(channel: "D1", ts: "1.2", text: "x")
+      assert_equal "message_not_found", result.error_code
+      assert_not result.retryable
+      assert_not result.systemic
+    end
+    stub_http(error: Net::ReadTimeout.new("boom #{TOKEN}")) do
+      result = adapter.update_message(channel: "D1", ts: "1.2", text: "x")
+      assert_equal "network_error", result.error_code
+      assert result.retryable
+    end
+  end
+
+  test "update_message refuses missing channel, ts or token without calling Slack" do
+    assert_equal "missing_channel", adapter.update_message(channel: "", ts: "1.2", text: "x").error_code
+    assert_equal "missing_ts", adapter.update_message(channel: "D1", ts: nil, text: "x").error_code
+    with_env("SLACK_BOT_TOKEN" => nil) do
+      result = Notifications::Slack::WebApiAdapter.new.update_message(channel: "D1", ts: "1.2", text: "x")
+      assert_equal "missing_token", result.error_code
+      assert result.systemic
+    end
+  end
+
+  test "the fake adapter records updates for tests" do
+    fake = FakeAdapter.new
+    assert fake.update_message(channel: "D1", ts: "1.2", text: "Snoozed", blocks: []).ok?
+    assert_equal [ { channel: "D1", ts: "1.2", text: "Snoozed", blocks: [] } ], fake.updates
+  end
 end
