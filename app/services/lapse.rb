@@ -42,8 +42,22 @@ module Lapse
     listed = Rails.cache.fetch("lapse/timelapses/#{id}", expires_in: TTL, skip_nil: true) { list(id, http) }
     return Result.new([], false) if listed.nil?
 
-    rows = listed.filter_map { |row| row.merge(filed[row[:id]]) if filed.key?(row[:id]) }.sort_by { |row| -row[:at] }.first(MAX)
+    rows = listed.filter_map { |row| with_length(row.merge(filed[row[:id]])) if filed.key?(row[:id]) }.sort_by { |row| -row[:at] }.first(MAX)
     Result.new(rows, true)
+  end
+
+  # The recording's length in real seconds: what Hackatime counts for it, else the length Lapse says it is.
+  def with_length(row)
+    row.merge(length: [ row[:tracked].to_i, row[:duration].to_i ].find(&:positive?) || 0)
+  end
+
+  # The video file of one of the player's public recordings (https only), from the cached list; nil when it is not there.
+  def playback_url(user, timelapse_id, http: method(:fetch))
+    id = Telescreen.hackatime_id(user)
+    return unless id
+
+    listed = Rails.cache.fetch("lapse/timelapses/#{id}", expires_in: TTL, skip_nil: true) { list(id, http) }
+    listed&.find { |row| row[:id] == timelapse_id.to_s }&.dig(:playback_url)
   end
 
   # { timelapse id => { at: the time of its first heartbeat, tracked: seconds Hackatime counts for it } } for the recordings made in the window whose heartbeats are all in `names`; nil when Hackatime

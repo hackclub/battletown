@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split approve reject request_changes skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split lapse_afk approve reject request_changes skip claim presence release draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -108,18 +108,38 @@ module Admin
       end
     end
 
-    # One Lapse recording's split into art, coding and not working, saved as the slider is let go (JSON in, JSON out). It rewrites the ship's Lapse totals from
-    # all the recordings' splits (ShipLapseSplit.save_split) and answers with them, so the totals bar and the approved-hours slider follow.
+    # One Lapse recording's paint, saved while the reviewer watches it (JSON in, JSON out): the stretches painted art, code or ineligible and the stretches
+    # watched, in real seconds (ShipLapseSplit). It rewrites the ship's Lapse totals from all the recordings and answers with them and whether this recording
+    # is complete (watched to the end and fully painted), so the totals bar and the hours slider follow and the recording's required check can be done.
     def reviewer_lapse_split
       return head(:forbidden) if @ship.user_id == current_user.id
       return render(json: { error: "Not a recording id" }, status: :unprocessable_content) unless params[:timelapse_id].to_s.match?(/\A[\w-]{1,64}\z/)
 
-      totals = ShipLapseSplit.save_split(@ship, timelapse_id: params[:timelapse_id], duration: params[:duration_seconds], art: params[:art_seconds], coding: params[:coding_seconds])
+      totals = ShipLapseSplit.save_review(@ship, timelapse_id: params[:timelapse_id], length: params[:length_seconds], segments: json_param(:segments), seen: json_param(:seen))
       return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless totals
 
-      AdminAudit.record!(actor: current_user, action: "ship_lapse_split_set", subject: @ship,
-                         metadata: { ship_id: @ship.id, timelapse_id: params[:timelapse_id].to_s, art_seconds: params[:art_seconds].to_i, coding_seconds: params[:coding_seconds].to_i, reviewer_lapse_hours: @ship.reviewer_lapse_hours&.to_s, reviewer_lapse_coding_hours: @ship.reviewer_lapse_coding_hours&.to_s })
-      render json: { lapse_cut: totals[:cut] / 3600.0, lapse_coding: totals[:coding] / 3600.0 }
+      render json: lapse_split_answer(totals, @ship.lapse_splits.find_by!(timelapse_id: params[:timelapse_id].to_s))
+    end
+
+    # Runs AFK detection (Lapse::Afk) on one recording the player has on Lapse and keeps what it found. It reads the whole video, so the page asks for it
+    # once per recording and the answer is kept; `available: false` when ffmpeg is not on this server or the video cannot be read.
+    def lapse_afk
+      return head(:forbidden) if @ship.user_id == current_user.id
+      return render(json: { error: "Not a recording id" }, status: :unprocessable_content) unless params[:timelapse_id].to_s.match?(/\A[\w-]{1,64}\z/)
+
+      row = @ship.lapse_splits.find_by(timelapse_id: params[:timelapse_id].to_s)
+      return render(json: { available: true, afk: row.afk }) if row&.afk
+
+      length = params[:length_seconds].to_i
+      url = Lapse.playback_url(@ship.user, params[:timelapse_id])
+      found = url && length.positive? ? Lapse::Afk.intervals(url, length) : nil
+      return render(json: { available: false }) if found.nil?
+
+      totals = ShipLapseSplit.save_afk(@ship, timelapse_id: params[:timelapse_id], length: length, intervals: found)
+      return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless totals
+
+      row = @ship.lapse_splits.find_by!(timelapse_id: params[:timelapse_id].to_s)
+      render json: lapse_split_answer(totals, row).merge(available: true, afk: row.afk)
     end
 
     # Savepoint's reviewer AI override: the reviewer sets AI coding above Hackatime's figure, with what looked AI-generated.
@@ -224,7 +244,7 @@ module Admin
       # Only the recordings Lapse filed under one of the ship's Hackatime projects (never by title); `lapse_checked` is false when that could not be read.
       lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
       render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known,
-                            lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { art: split.art_seconds, coding: split.coding_seconds, duration: split.duration_seconds } ] })
+                            lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { length: split.length_seconds, segments: split.segments, seen: split.seen, afk: split.afk, complete: split.complete? } ] })
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
@@ -314,6 +334,16 @@ module Admin
       load_context
       render :show, status: :unprocessable_content
     end
+
+    # A JSON array sent as a string (the paint's segments); anything else is empty.
+    def json_param(key)
+      value = JSON.parse(params[key].to_s)
+      value.is_a?(Array) ? value : []
+    rescue JSON::ParserError
+      []
+    end
+
+    def lapse_split_answer(totals, row) = { lapse_cut: totals[:cut] / 3600.0, lapse_coding: totals[:coding] / 3600.0, complete: row.complete?, segments: row.segments, seen: row.seen }
 
     def text(key) = params[key].is_a?(String) ? params[key] : ""
 

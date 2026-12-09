@@ -169,6 +169,28 @@
 .admin-names-text { font-family: var(--font-mono); width: 100%; min-height: 12rem; }
 .admin-boss-pick[hidden] { display: none; }
 
+/* One Lapse recording on the review page: its video and the paint bar under it (lapse_paint_controller.js). Same colors as the ship's total bar; ineligible is amber. */
+.lapse-paint { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-off: #d98a1c; display: grid; gap: var(--space-2); max-width: 40rem; margin-top: var(--space-2); }
+.lapse-paint__bar { position: relative; height: 2.25rem; border-radius: 0.6rem; border: 2px solid #a3a9b5; background: #fff; overflow: hidden; cursor: pointer; }
+.lapse-paint__segs { position: absolute; inset: 0; }
+.lapse-paint__seg { position: absolute; top: 0; bottom: 0; }
+.lapse-paint__seg--art { background: color-mix(in srgb, var(--h-art) 45%, #fff); }
+.lapse-paint__seg--code { background: color-mix(in srgb, var(--h-blue) 40%, #fff); }
+.lapse-paint__seg--off { background: color-mix(in srgb, var(--h-off) 55%, #fff); }
+.lapse-paint__seg--afk { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--h-off) 55%, #fff) 0 6px, #fff 6px 12px); }
+.lapse-paint__head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #111; pointer-events: none; }
+.lapse-paint__legend { margin: 0; font-size: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
+.lapse-paint__legend kbd { border: 1px solid #a3a9b5; border-bottom-width: 2px; border-radius: 0.3rem; padding: 0 0.35rem; font: inherit; font-weight: 700; background: #fff; }
+.lapse-paint__chip { border-radius: 0.3rem; padding: 0 0.4rem; border: 2px solid transparent; }
+.lapse-paint__chip--art { background: color-mix(in srgb, var(--h-art) 45%, #fff); }
+.lapse-paint__chip--code { background: color-mix(in srgb, var(--h-blue) 40%, #fff); }
+.lapse-paint__chip--off { background: color-mix(in srgb, var(--h-off) 55%, #fff); }
+.lapse-paint__chip.is-on { border-color: #111; font-weight: 700; }
+.lapse-paint__now { color: #555; }
+.lapse-paint__status { margin: 0; font-weight: 600; }
+.lapse-paint__status[data-state="done"] { color: var(--h-art); }
+.lapse-paint__status[data-state="unwatched"] { color: #b45309; }
+.lapse-paint__note { margin: 0; font-size: 0.85rem; color: #555; }
 /* The review checklist: one vertical list; an answered check collapses to a single line. */
 .review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .review-check { background: var(--color-surface, #fffdf0); color: var(--color-text, inherit); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
@@ -538,7 +560,6 @@
 
 .lapse-list { display: grid; gap: var(--space-2); }
 .lapse-item { display: grid; gap: var(--space-1); }
-.lapse-split--recording { margin-bottom: var(--space-4); }
 .lapse-split__track:has(.lapse-split__value--low) { margin-bottom: 5rem; }
 .lapse-split__range:disabled { pointer-events: none; opacity: 0.55; }
 .lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }

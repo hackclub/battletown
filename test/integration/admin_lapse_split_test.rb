@@ -1,7 +1,8 @@
 require "test_helper"
 require_relative "../support/ships_test_support"
 
-# The per-recording Lapse split: PATCH /admin/ships/:id/reviewer_lapse_split saves one recording's art / coding / not working and rewrites the ship's totals.
+# The per-recording paint: PATCH /admin/ships/:id/reviewer_lapse_split saves what the reviewer painted and watched on one recording and rewrites the ship's
+# Lapse totals; POST .../lapse_afk stores the idle stretches automatic detection found.
 class AdminLapseSplitTest < ActionDispatch::IntegrationTest
   include ShipsTestSupport
 
@@ -31,56 +32,87 @@ class AdminLapseSplitTest < ActionDispatch::IntegrationTest
     @original_env.nil? ? ENV.delete("ADMIN_HCA_UIDS") : ENV["ADMIN_HCA_UIDS"] = @original_env
   end
 
-  def split(id, duration, art, coding) = patch(reviewer_lapse_split_admin_ship_path(@ship), params: { timelapse_id: id, duration_seconds: duration, art_seconds: art, coding_seconds: coding })
+  def paint(id, length, segments, seen = [ [ 0, length ] ])
+    patch(reviewer_lapse_split_admin_ship_path(@ship), params: { timelapse_id: id, length_seconds: length, segments: segments.to_json, seen: seen.to_json })
+  end
 
-  test "saves a recording's split and answers with the ship's totals, which the limits read" do
-    split("t1", H, H / 2, H / 4)
+  def rows = ShipLapseSplit.where(ship: @ship)
+
+  test "saves the paint and what was watched, answers with the ship's totals and whether the recording is complete, and the limits read the totals" do
+    paint("t1", H, [ [ 0, 1800, "art" ], [ 1800, 2700, "code" ], [ 2700, 3600, "off" ] ])
 
     assert_response :success
     body = response.parsed_body
     assert_in_delta 0.25, body["lapse_cut"], 0.001
     assert_in_delta 0.25, body["lapse_coding"], 0.001
-    row = @ship.lapse_splits.sole
-    assert_equal [ "t1", H, H / 2, H / 4, H / 4 ], [ row.timelapse_id, row.duration_seconds, row.art_seconds, row.coding_seconds, row.not_working_seconds ]
+    assert_equal true, body["complete"]
+    row = rows.sole
+    assert_equal [ "t1", H, [ [ 0, 1800, "art" ], [ 1800, 2700, "code" ], [ 2700, 3600, "off" ] ], [ [ 0, H ] ] ], [ row.timelapse_id, row.length_seconds, row.segments, row.seen ]
     assert_equal [ 1.75, 0.25 ], [ @ship.reload.reviewer_lapse_hours.to_f, @ship.reviewer_lapse_coding_hours.to_f ]
     limits = Ships::Limits.for(@ship)
     assert_equal [ 0.25 * H, 0.25 * H ], [ limits.lapse_cut.to_f, limits.lapse_coding.to_f ]
   end
 
-  test "the ship's totals are the sum of the recordings, and a recording put back to all art takes its part back" do
-    split("t1", H, H / 2, 0)
-    split("t2", H, H, 0).then { assert_equal 1, @ship.lapse_splits.count }
-    split("t3", H / 2, 0, H / 2)
-    assert_in_delta 0.5, response.parsed_body["lapse_cut"], 0.001
-    assert_in_delta 0.5, response.parsed_body["lapse_coding"], 0.001
+  test "a recording not watched to the end, or not fully painted, is not complete" do
+    paint("t1", H, [ [ 0, H, "art" ] ], [ [ 0, 1800 ] ])
+    assert_equal false, response.parsed_body["complete"]
 
-    split("t1", H, H, 0)
-    assert_equal [ "t3" ], @ship.lapse_splits.pluck(:timelapse_id)
+    paint("t1", H, [ [ 0, 1800, "art" ] ])
+    assert_equal false, response.parsed_body["complete"]
+    assert_equal [ [ 0, 1800, "art" ] ], rows.sole.segments
+  end
+
+  test "the ship's totals are the sum of the recordings" do
+    paint("t1", H, [ [ 0, 1800, "off" ] ])
+    paint("t2", H, [ [ 0, 900, "code" ], [ 900, 1800, "off" ] ])
+
+    assert_in_delta 0.75, response.parsed_body["lapse_cut"], 0.001
+    assert_in_delta 0.25, response.parsed_body["lapse_coding"], 0.001
+    assert_equal 2, rows.count
+
+    paint("t1", H, [ [ 0, H, "art" ] ])
+    assert_in_delta 0.25, response.parsed_body["lapse_cut"], 0.001
+  end
+
+  test "idle stretches found by AFK detection count as ineligible until the reviewer paints over them" do
+    stub_method(Lapse, :playback_url, ->(*) { "https://cdn.example/t1.mp4" }) do
+      stub_method(Lapse::Afk, :intervals, ->(*) { [ [ 600, 1800 ] ] }) do
+        post lapse_afk_admin_ship_path(@ship), params: { timelapse_id: "t1", length_seconds: H }.to_json, headers: { "Content-Type" => "application/json" }
+      end
+    end
+    assert_response :success
+    assert_equal true, response.parsed_body["available"]
+    assert_equal [ [ 600, 1800 ] ], rows.sole.afk
+    assert_in_delta 1200 / 3600.0, response.parsed_body["lapse_cut"], 0.001
+
+    paint("t1", H, [ [ 0, 600, "art" ], [ 1800, H, "art" ] ])
+    assert_in_delta 1200 / 3600.0, response.parsed_body["lapse_cut"], 0.001
+    assert_equal [ [ 600, 1800 ] ], rows.sole.afk
+    assert_equal true, response.parsed_body["complete"], "idle time counts as painted"
+
+    paint("t1", H, [ [ 0, 1500, "art" ], [ 1500, H, "code" ] ])
     assert_in_delta 0, response.parsed_body["lapse_cut"], 0.001
-    assert_in_delta 0.5, response.parsed_body["lapse_coding"], 0.001
-
-    split("t3", H / 2, H / 2, 0)
-    assert_equal 0, @ship.lapse_splits.count
-    assert_nil @ship.reload.reviewer_lapse_hours
-    assert_nil @ship.reviewer_lapse_coding_hours
   end
 
-  test "a split never exceeds its recording or the ship's recorded Lapse time" do
-    split("t1", 5 * H, 10 * H, 10 * H)
-    assert_equal 0, ShipLapseSplit.where(ship: @ship).count
-    split("t1", 5 * H, 0, 10 * H)
-    assert_response :success, response.body
-    row = ShipLapseSplit.where(ship: @ship).sole
-    assert_equal [ 2 * H, 0, 2 * H ], [ row.duration_seconds, row.art_seconds, row.coding_seconds ]
+  test "says AFK detection is not available when there is no ffmpeg or video, and asks again later" do
+    stub_method(Lapse, :playback_url, ->(*) { nil }) { post lapse_afk_admin_ship_path(@ship), params: { timelapse_id: "t1", length_seconds: H } }
+    assert_equal false, response.parsed_body["available"]
+    assert_equal 0, rows.count
   end
 
-  test "refuses an odd recording id, the ship's own player, and a ship no longer in review" do
-    split("../x", H, 0, 0)
+  test "refuses an odd recording id and a ship no longer in review" do
+    paint("../x", H, [])
     assert_response :unprocessable_content
 
     @ship.update_columns(status: "approved", approved_seconds: H, reviewed_at: Time.utc(2026, 11, 21))
-    split("t1", H, 0, 0)
+    paint("t1", H, [ [ 0, H, "off" ] ])
     assert_response :unprocessable_content
-    assert_equal 0, @ship.lapse_splits.count
+    assert_equal 0, rows.count
+  end
+
+  test "bad JSON is read as no paint" do
+    patch reviewer_lapse_split_admin_ship_path(@ship), params: { timelapse_id: "t1", length_seconds: H, segments: "{oops", seen: "nope" }
+    assert_response :success
+    assert_empty rows.sole.segments
   end
 end

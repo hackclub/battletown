@@ -32,6 +32,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
     "POST /admin/ships/:id/release" => "lets go of the reviewer's own soft lock when they leave the page; nothing about the ship or the teen changes",
     "POST /admin/ships/:id/skip" => "lets go of the review queue's soft lock for this session; nothing about the ship or the teen changes",
     "PATCH /admin/ships/:id/draft" => "saves the reviewer's unsent work on the review page (answers, message); nothing about the ship or the teen changes, and the decision is audited",
+    "PATCH /admin/ships/:id/reviewer_lapse_split" => "saves the reviewer's unsent paint on one Lapse recording as they watch it (and the ship's Lapse totals from it, which they see on the page); the decision is audited",
+    "POST /admin/ships/:id/lapse_afk" => "runs automatic AFK detection on one Lapse recording and stores what it found; nothing about the teen changes, and the decision is audited",
     "POST /admin/ships/:id/claim" => "takes over the review queue's soft lock; nothing about the ship or the teen changes, and the decision is audited"
   }.freeze
 
@@ -123,7 +125,6 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
       "PATCH /admin/ships/:id/reviewer_ai" => [ "ship_ai_coding_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_ai_admin_ship_path(ship), params: { reviewer_ai_hours: "0.5", reviewer_ai_reason: "Generated boilerplate" } } ],
       "PATCH /admin/ships/:id/reviewer_figures" => [ "ship_figures_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_figures_admin_ship_path(ship), params: { ai_hours: "0.5", art_hours: "0", ai_reason: "Generated boilerplate" } } ],
-      "PATCH /admin/ships/:id/reviewer_lapse_split" => [ "ship_lapse_split_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(lapse_seconds: 3600); patch reviewer_lapse_split_admin_ship_path(ship), params: { timelapse_id: "t1", duration_seconds: 1800, art_seconds: 600, coding_seconds: 600 } } ],
       "PATCH /admin/ships/:id/reject" => [ "ship_rejected", -> { patch reject_admin_ship_path(a_ship(name: "Reject me", hackatime: "reject-me")), params: { reason_note: "Needs a working demo." } } ],
       "PATCH /admin/ships/:id/request_changes" => [ "ship_changes_needed", -> { patch request_changes_admin_ship_path(Ship.where(status: "submitted").order(:id).last), params: { reason_note: "Make the demo link open the game" } } ],
       "POST /admin/ships/:ship_id/images" => [ "ship_screenshot_changed", -> { post "/admin/ships/#{a_ship(name: "Needs picture", hackatime: "needs-picture").id}/images", params: { images: { "1" => { file: upload_file(png_bytes(40, 40), name: "shot.png") } } } } ],

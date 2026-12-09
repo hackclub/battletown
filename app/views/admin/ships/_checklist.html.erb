@@ -32,7 +32,6 @@
   { key: "lapse", required: true, question: "Is the Lapse time real work on this project, and how much of it was coding?", fail: "Record your Lapse timelapses of work on this project, and tell reviewers which part was coding and which was art",
     evidence: tag.p("#{hours.call(lapse_limits.lapse_recorded)} of the coded time is Lapse, counted as art unless you say otherwise. " + "".html_safe) + tag.p(link_to("All their recordings on Telescreen", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener")) +
               tag.div("Loading their recordings...", class: "lapse-list field__hint", data: { evidence: "lapse" }) +
-              tag.template(render("admin/ships/lapse_split", recorded: 0, cut: 0, coding: 0, suffix: "__SUFFIX", url: reviewer_lapse_split_admin_ship_path(ship)), data: { lapse_split_template: true }) +
               render("admin/ships/lapse_split", limits: lapse_limits) }
 ] : [] %>
 <% checks = [
@@ -71,7 +70,7 @@
 <section class="review-checklist" aria-label="Checklist"
          data-controller="review-checklist" data-review-checklist-approve-value="ship-approve-submit" data-review-checklist-reject-value="ship-reject-submit" data-review-checklist-note-value="ship-reject-note" data-review-checklist-changes-value="ship-changes-submit" data-review-checklist-changes-note-value="ship-changes-note"
          data-review-checklist-max-value="<%= Ship::REASON_MAX %>" data-review-checklist-changes-max-value="<%= Ship::CHANGES_MAX %>"
-         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>"
+         data-review-checklist-activity-url-value="<%= activity_admin_ship_path(ship) %>" data-review-checklist-draft-url-value="<%= draft_admin_ship_path(ship) %>" data-review-checklist-lapse-url-value="<%= reviewer_lapse_split_admin_ship_path(ship) %>" data-review-checklist-lapse-afk-url-value="<%= lapse_afk_admin_ship_path(ship) %>"
          data-review-checklist-carry-value="<%= (local_assigns[:carry] || {}).to_json %>" data-review-checklist-draft-value="<%= ship.review_draft.to_json %>" data-review-checklist-draft-at-value="<%= ship.review_draft_updated_at&.iso8601 %>"
          data-review-checklist-draft-by-value="<%= ship.review_draft_updated_by&.display_name if ship.review_draft_updated_by_id != current_user.id %>">
   <p class="alert alert--warning" role="status" data-review-checklist-target="warning" hidden></p>

@@ -836,14 +836,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_190000) do
   create_table "ship_lapse_splits", force: :cascade do |t|
     t.bigint "ship_id", null: false
     t.string "timelapse_id", null: false
-    t.integer "duration_seconds", null: false
-    t.integer "art_seconds", null: false
-    t.integer "coding_seconds", null: false
+    t.integer "length_seconds", null: false
+    t.jsonb "segments", default: [], null: false
+    t.jsonb "seen", default: [], null: false
+    t.jsonb "afk"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["ship_id", "timelapse_id"], name: "index_ship_lapse_splits_on_ship_id_and_timelapse_id", unique: true
     t.index ["ship_id"], name: "index_ship_lapse_splits_on_ship_id"
-    t.check_constraint "duration_seconds >= 0 AND art_seconds >= 0 AND coding_seconds >= 0 AND (art_seconds + coding_seconds) <= duration_seconds", name: "ship_lapse_splits_parts_check"
+    t.check_constraint "length_seconds >= 0", name: "ship_lapse_splits_length_check"
   end
 
   create_table "ship_quests", force: :cascade do |t|

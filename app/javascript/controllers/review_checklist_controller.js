@@ -16,7 +16,7 @@ const SEND = { approve: "Confirm approval", changes: "Send: changes needed", rej
 
 export default class extends Controller {
   static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String, lapseUrl: String, lapseAfkUrl: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -203,54 +203,79 @@ export default class extends Controller {
     scroller.replaceChildren(row)
   }
 
-  // The player's published timelapses filed under one of the ship's Hackatime projects, each playable here (Lapse's own pages cannot be framed) with a
-  // link to its page. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
+  // The player's published timelapses filed under one of the ship's Hackatime projects. Each is its own required check below the Lapse one: the reviewer
+  // watches it to the end, painting every stretch art, code or ineligible (lapse_paint_controller.js), and the check is done by itself when it is watched
+  // and fully painted. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
   // text: names come from Lapse.
   drawLapse(list, checked = true, splits = {}) {
     const box = this.element.querySelector('[data-evidence="lapse"]')
     if (!box) return
+    this.itemTargets.filter((item) => item.dataset.recording).forEach((item) => { this.answers.delete(item.dataset.key); this.autos.delete(item.dataset.key); item.remove() })
     box.replaceChildren()
     if (!checked) { box.textContent = "Could not check which Lapse recordings belong to this ship's projects: use the Telescreen link."; return }
     if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings from this ship's projects found for this window: use the Telescreen link."; return }
-    const template = this.element.querySelector("template[data-lapse-split-template]")
-    // Each recording gets the split slider under it (the same component as the ship's bar, which then only shows the total).
-    if (template) window.dispatchEvent(new CustomEvent("lapse-split:lock", { detail: { locked: true } }))
-    list.forEach((row, index) => {
-      const item = document.createElement("div")
-      item.className = "lapse-item"
-      if (row.playback_url) {
-        const video = document.createElement("video")
-        video.controls = true
-        video.preload = "none"
-        video.src = row.playback_url
-        video.className = "lapse-item__video"
-        item.appendChild(video)
-      }
-      const link = document.createElement("a")
-      link.href = row.url
-      link.target = "_blank"
-      link.rel = "noopener"
-      const minutes = row.duration ? `, ${Math.round(row.duration / 60)} min` : ""
-      link.textContent = `${row.name || "Timelapse"} (${new Date(row.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${minutes})`
-      item.appendChild(link)
-      if (template) item.appendChild(this.recordingSplit(template, row, index, splits[row.id]))
-      box.appendChild(item)
+    box.textContent = `${list.length} recording${list.length === 1 ? "" : "s"} below. Watch each one to the end and press 1 (art), 2 (code) or 3 (ineligible) while it plays to paint that stretch. Idle stretches are marked ineligible for you. Each recording is its own required check, done when it is watched and fully painted.`
+    // The recordings are the checks now: this one only introduces them, and its bar is the total of what was painted.
+    const anchor = box.closest("[data-review-checklist-target='item']")
+    if (anchor) {
+      anchor.dataset.required = "false"
+      const buttons = anchor.querySelector(".review-check__buttons")
+      if (buttons) buttons.hidden = true
+    }
+    window.dispatchEvent(new CustomEvent("lapse-split:lock", { detail: { locked: true } }))
+    let previous = anchor
+    list.forEach((row) => {
+      const saved = splits[row.id]
+      const item = this.recordingItem(row, saved)
+      previous.after(item)
+      previous = item
+      if (saved?.complete) { this.answers.set(item.dataset.key, "yes"); this.autos.add(item.dataset.key) }
     })
+    this.render()
   }
 
-  // The split slider for one recording, sized to its tracked time (what Hackatime counts for it; the video itself is a sped-up timelapse) and set from what the
-  // reviewer saved. Default: all art.
-  recordingSplit(template, row, index, saved) {
-    const seconds = saved ? saved.duration : Math.max(Math.round(row.tracked || row.duration || 0), 1)
-    const holder = document.createElement("div")
-    holder.innerHTML = template.innerHTML.replaceAll("__SUFFIX", `-${index}`).trim()
-    const split = holder.firstElementChild
-    split.dataset.lapseSplitRecordedValue = seconds / 3600
-    split.dataset.lapseSplitCutValue = saved ? (saved.duration - saved.art - saved.coding) / 3600 : 0
-    split.dataset.lapseSplitCodingValue = saved ? saved.coding / 3600 : 0
-    split.dataset.lapseSplitKeyValue = row.id
-    split.querySelectorAll("input[type=range]").forEach((input) => { input.max = seconds / 3600 })
-    return split
+  // The required check for one recording: its video and paint bar (lapse_paint_controller.js) in the same markup as the server's checks.
+  recordingItem(row, saved) {
+    const name = row.name || "Timelapse"
+    const item = document.createElement("li")
+    item.className = "review-check"
+    item.dataset.reviewChecklistTarget = "item"
+    Object.assign(item.dataset, { key: `lapse_${row.id}`, required: "true", fail: "", severe: "false", recording: "true" })
+    const open = document.createElement("div")
+    open.className = "review-check__open"
+    const heading = document.createElement("h3")
+    heading.className = "review-check__q"
+    heading.textContent = `Watched all of "${name}" and marked every stretch?`
+    const evidence = document.createElement("div")
+    evidence.className = "review-check__evidence"
+    const link = document.createElement("a")
+    link.href = row.url
+    link.target = "_blank"
+    link.rel = "noopener"
+    const length = saved?.length || row.length || 0
+    link.textContent = `${name} (${new Date(row.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${Math.round(length / 60)} min of work)`
+    const paint = document.createElement("div")
+    paint.className = "lapse-paint"
+    paint.dataset.controller = "lapse-paint"
+    const values = { key: row.id, url: this.lapseUrlValue, afkUrl: this.lapseAfkUrlValue, length: Math.max(length, 1), playback: row.playback_url || "", segments: JSON.stringify(saved?.segments || []), seen: JSON.stringify(saved?.seen || []), afk: JSON.stringify(saved?.afk || []), afkKnown: Array.isArray(saved?.afk) }
+    Object.entries(values).forEach(([key, value]) => { paint.setAttribute(`data-lapse-paint-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}-value`, value) })
+    evidence.append(link, paint)
+    open.append(heading, evidence)
+    const done = document.createElement("p")
+    done.className = "review-check__done"
+    done.hidden = true
+    done.innerHTML = '<span class="review-check__mark" aria-hidden="true"></span> <span class="review-check__label"></span> <strong class="review-check__result"></strong> <span class="review-check__auto small" hidden>(auto)</span>'
+    done.querySelector(".review-check__label").textContent = `Watched and painted "${name}"`
+    item.append(open, done)
+    item.addEventListener("lapse-paint:state", (event) => this.recordingState(item, event.detail.complete))
+    return item
+  }
+
+  // A recording is done when it is watched to the end and has no unpainted stretch; the check answers itself, and un-answers when that stops being true.
+  recordingState(item, complete) {
+    const key = item.dataset.key
+    if (complete) { this.answers.set(key, "yes"); this.autos.add(key) } else { this.answers.delete(key); this.autos.delete(key) }
+    this.render()
   }
 
   // Regular means a commit in each stretch of coding: none in the window is a No, and so is a single gap (or the time after the last commit) that holds
@@ -444,7 +469,7 @@ export default class extends Controller {
     this.syncQuests()
     this.itemTargets.forEach((item) => {
       const answer = this.answers.get(item.dataset.key)
-      item.querySelector(".review-check__open").hidden = !!answer
+      item.querySelector(".review-check__open").hidden = !!answer && !item.dataset.recording
       const done = item.querySelector(".review-check__done")
       done.hidden = !answer
       item.dataset.state = answer || "open"

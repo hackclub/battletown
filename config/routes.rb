@@ -353,6 +353,7 @@ Rails.application.routes.draw do
         patch :reviewer_ai
         patch :reviewer_figures
         patch :reviewer_lapse_split
+        post :lapse_afk
         patch :reject
         patch :request_changes
         patch :draft
