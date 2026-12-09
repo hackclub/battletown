@@ -116,7 +116,7 @@ class Dms::ButtonHandlerTest < ActiveSupport::TestCase
   end
 
   test "unsubscribe on the intro DM mutes engine DMs and says how to turn them back on" do
-    intro = create_dm(key: "intro", max_sends_per_user: 1, counts_toward_caps: false, variants: [ { label: "default", body: "Hi {prize}" } ])
+    intro = create_dm(key: "intro", max_sends_per_user: 1, counts_toward_caps: false, variants: [ { label: "default", body: "Hi {goal}" } ])
     send = DmSend.create!(user: @user, dm_message: intro, dm_variant: intro.variants.first, subject_key: "intro:#{@user.id}", status: "sent", sent_at: Time.current)
 
     press("dm:intro:unsubscribe", value: nil, token: send.token)
