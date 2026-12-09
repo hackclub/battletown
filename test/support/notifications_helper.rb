@@ -17,8 +17,8 @@ module NotificationsHelper
 
     def delivers? = @delivers
 
-    def deliver_dm(slack_id:, text:)
-      @calls << { slack_id: slack_id, text: text }
+    def deliver_dm(slack_id:, text:, blocks: nil)
+      @calls << { slack_id: slack_id, text: text, blocks: blocks }
       @results.size > 1 ? @results.shift : (@results.first || Notifications::Slack::Result.success)
     end
   end
@@ -47,6 +47,17 @@ module NotificationsHelper
     yield
   ensure
     original.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
+  end
+
+  # Outside production the real adapter only messages the staff's own Slack ids (ADMIN_SLACK_IDS, Notifications::Slack::Recipients). A test that sends through
+  # the real adapter lists the ids it uses; `setup { admit_slack_ids(...) }` and `teardown { restore_slack_ids }`.
+  def admit_slack_ids(*ids)
+    @slack_ids_before = ENV["ADMIN_SLACK_IDS"]
+    ENV["ADMIN_SLACK_IDS"] = ids.join(",")
+  end
+
+  def restore_slack_ids
+    @slack_ids_before.nil? ? ENV.delete("ADMIN_SLACK_IDS") : ENV["ADMIN_SLACK_IDS"] = @slack_ids_before
   end
 
   def with_rails_env(name)

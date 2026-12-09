@@ -2,7 +2,8 @@ module Notifications
   module Slack
     # Interface. Implementations return a Result and must not raise for delivery problems.
     class Adapter
-      def deliver_dm(slack_id:, text:)
+      # `blocks` is an optional Block Kit array (engine DMs); `text` is always sent too, as the notification and fallback text.
+      def deliver_dm(slack_id:, text:, blocks: nil)
         raise NotImplementedError, "#{self.class} must implement deliver_dm"
       end
 

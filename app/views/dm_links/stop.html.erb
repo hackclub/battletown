@@ -1,0 +1,33 @@
+<% content_for :title, "Battletown messages" %>
+<div class="container">
+  <article class="panel panel--white panel--narrow stack email-unsubscribe">
+    <% if @state == :confirm %>
+      <header class="page-header">
+        <p class="eyebrow">Slack messages</p>
+        <h1>Stop these messages?</h1>
+      </header>
+      <p>We'll stop sending you these Battletown messages on Slack. Your coding, coins and ships are not affected, and you can turn them back on from this page.</p>
+      <%= button_to "Stop these messages", dm_stop_path(token: params[:token]), method: :post, class: "btn btn--primary btn--lg", form: { data: { turbo: false } } %>
+      <p class="email-unsubscribe__note">Nothing changes until you press the button.</p>
+    <% elsif @state == :done %>
+      <header class="page-header">
+        <p class="eyebrow">Slack messages</p>
+        <h1>Messages stopped</h1>
+      </header>
+      <p>You won't get these Battletown messages on Slack any more. Your coding, coins and ships are not affected.</p>
+      <%= button_to "Undo, send them again", dm_stop_path(token: params[:token]), method: :delete, class: "btn btn--lg", form: { data: { turbo: false } } %>
+    <% elsif @state == :undone %>
+      <header class="page-header">
+        <p class="eyebrow">Slack messages</p>
+        <h1>Messages are back on</h1>
+      </header>
+      <p>You'll get these Battletown messages on Slack again. You can stop them any time from the button at the end of a message.</p>
+    <% else %>
+      <header class="page-header">
+        <p class="eyebrow">Slack messages</p>
+        <h1>This link doesn't work</h1>
+      </header>
+      <p>This link isn't valid any more. It may have been copied wrongly.</p>
+    <% end %>
+  </article>
+</div>

@@ -28,6 +28,11 @@ module Notifications
 
     def email_unsubscribe(token) = absolute(routes.email_unsubscribe_path(token: token))
 
+    # Engine DMs (Dms): a button's tracked address (counts the click, then redirects to the button's real address) and the stop page. The token is the credential.
+    def dm_click(token, position) = absolute(routes.dm_link_path(token: token, b: position))
+
+    def dm_stop(token) = absolute(routes.dm_stop_path(token: token))
+
     def absolute(path) = "#{base}#{path}"
     def routes = Rails.application.routes.url_helpers
     private_class_method :absolute, :routes
