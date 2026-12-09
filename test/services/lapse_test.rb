@@ -8,7 +8,7 @@ class LapseTest < ActiveSupport::TestCase
     def needs_reconnect? = needs_reconnect
   end
 
-  # A client answering GET /api/v1/users/my/heartbeats from a block that gets the requested [first, last] in epoch seconds.
+  # A client answering GET /api/v1/my/heartbeats from a block that gets the requested [first, last] in epoch seconds.
   class FakeClient
     attr_reader :asked
 
@@ -18,7 +18,7 @@ class LapseTest < ActiveSupport::TestCase
     end
 
     def get_json(path, params = {})
-      raise "unexpected #{path}" unless path == "/api/v1/users/my/heartbeats"
+      raise "unexpected #{path}" unless path == "/api/v1/my/heartbeats"
 
       range = [ Time.iso8601(params[:start_time]).to_f, Time.iso8601(params[:end_time]).to_f ]
       @asked << range
