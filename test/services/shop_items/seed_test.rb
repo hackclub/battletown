@@ -121,7 +121,7 @@ class ShopItems::SeedTest < ActiveSupport::TestCase
 
   # Prices are coins only. What an item COSTS Hack Club is staff-only data in dollars (config/shop_costs.yml, ShopItems::Costs), shown only in
   # the "Cost to Hack Club" section of the admin edit page: no page a player sees, and no other part of the catalogue, carries a dollar figure.
-  STAFF_COST_VIEWS = %w[_costs.html.erb].freeze
+  STAFF_COST_VIEWS = %w[_costs.html.erb _spend.html.erb].freeze
 
   test "no game config or shop view holds a dollar figure either, except the staff-only cost section" do
     shop_config = Rails.application.config_for(:game).fetch(:shop_items)

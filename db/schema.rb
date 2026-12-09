@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_040100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -629,6 +629,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.string "tracking_label", limit: 40
     t.integer "base_coins"
     t.integer "options_revision", default: 0, null: false
+    t.integer "cost_cents"
+    t.string "cost_region", limit: 3
+    t.boolean "cost_estimated", default: false, null: false
     t.index "(\nCASE status\n    WHEN 'requested'::text THEN 0\n    WHEN 'on_hold'::text THEN 1\n    WHEN 'shipped'::text THEN 2\n    ELSE 3\nEND), created_at DESC, id DESC", name: "index_orders_on_queue_order"
     t.index ["status", "created_at"], name: "index_orders_on_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
@@ -641,6 +644,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.check_constraint "base_coins IS NULL OR base_coins > 0 AND base_coins <= coins", name: "orders_base_coins_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 100", name: "orders_idempotency_key_check"
     t.check_constraint "char_length(prize_key::text) >= 1 AND char_length(prize_name::text) >= 1", name: "orders_prize_check"
+    t.check_constraint "cost_cents IS NOT NULL OR cost_region IS NULL AND NOT cost_estimated", name: "orders_cost_pair_check"
+    t.check_constraint "cost_cents IS NULL OR cost_cents >= 1 AND cost_cents <= 1000000", name: "orders_cost_cents_check"
+    t.check_constraint "cost_region IS NULL OR (cost_region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text]))", name: "orders_cost_region_check"
     t.check_constraint "coins >= 0", name: "orders_coins_check"
     t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"

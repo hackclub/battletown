@@ -10,6 +10,8 @@
       <p class="alert alert--warning" role="status">The catalogue has not been loaded into the database yet, so the site is showing the defaults from <code>config/prizes.yml</code>. Run <code>bin/rails shop_items:import</code> (or <code>db:seed</code>) once, then come back to edit them.</p>
     <% end %>
 
+    <%= render "spend", spend: @spend %>
+
     <div class="admin-shop-bar">
       <nav aria-label="Which items" class="admin-shop-tabs">
         <% { "active" => "In the shop", "archived" => "Archived" }.each do |view, label| %>

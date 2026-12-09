@@ -34,6 +34,7 @@ module Orders
         save!(record)
         offer.use!
         OrderEvent.create!(order: order, actor_kind: "buyer", action: "address_changed", from_status: order.status, to_status: order.status)
+        CostSnapshot.call(order) # a new country can be a new region; staff have not bought it yet
         record
       end
     end
