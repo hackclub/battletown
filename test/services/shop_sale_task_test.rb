@@ -118,4 +118,27 @@ class ShopSaleTaskTest < ActiveSupport::TestCase
     assert_includes output, "shop:sale:apply key=bambu_a1_mini coins=1102 new_coins=463 was=1102 would_change\n"
     assert_includes output, "items=15 changes=15\n"
   end
+
+  test "a choice on sale gets a line of its own under its item, on apply and on end, and changes= counts it" do
+    group = ShopOptionGroup.create!(shop_item: shop_items(:tshirt), key: "colour", label: "Colour")
+    red = ShopOption.create!(group: group, key: "red", label: "Red", coins_delta: 5)
+    File.write(@file.path, "items:\n  - { key: tshirt, from: 50, to: 32, options: { colour: { red: { from: 5, to: 3 } } } }\n")
+
+    output, status = run_task("shop:sale:apply", FILE: @file.path, APPLY: "1")
+
+    assert_nil status
+    assert_equal <<~TEXT, output
+      shop:sale:apply key=tshirt coins=50 new_coins=32 was=50 changed
+      shop:sale:apply key=tshirt option=colour/red coins_delta=5 new_coins_delta=3 was=5 changed
+      shop:sale:apply APPLIED items=1 changes=2
+    TEXT
+    assert_equal [ 3, 5 ], red.reload.values_at(:coins_delta, :was_coins_delta)
+
+    output, = run_task("shop:sale:end")
+    assert_includes output, "shop:sale:end key=tshirt option=colour/red coins_delta=3 new_coins_delta=5 was=- would_change\n"
+    assert_includes output, "items=1 changes=2\n"
+    run_task("shop:sale:end", APPLY: "1")
+    assert_equal [ 5, nil ], red.reload.values_at(:coins_delta, :was_coins_delta)
+    assert_equal 4, AdminAuditEvent.where(actor_id: nil).count
+  end
 end

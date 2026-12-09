@@ -113,6 +113,9 @@ class AdminShopOptionsReorderTest < ActionDispatch::IntegrationTest
     get page
     assert_select "table.admin-options__table.admin-table--cards"
     assert_select "#option-colour-red td[data-label='Extra coins']", 1
+    assert_select "#option-colour-red td[data-label='Extra cost (USD)']", 1
+    assert_select "#option-colour-red td[data-label='Extra coins before the sale']", 1
+    assert_select "#option-colour-red td[data-label='Picture']", 1
     assert_select "#option-colour-red td[data-label='Position']", 1
     assert_select "#option-colour-red td[data-label='Used by']", 1
     assert_select "#option-colour-red td.admin-card__action button", minimum: 4 # Save, Up, Down, Archive (and Delete when no order used it)
@@ -120,7 +123,7 @@ class AdminShopOptionsReorderTest < ActionDispatch::IntegrationTest
 
   test "the add a choice form keeps its hint outside the key field, so the boxes line up" do
     get page
-    assert_select "form.admin-options__add .field", 4
+    assert_select "form.admin-options__add .field", 7 # key, name, extra coins, extra cost, coins before the sale, picture, position
     assert_select "form.admin-options__add .field .field__hint", 0
     assert_select "form.admin-options__add p#new-option-colour-key-hint.admin-options__add-hint", 1
     assert_select "input#new-option-colour-key[aria-describedby='new-option-colour-key-hint']"

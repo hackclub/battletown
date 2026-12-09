@@ -1,12 +1,14 @@
 <%# locals: (group:, option:, used:, above: nil, below: nil) -%>
 <%# The row's fields belong to one small form (the `form` attribute), so the table keeps one header row and every field still has its own label.
     On a phone the row is a card (admin-table--cards): each cell names itself in data-label, so nothing hides behind a sideways scroll. Up and Down name the row
-    they swap with and both lock_versions, so a page that is out of date is refused (Admin::ShopOptionsController#move). -%>
+    they swap with and both lock_versions, so a page that is out of date is refused (Admin::ShopOptionsController#move). The form is multipart: a new
+    picture or "Remove" goes with the same Save. -%>
 <% id = "option-#{group.key}-#{option.key}" %>
 <% form_id = "#{id}-form" %>
+<% picture = ShopOption.image_path_for(@item.key, group.key, option.key, option.image_sha256_was) %>
 <tr id="<%= id %>" class="<%= "admin-options__row--archived" unless option.active %>">
   <th scope="row">
-    <%= form_with model: option, scope: :shop_option, url: admin_shop_option_path(@item.key, group.key, option.key), method: :patch, id: form_id, class: "admin-options__row-form" do |form| %>
+    <%= form_with model: option, scope: :shop_option, url: admin_shop_option_path(@item.key, group.key, option.key), method: :patch, id: form_id, class: "admin-options__row-form", multipart: true do |form| %>
       <%= form.hidden_field :lock_version, id: "#{id}-lock" %>
       <%= form.label :label, "Name of #{option.label_was} (choice in #{group.label})", for: "#{id}-label", class: "visually-hidden" %>
       <%= form.text_field :label, id: "#{id}-label", class: "input", maxlength: ShopOption::LABEL_MAX, required: true, autocomplete: "off" %>
@@ -17,6 +19,24 @@
   <td class="num admin-table__num" data-label="Extra coins">
     <label for="<%= id %>-delta" class="visually-hidden">Extra coins for <%= option.label_was %></label>
     <%= number_field_tag "shop_option[coins_delta]", option.coins_delta, id: "#{id}-delta", form: form_id, class: "input", min: 0, max: ShopItem::COINS_MAX, step: 1, required: true %>
+  </td>
+  <td class="num admin-table__num" data-label="Extra cost (USD)">
+    <label for="<%= id %>-cost" class="visually-hidden">Extra cost to Hack Club in US dollars for <%= option.label_was %></label>
+    <%= text_field_tag "shop_option[extra_cost_usd]", option.extra_cost_usd, id: "#{id}-cost", form: form_id, class: "input", inputmode: "decimal", required: true, autocomplete: "off" %>
+  </td>
+  <td class="num admin-table__num" data-label="Extra coins before the sale">
+    <label for="<%= id %>-was" class="visually-hidden">Extra coins for <%= option.label_was %> before the sale (empty when not on sale)</label>
+    <%= number_field_tag "shop_option[was_coins_delta]", option.was_coins_delta, id: "#{id}-was", form: form_id, class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1 %>
+  </td>
+  <td data-label="Picture">
+    <div class="admin-options__picture">
+      <% if picture %><%= image_tag picture, alt: "", class: "admin-options__thumb", width: 48, height: 48 %><% end %>
+      <label for="<%= id %>-image" class="visually-hidden"><%= picture ? "Replace the picture of" : "Picture for" %> <%= option.label_was %></label>
+      <%= file_field_tag "shop_option[image]", id: "#{id}-image", form: form_id, class: "admin-options__file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
+      <% if picture %>
+        <label class="option"><%= check_box_tag "shop_option[remove_image]", "1", false, id: "#{id}-remove-image", form: form_id %> Remove<span class="visually-hidden"> the picture of <%= option.label_was %></span></label>
+      <% end %>
+    </div>
   </td>
   <td class="num admin-table__num" data-label="Position">
     <label for="<%= id %>-position" class="visually-hidden">Position of <%= option.label_was %></label>

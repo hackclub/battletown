@@ -60,6 +60,17 @@ class UserDbConstraintsTest < ActiveSupport::TestCase
     assert_equal "not-a-current-prize", @user.reload.prize_key
   end
 
+  test "prize_options is a small object, and empty whenever there is no goal" do
+    @user.update_column(:prize_key, "tshirt")
+    assert_accepted :prize_options, [ {}, { "colour" => "black" }, { "amount" => "usd_100", "colour" => "white" } ]
+    [ [], "black", 5 ].each { |bad| assert_rejected :prize_options, bad }
+    assert_rejected :prize_options, (1..20).to_h { |index| [ "group_#{index}_#{'x' * 20}", "option_#{'y' * 20}" ] }
+    @user.update_column(:prize_options, {})
+    @user.update_column(:prize_key, nil)
+    assert_rejected :prize_options, { "colour" => "black" }
+    assert_equal({}, User.find(@user.id).prize_options)
+  end
+
   test "fixtures satisfy every constraint" do
     assert_equal 2, User.where(id: [ users(:new_user).id, users(:onboarded).id ]).count
   end

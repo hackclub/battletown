@@ -6,15 +6,36 @@ class ShopController < ApplicationController
 
   before_action :require_login, :require_onboarded
 
-  # "Set as goal" in an item's pop-up: the same save as the onboarding prize step (the User validations decide what is pickable), but a
-  # player who has finished goes back to the dashboard (where the notice shows) instead of into onboarding.
+  GOAL_REFUSED = "That item can't be your goal.".freeze
+  CHOICE_REFUSED = "That choice isn't offered any more: pick again.".freeze
+
+  # "Set as goal" (or "Update goal") in an item's pop-up: the same save as the onboarding prize step (the User validations decide what is
+  # pickable), but a player who has finished goes back to the dashboard (where the notice shows) instead of into onboarding. The choices picked
+  # in the pop-up (`options[...]`, read only by Shop::Options) are saved with it; none is a goal on the item as it is (User#goal counts a
+  # required group at its cheapest). Nothing new is tracked. When only the choices are refused (one staff archived while the pop-up was open),
+  # the item itself can still be the goal, so the alert says to pick again rather than that the item can't be.
   def goal
     prize = Prize.find(params[:prize_key].to_s)
-    if prize && current_user.update(prize_key: prize.key)
-      redirect_to dashboard_path, notice: "#{prize.name} is your goal now."
+    if prize && current_user.update(prize_key: prize.key, prize_options: submitted_picks)
+      redirect_to dashboard_path, notice: "#{current_user.goal.name} is your goal now."
     else
-      redirect_to shop_path, alert: "That item can't be your goal."
+      redirect_to shop_path, alert: (prize && current_user.errors.attribute_names == [ :prize_options ] ? CHOICE_REFUSED : GOAL_REFUSED)
     end
+  rescue Shop::OptionsMalformed
+    redirect_to shop_path, alert: CHOICE_REFUSED
+  end
+
+  # "Redeem" in a pop-up with choices: the picks go to the item page through the session (PickedOptions, the same hand-over a refused order
+  # uses), never its address, and the page opens on them. Picks that are not words are simply not carried.
+  def choose
+    prize = Prize.find(params[:key])
+    raise ActionController::RoutingError, "Not Found" if prize.nil? || prize.free_signup?
+
+    hand_over_picks("item:#{prize.key}", submitted_picks)
+    redirect_to shop_item_path(prize.key)
+  rescue Shop::OptionsMalformed
+    hand_over_picks("item:#{prize.key}", {})
+    redirect_to shop_item_path(prize.key)
   end
 
   # The grid shows what can be sent to the "Ship to" country (Shop::ShipTo; everything until one is known). What can't go there is simply not shown.
@@ -56,15 +77,20 @@ class ShopController < ApplicationController
 
   private
 
-  # The item's choices (colour, size) with the picks a refused order left in the session for this item (PickedOptions), or nil for an item that
-  # offers none. Nothing in the address is read: a query string never preselects anything. The picks only save the person a click, and Form
-  # re-checks every one against the live catalogue, so a stale or made-up one is dropped.
+  # The item's choices (colour, size) with the picks a refused order or a pop-up's Redeem left in the session for this item (PickedOptions), else,
+  # on the player's goal, the choices the goal aims at; nil for an item that offers none. Nothing in the address is read: a query string never
+  # preselects anything. The picks only save the person a click, and Form re-checks every one against the live catalogue, so a stale or made-up one
+  # is dropped.
   def option_form(prize)
     picks = take_picks("item:#{prize.key}") # taken even when the item has no choices any more: they are used up
     return nil unless prize.options?
 
+    picks = current_user.goal.picks if picks.empty? && current_user.prize_key == prize.key
     Shop::Options::Form.for_item(prize, picks: picks)
   end
+
+  # The choices a pop-up posted, without the "no choice" ones. Raises Shop::OptionsMalformed for anything that is not a flat map of keys.
+  def submitted_picks = Shop::Options.parse(params[:options]).reject { |_, option| option.empty? }
 
   # The draft key a rejected order sends back when it is a well-formed one, else a fresh random key.
   def draft_key
