@@ -176,4 +176,137 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_operator Github::DevFake.repos.size, :>=, 3
     assert Github::DevFake.repos.all? { |name| Projects::RepoUrl.normalize("https://github.com/#{name}") }
   end
+
+  # --- "I don't use GitHub": a git link and an "I've committed" button instead of commits found on GitHub ---
+
+  def opt_out!
+    sign_in_as @user
+    post commit_opt_out_path
+  end
+
+  def manual_popup
+    get dashboard_path(commit: 1)
+    assert_response :success
+  end
+
+  test "step 1 offers I don't use GitHub beside Connect GitHub" do
+    with_github(status: :no_connection) { popup }
+    assert_select "dialog#commit-dialog .boosts__actions form[action='#{commit_opt_out_path}'] button.btn.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog .boosts__actions form[action='/auth/github'] button.btn.btn--primary", "Connect GitHub"
+  end
+
+  test "choosing it is remembered, and the pop-up stays in that mode" do
+    assert_nil @user.github_opt_out_at
+    opt_out!
+    assert_redirected_to dashboard_path(commit: 1)
+    assert @user.reload.github_opt_out_at.present?
+    assert @user.github_opted_out?
+    2.times do
+      manual_popup
+      assert_select "dialog#commit-dialog .commit-steps__step", 2
+      assert_equal [ "Git link" ], current_step
+    end
+  end
+
+  test "connecting GitHub clears it" do
+    opt_out!
+    assert @user.reload.github_opted_out?
+    connect_github
+    assert_nil @user.reload.github_opt_out_at
+    assert_not @user.github_opted_out?
+    with_github(status: :no_repo) { get dashboard_path(commit: 1) }
+    assert_equal [ "Pick your repo" ], current_step
+  end
+
+  test "opted out with no git link: paste it, two steps, a way back to GitHub and Skip" do
+    opt_out!
+    manual_popup
+    assert_equal [ "Git link" ], current_step
+    assert_select "dialog#commit-dialog .commit-steps__step--done", 0
+    assert_select "dialog#commit-dialog .boosts__big", "Paste your git link."
+    assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] input[type=url][name=repo_url]"
+    assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] label", "Your project's git link"
+    assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] button.btn.btn--primary", "Save"
+    assert_select "dialog#commit-dialog form[action='/auth/github'] button", "Connect GitHub instead"
+    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog form[action='#{committed_commit_path}']", 0
+  end
+
+  test "pasting a GitLab link saves it and moves to the commit step" do
+    opt_out!
+    post commit_link_path, params: { repo_url: "  HTTPS://GitLab.com/octo/Space-Farm.git/ " }
+    assert_redirected_to dashboard_path(commit: 1)
+    assert_equal "https://gitlab.com/octo/Space-Farm", @project.reload.repo_url
+    manual_popup
+    assert_equal [ "Commit" ], current_step
+    assert_select "dialog#commit-dialog .commit-steps__step--done", 1
+    assert_select "dialog#commit-dialog .boosts__big", "Commit your work."
+    assert_select "dialog#commit-dialog", /gitlab\.com\/octo\/Space-Farm/
+    assert_select "dialog#commit-dialog .boosts__actions form[action='#{committed_commit_path}'] button.btn.btn--primary", "I've committed"
+    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+  end
+
+  test "a link that is not a repository link is refused and nothing is saved" do
+    opt_out!
+    [ "not a link", "https://gitlab.com/onlyone", "http://gitlab.com/a/b", "https://user:pw@gitlab.com/a/b", "https://gitlab.com/a/b?x=1", "javascript:alert(1)", "" ].each do |bad|
+      post commit_link_path, params: { repo_url: bad }
+      assert_redirected_to dashboard_path(commit: 1)
+      assert_nil @project.reload.repo_url, bad.inspect
+      assert flash[:alert].present?, bad.inspect
+    end
+  end
+
+  test "I've committed restarts the uncommitted clock like a found commit, and the pop-up no longer asks" do
+    @project.update!(repo_url: "https://codeberg.org/octo/cat")
+    opt_out!
+    manual_popup
+    assert_select "dialog#commit-dialog form[action='#{committed_commit_path}']"
+    assert_difference -> { CommitSkip.where(kind: "committed").count }, 1 do
+      post committed_commit_path
+    end
+    assert_redirected_to dashboard_path(commit: 1)
+    skip = CommitSkip.where(user_id: @user.id).order(:id).last
+    assert_equal [ @project.id, "committed" ], [ skip.project_id, skip.kind ]
+    assert_in_delta Time.current.to_f, skip.created_at.to_f, 5
+    assert_equal skip.created_at, CommitSkip.last_at(user_id: @user.id, project_id: @project.id)
+    assert_equal 0, Dashboard::Presenter.new(user: @user.reload).commit_progress.uncommitted_seconds
+    get dashboard_path(commit: 1)
+    assert_select "dialog#commit-dialog form[action='#{committed_commit_path}']", 0
+    assert_select "dialog#commit-dialog", /Your commit is in/
+  end
+
+  test "I've committed needs a git link, and a player whose commits can be found cannot use it" do
+    opt_out!
+    assert_no_difference "CommitSkip.count" do
+      post committed_commit_path
+    end
+    @project.update!(repo_url: "https://github.com/octo/cat")
+    connect_github
+    assert_no_difference "CommitSkip.count" do
+      with_github(status: :ok) { post committed_commit_path }
+    end
+  end
+
+  test "a connected player whose project's link is on another host gets the same two steps, with no way back to GitHub" do
+    connect_github
+    @project.update!(repo_url: "https://gitlab.com/octo/cat")
+    with_github(status: :not_github) { popup }
+    assert_select "dialog#commit-dialog .commit-steps__step", 2
+    assert_equal [ "Commit" ], current_step
+    assert_select "dialog#commit-dialog form[action='#{committed_commit_path}'] button", "I've committed"
+    assert_select "dialog#commit-dialog form[action='/auth/github']", 0
+    assert_select "dialog#commit-dialog form[action='#{check_commits_path}']", 0
+    assert_difference -> { CommitSkip.where(kind: "committed").count }, 1 do
+      with_github(status: :not_github) { post committed_commit_path }
+    end
+  end
+
+  test "opting out needs a signed-in player and a player with no GitHub connection" do
+    post commit_opt_out_path
+    assert_redirected_to root_path
+    connect_github
+    sign_in_as @user
+    post commit_opt_out_path
+    assert_nil @user.reload.github_opt_out_at
+  end
 end

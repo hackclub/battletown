@@ -4,22 +4,29 @@ require "test_helper"
 class Dashboard::StageTest < ActiveSupport::TestCase
   Today = Struct.new(:seconds, :goal_minutes, :quick_met, :goal_met, keyword_init: true)
   Project = Struct.new(:name, :can_ship, :readiness, :ship, :window_seconds, keyword_init: true)
-  Fake = Struct.new(:today, :project, :commit_progress, :link, keyword_init: true) do
+  Fake = Struct.new(:today, :project, :commit_progress, :link, :manual, keyword_init: true) do
     def hackatime_project_to_link? = link
+
+    def manual_commit? = manual == true
   end
 
   HOUR = 3600
 
   # `today` is today's coding in minutes, `window` the project's coding since its last ship in minutes, `uncommitted` the uncommitted time in minutes
   # (settled the way the presenter does: 10 minutes or less is none).
-  def stage(today: 0, goal: 60, window: 90, uncommitted: 0, readiness: nil, ship: nil, linked: true, link: false, enabled: true)
+  def stage(today: 0, goal: 60, window: 90, uncommitted: 0, readiness: nil, ship: nil, linked: true, link: false, enabled: true, manual: false)
     can_ship = readiness.nil? ? window.positive? : readiness == :ready
     readiness ||= can_ship ? :ready : :no_hours
     readiness = :no_link unless linked
     todays = Today.new(seconds: today * 60, goal_minutes: goal, quick_met: true, goal_met: today >= goal)
     project = Project.new(name: "Pocket Pets", can_ship: can_ship && linked, readiness: readiness, ship: ship, window_seconds: window * 60)
     progress = Dashboard::CommitProgress.new(enabled: enabled, uncommitted_seconds: Dashboard::CommitProgress.settle(uncommitted * 60))
-    Dashboard::Stage.for(Fake.new(today: todays, project: project, commit_progress: progress, link: link))
+    Dashboard::Stage.for(Fake.new(today: todays, project: project, commit_progress: progress, link: link, manual: manual))
+  end
+
+  test "the commit headline does not say GitHub for a player who does not use it" do
+    assert_equal "Time to commit your work to GitHub.", stage(uncommitted: 90).headline
+    assert_equal "Time to commit your work.", stage(uncommitted: 90, manual: true).headline
   end
 
   def draft = Struct.new(:status, :reason).new("draft", nil)

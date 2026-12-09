@@ -6,7 +6,8 @@ module Ships
   # coded time between commits (the player's heartbeat spans, the same `read` scope the hours use). Cached for ten minutes per ship. Never raises: an
   # answer GitHub or Hackatime would not give is `repo: "unknown"` / no spans, and the page then asks the reviewer instead of answering for them.
   #
-  #   repo      "public", "private" (GitHub says no such repository to the public, so private or gone) or "unknown"
+  #   repo      "public", "private" (GitHub says no such repository to the public, so private or gone), "unknown" or "other" (the link is to another git host:
+  #             GitHub is never asked, the reviewer looks at the code themselves)
   #   commits   [{ sha, message (first line, 120 chars), at (epoch seconds), seconds (coded time since the previous commit, or nil without spans) }]
   #   spans     [[start, end]] epoch seconds of coded time inside the window, or nil when Hackatime cannot say
   #   from, to  the window as epoch seconds (the player's own days)
@@ -32,6 +33,7 @@ module Ships
       commits = []
       repo = "unknown"
       match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(ship.repo_url).to_s)
+      repo = "other" if !match && Projects::RepoUrl.normalize(ship.repo_url)
       if match
         path = "/repos/#{match[:owner]}/#{match[:repo]}"
         repo_response = http.call(path)

@@ -221,6 +221,13 @@ module Dashboard
       @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh)
     end
 
+    # True when commits cannot be found for the player, so they say "I've committed" instead: they chose "I don't use GitHub", or the active project's
+    # link is to another git host.
+    def manual_commit?
+      link = user.active_project&.repo_url
+      user.github_opted_out? || (link.present? && !Projects::RepoUrl.github?(link))
+    end
+
     # The player's GitHub repositories for the pop-up's "Pick your repo" step (Github::Repos), asked only while that step is showing.
     def repo_choices = @repo_choices ||= Github::Repos.for(user: user)
 

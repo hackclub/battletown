@@ -38,7 +38,7 @@
         <span>Some time coded since your last ship</span>
         <%= readiness == :ready ? tag.span("Done", class: "badge badge--success") : tag.span("To do", class: "badge badge--warning") %>
       </li>
-      <%# What is already SAVED counts as done (the project's GitHub link, the draft's description); what is only typed in the form is not. -%>
+      <%# What is already SAVED counts as done (the project's git link, the draft's description); what is only typed in the form is not. -%>
       <li>
         <span>A few words on what you built this time</span>
         <% if ship.persisted? && ship.description_in_database.present? %>
@@ -48,7 +48,7 @@
         <% end %>
       </li>
       <li>
-        <span>A public GitHub link so the reviewer can open it</span>
+        <span>A public git link so the reviewer can open it</span>
         <% if project.repo_url_in_database.present? %>
           <%= tag.span("Done", class: "badge badge--success") %>
         <% else %>

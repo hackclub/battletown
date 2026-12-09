@@ -30,6 +30,15 @@ class Github::CommitsTest < ActiveSupport::TestCase
     assert_equal :no_repo, today.status
   end
 
+  test "a connected player whose project's link is on another git host gets not_github and GitHub is never asked" do
+    connect
+    @project.repo_url = "https://gitlab.com/octo/cat"
+    result = nil
+    calls = stub_method(Github::Api, :get, ->(*) { [ 200, "[]" ] }) { result = today }
+    assert_equal :not_github, result.status
+    assert_empty calls
+  end
+
   test "it asks GitHub with the player's token and keeps only their own commits" do
     connect
     rows = [ commit_row(login: "octo", at: Time.utc(2026, 11, 14, 9)), commit_row(login: "someone-else", at: Time.utc(2026, 11, 14, 10)) ]

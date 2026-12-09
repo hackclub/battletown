@@ -99,7 +99,7 @@ class Ship < ApplicationRecord
   validates :submitted_at, presence: true, unless: :status_draft?
   validates :reviewed_at, presence: true, if: -> { status_approved? || status_rejected? }
   validate :project_belongs_to_user
-  validate :repo_url_is_a_github_repo
+  validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validates :made_it_own, length: { maximum: MADE_IT_OWN_MAX }
   validate :tutorial_url_is_https
@@ -208,15 +208,15 @@ class Ship < ApplicationRecord
     errors.add(:project, "must be one of your projects") if project && user_id != project.user_id
   end
 
-  # Same rule and tidying as Project (lowercase, no "www.", ".git" or trailing slash), through the same normaliser.
-  def repo_url_is_a_github_repo
+  # Same rule and tidying as Project (any git host; a GitHub link lowercase, no "www.", ".git" or trailing slash), through the same normaliser.
+  def repo_url_is_a_repo
     return if repo_url.blank?
 
     normalized = repo_url.start_with?("https://", "HTTPS://") && repo_url.length <= URL_MAX ? Projects::RepoUrl.normalize(repo_url) : nil
     if normalized
       self.repo_url = normalized
     else
-      errors.add(:repo_url, "should look like https://github.com/your-name/your-repo")
+      errors.add(:repo_url, "should be a link to your repository, like https://github.com/your-name/your-repo")
     end
   end
 

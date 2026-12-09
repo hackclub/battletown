@@ -14,6 +14,10 @@ Rails.application.routes.draw do
   post "dashboard/commit/check", to: "commits#check", as: :check_commits
   post "dashboard/commit/fake", to: "commits#fake", as: :fake_commit
   post "dashboard/commit/repo", to: "commits#repo", as: :commit_repo
+  # The same pop-up for a player who does not use GitHub: say so, paste the project's git link, press "I've committed".
+  post "dashboard/commit/opt_out", to: "commits#opt_out", as: :commit_opt_out
+  post "dashboard/commit/link", to: "commits#link", as: :commit_link
+  post "dashboard/commit/committed", to: "commits#committed", as: :committed_commit
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false

@@ -101,7 +101,7 @@ module Dashboard
       return no_project_headline if first_step?
 
       case cta
-      when :commit then "Time to commit your work to GitHub."
+      when :commit then presenter.manual_commit? ? "Time to commit your work." : "Time to commit your work to GitHub."
       when :ship then sentence("You have enough coding time to ship #{project.name}")
       when :continue, :view then "Your ship is in. Nice work."
       else wait_headline

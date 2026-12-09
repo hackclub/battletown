@@ -3,13 +3,16 @@
     controller), and /dashboard?commit=1 opens it on load: Connect GitHub, Save, Skip for now and Check again all come back that way. Three steps, shown as a
     numbered row at the top (dashboard/_commit_steps): 1 Connect GitHub (not connected), 2 Pick your repo (connected, the project has no GitHub link: a list of the
     player's public repositories and Save), 3 Commit (the newest commits found today, Check again, Skip). Nothing due any more shows no steps, only a Ship button
-    when the ship is next. Every state's one main button is a plain .btn--primary in .boosts__actions, so they are all the same size. -%>
+    when the ship is next. Every state's one main button is a plain .btn--primary in .boosts__actions, so they are all the same size.
+    A player who chose "I don't use GitHub" on step 1 (or whose project's git link is on another host, where no commits can be found) gets two steps instead,
+    1 Git link (paste the project's link, any git host) and 2 Commit (one "I've committed" button that clears the reminder like a found commit). -%>
 <% stage = d.stage %>
 <% check = d.commit_check %>
 <% project = d.project %>
 <% due = stage.cta == :commit %>
 <% zone = Hours::Days.zone(current_user.time_zone) %>
 <% title = due ? stage.cta_label : "Commit" %>
+<% manual = due && d.manual_commit? %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "commit-dialog", title: title, open: open } do %>
   <section class="boosts__group" data-testid="commit-dialog">
     <% if !due %>
@@ -17,11 +20,34 @@
       <% if stage.cta == :ship %>
         <div class="boosts__actions"><%= link_to "Ship #{project.name}", new_project_ship_path(project.id), class: "btn btn--primary" %></div>
       <% end %>
+    <% elsif manual && project.details_needed %>
+      <%= render "dashboard/commit_steps", current: 1, labels: [ "Git link", "Commit" ] %>
+      <p class="boosts__big">Paste your git link.</p>
+      <p>Where is the code for <%= project.name %>? Paste its link from GitHub, GitLab, Codeberg or wherever you keep it.</p>
+      <%= form_with url: commit_link_path, method: :post, local: true, class: "boosts__form", data: { turbo: false } do |form| %>
+        <%= form.label :repo_url, "Your project's git link" %>
+        <%= form.url_field :repo_url, class: "input", required: true, maxlength: Project::URL_MAX, placeholder: "https://gitlab.com/you/your-repo", autocomplete: "off" %>
+        <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>
+      <% end %>
+      <% if current_user.github_opted_out? %>
+        <%= button_to "Connect GitHub instead", "/auth/github", method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
+      <% end %>
+    <% elsif manual %>
+      <%= render "dashboard/commit_steps", current: 2, labels: [ "Git link", "Commit" ] %>
+      <p class="boosts__big">Commit your work.</p>
+      <p class="muted">Your git link: <%= current_user.active_project.repo_url.delete_prefix("https://") %></p>
+      <div class="boosts__actions"><%= button_to "I've committed", committed_commit_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
+      <% if current_user.github_opted_out? %>
+        <%= button_to "Connect GitHub instead", "/auth/github", method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
+      <% end %>
     <% elsif check.status == :no_connection %>
       <%= render "dashboard/commit_steps", current: 1 %>
       <p class="boosts__big">Connect GitHub.</p>
       <p>Connect GitHub so Battletown can see your commits and tick this off for you.</p>
-      <div class="boosts__actions"><%= button_to "Connect GitHub", "/auth/github", method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
+      <div class="boosts__actions">
+        <%= button_to "Connect GitHub", "/auth/github", method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+        <%= button_to "I don't use GitHub", commit_opt_out_path, method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
+      </div>
     <% elsif check.status == :no_repo %>
       <% repos = d.repo_choices %>
       <%= render "dashboard/commit_steps", current: 2 %>

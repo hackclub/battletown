@@ -166,7 +166,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     code(@user, D[9], HOUR)
     ship = nil
     assert_no_difference -> { Ship.count } do
-      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a/b" }, hackatime_names: [])
+      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a" }, hackatime_names: [])
     end
     assert_not ship.persisted?
     assert @project.errors[:name].any? && @project.errors[:repo_url].any?

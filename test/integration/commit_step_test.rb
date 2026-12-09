@@ -40,6 +40,16 @@ class CommitStepTest < ActionDispatch::IntegrationTest
     assert_not_equal "gho_secret", connection.access_token_before_type_cast
   end
 
+  test "connecting GitHub, by the callback, ends I don't use GitHub" do
+    sign_in @user
+    @user.update_columns(github_opt_out_at: Time.current)
+    assert @user.reload.github_opted_out?
+    mock_github
+    get "/auth/github/callback"
+    assert_nil @user.reload.github_opt_out_at
+    assert_not @user.github_opted_out?
+  end
+
   test "a GitHub account already used by someone else is refused" do
     GithubConnection.create!(user: users(:new_user), github_uid: "5150", login: "octo", access_token: "x", connected_at: Time.current)
     sign_in @user

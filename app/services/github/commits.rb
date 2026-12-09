@@ -3,7 +3,8 @@ module Github
   # player's own GitHub connection (their token, `author=<their login>`), cached for a minute. Never raises: any answer GitHub will not give is "no commits
   # found" (status :error), so a failed check can never break the dashboard. The player can always skip instead.
   #
-  #   status    :off (no GitHub app set up), :no_connection, :no_repo (the project has no GitHub link), :ok or :error
+  #   status    :off (no GitHub app set up), :no_connection, :no_repo (the project has no link), :not_github (its link is to another git host: nothing to
+  #             look up, the player says "I've committed" instead), :ok or :error
   #   commits   [{ message (first line, 120 characters), at (epoch seconds) }], newest first
   Result = Data.define(:status, :commits, :repo) do
     def count = commits.size
@@ -34,8 +35,10 @@ module Github
       connection = user.github_connection
       return result(:no_connection) if connection.nil? || connection.needs_reconnect?
 
-      repo = repo_path(project&.repo_url)
-      return result(:no_repo) unless repo
+      return result(:no_repo) if project&.repo_url.blank?
+
+      repo = repo_path(project.repo_url)
+      return result(:not_github) unless repo
 
       if DevFake.active?(connection)
         commits = DevFake.commits(user).select { |commit| commit[:at] >= from.to_f && commit[:at] < to.to_f }
@@ -49,6 +52,7 @@ module Github
       result(:error, repo: repo)
     end
 
+    # "owner/repo" for a GitHub link, nil for any other host's link.
     def repo_path(repo_url)
       match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(repo_url).to_s)
       "#{match[:owner]}/#{match[:repo]}" if match

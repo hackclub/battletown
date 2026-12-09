@@ -10,6 +10,35 @@ class CommitsController < ApplicationController
     back
   end
 
+  # "I don't use GitHub" on step 1: the player stays in the manual mode (a git link, then "I've committed") until they connect GitHub.
+  def opt_out
+    current_user.update_columns(github_opt_out_at: Time.current) if current_user.github_connection.nil?
+    back
+  end
+
+  # "I've committed" in the manual mode: the same as a commit found on GitHub, so the uncommitted-time clock starts over. Only while a commit is the
+  # next step, only for a player whose commits cannot be found (opted out, or a link to another git host) and only once the project has its git link.
+  def committed
+    if dashboard.stage.cta == :commit && dashboard.manual_commit? && current_user.active_project&.repo_url.present?
+      CommitSkip.create!(user_id: current_user.id, project_id: dashboard.project.id, kind: "committed")
+    end
+    back
+  end
+
+  # "Save" on the git link step: sets the active project's git link to the pasted link (any https repository link, on any git host).
+  def link
+    project = current_user.active_project
+    link = params[:repo_url].to_s.strip
+    if project.nil?
+      flash[:alert] = "Pick a project first."
+    elsif link.blank?
+      flash[:alert] = "Paste your project's git link first."
+    elsif !project.update(repo_url: link)
+      flash[:alert] = "That doesn't look like a link to a git repository. Paste the https link, like https://gitlab.com/you/your-repo."
+    end
+    back
+  end
+
   # "Check again": asks GitHub now, not the minute-old answer.
   def check
     dashboard.commit_check(fresh: true)

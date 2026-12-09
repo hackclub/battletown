@@ -57,7 +57,7 @@ export default class extends Controller {
   }
 
   applyActivity(data) {
-    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself." }
+    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself.", other: "This code is not on GitHub: open the link and check it yourself." }
     if (typeof data.readme === "number") this.inputs = { readme: data.readme }
     const carry = this.carryValue || {}
     if (typeof data.readme === "number" && carry.readme === data.readme) this.carry("readme", "")
@@ -112,7 +112,7 @@ export default class extends Controller {
     const box = this.timelineTarget
     box.replaceChildren()
     const commits = data.commits || []
-    if (data.repo !== "public") { this.evidence("timeline", "No commit history to show."); return }
+    if (data.repo !== "public") { this.evidence("timeline", data.repo === "other" ? "The commit history is only drawn for GitHub: open the link and check it yourself." : "No commit history to show."); return }
     const stats = this.cadence(data, commits)
     this.evidence("timeline", stats.text)
     if (stats.verdict) this.auto("timeline", stats.verdict)
