@@ -15,10 +15,11 @@
 
   <section class="card stack" aria-labelledby="shipping-heading">
     <h2 id="shipping-heading" class="card__title">Shipping</h2>
-    <% if @open_ship %>
-      <p>This project has a <%= @open_ship.status_draft? ? "draft ship" : "ship waiting for review" %>.</p>
-      <p><%= link_to (@open_ship.status_draft? ? "Continue draft" : "View the ship"), (@open_ship.status_draft? ? edit_ship_path(@open_ship) : ship_path(@open_ship)), class: "btn" %></p>
-    <% else %>
+    <% @open_ships.each do |open_ship| %>
+      <p>This project has a <%= open_ship.status_draft? ? "draft ship" : "ship waiting for review" %>.</p>
+      <p><%= link_to (open_ship.status_draft? ? "Continue draft" : "View the ship"), (open_ship.status_draft? ? edit_ship_path(open_ship) : ship_path(open_ship)), class: "btn" %></p>
+    <% end %>
+    <% if @open_ships.none? { |open_ship| open_ship.status_draft? } && @open_ships.size < Ship::MAX_OPEN %>
       <% if @project.hackatime_links.none? %>
         <p>Coding still counts, it just can't be shipped until a Hackatime project is linked. Tick one above and save.</p>
       <% elsif @window.empty? %>

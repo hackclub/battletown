@@ -189,7 +189,8 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     assert_select ".snapshot-card", 1, "this teen's other projects no longer have their own table"
     assert_select ".admin-warning", 0
     assert_select "form[action=?] input[type=submit][value=Approve]", "/admin/ships/#{@ship.id}/approve"
-    assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/reject", minimum: 5
+    assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/reject", count: Ships::Config.current.reject_reasons.size + 1
+    assert_select "form[action=?] select[name=reason_preset] option", "/admin/ships/#{@ship.id}/request_changes", count: Ships::Config.current.changes_needed_reasons.size + 1
     assert_not_includes response.body, "casey@example.com"
     assert_equal 1, response.body.scan("U0CASEY").size, "the Slack id appears only in the link behind the Slack icon"
     assert_select "a[href=?]", "https://hackclub.slack.com/team/U0CASEY"
@@ -314,7 +315,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
   end
 
   test "rejecting with a preset and free text saves the reason, credits nothing and the teen can see it" do
-    preset = Ships::Config.current.rejection_reasons.first
+    preset = Ships::Config.current.reject_reasons.first
     sign_in_admin
     patch "/admin/ships/#{@ship.id}/reject", params: { reason_preset: preset, reason_note: "Make it public please." }
     assert_redirected_to "/admin/ships"

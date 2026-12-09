@@ -21,9 +21,18 @@ module Github
       request["Authorization"] = "Bearer #{token}" if token.present?
       timeouts = quick ? QUICK_TIMEOUTS : TIMEOUTS
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: timeouts[:open], read_timeout: timeouts[:read]) { |connection| connection.request(request) }
+      return [ nil, nil ] if rate_limited?(response)
+
       [ response.code.to_i, response.body ]
     rescue StandardError
       [ nil, nil ]
+    end
+
+    # 429, or 403 with no requests left (GitHub's primary limit) or a Retry-After (its secondary limit). A used-up allowance is "no answer" (like a timeout),
+    # never a 403 that a check could read as a failure.
+    def rate_limited?(response)
+      code = response.code.to_i
+      code == 429 || (code == 403 && (response["x-ratelimit-remaining"].to_s.strip == "0" || response["retry-after"].present?))
     end
   end
 end

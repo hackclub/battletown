@@ -173,7 +173,8 @@ class TutorialGuardModelTest < ActiveSupport::TestCase
   test "the config reads the minimum and the reviewer's one-click reason, and refuses bad values" do
     config = Ships::Config.current
     assert_equal 120, config.tutorial_own_min_chars
-    assert_includes config.rejection_reasons, config.tutorial_rejection_reason
+    assert_includes config.changes_needed_reasons, config.tutorial_rejection_reason
+    assert_not_includes config.reject_reasons, config.tutorial_rejection_reason
     assert_operator config.tutorial_rejection_reason.length, :<=, Ship::REASON_MAX
     assert_match(/add your own/i, config.tutorial_rejection_reason)
     assert_match(/ship again/i, config.tutorial_rejection_reason)
@@ -185,6 +186,17 @@ class TutorialGuardModelTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Ships::Config.from_hash(raw.merge(tutorial_rejection_reason: "Not one of the list")) }
     assert_raises(KeyError) { Ships::Config.from_hash(raw.except(:tutorial_own_min_chars)) }
     assert_equal 1000, Ships::Config.from_hash(raw.merge(tutorial_own_min_chars: 1000)).tutorial_own_min_chars
+  end
+
+  test "the reject quick reasons are their own list and never promise a re-ship" do
+    config = Ships::Config.current
+    assert_operator config.reject_reasons.size, :>=, 3
+    config.reject_reasons.each { |reason| assert_no_match(/ship again|re-?ship/i, reason) }
+    assert_empty config.reject_reasons & config.changes_needed_reasons
+    assert Ships::Reject.reason_from(preset: config.reject_reasons.first, note: "").present?
+    assert_raises(Ships::Reject::Invalid) { Ships::Reject.reason_from(preset: config.changes_needed_reasons.first, note: "") }
+    assert_equal [ config.changes_needed_reasons.first ], Ships::RequestChanges.todos_from(preset: config.changes_needed_reasons.first, note: "")
+    assert_raises(Ships::Reject::Invalid) { Ships::RequestChanges.todos_from(preset: config.reject_reasons.first, note: "") }
   end
 
   test "the Jams address is one constant" do

@@ -45,6 +45,11 @@ module ProjectsHelper
   # The heading of an error box: singular for one problem, plural for several.
   def fix_heading(count) = count == 1 ? "One thing to fix" : "A few things to fix"
 
+  # The card's view of Project#rejected_ship and the ship that still needs its fix, from the ships the card already loaded (newest first): no query per card.
+  def project_rejected_ship(ships) = Project.decision_ship(ships, "rejected")
+
+  def project_fix_ship(ships) = Project.decision_ship(ships, "changes_needed")
+
   # How many ships a project card lists (the newest ones); the count above the list is always all of them.
   SHIP_HISTORY_LIMIT = 5
 

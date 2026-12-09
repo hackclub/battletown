@@ -139,8 +139,7 @@ class HackatimeDropdownTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "form.ship-form"
       # The project already has "space-farm" linked, so its own list shows it (the dropdown is on); when Hackatime could not be asked it says so under it.
-      assert_dropdown_on
-      assert_select "input[name='hackatime_link[hackatime_projects][]'][value=space-farm][checked]", 1
+      assert_select "#ship-item-coding input[name='hackatime_link[hackatime_projects][]'][value=space-farm][checked]", 1
       assert_select "#hackatime-projects-reason", /isn't connected yet/ if state == :not_connected
       assert_select "#hackatime-projects-reason", /didn't answer just now/ if state == :unavailable
       assert_select "#hackatime-projects-reason a", text: "Try again" if state == :unavailable

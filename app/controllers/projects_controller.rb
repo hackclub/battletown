@@ -116,7 +116,7 @@ class ProjectsController < ApplicationController
   # The user is the current user's, so the card never reads `ship.user`.
   def ship_history(projects)
     ships = current_user.ships.where(project_id: projects.map(&:id)).newest_first
-                        .select(:id, :project_id, :status, :coded_seconds, :approved_seconds, :rejection_reason, :hours_spent, :submitted_at, :created_at)
+                        .select(:id, :project_id, :status, :coded_seconds, :approved_seconds, :rejection_reason, :review_todos, :reviewed_at, :boss_counted, :submitted_at, :created_at)
     ships.group_by(&:project_id)
   end
 
@@ -124,7 +124,7 @@ class ProjectsController < ApplicationController
     @suggestions = @project.link_suggestions.pending.order(:id)
     load_picker(@project)
     @window = Ships::Window.call(@project)
-    @open_ship = @project.ships.open_now.first
+    @open_ships = @project.ships.open_now.order(:id).to_a
   end
 
   def set_project

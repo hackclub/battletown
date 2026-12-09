@@ -44,6 +44,28 @@ class ShipTodosDashboardTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("changes-todos"), :<, response.body.index("next-step__row")
   end
 
+  test "a long list shows the first five and folds the rest under Show all, inside the same form, and a ticked folded one opens the fold" do
+    many = (1..8).map { |n| "Fix thing number #{n}" }
+    @ship.update_columns(review_todos: many, todos_done: [])
+    sign_in
+    get dashboard_path
+    assert_select "form.changes-todos input[type=checkbox][name='done[]']", 8
+    assert_select "form.changes-todos > .changes-todos__box > .changes-todos__row", 5
+    assert_select "form.changes-todos details.multi__more:not([open]) > summary", text: "Show all 8"
+    assert_select "form.changes-todos details.multi__more label", 3
+    assert_select "form.changes-todos details.multi__more input#changes-todo-7"
+
+    patch ship_todos_path(@ship.id), params: { done: [ "7" ] } # a folded to-do ticks and saves like any other
+    assert_equal [ 7 ], @ship.reload.todos_done
+    get dashboard_path
+    assert_select "form.changes-todos details.multi__more[open] input#changes-todo-7[checked]", 1
+
+    @ship.update_columns(review_todos: many.first(5), todos_done: [])
+    get dashboard_path
+    assert_select "form.changes-todos details", 0
+    assert_select "form.changes-todos input[type=checkbox]", 5
+  end
+
   test "ticking saves on the ship, and only the owner's, only while it needs changes, only real positions" do
     sign_in
     patch ship_todos_path(@ship.id), params: { done: [ "2", "0", "0", "9", "x" ] }

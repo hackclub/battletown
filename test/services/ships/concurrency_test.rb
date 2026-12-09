@@ -95,7 +95,8 @@ class Ships::ConcurrencyTest < ActiveSupport::TestCase
 
     assert_equal 1, outcomes.count { |kind, _| kind == :ok }
     failures = outcomes.select { |kind, _| kind == :error }.map(&:last)
-    assert(failures.all? { |error| error.is_a?(Ships::Submit::AlreadyOpen) }, failures.inspect)
+    # A waiting ship no longer blocks the next one, but the hours are taken: whoever comes second finds no coded time left.
+    assert(failures.all? { |error| error.is_a?(Ships::Submit::AlreadyOpen) || error.is_a?(Ships::Submit::NoHours) }, failures.inspect)
     assert_equal 1, Ship.where(project_id: @project.id).count
   end
 end

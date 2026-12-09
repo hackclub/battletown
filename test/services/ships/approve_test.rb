@@ -199,7 +199,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
 
   test "rejecting records the reason, credits nothing and emits the event with the ship id only" do
     ship = three_hour_ship
-    reason = Ships::Reject.reason_from(preset: Ships::Config.current.rejection_reasons.first, note: "Make the repo public.")
+    reason = Ships::Reject.reason_from(preset: Ships::Config.current.reject_reasons.first, note: "Make the repo public.")
     result = nil
     payloads = events("ship_rejected.battletown") { result = Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: reason) }
 
@@ -227,7 +227,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
   end
 
   test "a rejection reason is a preset and/or free text of at most 1000 characters" do
-    preset = Ships::Config.current.rejection_reasons.first
+    preset = Ships::Config.current.reject_reasons.first
     assert_equal preset, Ships::Reject.reason_from(preset: preset, note: "")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "", note: " Hello ")
     assert_equal "Hello", Ships::Reject.reason_from(preset: "not a preset", note: "Hello"), "an unknown preset is ignored"
