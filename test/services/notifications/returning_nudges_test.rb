@@ -137,7 +137,7 @@ class Notifications::ReturningNudgesTest < ActiveSupport::TestCase
 
   # --- delivery ---
 
-  test "the dispatcher sends the nudge with the dashboard link, in plain friendly words" do
+  test "the dispatcher sends the nudge with a dashboard button, in plain friendly words" do
     with_feature(:returning) do
       scan
       adapter = FakeAdapter.new
@@ -145,9 +145,10 @@ class Notifications::ReturningNudgesTest < ActiveSupport::TestCase
       assert_equal 1, summary.sent
       text = adapter.calls.sole.fetch(:text)
       assert_equal @user.slack_id, adapter.calls.sole.fetch(:slack_id)
-      assert_includes text, "#{APP}/dashboard"
+      assert_no_match(%r{https?://}, text)
+      assert_equal "#{APP}/dashboard", adapter.calls.sole.fetch(:blocks).last[:elements].sole[:url]
       assert_includes text, "3 days"
-      assert_includes text, "Hack Club"
+      assert_includes text, "Battletown"
       assert_no_match(/hackclub|HackClub|hack club|gone|days ago|broke/, text)
     end
   end

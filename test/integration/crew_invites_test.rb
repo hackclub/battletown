@@ -138,14 +138,14 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Waiting for Ann Example to accept you"
   end
 
-  test "the Slack message names who asked and links to the dashboard with the team pop-up open" do
+  test "the Slack message names who asked and has a See your team button to the dashboard with the team pop-up open" do
     team = Teams::Crew.create!(user: @ann)
     Teams::Invites.request_join!(user: @ben, token: team.invite_token)
     row = Notification.find_by!(kind: "crew_join_request")
     text = Notifications::Message.build(row, @ann)
     assert_includes text, "Ben Builder would like to join your Battletown team"
-    assert_includes text, "/dashboard?crew=1"
-    assert_no_match(%r{/team/requests/}, text)
+    assert_no_match(%r{https?://}, text)
+    assert_equal "http://localhost:3000/dashboard?crew=1", Notifications::Message.content(row, @ann).blocks.last[:elements].last[:url]
     Teams::Invites.pending_requests_for(@ann).first.update!(status: "declined")
     assert_nil Notifications::Message.build(row, @ann), "an answered request sends nothing"
   end

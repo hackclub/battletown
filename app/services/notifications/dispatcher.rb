@@ -93,7 +93,7 @@ module Notifications
 
     # An engine DM (kind "dm") builds a Dms::Content (text and Block Kit blocks) from its DmSend; every other kind is text from notifications.yml.
     def build_content(row, user)
-      row.kind == "dm" ? Dms::Content.build(row, user) : Message.build(row, user, config: @config)
+      row.kind == "dm" ? Dms::Content.build(row, user) : Message.content(row, user, config: @config)
     end
 
     def deliver(_row, user, content)

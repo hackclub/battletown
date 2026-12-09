@@ -31,30 +31,47 @@ shared:
   # Message copy, built at send time (never stored). PLACEHOLDER: the project owner will edit this.
   # Keep it short and friendly, no prize promises.
   templates:
-    daily_reminder: "Hey, it's your Battletown coding time. Open your project and get some time in today. Happy hacking! - the Hack Club Battletown team"
+    daily_reminder: "Hey, it's your Battletown coding time. Open your project and get some time in today. Happy hacking!"
     # Event copy. Placeholders in {braces}: {project} (their project name), {hackatime_project}, {hours}, {coins},
     # {reason} (the reviewer's note, shortened), {reduction} (empty, or " You coded 5 hours and the reviewer approved 4: the reason."), {breakdown} (empty, or " That is 40 base + 8 streak bonus + 3 team bonus.": each boost that landed, one line each), {unlock_note} (empty, or a sentence for people who cannot spend
-    # coins yet: not verified, or not eligible while the eligibility gate is on) and {link} (a page on APP_URL that handles the answer: there are no Slack buttons, the app only has chat:write).
-    link_question: "Quick question: is your Hackatime project '{hackatime_project}' part of '{project}'? You can say yes or no on your projects page. If it's a no, we won't ask again: {link} - the Hack Club Battletown team"
-    ship_reminder: "Nice work! You've coded {hours} hours on {project} that you haven't shipped yet. Ready to ship it? Whenever you like: {link} - the Hack Club Battletown team"
-    ship_mvp: "You're at {hours} hours on {project}. That's a great point to ship a first version and turn those hours into coins. Ship it here when you're ready: {link} - the Hack Club Battletown team"
-    ship_approved: "Good news: your ship of {project} was approved for {hours} hours and you earned {coins} coins!{reduction}{breakdown}{unlock_note} See it here: {link} - the Hack Club Battletown team"
+    # coins yet: not verified, or not eligible while the eligibility gate is on) and {link} (a page on APP_URL: never in the text, it is a Slack button, see button_labels; link_question and crew_join_request have answer buttons instead).
+    link_question: "Quick question: is your Hackatime project '{hackatime_project}' part of '{project}'? If it's a no, we won't ask again."
+    ship_reminder: "Nice work! You've coded {hours} hours on {project} that you haven't shipped yet. Ready to ship it? Whenever you like."
+    ship_mvp: "You're at {hours} hours on {project}. That's a great point to ship a first version and turn those hours into coins. Ship it when you're ready."
+    ship_approved: "Good news: your ship of {project} was approved for {hours} hours and you earned {coins} coins!{reduction}{breakdown}{unlock_note}"
     # Returning-user nudge (feature flag `returning`): one DM per idle period, no guilt and no day counts. {boost_days} is the
-    # length of the welcome-back boost (game.yml returning.boost_days); {link} is the dashboard.
-    returning_nudge: "Hey, Battletown misses you! The boss is still standing. Code for 15 minutes today and your streak bonus gets a welcome-back boost for {boost_days} days: {link} - the Hack Club Battletown team"
-    # Order status copy (order_shipped, order_fulfilled, order_cancelled, order_refunded): {item} is the item name, {link} the
-    # buyer's own order page in the app, {refund_note} is empty or " Your N coins are back." Deliberately NO tracking number or
+    # length of the welcome-back boost (game.yml returning.boost_days); the dashboard is its button.
+    returning_nudge: "Hey, Battletown misses you! The boss is still standing. Code for 15 minutes today and your streak bonus gets a welcome-back boost for {boost_days} days."
+    # Order status copy (order_shipped, order_fulfilled, order_cancelled, order_refunded): {item} is the item name, the button the
+    # buyer's own order page in the app, {link} unused, {refund_note} is empty or " Your N coins are back." Deliberately NO tracking number or
     # reason: the order page shows what the buyer may see. A hold and a release send nothing.
-    order_shipped: "Good news: your order of {item} has shipped! You can see it here: {link} - the Hack Club Battletown team"
-    order_fulfilled: "Your order of {item} was handed over. Enjoy it! You can see it here: {link} - the Hack Club Battletown team"
-    order_cancelled: "Your order of {item} was canceled.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
-    order_refunded: "Your order of {item} was refunded.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
-    # Team join request (flag `team`), to the team's founder: {name} is who asked, {link} the confirm page where any team member can accept or decline.
-    crew_join_request: "{name} would like to join your Battletown team. You can accept or decline here: {link} - the Hack Club Battletown team"
+    order_shipped: "Good news: your order of {item} has shipped!"
+    order_fulfilled: "Your order of {item} was handed over. Enjoy it!"
+    order_cancelled: "Your order of {item} was canceled.{refund_note}"
+    order_refunded: "Your order of {item} was refunded.{refund_note}"
+    # Team join request (flag `team`), to the team's founder: {name} is who asked. Accept and Decline are Slack buttons any member of the team can press, as on the confirm page.
+    crew_join_request: "{name} would like to join your Battletown team. Accept or decline below."
     # Changes needed (the project can be shipped again): {reason} is the reviewer's to-do list, one to-do per line (and a last line for the ones that did not fit), or their own words.
-    ship_changes_needed: "Thanks for shipping {project}. It needs a few changes before we can approve it:\n{reason}\n\nDo those and ship again whenever you're ready: {link} - the Hack Club Battletown team"
-    # Rejected (the project cannot be shipped again): {reason} is the reviewer's reason, {link} the ship page.
-    ship_rejected: "Thanks for shipping {project}. We couldn't approve it, and this project can't be shipped again: {reason} You can read it here: {link} - the Hack Club Battletown team"
+    ship_changes_needed: "Thanks for shipping {project}. It needs a few changes before we can approve it:\n{reason}\n\nDo those and ship again whenever you're ready."
+    # Rejected (the project cannot be shipped again): {reason} is the reviewer's reason; the ship page is its button.
+    ship_rejected: "Thanks for shipping {project}. We couldn't approve it, and this project can't be shipped again: {reason}"
+
+  # Button labels. Every kind that points at a page sends it as a Slack button with this label, never as a pasted address.
+  # crew_join_request and link_question also have answer buttons (Accept/Decline, Yes/No) that are not listed here.
+  button_labels:
+    daily_reminder: "Open your dashboard"
+    ship_reminder: "Ship your project"
+    ship_mvp: "Ship your first version"
+    ship_approved: "See your ship"
+    ship_changes_needed: "Fix and ship again"
+    ship_rejected: "Read the review"
+    returning_nudge: "Open your dashboard"
+    order_shipped: "See your order"
+    order_fulfilled: "See your order"
+    order_cancelled: "See your order"
+    order_refunded: "See your order"
+    crew_join_request: "See your team"
+    verify: "Verify your identity"
 
   # Email (the second channel; everything here is behind the Flipper flag `email`, and nothing is sent unless
   # NOTIFICATIONS_ENABLED=true and a real SMTP transport is configured: see projects/battletown/runbooks/deploy.md). The sender address is the
@@ -94,7 +111,7 @@ shared:
   preference_labels:
     crew_join_request:
       title: "Team join requests"
-      hint: "A note when someone asks to join your team with its link."
+      hint: "A note when someone asks to join your team, with buttons to accept or decline."
     daily_reminder:
       title: "Daily coding reminder"
       hint: "A nudge at the time you picked, on the days you picked."
@@ -121,7 +138,7 @@ shared:
       hint: "One friendly note if you have been away a while, about the welcome-back boost."
     order_shipped:
       title: "Order shipped"
-      hint: "A note when the team sends your order. The link shows the details."
+      hint: "A note when the team sends your order. The button opens the details."
     order_fulfilled:
       title: "Order handed over"
       hint: "A note when the team marks your order fulfilled."

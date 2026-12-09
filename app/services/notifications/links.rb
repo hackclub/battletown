@@ -1,6 +1,6 @@
 module Notifications
-  # Absolute links for Slack messages, built on the app's public URL (APP_URL). Every DM that needs an answer links to
-  # the web page that already handles it: the Slack app has chat:write only, so there are no buttons.
+  # Absolute links for Slack messages, built on the app's public URL (APP_URL). Every notification that points at a page
+  # sends it as a Slack button (Message.buttons_for), never as an address pasted in the text.
   module Links
     module_function
 

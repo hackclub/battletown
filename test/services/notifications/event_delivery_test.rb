@@ -52,32 +52,32 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     end
   end
 
-  test "link_question names both projects and links to the projects page" do
+  test "link_question names both projects and asks yes or no" do
     suggestion = @project.link_suggestions.create!(hackatime_project: "space-farm-2")
     text = text_for(queue("link_question", suggestion.id))
     assert_includes text, "space-farm-2"
     assert_includes text, "Space Farm"
-    assert_includes text, "#{APP}/projects"
+    assert_no_match(%r{https?://}, text)
   end
 
-  test "ship_reminder and ship_mvp name the project, the hours and link to the ship form" do
+  test "ship_reminder and ship_mvp name the project and the hours" do
     code(@user, D[7], 5 * HOUR)
     code(@user, D[8], 5 * HOUR)
     reminder = text_for(queue("ship_reminder", @project.id, key: "r"))
     mvp = text_for(queue("ship_mvp", @project.id, key: "m"))
     assert_includes reminder, "5 hours on Space Farm"
     assert_includes mvp, "10 hours on Space Farm"
-    [ reminder, mvp ].each { |text| assert_includes text, "#{APP}/projects/#{@project.id}/ships/new" }
+    [ reminder, mvp ].each { |text| assert_no_match(%r{https?://}, text) }
   end
 
-  test "ship_approved gives the hours, the coins and the ship link; unverified people also get the unlock note" do
+  test "ship_approved gives the hours and the coins; unverified people also get the unlock note" do
     ship = approved_ship
     @user.update_columns(verification_status: "needs_submission")
     text = text_for(queue("ship_approved", ship.id))
     assert_includes text, "approved for 3 hours"
     assert_includes text, "#{ship.coin_breakdown[:total]} coins"
-    assert_includes text, "unlock when you verify your identity with Hack Club (https://auth.hackclub.com)"
-    assert_includes text, "#{APP}/ships/#{ship.id}"
+    assert_includes text, "unlock when you verify your identity with Hack Club."
+    assert_no_match(%r{https?://}, text)
 
     @user.update_columns(verification_status: "verified")
     verified = text_for(Notification.find_by!(kind: "ship_approved"))
@@ -113,25 +113,24 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     ship.reload
   end
 
-  test "ship_rejected carries the reason and a link to the ship, and says the project can't be shipped again" do
+  test "ship_rejected carries the reason and says the project can't be shipped again" do
     code(@user, D[7], HOUR)
     ship = submit_ship(@project)
     Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "The demo link does not open")
     text = text_for(Notification.find_by!(kind: "ship_rejected"))
     assert_includes text, "The demo link does not open."
     assert_includes text, "can't be shipped again"
-    assert_includes text, "#{APP}/ships/#{ship.id}"
-    assert_not_includes text, "?from="
+    assert_no_match(%r{https?://}, text)
   end
 
-  test "ship_changes_needed lists the to-dos and links to the pre-filled fix" do
+  test "ship_changes_needed lists the to-dos" do
     code(@user, D[7], HOUR)
     ship = submit_ship(@project)
     Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open the game", "Add a line to the README on how to play" ])
     assert_empty Notification.where(kind: "ship_rejected")
     text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
     assert_includes text, "\u2022 Make the demo link open the game\n\u2022 Add a line to the README on how to play\n\nDo those"
-    assert_includes text, "#{APP}/projects/#{@project.id}/ships/new?from=#{ship.id}"
+    assert_not_includes text, APP # the link is a Slack button, never in the text
   end
 
   test "Slack lists at most five to-dos, then says how many more are on the ship page" do

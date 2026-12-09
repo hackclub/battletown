@@ -1,7 +1,7 @@
 module Notifications
   # Typed view of config/notifications.yml. `Config.current` is memoised; build a variant with `current.with(...)`.
   Config = Data.define(:quiet_start, :quiet_end, :max_attempts, :backoff_base, :backoff_max, :max_lateness,
-                       :lease, :batch_size, :retention_days, :templates, :event_max_lateness, :labels) do
+                       :lease, :batch_size, :retention_days, :templates, :event_max_lateness, :labels, :buttons) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:notifications))
     end
@@ -23,6 +23,7 @@ module Notifications
         retention_days: hash.fetch(:retention_days).to_i.clamp(1, 3650),
         templates: hash.fetch(:templates).to_h.transform_keys(&:to_s).freeze,
         event_max_lateness: hash.fetch(:event_max_lateness_seconds, 172_800).to_i.clamp(0, 30 * 86_400),
+        buttons: hash.fetch(:button_labels, {}).to_h.transform_keys(&:to_s).freeze,
         labels: hash.fetch(:preference_labels, {}).to_h { |kind, label| [ kind.to_s, label.to_h.transform_keys(&:to_s).freeze ] }.freeze
       )
     end
@@ -36,6 +37,9 @@ module Notifications
     def backoff_seconds(attempts)
       [ backoff_base * (2**([ attempts, 1 ].max - 1)), backoff_max ].min
     end
+
+    # The label of a kind's link button ("Open your dashboard"); nil when the kind has none.
+    def button_label(name) = buttons[name.to_s]
 
     def template(kind)
       templates.fetch(kind.to_s)
