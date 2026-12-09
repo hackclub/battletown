@@ -40,6 +40,28 @@ class HackatimeSyncJobTest < ActiveJob::TestCase
     end
   end
 
+  test "after the hours are credited the engine DMs run for that player, and never before" do
+    user = users(:onboarded)
+    order = []
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, ->(*, **) { order << :sync; Hours::Sync::Summary.empty }) do
+        stub_method(Dms::AfterSync, :call, ->(*, **) { order << :after_sync }) { HackatimeSyncJob.perform_now(user.id) }
+      end
+    end
+    assert_equal %i[sync after_sync], order
+  end
+
+  test "a failed sync does not run the engine DMs" do
+    user = users(:onboarded)
+    ran = false
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(Hours::Sync, :call, ->(*, **) { raise Hackatime::Client::RetryableError.new("rate_limited") }) do
+        stub_method(Dms::AfterSync, :call, ->(*, **) { ran = true }) { HackatimeSyncJob.perform_now(user.id) }
+      end
+    end
+    assert_not ran
+  end
+
   test "later skips a player who must reconnect or was synced a moment ago" do
     user = users(:onboarded)
     connection = HackatimeConnection.create!(user: user, hackatime_uid: "77", access_token: "t", scopes: "profile read", connected_at: Time.current,

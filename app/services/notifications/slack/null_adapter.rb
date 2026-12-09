@@ -6,6 +6,10 @@ module Notifications
       def deliver_dm(slack_id:, text:, blocks: nil)
         Result.success
       end
+
+      def update_message(channel:, ts:, text:, blocks: nil)
+        Result.success
+      end
     end
   end
 end

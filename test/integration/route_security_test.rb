@@ -241,10 +241,10 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
 
   # The only exemptions: each is authenticated by what it carries (a signed bearer token, a staff admin MCP bearer token, a signed unsubscribe token),
   # never by a cookie, so there is nothing for a forged cross-site request to ride on. The admin MCP server's own test proves the session does nothing
-  # there (test/integration/admin_mcp_test.rb).
-  CSRF_EXEMPT_PREFIXES = %w[/api/privacy /email/unsubscribe/ /admin/mcp].freeze
+  # there (test/integration/admin_mcp_test.rb). /slack/interactions is authenticated by Slack's HMAC request signature over the raw body (test/integration/slack_interactions_test.rb).
+  CSRF_EXEMPT_PREFIXES = %w[/api/privacy /email/unsubscribe/ /admin/mcp /slack/interactions].freeze
 
-  test "every POST PATCH PUT and DELETE route rejects a request without a CSRF token, except /api/privacy and the unsubscribe POST" do
+  test "every POST PATCH PUT and DELETE route rejects a request without a CSRF token, except /api/privacy, /slack/interactions and the unsubscribe POST" do
     Flipper.enable(:nps)
     Flipper.enable(:nps_prompt)
     Flipper.enable(:quests)
@@ -260,7 +260,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
       routes = app_routes.select { |verb, _path, _controller, _route| STATE_CHANGING.include?(verb) }
       exempt, protected_routes = routes.partition { |_verb, path, _controller, _route| path.start_with?(*CSRF_EXEMPT_PREFIXES) }
       assert_operator protected_routes.size, :>=, 30, "expected the state-changing routes to be found in the router"
-      assert_equal [ "/admin/mcp", "/api/privacy/delete", "/api/privacy/export", "/email/unsubscribe/:token" ], exempt.map { |_verb, path, *| path }.uniq.sort,
+      assert_equal [ "/admin/mcp", "/api/privacy/delete", "/api/privacy/export", "/email/unsubscribe/:token", "/slack/interactions" ], exempt.map { |_verb, path, *| path }.uniq.sort,
                    "a new CSRF exemption needs its own explicit security test"
 
       protected_routes.each do |verb, path, _controller, _route|
