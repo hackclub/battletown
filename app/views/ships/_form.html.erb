@@ -16,7 +16,7 @@
   <% end %>
 <% end %>
 <% if form_shown %>
-  <% coins = Coins::Conversion.base_coins(window.seconds) %>
+  <% coins = ship_base_coins(window, user: project.user, config: config) %>
   <% notes_ship = reviewer_notes_source(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
   <% choices = board ? board.choices_for(ship, carry: local_assigns[:carry]) : [] %>

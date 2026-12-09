@@ -42,12 +42,20 @@ module ShipsHelper
     tag.span(ship_status_label(ship), class: "badge #{STATUS_BADGES.fetch(ship.status)} ship-status ship-status--#{ship.status}")
   end
 
-  # The one plain line under the ship form's heading: "4 hours coded since Dec 6 · about 40 coins". Coins are Coins::Conversion.base_coins, the plain
-  # rate (no bonus, and the hours past the deflation line are not marked down), so it says "about". Nil when there is no time to ship yet.
+  # The coins a ship of this window pays before any streak bonus, by the same code the payout uses (Coins::ShipPayout): the full rate to the gradient's start,
+  # easing after it, the project's first ship later, and never marking down time coded before `coins.deflation_from`. Assumes the reviewer approves all of it.
+  def ship_base_coins(window, user: current_user, config: Game::Config.current)
+    dates = window.seconds_by_date.keys
+    Coins::ShipPayout.call(approved_seconds: window.seconds, coded_seconds_by_date: window.seconds_by_date, first_ship: window.first_ship, config: config,
+                           deflating_dates: config.deflating_dates(dates, Hours::Days.zone(user.time_zone))).base_coins
+  end
+
+  # The one plain line under the ship form's heading: "4 hours coded since Dec 6 · about 40 coins". Coins are ship_base_coins (no bonus, and what review
+  # approves may be less), so it says "about". Nil when there is no time to ship yet.
   def ship_summary_line(window, readiness)
     return unless readiness == :ready && window.seconds.positive?
 
-    coins = Coins::Conversion.base_coins(window.seconds)
+    coins = ship_base_coins(window)
     since = window.start_date&.strftime("%b %-d")
     [ "#{ship_hours(window.seconds)} coded#{" since #{since}" if since}", "about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}" ].compact.join(" · ")
   end

@@ -284,12 +284,52 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-hint", text: "You're at 8 coins an hour now. Ship to reset to 10."
   end
 
-  test "the form does not talk about the lower rate past the threshold: the coins line is the one number" do
+  # The form's "about N coins" is the payout's own maths (Coins::ShipPayout) at the plain rate, before any streak bonus: it never promises more than the ship pays.
+  def coins_line = css_select(".ship-coins").first.text.squish
+
+  def second_ship_window(hours_by_day)
+    code(@user, D[1], HOUR)
+    first = submit_ship(@project)
+    first.update_columns(status: "approved", approved_seconds: HOUR, reviewed_at: Time.current)
+    hours_by_day.each { |day, hours| code(@user, D[day], hours * HOUR) }
+  end
+
+  test "the form does not talk about the lower rate past the threshold, and its coins line is the one number" do
     (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "p.ship-rate", 0
     assert_select ".ship-coins", /about \d+ coins/
+  end
+
+  test "coins line: a later ship under 5 hours is the plain rate" do
+    second_ship_window(2 => 4)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_match(/about 40 coins/, coins_line)
+  end
+
+  test "coins line: a later ship past 5 hours counts the gradient, so it is lower than the plain rate" do
+    second_ship_window(2 => 4, 3 => 3) # 7h: 5h at 10, one easing hour averaging 9, one at 8
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_match(/about 67 coins/, coins_line)
+  end
+
+  test "coins line: a project's first ship stays at the plain rate past 5 hours" do
+    code(@user, D[2], 4 * HOUR)
+    code(@user, D[3], 3 * HOUR)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_match(/about 70 coins/, coins_line)
+  end
+
+  test "coins line: time coded before the gradient's cutoff is never marked down" do
+    second_ship_window(2 => 4, 3 => 3)
+    config = Game::Config.current.with(deflation_from: Time.utc(2026, 12, 1))
+    sign_in_as @user
+    stub_method(Game::Config, :current, ->(*) { config }) { get new_project_ship_path(@project) }
+    assert_match(/about 70 coins/, coins_line)
   end
 
   test "the ship form says review may deflate time and the reviewer decides" do
