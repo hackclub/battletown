@@ -86,7 +86,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     as_staff
     get admin_orders_path
     tabs = css_select(".admin-filters a").map { |link| link.text.squish }
-    assert_equal [ "All (7)", "Requested (2)", "On hold (1)", "Shipped (1)", "Fulfilled (1)", "Cancelled (1)", "Refunded (1)" ], tabs
+    assert_equal [ "All (7)", "Requested (2)", "On hold (1)", "Shipped (1)", "Fulfilled (1)", "Canceled (1)", "Refunded (1)" ], tabs
     assert_select ".admin-filters a[aria-current=page]", text: "All (7)"
     assert_select "#on-hold-count", text: "1"
 
@@ -223,7 +223,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     get admin_order_path(order)
     items = css_select(".admin-history li").map { |li| li.text.squish }
     assert_equal 4, items.size
-    assert_match(/Cancelled \(requested to cancelled\).*Sam Staff.*Reason: Out of stock.*None left/, items.first)
+    assert_match(/Cancelled \(requested to canceled\).*Sam Staff.*Reason: Out of stock.*None left/, items.first)
     assert_match(/Released \(on hold to requested\)/, items[1])
     assert_match(/Held \(requested to on hold\).*Check stock/, items[2])
     assert_match(/Ordered.*the buyer/, items.last)
@@ -307,7 +307,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: " Cancel ", note: "They asked" }
     assert_redirected_to admin_order_path(@waiting)
     follow_redirect!
-    assert_select ".flash--notice", /Cancelled/
+    assert_select ".flash--notice", /Canceled/
     patch cancel_admin_order_path(@waiting), params: { reason_code: "buyer_request", confirm: "cancel" }
     assert_equal before + 50, Coins::Balance.total(@buyer)
     assert_equal 1, refunds_for.count
@@ -337,7 +337,7 @@ class AdminOrdersTest < ActionDispatch::IntegrationTest
     assert_predicate @done.reload, :fulfilled?
     patch cancel_admin_order_path(@done), params: { reason_code: "other", confirm: "cancel" }
     assert_response :unprocessable_content
-    assert_select ".flash--alert", /can't be cancelled/
+    assert_select ".flash--alert", /can't be canceled/
     assert_predicate @done.reload, :fulfilled?
     assert_equal 0, refunds_for.count
   end

@@ -23,7 +23,7 @@
       <div class="card card--tight admin-stat__item"><dt>Working toward</dt><dd><%= number_with_delimiter(@picks) %></dd></div>
       <div class="card card--tight admin-stat__item"><dt>Requested now</dt><dd><%= number_with_delimiter(requested) %></dd></div>
       <div class="card card--tight admin-stat__item"><dt>Fulfilled</dt><dd><%= number_with_delimiter(@orders.fetch("fulfilled", 0)) %></dd></div>
-      <div class="card card--tight admin-stat__item"><dt>Cancelled</dt><dd><%= number_with_delimiter(@orders.fetch("cancelled", 0)) %></dd></div>
+      <div class="card card--tight admin-stat__item"><dt>Canceled</dt><dd><%= number_with_delimiter(@orders.fetch("cancelled", 0)) %></dd></div>
     </dl>
 
     <%= render "form", item: @item, url: admin_shop_item_path(@item.key), creating: false %>

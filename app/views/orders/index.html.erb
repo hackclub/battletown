@@ -36,7 +36,7 @@
               <%= price_text(order.coins) %> &middot; ordered <%= order_date(order.created_at) %>
               <% if order.shipped? && order.shipped_at %>&middot; shipped <%= order_date(order.shipped_at) %><% end %>
               <% if order.fulfilled? %>&middot; fulfilled <%= order_date(order.fulfilled_at) %><% end %>
-              <% if order.cancelled? %>&middot; cancelled <%= order_date(order.cancelled_at) %><%= " (coins refunded)" if order.coins.positive? %><% end %>
+              <% if order.cancelled? %>&middot; canceled <%= order_date(order.cancelled_at) %><%= " (coins refunded)" if order.coins.positive? %><% end %>
               <% if order.refunded? %>&middot; refunded <%= order_date(order.refunded_at) %><%= " (coins refunded)" if order.coins.positive? %><% end %>
             </p>
             <% if order.buyer_status == "requested" %>
