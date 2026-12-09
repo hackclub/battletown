@@ -18,7 +18,9 @@ class ShopOptionGroup < ApplicationRecord
   attr_readonly :key, :shop_item_id, :shop_item_kind
 
   belongs_to :shop_item
-  has_many :options, -> { order(:position, :id) }, class_name: "ShopOption", dependent: :destroy, inverse_of: :group
+  # Without the picture bytes: the catalogue, the purchase's locks and the admin page all list options, and none of them shows a picture's bytes.
+  # Destroying a group destroys each option through its model, so a picture in R2 is queued for deletion (ImageStore::Backed).
+  has_many :options, -> { without_content.order(:position, :id) }, class_name: "ShopOption", dependent: :destroy, inverse_of: :group
   has_many :selections, class_name: "OrderOptionSelection", dependent: nil
 
   validates :key, uniqueness: { scope: :shop_item_id, message: "is already used by another group of this item" }, if: -> { key.to_s.match?(KEY_FORMAT) }

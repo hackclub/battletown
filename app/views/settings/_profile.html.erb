@@ -24,7 +24,7 @@
   <%= render "settings/slack_profile" %>
 
   <%# The same pace slider as the onboarding schedule step (onboardings/_pace_slider and its pace-slider controller), saved with this form. -%>
-  <% pace_prize = (Prize.find(current_user.prize_key) if current_user.prize_key.present?) %>
+  <% pace_prize = current_user.goal %>
   <% paces = onboarding_offered_paces(pace_prize) %>
   <% if paces.size > 1 %>
     <fieldset class="settings__pace" id="settings-pace">

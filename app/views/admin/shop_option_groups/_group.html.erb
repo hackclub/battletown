@@ -29,6 +29,9 @@
           <tr>
             <th scope="col">Name players see</th>
             <th scope="col" class="num admin-table__num">Extra coins</th>
+            <th scope="col" class="num admin-table__num">Extra cost (USD)</th>
+            <th scope="col" class="num admin-table__num">Extra coins before the sale</th>
+            <th scope="col">Picture</th>
             <th scope="col" class="num admin-table__num">Position</th>
             <th scope="col">Used by</th>
             <th scope="col">Actions</th>
@@ -44,6 +47,11 @@
       </table>
     <% end %>
     <p class="small">Extra coins: 0 means no extra cost. They are added to the item's price. Orders already placed keep the price they were made at.</p>
+    <p class="small">
+      Extra cost (USD): what this choice adds to the item's cost to Hack Club, the same in every region (0 for none). Staff only; it is added to an
+      order's expected cost. Extra coins before the sale: the old extra coins, shown struck through while the sale lasts; leave it empty when the
+      choice is not on sale. Picture: shown when a player picks this choice, instead of the item's own; PNG, JPEG, WebP or GIF, re-saved as a WebP.
+    </p>
   <% end %>
 
   <%= render "admin/shop_option_groups/option_form", group: group %>

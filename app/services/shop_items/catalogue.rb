@@ -8,8 +8,9 @@ module ShopItems
   # never used after it, however the request state is scoped (the Rails executor, a test, a console). Other server processes
   # simply start their next request from the table.
   #
-  # Option groups (colour, size: plans/shop-options.md) are read the same way but only when something asks, once per request, so landing,
-  # onboarding and the dashboard never pay for them. They are for RENDERING; whatever decides a price or a choice reads fresh rows.
+  # Option groups (colour, size: plans/shop-options.md) are read the same way but only when something asks, once per request, so the landing
+  # page and the onboarding picker never pay for them (a player's goal does: User#goal counts its choices). They are for RENDERING; whatever
+  # decides a price or a choice reads fresh rows.
   # While the `shop_options` flag is off nothing is read and every item has none.
   #
   # Falls back to config/prizes.yml (ShopItems::Seed.rows) when the table does not exist yet or has no rows, so boot,
@@ -62,7 +63,7 @@ module ShopItems
       []
     end
 
-    # { item key => [PrizeOptionGroup] }: two queries (groups with their item's key, then their options).
+    # { item key => [PrizeOptionGroup] }: two queries (groups with their item's key, then their options, without their picture bytes).
     def load_option_groups
       return {} unless ShopOptionGroup.table_exists? && ShopOption.table_exists?
 
@@ -74,7 +75,10 @@ module ShopItems
 
     def prize_group(group)
       options = group.options.map do |option|
-        PrizeOption.new(id: option.id, key: option.key, label: option.label, coins_delta: option.coins_delta, active: option.active, position: option.position)
+        PrizeOption.new(id: option.id, key: option.key, label: option.label, coins_delta: option.coins_delta, active: option.active, position: option.position,
+                        image: ShopOption.image_path_for(group.item_key, group.key, option.key, option.image_sha256),
+                        cutout_image: ShopOption.image_path_for(group.item_key, group.key, option.key, option.image_sha256, cutout: true),
+                        was_coins_delta: option.was_coins_delta)
       end
       PrizeOptionGroup.new(id: group.id, key: group.key, label: group.label, required: group.required, active: group.active, position: group.position,
                            options: options.freeze)

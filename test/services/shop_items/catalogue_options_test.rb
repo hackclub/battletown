@@ -67,6 +67,21 @@ class ShopItemsCatalogueOptionsTest < ActiveSupport::TestCase
     end
   end
 
+  test "each choice carries its old surcharge for a sale and a picture path only when it has a picture, never its extra cost (staff only)" do
+    shop = make_options_shop!
+    shop.red.update!(extra_cost_cents: 1500, was_coins_delta: 8)
+    with_feature(:shop_options) do
+      black, red = Prize.find("tshirt").option_groups.first.options
+      assert_equal [ 8, true ], [ red.was_coins_delta, red.on_sale? ]
+      assert_equal [ nil, false ], [ black.was_coins_delta, black.on_sale? ]
+      assert_equal [ nil, nil, false ], [ red.image, red.cutout_image, red.image? ]
+      assert_not_includes red.to_h.keys, :extra_cost_cents, "the players' copy of a choice never holds what it costs Hack Club"
+      assert_not_includes red.to_h.values, 1500
+    end
+    option = PrizeOption.new(id: 1, key: "a", label: "A", coins_delta: 0, active: true, position: 0)
+    assert_equal [ nil, nil, nil ], [ option.image, option.cutout_image, option.was_coins_delta ], "the new members default, so a caller that passes none is untouched"
+  end
+
   test "players are offered active groups that still have an active choice, holding only the active choices" do
     shop = make_options_shop!
     shop.red.update!(active: false)

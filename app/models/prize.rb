@@ -14,7 +14,8 @@
 # there is no uploaded picture. `blocked_countries` is where a posted item can't be sent and `ships_to` the optional "only sent to" list (ShopItem#ships_to?).
 #
 # Options (colour, size and the like, plans/shop-options.md) are NOT members: `option_groups` and friends read them lazily from the same
-# catalogue, for rendering only, and `coins` stays the BASE price everywhere (landing, onboarding, dashboard, the shop grid). What a
+# catalogue, for rendering only, and `coins` stays the BASE price everywhere (landing, the onboarding picker, the shop grid). A player's goal
+# with the choices it aims at is a Goal (User#goal), which the dashboard, the pace slider and the Change goal pop-up read instead. What a
 # purchase costs is decided from fresh rows by Shop::Options::Resolver, never from this copy.
 #
 # A sale (`was_coins`, nil when the item is not on sale) is the old price, for showing only: struck through next to `coins` with a "Sale" tag

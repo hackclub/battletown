@@ -7,6 +7,7 @@ module ImageStore
       "ship_images" => "Ship screenshots",
       "boss_images" => "Boss pictures",
       "shop_items" => "Shop item pictures",
+      "shop_options" => "Shop choice pictures",
       "slack_profiles" => "Slack profile pictures",
       "bosses_art" => "Old boss art (retired columns)"
     }.freeze

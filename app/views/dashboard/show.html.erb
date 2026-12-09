@@ -6,7 +6,8 @@
 <% content_for :hide_footer, true %>
 <%# Orpheus stands bottom right; on a window where that would be on top of the next-step band it moves up above the band (controllers/nps_orpheus_controller.js). -%>
 <% content_for :nps_orpheus_lift, ".stage__next" %>
-<% prize_record = current_user.prize %>
+<%# The goal as aimed at (User#goal): the picked choice's picture, its price and its name with the choice. -%>
+<% prize_record = current_user.goal %>
 <%# shop-item opens the prize's pop-up (the Armoury's own: shop/_item_dialog) from the prize picture. -%>
 <%# Today's quests (flag `quests`) live on the stage, under the sticker button: the player's own state, never anyone else's. -%>
 <% quest_items = feature?(:quests, current_user) && !turbo_frame_request? && !@orders_requested ? (board = Quests::Board.for(current_user)).today_items + board.held_items : nil %>
@@ -27,7 +28,7 @@
     <%= render "dashboard/commit_dialog", d: @dashboard, open: params[:commit] == "1" %>
   <% end %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
-    <%= render "shop/item_dialog", prize: prize_record, total: @dashboard.coin_total, goal_key: prize_record.key, swap: true %>
+    <%= render "shop/item_dialog", prize: prize_record.prize, total: @dashboard.coin_total, goal: prize_record, swap: true %>
   <% end %>
 </div>
 <%= render "crew_invites/dialog" if Features.enabled?(:team) && !turbo_frame_request? %>
