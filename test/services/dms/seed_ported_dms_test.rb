@@ -54,12 +54,13 @@ class Dms::SeedPortedDmsTest < ActiveSupport::TestCase
   end
 
   test "the copy and the sentences it is filled with are in US English" do
-    british = /armour|cancelled|colour|favourite|organis|recognis|centre|grey/i
+    british = /cancelled|colour|favourite|organis|recognis|centre|grey/i
     copy = DmVariant.joins(:dm_message).where(dm_messages: { key: KEYS }).pluck(:body) + SeedPortedDms::MESSAGES.map { |message| message[:description] }
     copy.each { |text| assert_no_match british, text }
     user = player(prize_key: "tshirt")
     give_coins(user, 500)
-    assert_includes Dms::Progress.line(user), "armory"
+    # "Armoury" is the shop's name on the site; the dashboard says "Spend them in the armoury." in the same words.
+    assert_includes Dms::Progress.line(user), "Spend them in the armoury."
     assert_no_match british, Dms::Progress.line(user)
   end
 

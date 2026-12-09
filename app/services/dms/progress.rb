@@ -26,7 +26,7 @@ module Dms
 
       coins = balance(user)
       if coins >= prize.coins
-        "You have enough coins for your *#{prize.name}*! Spend them in the armory."
+        "You have enough coins for your *#{prize.name}*! Spend them in the armoury."
       elsif coins.positive?
         "You have #{coins_of_text(coins, prize.coins)} toward your *#{prize.name}*."
       else
