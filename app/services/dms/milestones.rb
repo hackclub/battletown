@@ -7,7 +7,7 @@ module Dms
   #                            Coins only arrive when a ship is approved, so this fires on the first sync after the approval that crossed halfway.
   #
   # Like Save Point, reaching a later milestone first means the earlier one is never sent: first_session is not offered once halfway was reached or sent.
-  # The two take part in the engine's global caps. Their goal is the click (Dms::Conversions).
+  # Delight-lane candidates for the decider (Dms::Pacing); at most one a run. Their goal is the click (Dms::Conversions).
   # "Enough to ship your first version" is not ported: Battletown has no minimum to ship, and the ship reminder DM (Dms::CommitShipReminder) already says it.
   module Milestones
     FIRST_SESSION = "milestone_first_session".freeze
@@ -15,45 +15,44 @@ module Dms
 
     module_function
 
-    # The DmSend (or nil, as Engine.offer does). At most one milestone per call.
-    def call(user, now: Time.current)
-      return nil unless user&.onboarded?
+    # A Dms::Pacing::Candidate (or nil). At most one milestone per call; `state` is a Dms::Pacing::State.
+    def candidate(state)
+      return nil unless state.user&.onboarded?
 
-      halfway(user, now) || first_session(user, now)
+      halfway(state) || first_session(state)
     end
 
-    # True when the first-session milestone is on and today is this player's first counted day: it speaks, and the cheer stays quiet.
     def speaks_instead?(user, today)
       DmMessage.exists?(key: FIRST_SESSION, enabled: true) && CountedDay.first_ever?(user, today)
     end
 
-    def halfway(user, now)
-      _message, reason = Engine.check(user: user, key: HALFWAY, subject_key: "milestone:halfway", now: now)
-      return nil if reason
+    def halfway(state)
+      user = state.user
+      return nil if Engine.check(user: user, key: HALFWAY, subject_key: "milestone:halfway", now: state.now).last
       return nil unless halfway_reached?(user)
 
       prize = Progress.paid_prize(user)
       balance = Progress.balance(user)
       vars = { coins: Progress.coins_text(balance), price: Progress.coins_text(prize.coins), coins_of_price: Progress.coins_of_text(balance, prize.coins), prize: prize.name }
-      Engine.offer(user: user, key: HALFWAY, subject_key: "milestone:halfway", vars: vars, buttons_vars: { dashboard_url: Notifications::Links.dashboard }, now: now)
+      Pacing::Candidate.build(key: HALFWAY, lane: "delight", need: :delight, subject_key: "milestone:halfway", vars: vars, idle_only: true,
+                              buttons_vars: { dashboard_url: Notifications::Links.dashboard }, meta: { "quiet_ok" => true })
     end
     private_class_method :halfway
 
-    def first_session(user, now)
-      today = Hours::Days.today(user.time_zone, now: now)
-      _message, reason = Engine.check(user: user, key: FIRST_SESSION, subject_key: "milestone:first_session", now: now)
-      return nil if reason
+    def first_session(state)
+      user = state.user
+      today = state.today
+      return nil if Engine.check(user: user, key: FIRST_SESSION, subject_key: "milestone:first_session", now: state.now).last
       return nil if halfway_reached?(user) || DmSend.where(user_id: user.id, dm_message_id: DmMessage.where(key: HALFWAY).select(:id)).exists?
       return nil unless CountedDay.first_ever?(user, today)
 
       minutes = Hours::Totals.seconds_for_date(user, today) / 60
       vars = { minutes: minutes, minutes_text: Words.count(minutes, "minute"), prize_tail: Progress.prize_tail(user) }
-      Engine.offer(user: user, key: FIRST_SESSION, subject_key: "milestone:first_session", vars: vars,
-                   buttons_vars: { dashboard_url: Notifications::Links.dashboard }, now: now)
+      Pacing::Candidate.build(key: FIRST_SESSION, lane: "delight", need: :delight, subject_key: "milestone:first_session", vars: vars, idle_only: true,
+                              buttons_vars: { dashboard_url: Notifications::Links.dashboard })
     end
     private_class_method :first_session
 
-    # Half the price or more, less than all of it, of a paid prize.
     def halfway_reached?(user)
       prize = Progress.paid_prize(user)
       return false unless prize

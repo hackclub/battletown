@@ -95,6 +95,10 @@ module Settings
       when "0" then current_user.mute_dms!
       when "1" then current_user.unmute_dms!
       end
+      case params[:dms_critical_only].to_s
+      when "1" then current_user.update_columns(dm_critical_only_at: current_user.dm_critical_only_at || Time.current)
+      when "0" then current_user.update_columns(dm_critical_only_at: nil)
+      end
     end
 
     # { kind => "0" | "1" }; anything else in the request is dropped.

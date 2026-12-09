@@ -89,7 +89,8 @@ module Notifications
       "schedule_changed" unless valid_recipient?(row, user)
     end
 
-    def veto(_row, _user) = nil
+    # An engine DM is checked once more at send time: a reminder queued earlier must still be true now (Dms::Pacing::Recheck).
+    def veto(row, user) = row.kind == "dm" ? Dms::Pacing::Recheck.veto(row, user, now: @now) : nil
 
     # An engine DM (kind "dm") builds a Dms::Content (text and Block Kit blocks) from its DmSend; every other kind is text from notifications.yml.
     def build_content(row, user)
@@ -137,6 +138,7 @@ module Notifications
       return cancel(row, "subject_gone", user) unless text
 
       deferral = QuietHours.deferral(@now, ActiveSupport::TimeZone[user.time_zone], config: @config)
+      return cancel(row, "quiet_hours", user) if deferral && row.kind == "dm" # an engine DM never waits out the night: the decider looks again when quiet hours end, so no backlog is replayed
       return defer(row, deferral) if deferral
 
       row.update!(attempts: row.attempts + 1, due_at: @now + @config.lease)

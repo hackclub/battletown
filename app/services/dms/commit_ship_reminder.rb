@@ -1,21 +1,15 @@
 module Dms
-  # The commit and ship reminders, as DMs. One step that a later change adds to Dms::AfterSync (it runs after every Hackatime sync); nothing here is wired to a
-  # job yet. It asks the dashboard's own decision (Dashboard::NextStep.for_user), so the DM and the dashboard can never disagree, and offers at most one message:
+  # The commit reminder as a pacing candidate (Dms::Pacing::Candidates), plus the values and links the ship ladder (Dms::Pacing::ShipLadder) shares with it. It asks the
+  # dashboard's own decision (Dashboard::NextStep.for_user), so the DM and the dashboard can never disagree. A result that is not `certain?` (GitHub could not say what
+  # is uncommitted) is never acted on: a DM is never built on a guess.
   #
-  #   :ship or :commit_and_ship  -> "ship_reminder_dm" (ship wins over commit; when a commit is also due the copy says to commit first)
-  #   :commit                    -> "commit_reminder"
-  #   any other step             -> nothing
+  # The commit message is sent once per "uncommitted run": when the uncommitted coding reaches 60 minutes (150 when GitHub finds the player's commits itself, because
+  # those players commit on their own, and then only when GitHub is not keeping up). More uncommitted time after that edits the same message (Dms::Pacing::Living);
+  # it is never a second DM. What identifies the run:
+  #   "commit:<project id>:<last counted ship id>:<last "I've committed" time>". The clock the dashboard reads (Dashboard::CommitProgress) restarts at the player's last
+  #   "I've committed" press (CommitSkip) or at their last ship (a commit found on GitHub restarts it too). So the key changes only when one of those happens.
   #
-  # A result that is not `certain?` (GitHub could not say what is uncommitted) sends nothing: a DM is never built on a guess.
-  #
-  # The commit DM goes only to players whose commits are not tracked automatically (automatic_commit_tracking?); the ship DM goes to everyone.
-  #
-  # What stops a repeat, besides each message's cooldown (6 hours for the commit one, 24 for the ship one, seeded on the DmMessage rows):
-  #   commit  "commit:<project id>:<last counted ship id>:<last "I've committed" time>". The clock the dashboard reads (Dashboard::CommitProgress) restarts
-  #           at the player's last "I've committed" press (CommitSkip) or at their last ship (a commit found on GitHub also restarts it, but those players get no commit DM). So the key changes only when
-  #           one of those happens, and a new reminder is possible only after they commit (or ship) and then build up more than an hour again.
-  #   ship    "ship:<project id>:<last counted ship id>". A ship window ends when a ship counts (Ship.window_taken), so it repeats only after a new ship.
-  # A player who stays in one stretch for days gets one DM for it, however many syncs see it.
+  # The ship message is no longer decided here: its steps come from the hours since the last ship (Dms::Pacing::ShipLadder).
   #
   # Buttons: the commit DM's button opens the dashboard with the commit pop-up already open (/dashboard?commit=1); the ship DM's opens the ship form.
   # Both are link buttons, sent as tracked /m/:token links by the engine.
@@ -25,19 +19,22 @@ module Dms
 
     module_function
 
-    # The DmSend (see Dms::Engine.offer), or nil when nothing was offered.
-    def call(user, now: Time.current)
-      result = Dashboard::NextStep.for_user(user, now: now)
-      return nil unless result.certain?
-
-      key = if result.ship_due? then SHIP_KEY elsif result.step == :commit then COMMIT_KEY end
-      return nil unless key
-
-      project = user.active_project
+    # The commit candidate for a player (a Dms::Pacing::Candidate), or nil. `state` is a Dms::Pacing::State.
+    def commit_candidate(state)
+      project = state.project
       return nil unless project
-      return nil if key == COMMIT_KEY && automatic_commit_tracking?(user, project, now)
 
-      offer(user, project, result, key, now)
+      result = state.next_step
+      return nil unless result.certain? && result.uncommitted_seconds.positive?
+      return nil if result.uncommitted_seconds < state.config.commit_seconds
+
+      tracked = automatic_commit_tracking?(state.user, project, state.now)
+      return nil if tracked && result.uncommitted_seconds < state.config.commit_seconds_tracked
+
+      last_ship = state.last_ship_id
+      subject = "commit:#{project.id}:#{last_ship}:#{commit_boundary(state.user, project)}"
+      Pacing::Candidate.build(key: COMMIT_KEY, lane: "comfort", need: :commit, subject_key: subject, vars: vars(state.user, project, result), buttons_vars: links(project),
+                              meta: { "uncommitted_seconds" => result.uncommitted_seconds })
     end
 
     # True while the new ship reminder is switched on: it replaces the old hours-based one (Notifications::ShipReminders), so the two never both DM.
@@ -54,19 +51,11 @@ module Dms
       %i[ok error].include?(lookup.status)
     end
 
-    def offer(user, project, result, key, now)
-      last_ship = Ship.window_taken.where(user_id: user.id).maximum(:id).to_i
-      subject = key == SHIP_KEY ? "ship:#{project.id}:#{last_ship}" : "commit:#{project.id}:#{last_ship}:#{commit_boundary(user, project)}"
-      Engine.offer(user: user, key: key, subject_key: subject, vars: vars(user, project, result), buttons_vars: links(project), now: now)
-    end
-    private_class_method :offer
-
     # When the player last pressed "I've committed" on the project (epoch seconds), 0 when never. The only commit time a commit DM can key on: a player whose
     # commits are found on GitHub never gets this DM (see automatic_commit_tracking?).
     def commit_boundary(user, project)
       CommitSkip.last_at(user_id: user.id, project_id: project.id)&.to_i.to_i
     end
-    private_class_method :commit_boundary
 
     def vars(user, project, result)
       prize = (Prize.find(user.prize_key)&.name if user.prize_key.present?)
@@ -81,11 +70,9 @@ module Dms
         commit_note: result.commit_due? ? " Commit your latest work first." : ""
       }
     end
-    private_class_method :vars
 
     def links(project)
       { commit_url: Notifications::Links.dashboard_commit, dashboard_url: Notifications::Links.dashboard, ship_url: Notifications::Links.ship_form(project.id) }
     end
-    private_class_method :links
   end
 end

@@ -37,6 +37,14 @@
           <span class="notification-settings__hint" id="dms_enabled_hint">Messages from Battletown on Slack that help you stay on track to get your prize.</span>
         </label>
       </li>
+      <li class="notification-settings__item">
+        <%= hidden_field_tag "dms_critical_only", "0", id: nil %>
+        <%= check_box_tag "dms_critical_only", "1", current_user.dms_critical_only?, id: "dms_critical_only", class: "notification-settings__box settings-switch", role: "switch", aria: { describedby: "dms_critical_only_hint" } %>
+        <label class="notification-settings__label" for="dms_critical_only">
+          <span class="notification-settings__title">Only coin and streak alerts</span>
+          <span class="notification-settings__hint" id="dms_critical_only_hint">Skip the nudges and cheers. You still hear when coins or your streak are about to be lost.</span>
+        </label>
+      </li>
     </ul>
   </fieldset>
   <% if feature?(:email) %>

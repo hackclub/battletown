@@ -12,8 +12,8 @@ jobs:
   team:pay_pending: { interval_minutes: 15, flag: team }
   notifications:dispatch: { interval_minutes: 5 }
   notifications:ship_reminders: { interval_minutes: 15 }
-  # The evening streak saver DM (Dms::StreakSaver): offered between 18:00 and 21:00 on each player's own clock, so it runs every 15 minutes. Does nothing while the message is off.
-  dms:streak_saver: { interval_minutes: 15 }
+  # The DM decider (Dms::Pacing::Tick): the ship ladder, the streak saver, bumps and the first message after quiet hours are decided from each player's own clock, so it runs every 15 minutes. Does nothing while every message is off.
+  dms:decide: { interval_minutes: 15 }
   notifications:schedule_all: { interval_minutes: 1440 }
   notifications:returning_nudges: { interval_minutes: 1440, flag: returning }
   notifications:prune: { interval_minutes: 1440 }
