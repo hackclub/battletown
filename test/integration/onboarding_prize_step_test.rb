@@ -59,6 +59,7 @@ class OnboardingPrizeStepTest < ActionDispatch::IntegrationTest
   private
 
   def with_featured_config(list)
+    Game::Config.current # read the real coin settings first: the stub below answers every config_for, so a reset cache would read it
     app = Rails.application
     original = app.method(:config_for)
     app.define_singleton_method(:config_for) { |*_args| { onboarding: { featured_prizes: list } } }
