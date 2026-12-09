@@ -227,12 +227,12 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     submit_ship(first)
     assert_equal [ 0, 0 ], totals
 
-    # The name now belongs to another project: the covered date does not come back, a later one counts.
+    # The name now belongs to another project: the covered date does not come back (except time recorded after the ship was sent), a later one counts.
     second = make_project(owner, name: "Second", hackatime: nil)
     first.hackatime_links.update_all(project_id: second.id)
-    code(owner, CODED_ON, 1 * HOUR, hackatime: "moved-name") # same date as the shipped window: covered
+    code(owner, CODED_ON, 1 * HOUR, hackatime: "moved-name") # the shipped date, recorded after the ship was sent: free again
     code(owner, CODED_ON + 1, 90 * 60, hackatime: "moved-name")
-    assert_equal [ 90 * 60, 1 ], totals
+    assert_equal [ HOUR + 90 * 60, 1 ], totals
   end
 
   test "a ship saved before names were recorded covers the names linked to its own project" do
