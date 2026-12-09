@@ -47,11 +47,11 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 3 * HOUR, ship.approved_seconds
     assert_equal @reviewer, ship.reviewer
     assert_equal NOW, ship.reviewed_at
-    assert_equal [ 30, 2 ], [ result.credit.base_coins, result.credit.bonus_coins ]
-    assert_equal({ base: 30, bonus: 2, quests: 0, total: 32 }, ship.coin_breakdown)
+    assert_equal [ 30, 1 ], [ result.credit.base_coins, result.credit.bonus_coins ]
+    assert_equal({ base: 30, bonus: 1, quests: 0, total: 31 }, ship.coin_breakdown)
     assert_equal [ "ship_approval", "streak_bonus" ], ledger.map(&:kind)
     assert_equal [ [ "Ship", ship.id ] ] * 2, ledger.map { |row| [ row.reference_type, row.reference_id ] }
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
     assert_nil ship.payout_note
     assert_equal [ { ship_id: ship.id } ], payloads
   end
@@ -63,7 +63,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     payloads = events("ship_approved.battletown") { assert approve(stale).unavailable? }
     assert_empty payloads
     assert_equal 2, ledger.count
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
     assert_equal "approved", ship.reload.status
   end
 
@@ -124,7 +124,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
   test "an unverified user gets the coins credited (they stay locked in the shop task, not here)" do
     assert @user.verification_needs_submission?
     approve(three_hour_ship)
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
   end
 
   test "a project's first ship keeps the full rate to 10 hours" do
@@ -166,7 +166,7 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_empty Ships::Approve.unsettled_dates(ship.reload, now: moment)
     result = approve(ship, now: moment)
     assert_empty result.unsettled_dates
-    assert_equal 2, result.credit.bonus_coins
+    assert_equal 1, result.credit.bonus_coins
   end
 
   # Ships::Submit and Project#discard! hold the user's row and then write ship rows; taking the ship first here could deadlock.

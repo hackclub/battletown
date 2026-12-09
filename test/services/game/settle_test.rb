@@ -31,7 +31,7 @@ class Game::SettleTest < ActiveSupport::TestCase
     list = rows.to_a
     assert_equal (D[1]..D[4]).to_a, list.map(&:local_date)
     assert_equal [ 1, 2, 2, 3 ], list.map(&:streak_15)
-    assert_equal [ 500, 700, 0, 810 ], list.map(&:bonus_bps)
+    assert_equal [ 400, 500, 0, 580 ], list.map(&:bonus_bps)
     assert_equal [ false, true, false, false ], list.map(&:goal_met)
     assert_equal [ false, false, true, false ], list.map(&:freeze_used)
     assert_equal [ 0, 1, 0, 0 ], list.map(&:goal_streak)
@@ -171,7 +171,7 @@ class Game::SettleTest < ActiveSupport::TestCase
     Game::HoursSource.current = @source
     @source.seconds = { D[1] => 900 }
     Game::Settle.call(@user, through: Time.utc(2026, 11, 2, 12))
-    assert_equal 500, rows.first.bonus_bps
+    assert_equal 400, rows.first.bonus_bps
   ensure
     Game::HoursSource.reset!
   end

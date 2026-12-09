@@ -26,7 +26,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
 
   test "a new player: the streak heading is the first step's bonus and the track is empty" do
     result = boosts
-    assert_equal "Streak +5%", result.streak_heading
+    assert_equal "Streak +4%", result.streak_heading
     track = result.streak_track
     assert_equal 0, track.days
     assert_equal 0.0, track.fill_percent
@@ -34,7 +34,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     assert_equal [ 25.0, 50.0, 75.0, 100.0 ], track.milestones.map(&:position), "evenly spaced, not in proportion to the days"
     assert_equal [ false ] * 4, track.milestones.map(&:reached)
     assert_equal [ true, false, false, false ], track.milestones.map(&:next)
-    assert_equal [ "+5%", "+8%", "+12%", "+20%" ], track.milestones.map(&:bonus_text), "whole percents: more days, a bigger bonus"
+    assert_equal [ "+4%", "+5.8%", "+9.2%", "+15%" ], track.milestones.map(&:bonus_text), "one decimal at most: more days, a bigger bonus"
     assert_equal "0 days \u00b7 +0%", result.streak_summary
   end
 
@@ -44,10 +44,10 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
       DailyResult.where(user_id: @user.id).delete_all
       code((TODAY - (days - 1))..TODAY)
       result = boosts
-      header = result.streak_summary[/\+(\d+)%/, 1].to_i
+      header = result.streak_summary[/\+([\d.]+)%/, 1].to_f
       marks = result.streak_track.milestones
-      reached = marks.select(&:reached).map { |mark| mark.bonus_text[/\d+/].to_i }.max || 0
-      upcoming = marks.reject(&:reached).map { |mark| mark.bonus_text[/\d+/].to_i }.min
+      reached = marks.select(&:reached).map { |mark| mark.bonus_text[/[\d.]+/].to_f }.max || 0
+      upcoming = marks.reject(&:reached).map { |mark| mark.bonus_text[/[\d.]+/].to_f }.min
       assert_operator header, :>=, reached, "#{days} days: header #{header}% under a reached marker (#{reached}%)"
       assert_operator header, :<, upcoming, "#{days} days: header #{header}% reaches the next marker (#{upcoming}%)" if upcoming
       [ days, result.streak_summary, reached, upcoming ]
@@ -67,7 +67,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
   test "day 14 and beyond: the top of the ramp, a full bar, every marker reached" do
     code((TODAY - 20)..TODAY)
     result = boosts
-    assert_equal "Streak +20%", result.streak_heading
+    assert_equal "Streak +15%", result.streak_heading
     assert_equal 100.0, result.streak_track.fill_percent
     assert_equal [ 3, 7, 14 ], result.streak_track.milestones.map(&:day), "past the last day there is no next-day marker"
     assert_equal [ true ] * 3, result.streak_track.milestones.map(&:reached)
@@ -90,7 +90,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
         assert_nil target
       else
         assert_equal days + 1, target.day, "streak #{days}: the next day"
-        assert_equal "+#{ramp.fetch(days) / 100}%", target.bonus_text
+        assert_equal "+#{format('%g', ramp.fetch(days) / 100.0)}%", target.bonus_text
         assert_not target.reached
       end
       assert_equal (1..shown.size).map { |i| (i * 100.0 / shown.size).round(2) }, track.milestones.map(&:position)
@@ -121,8 +121,8 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     assert_equal :empty, streak.state
     assert_equal "No streak yet", streak.headline
     assert_nil streak.today_text
-    assert_equal "Code 15 minutes more to start a streak and earn +5% today.", streak.counted_text
-    assert_equal "20% max at day 14", streak.next_text
+    assert_equal "Code 15 minutes more to start a streak and earn +4% today.", streak.counted_text
+    assert_equal "15% max at day 14", streak.next_text
   end
 
   test "streak day 1 once today counts, with tomorrow's step up and the cap" do
@@ -130,9 +130,9 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     streak = boosts.streak
     assert_equal :active, streak.state
     assert_equal "1 day in a row", streak.headline
-    assert_equal "Today's bonus: +5%", streak.today_text
+    assert_equal "Today's bonus: +4%", streak.today_text
     assert_equal "Today has counted.", streak.counted_text
-    assert_equal "+7% tomorrow, 20% max at day 14", streak.next_text
+    assert_equal "+5% tomorrow, 15% max at day 14", streak.next_text
   end
 
   test "mid-ramp, not counted yet today: the minutes left to keep the streak" do
@@ -140,7 +140,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     code(TODAY, seconds: 360)
     streak = boosts.streak
     assert_equal :active, streak.state
-    assert_equal "Code 9 minutes more to keep your streak and earn +9.2% today.", streak.counted_text
+    assert_equal "Code 9 minutes more to keep your streak and earn +6.7% today.", streak.counted_text
     assert_equal false, streak.counted
     assert_nil streak.today_text
   end
@@ -149,7 +149,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     code((TODAY - 20)..TODAY)
     streak = boosts.streak
     assert_equal "21 days in a row", streak.headline
-    assert_equal "At the 20% max. Keep it going.", streak.next_text
+    assert_equal "At the 15% max. Keep it going.", streak.next_text
   end
 
   test "a freeze ready, then used with a count of coding days until it is back" do
@@ -171,7 +171,7 @@ class Dashboard::BoostsTest < ActiveSupport::TestCase
     streak = boosts.streak
     assert_equal :broken, streak.state
     assert_equal "Streak broken", streak.headline
-    assert_match(/You lost a 4-day streak\. A new one starts at \+5% on day 1 and is back to the 20% max by day 14\./, streak.broken_text)
+    assert_match(/You lost a 4-day streak\. A new one starts at \+4% on day 1 and is back to the 15% max by day 14\./, streak.broken_text)
   end
 
   test "every number is read from the config" do

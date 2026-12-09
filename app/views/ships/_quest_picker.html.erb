@@ -11,7 +11,7 @@
 <% ticked = params[:quest_ids].nil? ? (ship&.persisted? ? board.attached_ids(ship) : board.active_ids) : Array(params[:quest_ids]).grep(String).map(&:to_i) %>
 <fieldset class="field quest-picker" aria-describedby="quest-picker-hint">
   <legend>Quests (optional)</legend>
-  <p class="field__hint" id="quest-picker-hint">Did you do a quest? Pick up to <%= config.max_per_ship %> and the reviewer checks each one. Every quest they confirm adds its percent (<%= quest_percents_text(config) %>, by difficulty) to the coins of your first <%= config.bonus_hours_cap %> approved hours. A quest counts once.</p>
+  <p class="field__hint" id="quest-picker-hint">Did you do a quest? Pick up to <%= config.max_per_ship %>, one of each difficulty, and the reviewer checks each one. Every quest they confirm adds its percent (<%= quest_percents_text(config) %>, by difficulty) to the coins of your first <%= config.bonus_hours_cap %> approved hours. A quest counts once.</p>
   <%# Always sent, so unticking every box clears the list. -%>
   <%= hidden_field_tag "quest_ids[]", "", id: nil %>
   <% if choices.empty? %>

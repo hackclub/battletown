@@ -63,10 +63,10 @@ class Coins::ConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "approving the same ship from two threads credits exactly once" do
-    source = StubHoursSource.new({ Date.new(2026, 11, 1) => 3600, Date.new(2026, 11, 2) => 3600 })
+    source = StubHoursSource.new({ Date.new(2026, 11, 1) => 7200, Date.new(2026, 11, 2) => 7200 })
     ship = [ "Ship", 4242 ]
     call = lambda do
-      Coins::ApproveShip.call(user: User.find(@user.id), ship_reference: ship, approved_seconds: 7200,
+      Coins::ApproveShip.call(user: User.find(@user.id), ship_reference: ship, approved_seconds: 14_400,
                               window_dates: Date.new(2026, 11, 1)..Date.new(2026, 11, 2), source: source, now: Time.utc(2026, 11, 10, 12))
     end
     outcomes = race(call, call, call)
@@ -75,8 +75,8 @@ class Coins::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal 1, outcomes.count { |_, result| !result.already_approved }
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "ship_approval").count
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "streak_bonus").count
-    # 2h = 20 base; bonus 5% + 7% of 10 coins each = 1.2: 21.2 in all, rounded to the nearest coin with the base: 21
-    assert_equal 21, Coins::Balance.total(@user)
+    # 4h = 40 base; bonus 4% + 5% of 20 coins each = 1.8, rounded down: 41
+    assert_equal 41, Coins::Balance.total(@user)
   end
 
   test "settling from two threads writes each day once" do

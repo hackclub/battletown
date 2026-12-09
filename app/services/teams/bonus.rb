@@ -8,10 +8,10 @@ module Teams
   # crew spread over time zones is approximate (a teammate's 23:30 can fall on a different calendar day for the earner).
   #
   # The bonus on those dates is `bps` of each date's base coins (ship approval's allocation of the approved seconds to
-  # dates, with the deflation gradient, exactly as Coins::ShipPayout does it), summed exactly and rounded once to the nearest whole coin,
-  # a half rounding up, by the same rule as the ship payout (Coins::Conversion.round_units_to_coins):
-  # round(sum of base coins of matched dates x bps / 10000). It adds to the base coins and to the streak bonus and is never
-  # multiplied by either: it is its own ledger row.
+  # dates, with the deflation gradient, exactly as Coins::ShipPayout does it), summed exactly and rounded once DOWN to a whole coin, like
+  # every bonus row (Coins::Conversion.floor_units_to_coins): floor(sum of base coins of matched dates x bps / 10000). It is paid
+  # after approval, so it is floored on its own and the ship's bonuses together never pass the exact bonus. It adds to the base
+  # coins, the streak bonus and the quests and is never multiplied by any of them: it is its own ledger row.
   module Bonus
     # One person's side of the maths. `zone` is an ActiveSupport::TimeZone, `seconds_by_date` { Date => counted seconds }.
     Member = Data.define(:joined_at, :zone, :seconds_by_date) do
@@ -41,7 +41,7 @@ module Teams
       weighted = payout.per_date.sum do |date, row|
         wanted.include?(date) ? Coins::Conversion.units_for_span(row[:counted_before_seconds], row[:allocated_seconds], first_ship: first_ship, deflate: row[:deflates], config: game_config) * bps : 0
       end
-      Coins::Conversion.round_units_to_coins(weighted, scale: 10_000)
+      Coins::Conversion.floor_units_to_coins(weighted, scale: 10_000)
     end
 
     def call(approved_seconds:, coded_seconds_by_date:, earner:, teammates:, threshold:, bps:, eligible_dates: nil, first_ship: false, deflating_dates: nil, game_config: Game::Config.current)

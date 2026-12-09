@@ -37,7 +37,7 @@ class ReturningDashboardTest < ActionDispatch::IntegrationTest
       assert_equal "Welcome back!", banner.title
       assert_equal 3, banner.days_left
       assert_match(/boosted for 3 more days/, banner.message)
-      assert_match(/at least 10\.3%/, banner.message)
+      assert_match(/at least 7\.5%/, banner.message)
     end
   end
 
@@ -57,7 +57,7 @@ class ReturningDashboardTest < ActionDispatch::IntegrationTest
     with_feature(:returning) do
       presenter = dashboard
       assert_nil presenter.returning_banner
-      assert_match(/10\.3%/, presenter.quick_streak.today_bonus_text)
+      assert_match(/7\.5%/, presenter.quick_streak.today_bonus_text)
     end
   end
 
@@ -66,7 +66,7 @@ class ReturningDashboardTest < ActionDispatch::IntegrationTest
     with_feature(:returning) do
       presenter = dashboard
       assert_nil presenter.returning_banner
-      assert_match(/11\.3%/, presenter.quick_streak.today_bonus_text) # day 6 of a real streak: the plain ramp, no floor involved
+      assert_match(/8\.3%/, presenter.quick_streak.today_bonus_text) # day 6 of a real streak: the plain ramp, no floor involved
     end
   end
 
@@ -78,14 +78,14 @@ class ReturningDashboardTest < ActionDispatch::IntegrationTest
       presenter = dashboard
       assert_nil presenter.returning_banner
       assert_equal 0, WelcomeBackWindow.count
-      assert_match(/Today's bonus: 7%/, presenter.quick_streak.today_bonus_text)
+      assert_match(/Today's bonus: 5%/, presenter.quick_streak.today_bonus_text)
     end
   end
 
   test "the idle person's projected figure is the plain ramp with the flag off" do
     code(@user, @today - 10, 900)
     without_feature(:returning) do
-      assert_match(/Today's bonus: 5%/, dashboard.quick_streak.today_bonus_text)
+      assert_match(/Today's bonus: 4%/, dashboard.quick_streak.today_bonus_text)
     end
   end
 end

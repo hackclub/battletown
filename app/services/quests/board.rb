@@ -91,11 +91,11 @@ module Quests
     # Quest ids attached to this ship now.
     def attached_ids(ship) = ship&.persisted? ? ship.ship_quests.pluck(:quest_id) : []
 
-    # The percent the best of the player's open ships would earn if the reviewer confirmed every quest on it (the biggest `max_per_ship`
-    # of them, each at its difficulty's percent): for the "you're earning" line.
+    # The percent the best of the player's open ships would earn if the reviewer confirmed every quest on it (one per difficulty, the biggest
+    # `max_per_ship` of them, each at its difficulty's percent, as Quests::Bonus pays): for the "you're earning" line.
     def pending_percent
       rows = ShipQuest.unconfirmed.joins(:ship, :quest).where(user_id: @user.id, ships: { status: %w[draft submitted] }).pluck(:ship_id, "quests.difficulty")
-      rows.group_by(&:first).values.map { |ship_rows| ship_rows.map { |(_, difficulty)| @config.percent(difficulty) }.sort.reverse.first(@config.max_per_ship).sum }.max.to_i
+      rows.group_by(&:first).values.map { |ship_rows| Bonus.counted_tiers(ship_rows.map(&:last), @config).sum { |tier| @config.percent(tier) } }.max.to_i
     end
 
     private

@@ -150,16 +150,16 @@ class Coins::ShipPayoutTest < ActiveSupport::TestCase
 
   test "the bonus applies to deflated base coins" do
     result = payout(approved_seconds: 7 * HOUR, coded_seconds_by_date: { D1 => 7 * HOUR }, bonus_bps_by_date: { D1 => 1000 })
-    # base 67 (50 + 9 + 8), 10% = 6.7: total 73.7 rounds to 74
-    assert_equal [ 67, 7, 74 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    # base 67 (50 + 9 + 8), 10% = 6.7, rounded down: 73
+    assert_equal [ 67, 6, 73 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
   end
 
   test "rounding happens once at the end: fractions from several dates add up first" do
-    # Each date: 1 hour of approved time at 5.0% = 0.5 coin of bonus; three dates make 1.5 coins, which rounds (half up)
-    # to 2. Rounding each date on its own would have made 3 x 1 = 3; flooring once (the old rule) made 1.
+    # Each date: 1 hour of approved time at 5.0% = 0.5 coin of bonus; three dates make 1.5 coins, which rounds down to 1.
+    # Rounding each date on its own would have made 0 (flooring each) or 3 (half up each).
     result = payout(approved_seconds: 3 * HOUR, coded_seconds_by_date: { D1 => HOUR, D2 => HOUR, D3 => HOUR },
                     bonus_bps_by_date: { D1 => 500, D2 => 500, D3 => 500 })
-    assert_equal [ 30, 2, 32 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    assert_equal [ 30, 1, 31 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
   end
 
   test "a date without a bonus entry earns none" do

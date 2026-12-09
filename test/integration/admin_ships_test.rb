@@ -213,16 +213,16 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
       assert_redirected_to "/admin/ships"
       follow_redirect!
     end
-    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 2 streak bonus coins\. The queue is empty/
+    assert_select ".flash--notice", text: /Approved\. Credited 30 coins plus 1 streak bonus coin\. The queue is empty/
     @ship.reload
     assert_equal "approved", @ship.status
     assert_equal 3 * HOUR, @ship.approved_seconds
     assert_equal @admin, @ship.reviewer
     assert_nil @ship.claimed_by_id
-    assert_equal({ base: 30, bonus: 2, quests: 0, total: 32 }, @ship.coin_breakdown)
-    assert_equal 32, Coins::Balance.total(@teen)
+    assert_equal({ base: 30, bonus: 1, quests: 0, total: 31 }, @ship.coin_breakdown)
+    assert_equal 31, Coins::Balance.total(@teen)
     travel_to(NOW) { get "/admin/ships/#{@ship.id}" }
-    assert_select ".hours-graph__note", text: /30 base \+ 2 streak bonus = 32 coins/
+    assert_select ".hours-graph__note", text: /30 base \+ 1 streak bonus = 31 coins/
     assert_select "form[action$='/approve']", 0
     assert_select ".admin-queue", 0
   end
@@ -237,7 +237,7 @@ class AdminShipsTest < ActionDispatch::IntegrationTest
     end
     assert_select ".flash--alert", text: /no longer waiting/
     assert_equal 2, CoinTransaction.where(user_id: @teen.id).count
-    assert_equal 32, Coins::Balance.total(@teen)
+    assert_equal 31, Coins::Balance.total(@teen)
   end
 
   test "approved hours can be lowered in steps but never raised, and bad values change nothing" do

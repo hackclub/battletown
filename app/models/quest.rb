@@ -3,7 +3,7 @@
 # (staff aim for one of each difficulty, config quests.difficulties). Nothing is generated.
 #
 # A player attaches quests to a ship at submission (ShipQuest, Quests::Attach) on the day they go live (plus `attach_window_days` more, 0 now), for longer if they selected it (held, see Quests::Board), and a
-# reviewer confirms the ones really done (Quests::Bonus pays each its difficulty percent, up to 3). The old weekly quests (goal checks and flat coins) are
+# reviewer confirms the ones really done (Quests::Bonus pays each its difficulty percent, one per difficulty, up to 3). The old weekly quests (goal checks and flat coins) are
 # kept as `legacy` rows: no screen, scope or payout reads them any more.
 #
 # A quest can be changed or deleted until its day has begun anywhere on Earth (`started?`, the same rule as a boss week, Game::Weeks.started?);
@@ -45,7 +45,7 @@ class Quest < ApplicationRecord
     Game::Weeks.started?(self, now: now)
   end
 
-  # What this quest adds when a reviewer confirms it, in percent, and the words a player and a reviewer see ("Hard · +45%").
+  # What this quest adds when a reviewer confirms it, in percent, and the words a player and a reviewer see ("Hard · +15%").
   def bonus_percent = Quests::Config.current.percent(difficulty)
 
   def difficulty_label = Quests::Config.current.label(difficulty)

@@ -379,12 +379,12 @@ module Admin
     def quest_notice(quests)
       return "" if quests.paid.empty?
 
-      " and #{quests.coins} coins for #{helpers.pluralize(quests.paid.size, 'quest')}"
+      " and #{helpers.pluralize(quests.coins, 'coin')} for #{helpers.pluralize(quests.paid.size, 'quest')}"
     end
 
     def approved_notice(result)
       credit = result.credit
-      "Approved. Credited #{credit.base_coins} coins plus #{credit.bonus_coins} streak bonus coins#{quest_notice(result.quests)}."
+      "Approved. Credited #{helpers.pluralize(credit.base_coins, 'coin')} plus #{helpers.pluralize(credit.bonus_coins, 'streak bonus coin')}#{quest_notice(result.quests)}."
     end
   end
 end

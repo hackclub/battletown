@@ -58,7 +58,7 @@ class Ships::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal 2, outcomes.count { |_, result| result.unavailable? }
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "ship_approval").count
     assert_equal 1, CoinTransaction.where(user_id: @user.id, kind: "streak_bonus").count
-    assert_equal 32, Coins::Balance.total(@user)
+    assert_equal 31, Coins::Balance.total(@user)
     assert_equal "approved", ship.reload.status
   end
 

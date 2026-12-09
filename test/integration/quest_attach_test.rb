@@ -53,21 +53,21 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
-    assert_select "[data-quest-option='#{live.id}'] .ship-bonus", text: "+30%"
+    assert_select "[data-quest-option='#{live.id}'] .ship-bonus", text: "+10%"
     assert_select "input[name='quest_ids[]'][value='#{recent.id}']", 0, "yesterday's quest is gone unless the player selected it"
     assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
     assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
     assert_no_match(/Tomorrow/, response.body)
   end
 
-  test "ticked quests are attached to the ship, unconfirmed, and the cap of 3 holds" do
-    quests = Array.new(4) { make_quest }
+  test "ticked quests are attached to the ship, unconfirmed, one of each difficulty" do
+    quests = %w[easy medium hard easy hard].map { |tier| make_quest(difficulty: tier) }
     sign_in_as @user
     ship_form(quests.map(&:id))
 
     ship = Ship.order(:id).last
     assert_equal "submitted", ship.status
-    assert_equal quests.first(3).map(&:id), attached
+    assert_equal quests.first(3).map(&:id), attached, "the second easy and hard quests are dropped"
     assert_equal [ ship.id ], ShipQuest.pluck(:ship_id).uniq
     assert_equal 0, ShipQuest.confirmed.count
   end
@@ -168,7 +168,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/quest bonus coins?/, response.body)
     assert_select ".ship-result strong", text: "Hard one"
-    assert_select ".ship-result .quest-tier--hard", text: "Hard · +45%"
+    assert_select ".ship-result .quest-tier--hard", text: "Hard · +15%"
   end
 
   test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do
@@ -209,9 +209,9 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".stage__quest-rows .quest-row", 3
     assert_select "dialog.modal--quests .quest-row", 3, "the same rows are in the pop-up sheet for narrow windows"
-    assert_select ".stage__quest-rows .quest-row--attached .quest-row__percent", text: "Adds +45%"
+    assert_select ".stage__quest-rows .quest-row--attached .quest-row__percent", text: "Adds +15%"
     assert_select ".stage__quest-rows .quest-row--attached .quest-row__tier", text: "Hard"
-    assert_select ".stage__quest-rows .quest-row--open .quest-row__percent", text: "Adds +30%"
+    assert_select ".stage__quest-rows .quest-row--open .quest-row__percent", text: "Adds +10%"
     assert_select ".stage__quest-rows .quest-row--attached .quest-row__btn", text: /On your ship/
     assert_select ".stage__quest-rows .quest-row--confirmed .quest-row__btn", text: /Confirmed/
     assert_select ".stage__quest-rows .quest-row--open button", text: "Set active"

@@ -13,12 +13,11 @@ module Coins
   #    in no set, always pays the full rate, yet still counts toward the thresholds (its seconds are part of the ship's position).
   # 3. Each date's base coins get that date's bonus_bps (a date missing from bonus_bps_by_date earns no bonus).
   #
-  # Everything stays in exact units (see Conversion) and is rounded ONCE at the end to the nearest whole coin, a half
-  # rounding up (Conversion.round_units_to_coins): base_coins is the rounded whole base, total_coins the rounded base
-  # plus bonus, and bonus_coins is the difference. It is never negative: bonus units are never negative (a negative
-  # bps is refused), so the exact total is at least the exact base, and rounding to nearest never reverses that order
-  # (round(base) is round(base * 10_000 / 10_000), the same rule on a number that is not larger). per_date holds the
-  # seconds (and where the date starts in the ship's count) and the bps behind the payout, never a coin amount: only the totals are coins.
+  # Everything stays in exact units (see Conversion) and is rounded ONCE at the end: base_coins is the exact base rounded to the
+  # nearest whole coin, a half rounding up (Conversion.round_units_to_coins); bonus_coins is the exact streak bonus rounded DOWN
+  # (a bonus never pays past its exact amount, so all of a ship's bonuses stay within coins.max_total_bonus_percent: see Conversion),
+  # and total_coins is their sum. The bonus is never negative (a negative bps is refused). per_date holds the seconds (and where the date
+  # starts in the ship's count) and the bps behind the payout, never a coin amount: only the totals are coins.
   module ShipPayout
     class NothingToAllocate < ArgumentError; end
 
@@ -52,8 +51,8 @@ module Coins
       end
 
       base = Conversion.round_units_to_coins(base_units_total)
-      total = Conversion.round_units_to_coins(base_units_total * 10_000 + weighted_total, scale: 10_000)
-      Result.new(base_coins: base, bonus_coins: total - base, total_coins: total, per_date: per_date.freeze)
+      bonus = Conversion.floor_units_to_coins(weighted_total, scale: 10_000)
+      Result.new(base_coins: base, bonus_coins: bonus, total_coins: base + bonus, per_date: per_date.freeze)
     end
 
     # { date => seconds } summing exactly to `approved`, proportional to the coded seconds.

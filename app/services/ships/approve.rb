@@ -12,7 +12,7 @@ module Ships
   # locks; the payout itself is spread over the ship's own snapshot (Ships::SnapshotSource).
   #
   # `confirmed_quest_ids` are the quests the reviewer ticked on the review page (Quests::Bonus: only quests attached to this ship, their difficulty percent each on the
-  # first 5 approved hours, 3 at most, each once per player).
+  # first 5 approved hours, one per difficulty and 3 at most, each once per player).
   #
   # Staff can never approve their own ship (`OwnShip`, a kind of Invalid, so the friendly message reaches the admin).
   #

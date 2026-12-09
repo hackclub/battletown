@@ -11,15 +11,18 @@ module Game
   # the multiplier) no longer has to be a whole number of coins an hour: the rate falls along a straight line, so a span's coins
   # are an exact fraction that Coins::Conversion rounds ONCE at the end, to a whole coin.
   # The streak bonus on a day is a share of that day's coins, so it can be a fraction until the payout rounds it once.
+  # `max_total_bonus_bps` is the cap on all bonuses of one ship together; Game::BonusCap checks the other configs against it.
   #
   # Ship deflation (coins only, never boss damage) is a gradient: full rate until `deflation_start` (counted in hours since the
   # previous ship, or since the project's first ship's own start for a project's FIRST ship, where it starts later), then a straight
   # fall over `deflation_taper` to coins_per_hour x multiplier, then flat.
   Config = Data.define(:coins_per_hour, :deflation_start_seconds, :first_ship_deflation_start_seconds, :deflation_taper_seconds, :ship_warning_seconds,
                        :deflation_multiplier_milli, :deflation_from, :quick_seconds,
-                       :goal_seconds, :cooldown_seconds, :grace_seconds, :freeze_regen_days, :freeze_starts_available, :ramp_bps) do
+                       :goal_seconds, :cooldown_seconds, :grace_seconds, :freeze_regen_days, :freeze_starts_available, :ramp_bps,
+                       :max_total_bonus_bps) do
     def initialize(**fields)
-      %i[coins_per_hour deflation_start_seconds first_ship_deflation_start_seconds deflation_taper_seconds ship_warning_seconds deflation_multiplier_milli quick_seconds goal_seconds cooldown_seconds grace_seconds freeze_regen_days].each do |name|
+      %i[coins_per_hour deflation_start_seconds first_ship_deflation_start_seconds deflation_taper_seconds ship_warning_seconds deflation_multiplier_milli quick_seconds goal_seconds cooldown_seconds grace_seconds freeze_regen_days
+         max_total_bonus_bps].each do |name|
         raise ArgumentError, "Game::Config #{name} must be an Integer, got #{fields[name].inspect}" unless fields[name].is_a?(Integer)
       end
       unless Array(fields[:ramp_bps]).all?(Integer)
@@ -84,7 +87,8 @@ module Game
         grace_seconds: non_negative_integer(streaks.fetch(:grace_hours), "streaks.grace_hours") * 3600,
         freeze_regen_days: positive_integer(streaks.fetch(:freeze_regen_days), "streaks.freeze_regen_days"),
         freeze_starts_available: streaks.fetch(:freeze_starts_available) == true,
-        ramp_bps: Array(streaks.fetch(:ramp_percent)).map { |percent| scaled(percent, 100, "streaks.ramp_percent", 0..10_000) }.freeze
+        ramp_bps: Array(streaks.fetch(:ramp_percent)).map { |percent| scaled(percent, 100, "streaks.ramp_percent", 0..10_000) }.freeze,
+        max_total_bonus_bps: non_negative_integer(coins.fetch(:max_total_bonus_percent), "coins.max_total_bonus_percent") * 100
       ).tap { |config| raise ArgumentError, "game.yml: streaks.ramp_percent needs at least one value" if config.ramp_bps.empty? }
     end
 
