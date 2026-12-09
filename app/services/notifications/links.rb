@@ -10,6 +10,9 @@ module Notifications
 
     def dashboard = absolute(routes.dashboard_path)
 
+    # The dashboard with the commit pop-up already open (/dashboard?commit=1).
+    def dashboard_commit = absolute(routes.dashboard_path(commit: 1))
+
     def ship_form(project_id) = absolute(routes.new_project_ship_path(project_id))
 
     # The ship form pre-filled from a rejected ship, so a fix is one click away.
