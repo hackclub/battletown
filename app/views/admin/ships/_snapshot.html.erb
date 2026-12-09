@@ -118,10 +118,10 @@
         </section>
       <% end %>
 
-      <% if entry.status_approved? || entry.status_rejected? %>
+      <% if entry.status_approved? || entry.sent_back? %>
         <p class="small">
           <% if entry.status_approved? %>Approved for <%= ship_hours(entry.approved_seconds) %><%= " by #{entry.reviewer.display_name}" if entry.reviewer&.display_name.present? %>.<% end %>
-          <% if entry.status_rejected? %>Sent back: <%= entry.rejection_reason %><% end %>
+          <% if entry.sent_back? %><%= entry.status_rejected? ? "Rejected" : "Changes needed" %>: <%= entry.rejection_reason %><% end %>
         </p>
       <% end %>
     </article>

@@ -79,7 +79,7 @@ class AdminQuestsTest < ActionDispatch::IntegrationTest
       assert_match(/Needs an easy and a hard quest/, heads.first.parent.text, "a day missing tiers says which")
     end
     assert_select "a[href=?]", "/admin/quests/new?day=#{(TODAY + 3).iso8601}&difficulty=hard"
-    assert_match "Hard · +45%", response.body
+    assert_match "Hard · +15%", response.body
     assert_match(/days? still need quests/, response.body)
   end
 
@@ -235,7 +235,7 @@ class AdminQuestReviewTest < ActionDispatch::IntegrationTest
     code(@teen, D[9], 5 * 3600)
     @ship = submit_ship(@project)
     @duck = make_quest(starts_on: D[9], title: "Duck quest")
-    @cow = make_quest(starts_on: D[9], title: "Cow quest")
+    @cow = make_quest(starts_on: D[9], title: "Cow quest", difficulty: "hard")
     [ @duck, @cow ].each { |quest| ShipQuest.create!(ship: @ship, quest: quest, user: @teen) }
   end
 
@@ -258,11 +258,11 @@ class AdminQuestReviewTest < ActionDispatch::IntegrationTest
 
     patch "/admin/ships/#{@ship.id}/approve", params: { confirmed_quest_ids: [ @duck.id.to_s ] }
     assert_equal "approved", @ship.reload.status
-    assert_equal [ 15 ], CoinTransaction.where(user_id: @teen.id, kind: "quest_reward").pluck(:amount)
+    assert_equal [ 5 ], CoinTransaction.where(user_id: @teen.id, kind: "quest_reward").pluck(:amount)
     assert ShipQuest.find_by!(ship: @ship, quest: @duck).confirmed?
     assert_not ShipQuest.find_by!(ship: @ship, quest: @cow).confirmed?
     audit = AdminAuditEvent.where(action: "ship_approved").last
-    assert_equal [ @duck.id.to_s, 15 ], [ audit.metadata["quest_ids"], audit.metadata["quest_coins"] ]
+    assert_equal [ @duck.id.to_s, 5 ], [ audit.metadata["quest_ids"], audit.metadata["quest_coins"] ]
   end
 
   test "approving with nothing ticked pays no quest coins, and a rejection pays nothing" do
@@ -280,7 +280,7 @@ class AdminQuestReviewTest < ActionDispatch::IntegrationTest
   end
 
   test "a quest already counted on an earlier ship is shown as counted and cannot be ticked again" do
-    old = make_quest(starts_on: D[8], title: "Old")
+    old = make_quest(starts_on: D[8], title: "Old", difficulty: "easy")
     earlier_project = make_project(@teen, name: "Earlier", hackatime: "earlier")
     code(@teen, D[8], 3600, hackatime: "earlier")
     earlier_ship = submit_ship(earlier_project)

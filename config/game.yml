@@ -76,19 +76,44 @@ shared:
 
   # The coin economy and streaks (app/services/game/**, app/services/coins/**), read through Game::Config.
   coins:
-    # Coins are always WHOLE: never a fraction of a coin, anywhere (stored, paid or shown). A ship's payout is worked out
-    # exactly and rounded ONCE at the end to the nearest whole coin, a half rounding up (7.4 -> 7, 7.5 -> 8): the base
-    # coins are the rounded base, the total the rounded base plus streak bonus, and the bonus row is the difference.
-    # The team bonus is rounded the same way. Payouts already credited are never recomputed (Coins::Conversion).
+    # Coins are always WHOLE: never a fraction of a coin, anywhere (stored, paid or shown). A ship's base coins are worked out
+    # exactly and rounded ONCE to the nearest whole coin, a half rounding up (7.4 -> 7, 7.5 -> 8). Its BONUS coins (streak,
+    # quests, team) are worked out exactly too and rounded DOWN, so together they never pass the exact bonus nor the cap below:
+    # the streak and quest rows written at approval are floored as one running total, the team row (which can come later) on
+    # its own (Coins::Conversion). Payouts already credited are never recomputed.
     #
     # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only. A whole number.
     per_approved_hour: 10
 
-    # Ship deflation (coins only, never boss damage): approved hours of a ship beyond this many since the previous
-    # ship convert at the multiplier. 0.8 means 8 coins per hour instead of 10 for the hours past the threshold.
-    # per_approved_hour x deflation_multiplier must be a whole number (the app refuses to boot otherwise).
-    deflation_after_hours: 6
+    # Ship deflation (coins only, never boss damage) is a gradient, not a step. Counting the hours since the previous
+    # ship (the hours of ONE ship, second by second), the rate is the full per_approved_hour until deflation_start_hours,
+    # then falls in a straight line over deflation_taper_hours down to per_approved_hour x deflation_multiplier
+    # (10 x 0.8 = 8 coins an hour), then stays there. A span's coins are the exact integral of that rate, so total coins
+    # are continuous in hours: nothing snaps at a boundary.
+    # The deflated rate need not be a whole number: the exact total is rounded once, at the end, to a whole coin.
+    # With the defaults: 10 an hour to 5h, easing to 8 an hour by 6h, 8 an hour after.
+    deflation_start_hours: 5
+    # A project's FIRST ship (no earlier ship that counts: a rejected or withdrawn ship doesn't) has no last ship to measure
+    # from, so the fall starts later: 10 an hour to 10h, easing to 8 by 11h. Must be at least deflation_start_hours.
+    first_ship_deflation_start_hours: 10
+    deflation_taper_hours: 1
+    # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, for EVERY
+    # ship, first or not: shipping often keeps reviews quick. For a normal ship it sits where the fall starts; a first ship
+    # is told earlier than its fall starts. The quiet "Ship before Nh" note shows from one hour before it.
+    ship_warning_hours: 5
     deflation_multiplier: 0.8
+    # Hours coded BEFORE the gradient went live are never deflated, for every player. An absolute UTC timestamp, "YYYY-MM-DD HH:MM", or empty
+    # for no cutoff (set it to the merge time when this ships; empty means every hour can deflate). The ship still counts every second toward its
+    # 5h / 10h position, but a second whose hour entry was coded before the cutoff always pays the full rate. The hours ledger records the local
+    # DATE of the coding (HourEntry#local_date), not an instant, so a date counts as after the cutoff only if the whole date starts at or after it
+    # in the player's own time zone. Payouts already credited are never recomputed.
+    deflation_from: "2026-12-09 02:30"
+
+    # The most ALL bonuses together can add to one ship, as a whole percent of its exact base coins: the best streak day
+    # (the last ramp_percent value, or returning.floor_bps if higher), plus team.bonus_percent, plus the quest difficulties a
+    # ship can carry (one per tier, the max_per_ship biggest). The app refuses to boot when they add up to more
+    # (Game::BonusCap). 50 keeps a ship at most +50%: 15 streak + 5 team + 5/10/15 quests.
+    max_total_bonus_percent: 50
 
   streaks:
     # A local day counts for the 15-minute streak (the one that drives the bonus ramp and the freeze) at this many
@@ -113,16 +138,17 @@ shared:
     freeze_starts_available: true
 
     # Bonus percent on a day's base coins by 15-minute streak day (index 0 is day 1). Day 14 and beyond use the
-    # last value. One decimal each. Days 3 to 13 are the straight line from day 2 (7.0) to day 14 (20.0) rounded to
-    # one decimal; test/services/game/bonus_ramp_test.rb recomputes them. A missed day resets the streak to 0.
-    ramp_percent: [ 5.0, 7.0, 8.1, 9.2, 10.3, 11.3, 12.4, 13.5, 14.6, 15.7, 16.8, 17.8, 18.9, 20.0 ]
+    # last value. One decimal each. Days 3 to 13 are the straight line from day 2 (5.0) to day 14 (15.0) rounded to
+    # one decimal, a half up; test/services/game/bonus_ramp_test.rb recomputes them. A missed day resets the streak to 0.
+    # The last value counts toward coins.max_total_bonus_percent.
+    ramp_percent: [ 4.0, 5.0, 5.8, 6.7, 7.5, 8.3, 9.2, 10.0, 10.8, 11.7, 12.5, 13.3, 14.2, 15.0 ]
 
   # The boss chain (app/services/bosses/**): exactly one boss is live at a time and the next one appears the moment it is defeated.
   # Which picture and name a boss gets, and the health and base rate of the NEXT boss, are set by staff at /admin/bosses (the keys below
   # only say where those start).
   boss:
-    # Seconds on one's own submitted or approved ships on a boss that earn the "Boss slayer" badge when it falls (15 minutes, which any
-    # real ship passes: a ship needs ships.min_hours). Raw ship seconds, never multiplied. Coding that is not shipped does not count.
+    # Seconds on one's own submitted or approved ships on a boss that earn the "Boss slayer" badge when it falls (15 minutes; a ship can be of any
+    # length). Raw ship seconds, never multiplied. Coding that is not shipped does not count.
     slayer_seconds: 900
     # Health of the first boss, in HP, and the first value of the "next boss" setting. Once the settings row exists, /admin/bosses owns it.
     start_hp: 500
@@ -151,8 +177,6 @@ shared:
 
   # The ship flow and staff review (app/services/ships/**), read through Ships::Config.
   ships:
-    # The fewest coded hours (since the last ship) a project needs before it can be shipped.
-    min_hours: 1.0
     # The first local date whose Hackatime time counts on a project (toward a ship, a project's totals, the dashboard's "to go"):
     # time on linked Hackatime projects before it is ignored, and the project picker only lists projects coded on since. A date
     # (YYYY-MM-DD) or empty for no cutoff. Streaks and the daily goal are not affected. Boss damage follows,
@@ -168,33 +192,42 @@ shared:
     # extra spaces and line breaks are collapsed (the most is Ship::MADE_IT_OWN_MAX, 1000, which the database enforces too).
     tutorial_own_min_chars: 120
     # The one-click rejection for a tutorial followed as written (shown to a reviewer on a ship that says "yes"). It is the player's own message,
-    # so it says what to do next. Must be one of the rejection_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
+    # so it says what to do next. Must be one of the changes_needed_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
     tutorial_rejection_reason: &tutorial_rejection_reason "This is the tutorial as it is written. Add your own features, design or data, then ship again"
-    # Quick reasons offered to a reviewer when rejecting; free text (up to 1000 characters in all) can be added.
-    rejection_reasons:
-      - The GitHub link does not open, or the repository is private
-      - The demo link does not open
-      - The description does not say what you built yet
-      - The hours do not match what is in the project yet
-      - Please add more to the project and ship again
+    # Quick to-dos offered to a reviewer when asking for changes. Each is phrased as something the player can do (it becomes a box they tick);
+    # free text can be added.
+    changes_needed_reasons:
+      - Make the code link open (public repository)
+      - Make the demo link open
+      - Say what you built in the description
+      - Make the hours match what is in the project
+      - Add more to the project and ship again
       - *tutorial_rejection_reason
+    # Quick reasons offered to a reviewer when rejecting. A rejection is final (the project can never be shipped again), so none of these
+    # promises a re-ship; free text (up to 1000 characters in all) can be added.
+    reject_reasons:
+      - Shipped to another program as well (double dipping)
+      - Not your own work
+      - Hackatime time doesn't match the project
 
   # Daily quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default). Staff write
   # each quest by hand (a title, a description, an optional picture) and pick the day it goes live; nothing is generated. A player
   # attaches quests to a ship when they submit it, and the reviewer ticks each one that was really done. Each ticked quest adds
   # the quest percent (by difficulty) to that ship's coins, ADDITIVELY with the streak and team bonuses: coins = base x (1 + streak + crew + quests).
+  # A ship carries at most ONE quest of each difficulty (Quests::Attach keeps one per tier, and Quests::Bonus pays one per tier).
   quests:
-    # What one confirmed quest adds, by its difficulty, as a percent of the base coins it covers (whole numbers: 30 is +30%). Staff
+    # What one confirmed quest adds, by its difficulty, as a percent of the base coins it covers (whole numbers: 10 is +10%). Staff
     # choose a difficulty for every quest and aim for one of each a day, so these keys are also the tiers a day needs, in this order.
+    # They count toward coins.max_total_bonus_percent.
     difficulties:
-      easy: 15
-      medium: 30
-      hard: 45
-    # The most quests that can be attached to one ship, and so count on it (one of each tier is +90%).
+      easy: 5
+      medium: 10
+      hard: 15
+    # The most quests that can be attached to one ship, and so count on it, never two of one difficulty (one of each tier is +30%).
     max_per_ship: 3
     # The quest bonus only covers this many of the ship's approved hours (so it scales with real shipped time and cannot be farmed
     # with a tiny ship or a huge one). Hours past it earn normal pay. Counted at the full rate: while this is at most
-    # coins.deflation_after_hours the deflation never touches the covered hours (see Quests::Bonus).
+    # deflation_start_hours the deflation never touches the covered hours (see Quests::Bonus).
     bonus_hours_cap: 5
     # Quests are truly daily: with 0, a quest can be attached only on the day it goes live. A player who SELECTS a quest ("Set active") keeps it past
     # that day, held with no time limit, until a submitted ship carries it or they unselect it. Raise this to give unselected quests extra days.
@@ -271,6 +304,7 @@ shared:
     max_size: 5
     # Bonus percent of a day's base coins, paid at ship approval on each coded day that at least one teammate also coded
     # (at least hours.active_seconds, 15 minutes). One decimal at most. Separate from the streak bonus, never boss damage.
+    # Counts toward coins.max_total_bonus_percent.
     bonus_percent: 5.0
     # After leaving a team, this many hours before joining another one.
     leave_cooldown_hours: 24
@@ -324,8 +358,9 @@ shared:
     idle_days: 7
     # How many local days the boost lasts, counting the first day back.
     boost_days: 3
-    # The streak bonus floor in basis points (1 bp = 0.01%): 1030 is 10.3%, the day-5 value of streaks.ramp_percent.
-    floor_bps: 1030
+    # The streak bonus floor in basis points (1 bp = 0.01%): 750 is 7.5%, the day-5 value of streaks.ramp_percent. If it
+    # is ever above the ramp's last value it counts toward coins.max_total_bonus_percent instead of it.
+    floor_bps: 750
     # The most welcome-back windows (and nudges) one person can ever get.
     max_windows_per_user: 3
     # No nudge for someone who has been idle longer than this many days (so switching the flag on never messages people
@@ -401,3 +436,6 @@ production:
 test:
   ships:
     project_time_from:
+  # Tests build their own cutoffs (Game::Config#with); the shared one would put every test date before it.
+  coins:
+    deflation_from: ""

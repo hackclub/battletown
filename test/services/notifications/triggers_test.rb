@@ -87,6 +87,16 @@ class Notifications::TriggersTest < ActiveSupport::TestCase
     assert_equal 1, rows.count
   end
 
+  test "asking for changes queues one ship_changes_needed and no ship_rejected" do
+    ship = submitted_ship
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open the game" ])
+
+    assert_equal [ "ship_changes_needed" ], rows.pluck(:kind)
+    2.times { ActiveSupport::Notifications.instrument("ship_changes_needed.battletown", ship_id: ship.id) }
+    ActiveSupport::Notifications.instrument("ship_rejected.battletown", ship_id: ship.id)
+    assert_equal 1, rows.count
+  end
+
   test "an event for a ship that is not in that state, or no longer exists, queues nothing" do
     ship = submitted_ship
     ActiveSupport::Notifications.instrument("ship_approved.battletown", ship_id: ship.id)

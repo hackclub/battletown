@@ -101,7 +101,7 @@ class Ships::TutorialSubmitTest < ActiveSupport::TestCase
 
   test "the second ship asks again but starts from the project's answer, and each ship keeps its own text" do
     first = call(project_attributes: { repo_url: REPO, demo_url: "https://example.com/play", based_on_tutorial: "true", tutorial_url: "https://jams.hackclub.com/space" }, made_it_own: EXPLANATION)
-    Ships::Reject.call(ship: first, reviewer: users(:new_user), reason: Ships::Config.current.tutorial_rejection_reason)
+    Ships::RequestChanges.call(ship: first, reviewer: users(:new_user), todos: [ Ships::Config.current.tutorial_rejection_reason ])
     second = call(project_attributes: { repo_url: REPO, demo_url: "https://example.com/play", based_on_tutorial: "true", tutorial_url: "https://jams.hackclub.com/space" }, made_it_own: "#{EXPLANATION} And now it has online scores.")
     assert second.persisted?, second.errors.full_messages.to_sentence
     assert_equal EXPLANATION, first.reload.made_it_own

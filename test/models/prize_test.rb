@@ -69,6 +69,26 @@ class PrizeTest < ActiveSupport::TestCase
     assert_no_match(/dollar|price_usd/i, text)
   end
 
+  test "a sale is shown only: the price is still coins, and the old price is there in coins and in hours" do
+    travel_to Time.utc(2026, 12, 20) # while the sale shows (config/shop_sale.yml)
+    prize = Prize.new(key: "x", name: "X", description: "d", coins: 25, emoji: "x", image: nil, tier: "shop", free_signup: false)
+    assert_not_predicate prize, :on_sale?
+    assert_nil prize.was_hours_text
+
+    sale = prize.with(was_coins: 40)
+    assert_predicate sale, :on_sale?
+    assert_equal [ 25, 2.5, "2.5 hours", "4 hours" ], [ sale.coins, sale.hours, sale.hours_text, sale.was_hours_text ]
+    assert_not_predicate prize.with(was_coins: 25), :on_sale?, "an old price that is not higher is never shown as a sale"
+  end
+
+  test "the catalogue carries the sale from the table" do
+    travel_to Time.utc(2026, 12, 20) # while the sale shows (config/shop_sale.yml)
+    shop_items(:tshirt).update!(coins: 25, was_coins: 50)
+    tshirt = Prize.find("tshirt")
+    assert_equal [ 25, 50, true ], [ tshirt.coins, tshirt.was_coins, tshirt.on_sale? ]
+    assert_not_predicate Prize.find("poster"), :on_sale?
+  end
+
   test "the catalogue says it is placeholder data" do
     assert_match(/PLACEHOLDER/, Rails.root.join("config/prizes.yml").read)
   end

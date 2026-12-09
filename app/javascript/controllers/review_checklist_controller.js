@@ -7,14 +7,16 @@ import { Controller } from "@hotwired/stimulus"
 // any other No. Click another outcome to override (then it stays yours). Changes needed and Reject open a message box filled with one bullet per No,
 // until you edit it. Send presses the real form on the page (the approve button, or the reject button after copying the message into its note),
 // so hours, quests, confirmations and every server rule still apply. Approve stays disabled until every required check is Yes.
-// Changes needed and Reject are the same server action today (the teen can fix and ship again); only the message opening differs.
-const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
+// Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
+// Reject sends it as the reason (the project can't be shipped again).
+const OPENINGS = { changes: "", reject: "Rejected:" }
+const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
-const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
+const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "outcome", "send"]
-  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
+  static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -51,7 +53,8 @@ export default class extends Controller {
       const response = await fetch(this.readmeUrlValue, { headers: { Accept: "application/json" }, credentials: "same-origin" })
       if (!response.ok) throw new Error(response.status)
       const data = await response.json()
-      if (data.status === "missing") return say("This repository has no README.")
+      if (data.status === "missing") return say("GitHub found no README in this repository (or the repository is private).")
+      if (data.status === "unsupported") return say("The repository link is not a GitHub repository, so the README can't be shown here: open the link above.")
       if (data.status !== "ok") return say("GitHub did not answer: open the README yourself.")
       body.classList.remove("field__hint")
       body.innerHTML = data.html || ""
@@ -77,7 +80,7 @@ export default class extends Controller {
   }
 
   applyActivity(data) {
-    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself." }
+    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself.", other: "This code is not on GitHub: open the link and check it yourself." }
     if (typeof data.readme === "number") this.inputs = { readme: data.readme }
     const carry = this.carryValue || {}
     if (typeof data.readme === "number" && carry.readme === data.readme) this.carry("readme", "")
@@ -91,7 +94,7 @@ export default class extends Controller {
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
-    this.drawLapse(data.lapse)
+    this.drawLapse(data.lapse, data.lapse_checked !== false)
     this.drawTimeline(data)
     this.render()
   }
@@ -132,9 +135,14 @@ export default class extends Controller {
     const box = this.timelineTarget
     box.replaceChildren()
     const commits = data.commits || []
-    if (data.repo !== "public") { this.evidence("timeline", "No commit history to show."); return }
+    const selfReported = data.source === "self_reported" && commits.length > 0
+    if (data.repo !== "public" && !selfReported) { this.evidence("timeline", data.repo === "other" ? "The commit history is only drawn for GitHub: open the link and check it yourself." : "No commit history to show."); return }
     const stats = this.cadence(data, commits)
-    this.evidence("timeline", stats.text)
+    const note = selfReported ? "Not on GitHub: these are the times the player pressed \"I've committed\", not real commits. Open the link to check. " : ""
+    const everyone = data.all_authors ? " Shows every commit in the repo: this player hasn't connected GitHub, so their own can't be picked out." : ""
+    // A connected player's own list is empty but the repository has commits: their pushes carry an email GitHub cannot match to the account, so say that instead of "No commits".
+    const unlinked = !commits.length && data.others_commits ? "No commits by this player's GitHub account; commits with an email not linked to GitHub don't show." : stats.text
+    this.evidence("timeline", note + unlinked + everyone)
     if (stats.verdict) this.auto("timeline", stats.verdict)
     const known = !!data.spans
     const HOUR = 3600
@@ -187,7 +195,7 @@ export default class extends Controller {
       if (!block.commit) hours.appendChild(make("span", "commit-line__question", `${known ? " " : ""}uncommitted work?`))
       bar.appendChild(hours)
       const commit = block.commit
-      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short}: ${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
+      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short ? `${commit.short}: ` : ""}${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
       lapse.filter((item) => item.at >= block.from && item.at < block.to).forEach((item) => {
         const mark = make("a", "commit-line__lapse")
         mark.href = item.url
@@ -216,13 +224,15 @@ export default class extends Controller {
     scroller.replaceChildren(row)
   }
 
-  // The player's published timelapses in the window, each playable here (Lapse's own pages cannot be framed) with a link to its page. Text goes in as
+  // The player's published timelapses filed under one of the ship's Hackatime projects, each playable here (Lapse's own pages cannot be framed) with a
+  // link to its page. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
   // text: names come from Lapse.
-  drawLapse(list) {
+  drawLapse(list, checked = true) {
     const box = this.element.querySelector('[data-evidence="lapse"]')
     if (!box) return
     box.replaceChildren()
-    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings found for this window: use the Telescreen link."; return }
+    if (!checked) { box.textContent = "Could not check which Lapse recordings belong to this ship's projects: use the Telescreen link."; return }
+    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings from this ship's projects found for this window: use the Telescreen link."; return }
     list.forEach((row) => {
       const item = document.createElement("div")
       item.className = "lapse-item"
@@ -251,8 +261,10 @@ export default class extends Controller {
   cadence(data, commits) {
     const HOUR = 3600, LIMIT = 4 * HOUR
     if (!commits.length) return { verdict: "no", text: "No commits in this window." }
-    const days = Math.max(Math.round((data.to - data.from) / 86400), 1)
-    const perDay = new Set(commits.map((commit) => Math.floor((commit.at - data.from) / 86400))).size
+    // Calendar days in the reviewer's own time zone, the same days the blocks are labeled with ("Dec 8"), not 24-hour stretches from the window's start.
+    const dayOf = (at) => { const d = new Date(at * 1000); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 }
+    const days = Math.max(dayOf(data.to) - dayOf(data.from) + 1, 1)
+    const perDay = new Set(commits.map((commit) => dayOf(commit.at))).size
     const base = `${commits.length} commit${commits.length === 1 ? "" : "s"} on ${perDay} of ${days} day${days === 1 ? "" : "s"}`
     const gaps = commits.map((commit) => commit.seconds).filter((seconds) => typeof seconds === "number")
     if (typeof data.uncommitted === "number") gaps.push(data.uncommitted)
@@ -373,7 +385,7 @@ export default class extends Controller {
 
   edited() {
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
-    this.edited_ = this.noteTarget.value.trim() !== ""
+    this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
     this.save()
   }
@@ -386,13 +398,12 @@ export default class extends Controller {
       return
     }
     if (!this.noteTarget.value.trim()) {
-      this.noteTarget.focus()
+      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
       return
     }
-    document.getElementById(this.noteValue).value = this.noteTarget.value.trim()
-    const field = document.getElementById(this.outcomeFieldValue)
-    if (field) field.value = outcome
-    document.getElementById(this.rejectValue)?.click()
+    const changes = outcome === "changes"
+    document.getElementById(changes ? this.changesNoteValue : this.noteValue).value = this.noteTarget.value.trim()
+    document.getElementById(changes ? this.changesValue : this.rejectValue)?.click()
   }
 
   focusNext(from) {
@@ -466,7 +477,14 @@ export default class extends Controller {
     this.panelTarget.hidden = !open
     if (this.hasFinalTarget) this.finalTarget.hidden = open
     if (open) {
-      if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
+      if (!this.edited_) {
+        this.noteTarget.value = this.bullets(outcome, failed)
+        this.offered = new Set(failed.map((item) => item.dataset.key))
+      } else if (outcome === "changes") this.mergeTodos(failed)
+      if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
+      this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      this.noteTarget.maxLength = this.limitFor(outcome)
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
@@ -478,15 +496,48 @@ export default class extends Controller {
       : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : "All required checks passed"
   }
 
+  // After the reviewer has typed in the list, a check newly answered No still adds its to-do (at the end), and a check flipped back off No takes
+  // its line away if the line is still as it was added. Their own rows and wording are kept; a line they deleted is not put back for the same check.
+  mergeTodos(failed) {
+    const norm = (text) => text.replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim().toLowerCase()
+    if (!this.offered) this.offered = new Set(failed.map((item) => item.dataset.key))
+    let lines = this.noteTarget.value.split("\n")
+    const failing = new Set(failed.map((item) => item.dataset.key))
+    this.itemTargets.forEach((item) => {
+      const key = item.dataset.key
+      if (!this.offered.has(key) || failing.has(key) || !item.dataset.fail) return
+      this.offered.delete(key)
+      if (failed.some((other) => other.dataset.fail && norm(other.dataset.fail) === norm(item.dataset.fail))) return // another failed check asks for the same to-do
+      lines = lines.filter((line) => norm(line) !== norm(item.dataset.fail))
+    })
+    failed.forEach((item) => {
+      const key = item.dataset.key
+      if (this.offered.has(key) || !item.dataset.fail) return
+      this.offered.add(key)
+      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${item.dataset.fail}`)
+    })
+    const text = lines.filter((line, index) => line.trim() !== "" || index < lines.length - 1).join("\n").replace(/^\n+/, "")
+    if (text !== this.noteTarget.value) this.noteTarget.value = text.slice(0, this.limitFor("changes"))
+  }
+
+  // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.
+  limitFor(outcome) { return outcome === "changes" ? this.changesMaxValue : this.maxValue }
+
   bullets(outcome, failed) {
     if (!failed.length) return ""
-    let text = `${OPENINGS[outcome]}\n${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
-    while (text.length > this.maxValue && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
-    return text.slice(0, this.maxValue)
+    // The same to-do from two checks (a check about last time's to-do and the check it repeats) is listed once: trimmed, any case.
+    const seen = new Set()
+    failed = failed.filter((item) => { const key = item.dataset.fail.replace(/\s+/g, " ").trim().toLowerCase(); return seen.has(key) ? false : seen.add(key) })
+    const opening = OPENINGS[outcome] ? `${OPENINGS[outcome]}\n` : ""
+    let text = `${opening}${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
+    const max = this.limitFor(outcome)
+    while (text.length > max && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
+    return text.slice(0, max)
   }
 
   // The counter lives in the box (char_limit_controller.js); programmatic changes to the note ask it to look again.
   updateCount() {
     this.noteTarget.closest("[data-controller~='char-limit']")?.dispatchEvent(new CustomEvent("char-limit:refresh"))
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:load"))
   }
 }

@@ -42,57 +42,41 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
     FileUtils.rm_f([ @png, @text ])
   end
 
-  def slot_input = find("#ship-image-1-file", visible: :all)
+  def tile(position) = find(".ship-shot[data-position='#{position}']", visible: :all)
 
-  test "choosing a picture shows its preview with the file name, and Remove clears the input" do
+  test "choosing a picture shows it in its tile, and the bin clears the input" do
     with_feature(:ship_screenshots) do
       visit new_project_ship_path(@project)
-      assert_selector ".shot-picker--ready", match: :first
-      assert_selector "label.shot-picker__zone", text: "Add a screenshot", count: 5
+      assert_selector ".ship-shot", count: 1, visible: :visible # only the first empty tile is offered
       attach_file("ship-image-1-file", @png, make_visible: true)
-      within first(".shot-picker") do
-        assert_selector "img.shot-picker__preview[src^='data:image']", visible: :visible
-        assert_text File.basename(@png)
-        assert_no_selector "label.shot-picker__zone", visible: :visible
-        click_button "Remove"
-        assert_no_selector "img.shot-picker__preview", visible: :visible
-        assert_selector "label.shot-picker__zone", visible: :visible
-      end
+      assert_selector ".ship-shot[data-position='1'][data-state='picked'] img.ship-shot__img[src^='blob:']", visible: :all
+      assert_selector ".ship-shot[data-position='2']", visible: :visible # the next empty tile appears
+      find(".ship-shot[data-position='1']").hover
+      find(".ship-shot[data-position='1'] .ship-shot__bin").click
+      assert_selector ".ship-shot[data-position='1'][data-state='empty']", visible: :all
       assert_equal 0, page.evaluate_script("document.getElementById('ship-image-1-file').files.length")
     end
   end
 
-  test "a file that is not a picture is refused in the slot and not kept" do
+  test "a file that is not a picture is refused and not kept" do
     with_feature(:ship_screenshots) do
       visit new_project_ship_path(@project)
-      attach_file("ship-image-2-file", @text, make_visible: true)
-      within all(".shot-picker")[1] do
-        assert_text "is not a PNG, JPEG, WebP or GIF picture"
-        assert_selector "label.shot-picker__zone", visible: :visible
-      end
-      assert_equal 0, page.evaluate_script("document.getElementById('ship-image-2-file').files.length")
+      attach_file("ship-image-1-file", @text, make_visible: true)
+      assert_selector ".ship-shots__problem, [data-ship-form-target='shotProblem']", text: "is not a PNG, JPEG, WebP or GIF picture", visible: :all
+      assert_equal 0, page.evaluate_script("document.getElementById('ship-image-1-file').files.length")
     end
   end
 
-  test "a required screenshot that is missing is explained right under the first slot, and the summary at the top stays" do
+  test "Submit stays off until a screenshot is added and ticked, and What's left says which" do
     with_feature(:ship_screenshots) do
-      with_feature(:unified_airtable) do
-        visit new_project_ship_path(@project)
-        fill_in "project_repo_url", with: REPO
-        fill_in "project_demo_url", with: "https://play.example.com/farm"
-        fill_in "ship_description", with: "Cows with physics"
-        choose "No, it is my own idea"
-        click_button "Submit ship"
-        message = "Add at least one screenshot of your project before you submit it."
-        assert_selector "#project-errors", text: message
-        assert_selector "#ship-image-1-file-error", text: message
-        input = slot_input
-        assert_equal "true", input["aria-invalid"]
-        assert_includes input["aria-describedby"].split, "ship-image-1-file-error"
-        # Choosing a picture again clears the slot's message (the top summary belongs to the page that was sent).
-        attach_file("ship-image-1-file", @png, make_visible: true)
-        assert_no_selector "#ship-image-1-file-error"
-      end
+      visit new_project_ship_path(@project)
+      fill_in "ship_description", with: "Cows with physics"
+      assert_selector ".ship-side button[name=ship_action][value=submit][disabled]"
+      assert_selector ".ship-left li[data-todo='shots'][data-met='0']", text: "Add a screenshot"
+      attach_file("ship-image-1-file", @png, make_visible: true)
+      assert_selector ".ship-left li[data-todo='shots'][data-met='0']", text: "Tick what the screenshot shows"
+      check "confirm-shots"
+      assert_selector ".ship-left li[data-todo='shots'][data-met='1']", visible: :all
     end
   end
 end

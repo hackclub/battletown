@@ -29,8 +29,8 @@ export default class extends Controller {
   static targets = ["heading", "errors"]
 
   connect() {
-    const target = this.hasErrorsTarget ? this.errorsTarget : this.headingTarget
-    target.focus({ preventScroll: !this.hasErrorsTarget })
+    const target = this.hasErrorsTarget ? this.errorsTarget : (this.hasHeadingTarget ? this.headingTarget : null) // the sign-up screen has no heading
+    target?.focus({ preventScroll: !this.hasErrorsTarget })
     this.onBeforeCache = () => this.syncChecked()
     this.onBeforeRender = (event) => this.cross(event)
     this.onVisit = (event) => { this.restoring = event.detail.action === "restore" }

@@ -22,6 +22,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     quests: [], # admin quest authoring is intentionally NOT flagged (staff write quests before launch); the player-facing paths check the flag in their controllers
     returning: [],
     earning_boosts: [],
+    dashboard_tour: [], # the tour markup and its gear-menu item only; its seen-endpoint is not flagged (it only sets a timestamp)
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
     ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position], %w[POST /admin/ships/:ship_id/images], %w[PATCH /admin/ships/:ship_id/images/order], %w[POST /ships/:ship_id/images] ],
     merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],
@@ -195,7 +196,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_response :success
     kinds = css_select("input[type=checkbox][name^='preferences[']").map { |box| box["name"][/\[(.+)\]/, 1] }
-    assert_equal %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected order_shipped order_fulfilled order_cancelled order_refunded], kinds
+    assert_equal %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected ship_changes_needed order_shipped order_fulfilled order_cancelled order_refunded], kinds
     assert_select "#email-settings", 0
     assert_select "input[name=email_enabled]", 0
 
@@ -209,7 +210,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     sign_in_as @teen
     get dashboard_path
     count = sql_of { get dashboard_path }.size
-    assert_operator count, :<=, 31, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query)
+    assert_operator count, :<=, 33, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query, the typical wait and the commit step's one: the last "I've committed" press)
   end
 
   # --- work ---

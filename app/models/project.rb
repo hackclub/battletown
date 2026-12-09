@@ -38,7 +38,7 @@ class Project < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :review_status, inclusion: { in: REVIEW_STATUSES }
   validates :guide_key, inclusion: { in: GUIDE_KEYS }, allow_nil: true
-  validate :repo_url_is_a_github_repo
+  validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validate :tutorial_url_is_https
   validate :within_project_limit, on: :create
@@ -93,9 +93,34 @@ class Project < ApplicationRecord
     update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
   end
 
-  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a ship
-  # rejected after its boss fell (deleting it would free those spent hours).
+  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a rejected
+  # ship, or one sent back for changes after its boss fell (deleting it would free those spent hours).
   def deletable? = ships.window_taken.none?
+
+  # The ship that closed this project to new ships: its latest rejected ship (Ships::Reject), unless a ship was sent AFTER it was rejected (only possible
+  # from before rejecting closed the project: the newer ship reopens it). A ship sent before the rejection (a project can have two waiting) does not
+  # reopen it. Nil when no ship was rejected. A draft or a withdrawn ship is not a decision.
+  def rejected_ship = decided_ship("rejected")
+
+  # The latest changes-needed ship the player has not answered yet (same rule as `rejected_ship`): no ship was sent after it was decided. Where "Fix and
+  # ship again" starts. Nil when there is none.
+  def changes_needed_ship = decided_ship("changes_needed")
+
+  def decided_ship(status)
+    found = self.class.decision_ship(ships.where(status: Ship::DECISION_STATUSES).select(:id, :status, :reviewed_at, :submitted_at).to_a, status)
+    found && ships.find(found.id)
+  end
+  private :decided_ship
+
+  # The newest ship with `status` among `ships` (any order; each needs id, status, reviewed_at and submitted_at), unless a ship was sent after it was
+  # decided. Works on ships already loaded, so a page of cards asks the database nothing more.
+  def self.decision_ship(ships, status)
+    decided = ships.select { |ship| ship.status == status }.max_by(&:id)
+    return unless decided
+
+    answered = ships.any? { |ship| ship.id != decided.id && Ship::DECISION_STATUSES.include?(ship.status) && decided.reviewed_at && ship.submitted_at && ship.submitted_at > decided.reviewed_at }
+    decided unless answered
+  end
 
   # Names of the Hackatime projects linked to this project, in link order.
   def hackatime_project_names = hackatime_links.order(:id).pluck(:hackatime_project)
@@ -163,15 +188,15 @@ class Project < ApplicationRecord
     self.tutorial_url = based_on_tutorial == true ? tutorial_url.to_s.strip.presence : nil
   end
 
-  # Input must be https; "www.", ".git", a trailing slash and capitals are tidied (RepoUrl), anything else is refused.
-  def repo_url_is_a_github_repo
+  # Input must be https and a link to a repository on any git host (GitHub, GitLab, Codeberg, a self-hosted one...). "www.", ".git", a trailing slash and a GitHub link's capitals are tidied (RepoUrl), anything else is refused.
+  def repo_url_is_a_repo
     return if repo_url.blank?
 
     normalized = repo_url.start_with?("https://", "HTTPS://") ? Projects::RepoUrl.normalize(repo_url) : nil
     if normalized
       self.repo_url = normalized
     else
-      errors.add(:repo_url, "should look like https://github.com/your-name/your-repo")
+      errors.add(:repo_url, "should be a link to your repository, like https://github.com/your-name/your-repo")
     end
   end
 

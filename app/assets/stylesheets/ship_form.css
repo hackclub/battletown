@@ -1,0 +1,176 @@
+/* The ship form (views/ships/_form, ship_form_controller.js): one white sheet of hairline-divided sections, "Not done" above "Done", a sticky "What's left"
+   card beside it on a desktop and a bar at the bottom on a phone. Tokens only; hard edges, no soft shadows; the page is the sky. */
+/* Motion: the form's one duration and curve (ship_motion.js reads --ship-move; the CSS transitions below use both). Quick and calm, no bounce. */
+:root { --ship-move: 220ms; --ship-ease: cubic-bezier(0.25, 0.8, 0.25, 1); }
+.ship-page { max-width: 72rem; }
+.ship-form { display: grid; gap: var(--space-4); min-width: 0; --ship-rule: 1px solid var(--color-cream-edge); --ship-pad: var(--space-6); }
+.ship-form [hidden] { display: none !important; }
+/* The first draw of the page is never animated. */
+.ship-form[data-settling] *, .ship-form[data-settling] *::before, .ship-form[data-settling] *::after { transition: none !important; }
+
+.ship-bar-line { display: flex; align-items: center; gap: var(--space-4); margin: 0; }
+.ship-back { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 3px 0 var(--color-cool-tint-edge); }
+.ship-line { font-weight: 700; color: var(--color-text-muted); }
+.ship-bar__coins { display: none; }
+
+.ship-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+@media (min-width: 62rem) {
+  .ship-layout { grid-template-columns: minmax(0, 1fr) 20.5rem; }
+}
+
+/* The sheet. */
+.ship-sheet { min-width: 0; border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); overflow: hidden; animation: ship-reveal 0s 1.2s forwards; }
+.ship-form[data-ship-form-ready] .ship-sheet { animation: none; }
+.ship-form:not([data-ship-form-ready]) .ship-sheet { opacity: 0; }
+@keyframes ship-reveal { to { opacity: 1; } }
+.ship-sheet > .alert, .ship-sheet > div > .alert { margin: var(--space-4) var(--ship-pad) 0; }
+.ship-sheet > .alert { margin: var(--space-4) var(--ship-pad) 0; }
+.ship-sheet__open, .ship-sheet__done { padding: var(--ship-pad); }
+.ship-sheet__done { border-top: var(--ship-rule); }
+.ship-sheet__open:not(:has(.ship-item)), .ship-sheet__done:not(:has(.ship-item)) { display: none; }
+.ship-sheet__heading { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.ship-pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; line-height: 1.4; }
+.ship-pill[data-zero="1"] { background: var(--color-success-bg); color: var(--color-success-ink); }
+.ship-pill { transition: background-color var(--ship-move) var(--ship-ease), color var(--ship-move) var(--ship-ease); }
+/* The phone bar's count is a button: it goes to the first section still open. */
+.ship-pill--button { border: 0; font: inherit; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; line-height: 1.4; cursor: pointer; }
+.ship-pill--button:disabled { cursor: default; }
+
+/* One section. Open: its heading and editor. Done: one row (label, value, Change) with the editor folded away until Change. */
+.ship-item { min-width: 0; padding-block: var(--space-4); }
+.ship-item + .ship-item { border-top: var(--ship-rule); }
+/* A short highlight when "What's left" takes the player to a section: a soft background, no shadow. */
+.ship-item[data-flash] { animation: ship-flash 600ms var(--ship-ease); }
+@keyframes ship-flash { 0%, 100% { background-color: transparent; } 20%, 55% { background-color: color-mix(in srgb, var(--color-primary) 14%, transparent); } }
+.ship-item__title { margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.ship-item__hint { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-weight: 600; }
+.ship-item__edit { display: grid; gap: var(--space-3); min-width: 0; }
+.ship-item__edit > * { margin: 0; }
+.ship-item__row { display: none; }
+.ship-item[data-state="open"] .ship-item__row { display: none; }
+.ship-item[data-state="open"] .ship-item__edit { display: grid; }
+
+.ship-item[data-state="done"] { padding-block: var(--space-2); }
+.ship-item[data-state="done"] .ship-item__row { display: grid; grid-template-columns: auto 9rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 3rem; }
+.ship-item[data-state="done"] .ship-item__edit { display: none; }
+.ship-item[data-state="done"][data-editing="1"] .ship-item__edit { display: grid; padding-block: var(--space-2) var(--space-3); }
+.ship-item[data-state="done"] .ship-item__title, .ship-item[data-state="done"] .ship-item__hint { display: none; }
+.ship-item__tick { display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: var(--radius-full); background: var(--color-success); color: #fff; }
+.ship-item__label { font-size: var(--text-sm); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.ship-item__value { min-width: 0; font-size: var(--text-lg); font-weight: 700; overflow-wrap: anywhere; }
+.ship-item__change { background: var(--color-surface-raised); }
+@media (max-width: 40rem) {
+  .ship-item[data-state="done"] .ship-item__row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ship-item__value { grid-column: 2 / -1; }
+  .ship-item__change { grid-column: 3; grid-row: 1; }
+}
+.ship-item .field__hint, .ship-count { color: var(--color-text-muted); }
+.ship-count { margin: var(--space-2) 0 0; text-align: right; font-weight: 800; }
+.ship-bonus { display: inline-block; padding: 0.05rem 0.5rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; vertical-align: 0.1em; }
+
+/* The reviewer's to-dos sit as the first open section. */
+.ship-item--notes .reviewer-notes > legend { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+
+/* Screenshots: a tile each, the first empty one is the "Add screenshot" tile. */
+.ship-shots { display: grid; gap: var(--space-3); min-width: 0; }
+.ship-shots__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.ship-shot { position: relative; aspect-ratio: 4 / 3; min-width: 0; --tile-radius: var(--radius-md); }
+.ship-shot__input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.ship-shot__remove { display: none; }
+.ship-shot__add, .ship-shot__filled { position: absolute; inset: 0; border-radius: var(--tile-radius); overflow: hidden; }
+.ship-shot__add { display: grid; justify-items: center; align-content: center; gap: var(--space-2); border: 2px dashed var(--color-field-border); background: #f1f6ff; color: var(--color-ink-blue); font-weight: 800; text-align: center; cursor: pointer; }
+.ship-shot__add:hover, .ship-shot__add:focus-visible, .ship-shot__input:focus-visible + .ship-shot__remove + .ship-shot__add { border-style: solid; border-color: var(--color-primary); }
+.ship-shot[data-state="empty"] .ship-shot__filled { display: none; }
+.ship-shot:not([data-state="empty"]) .ship-shot__add { display: none; }
+.ship-shot__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--tile-radius); background: var(--color-surface-raised); }
+.ship-shot__replace { position: absolute; inset: 0; display: grid; align-items: end; justify-items: center; padding: var(--space-2); border: 0; border-radius: var(--tile-radius); background: transparent; color: #fff; font-weight: 800; cursor: pointer; }
+.ship-shot__replace > span { padding: 0.2rem 0.75rem; border-radius: var(--radius-full); background: var(--color-navy); opacity: 0; }
+.ship-shot__bin { position: absolute; top: var(--space-2); right: var(--space-2); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: var(--radius-full); background: var(--color-navy); color: #fff; opacity: 0; cursor: pointer; }
+.ship-shot:hover :is(.ship-shot__replace > span, .ship-shot__bin), .ship-shot:focus-within :is(.ship-shot__replace > span, .ship-shot__bin), .ship-shot[data-active] :is(.ship-shot__replace > span, .ship-shot__bin) { opacity: 1; }
+.ship-shot:hover .ship-shot__replace::before, .ship-shot:focus-within .ship-shot__replace::before, .ship-shot[data-active] .ship-shot__replace::before { content: ""; position: absolute; inset: 0; border-radius: var(--tile-radius); background: rgb(16 40 90 / 0.28); }
+.ship-shot__replace > span { position: relative; }
+.ship-shots__problem { margin: 0; }
+
+/* Check lines under the two link fields. */
+.ship-checks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ship-checks { transition: margin-top var(--ship-move) var(--ship-ease); }
+/* An empty list takes its gap with it, so a line folding away leaves no jump behind. */
+.ship-checks:empty, .ship-checks[data-clear] { margin-top: calc(var(--space-3) * -1); }
+.ship-check { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-weight: 700; }
+.ship-check__mark { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); color: #fff; }
+.ship-check--ok .ship-check__mark { background: var(--color-success); }
+.ship-check--fail .ship-check__mark { background: var(--color-danger); }
+.ship-check--fail { color: var(--color-danger-ink); }
+.ship-check--pending .ship-check__mark { border: 2.5px solid var(--color-cream-edge); border-top-color: var(--color-ink-blue); animation: ship-spin 0.8s linear infinite; }
+@keyframes ship-spin { to { transform: rotate(360deg); } }
+
+/* Quests in Done: chips with a cross, and the add menu. */
+.ship-item--quests .ship-item__row { align-items: start; }
+.ship-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ship-chip { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.5rem 0.25rem 0.75rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-size: var(--text-base); font-weight: 800; }
+.ship-chip .ship-bonus { background: #fff; }
+.ship-chip__x { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--color-pink-deep); cursor: pointer; }
+.ship-none { color: var(--color-text-muted); font-weight: 700; }
+.ship-addquest { position: relative; }
+.ship-add { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.25rem; padding: 0 var(--space-3); border: 2px dashed var(--color-field-border); border-radius: var(--radius-full); font-size: var(--text-base); font-weight: 800; color: var(--color-ink-blue); cursor: pointer; list-style: none; }
+.ship-add::-webkit-details-marker { display: none; }
+/* In flow, not floating: .ship-sheet clips overflow, so a floating menu was cut off and could not be scrolled to. It grows the row and scrolls inside itself. */
+.ship-addquest[open] { flex-basis: 100%; }
+.ship-addquest__menu { max-height: min(20rem, 50vh); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--space-1); min-width: min(16rem, 100%); margin: var(--space-2) 0 0; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); list-style: none; }
+.ship-addquest__menu button { font: inherit; font-size: var(--text-base); display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap-size); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; font-weight: 800; cursor: pointer; }
+.ship-addquest__menu button:hover { background: var(--color-surface-raised); }
+
+/* The coding-time editor reuses the Hackatime picker's rows. */
+.ship-item--coding .multi { margin: 0; }
+
+/* The side card. */
+.ship-side { position: sticky; top: var(--space-4); align-self: start; }
+.ship-side__card { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); max-height: calc(100vh - var(--space-8)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.ship-side__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: var(--ship-rule); }
+.ship-side__hours { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+.ship-coins { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-weight: 800; }
+.ship-coins__coin { width: auto; height: 1.1em; flex: none; }
+.ship-side__heading { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
+.ship-left { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; }
+/* "What's left": a line ticks, waits a moment, then folds away. Each is a link to its section. */
+.ship-left > li { display: block; max-height: 4rem; overflow: hidden; transition: opacity var(--ship-move) var(--ship-ease), max-height var(--ship-move) var(--ship-ease); }
+.ship-left > li[data-met="1"] { opacity: 0; max-height: 0; pointer-events: none; transition-delay: 380ms; }
+.ship-left__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); padding-inline: var(--space-2); border-radius: var(--radius-sm); color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color 120ms ease; }
+.ship-left__link:hover { background: var(--color-surface-raised); }
+.ship-ring { position: relative; flex: none; width: 1.625rem; height: 1.625rem; border: 2.5px solid var(--color-ink-blue); border-radius: var(--radius-full); box-sizing: border-box; transition: background-color 160ms var(--ship-ease), border-color 160ms var(--ship-ease); }
+.ship-ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0.4rem; height: 0.75rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; opacity: 0; transform: translateY(-0.08rem) rotate(45deg) scale(0.5); transition: opacity 140ms var(--ship-ease), transform 180ms var(--ship-ease); }
+.ship-left > li[data-met="1"] .ship-ring { background: var(--color-success); border-color: var(--color-success); }
+.ship-left > li[data-met="1"] .ship-ring::after { opacity: 1; transform: translateY(-0.08rem) rotate(45deg) scale(1); }
+.ship-submit { width: 100%; justify-content: center; gap: var(--space-2); }
+.ship-submit { transition: opacity var(--ship-move) var(--ship-ease), box-shadow 120ms ease, background-color 120ms ease; }
+.ship-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.ship-lock, .ship-review-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.ship-save-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* A phone: the card is gone, a bar at the bottom holds the count and Submit. */
+.ship-phone-bar { display: none; }
+@media (max-width: 61.99rem) {
+  .ship-side { display: none; }
+  .ship-bar__coins { display: inline; }
+  .ship-form { padding-bottom: 5.5rem; }
+  .ship-phone-bar { position: fixed; z-index: 20; inset: auto 0 0 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface); box-shadow: 0 -3px 0 var(--color-cool-tint-edge); }
+  .ship-phone-bar .ship-submit { flex: 1; width: auto; padding-inline: var(--space-3); font-size: 1rem; white-space: nowrap; }
+  .ship-phone-bar .ship-pill { padding: 0.5rem 1rem; font-size: var(--text-base); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ship-left > li, .ship-left__link, .ship-ring, .ship-ring::after, .ship-checks, .ship-pill, .ship-submit { transition: none; }
+  .ship-check--pending .ship-check__mark { animation: none; }
+  /* No pulse: the section just shows a soft background for a moment (the controller takes it off). */
+  .ship-item[data-flash] { animation: none; background-color: color-mix(in srgb, var(--color-primary) 14%, transparent); }
+}
+
+/* The tutorial question: the two answers are boxed rows, one under the other. */
+.ship-form .tutorial-field__choices { flex-direction: column; gap: var(--space-2); }
+.ship-form .tutorial-field__choices .option { align-items: center; padding: var(--space-2) var(--space-4); border: 2px solid var(--color-cream-edge); border-radius: var(--radius-md); background: var(--color-bg); }
+.ship-form .tutorial-field__choices .option:has(input:checked) { border-color: var(--color-ink-blue); }
+.ship-form .tutorial-field__detail { margin-top: var(--space-2); border-top: 0; padding-top: 0; }
+.ship-side .ship-submit { font-size: 1.05rem; padding-inline: var(--space-3); }
+
+.ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; --btn-fg: var(--color-ink-blue); }
+.ship-addquest__menu .ship-bonus { flex: none; white-space: nowrap; }

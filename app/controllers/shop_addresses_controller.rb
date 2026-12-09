@@ -11,7 +11,7 @@ class ShopAddressesController < ApplicationController
   # The form each purpose's dropdown belongs to (its `form=` attribute): the select lives inside the frame, the form outside it.
   REDEEM_FORM = /\Ashop-redeem-[a-z0-9_-]{1,40}\z/
   REDEEM_FRAME = /\Aaddress-card-[a-z0-9_-]{1,40}\z/
-  FORMS = { "checkout" => "order-form", "sticker" => "sticker-form", "change" => "address-form" }.freeze
+  FORMS = { "checkout" => "order-form", "sticker" => "sticker-form", "change" => "address-form", "browse" => "ship-to-form" }.freeze
 
   def show
     result = Orders::AddressOffers.call(user: current_user, params: params, refresh: params[:refresh] == "1")
@@ -24,8 +24,18 @@ class ShopAddressesController < ApplicationController
     @select_form = FORMS.fetch(context.purpose)
     @redeem = %w[checkout sticker].include?(context.purpose) && params[:form].to_s.match?(REDEEM_FORM) # the item pop-up's Redeem: its own form and frame, first address chosen
     @select_form = params[:form] if @redeem
-    @selected_id = default_address_id(@addresses) || (@addresses.first&.id if @redeem) # the pop-up always starts on the first one (the primary one comes first)
-    @frame_id = @redeem && params[:frame].to_s.match?(REDEEM_FRAME) ? params[:frame] : "address-card"
+    if context.purpose == "browse"
+      @selected_id, @regrid = Shop::ShipTo.settle(session, @addresses) if @state == :ok
+    else
+      only_shippable(context)
+      remembered = Shop::ShipTo.address_id(session) # the Armoury's "Ship to", when it is one this item can go to
+      @selected_id = @addresses.find { |address| address.id == remembered }&.id || default_address_id(@addresses) ||
+                     (@addresses.first&.id if @redeem) # the pop-up always starts on the first one (the primary one comes first)
+    end
+    @frame_id = if context.purpose == "browse" then "ship-to-card"
+    elsif @redeem && params[:frame].to_s.match?(REDEEM_FRAME) then params[:frame]
+    else "address-card"
+    end
     @refreshed = params[:refresh] == "1"
     @again = frame_params(context).merge(refresh: 1)
     @again = @again.merge(form: params[:form], frame: @frame_id) if @redeem
@@ -35,6 +45,21 @@ class ShopAddressesController < ApplicationController
   end
 
   private
+
+  # Only the addresses this item can be sent to are offered (Prize#ships_to?; the order is checked again by Orders::AttachAddress). When none
+  # of the player's addresses qualify the card says so instead (:not_shippable), naming the countries.
+  def only_shippable(context)
+    prize = case context.purpose
+    when "checkout" then Prize.find(context.item_key)
+    when "sticker" then Prize.free_signup
+    else Prize.find(current_user.orders.find(context.order_id).prize_key)
+    end
+    return unless prize && @state == :ok
+
+    allowed, @blocked = @addresses.partition { |address| prize.ships_to?(address.country) }
+    @addresses = allowed
+    @state = :not_shippable if allowed.empty?
+  end
 
   # The address to start on: the one Hack Club Auth marks primary, else the only one there is. With several and none primary nothing is chosen
   # for them (they pick). It is only a starting point: the browser still posts an id, which Orders::AttachAddress checks against the offer.
@@ -51,6 +76,7 @@ class ShopAddressesController < ApplicationController
   def return_path(context)
     case context.purpose
     when "checkout" then shop_item_path(context.item_key)
+    when "browse" then shop_path
     when "sticker" then (@redeem ? dashboard_path : new_shop_sticker_path) # from the dashboard pop-up the way back is the dashboard (its pop-up opens by itself)
     else address_order_path(context.order_id)
     end

@@ -34,4 +34,14 @@ class Ships::ReadmeTest < ActiveSupport::TestCase
     Rails.cache.clear
     assert_equal({ status: "unknown" }, Ships::Readme.call(@ship, http: ->(_path, accept:) { [ nil, nil ] }))
   end
+
+  test "a failed fetch is not cached, so the next open tries GitHub again" do
+    Ships::Readme.call(@ship, http: ->(_path, accept:) { [ nil, nil ] })
+    assert_equal "ok", read(200, "<p>hi</p>")[:status]
+  end
+
+  test "a repository that is not on GitHub is unsupported" do
+    @ship.update_columns(repo_url: "https://gitlab.com/someone/thing")
+    assert_equal({ status: "unsupported" }, read(200, "<p>x</p>"))
+  end
 end

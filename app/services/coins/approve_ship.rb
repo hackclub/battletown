@@ -5,7 +5,7 @@ module Coins
   #
   # Steps: settle the user's finished days; read each window date's settled bonus_bps and its coded seconds; compute
   # the payout with Coins::ShipPayout; write the rows in one transaction under the user lock. A zero amount writes no
-  # row (the ledger refuses zero).
+  # row (the ledger refuses zero). The base is rounded to the nearest coin and the bonus down (see Coins::Conversion).
   #
   # Window dates that are not settled yet (today, or yesterday inside the grace period) earn no bonus: a bonus is
   # only paid on a day whose streak is final. Dates before the first counted date likewise earn none. The dates that
@@ -13,13 +13,13 @@ module Coins
   #
   # Arguments: `ship_reference` is the ship record (or a [type, id] pair); `approved_seconds` the staff-approved
   # seconds; `window_dates` the local dates the ship covers; `hours_since_previous_ship_before_window` an Integer or
-  # Rational number of hours already counted toward the deflation threshold before this window (normally 0).
+  # Rational number of hours already counted toward the deflation gradient before this window (normally 0); `first_ship` is true for a project's first ship (the gradient starts later).
   module ApproveShip
     Result = Data.define(:base_coins, :bonus_coins, :total_coins, :base_entry, :bonus_entry, :already_approved, :unsettled_dates, :payout)
 
     module_function
 
-    def call(user:, ship_reference:, approved_seconds:, window_dates:, hours_since_previous_ship_before_window: 0,
+    def call(user:, ship_reference:, approved_seconds:, window_dates:, hours_since_previous_ship_before_window: 0, first_ship: false,
              source: nil, now: Time.current, config: Game::Config.current)
       type, id = Ledger.reference_parts(ship_reference)
       raise ArgumentError, "ship_reference is required" if type.nil?
@@ -42,7 +42,8 @@ module Coins
         coded = source.seconds_by_date(user, dates.first..dates.last).slice(*dates)
         payout = ShipPayout.call(approved_seconds: approved_seconds, coded_seconds_by_date: dates.to_h { |date| [ date, coded.fetch(date, 0) ] },
                                  bonus_bps_by_date: settled, hours_since_previous_ship_before_window: hours_since_previous_ship_before_window,
-                                 config: config)
+                                 first_ship: first_ship, config: config,
+                                 deflating_dates: config.deflating_dates(dates, Hours::Days.zone(user.time_zone)))
 
         base_entry = credit(user, payout.base_coins, "ship_approval", base_key, ship_reference)
         bonus_entry = credit(user, payout.bonus_coins, "streak_bonus", bonus_key, ship_reference)

@@ -55,7 +55,7 @@ class Projects::SaveDetailsTest < ActiveSupport::TestCase
   end
 
   test "bad details save nothing, the links included" do
-    result = save({ name: "x" * 61, repo_url: "https://gitlab.com/a/b" }, hackatime_names: [ "space-farm", "fresh" ])
+    result = save({ name: "x" * 61, repo_url: "https://gitlab.com/a" }, hackatime_names: [ "space-farm", "fresh" ])
     assert_not result.ok?
     assert result.project.errors[:name].any? && result.project.errors[:repo_url].any?
     assert_equal [ "Space Farm", [ "space-farm" ] ], [ @project.reload.name, @project.hackatime_project_names ]

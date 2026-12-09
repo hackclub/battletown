@@ -9,6 +9,7 @@
 #
 # Flag gate: with the Flipper flag `email` off no message is built at all, whoever calls this.
 class NotificationMailer < ApplicationMailer
+  helper ShipsHelper
   Notifications::Email::KINDS.each do |kind|
     define_method(kind) { build_message(kind) }
   end

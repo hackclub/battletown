@@ -1,0 +1,6 @@
+# The shop sale's end (ShopItems::Sale.ends_at). Until then an item with an old price (`shop_items.was_coins`, set by `bin/rails shop:sale:apply`)
+# shows it struck through with a "Sale" tag, and the Armoury says when the sale ends. From then on the tag and the old price are simply not shown:
+# prices stay where the sale put them (the owner, 2026-12-08: the program ends then, and people spending leftover coins are not punished).
+# Empty means a sale with no end date.
+shared:
+  ends_at: "2026-12-31T23:59:59-05:00" # 23:59 Eastern on December 31

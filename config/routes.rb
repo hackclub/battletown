@@ -9,6 +9,18 @@ Rails.application.routes.draw do
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
   direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
+  # The commit pop-up's buttons (CommitsController): pick the repository to look in, check GitHub again, and (development only) add a fake commit. Each goes back to the dashboard with the pop-up open.
+  post "dashboard/commit/check", to: "commits#check", as: :check_commits
+  # The page's own once-a-minute check while a commit is due (commit-watch controller): asks GitHub again (at most once per player per 55 seconds) and says whether the commit step is still due.
+  get "dashboard/commit/poll", to: "commits#poll", as: :poll_commits
+  post "dashboard/commit/fake", to: "commits#fake", as: :fake_commit
+  post "dashboard/commit/repo", to: "commits#repo", as: :commit_repo
+  # The same pop-up for a player who does not use GitHub: say so, paste the project's git link, press "I've committed".
+  post "dashboard/commit/opt_out", to: "commits#opt_out", as: :commit_opt_out
+  post "dashboard/commit/link", to: "commits#link", as: :commit_link
+  post "dashboard/commit/committed", to: "commits#committed", as: :committed_commit
+  # The dashboard tour (coach marks, flag `dashboard_tour`) is over, finished or skipped: remembered on the player so it starts by itself only once.
+  post "dashboard/tour", to: "dashboard#tour", as: :dashboard_tour
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false
@@ -31,7 +43,7 @@ Rails.application.routes.draw do
       get "screenshots/:id", action: :screenshot, as: :screenshot, constraints: { id: /\d{1,12}/ }
     end
   end
-  scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS) }, format: false do
+  scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS + OnboardingsController::REMOVED_STEPS) }, format: false do
     get "", to: "onboardings#step", as: :onboarding_step
     patch "", to: "onboardings#update"
   end
@@ -51,6 +63,7 @@ Rails.application.routes.draw do
     end
     resources :hackatime_links, only: %i[create destroy]
     resources :ships, only: %i[new create]
+    get :ship_checks, to: "ship_checks#show", format: false # the ship form's automatic checks (JSON)
     resources :link_suggestions, only: [] do
       member do
         patch :accept
@@ -65,6 +78,7 @@ Rails.application.routes.draw do
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
   # The address card of a checkout, loaded into a lazy turbo-frame (the frame's content only; no-store, behind sign-in; ShopAddressesController).
   get "shop/addresses", to: "shop_addresses#show", as: :shop_addresses, format: false
+  patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
@@ -101,6 +115,8 @@ Rails.application.routes.draw do
   resources :ships, only: %i[show edit update] do
     member { patch :withdraw }
   end
+  # The ticks on the dashboard's list of what the reviewer asked for; each one saves as it is made.
+  patch "ships/:ship_id/todos", to: "ship_todos#update", as: :ship_todos, format: false, constraints: { ship_id: /\d+/ }
 
   # Ship screenshots (flag `ship_screenshots`: the routes do not exist while it is off). The owner and staff only; others get a 404.
   constraints Features::Constraint.new(:ship_screenshots) do
@@ -194,6 +210,9 @@ Rails.application.routes.draw do
   get "auth/:provider/callback", to: "sessions#create", constraints: { provider: "hack_club" }
   # Hackatime account linking, additive to sign-in: the callback never signs anyone in (HackatimeConnectionsController).
   get "auth/hackatime/callback", to: "hackatime_connections#create"
+  # GitHub account linking for the dashboard's commit marks (GithubConnectionsController). In development with no GitHub app the POST is answered by the fake.
+  get "auth/github/callback", to: "github_connections#create"
+  post "auth/github", to: "github_connections#fake" if Rails.configuration.x.github.dev_fake
   get "auth/failure", to: "sessions#failure"
   # Straight after Hack Club sign-in, when there is no working Hackatime link yet: posts itself on to Hackatime's OAuth.
   get "sign-in/hackatime", to: "sessions#hackatime_step", as: :sign_in_hackatime
@@ -318,6 +337,7 @@ Rails.application.routes.draw do
         patch :cancel
         patch :refund
         patch :tracking
+        patch :paid # what Hack Club actually paid for it (staff only)
         post :note
         # Opens the full shipping address for this one response, after writing it to the audit trail. A POST, never a GET.
         post "address/reveal", action: :reveal_address, as: :reveal_address
@@ -333,6 +353,7 @@ Rails.application.routes.draw do
         patch :reviewer_ai
         patch :reviewer_figures
         patch :reject
+        patch :request_changes
         patch :draft
         patch :snapshot
         get :activity
@@ -363,6 +384,9 @@ Rails.application.routes.draw do
       patch "archive", to: "shop_items#archive", as: :archive_shop_item
       patch "restore", to: "shop_items#restore", as: :restore_shop_item
       patch "move", to: "shop_items#move", as: :move_shop_item
+      # What it costs Hack Club (staff only): the costs per region, the countries it ships to and the tier; and "use the suggested price".
+      patch "costs", to: "shop_item_costs#update", as: :shop_item_costs
+      patch "price", to: "shop_item_costs#apply_price", as: :apply_shop_item_price
       # Colour, size and the like for this item (plans/shop-options.md, section 7). Every segment is lowercase letters, digits and underscores,
       # so the one Rack::Attack rule for /admin/shop (its write throttle) covers every path here. Archive and restore, never delete, once an order used one.
       get "options", to: "shop_option_groups#index", as: :shop_item_options

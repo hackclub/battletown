@@ -1,12 +1,13 @@
-<%# locals: (prize: nil, name_tag: :span, name_id: nil, amount: prize&.coins, tag_class: nil, from: false, name: prize&.name, price_text: nil) -%>
+<%# locals: (prize: nil, name_tag: :span, name_id: nil, amount: prize&.coins, tag_class: nil, from: false, name: prize&.name, price_text: nil, was: (prize.was_coins if prize&.on_sale?)) -%>
 <%# The white label tag: the coin on the left, the item's name (lowercase, condensed, maroon) and its price as a big number. The same tag hangs
     across the shelf on each Armoury tile and across the seam of the item pop-up, where the name is the pop-up's heading (name_tag: :h2, name_id: its id).
     With no prize it is just the coin and a number (amount:): the dashboard's coin balance. The free sticker's tag says its price in words
-    is just its name, "Free sticker" (name:, with price_text: "" to leave the price out). -%>
+    is just its name, "Free sticker" (name:, with price_text: "" to leave the price out). An item on sale (`was:`, its old price) gets the
+    old price struck through before the price, said in words too ("was 400 coins, now 200 coins"); the page's banner says there is a sale. -%>
 <span class="<%= class_names("item-tag", tag_class) %>">
   <%= image_tag "design/battlecoin.svg", alt: "", class: "item-tag__coin", width: 2918, height: 2108 %>
   <span class="item-tag__text">
     <%= content_tag name_tag, name, class: "item-tag__name", id: name_id if prize || name %>
-    <% unless price_text == "" %><span class="item-tag__price"><%# `from:` where a choice adds coins: the price is "from" (the choices are on the order page). -%><%= content_tag :span, "from ", class: "item-tag__from" if from %><% if price_text %><%= price_text %><% else %><%= number_with_delimiter(amount) %><span class="visually-hidden"> <%= "coin".pluralize(amount) %></span><% end %></span><% end %>
+    <% unless price_text == "" %><span class="<%= class_names("item-tag__price", "item-tag__price--sale": was && !price_text) %>"><%= sale_was(number_with_delimiter(was), unit: "coins", pill: false) if was && !price_text %><%# `from:` where a choice adds coins: the price is "from" (the choices are on the order page). -%><%= content_tag :span, "from ", class: "item-tag__from" if from %><% if price_text %><%= price_text %><% else %><%= number_with_delimiter(amount) %><span class="visually-hidden"> <%= "coin".pluralize(amount) %></span><% end %></span><% end %>
   </span>
 </span>

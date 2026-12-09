@@ -53,21 +53,21 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
-    assert_select ".quest-picker .quest-tier", text: "Medium · +30%"
+    assert_select "[data-quest-option='#{live.id}'] .ship-bonus", text: "+10%"
     assert_select "input[name='quest_ids[]'][value='#{recent.id}']", 0, "yesterday's quest is gone unless the player selected it"
     assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
     assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
     assert_no_match(/Tomorrow/, response.body)
   end
 
-  test "ticked quests are attached to the ship, unconfirmed, and the cap of 3 holds" do
-    quests = Array.new(4) { make_quest }
+  test "ticked quests are attached to the ship, unconfirmed, one of each difficulty" do
+    quests = %w[easy medium hard easy hard].map { |tier| make_quest(difficulty: tier) }
     sign_in_as @user
     ship_form(quests.map(&:id))
 
     ship = Ship.order(:id).last
     assert_equal "submitted", ship.status
-    assert_equal quests.first(3).map(&:id), attached
+    assert_equal quests.first(3).map(&:id), attached, "the second easy and hard quests are dropped"
     assert_equal [ ship.id ], ShipQuest.pluck(:ship_id).uniq
     assert_equal 0, ShipQuest.confirmed.count
   end
@@ -82,7 +82,8 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal 0, Ship.count
     assert_equal [], attached
-    assert_select "#quest-note-#{b.id}-error", text: /Say what you did for this quest/
+    assert_select "#quest-note-#{b.id}-error", text: "Say what you did for this quest, or remove it with the button below."
+    assert_select "[data-quest-id='#{b.id}'] button[data-action='ship-form#dropQuest'][data-id='#{b.id}']", text: "Remove this quest"
     assert_select "#quest-note-#{a.id}-error", 0
     assert_select "textarea[name='quest_notes[#{a.id}]']", text: "Added a help screen"
     assert_select "textarea[name='quest_notes[#{other.id}]']", text: ""
@@ -167,7 +168,31 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/quest bonus coins?/, response.body)
     assert_select ".ship-result strong", text: "Hard one"
-    assert_select ".ship-result .quest-tier--hard", text: "Hard · +45%"
+    assert_select ".ship-result .quest-tier--hard", text: "Hard · +15%"
+  end
+
+  test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do
+    counted = make_quest(title: "Counted one", difficulty: "easy")
+    missed = make_quest(title: "Missed one", difficulty: "medium")
+    also_missed = make_quest(title: "Also missed", difficulty: "hard") # one of each difficulty: a ship carries no more
+    ship = submit_ship(@project)
+    [ counted, missed, also_missed ].each { |quest| ShipQuest.create!(ship: ship, quest: quest, user: @user) }
+    Ships::Approve.call(ship: ship, reviewer: users(:new_user), approved_seconds: ship.coded_seconds - 1800, reduction_reason: "Idle time.", confirmed_quest_ids: [ counted.id ], now: NOW)
+    sign_in_as @user
+    get ship_path(ship)
+
+    assert_response :success
+    assert_select ".ship-result p.projects-hint.muted", text: "Not counted: Missed one, Also missed"
+    assert_select ".ship-result p.projects-hint.muted", text: /approved .*: Idle time\.\z/
+    assert_no_match(/Idle time\.\./, response.body)
+
+    ship.update_columns(approved_hours_reason: "Idle time")
+    get ship_path(ship)
+    assert_select ".ship-result p.projects-hint.muted", text: /: Idle time\.\z/
+
+    Flipper.disable(:quests)
+    get ship_path(ship)
+    assert_select ".ship-result", text: /Not counted/, count: 0
   end
 
   test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
@@ -184,9 +209,9 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".stage__quest-rows .quest-row", 3
     assert_select "dialog.modal--quests .quest-row", 3, "the same rows are in the pop-up sheet for narrow windows"
-    assert_select ".stage__quest-rows .quest-row--attached .quest-row__percent", text: "Adds +45%"
+    assert_select ".stage__quest-rows .quest-row--attached .quest-row__percent", text: "Adds +15%"
     assert_select ".stage__quest-rows .quest-row--attached .quest-row__tier", text: "Hard"
-    assert_select ".stage__quest-rows .quest-row--open .quest-row__percent", text: "Adds +30%"
+    assert_select ".stage__quest-rows .quest-row--open .quest-row__percent", text: "Adds +10%"
     assert_select ".stage__quest-rows .quest-row--attached .quest-row__btn", text: /On your ship/
     assert_select ".stage__quest-rows .quest-row--confirmed .quest-row__btn", text: /Confirmed/
     assert_select ".stage__quest-rows .quest-row--open button", text: "Set active"
@@ -381,7 +406,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='quest_ids[]'][value='#{held.quest_id}'][checked]"
-    assert_select ".quest-picker__when", text: /Held for you/
+    assert_select "#ship-item-quest-#{held.quest_id} .ship-item__hint", text: /Held for you/
 
     ship_form([ held.quest_id ])
     assert_equal [ held.quest_id ], attached

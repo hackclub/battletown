@@ -31,9 +31,10 @@
     <dl class="shop-sums">
       <% if picker %>
         <%# "from X coins" until every group has a pick, then the total: the same sum the order will be charged (Shop::Options::Form#total). -%>
-        <div><dt>Price</dt><dd id="confirm-price"><span data-option-picker-target="from"<%= " hidden" unless option_price_from?(picker) %>>from </span><span data-option-picker-target="price"><%= coins_text(option_price_floor(picker)) %></span></dd></div>
+        <div><dt>Price</dt><dd id="confirm-price"><%= sale_was(coins_text(@prize.was_coins), pill: false) if @prize.on_sale? %><span data-option-picker-target="from"<%= " hidden" unless option_price_from?(picker) %>>from </span><span data-option-picker-target="price"><%= coins_text(option_price_floor(picker)) %></span></dd></div>
       <% else %>
-        <div><dt>Price</dt><dd id="confirm-price"><%= coins_text(@prize.coins) %></dd></div>
+        <%# On sale: the Sale badge and the old price struck through (said as "was ... now"); what is charged is always the price after it. -%>
+        <div><dt>Price</dt><dd id="confirm-price"><%= sale_was(coins_text(@prize.was_coins), pill: false) if @prize.on_sale? %><%= coins_text(@prize.coins) %></dd></div>
       <% end %>
       <div><dt>You have</dt><dd><%= coins_text(@spendable) %></dd></div>
       <div class="shop-sums__after<%= " shop-sums__after--low" if @balance_after <= 0 %>"><dt>Left after this</dt><%= tag.dd (@balance_after.negative? ? "Short by #{coins_text(-@balance_after)}" : coins_text(@balance_after)), id: "confirm-after", data: { option_picker_target: ("after" if picker) } %></div>

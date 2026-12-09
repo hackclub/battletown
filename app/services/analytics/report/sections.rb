@@ -10,7 +10,7 @@ module Analytics
       TABLES = %w[analytics_visits analytics_events analytics_site_days analytics_daily_snapshots job_runs].freeze
 
       VISIT_STEP_LABELS = {
-        visited: "Saw the landing page or onboarding", age: "Onboarding, age step", prize: "Onboarding, prize step", project: "Onboarding, project step",
+        visited: "Saw the landing page or onboarding", age: "Onboarding, age step", prize: "Onboarding, prize step",
         schedule: "Onboarding, schedule step", signup: "Onboarding, sign-up step", signup_started: "Pressed sign up", signed_up: "Signed up"
       }.freeze
       INELIGIBLE_LABEL = "Left: not a teen (answered the age question)".freeze

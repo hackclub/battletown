@@ -41,8 +41,7 @@
   </div>
   <%# The next seven days: the pace each coding day, today marked. %>
   <% minutes = onboarding_pace_minutes %>
-  <% usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]] %>
-  <ol class="week week--<%= onboarding_bar_step(minutes) %>" aria-label="<%= [ usual, "#{pace_text(minutes)} a day" ].compact.join(", ") %>">
+  <ol class="week week--<%= onboarding_bar_step(minutes) %>" aria-label="<%= "#{pace_text(minutes)} a day" %>">
     <% onboarding_week.each do |day| %>
       <li class="week__day<%= " week__day--today" if day[:today] %>">
         <span class="week__well" aria-hidden="true"><% if day[:coding] %><span class="week__bar week__bar--<%= onboarding_bar_step(minutes) %>"></span><% end %></span>
@@ -52,6 +51,6 @@
       </li>
     <% end %>
   </ol>
-  <p class="week__caption"><%= [ usual, "#{pace_text(minutes)} a day" ].compact.join(", ") %></p>
+  <p class="week__caption"><%= "#{pace_text(minutes)} a day" %></p>
   <p class="info__line"><%= phrase %>, shipped. <%= prize&.hours_text %> coded.</p>
 </div>

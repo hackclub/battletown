@@ -1,0 +1,8 @@
+<%# locals: (d:, in_card: false) -%>
+<%# The ship prompts (Dashboard::Presenter#ship_warning, #deflation_lines): the loud "Ship now!" alert from the warning hour on, and the quiet notes about the
+    coin rate. In the goal card under its minutes line while the goal bar shows (the hour before the Ship step takes over), and under the Ship or Commit step otherwise. -%>
+<% warning = d.ship_warning %>
+<%= tag.p warning, id: "dash-ship-warning", class: "alert alert--warning", role: "note" if warning %>
+<% d.deflation_lines.each_with_index do |line, index| %>
+  <%= tag.p line, id: (index.zero? ? "dash-deflation-line" : "dash-deflation-line-#{index}"), class: (in_card ? "progress__text goal-card__text goal-card__streak" : "next-step__note") %>
+<% end %>

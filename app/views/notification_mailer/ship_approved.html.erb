@@ -1,5 +1,8 @@
 <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;">Your ship was approved</h1>
 <p style="margin:0 0 12px;">Good news: your ship of <strong><%= @values[:project] %></strong> was approved for <%= @values[:hours] %> hours and you earned <strong><%= @values[:coins] %> coins</strong>.</p>
+<% if @values[:reduction] %>
+  <p style="margin:0 0 12px;"><%= @values[:reduction] %></p>
+<% end %>
 <% if @values[:lines] && @values[:lines].size > 1 %>
   <ul style="margin:0 0 12px;padding-left:20px;">
     <% @values[:lines].each do |label, amount| %><li><%= label.capitalize %>: <strong><%= amount %></strong></li><% end %>
@@ -8,8 +11,13 @@
 <% if @values[:crew_pending] %>
   <p style="margin:0 0 12px;">Your team bonus is paid once your days have settled.</p>
 <% end %>
-<% if @values[:locked] %>
-  <p style="margin:0 0 12px;">Your coins unlock when you <a href="<%= @values[:verify_url] %>" style="color:#a8481a;">verify your identity with Hack Club</a>. You keep earning in the meantime.</p>
+<% if @values[:payout_note] %>
+  <p style="margin:0 0 12px;"><%= @values[:payout_note] %> That bonus isn't added later.</p>
+<% end %>
+<% if @values[:unlock_note] %>
+  <% url = @values[:verify_url] %>
+  <% note = ERB::Util.html_escape(@values[:unlock_note]) %>
+  <p style="margin:0 0 12px;"><%= note.to_str.include?(url) ? raw(note.to_str.sub(url, %(<a href="#{url}" style="color:#a8481a;">#{url}</a>))) : note %></p>
 <% end %>
 <p style="margin:16px 0;"><a href="<%= @values[:link] %>" style="display:inline-block;background:#a8481a;color:#ffffff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:8px;">See your ship</a></p>
 <%= render "footer" %>

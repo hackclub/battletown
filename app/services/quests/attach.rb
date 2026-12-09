@@ -6,8 +6,11 @@ module Quests
   #   expired (or not gone live yet) is never attached; one already attached to this ship stays until the player unticks it, so editing a draft
   #   late does not drop it.
   # - A quest the player set active (and not yet on a submitted ship) is also attachable past the window: it is held for them, with no time limit.
+  #   So is a quest of the ship being fixed or taken back (`carried`): it comes along into the new ship.
   # - A quest the player already had CONFIRMED is skipped silently: it counts once per person, so attaching it again does nothing.
-  # - At most `max_per_ship` (3) are kept; the rest are dropped.
+  # - At most ONE quest of each difficulty is kept (the first sent of that difficulty), and at most `max_per_ship` (3) in all; the rest are dropped.
+  #   This holds for quests already on the draft too, so a ship can never carry two of one tier (three hard quests were +135%; one of each is the
+  #   most Game::BonusCap allows for). Quests::Bonus pays one per tier as well, for any ship that carried more before this rule.
   # - `notes` ({ quest id => text }, optional) is what the player said they did for each quest; it is saved on the row (an unconfirmed one only).
   # - A confirmed attachment is never changed, and nothing changes once the ship has been decided.
   # - Does nothing while the Flipper flag `quests` is off for the player. `quest_ids: nil` means the form sent nothing about quests: no change.
@@ -15,7 +18,7 @@ module Quests
     module_function
 
     # Returns the ship's quest ids after the change.
-    def call(ship:, quest_ids:, notes: nil, now: Time.current, config: Config.current)
+    def call(ship:, quest_ids:, notes: nil, carried: [], now: Time.current, config: Config.current)
       return [] if quest_ids.nil? || !Features.enabled?(:quests, ship.user)
       return ship.ship_quests.pluck(:quest_id) unless ship.status_draft? || ship.status_submitted?
 
@@ -27,7 +30,11 @@ module Quests
       # A quest the player set active stays attachable past its window (held) until it is on a ship or they turn it off.
       open_by_window = open.dup
       open |= Quests::Board.for(ship.user, now: now, config: config).active_ids & wanted
-      keep = wanted.select { |id| (open.include?(id) || held.include?(id)) && confirmed.exclude?(id) }.first(config.max_per_ship)
+      # The quests of the ship being fixed or taken back go with it, past the window, like a selected one.
+      open |= Array(carried) & wanted
+      allowed = wanted.select { |id| (open.include?(id) || held.include?(id)) && confirmed.exclude?(id) }
+      tier_of = Quest.where(id: allowed).pluck(:id, :difficulty).to_h
+      keep = allowed.uniq { |id| tier_of[id] }.first(config.max_per_ship)
 
       ship.ship_quests.unconfirmed.where.not(quest_id: keep).destroy_all
       (keep - ship.ship_quests.pluck(:quest_id)).each { |id| ship.ship_quests.create!(user_id: ship.user_id, quest_id: id) }

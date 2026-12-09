@@ -33,14 +33,18 @@ class ShipTest < ActiveSupport::TestCase
     assert build_ship(status: "draft", description: nil, submitted_at: nil, repo_url: nil).valid?
   end
 
-  test "the GitHub link is required to submit, must be a GitHub repo over https and is tidied" do
+  test "the git link is required to submit, must be a repository link over https on any git host, and is tidied" do
     assert_not build_ship(repo_url: nil).valid?
-    [ "http://github.com/a/b", "https://gitlab.com/a/b", "https://github.com/a", "https://github.com/a/b/tree/main", "javascript:alert(1)", "https://github.com/#{'a' * 40}/x" ].each do |bad|
+    [ "http://github.com/a/b", "https://gitlab.com/a", "http://gitlab.com/a/b", "https://github.com/a", "https://github.com/a/b/tree/main", "javascript:alert(1)", "https://github.com/#{'a' * 40}/x" ].each do |bad|
       assert_not build_ship(repo_url: bad).valid?, bad
     end
     ship = build_ship(repo_url: "https://www.GitHub.com/Octo/Space-Farm.git/")
     assert ship.valid?
     assert_equal REPO, ship.repo_url
+    gitlab = build_ship(repo_url: "HTTPS://GitLab.com/Octo/Space-Farm.git/")
+    assert gitlab.valid?
+    assert_equal "https://gitlab.com/Octo/Space-Farm", gitlab.repo_url
+    gitlab.save!
   end
 
   test "the demo link is optional, https only and at most 300 characters" do
@@ -81,11 +85,14 @@ class ShipTest < ActiveSupport::TestCase
     assert_includes ship.errors.full_messages.to_sentence, "must be one of your projects"
   end
 
-  test "one open ship per project, in the model and in the database" do
+  test "a project holds one draft and two open ships at most, in the model and in the database" do
     build_ship.save!
-    second = build_ship(status: "draft", submitted_at: nil, repo_url: nil)
-    assert_not second.valid?
-    assert_raises(ActiveRecord::RecordNotUnique) { insert_ship_sql!(raw_ship_values(@user, @project)) }
+    draft = build_ship(status: "draft", submitted_at: nil, repo_url: nil)
+    assert draft.valid?, "a waiting ship and a draft can stand together"
+    draft.save!
+    assert_not build_ship.valid?, "a third open ship is refused"
+    assert_not build_ship(status: "draft", submitted_at: nil, repo_url: nil).valid?, "and so is a second draft"
+    assert_raises(ActiveRecord::RecordNotUnique) { insert_ship_sql!(raw_ship_values(@user, @project).merge(status: "draft", submitted_at: nil)) }
     assert build_ship(status: "withdrawn").valid?, "finished ships do not count as open"
   end
 
@@ -104,7 +111,8 @@ class ShipTest < ActiveSupport::TestCase
       "submitted without a description" => { description: "  " },
       "description over 1000" => { description: "x" * 1001 },
       "submitted without a repo" => { repo_url: nil },
-      "repo not on GitHub" => { repo_url: "https://example.com/a/b" },
+      "repo link with no repository in it" => { repo_url: "https://example.com/a" },
+      "github deep link" => { repo_url: "https://github.com/a/b/tree/main" },
       "repo over http" => { repo_url: "http://github.com/a/b" },
       "demo over http" => { demo_url: "http://example.com" },
       "demo with a space" => { demo_url: "https://exa mple.com" },

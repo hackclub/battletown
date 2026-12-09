@@ -34,11 +34,16 @@ module Quests
 
     # What the ship form offers: today's quests and those within the attach window, newest first, plus any already on `ship` (so an
     # expired attachment of the draft stays visible and can be unticked). A quest already confirmed is left out: it counts once.
-    def choices_for(ship = nil)
+    def choices_for(ship = nil, carry: nil)
       quests = Quest.attachable_on(today, window: @config.attach_window_days).without_content.to_a.sort_by { |quest| [ -quest.starts_on.jd, @config.tiers.index(quest.difficulty) || @config.tiers.size, quest.id ] }
       held = ship&.persisted? ? Quest.daily.without_content.where(id: ship.ship_quests.select(:quest_id)).to_a : []
-      items_for((quests + held_quests + held).uniq(&:id)).reject { |item| item.confirmed? }
+      carried = Quest.daily.without_content.where(id: self.class.carried_ids(carry)).to_a
+      items_for((quests + held_quests + held + carried).uniq(&:id)).reject { |item| item.confirmed? }
     end
+
+    # The quests on a ship that was sent back (changes needed) or taken back (withdrawn) that no reviewer counted: they go with the player into the next
+    # ship, past their window, until that ship is sent or they remove them.
+    def self.carried_ids(ship) = ship ? ship.ship_quests.unconfirmed.order(:id).pluck(:quest_id) : []
 
     # The player's active quests that can still be attached (live today or inside the window, or held past it; not counted before), in the order
     # they were set. A held quest keeps its slot under the `max_per_ship` cap.
@@ -86,11 +91,11 @@ module Quests
     # Quest ids attached to this ship now.
     def attached_ids(ship) = ship&.persisted? ? ship.ship_quests.pluck(:quest_id) : []
 
-    # The percent the best of the player's open ships would earn if the reviewer confirmed every quest on it (the biggest `max_per_ship`
-    # of them, each at its difficulty's percent): for the "you're earning" line.
+    # The percent the best of the player's open ships would earn if the reviewer confirmed every quest on it (one per difficulty, the biggest
+    # `max_per_ship` of them, each at its difficulty's percent, as Quests::Bonus pays): for the "you're earning" line.
     def pending_percent
       rows = ShipQuest.unconfirmed.joins(:ship, :quest).where(user_id: @user.id, ships: { status: %w[draft submitted] }).pluck(:ship_id, "quests.difficulty")
-      rows.group_by(&:first).values.map { |ship_rows| ship_rows.map { |(_, difficulty)| @config.percent(difficulty) }.sort.reverse.first(@config.max_per_ship).sum }.max.to_i
+      rows.group_by(&:first).values.map { |ship_rows| Bonus.counted_tiers(ship_rows.map(&:last), @config).sum { |tier| @config.percent(tier) } }.max.to_i
     end
 
     private

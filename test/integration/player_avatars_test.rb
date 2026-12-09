@@ -236,7 +236,7 @@ class PlayerAvatarsTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_select "#profile input[type=checkbox][name=use_slack]", 1
     assert_select "#profile input[type=checkbox][name=use_slack][checked]", 1
-    assert_select "#use_slack_hint", /Off: they see a coloured circle/
+    assert_select "#use_slack_hint", /Off: they see a colored circle/
 
     sign_in_as @owner
     get settings_path

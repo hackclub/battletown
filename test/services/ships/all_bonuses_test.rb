@@ -69,11 +69,11 @@ class AllBonusesTest < ActiveSupport::TestCase
     assert result.approved?
     assert_equal [], result.unsettled_dates
 
-    # The boost: 9 to 11 Nov are inside the welcome-back window, so their streak bonus is at least the 10.3% floor.
+    # The boost: 9 to 11 Nov are inside the welcome-back window, so their streak bonus is at least the 7.5% floor.
     window = WelcomeBackWindow.find_by!(user_id: @user.id)
     assert_equal [ D[9], D[11] ], [ window.starts_on, window.ends_on ]
     boosted = DailyResult.where(user_id: @user.id, local_date: D[9]..D[11]).pluck(:bonus_bps)
-    assert_equal [ 1030 ] * 3, boosted
+    assert_equal [ 750 ] * 3, boosted
 
     rows = CoinTransaction.where(user_id: @user.id)
     assert_equal({ "ship_approval" => 1, "streak_bonus" => 1, "team_bonus" => 1, "quest_reward" => 1 }, kinds(@user))
@@ -81,27 +81,27 @@ class AllBonusesTest < ActiveSupport::TestCase
     # Base: 3.25 approved hours at 10 coins an hour = 32.5 -> the whole base rounded to the nearest coin, a half up: 33.
     base = rows.find_by!(kind: "ship_approval").amount
     assert_equal 33, base
-    # Streak bonus: the floor on the three boosted days, the 5% first-day-of-streak ramp on 1 Nov, summed exactly and rounded once.
+    # Streak bonus: the floor on the three boosted days, the 4% first-day-of-streak ramp on 1 Nov, summed exactly and rounded down once.
     expected = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date),
                                       bonus_bps_by_date: DailyResult.where(user_id: @user.id, local_date: @ship.window_dates).to_h { |row| [ row.local_date, row.bonus_bps ] })
     assert_equal expected.base_coins, base
     assert_equal expected.bonus_coins, rows.find_by!(kind: "streak_bonus").amount
-    assert_operator expected.bonus_coins, :>=, 3, "the boost raised the bonus above what the 5% to 8.1% ramp alone pays"
+    assert_operator expected.bonus_coins, :>=, 2, "the boost raised the bonus above what the 4% to 5.8% ramp alone pays"
 
     # Team bonus: 5% of the base coins of the days the teammate also coded (9 and 10 Nov).
     team_row = rows.find_by!(kind: "team_bonus")
     assert_equal "team_bonus:ship:#{@ship.id}", team_row.idempotency_key
     assert_equal 2, TeamPayout.find_by!(ship_id: @ship.id).matched_days
-    per_date = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date)).per_date
+    per_date = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date), first_ship: @ship.first_on_project?).per_date
     exact = [ D[9], D[10] ].sum(Rational(0)) do |date|
       row = per_date[date]
-      Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * 800) * 10 * 500, Coins::Conversion::UNITS_PER_COIN * 10_000)
+      Coins::Conversion.units_for_span(row[:counted_before_seconds], row[:allocated_seconds], first_ship: @ship.first_on_project?) * 500 / (Coins::Conversion::UNITS_PER_COIN * 10_000)
     end
-    assert_equal (exact + Rational(1, 2)).floor, team_row.amount # rounded once to the nearest coin, a half up
+    assert_equal exact.floor, team_row.amount # rounded down once, like every bonus row
 
-    # Quest: +30% of the base coins of the first 5 approved hours (all 3.25 of them here): 9.75, rounded to 10. Its own row, linked to this ship.
+    # Quest: +10% (medium) of the base coins of the first 5 approved hours (all 3.25 of them here): 3.25, rounded down to 3. Its own row, linked to this ship.
     quest_row = rows.find_by!(kind: "quest_reward")
-    assert_equal [ 10, "quest:#{@quest.id}:ship:#{@ship.id}", @ship.id ], [ quest_row.amount, quest_row.idempotency_key, quest_row.reference_id ]
+    assert_equal [ 3, "quest:#{@quest.id}:ship:#{@ship.id}", @ship.id ], [ quest_row.amount, quest_row.idempotency_key, quest_row.reference_id ]
     assert_equal quest_row.id, ShipQuest.find_by!(ship_id: @ship.id, quest_id: @quest.id).coin_transaction_id
 
     assert_equal rows.sum(:amount), Coins::Balance.total(@user)

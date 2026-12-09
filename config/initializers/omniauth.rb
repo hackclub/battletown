@@ -36,6 +36,7 @@ end
 SWD.cache = HcaDiscoveryCache.new
 
 require Rails.root.join("lib/omniauth/strategies/hackatime")
+require Rails.root.join("lib/omniauth/strategies/github")
 
 # Hack Club Auth must be reached over https in production (the sign-in token travels to it). A local fake provider (tests,
 # the manual browser walk) may use http; the OpenID discovery client then needs to be told so.
@@ -62,6 +63,14 @@ Rails.application.config.middleware.use OmniAuth::Builder do
     client_options: { site: hackatime_base_url },
     # Read at request time so the provider URL can be pointed at a local fake (tests, HACKATIME_URL) without a reboot.
     setup: ->(env) { env["omniauth.strategy"].options.client_options.site = Rails.configuration.x.hackatime.base_url }
+
+  # GitHub account linking for the commit marks, the same way (GithubConnectionsController). Not registered in development with no GitHub app: the
+  # fake GitHub (Github::DevFake) answers POST /auth/github there instead, with no network.
+  unless Rails.configuration.x.github.dev_fake
+    provider :github, Rails.configuration.x.github.client_id, Rails.configuration.x.github.client_secret,
+      scope: Rails.configuration.x.github.scopes,
+      redirect_uri: Rails.configuration.x.github.redirect_uri
+  end
 
   provider :openid_connect,
     name: :hack_club,

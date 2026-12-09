@@ -56,7 +56,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     refute d.today.quick_met
     assert_equal "0 of 60 minutes", d.today.progress_text
     assert_equal "15 minutes to go for the 15-minute mark", d.today.quick_text
-    assert_equal "Hit 15 minutes to start a streak: today's bonus is 5% once the day closes.", d.today.bonus_message
+    assert_equal "Hit 15 minutes to start a streak: today's bonus is 4% once the day closes.", d.today.bonus_message
     assert_equal :empty, d.quick_streak.state
     assert_equal :empty, d.goal_streak.state
     assert_equal "Code for 15 minutes to start your streak.", d.quick_streak.message
@@ -81,7 +81,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert d.today.quick_met
     refute d.today.goal_met
     assert_equal "15-minute mark reached", d.today.quick_text
-    assert_match(/on track for 5%, confirmed once the day closes/, d.today.bonus_message)
+    assert_match(/on track for 4%, confirmed once the day closes/, d.today.bonus_message)
   end
 
   test "the progress value is capped at the goal and the goal is reported when met" do
@@ -135,7 +135,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
   # --- streaks: the bonus ramp ---
 
   test "the projected bonus follows the ramp from the streak as it stood when today began" do
-    { 0 => [ 5, 7 ], 1 => [ 7, 8.1 ], 13 => [ 20, 20 ], 14 => [ 20, 20 ], 20 => [ 20, 20 ] }.each do |carried, (today_percent, next_percent)|
+    { 0 => [ 4, 5 ], 1 => [ 5, 5.8 ], 13 => [ 15, 15 ], 14 => [ 15, 15 ], 20 => [ 15, 15 ] }.each do |carried, (today_percent, next_percent)|
       user = build_user(created_on: TODAY - 30)
       (1..carried).each { |back| add_hours(user, TODAY - back, QUICK) }
       d = present(user)
@@ -158,8 +158,8 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     add_hours(@user, TODAY, QUICK)
     d = present
     assert_equal 3, d.quick_streak.days
-    assert_match(/\AToday counts\. Come back tomorrow for day 4, worth 9\.2%\.\z/, d.quick_streak.message)
-    assert_equal "Today's bonus: 8.1% once the day closes", d.quick_streak.today_bonus_text
+    assert_match(/\AToday counts\. Come back tomorrow for day 4, worth 6\.7%\.\z/, d.quick_streak.message)
+    assert_equal "Today's bonus: 5.8% once the day closes", d.quick_streak.today_bonus_text
   end
 
   test "the daily goal streak is a counter of days at the goal" do
@@ -205,14 +205,14 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal 0, d.today.minutes
     refute d.today.quick_met
     assert_equal "Code 15 minutes today to reach day 4.", d.quick_streak.message
-    assert_equal "Hit 15 minutes to keep your streak: today's bonus is 9.2% once the day closes.", d.today.bonus_message
+    assert_equal "Hit 15 minutes to keep your streak: today's bonus is 6.7% once the day closes.", d.today.bonus_message
 
     # Time on the next unsettled date (where the new hours land) is the live day.
     add_hours(@user, Date.new(2026, 11, 4), QUICK)
     d = Dashboard::Presenter.new(user: @user, now: moment)
     assert_equal 4, d.quick_streak.days
     assert_equal 15, d.today.minutes
-    assert_match(/on track for 9\.2%/, d.today.bonus_message)
+    assert_match(/on track for 6\.7%/, d.today.bonus_message)
   end
 
   test "a move east past a settled day still counts today as the live day" do
@@ -250,7 +250,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal "A fresh start. Your best was 3 days. Code 15 minutes today to begin a new streak.", d.quick_streak.message
     assert_equal "Best: 3 days", d.quick_streak.best_text
     assert_equal "Freeze used on #{(TODAY - 6).strftime('%-d %b')}", d.quick_streak.freeze_text
-    assert_equal "Today's bonus: 5% once the day closes", d.quick_streak.today_bonus_text
+    assert_equal "Today's bonus: 4% once the day closes", d.quick_streak.today_bonus_text
     refute_match(/fail|lost|miss|shame/i, d.quick_streak.message)
   end
 
@@ -381,15 +381,14 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_match(/\ANo coded time on this project since your last ship yet/, panel.reason)
   end
 
-  test "a project with less than the minimum hours says how far there is to go" do
+  test "a project with only a short window can ship: there is no minimum" do
     make_project(@user)
-    code(@user, TODAY - 1, 1500)
+    code(@user, TODAY - 1, 600)
     panel = present.project
-    assert_equal :too_few, panel.readiness
-    refute panel.can_ship
-    assert_equal "25 minutes", panel.window_text
-    assert_equal "1 hour", panel.min_text
-    assert_equal "You need at least 1 hour on this project to ship. You have 25 minutes so far, 35 minutes to go.", panel.reason
+    assert_equal :ready, panel.readiness
+    assert panel.can_ship
+    assert_equal "10 minutes", panel.window_text
+    assert_nil panel.reason
   end
 
   test "time on another Hackatime project is not counted toward this one" do
@@ -442,10 +441,10 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     project = make_project(@user)
     code(@user, TODAY - 1, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:onboarded), reason: "The demo link does not open")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:onboarded), todos: [ "The demo link does not open" ])
     panel = present.project
-    assert_equal "rejected", panel.ship.status
-    assert_equal "Needs changes", panel.ship.label
+    assert_equal "changes_needed", panel.ship.status
+    assert_equal "Changes needed", panel.ship.label
     assert_equal "The demo link does not open", panel.ship.reason
     assert_equal :ready, panel.readiness
   end

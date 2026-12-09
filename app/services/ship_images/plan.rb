@@ -20,7 +20,7 @@ module ShipImages
   # transaction, so a failed submit keeps the old object.
   # Screenshots can be changed while the ship is a draft (or being made); once it is submitted or decided they are read-only.
   class Plan
-    EDITABLE_STATUSES = %w[draft rejected].freeze
+    EDITABLE_STATUSES = %w[draft changes_needed].freeze
     Slot = Data.define(:position, :upload, :alt, :remove)
     Replacement = Data.define(:position, :processed, :alt)
     # A picture ready to be saved: the processed WebP, where `stage!` put it (an ImageStore::Slot::Staged: nil stored means Postgres), and when the

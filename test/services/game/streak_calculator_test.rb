@@ -13,7 +13,7 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     assert_not replay(899).first.quick_met
     assert replay(900).first.quick_met
     assert_equal 0, replay(899).first.bonus_bps
-    assert_equal 500, replay(900).first.bonus_bps
+    assert_equal 400, replay(900).first.bonus_bps
   end
 
   test "the goal needs 3600 seconds, 3599 does not count" do
@@ -25,19 +25,19 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
   test "bonus follows the ramp on streak days 1, 2, 3, 13, 14, 15 and 30" do
     results = Calc.replay([ QUICK ] * 30)
     bonuses = results.map(&:bonus_bps)
-    assert_equal [ 500, 700, 810 ], bonuses.first(3)
-    assert_equal 1890, bonuses[12]
-    assert_equal 2000, bonuses[13]
-    assert_equal 2000, bonuses[14]
-    assert_equal 2000, bonuses[29]
+    assert_equal [ 400, 500, 580 ], bonuses.first(3)
+    assert_equal 1420, bonuses[12]
+    assert_equal 1500, bonuses[13]
+    assert_equal 1500, bonuses[14]
+    assert_equal 1500, bonuses[29]
     assert_equal (1..30).to_a, streaks(results)
   end
 
-  test "a miss resets the streak and the next qualifying day is day 1 at 5%" do
+  test "a miss resets the streak and the next qualifying day is day 1 at 4%" do
     results = Calc.replay([ QUICK ] * 5 + [ 0 ] + [ 0 ] + [ QUICK ])
     # Day 6 is covered by the freeze, day 7 is a second miss with no freeze left: reset.
     assert_equal [ 1, 2, 3, 4, 5, 5, 0, 1 ], streaks(results)
-    assert_equal 500, results.last.bonus_bps
+    assert_equal 400, results.last.bonus_bps
   end
 
   test "a miss with no streak and an available freeze does not consume the freeze" do
@@ -108,7 +108,7 @@ class Game::StreakCalculatorTest < ActiveSupport::TestCase
     # The 15-minute streak was not broken by the day that missed the goal.
     assert_equal [ 1, 2, 3, 4 ], streaks(results)
     # Bonus comes from the 15-minute streak only.
-    assert_equal [ 500, 700, 810, 920 ], results.map(&:bonus_bps)
+    assert_equal [ 400, 500, 580, 670 ], results.map(&:bonus_bps)
   end
 
   test "a frozen day still resets the goal streak" do

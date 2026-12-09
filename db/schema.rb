@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -204,6 +204,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.check_constraint "note IS NULL OR char_length(note::text) <= 200", name: "coin_transactions_note_check"
   end
 
+  create_table "commit_skips", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "project_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "kind", default: "skip", null: false
+    t.index ["user_id", "project_id", "created_at"], name: "index_commit_skips_on_user_id_and_project_id_and_created_at"
+    t.check_constraint "kind::text = ANY (ARRAY['skip'::character varying, 'committed'::character varying]::text[])", name: "commit_skips_kind_check"
+  end
+
   create_table "daily_results", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.date "local_date", null: false
@@ -260,6 +270,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["feature_key", "key", "value"], name: "index_flipper_gates_on_feature_key_and_key_and_value", unique: true
+  end
+
+  create_table "github_connections", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "github_uid", null: false
+    t.string "login", null: false
+    t.text "access_token", null: false
+    t.string "scopes", default: "", null: false
+    t.datetime "connected_at", null: false
+    t.boolean "needs_reconnect", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_uid"], name: "index_github_connections_on_github_uid", unique: true
+    t.index ["user_id"], name: "index_github_connections_on_user_id", unique: true
+    t.check_constraint "char_length(access_token) <= 4000", name: "github_connections_access_token_length_check"
+    t.check_constraint "char_length(github_uid::text) >= 1 AND char_length(github_uid::text) <= 40", name: "github_connections_uid_length_check"
+    t.check_constraint "char_length(login::text) >= 1 AND char_length(login::text) <= 39", name: "github_connections_login_length_check"
+    t.check_constraint "char_length(scopes::text) <= 100", name: "github_connections_scopes_length_check"
   end
 
   create_table "hackatime_connections", force: :cascade do |t|
@@ -427,7 +455,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.string "channel", default: "slack_dm", null: false
     t.index ["user_id", "kind", "channel"], name: "index_notification_preferences_on_user_kind_channel", unique: true
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notification_preferences_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text])", name: "notification_preferences_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying, 'ship_changes_needed'::character varying]::text[])", name: "notification_preferences_kind_check"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -451,7 +479,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "notifications_attempts_check"
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notifications_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text])", name: "notifications_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying, 'ship_changes_needed'::character varying]::text[])", name: "notifications_kind_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "notifications_last_error_code_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
@@ -601,6 +629,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.string "tracking_label", limit: 40
     t.integer "base_coins"
     t.integer "options_revision", default: 0, null: false
+    t.integer "cost_cents"
+    t.string "cost_region", limit: 3
+    t.boolean "cost_estimated", default: false, null: false
+    t.integer "paid_cents"
     t.index "(\nCASE status\n    WHEN 'requested'::text THEN 0\n    WHEN 'on_hold'::text THEN 1\n    WHEN 'shipped'::text THEN 2\n    ELSE 3\nEND), created_at DESC, id DESC", name: "index_orders_on_queue_order"
     t.index ["status", "created_at"], name: "index_orders_on_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
@@ -613,10 +645,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.check_constraint "base_coins IS NULL OR base_coins > 0 AND base_coins <= coins", name: "orders_base_coins_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 100", name: "orders_idempotency_key_check"
     t.check_constraint "char_length(prize_key::text) >= 1 AND char_length(prize_name::text) >= 1", name: "orders_prize_check"
+    t.check_constraint "cost_cents IS NOT NULL OR cost_region IS NULL AND NOT cost_estimated", name: "orders_cost_pair_check"
+    t.check_constraint "cost_cents IS NULL OR cost_cents >= 1 AND cost_cents <= 1000000", name: "orders_cost_cents_check"
+    t.check_constraint "cost_region IS NULL OR (cost_region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text]))", name: "orders_cost_region_check"
     t.check_constraint "coins >= 0", name: "orders_coins_check"
     t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"
     t.check_constraint "options_revision >= 0", name: "orders_options_revision_check"
+    t.check_constraint "paid_cents IS NULL OR paid_cents >= 0 AND paid_cents <= 1000000", name: "orders_paid_cents_check"
     t.check_constraint "shipped_at IS NULL OR (status::text = ANY (ARRAY['shipped'::character varying::text, 'fulfilled'::character varying::text, 'refunded'::character varying::text]))", name: "orders_shipped_at_status_check"
     t.check_constraint "status::text <> 'shipped'::text OR shipped_at IS NOT NULL", name: "orders_shipped_at_check"
     t.check_constraint "status::text = ANY (ARRAY['requested'::character varying::text, 'on_hold'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text])", name: "orders_status_check"
@@ -708,7 +744,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.check_constraint "guide_key IS NULL OR (guide_key::text = ANY (ARRAY['sd'::character varying::text, 'playground'::character varying::text]))", name: "projects_guide_key_check"
     t.check_constraint "jsonb_typeof(todos) = 'array'::text AND jsonb_array_length(todos) <= 10", name: "projects_todos_check"
     t.check_constraint "kind::text = ANY (ARRAY['game'::character varying::text, 'website'::character varying::text, 'app'::character varying::text, 'tool'::character varying::text, 'hardware'::character varying::text, 'undecided'::character varying::text])", name: "projects_kind_check"
-    t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text", name: "projects_repo_url_check"
+    t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND (repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text OR repo_url::text !~ '^https://([a-z0-9-]+\\.)*github\\.com(/|$)'::text AND repo_url::text ~ '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(/[A-Za-z0-9._~-]+){2,6}$'::text)", name: "projects_repo_url_check"
     t.check_constraint "review_status::text = ANY (ARRAY['unreviewed'::character varying::text, 'ok'::character varying::text, 'flagged'::character varying::text])", name: "projects_review_status_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'archived'::character varying::text])", name: "projects_status_check"
     t.check_constraint "tutorial_url IS NULL OR char_length(tutorial_url::text) <= 300 AND tutorial_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "projects_tutorial_url_check"
@@ -829,7 +865,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.integer "approved_seconds"
     t.bigint "reviewer_id"
     t.datetime "reviewed_at"
-    t.string "rejection_reason", limit: 1000
+    t.string "rejection_reason", limit: 4000
     t.string "payout_note", limit: 300
     t.datetime "submitted_at"
     t.datetime "created_at", null: false
@@ -859,35 +895,57 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.decimal "reviewer_art_hours", precision: 6, scale: 2
     t.decimal "reviewer_lapse_hours", precision: 6, scale: 2
     t.decimal "reviewer_lapse_coding_hours", precision: 6, scale: 2
+    t.jsonb "review_todos", default: [], null: false
+    t.jsonb "todos_done", default: [], null: false
+    t.jsonb "confirmations", default: {}, null: false
+    t.boolean "boss_counted", default: false, null: false
+    t.integer "boss_hit_seconds", default: 0, null: false
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"
-    t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text]))"
+    t.index ["project_id"], name: "index_ships_one_draft_per_project", unique: true, where: "((status)::text = 'draft'::text)"
     t.index ["reviewer_id"], name: "index_ships_on_reviewer_id"
     t.index ["status", "submitted_at"], name: "index_ships_on_status_and_submitted_at"
     t.index ["user_id", "created_at"], name: "index_ships_on_user_id_and_created_at"
-    t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying::text, 'rejected'::character varying::text])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
+    t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
     t.check_constraint "(status::text = 'approved'::text) = (approved_seconds IS NOT NULL)", name: "ships_approved_seconds_presence_check"
-    t.check_constraint "(status::text = 'rejected'::text) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
-    t.check_constraint "NOT hours_spent OR status::text = 'rejected'::text", name: "ships_hours_spent_rejected_check"
+    t.check_constraint "(status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text])) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
+    t.check_constraint "NOT boss_counted OR status::text = 'changes_needed'::text", name: "ships_boss_counted_check"
+    t.check_constraint "NOT hours_spent OR (status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text]))", name: "ships_hours_spent_rejected_check"
     t.check_constraint "approved_seconds IS NULL OR approved_seconds > 0 AND approved_seconds <= coded_seconds", name: "ships_approved_seconds_range_check"
+    t.check_constraint "boss_hit_seconds >= 0", name: "ships_boss_hit_seconds_check"
     t.check_constraint "coded_seconds > 0", name: "ships_coded_seconds_check"
     t.check_constraint "damage_multiplier_milli >= 1 AND damage_multiplier_milli <= 101000000", name: "ships_damage_multiplier_check"
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_demo_url_check"
     t.check_constraint "description IS NULL OR char_length(description) <= 1000", name: "ships_description_length_check"
     t.check_constraint "jsonb_typeof(daily_seconds) = 'object'::text", name: "ships_daily_seconds_check"
+    t.check_constraint "jsonb_typeof(review_todos) = 'array'::text", name: "ships_review_todos_check"
     t.check_constraint "made_it_own IS NULL OR char_length(made_it_own) <= 1000", name: "ships_made_it_own_length_check"
     t.check_constraint "payout_note IS NULL OR status::text = 'approved'::text", name: "ships_payout_note_check"
     t.check_constraint "rejection_reason IS NULL OR char_length(btrim(rejection_reason::text)) >= 1", name: "ships_rejection_reason_blank_check"
-    t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text", name: "ships_repo_url_check"
+    t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND (repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text OR repo_url::text !~ '^https://([a-z0-9-]+\\.)*github\\.com(/|$)'::text AND repo_url::text ~ '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(/[A-Za-z0-9._~-]+){2,6}$'::text)", name: "ships_repo_url_check"
+    t.check_constraint "status::text <> 'rejected'::text OR char_length(rejection_reason::text) <= 1000", name: "ships_rejected_reason_length_check"
     t.check_constraint "status::text = 'draft'::text OR description IS NOT NULL AND char_length(btrim(description)) >= 1", name: "ships_description_required_check"
     t.check_constraint "status::text = 'draft'::text OR repo_url IS NOT NULL", name: "ships_repo_required_check"
     t.check_constraint "status::text = 'draft'::text OR submitted_at IS NOT NULL", name: "ships_submitted_at_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text])", name: "ships_status_check"
-    t.check_constraint "tutorial_based IS NOT TRUE OR (status::text <> ALL (ARRAY['submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])) OR made_it_own IS NOT NULL AND char_length(btrim(made_it_own)) >= 1", name: "ships_made_it_own_required_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text, 'withdrawn'::character varying::text])", name: "ships_status_check"
+    t.check_constraint "tutorial_based IS NOT TRUE OR (status::text <> ALL (ARRAY['submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR made_it_own IS NOT NULL AND char_length(btrim(made_it_own)) >= 1", name: "ships_made_it_own_required_check"
     t.check_constraint "tutorial_based IS TRUE OR made_it_own IS NULL AND tutorial_url IS NULL", name: "ships_tutorial_fields_need_yes_check"
     t.check_constraint "tutorial_url IS NULL OR char_length(tutorial_url::text) <= 300 AND tutorial_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_tutorial_url_check"
     t.check_constraint "window_end_date >= window_start_date", name: "ships_window_dates_check"
+  end
+
+  create_table "shop_item_costs", force: :cascade do |t|
+    t.bigint "shop_item_id", null: false
+    t.string "region", limit: 3, null: false
+    t.integer "cost_cents", null: false
+    t.string "store", limit: 120, default: "", null: false
+    t.string "note", limit: 200, default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["shop_item_id", "region"], name: "index_shop_item_costs_on_shop_item_id_and_region", unique: true
+    t.check_constraint "cost_cents >= 1 AND cost_cents <= 1000000", name: "shop_item_costs_cost_check"
+    t.check_constraint "region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text])", name: "shop_item_costs_region_check"
   end
 
   create_table "shop_items", force: :cascade do |t|
@@ -911,6 +969,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.boolean "requires_shipping", default: true, null: false
     t.string "image_storage_key", limit: 120
     t.string "image_storage_content_type", limit: 40
+    t.string "ships_to", array: true
+    t.boolean "higher_value", default: false, null: false
+    t.integer "was_coins"
+    t.string "blocked_countries", array: true
     t.index ["active", "position"], name: "index_shop_items_on_active_and_position"
     t.index ["id", "kind"], name: "index_shop_items_on_id_and_kind", unique: true
     t.index ["image_storage_key"], name: "index_shop_items_on_image_storage_key", unique: true, where: "(image_storage_key IS NOT NULL)"
@@ -927,6 +989,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
+    t.check_constraint "blocked_countries IS NULL OR array_to_string(blocked_countries, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_blocked_countries_check"
+    t.check_constraint "ships_to IS NULL OR array_to_string(ships_to, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_ships_to_check"
+    t.check_constraint "was_coins IS NULL OR kind::text = 'regular'::text AND was_coins > coins", name: "shop_items_was_coins_check"
   end
 
   create_table "shop_option_groups", force: :cascade do |t|
@@ -1142,6 +1207,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.string "guide_choice"
     t.string "coding_experience"
     t.datetime "ysws_import_checked_at"
+    t.datetime "github_opt_out_at"
+    t.datetime "dashboard_tour_seen_at"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
@@ -1153,7 +1220,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.check_constraint "guide_choice IS NULL OR (guide_choice::text = ANY (ARRAY['guide'::character varying::text, 'own'::character varying::text]))", name: "users_guide_choice_check"
     t.check_constraint "jsonb_typeof(coding_times) = 'object'::text", name: "users_coding_times_check"
     t.check_constraint "onboarding_step >= 0 AND onboarding_step <= 6", name: "users_onboarding_step_check"
-    t.check_constraint "pace_minutes IS NULL OR (pace_minutes = ANY (ARRAY[15, 30, 45, 60, 90, 120, 180, 240]))", name: "users_pace_minutes_check"
+    t.check_constraint "pace_minutes IS NULL OR (pace_minutes = ANY (ARRAY[15, 30, 45, 60, 90, 120, 180, 240, 300]))", name: "users_pace_minutes_check"
     t.check_constraint "profile_name IS NULL OR char_length(profile_name::text) >= 1 AND char_length(profile_name::text) <= 30", name: "users_profile_name_length_check"
     t.check_constraint "project_kind IS NULL OR (project_kind::text = ANY (ARRAY['game'::character varying::text, 'website'::character varying::text, 'app'::character varying::text, 'tool'::character varying::text, 'hardware'::character varying::text, 'undecided'::character varying::text]))", name: "users_project_kind_check"
     t.check_constraint "verification_status::text = ANY (ARRAY['needs_submission'::character varying::text, 'pending'::character varying::text, 'verified'::character varying::text, 'ineligible'::character varying::text])", name: "users_verification_status_check"
@@ -1208,8 +1275,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
   add_foreign_key "analytics_visits", "users", on_delete: :cascade
   add_foreign_key "bosses", "boss_images", on_delete: :restrict
   add_foreign_key "coin_transactions", "users", on_delete: :cascade
+  add_foreign_key "commit_skips", "projects", on_delete: :cascade
+  add_foreign_key "commit_skips", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "day_marks", "users", on_delete: :cascade
+  add_foreign_key "github_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade
   add_foreign_key "hackatime_links", "projects", column: ["project_id", "user_id"], primary_key: ["id", "user_id"], on_delete: :cascade
@@ -1253,6 +1323,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
   add_foreign_key "ships", "users", column: "claimed_by_id", on_delete: :nullify
   add_foreign_key "ships", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "users", on_delete: :cascade
+  add_foreign_key "shop_item_costs", "shop_items", on_delete: :restrict
   add_foreign_key "shop_option_groups", "shop_items", column: ["shop_item_id", "shop_item_kind"], primary_key: ["id", "kind"], on_delete: :restrict
   add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
   add_foreign_key "slack_profiles", "users", on_delete: :cascade

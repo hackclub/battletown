@@ -58,7 +58,7 @@ class HcaAddressConfigTest < ActiveSupport::TestCase
     token_columns = ActiveRecord::Base.connection.tables.flat_map do |table|
       ActiveRecord::Base.connection.columns(table).map(&:name).grep(/token/).map { |column| "#{table}.#{column}" }
     end
-    assert_equal %w[hackatime_connections.access_token hackatime_connections.refresh_token hca_credentials.access_token],
+    assert_equal %w[github_connections.access_token hackatime_connections.access_token hackatime_connections.refresh_token hca_credentials.access_token],
                  (token_columns - %w[teams.invite_token team_join_requests.token]).sort # team invite and join request tokens are not Hack Club Auth tokens
   end
 

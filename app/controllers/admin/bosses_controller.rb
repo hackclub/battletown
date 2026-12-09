@@ -56,7 +56,7 @@ module Admin
 
     # Damage in HP-seconds for each boss on the page, in one grouped query. The same floor as Bosses::Damage.for (the sum, then / 1000).
     def damage_by_boss(bosses)
-      totals = Ship.where(status: Ship::WINDOW_STATUSES, boss_id: bosses.map(&:id)).group(:boss_id).sum(Arel.sql(Bosses::Damage::WEIGHTED))
+      totals = Ship.boss_damaging.where(boss_id: bosses.map(&:id)).group(:boss_id).sum(Arel.sql(Bosses::Damage::WEIGHTED))
       bosses.to_h { |boss| [ boss.id, Bosses::BossMath.damage(totals.fetch(boss.id, 0).to_i / 1000) ] }
     end
   end

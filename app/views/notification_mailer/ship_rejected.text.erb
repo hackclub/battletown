@@ -1,9 +1,9 @@
-One more touch before we can approve it
+We couldn't approve this ship
 
-Thanks for shipping <%= @values[:project] %>. It needs one more touch before we can approve it:
+Thanks for shipping <%= @values[:project] %>. The reviewer rejected it:
 
 <%= @values[:reason] %>
 
-Fix it up and ship again whenever you're ready: <%= @values[:link] %>
+That means this project can't be shipped again. You can keep coding, and a new project starts a ship of its own: <%= @values[:link] %>
 
 <%= render "footer" %>

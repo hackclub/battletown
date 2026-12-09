@@ -1,10 +1,18 @@
 <% content_for :title, "New ship: #{project_saved_name(@project)}" %>
-<div class="container projects projects--narrow stack stack--lg">
-  <p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p>
-  <header class="page-header">
-    <p class="eyebrow">New ship</p>
-    <h1>Ship <%= project_saved_name(@project) %></h1>
-    <p class="lead">Shipping turns the time you've coded into approved hours and coins.</p>
-  </header>
-  <%= render "ships/form", ship: @ship, project: @project, readiness: @readiness, window: @window, previous_ship: @previous_ship, min_seconds: @min_seconds, carry: @carry_ship, details_saved: @details_saved %>
+<div class="container ship-page stack stack--lg">
+  <% if @readiness == :rejected %>
+    <p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p>
+    <header class="page-header"><h1>Ship <%= project_saved_name(@project) %></h1></header>
+    <%= render "ships/project_rejected", project: @project, ship: @project.rejected_ship %>
+  <% else %>
+    <% unless ship_form_shown?(@readiness, @ship) %>
+      <p class="projects-back"><%= link_to "Back to the dashboard", dashboard_path %></p>
+      <header class="page-header">
+        <h1>Ship <%= project_saved_name(@project) %></h1>
+        <% line = ship_summary_line(@window, @readiness) %>
+        <% if line %><p class="lead ship-summary"><%= line %></p><% end %>
+      </header>
+    <% end %>
+    <%= render "ships/form", ship: @ship, project: @project, readiness: @readiness, window: @window, previous_ship: @previous_ship, carry: @carry_ship, details_saved: @details_saved %>
+  <% end %>
 </div>

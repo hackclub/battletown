@@ -1,9 +1,9 @@
 module Ships
   # The repository's README as safe HTML for the review page's README check: GitHub renders it (its own markdown flavor, the way the repo page shows it),
   # and the result is cut down to a short list of tags and attributes, with every link opened in a new tab and relative links and pictures pointed at
-  # the repository. Cached for ten minutes per ship. Never raises: { status: "unknown" } when GitHub would not say.
+  # the repository. Good answers are cached for ten minutes per ship. Never raises: { status: "unknown" } when GitHub would not say.
   #
-  #   status  "ok" (html), "missing" (the repository has no README), "unknown"
+  #   status  "ok" (html), "missing" (no README, or a private repository), "unsupported" (not a GitHub repository), "unknown" (GitHub did not answer; never cached)
   module Readme
     TTL = 10.minutes
     MAX_BYTES = 300_000
@@ -12,13 +12,14 @@ module Ships
 
     module_function
 
-    def call(ship, http: RepoActivity.method(:fetch))
-      Rails.cache.fetch("ship-readme/#{ship.id}/#{ship.repo_url}", expires_in: TTL) { build(ship, http) }
+    def call(ship, http: Github::Api.method(:get))
+      key = "ship-readme/#{ship.id}/#{ship.repo_url}"
+      Rails.cache.read(key) || build(ship, http).tap { |result| Rails.cache.write(key, result, expires_in: TTL) unless result[:status] == "unknown" }
     end
 
     def build(ship, http)
       match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(ship.repo_url).to_s)
-      return { status: "unknown" } unless match
+      return { status: "unsupported" } unless match
 
       code, body = http.call("/repos/#{match[:owner]}/#{match[:repo]}/readme", accept: "application/vnd.github.html+json")
       return { status: "missing" } if code == 404

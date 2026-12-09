@@ -4,6 +4,7 @@ class DashboardController < ApplicationController
   before_action :require_login, :require_onboarded
 
   def show
+    Hackatime::SyncNow.later(current_user) # fresh hours within a minute of looking, in the background; the hourly cron is only the safety net
     settle_finished_days
     SlackProfiles.refresh_later(current_user) # their own Slack name and picture, in the background, at most daily
     hackatime_options = link_the_only_hackatime_project
@@ -22,6 +23,13 @@ class DashboardController < ApplicationController
     choice = params[:choice].to_s == "guide" ? "guide" : "own"
     current_user.update_columns(guide_choice: choice)
     redirect_to(choice == "guide" ? DashboardHelper::GUIDES_URL : dashboard_path, allow_other_host: true, status: :see_other)
+  end
+
+  # The tour reached its end or was skipped (Done and Skip both count): remember it, once, so it never starts by itself again, on any device.
+  # Quiet on purpose: no body, and the time is only ever set, never moved, so a replay from the gear menu changes nothing.
+  def tour
+    current_user.update_columns(dashboard_tour_seen_at: Time.current) if current_user.dashboard_tour_seen_at.nil?
+    head :no_content
   end
 
   private
@@ -49,8 +57,15 @@ class DashboardController < ApplicationController
     nil
   end
 
-  # Said "never" or "once or twice" to "Have you coded a project before?" (kept on the account, so another device knows too).
-  def new_coder? = %w[never little].include?(current_user.coding_experience)
+  # Who is offered the guide pop-up. The "Have you coded a project before?" question is gone from onboarding, so only older accounts have an answer:
+  # "never" or "once or twice" is a yes. With no answer (every new player), it is offered until they have linked a Hackatime project.
+  def new_coder?
+    case current_user.coding_experience
+    when "never", "little" then true
+    when nil then current_user.hackatime_links.real.none?
+    else false
+    end
+  end
 
   # A settle that fails (a lock timeout, a bad row) must never take the page down: the presenter reads the live hours
   # for any day that is not settled yet. Only the error class is logged, never a message that could carry user data.

@@ -17,7 +17,7 @@ module DevSimulator
   #   mode "count"    that many of them, picked at random (`count` 1..MAX_CREATE)
   #
   # `hours_min`..`hours_max` is the range one ship's hours are drawn from (whole minutes): at least the hours a ship needs
-  # (ships.min_hours), at most MAX_HOURS. Anything outside that is refused, not trimmed.
+  # above zero, at most MAX_HOURS. Anything outside that is refused, not trimmed.
   class Ship
     # `seconds` is the hours the ships hold (raw, before any multiplier); `damage` is what they dealt, in HP-seconds like Bosses::Damage (each ship's
     # seconds times the multiplier it was stamped with, floored once over the sum): Bosses::BossMath.to_hp turns it into HP for words.
@@ -76,9 +76,7 @@ module DevSimulator
     # Hours (a number or a numeric string) as seconds, inside what one ship may hold.
     def hours(value, name)
       number = Float(value.to_s.strip, exception: false)
-      floor = (@config.min_seconds / 3600.0).round(2)
-      floor = floor.to_i if floor == floor.to_i
-      raise Refused, "#{name} must be a number from #{floor} to #{MAX_HOURS}" unless number && number >= floor && number <= MAX_HOURS
+      raise Refused, "#{name} must be a number above 0 up to #{MAX_HOURS}" unless number && number.positive? && number <= MAX_HOURS
 
       (number * 3600).round
     end

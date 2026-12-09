@@ -101,13 +101,13 @@ class Ships::BossDoubleHitConcurrencyTest < ActiveSupport::TestCase
     reviewer = users(:onboarded)
     ROUNDS.times do
       boss, waiting, closer_project = set_up_round
-      rejection, submission = race(-> { Ships::Reject.call(ship: waiting, reviewer: reviewer, reason: "Not yet") },
+      rejection, submission = race(-> { Ships::RequestChanges.call(ship: waiting, reviewer: reviewer, todos: [ "Not yet" ]) },
                                    -> { Ships::Submit.call(project: closer_project, attributes: ship_attrs, submit: true) })
 
       assert_equal :ok, rejection.first, rejection.inspect
       assert_equal :ok, submission.first, submission.inspect
       waiting.reload
-      assert_equal "rejected", waiting.status, "a reviewer's decision is never refused"
+      assert_equal "changes_needed", waiting.status, "a reviewer's decision is never refused"
       assert_equal boss.reload.defeated_at.present?, waiting.hours_spent
       assert_equal 2 * HOUR, raw_everywhere, "a rejected ship deals no damage"
       assert_equal waiting.hours_spent ? 0 : HOUR, Ships::Window.call(waiting.project).seconds

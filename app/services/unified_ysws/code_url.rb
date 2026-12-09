@@ -3,7 +3,9 @@ module UnifiedYsws
   # them (Ship::EarlierShip.normalize in hackclub/savepoint). The key is what the read-only lookup searches the Unified table for, and what a row
   # it finds must match exactly to count as the same code.
   module CodeUrl
-    REPO_HOSTS = %w[github.com gitlab.com codeberg.org bitbucket.org].freeze
+    # Only GitHub's repository is the first two path segments ("/tree/main" and the like follow it). Anywhere else the repository can sit deeper (GitLab
+    # subgroups, sourcehut's "~user/repo"), so the whole path is the key and two different repos never collapse into one.
+    TRIMMED_HOSTS = %w[github.com].freeze
 
     module_function
 
@@ -11,7 +13,8 @@ module UnifiedYsws
     def key(url)
       value = url.to_s.strip.downcase.sub(%r{\A[a-z][a-z0-9+.-]*://}, "").sub(/\Awww\./, "").sub(/[?#].*\z/, "").sub(%r{/+\z}, "")
       host, owner, repo = value.split("/")
-      value = [ host, owner, repo.to_s.delete_suffix(".git") ].compact_blank.join("/") if REPO_HOSTS.include?(host) && repo.present?
+      value = value.sub(%r{/-/.*\z}, "").delete_suffix(".git") # GitLab's "/-/tree/main" pages are not part of the repository's address
+      value = [ host, owner, repo.to_s.delete_suffix(".git") ].compact_blank.join("/") if TRIMMED_HOSTS.include?(host) && repo.present?
       value if value.match?(Airtable::Client::CODE_KEY)
     end
   end

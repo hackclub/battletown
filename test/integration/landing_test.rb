@@ -102,7 +102,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "a boss with no picture of its own keeps the painting's boss, with its description, and still shows the name" do
     make_boss(hp: 100, name: "Boss One")
     get "/"
-    assert_select ".arena img.fight__boss:not(.fight__boss--own)[alt*='armoured boss']", 1
+    assert_select ".arena img.fight__boss:not(.fight__boss--own)[alt*='armored boss']", 1
     assert_select ".arena img.fight__boss[src*='landing/boss']", 1
     assert_select ".fight__name span", text: "Boss One"
   end

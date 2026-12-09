@@ -22,7 +22,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     @project = make_project(@user)
   end
 
-  # Four hours on each of Nov 1, 2 and 3 (base coins 40, 36, 8h of deflation: 32), one ship.
+  # Four hours on each of Nov 1, 2 and 3 (a first ship: base coins 40, 40, and 37 for the third day, which crosses 10 hours), one ship.
   def ship_of_three_days
     (1..3).each { |day| code(@user, D[day], 4 * HOUR) }
     submit_ship(@project)
@@ -50,7 +50,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     approve(ship)
 
     row = team_rows.sole
-    assert_equal 4, row.amount # 40 coins and 36 coins on the two matched days, 5% of 76 = 3.8, rounded to the nearest coin
+    assert_equal 4, row.amount # a project's first ship pays the full rate to 10 hours: 40 coins on each matched day, 5% of 80 = 4
     assert_equal "team_bonus:ship:#{ship.id}", row.idempotency_key
     assert_equal [ "Ship", ship.id ], [ row.reference_type, row.reference_id ]
     payout = TeamPayout.sole
@@ -140,7 +140,7 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     approve(ship)
 
     assert_equal 1, TeamPayout.sole.matched_days
-    assert_equal 2, team_rows.sole.amount # 8 hours in: the 3rd day is deflated, 32 coins x 5% = 1.6, rounded to 2
+    assert_equal 1, team_rows.sole.amount # the 3rd day is 37 coins x 5% = 1.85, rounded down
   end
 
   test "a ship approved while one of its days is still settling waits, then the retry scan pays the whole ship" do

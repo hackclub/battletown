@@ -8,7 +8,7 @@ class User < ApplicationRecord
   ONBOARDING_STEPS = 6 # index of the last step in OnboardingsController::STEPS
   # How long someone pledges to code on each coding day: the pace the dashboard's prize check is measured against (like Save Point's
   # daily pace). `pace_minutes` stays nil until they choose; PACE_DEFAULT is assumed meanwhile.
-  PACES = [ 15, 30, 45, 60, 90, 120, 180, 240 ].freeze
+  PACES = [ 15, 30, 45, 60, 90, 120, 180, 240, 300 ].freeze
   PACE_DEFAULT = 60
 
   # Every player has a public profile: the opaque address and the name shown on it (see the concern).
@@ -18,6 +18,12 @@ class User < ApplicationRecord
 
   # Deleted by the database (ON DELETE CASCADE), so the data-deletion API removes the Hackatime tokens too.
   has_one :hackatime_connection, dependent: nil
+  has_one :github_connection, dependent: nil
+  has_many :commit_skips, dependent: nil
+
+  # "I don't use GitHub" in the commit pop-up: they give a git link and press "I've committed" instead. Lasts until they connect GitHub (GithubConnection clears it on save).
+  # A player who is already connected may choose it too, when their repository list or commit check gives no usable answer, so they are never stuck.
+  def github_opted_out? = github_opt_out_at.present?
   has_one :hca_credential, dependent: nil # the sign-in token kept for the checkout's address lookup (see HcaCredential); the database cascades the delete
   has_one :slack_profile, dependent: nil # the Slack name and picture a player lets other players see (SlackProfiles); the database cascades the delete
 

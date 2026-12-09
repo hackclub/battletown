@@ -1,11 +1,11 @@
 module ProjectsHelper
-  FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", base: "" }.freeze
+  FIELD_LABELS = { name: "Name", kind: "Type", idea: "Idea", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", base: "" }.freeze
 
   def project_kind_info(kind) = OnboardingsHelper::PROJECT_KINDS.fetch(kind, OnboardingsHelper::PROJECT_KINDS.fetch("undecided"))
 
   def project_kind_options = OnboardingsHelper::PROJECT_KINDS.map { |kind, info| [ "#{info[:emoji]} #{info[:name]}", kind ] }
 
-  # An outbound link to a project's GitHub or demo URL. They are validated as https when saved; this checks
+  # An outbound link to a project's git or demo URL. They are validated as https when saved; this checks
   # again at render time so nothing but an https URL can ever become an href.
   def project_external_link(label, url)
     return unless url.to_s.start_with?("https://")
@@ -44,6 +44,11 @@ module ProjectsHelper
 
   # The heading of an error box: singular for one problem, plural for several.
   def fix_heading(count) = count == 1 ? "One thing to fix" : "A few things to fix"
+
+  # The card's view of Project#rejected_ship and the ship that still needs its fix, from the ships the card already loaded (newest first): no query per card.
+  def project_rejected_ship(ships) = Project.decision_ship(ships, "rejected")
+
+  def project_fix_ship(ships) = Project.decision_ship(ships, "changes_needed")
 
   # How many ships a project card lists (the newest ones); the count above the list is always all of them.
   SHIP_HISTORY_LIMIT = 5

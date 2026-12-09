@@ -29,9 +29,6 @@ class OnboardingSingleChoiceTest < ActionDispatch::IntegrationTest
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     { "prize" => "user[prize_key]" }.each { |step, field| get onboarding_step_path(step); check(field) }
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    walk_quiz_to("made") # the generic questions render the same partial, with the answer[value] radios
-    get onboarding_step_path("made")
-    check("answer[value]")
     walk_quiz_to("schedule")
     get onboarding_step_path("schedule")
     assert_select "input[type=range]", 1 # the slider step is the one accepted exception: it has a Continue button and no radios

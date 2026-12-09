@@ -2,8 +2,16 @@
 <%# The Armoury has the dashboard's own top row, so the page stays the same place when you come from the
     dashboard to swap your prize. The coin tag is where it is on the dashboard (here it goes back to the dashboard), the gear is the same menu (with a
     way back, and "Your orders", the orders pop-up, once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
-<%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
+<%# The gear below has the account links, and the page has no footer, as on the dashboard (layouts/_footer_account). -%>
 <% content_for :account_menu_in_page, true %>
+<% content_for :hide_footer, true %>
+<%# The sale (ShopItems::Sale): a ribbon floating at the top of the page while it runs and something here is on sale. Large text, so cream on
+    pink (3.14:1) passes for its size. The ribbon's tails are decoration (CSS only). -%>
+<% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
+  <div class="shop-sale-banner-wrap">
+    <p class="shop-sale-banner" data-testid="shop-sale-note"><span class="shop-sale-banner__body"><span class="shop-sale-banner__word">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</span></p>
+  </div>
+<% end %>
 <div class="shop-hud">
   <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
       centered 42-unit box, so the button only has to center the box. The coin tag follows it, so the button never covers the tag. -%>
@@ -19,6 +27,16 @@
   <div class="shop-hud__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, dashboard: true %></div>
 </div>
 <section class="container shop stack" data-controller="shop-item">
+  <%# "Ship to" (Shop::ShipTo): the player's addresses load into the frame after the page (one Hack Club Auth lookup, reused for a few minutes);
+      picking one shows only what can be sent to that country. Without scripts the button sends the choice. -%>
+  <div class="ship-to" data-controller="ship-to">
+    <%= form_with url: shop_ship_to_path, method: :patch, id: "ship-to-form", class: "ship-to__form", data: { ship_to_target: "form" } do %>
+      <%= turbo_frame_tag "ship-to-card", src: shop_addresses_path(purpose: "browse"), class: "ship-to__card" do %>
+        <p class="small">Loading your addresses…</p>
+      <% end %>
+      <button type="submit" class="btn btn--sm" data-ship-to-target="button">Show items</button>
+    <% end %>
+  </div>
   <%# The shelf: each item is its photo (backdrop removed) standing on a maroon shelf band in front of a tilted blue panel, with a white label tag
       (coin, name, price) over the bottom-left. The whole tile is one link to the item page; with JavaScript it opens the item's pop-up instead
       (the details, the goal and the order button live there). -%>

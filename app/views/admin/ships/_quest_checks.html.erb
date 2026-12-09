@@ -4,7 +4,7 @@
 <% config = Quests::Config.current %>
 <fieldset class="field quest-checks" aria-describedby="quest-checks-hint">
   <legend>Quests the player attached</legend>
-  <p id="quest-checks-hint" class="field__hint admin-form__hint">Tick each quest this ship really did. Each ticked quest adds its percent (<%= quest_percents_text(config) %>, by difficulty) to the coins of the first <%= config.bonus_hours_cap %> approved hours (<%= config.max_per_ship %> at most). Unticked quests pay nothing.</p>
+  <p id="quest-checks-hint" class="field__hint admin-form__hint">Tick each quest this ship really did. Each ticked quest adds its percent (<%= quest_percents_text(config) %>, by difficulty) to the coins of the first <%= config.bonus_hours_cap %> approved hours (one of each difficulty, <%= config.max_per_ship %> at most). Unticked quests pay nothing.</p>
   <ul class="quest-checks__list">
     <% attached.each do |row| %>
       <% counted = already_counted.include?(row.quest_id) %>

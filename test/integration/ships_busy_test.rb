@@ -27,6 +27,8 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
+  def no_coded_time = Ships::Window::Result.new(seconds: 0, start_date: nil, end_date: nil, hours_since_previous_ship_before_window: 0, seconds_by_date: {}.freeze, hackatime_projects: [ "space-farm" ].freeze, first_ship: false)
+
   def busy_chain(&block) = stub_method(Bosses::Assign, :attach, ->(*) { raise Bosses::Chain::Busy, "the boss chain is busy" }, &block)
 
   test "when the chain is busy the form says so and does not claim the project details were saved: the transaction rolled them back" do
@@ -62,8 +64,8 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
 
   test "a refusal that is not Busy still says the details were saved" do
     other_repo = "https://github.com/octo/kept-by-refusal"
-    strict = Ships::Config.current.with(min_seconds: 1_000 * HOUR) # a real refusal: not enough coded time, raised after the details were saved
-    stub_method(Ships::Config, :current, ->(*) { strict }) do
+    empty = no_coded_time # a real refusal: no coded time, raised after the details were saved
+    stub_method(Ships::Window, :call, ->(*, **) { empty }) do
       post project_ships_path(@project), params: { ship: { description: "x" }, project: { repo_url: other_repo, based_on_tutorial: "false" }, ship_action: "submit" }
     end
 
@@ -74,8 +76,8 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
 
   test "a refusal on a draft being sent keeps the text typed in the edit form, not the stored draft" do
     draft = post_draft
-    strict = Ships::Config.current.with(min_seconds: 1_000 * HOUR)
-    stub_method(Ships::Config, :current, ->(*) { strict }) do
+    empty = no_coded_time
+    stub_method(Ships::Window, :call, ->(*, **) { empty }) do
       patch ship_path(draft), params: { ship: { description: "Typed after the draft." }, project: { repo_url: @project.repo_url }, ship_action: "submit" }
     end
 

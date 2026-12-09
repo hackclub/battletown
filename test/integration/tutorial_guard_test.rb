@@ -65,14 +65,14 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".tutorial-field", text: /No, it is my own idea/
     assert_select ".tutorial-field", text: /Yes, I started from one/
     assert_select "input[name='project[based_on_tutorial]'][checked]", 0 # nothing is assumed
-    assert_select ".tutorial-rule", text: /Starting from a tutorial or a Jam is fine.*never held against you.*make it yours: your own idea, features, design or data\. #{Regexp.escape(RULE)}/
+    assert_select ".tutorial-rule", text: /Starting from a tutorial or a Jam is fine.*never held against you.*Make it yours first: #{Regexp.escape(RULE.downcase)}/
     assert_select "textarea[name='ship[made_it_own]']"
     assert_select "label[for=ship_made_it_own]", text: "What did you change or add to make it your own?"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0 # the script makes it required while the answer is yes; the server judges the rest
     assert_select "input[type=url][name='project[tutorial_url]']"
     assert_select ".tutorial-field[data-controller=tutorial-toggle][data-tutorial-toggle-min-value='120']"
     assert_select ".tutorial-field__detail[hidden]", 0 # the server never hides it: only the script does
-    assert_select "button[name=ship_action][value=draft][formnovalidate]" # a draft is never blocked by the browser
+    assert_select "button[name=ship_action][value=draft]", 0 # the form saves itself; there is no draft button
   end
 
   test "a project that said yes comes back with yes ticked, and the box is never required by the server (switching to no without JavaScript must not be blocked)" do
@@ -82,7 +82,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*\(120\+ characters\).*In the form below/m
   end
 
   test "a project that said no comes back with no ticked" do
@@ -90,16 +89,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='project[based_on_tutorial]'][value=false][checked]"
-    assert_select ".ship-checklist li", text: /Made your own/, count: 0
-  end
-
-  test "the checklist names the tutorial question before any answer is chosen, and marks it done once an answer is saved" do
-    sign_in_as @user
-    get new_project_ship_path(@project)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide, and if so how you made it your own \(120\+ characters\).*In the form below/m
-    post project_ships_path(@project), params: form(answer: "false", action: "draft")
-    get edit_ship_path(Ship.last)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*Done/m
   end
 
   test "the edit page never asks the question" do
@@ -198,7 +187,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]']", text: /started/
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*In the form below/m
 
     patch ship_path(draft), params: form(answer: "true", made_it_own: EXPLANATION)
     assert_equal [ "submitted", EXPLANATION ], draft.reload.values_at(:status, :made_it_own)
@@ -208,7 +196,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post project_ships_path(@project), params: form(answer: "true", made_it_own: EXPLANATION, tutorial_url: LINK)
     first = Ship.last
-    Ships::Reject.call(ship: first, reviewer: @admin, reason: Ships::Config.current.tutorial_rejection_reason)
+    Ships::RequestChanges.call(ship: first, reviewer: @admin, todos: [ Ships::Config.current.tutorial_rejection_reason ])
     get new_project_ship_path(@project)
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
@@ -235,39 +223,39 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   # --- the ship page and the rejection ---
 
-  test "a ship rejected as the tutorial is explained kindly, with what to do and the fix-and-ship-again path" do
+  test "a ship sent back as the tutorial is explained kindly, with what to do and the fix-and-ship-again path" do
     ship = tutorial_ship
-    Ships::Reject.call(ship: ship, reviewer: @admin, reason: Ships::Reject.reason_from(preset: Ships::Config.current.tutorial_rejection_reason, note: ""))
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Config.current.tutorial_rejection_reason ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--rejected", text: /This is the tutorial as it is written\. Add your own features, design or data, then ship again/
-    assert_select ".ship-result--rejected", text: /great way to learn.*make it yours.*Add your own features.*then ship again/m
+    assert_select ".ship-result--changes", text: /This is the tutorial as it is written\. Add your own features, design or data, then ship again/
+    assert_select ".ship-result--changes", text: /great way to learn.*make it yours.*Add your own features.*then ship again/m
     assert_select "a[href=?]", new_project_ship_path(@project, from: ship.id), text: "Fix and ship again"
   end
 
   test "a ship that is not about a tutorial gets no tutorial words when rejected" do
     ship = submit_ship(@project)
-    Ships::Reject.call(ship: ship, reviewer: @admin, reason: "The demo link does not open")
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the demo link open" ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--rejected", text: /great way to learn/, count: 0
+    assert_select ".ship-result--changes", text: /great way to learn/, count: 0
   end
 
   test "a tutorial ship rejected for another reason is not told to add features: only the tutorial reason brings those words" do
     ship = tutorial_ship
-    Ships::Reject.call(ship: ship, reviewer: @admin, reason: "The GitHub link does not open, or the repository is private")
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the code link open (public repository)" ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--rejected", text: /The GitHub link does not open/
-    assert_select ".ship-result--rejected", text: /great way to learn/, count: 0
+    assert_select ".ship-result--changes", text: /Make the code link open/
+    assert_select ".ship-result--changes", text: /great way to learn/, count: 0
   end
 
   test "the tutorial reason followed by a reviewer's note still brings the encouraging words" do
     ship = tutorial_ship
-    Ships::Reject.call(ship: ship, reviewer: @admin, reason: Ships::Reject.reason_from(preset: Ships::Config.current.tutorial_rejection_reason, note: "the colors are all that changed"))
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "#{Ships::Config.current.tutorial_rejection_reason}: the colors are all that changed" ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--rejected", text: /the colors are all that changed.*great way to learn/m
+    assert_select ".ship-result--changes", text: /the colors are all that changed.*great way to learn/m
   end
 
   test "a missing answer is explained next to the question too" do
@@ -279,7 +267,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   # --- the reviewer ---
 
-  test "the review page shows the badge, the link, the player's words, the hint and a one-click rejection" do
+  test "the review page shows the badge, the link, the player's words, the hint and a one-click ask for changes" do
     ship = tutorial_ship
     sign_in_admin
     get admin_ship_path(ship)
@@ -287,9 +275,9 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".admin-tutorial .badge", text: "Based on a tutorial"
     assert_select ".admin-tutorial a[href=?][rel='noopener noreferrer']", LINK
     assert_select ".admin-tutorial .admin-text", text: /my own sheep/
-    assert_select ".admin-tutorial", text: /Is this more than the tutorial\? .*Reject it if it is the tutorial followed as written/m
-    assert_select ".admin-tutorial form[action=?] input[name=reason_preset][value=?]", reject_admin_ship_path(ship), Ships::Config.current.tutorial_rejection_reason
-    assert_select ".admin-tutorial input[type=submit][value=?]", "Reject: this is the tutorial as written"
+    assert_select ".admin-tutorial", text: /Is this more than the tutorial\? .*Ask for changes if it is the tutorial followed as written/m
+    assert_select ".admin-tutorial form[action=?] input[name=reason_preset][value=?]", request_changes_admin_ship_path(ship), Ships::Config.current.tutorial_rejection_reason
+    assert_select ".admin-tutorial input[type=submit][value=?]", "Ask for changes: this is the tutorial as written"
   end
 
   test "the review page lists the checklist with its evidence, and ids the approve button and reject note the checklist drives" do
@@ -380,7 +368,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     patch draft_admin_ship_path(ship), params: { answers: { name: "no" } }, as: :json
     assert_response :conflict
     assert_equal "yes", ship.reload.review_draft.dig("answers", "name")
-    patch reject_admin_ship_path(ship), params: { reason_note: "Nope, fix it", outcome: "changes" }
+    patch request_changes_admin_ship_path(ship), params: { reason_note: "Fix it" }
     assert_equal({}, ship.reload.review_draft)
     assert AdminAuditEvent.exists?(action: "ship_changes_needed")
   end
@@ -404,11 +392,11 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
   test "the one-click rejection rejects with the template reason and the player reads it" do
     ship = tutorial_ship
     sign_in_admin
-    patch reject_admin_ship_path(ship), params: { reason_preset: Ships::Config.current.tutorial_rejection_reason }
+    patch request_changes_admin_ship_path(ship), params: { reason_preset: Ships::Config.current.tutorial_rejection_reason }
     assert_redirected_to admin_ships_path
-    assert_equal "rejected", ship.reload.status
+    assert_equal "changes_needed", ship.reload.status
     assert_equal Ships::Config.current.tutorial_rejection_reason, ship.rejection_reason
-    assert_equal "ship_rejected", AdminAuditEvent.order(:id).last.action
+    assert_equal "ship_changes_needed", AdminAuditEvent.order(:id).last.action
   end
 
   test "a ship that says no, and a ship from before the question, show no badge" do
@@ -448,7 +436,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a ship that is already decided no longer asks the reviewer 'is this more than the tutorial?'" do
     ship = tutorial_ship
-    Ships::Reject.call(ship: ship, reviewer: @admin, reason: Ships::Config.current.tutorial_rejection_reason)
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Config.current.tutorial_rejection_reason ])
     sign_in_admin
     get admin_ship_path(ship)
     assert_select ".admin-tutorial .badge", text: "Based on a tutorial"
@@ -531,10 +519,10 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".ship-card", text: /Guide Game/
     assert_select "nav[aria-label='Filter by tutorial'] a[aria-current=page]", text: /Based on a tutorial/
 
-    Ships::Reject.call(ship: tutorial, reviewer: @admin, reason: "Please add more to the project and ship again")
+    Ships::RequestChanges.call(ship: tutorial, reviewer: @admin, todos: [ "Please add more to the project and ship again" ])
     get admin_ships_path(tutorial: "1", status: "submitted")
     assert_select ".ship-queue__empty", text: "No tutorial ships are waiting." # the other ship still waits, so the queue is not empty
-    get admin_ships_path(tutorial: "1", status: "rejected")
+    get admin_ships_path(tutorial: "1", status: "changes_needed")
     assert_select ".ship-card", 1
     assert_equal "submitted", own.reload.status
   end

@@ -149,6 +149,10 @@
 .item-tag__name { margin: 0; font-family: inherit; font-size: clamp(1.3rem, 6.2cqw, 2rem); font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: lowercase; text-wrap: balance; overflow-wrap: anywhere; }
 .item-tag__price { font-size: clamp(1.6rem, 8cqw, 2.5rem); font-variant-numeric: tabular-nums; }
 .item-tag__from { font-size: var(--text-sm); font-weight: 500; }
+/* On sale: the Sale badge and the old price, struck through in the pink, sit on the price's line before the new price (wrapping above it on a narrow tile). */
+.item-tag__price--sale { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.25em; row-gap: 0.1em; }
+.item-tag__price--sale .sale-tag { align-self: center; font-family: var(--font-body); }
+.item-tag__price--sale .sale-was { font-size: 0.5em; text-decoration-color: var(--color-pink-edge); }
 @media (min-width: 40rem) {
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Where a row starts and ends: the band ends slanted there and runs on through the gap elsewhere. */
@@ -300,4 +304,27 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 /* On a phone the total line stays at the bottom of the screen while the choices above it are scrolled through (inside its own card, so it lets go at the card's end). */
 @media (max-width: 520px) {
   .shop-options-card + .shop-confirm-sums .shop-options__status { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-2); background: var(--color-surface); }
+}
+/* "Ship to" above the shelf (Shop::ShipTo): the label and the dropdown on one line, wrapping on a narrow screen; the dropdown never wider than the page. */
+.ship-to { display: grid; gap: var(--space-1); }
+.ship-to__form, .ship-to__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ship-to__label { font-weight: 700; }
+.ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
+/* The sale banner at the top of the Armoury, drawn like the price tags on the shelf: a darker edge with the face inset on it, both cut to an uneven
+   four-sided shape, a slight tilt and a soft shadow, no outline. Pink instead of the tags' cream. It takes back the page's top padding, so the top row
+   below it does not. */
+.shop-sale-banner-wrap { display: flex; justify-content: center; margin-block-start: calc(var(--space-8) * -1); padding: var(--space-6) var(--space-4) var(--space-2); }
+.shop-sale-banner { position: relative; isolation: isolate; margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight);
+  text-align: center; text-wrap: balance; transform: rotate(-1deg); filter: drop-shadow(0 0.25rem 0.2rem rgb(30 4 8 / 0.25)); }
+.shop-sale-banner::before, .shop-sale-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; }
+.shop-sale-banner::before { background: #c42c6c; clip-path: polygon(0 10%, 100% 0, 97.5% 100%, 1.5% 90%); }
+.shop-sale-banner::after { inset: 0.4rem; background: linear-gradient(90deg, #ff3d8e, var(--color-primary) 55%, #ff63a8); clip-path: polygon(0 11%, 99.6% 2%, 97.3% 98%, 1.6% 88%); }
+.shop-sale-banner__body { display: block; padding: var(--space-4) 2.75rem 1.25rem; color: var(--color-primary-contrast); }
+.shop-sale-banner__word { display: block; font-size: 1.6em; line-height: 1; text-transform: uppercase; letter-spacing: 0.06em; }
+.shop-sale-banner-wrap + .shop-hud { margin-block-start: 0; }
+@media (min-width: 48rem) {
+  .shop-sale-banner-wrap { margin-block-start: calc(var(--space-12) * -1); padding-block-start: var(--space-8); } /* the page's top padding is larger here */
+  .shop-sale-banner { font-size: var(--text-2xl); }
+  .shop-sale-banner__body { padding-inline: 3.5rem; }
+  .shop-sale-banner__word { display: inline; font-size: 1.3em; margin-inline-end: 0.3em; }
 }

@@ -48,13 +48,13 @@ module Dashboard
 
     def crew_bonus_text = Presenter.percent_text(Teams::Config.current.bonus_bps)
 
-    # The headings of the pop-ups, each with its own bonus: "Streak +15.7%" (what a day coded today pays), "Team +5%", "Free merch".
+    # The headings of the pop-ups, each with its own bonus: "Streak +11.7%" (what a day coded today pays), "Team +5%", "Free merch".
     def streak_heading = "Streak +#{Presenter.percent_text(streak_bps_today)}"
 
-    # The short line on the dashboard's streak track, "4 days · +8%": the days so far and what a day coded today pays, in whole percents rounded down (the pop-up has the exact figure).
-    # It shows the level the streak has REACHED (the ramp's value for its last day, rounded down), so it never reaches an unreached marker's label: at 9 days it says +14%, and the
-    # next-day marker (Day 10, +15%) lights only when day 10 is in. What a day coded today pays stays exact in the pop-up's title.
-    def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{whole_percent(streak_level_bps)}"
+    # The short line on the dashboard's streak track, "4 days · +6.7%": the days so far and the level the streak has REACHED (the ramp's value for its last day), so it never
+    # reaches an unreached marker's label: at 9 days it says +10.8%, and the next-day marker (Day 10, +11.7%) lights only when day 10 is in. One decimal, like the markers: a
+    # day adds less than a whole percent, so whole percents would give two days the same label. What a day coded today pays is in the pop-up's title.
+    def streak_summary = "#{Presenter.days_text(streak.days)} \u00b7 #{plus_percent(streak_level_bps)}"
 
     def crew_heading = "Team +#{crew_bonus_text}"
 
@@ -69,7 +69,7 @@ module Dashboard
       days_marked = (MILESTONE_DAYS.select { |day| day < max } + [ max ] + (upcoming <= max ? [ upcoming ] : [])).uniq.sort
       count = days_marked.size
       marks = days_marked.each_with_index.map do |day, index|
-        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), bonus_text: whole_percent(config.ramp_bps.fetch(day - 1)), reached: days >= day,
+        Milestone.new(day: day, percent_text: Presenter.percent_text(config.ramp_bps.fetch(day - 1)), bonus_text: plus_percent(config.ramp_bps.fetch(day - 1)), reached: days >= day,
                       position: ((index + 1) * 100.0 / count).round(2), next: day == upcoming)
       end
       StreakTrack.new(days: days, max_day: max, fill_percent: even_fill(days, days_marked), milestones: marks, ends_at: local_midnight(presenter.today_date + 1))
@@ -138,7 +138,7 @@ module Dashboard
 
     # What a day coded today earns on the streak: the ramp for the day it would be (today's streak day), with the welcome-back floor.
     # "+8%": basis points in whole percents, for the labels on the track (the exact figure stays in the pop-up's text).
-    def whole_percent(bps) = "+#{bps / 100}%"
+    def plus_percent(bps) = "+#{Presenter.percent_text(bps)}"
 
     # The ramp's value for the streak's last day (0 before the first day), in basis points.
     def streak_level_bps
@@ -174,7 +174,7 @@ module Dashboard
       "Today's bonus: +#{Presenter.percent_text(streak_bps_today)}" if snap.quick_today_met
     end
 
-    # The step up: tomorrow's bonus, and where the ramp tops out ("+13.1% tomorrow, 20% max at day 14").
+    # The step up: tomorrow's bonus, and where the ramp tops out ("+12.5% tomorrow, 15% max at day 14").
     def next_text(snap, days)
       top_day = config.ramp_bps.size
       top = Presenter.percent_text(config.ramp_bps.last)

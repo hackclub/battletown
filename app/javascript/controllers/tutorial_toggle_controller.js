@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { reveal } from "controllers/ship_motion"
 
 // The tutorial question on the ship form. The explanation and the tutorial link are always in the page (so the form works without JavaScript and
 // the server asks for them when the answer is yes); this only shows them while "Yes, I started from one" is picked, makes the explanation
@@ -10,7 +11,7 @@ export default class extends Controller {
   static values = { min: Number }
 
   connect() {
-    this.sync()
+    this.sync(true)
   }
 
   // The player picked an answer: the server's "tell us" line (and a "too short" line for a box they no longer need) is out of date.
@@ -19,9 +20,9 @@ export default class extends Controller {
     this.sync()
   }
 
-  sync() {
+  sync(instant = false) {
     const yes = this.choiceTargets.some((input) => input.checked && input.value === "true")
-    this.detailTarget.hidden = !yes
+    reveal(this.detailTarget, yes, { instant })
     if (yes) {
       this.textTarget.setAttribute("required", "")
     } else {

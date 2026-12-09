@@ -9,7 +9,8 @@ class NotificationMailerTest < ActionMailer::TestCase
   setup do
     @user = create_email_user("mail1")
     @values = {
-      "ship_approved" => { project: "Space Farm", hours: "3", coins: 42, locked: true, verify_url: "https://example.test/verify", link: "#{APP}/ships/1" },
+      "ship_approved" => { project: "Space Farm", hours: "3", coins: 42, unlock_note: "Your coins unlock when you verify your identity with Hack Club (https://example.test/verify). You keep earning in the meantime.", verify_url: "https://example.test/verify", link: "#{APP}/ships/1" },
+      "ship_changes_needed" => { project: "Space Farm", reason: "The demo link does not open.", link: "#{APP}/projects/1/ships/new?from=1" },
       "ship_rejected" => { project: "Space Farm", reason: "The demo link does not open.", link: "#{APP}/projects/1/ships/new?from=1" },
       "returning_nudge" => { boost_days: 3, link: "#{APP}/dashboard" },
       "order_shipped" => { item: "Sticker pack", link: "#{APP}/shop/orders/1" }
@@ -26,7 +27,7 @@ class NotificationMailerTest < ActionMailer::TestCase
   def mail_for(kind) = with_feature(:email) { build(kind).message }
 
   test "there is one mailer action and one template pair per emailed kind" do
-    assert_equal %w[order_shipped returning_nudge ship_approved ship_rejected], Notifications::Email::KINDS.sort
+    assert_equal %w[order_shipped returning_nudge ship_approved ship_changes_needed ship_rejected], Notifications::Email::KINDS.sort
     Notifications::Email::KINDS.each do |kind|
       assert_includes NotificationMailer.action_methods, kind
       assert Rails.root.join("app/views/notification_mailer/#{kind}.text.erb").exist?
@@ -53,7 +54,8 @@ class NotificationMailerTest < ActionMailer::TestCase
 
   test "subjects come from config and carry only the shortened project name" do
     assert_equal "Your Space Farm ship was approved", mail_for("ship_approved").subject
-    assert_equal "Your Space Farm ship needs one more touch", mail_for("ship_rejected").subject
+    assert_equal "Your Space Farm ship needs a few changes", mail_for("ship_changes_needed").subject
+    assert_equal "Your Space Farm ship was rejected", mail_for("ship_rejected").subject
     assert_equal "The boss is still standing.", mail_for("returning_nudge").subject
     assert_equal "Your Sticker pack order has shipped", mail_for("order_shipped").subject
   end
@@ -111,8 +113,19 @@ class NotificationMailerTest < ActionMailer::TestCase
 
   test "the approved email mentions the identity step only while coins are locked" do
     assert_includes mail_for("ship_approved").text_part.body.to_s, "verify your identity with Hack Club"
-    unlocked = with_feature(:email) { build("ship_approved", values: @values["ship_approved"].merge(locked: false)).message }
+    unlocked = with_feature(:email) { build("ship_approved", values: @values["ship_approved"].merge(unlock_note: nil)).message }
     assert_no_match(/verify your identity/, unlocked.text_part.body.to_s)
+  end
+
+  test "the approved email shows coded versus approved hours, and the streak bonus that was left out, plainly" do
+    values = @values["ship_approved"].merge(reduction: "You coded 5 hours and the reviewer approved 4: the demo was down for an hour.",
+                                            payout_note: "Bonus coins for 1 recent day (2026-12-08) were not included: that day was not final yet when this was approved.")
+    mail = with_feature(:email) { build("ship_approved", values: values).message }
+    [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
+      assert_includes body, "You coded 5 hours and the reviewer approved 4: the demo was down for an hour."
+      assert_includes body, "were not included"
+      assert_includes body, "isn't added later"
+    end
   end
 
   test "with the email flag off no message is built or delivered, whoever asks" do

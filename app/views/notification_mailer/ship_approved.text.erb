@@ -1,6 +1,9 @@
 Your ship was approved
 
 Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:hours] %> hours and you earned <%= @values[:coins] %> coins.
+<% if @values[:reduction] -%>
+<%= @values[:reduction] %>
+<% end -%>
 <% if @values[:lines] && @values[:lines].size > 1 -%>
 
 <% @values[:lines].each do |label, amount| -%>
@@ -10,10 +13,12 @@ Good news: your ship of <%= @values[:project] %> was approved for <%= @values[:h
 <% if @values[:crew_pending] -%>
 Your team bonus is paid once your days have settled.
 <% end -%>
-<% if @values[:locked] -%>
+<% if @values[:payout_note] -%>
+<%= @values[:payout_note] %> That bonus isn't added later.
+<% end -%>
+<% if @values[:unlock_note] -%>
 
-Your coins unlock when you verify your identity with Hack Club: <%= @values[:verify_url] %>
-You keep earning in the meantime.
+<%= @values[:unlock_note] %>
 <% end -%>
 
 See your ship: <%= @values[:link] %>

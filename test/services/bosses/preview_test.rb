@@ -81,12 +81,10 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     assert_equal [ 10 * HOUR, 4 ], totals
   end
 
-  test "a project below the minimum is ignored, never summed" do
+  test "a short project is summed too: there is no minimum" do
     unshipped_projects(3)
-    unshipped_project("tiny", seconds: Ships::Config.current.min_seconds - 1)
-    assert_equal [ 6 * HOUR, 3 ], totals
-    unshipped_project("exact", seconds: Ships::Config.current.min_seconds)
-    assert_equal [ 7 * HOUR, 4 ], totals
+    unshipped_project("tiny", seconds: 60)
+    assert_equal [ 6 * HOUR + 60, 4 ], totals
   end
 
   test "a project with no Hackatime link has nothing to ship" do
@@ -125,8 +123,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
   def simulate(players, **options) = DevSimulator::Players.call(count: players, today: Date.current, random: Random.new(7), **options)
 
-  # Players whose today minutes are at least the ship minimum (the bands cycle: 15-29, 30-59, then 60 minutes and more), so the first three players
-  # are under it and the rest are over: ask for enough of them.
+  # Simulated players with some coded time today.
   def simulated_with_hours(count = 8) = simulate(count)
 
   test "production: simulated players stay out, whatever the database, and the aggregate is the real people's alone" do
@@ -151,11 +148,9 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
   test "in development on a local database the simulator's players give the bar something to show" do
     with_env("development") do
-      simulate(2) # the first two are under the ship minimum (15 to 59 minutes): nothing to count
-      assert_nil preview
       simulated_with_hours
       result = preview
-      assert result, "simulated players with at least the minimum each show"
+      assert result, "simulated players with coded time each show"
       assert_operator result.projects, :>=, 3
       assert_operator result.hp_seconds, :>, 0
     end
@@ -197,14 +192,14 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     other = submit_ship(approved)
     assert_equal [ 0, 0 ], totals
 
-    Ships::Reject.call(ship: ship, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    Ships::RequestChanges.call(ship: ship, reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ])
     Ships::Withdraw.call(ship: mine)
     Ships::Approve.call(ship: other, reviewer: reviewer, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours")
 
     assert_equal [ 4 * HOUR, 2 ], totals
   end
 
-  test "a ship rejected after its boss fell keeps its hours spent, so the bar does not count them" do
+  test "a ship sent back after its boss fell is left out of the bar: its hours deal no second hit" do
     reviewer = users(:onboarded)
     project = unshipped_project("spent", seconds: 2 * HOUR)
     ship = submit_ship(project)
@@ -212,12 +207,13 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     make_boss(hp: 500)
     kept = unshipped_project("kept", seconds: 2 * HOUR)
     freed = submit_ship(kept)
-    Ships::Reject.call(ship: freed, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first) # on the live successor: gives its hours back
+    Ships::RequestChanges.call(ship: freed, reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ]) # on the live successor: gives its hours back
 
-    Ships::Reject.call(ship: ship, reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    Ships::RequestChanges.call(ship: ship, reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ])
 
-    assert ship.reload.hours_spent
-    assert_not freed.reload.hours_spent
+    assert ship.reload.boss_counted
+    assert_not ship.hours_spent
+    assert_not freed.reload.boss_counted
     assert_equal [ 2 * HOUR, 1 ], totals
   end
 
@@ -305,7 +301,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     code(shipped.user, CODED_ON + 3, 2 * HOUR, hackatime: "pv-shipped")
     # Rejected and withdrawn give hours back; a draft counts.
     rejected = unshipped_project("rejected", seconds: 2 * HOUR)
-    Ships::Reject.call(ship: submit_ship(rejected), reviewer: reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    Ships::RequestChanges.call(ship: submit_ship(rejected), reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ])
     withdrawn = unshipped_project("withdrawn", seconds: 2 * HOUR)
     Ships::Withdraw.call(ship: submit_ship(withdrawn))
     drafted = unshipped_project("drafted", seconds: 2 * HOUR)
@@ -332,11 +328,11 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
       project.hackatime_links.exists? && !project.ships.exists?(status: "submitted") && !Analytics::Exclusion.uid?(project.user.hca_uid)
     end.sum do |project|
       seconds = Ships::Window.call(project).seconds
-      seconds >= Ships::Config.current.min_seconds ? seconds : 0
+      seconds
     end
     projects = Project.where(status: "active").select do |project|
       project.hackatime_links.exists? && !project.ships.exists?(status: "submitted") && !Analytics::Exclusion.uid?(project.user.hca_uid) &&
-        Ships::Window.call(project).seconds >= Ships::Config.current.min_seconds
+        Ships::Window.call(project).seconds.positive?
     end.size
 
     assert_operator expected, :>, 0
@@ -387,8 +383,8 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
   end
 
   test "less than one HP is not shown" do
-    unshipped_projects(3, seconds: Ships::Config.current.min_seconds)
-    assert_equal 3 * Ships::Config.current.min_seconds, totals.first
+    unshipped_projects(3, seconds: HOUR)
+    assert_equal 3 * HOUR, totals.first
     assert preview, "three hours at x10 is 30 HP"
     assert_nil preview(multiplier_milli: 100), "0.3 of an HP is not worth a segment"
   end
@@ -416,8 +412,6 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
   test "no hours, or only hours that do not count, is nothing to show" do
     assert_nil preview, "zero hours"
-    unshipped_project("tiny", seconds: Ships::Config.current.min_seconds - 1)
-    assert_nil preview, "below the minimum a ship needs"
     assert_equal [ 0, 0 ], Bosses::Preview.query
   end
 

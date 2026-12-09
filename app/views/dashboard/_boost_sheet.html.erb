@@ -1,9 +1,9 @@
-<%# locals: (id:, title:, icon: nil) -%>
+<%# locals: (id:, title:, icon: nil, open: false) -%>
 <%# One boost's pop-up, the shell all three share (streak, crew, free merch: dashboard/_streak_dialog, _crew_dialog, _merch_dialog). A native <dialog> on the
     site's modal controller with the settings sheet inside, opened by the earning plate's matching button through shop_item_controller.js. It shows only
-    its own boost, and hugs its content (dashboard.css, .modal--boosts). `icon` is an optional decorative icon before the title. The block is the body. -%>
+    its own boost, and hugs its content (dashboard.css, .modal--boosts). `icon` is an optional decorative icon before the title. `open` opens it on load (the commit pop-up after a Connect GitHub or Check again). The block is the body. -%>
 <dialog id="<%= id %>" class="modal modal--goal modal--boosts on-light" aria-labelledby="<%= id %>-title" closedby="any"
-        data-controller="modal" data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
+        data-controller="modal"<%= " data-modal-auto-open-value=true".html_safe if open %> data-action="click->modal#backdrop cancel->modal#cancel close->modal#closed close->shop-item#returned turbo:before-cache@document->modal#reset">
   <div class="settings-sheet">
     <header class="settings-sheet__head">
       <h2 class="settings-sheet__title" id="<%= id %>-title"><%= icon %><%= title %></h2>

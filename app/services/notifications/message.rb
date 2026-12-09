@@ -9,6 +9,10 @@ module Notifications
     REASON_MAX = 140
     NAME_MAX = 60
     PLACEHOLDER = /\{(\w+)\}/
+    TODO_LIMIT = 5 # to-dos listed in a Slack message; the rest are on the ship page
+    # A web address, however it is written: "[words](address)", "host (address)" (Ships::TodoText.plain) or bare. A cut never lands inside one.
+    URL_SPAN = %r{\[[^\[\]]*\]\([^()\s]*\)|[^\s()]+ \(https?://[^()\s]+\)|https?://[^\s()<>\[\]]+}
+    MARKDOWN_LINK = /\[([^\[\]]*)\]\([^()\s]*\)/
 
     module_function
 
@@ -31,6 +35,7 @@ module Notifications
       when "ship_reminder", "ship_mvp" then ship_reminder(row, user)
       when "ship_approved" then ship_approved(row, user)
       when "ship_rejected" then ship_rejected(row, user)
+      when "ship_changes_needed" then ship_changes_needed(row, user)
       when "order_shipped" then order_status(row, user, %w[shipped fulfilled])
       when "order_fulfilled" then order_status(row, user, %w[fulfilled])
       when "order_cancelled" then order_status(row, user, %w[cancelled])
@@ -83,11 +88,11 @@ module Notifications
       return nil unless ship
 
       # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
-      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], breakdown: "",
+      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], reduction: reduction_text(ship), breakdown: "",
                unlock_note: unlock_note(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
 
       breakdown = ship.coin_lines
-      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned],
+      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned], reduction: reduction_text(ship),
         breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }
     end
 
@@ -116,7 +121,25 @@ module Notifications
       ship = user.ships.find_by(id: row.subject_id, status: "rejected")
       return nil unless ship
 
-      { project: short(ship.project.display_name), reason: sentence(ship.rejection_reason), link: Links.fix_ship(ship) }
+      { project: short(ship.project.display_name), reason: sentence(ship.rejection_reason), link: Links.ship(ship) }
+    end
+
+    # Changes needed: the to-dos as one line each ("- one - two"), or the reviewer's words when they wrote free text; the link opens "Fix and ship again".
+    def ship_changes_needed(row, user)
+      ship = user.ships.find_by(id: row.subject_id, status: "changes_needed")
+      return nil unless ship
+
+      { project: short(ship.project.display_name), reason: changes_text(ship), link: Links.fix_ship(ship) }
+    end
+
+    def changes_text(ship)
+      notes = Ships::ReviewerNotes.for(ship)
+      return sentence(notes.quote) if notes.todos.empty?
+
+      lines = notes.todos.first(TODO_LIMIT).map { |todo| "\u2022 #{clip(Ships::TodoText.plain(todo.to_s.squish.gsub(MARKDOWN_LINK, '\\1')), REASON_MAX)}" }
+      more = notes.todos.size - TODO_LIMIT
+      lines << "and #{more} more on your ship page." if more.positive?
+      lines.join(" ")
     end
 
     # Only while the `returning` flag is on, only while the idle period it was queued for is still the current one, and
@@ -131,13 +154,30 @@ module Notifications
       { boost_days: Game::ReturningBoost.config.boost_days, link: Links.dashboard }
     end
 
-    def unlock_note(user)
+    # " Your coins unlock when ..." for Slack: the sentence below with a space before it, or "" for someone who can spend.
+    def unlock_note(user) = unlock_text(user).then { |text| text ? " #{text}" : "" }
+
+    # What the player is told about spending their approved coins, from their spend state (the same states the ship page's note shows: not verified,
+    # pending, can't be verified, not eligible, needs a recheck). Nil when they can spend. One plain sentence or two.
+    def unlock_text(user)
       case user.spend_state
-      when :ready then ""
-      when :not_eligible then " Your coins are saved, but prizes are only available to people who qualify for Hack Club YSWS programs. #{Eligibility::Config.current.help_line}"
-      when :stale then " #{Shop::NeedsRecheck::TEXT} Your coins are saved and you keep earning."
-      else " Your coins unlock when you verify your identity with Hack Club (#{ShopHelper::VERIFY_URL}). You keep earning in the meantime."
+      when :ready then nil
+      when :not_eligible then "Your coins are saved, but prizes are only available to people who qualify for Hack Club YSWS programs. #{Eligibility::Config.current.help_line}"
+      when :stale then "#{Shop::NeedsRecheck::TEXT} Your coins are saved and you keep earning."
+      else
+        if user.verification_ineligible? then "Your Hack Club account can't be verified for this program right now. Your coins are saved and you keep earning. Ask us in #{Support.where_to_ask} and we'll help."
+        elsif user.verification_pending? then "Your coins unlock when Hack Club finishes checking your identity. You keep earning in the meantime."
+        else "Your coins unlock when you verify your identity with Hack Club (#{ShopHelper::VERIFY_URL}). You keep earning in the meantime."
+        end
       end
+    end
+
+    # " You coded 5 hours and the reviewer approved 4: the reason." when the approved time is less than the coded time, else "". `reason` is shortened
+    # on a word (never a link) for Slack; the email passes it whole.
+    def reduction_text(ship, reason: sentence(ship.approved_hours_reason))
+      return "" unless ship.approved_seconds.to_i < ship.coded_seconds.to_i
+
+      " You coded #{hours_text(ship.coded_seconds)} hours and the reviewer approved #{hours_text(ship.approved_seconds)}#{ship.approved_hours_reason.present? ? ": #{reason}" : "."}"
     end
 
     # 5, 2.5 (never 5.0).
@@ -146,11 +186,25 @@ module Notifications
       hours == hours.to_i ? hours.to_i.to_s : hours.to_s
     end
 
-    def short(text) = text.to_s.squish.truncate(NAME_MAX)
+    def short(text) = clip(text.to_s.squish, NAME_MAX)
 
+    # A full stop after the line, unless it already ends in punctuation, in an ellipsis (a cut line) or in an address.
     def sentence(text)
-      line = text.to_s.squish.truncate(REASON_MAX)
-      line.match?(/[.!?]\z/) ? line : "#{line}."
+      line = clip(text.to_s.squish, REASON_MAX)
+      line.match?(/[.!?\u2026]\z/) || line.match?(/#{URL_SPAN}\z/) ? line : "#{line}."
+    end
+
+    # `text` cut to at most `max` characters with an ellipsis, like String#truncate, but never through a web address: a cut that would land inside one
+    # is made before it (a line that starts with an address keeps the address whole).
+    def clip(text, max)
+      return text if text.length <= max
+
+      cut = max - 1
+      span = text.to_enum(:scan, URL_SPAN).map { Regexp.last_match }.find { |m| m.begin(0) < cut && cut < m.end(0) }
+      return "#{text[0, span.end(0)]}\u2026" if span && span.begin(0).zero?
+
+      cut = span.begin(0) if span
+      "#{text[0, cut].rstrip}\u2026"
     end
 
     def slack_escape(text) = text.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")

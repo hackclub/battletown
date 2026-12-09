@@ -591,7 +591,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 .pledge__sign { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
 /* the hold-to-sign button is the shared .slab-btn (components.css) in the page's blue; the fill runs inside the face, clipped to its rounded shape, so it moves with the face */
-.pledge__hold {
+.pledge__hold, .pledge__button {
   --slab-face: var(--color-blue); --slab-base: var(--color-blue-edge); --slab-fg: var(--color-primary-contrast); --slab-focus: var(--color-ink-blue);
   width: 100%; max-width: 26rem; font: 400 clamp(1.25rem, 5.4vw, 1.625rem)/1 var(--font-display); letter-spacing: -0.05em;
   -webkit-user-select: none; user-select: none; touch-action: manipulation;
@@ -606,7 +606,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 /* Each clause on its own line: the sentence may be wider than the column, so a clause never breaks where there is room (phones still wrap). */
 .pledge__text { width: max-content; max-width: calc(100vw - 2 * var(--space-4)); justify-self: start; position: relative; left: 50%; translate: -50% 0; } /* centered even when wider than the column */
 .pledge__cta { margin-top: 3rem; width: 100%; max-width: 26rem; }
-.pledge__stickers { margin: var(--space-2) 0 0; font-weight: 700; font-size: var(--text-lg); color: var(--color-ink-blue); }
 /* The terms line sits at the foot of the page, not under the button. */
 .pledge { padding-bottom: 4rem; }
 .pledge__terms { position: fixed; inset-inline: 0; bottom: var(--space-4); text-align: center; padding-inline: var(--space-4); }
@@ -658,6 +657,7 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 }
 .onboarding-page .option-card__name { font-size: var(--text-base); line-height: 1.15; }
 .onboarding-page .option-card__note { white-space: nowrap; }
+.onboarding-page .option-card__note:has(.sale-tag) { white-space: normal; } /* a prize on sale: the Sale badge and the old hours may wrap above the new hours */
 @media (max-width: 39.99rem) {
   .onboarding-page .option-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(10.25rem, auto); gap: var(--space-2); }
   .onboarding-page .option-card__art { min-height: 5.5rem; }
@@ -801,17 +801,6 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
   .ob-how__step:nth-child(3) { animation-delay: 0.75s; } .ob-how__step:nth-child(4) { animation-delay: 1s; }
 }
 @keyframes how-in { from { opacity: 0; translate: 0 0.75rem; } to { opacity: 1; translate: 0 0; } }
-/* stops_answer: a flat icon badge on each row; rows appear in order. The finished state is the base style. */
-.info__pairs .help__row { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-4); } /* the badge-to-text gap matches the row's inner rhythm */
-.help__badge { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-blue); }
-.help__badge svg { display: block; width: 1.5rem; height: 1.5rem; }
-.help__white { fill: var(--color-surface); }
-.help__hand { fill: none; stroke: var(--color-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.help__text { display: grid; gap: var(--space-1); }
-@media (prefers-reduced-motion: no-preference) {
-  .help__row { animation: how-in 0.35s ease-out both; }
-  .help__row:nth-child(1) { animation-delay: 0.25s; } .help__row:nth-child(2) { animation-delay: 0.5s; } .help__row:nth-child(3) { animation-delay: 0.75s; }
-}
 /* small: three flat bars from the baseline, then their values. The finished state is the base style. */
 .bars { display: grid; gap: var(--space-2); width: min(100%, 28rem); margin: 0; }
 .bars__svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -912,3 +901,10 @@ html:has(.onboarding-page) .turbo-progress-bar { display: none; } /* the strip's
 .onboarding-page .toggle__label { box-shadow: 0 4px 0 var(--color-cool-tint-edge); }
 .onboarding-page .toggle__input:checked + .toggle__label { box-shadow: 0 4px 0 var(--color-pink-edge); }
 .onboarding-page .toggle-group { row-gap: calc(var(--space-2) + 4px); padding-bottom: 4px; } /* room for the 4px hard edge under each pill */
+
+/* The onboarding team step after "Start a team": the team pop-up's picture and invite link (crew_invites/_head, _share), on the page instead of in a dialog.
+   The page heading already says "Invite your team", so the pop-up's own title is hidden; the picture gets the pop-up's rounded corners. */
+.crew-step-invite { display: grid; gap: var(--space-4); width: 100%; max-width: 32rem; margin-inline: auto; }
+.crew-step-invite .crew-invite__title { display: none; }
+.crew-step-invite .crew-invite__art { border-radius: var(--radius-lg); overflow: hidden; }
+.crew-step-invite .onboarding__actions { margin-top: var(--space-2); }

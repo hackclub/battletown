@@ -1,15 +1,36 @@
-/* Ships: the form (hours window, checklist) and one ship. Reuses the projects classes (projects.css) and the
+/* Ships: the form and one ship. Reuses the projects classes (projects.css) and the
    shared components (components.css). Staff review pieces live in admin.css. Tokens only. */
-.ship-window .progress { margin-block: var(--space-1); }
-/* The empty bar is cream on a white card: give it a rim so "0 hours of 1 hour needed" can be seen. */
-.ship-window .progress__bar { border-color: var(--color-border); }
-.ship-checklist { display: grid; gap: var(--space-2); }
-.ship-checklist__title { margin: 0; font-size: var(--text-base); letter-spacing: 0; }
-.ship-checklist .list > li { gap: var(--space-2) var(--space-3); padding-block: var(--space-2); }
-.ship-rules { color: var(--color-text-muted); font-size: var(--text-sm); }
-.ship-rules summary { color: var(--color-link); font-weight: 700; }
-.ship-rules ul { margin: 0; padding-inline-start: var(--space-6); }
-.ship-rules li + li { margin-top: var(--space-2); }
+/* The ship form: one calm column. The header line ("4 hours coded since Dec 6 · about 40 coins") is plain text. */
+.ship-summary { margin: 0; color: var(--color-text-muted); font-weight: 700; }
+/* The project's details folded into one pill row (name · GitHub · playable link) with an Edit toggle; the details open under it. The toggle is
+   a pill inside a pill row: inner radius = outer radius - padding, both full. */
+.ship-details__row { display: flex; align-items: center; gap: var(--space-3); padding: 6px 6px 6px var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-bg); cursor: pointer; list-style: none; }
+.ship-details__row::-webkit-details-marker { display: none; }
+.ship-details__row:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.ship-details__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ship-details__toggle { flex: none; pointer-events: none; }
+.ship-details__close, .ship-details[open] .ship-details__edit { display: none; }
+.ship-details[open] .ship-details__close { display: inline; }
+.ship-details__body { margin-top: var(--space-4); }
+/* The two links side by side once there is room (the details body). */
+.ship-pair { display: grid; gap: var(--space-4); align-items: start; }
+@media (min-width: 40rem) { .ship-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Buttons: the big one on its own row, the quiet one beside or under it. */
+.ship-actions { gap: var(--space-3); }
+.ship-rate { margin: 0; font-size: var(--text-sm); }
+/* Screenshot slots: small tiles in one row, wrapping on a phone. */
+.ship-images { --slot-pad: var(--space-2); }
+.ship-images__slots { grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: var(--space-2); }
+.ship-images .shot-picker__zone { min-height: 3.5rem; padding: var(--space-2); gap: var(--space-1); }
+.ship-images .shot-picker__icon { display: none; }
+.ship-images .shot-picker__drop { display: none; }
+.ship-images .shot-picker__preview { flex: 1 1 100%; width: 100%; }
+.ship-images .shot-picker__body { flex-basis: 100%; }
+.ship-images__label { font-size: var(--text-sm); }
+/* Everything in the card lines up on one left edge: the legend and hints are not pushed in. */
+.ship-form .ship-images > legend, .ship-form .ship-images > .field__hint { padding-inline: 0; }
+/* The two tutorial answers side by side. */
+.tutorial-field__choices { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); }
 .ship-hint { margin: 0; }
 
 /* "Your coins unlock when you verify": the identity-lock note, a callout with a title */
@@ -42,7 +63,8 @@
 .ship-images > legend, .ship-images > .field__hint { margin: 0; padding-inline: calc(var(--slot-pad) + 2px); }
 .ship-images > legend { margin-bottom: var(--space-3); }
 .ship-images__label { margin: 0; }
-.ship-images__remove { min-height: var(--tap-size); }
+.ship-images__remove { min-height: var(--tap-size); font-size: var(--text-sm); gap: var(--space-2); }
+.ship-images__remove > span { min-width: 0; }
 .ship-images__thumb { display: block; width: 100%; max-width: 16rem; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface-raised); }
 .ship-shots__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
 .ship-shots__item { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
@@ -82,3 +104,16 @@
 .shot-picker.is-invalid .shot-picker__zone { border-color: var(--color-danger); background: var(--color-danger-bg); }
 .shot-picker__input:focus-visible ~ .shot-picker__zone, .shot-picker__input:focus-visible ~ .shot-picker__chosen { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .shot-picker__problem, .shot-picker__server-error { margin: 0; }
+
+/* A ship that needs changes: the reviewer's to-dos as a list, or their own words quoted. */
+.ship-result--changes { box-shadow: 0 0 0 3px var(--color-yellow-edge), var(--shadow-sm); }
+.ship-result__todos { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.ship-result__quote, .reviewer-notes__quote { margin: 0; overflow-wrap: anywhere; }
+.reviewer-notes__quote { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--color-border); }
+.project__ships-closed { font-weight: 700; }
+
+/* A slot that already holds a picture (carried from the earlier ship, or saved) keeps its column in the five-across row; its words wrap between words, never
+   mid-word, and its buttons stay on one line. On a narrow form the slots are the whole row, so the picture's slot has room. */
+.ship-images__slot--filled .ship-images__remove, .ship-images__slot--filled .shot-picker__name, .ship-images .shot-picker__zone .btn { overflow-wrap: normal; word-break: normal; }
+.ship-images .shot-picker__zone .btn { white-space: nowrap; }
+@media (min-width: 40rem) { .ship-images__slots { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
