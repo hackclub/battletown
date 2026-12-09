@@ -156,7 +156,7 @@
 
       <aside class="ship-side" aria-label="What is left">
         <div class="ship-side__card">
-          <div class="ship-side__top"><span class="ship-side__hours"><%= ship_hours(window.seconds) %></span><span class="ship-coins"><%= icon "clock", size: 16 %> about <%= number_with_delimiter(coins) %> <%= coins == 1 ? "coin" : "coins" %></span></div>
+          <div class="ship-side__top"><span class="ship-side__hours"><%= ship_hours(window.seconds) %></span><span class="ship-coins"><%= image_tag "design/battlecoin.svg", alt: "", class: "ship-coins__coin", width: 2918, height: 2108 %> about <%= number_with_delimiter(coins) %> <%= coins == 1 ? "coin" : "coins" %></span></div>
           <h2 class="ship-side__heading">What's left <span class="ship-pill" data-ship-form-target="leftCount">0 to go</span></h2>
           <ul class="ship-left" data-ship-form-target="left">
             <% if notes_ship %><li data-todo="notes"><span class="ship-ring"></span><span class="ship-left__text">Tick what the reviewer asked</span></li><% end %>
@@ -178,6 +178,7 @@
     <% elsif spend_state != :ready %>
       <p class="ship-lock"><%= icon "lock", size: 14 %> <%= eligibility_text(spend_state) %> You can still ship now.</p>
     <% end %>
+    <p class="ship-review-note">Review may deflate your time. All final decisions about your project are up to the reviewer.</p>
 
     <div class="ship-phone-bar">
       <span class="ship-pill" data-ship-form-target="barCount">0 to do</span>

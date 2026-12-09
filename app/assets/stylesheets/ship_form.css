@@ -114,6 +114,7 @@
 .ship-side__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: var(--ship-rule); }
 .ship-side__hours { font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
 .ship-coins { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); background: var(--color-warning-bg); color: var(--color-warning-ink); font-weight: 800; }
+.ship-coins__coin { width: auto; height: 1.1em; flex: none; }
 .ship-side__heading { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
 .ship-left { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; }
 .ship-left > li { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); font-weight: 700; transition: opacity 0.25s ease, max-height 0.3s ease, min-height 0.3s ease; max-height: 4rem; overflow: hidden; }
@@ -122,7 +123,7 @@
 .ship-submit { width: 100%; justify-content: center; gap: var(--space-2); }
 .ship-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.ship-lock { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+.ship-lock, .ship-review-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
 .ship-save-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 /* A phone: the card is gone, a bar at the bottom holds the count and Submit. */

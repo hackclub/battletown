@@ -237,6 +237,13 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-coins", /about \d+ coins/
   end
 
+  test "the ship form says review may deflate time and the reviewer decides" do
+    three_hours
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select ".ship-review-note", text: "Review may deflate your time. All final decisions about your project are up to the reviewer."
+  end
+
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
     three_hours
     sign_in_as @user
