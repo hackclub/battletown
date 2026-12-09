@@ -28,7 +28,7 @@ class ShipImagesController < ApplicationController
   def create
     not_found unless @ship.user_id == current_user.id && @ship.status_submitted?
 
-    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: true, additions_only: true)
+    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, additions_only: true)
     return back_to_ship(alert: plan.errors.first) if plan.errors?
     return back_to_ship(alert: "Choose a picture to add.") unless plan.changes?
 

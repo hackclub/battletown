@@ -309,12 +309,11 @@ class ShipsController < ApplicationController
     return unless feature?(:ship_screenshots)
 
     ShipImages::Plan.build(params: params[:images], ship: ship, carry_from: @carry_ship,
-                           hack_club_consent: screenshot_required?)
+)
   end
 
   # A screenshot is needed to submit whenever the screenshot upload is on (flag `ship_screenshots`), even with the Airtable push (`unified_airtable`)
-  # off. With the upload off there is no way to add one, and nothing is asked. The form always carries the Hack Club consent (the first screenshot
-  # goes to Hack Club with an approved ship), so uploads are stamped `hack_club_consent_at` even while the push is off: they stay usable when it is turned on.
+  # off. With the upload off there is no way to add one, and nothing is asked.
   def screenshot_required? = feature?(:ship_screenshots)
   helper_method :screenshot_required?
 
