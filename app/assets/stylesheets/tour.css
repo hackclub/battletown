@@ -1,0 +1,27 @@
+/* The dashboard tour (dashboard/_tour, tour_controller.js): coach marks. A bubble points at one part of the stage at a time; a ring marks that part and nothing is dimmed.
+   Everything is placed by the controller in window coordinates (position: fixed), so none of this depends on where the part is. Flat: hard edges and hard shadows only. */
+.tour__shield { position: fixed; inset: 0; z-index: 70; } /* transparent: only keeps a click from opening a pop-up under the bubble */
+.tour__ring {
+  position: fixed; z-index: 71; box-sizing: border-box; pointer-events: none;
+  border: 3px solid var(--color-yellow);
+  box-shadow: 0 0 0 2px var(--color-navy), inset 0 0 0 2px var(--color-navy); /* a navy line on each side of the yellow, so it reads on sky, teal and cream */
+}
+.tour__bubble {
+  position: fixed; z-index: 72; box-sizing: border-box; inline-size: 21rem; max-inline-size: calc(100vw - 1.5rem);
+  display: grid; gap: var(--space-3); padding: var(--space-4);
+  border: 3px solid var(--color-navy); border-radius: var(--radius-md); /* the buttons inside are rounded --radius-md less the padding, so the corners stay concentric */
+  background: var(--color-bg); color: var(--color-text); box-shadow: 0 0.25rem 0 var(--color-navy);
+}
+.tour__bubble:focus { outline: none; }
+.tour__text { margin: 0; font-size: var(--text-base); line-height: 1.4; text-wrap: pretty; }
+.tour__foot { display: flex; align-items: center; gap: var(--space-2); }
+.tour__count { margin-inline-end: auto; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.tour__foot .btn { min-block-size: 2.75rem; } /* a comfortable thumb target on a phone */
+/* The arrow: a square turned 45 degrees, its two outer edges drawn, on the side of the bubble that faces the part. Its left is set by the controller. */
+.tour__arrow {
+  position: absolute; inline-size: 14px; block-size: 14px; box-sizing: border-box; translate: -50% 0;
+  background: var(--color-bg); border: 0 solid var(--color-navy);
+}
+.tour__bubble[data-side="none"] .tour__arrow { display: none; }
+.tour__bubble[data-side="below"] .tour__arrow { inset-block-start: -9px; border-width: 3px 0 0 3px; rotate: 45deg; }
+.tour__bubble[data-side="above"] .tour__arrow { inset-block-end: -9px; border-width: 0 3px 3px 0; rotate: 45deg; }

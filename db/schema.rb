@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1146,6 +1146,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_150000) do
     t.string "guide_choice"
     t.string "coding_experience"
     t.datetime "ysws_import_checked_at"
+    t.datetime "dashboard_tour_seen_at"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"

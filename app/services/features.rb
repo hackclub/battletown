@@ -20,6 +20,9 @@ module Features
     # The earning-boosts card on the dashboard (streak track and button, free-merch and team rows, their pop-ups, the flame on the goal bar) and the coin
     # breakdown in the ship-approved message and email. Off: the dashboard and those messages are exactly as before (the streak multiplier chip, one total).
     earning_boosts: "Earning boosts on the dashboard",
+    # The dashboard tour: coach marks that start once on a player's first dashboard visit after onboarding, and a "Tour" item in the gear menu that replays it.
+    # Off: no tour markup, no menu item (the seen-endpoint only ever sets a timestamp).
+    dashboard_tour: "Dashboard tour (coach marks)",
     email: "Email notifications",
     nps: "NPS survey",
     # Orpheus, the in-app NPS prompt (needs `nps`). The survey is in-app only: there is no Slack message.
