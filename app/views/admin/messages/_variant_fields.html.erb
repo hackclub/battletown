@@ -1,0 +1,57 @@
+<%# locals: (variant:, index:) -%>
+<%# One wording of a message. `index` is a number in the page and NEW_VARIANT inside the <template> the "Add a variant" button copies. -%>
+<% prefix = "message[variants][#{index}]" %>
+<% dom = "variant-#{index}" %>
+<fieldset class="dm-variant" data-message-variants-target="variant">
+  <legend class="visually-hidden">Variant <%= variant.label.presence || "(new)" %></legend>
+  <%= hidden_field_tag "#{prefix}[id]", variant.id, id: nil if variant.persisted? %>
+  <%= hidden_field_tag "#{prefix}[_destroy]", "0", id: nil, data: { message_variants_target: "destroy" } %>
+  <div class="dm-variant__head">
+    <div class="field dm-variant__label">
+      <label for="<%= dom %>-label">Label</label>
+      <%= text_field_tag "#{prefix}[label]", variant.label, id: "#{dom}-label", class: "input", maxlength: 60, required: true, autocomplete: "off", placeholder: "default" %>
+    </div>
+    <div class="field dm-variant__weight">
+      <label for="<%= dom %>-weight">Weight</label>
+      <%= number_field_tag "#{prefix}[weight]", variant.weight, id: "#{dom}-weight", class: "input", min: 1, step: 1, required: true %>
+    </div>
+    <div class="field dm-variant__active">
+      <%= hidden_field_tag "#{prefix}[active]", "0", id: nil %>
+      <label class="option"><%= check_box_tag "#{prefix}[active]", "1", variant.active, id: "#{dom}-active" %> Active</label>
+    </div>
+  </div>
+  <div class="field">
+    <label for="<%= dom %>-body">Message text</label>
+    <%= text_area_tag "#{prefix}[body]", variant.body, id: "#{dom}-body", class: "textarea", rows: 4, maxlength: DmVariant::BODY_MAX, required: true, data: { message_editor_target: "body" },
+          placeholder: "Nice work today, {name}!" %>
+  </div>
+  <div class="field dm-gifs" data-controller="message-gifs" data-message-gifs-pools-value="<%= Dms::Gifs::LIBRARY.to_json %>">
+    <span class="field__label">GIFs (one is picked at random for each send)</span>
+    <div class="stack stack--sm" data-message-gifs-target="list">
+      <% Array(variant.gifs).each_with_index do |gif, gif_index| %>
+        <%= render "gif_fields", gif: gif, variant_index: index, index: gif_index %>
+      <% end %>
+    </div>
+    <template data-message-gifs-target="template"><%= render "gif_fields", gif: {}, variant_index: index, index: "NEW_GIF" %></template>
+    <div class="cluster">
+      <button type="button" class="btn btn--sm" data-action="message-gifs#add">Add a GIF</button>
+      <select class="select dm-gifs__pool" data-message-gifs-target="pool" data-action="change->message-gifs#fill" aria-label="Use a Save Point pool">
+        <option value="">Use a Save Point pool...</option>
+        <% Dms::Gifs::LIBRARY.each do |key, pool| %><option value="<%= key %>"><%= key %> (<%= pool.size %>)</option><% end %>
+      </select>
+    </div>
+    <span class="field__hint admin-form__hint">Choosing a pool replaces the GIFs above with its pictures (nothing is saved until you save the message). Every address must be https and public: Slack fetches it itself. GIFs only go out while DM_GIFS=1 on the server.</span>
+  </div>
+  <div class="field">
+    <span class="field__label">Buttons (up to <%= DmVariant::MAX_BUTTONS %>)</span>
+    <div class="stack stack--sm" data-message-variants-target="buttons">
+      <% Array(variant.buttons).each_with_index do |button, button_index| %>
+        <%= render "button_fields", button: button, variant_index: index, index: button_index %>
+      <% end %>
+    </div>
+    <div class="cluster">
+      <button type="button" class="btn btn--sm" data-action="message-variants#addButton" data-variant-index="<%= index %>">Add a button</button>
+      <button type="button" class="btn btn--sm btn--ghost" data-action="message-variants#removeVariant">Remove this variant</button>
+    </div>
+  </div>
+</fieldset>

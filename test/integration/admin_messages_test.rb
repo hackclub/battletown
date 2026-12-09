@@ -1,0 +1,246 @@
+require "test_helper"
+require_relative "../support/admin_sign_in"
+require_relative "../support/notifications_helper"
+require_relative "../support/dms_helper"
+
+# /admin/messages: the DM admin pages. Nothing here reaches Slack (a FakeAdapter stands in).
+class AdminMessagesTest < ActionDispatch::IntegrationTest
+  include AdminSignIn
+  include NotificationsHelper
+  include DmsHelper
+
+  setup do
+    @admin = users(:onboarded)
+    @admin.update_columns(slack_id: "UADMINONE")
+    @message = create_dm(variants: [ { label: "a", body: "Hi {name}" }, { label: "b", body: "Hey {name}, your {prize}" } ], enabled: false)
+    @a, @b = @message.variants.to_a
+    @player = users(:new_user)
+    @player.update_columns(display_name: "Pat Teen", prize_key: nil, slack_id: "UPLAYERONE")
+  end
+
+  # The controller asks Notifications::Slack.adapter; a test hands it a fake (no network, no token).
+  def with_adapter(adapter)
+    original = Notifications::Slack.method(:adapter)
+    Notifications::Slack.define_singleton_method(:adapter) { adapter }
+    yield
+  ensure
+    Notifications::Slack.define_singleton_method(:adapter, original)
+  end
+
+  def form(**overrides)
+    { message: { name: "Cheer", description: "d", trigger: "scheduled", audience: "everyone", cooldown_hours: "12", max_sends_per_user: "", counts_toward_caps: "1",
+                 holdout_percent: "10", enabled: "0",
+                 variants: { "1" => { id: @a.id, label: "a", body: "Hi {name}", weight: "1", active: "1" },
+                             "2" => { id: @b.id, label: "b", body: "Hey {name}", weight: "2", active: "1", buttons: { "1" => { label: "Open", kind: "link", target: "{dashboard_url}", style: "" } } } } }.deep_merge(overrides) }
+  end
+
+  test "a signed-out visitor and a non-admin get a 404 everywhere" do
+    get admin_messages_path
+    assert_response :not_found
+    sign_in_as(@player)
+    [ [ :get, admin_messages_path ], [ :get, edit_admin_message_path(@message) ], [ :post, preview_admin_messages_path ], [ :patch, toggle_admin_message_path(@message) ],
+      [ :post, send_test_admin_message_path(@message) ], [ :post, start_test_admin_message_path(@message) ] ].each do |verb, path|
+      public_send(verb, path)
+      assert_response :not_found, "#{verb} #{path}"
+    end
+  end
+
+  test "the list shows each message with its state, and says whether sending is on" do
+    as_admin(@admin)
+    get admin_messages_path
+    assert_response :success
+    assert_select "table.dm-table tbody tr", 1
+    assert_match "Sending is off on this server", response.body
+    with_env("NOTIFICATIONS_ENABLED" => "true") do
+      get admin_messages_path
+      assert_match "Sending is on on this server", response.body
+    end
+  end
+
+  test "making a message saves its variants and buttons, starts it off and is audited without the wording" do
+    as_admin(@admin)
+    assert_difference [ "DmMessage.count", "AdminAuditEvent.count" ], 1 do
+      post admin_messages_path, params: { message: { key: "nudge_two", name: "Nudge two", trigger: "after_sync", audience: "players", cooldown_hours: "6", holdout_percent: "0",
+                                                    counts_toward_caps: "1", enabled: "0",
+                                                    variants: { "5" => { label: "only", body: "Hi {name}", weight: "1", active: "1",
+                                                                         buttons: { "1" => { label: "Go", kind: "link", target: "{dashboard_url}" }, "2" => { label: "Yes", kind: "action", target: "yes" } } } } } }
+    end
+    message = DmMessage.find_by!(key: "nudge_two")
+    assert_redirected_to edit_admin_message_path(message)
+    assert_not message.enabled?
+    variant = message.variants.first
+    assert_equal [ { "label" => "Go", "kind" => "link", "url_template" => "{dashboard_url}" }, { "label" => "Yes", "kind" => "action", "action_id" => "yes" } ], variant.buttons
+    event = AdminAuditEvent.order(:id).last
+    assert_equal [ "dm_message_created", @admin.id ], [ event.action, event.actor_id ]
+    assert_no_match(/Hi \{name\}/, event.metadata.to_json)
+  end
+
+  test "a bad form is refused with every problem listed and nothing saved" do
+    as_admin(@admin)
+    assert_no_difference "DmMessage.count" do
+      post admin_messages_path, params: { message: { key: "Bad Key", name: "", trigger: "after_sync", audience: "everyone", cooldown_hours: "1", holdout_percent: "0",
+                                                    variants: { "1" => { label: "", body: "", weight: "1", active: "1" } } } }
+    end
+    assert_response :unprocessable_content
+    assert_select ".error-summary li", minimum: 3
+  end
+
+  test "saving changes the message, adds and removes variants, and writes one audit row" do
+    as_admin(@admin)
+    params = form(variants: { "2" => { _destroy: "1" }, "3" => { label: "c", body: "New {name}", weight: "1", active: "1" } })
+    assert_difference "AdminAuditEvent.count", 1 do
+      patch admin_message_path(@message), params: params
+    end
+    assert_redirected_to edit_admin_message_path(@message)
+    assert_equal 12, @message.reload.cooldown_hours
+    assert_equal 10, @message.holdout_percent
+    assert_equal %w[a c], @message.variants.reload.map(&:label)
+    event = AdminAuditEvent.order(:id).last
+    assert_equal "dm_message_updated", event.action
+    assert_includes event.metadata["changed"], "cooldown_hours"
+  end
+
+  test "a message cannot be left on with no active variant" do
+    as_admin(@admin)
+    patch admin_message_path(@message), params: form(enabled: "1", variants: { "1" => { active: "0" }, "2" => { active: "0" } })
+    assert_response :unprocessable_content
+    assert_not @message.reload.enabled?
+  end
+
+  test "the switch turns a message on and off, audited, and refuses one with nothing to send" do
+    as_admin(@admin)
+    assert_difference "AdminAuditEvent.count", 1 do
+      patch toggle_admin_message_path(@message)
+    end
+    assert @message.reload.enabled?
+    patch toggle_admin_message_path(@message)
+    assert_not @message.reload.enabled?
+    @message.variants.update_all(active: false)
+    patch toggle_admin_message_path(@message)
+    assert_not @message.reload.enabled?
+  end
+
+  test "the preview fills a chosen player's values and says why a wording cannot be sent to them" do
+    as_admin(@admin)
+    intro = create_dm(key: "intro", variants: [ { label: "x", body: "Your {prize}" } ])
+    post preview_admin_messages_path, params: { message_id: intro.id, player_id: @player.id, message: { variants: { "1" => { label: "x", body: "Your {prize}", active: "1" } } } }
+    assert_response :success
+    assert_select ".dm-preview__problems", text: /\{prize\} has no value/
+    post preview_admin_messages_path, params: { message_id: @message.id, player_id: @player.id, message: { variants: { "1" => { label: "a", body: "Hi {name}", active: "1" } } } }
+    assert_select ".slack-msg__text", text: "Hi Pat"
+    post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "b", body: "Hey {nme}", active: "1" } } } }
+    assert_select ".dm-preview__problems", text: /\{nme\} is not a variable/
+  end
+
+  test "the player search finds players by display name and never staff" do
+    as_admin(@admin)
+    get players_admin_messages_path(q: "pat")
+    assert_select "option", text: "Pat Teen"
+    get players_admin_messages_path(q: "Veteran")
+    assert_select "option", text: "Veteran", count: 0
+  end
+
+  test "starting a new test sets the start time and clears a winner; picking and clearing a winner work and are audited" do
+    as_admin(@admin)
+    patch pick_winner_admin_message_path(@message, variant_id: @a.id)
+    assert_equal @a.id, @message.reload.winner_variant_id
+    patch clear_winner_admin_message_path(@message)
+    assert_nil @message.reload.winner_variant_id
+    @message.update!(winner_variant_id: @a.id)
+    travel_to Time.utc(2026, 12, 9, 12) do
+      post start_test_admin_message_path(@message)
+      assert_equal Time.utc(2026, 12, 9, 12), @message.reload.test_started_at
+    end
+    assert_nil @message.winner_variant_id
+    assert_equal %w[dm_winner_picked dm_winner_cleared dm_test_started], AdminAuditEvent.order(:id).last(3).map(&:action)
+    @b.update!(active: false)
+    patch pick_winner_admin_message_path(@message, variant_id: @b.id)
+    assert_nil @message.reload.winner_variant_id, "a variant that is off cannot win"
+  end
+
+  test "the page shows the A/B numbers and the recent sends with names, never Slack ids or emails, and marks test sends" do
+    as_admin(@admin)
+    DmSend.create!(user: @player, dm_message: @message, dm_variant: @a, subject_key: "x", status: "sent", sent_at: Time.current, clicked_at: Time.current, converted_at: Time.current)
+    DmSend.create!(user: @admin, dm_message: @message, dm_variant: @a, subject_key: "t", status: "sent", sent_at: Time.current, test: true)
+    get edit_admin_message_path(@message)
+    assert_response :success
+    assert_match "Pat Teen", response.body
+    assert_no_match(/UPLAYERONE|UADMINONE|new@example\.com|done@example\.com/, response.body)
+    assert_select ".badge", text: "Test"
+    assert_select "tbody tr th[scope=row]", text: "a"
+  end
+
+  GIF = "https://media.giphy.com/media/rXQ5Aex4FZiej6sKTZ/giphy.gif".freeze
+
+  test "a variant's GIF pool is saved from the form, a half-filled row is refused and an empty one is skipped" do
+    as_admin(@admin)
+    gifs = { "1" => { url: GIF, alt: "Confetti" }, "2" => { url: "", alt: "" } }
+    patch admin_message_path(@message), params: form(variants: { "1" => { gifs: gifs } })
+    assert_redirected_to edit_admin_message_path(@message)
+    assert_equal [ { "url" => GIF, "alt" => "Confetti" } ], @a.reload.gifs
+
+    patch admin_message_path(@message), params: form(variants: { "1" => { gifs: { "1" => { url: "http://insecure.example/x.gif", alt: "x" } } } })
+    assert_response :unprocessable_content
+    assert_equal [ { "url" => GIF, "alt" => "Confetti" } ], @a.reload.gifs
+  end
+
+  test "the edit page offers the Save Point pools and the preview draws the GIF, with a note while DM_GIFS is off" do
+    as_admin(@admin)
+    @a.update!(gifs: [ { "url" => GIF, "alt" => "Confetti" } ])
+    get edit_admin_message_path(@message)
+    assert_select "select[data-message-gifs-target=pool] option[value=celebration]"
+    assert_select ".dm-gif img.dm-thumb[src=?]", GIF
+
+    with_env("DM_GIFS" => nil) do
+      post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "a", body: "Hi {name}", active: "1", gifs: { "1" => { url: GIF, alt: "Confetti" } } } } } }
+    end
+    assert_select ".slack-msg__gif img[src=?]", GIF
+    assert_select ".dm-preview__gifnote", text: /GIFs are off on this server \(DM_GIFS\)/
+    with_env("DM_GIFS" => "1") do
+      post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "a", body: "Hi", active: "1" } } } }
+    end
+    assert_select ".dm-preview__gifnote", count: 0
+    assert_select ".slack-msg__gif", count: 0
+  end
+
+  test "recent sends show the GIF that went out and the A/B panel counts sends, clicks and conversions per GIF" do
+    as_admin(@admin)
+    DmSend.create!(user: @player, dm_message: @message, dm_variant: @a, subject_key: "g1", status: "sent", sent_at: Time.current, gif_url: GIF, clicked_at: Time.current)
+    DmSend.create!(user: @admin, dm_message: @message, dm_variant: @a, subject_key: "g2", status: "sent", sent_at: Time.current, gif_url: GIF, test: true)
+    get edit_admin_message_path(@message)
+    assert_select "td img.dm-thumb[src=?]", GIF
+    assert_select "table[aria-label], caption", text: /Results by GIF/
+    row = Dms::Stats.for_gifs(@message).sole
+    assert_equal [ GIF, 1, 1, 0 ], [ row.url, row.sent, row.clicked, row.converted ]
+  end
+
+  test "send test to me goes only to the signed-in admin's Slack id, makes a test send, and works with the message off" do
+    as_admin(@admin)
+    @admin.update_columns(slack_id: "UADMINONE") # signing in refreshes the account, so set it after
+    adapter = FakeAdapter.new
+    with_adapter(adapter) do
+      assert_difference "AdminAuditEvent.count", 1 do
+        post send_test_admin_message_path(@message), params: { variant_id: @a.id, player_id: @player.id, slack_id: "UATTACKER", user_id: @player.id }
+      end
+    end
+    assert_redirected_to edit_admin_message_path(@message)
+    assert_equal [ "UADMINONE" ], adapter.calls.map { |call| call[:slack_id] }, flash.to_h.inspect
+    assert_equal "Hi Pat", adapter.calls.first[:text]
+    send = DmSend.find_by!(test: true)
+    assert_equal [ @admin.id, "sent" ], [ send.user_id, send.status ]
+    assert_empty Dms::Stats.for_message(@message).reject { |row| row.assigned.zero? }
+    assert_equal "dm_test_sent", AdminAuditEvent.order(:id).last.action
+  end
+
+  test "send test to me refuses with a clear message when the admin has no Slack id" do
+    as_admin(@admin)
+    @admin.update_columns(slack_id: nil)
+    adapter = FakeAdapter.new
+    with_adapter(adapter) do
+      post send_test_admin_message_path(@message), params: { variant_id: @a.id }
+    end
+    assert_empty adapter.calls
+    follow_redirect!
+    assert_match "no Slack id", response.body
+  end
+end

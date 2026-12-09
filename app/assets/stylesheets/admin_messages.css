@@ -1,0 +1,97 @@
+/* The engine DM admin pages (/admin/messages): the editor layout, the variants and buttons on the form, and the Slack-style preview. Everything else on those
+   pages is the shared admin components (admin.css). The preview mimics Slack's own message, so it keeps Slack's palette in its own variables and sets every
+   background and text color explicitly (a browser extension that darkens pages must not make it see-through). */
+
+/* The editor: the form beside the preview on a wide screen, stacked on a phone (the preview first, so a change is seen without scrolling past the form). */
+.dm-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.dm-editor > * { min-width: 0; }
+.dm-editor__preview { order: -1; }
+.dm-editor .admin-form-card { max-width: none; }
+@media (min-width: 64rem) {
+  .dm-editor { grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem); }
+  .dm-editor__preview { order: 0; position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-8)); overflow-y: auto; }
+}
+
+/* Variables you can use: a chip per variable, with what it means beside it. */
+.dm-variables__list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.dm-variables__list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dm-variables__chip { font-family: var(--font-mono, monospace); }
+
+/* One variant on the form: a bordered box with the label, weight and active switch on one row. */
+.dm-variant { display: grid; gap: var(--space-4); margin: 0; padding: var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg); min-width: 0; }
+.dm-variant[hidden] { display: none; }
+.dm-variant__head { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: var(--space-3); align-items: end; }
+.dm-variant__active { align-self: end; min-height: var(--tap-size); display: flex; align-items: center; }
+.dm-variant__active .option { margin: 0; }
+@media (max-width: 30rem) { .dm-variant__head { grid-template-columns: minmax(0, 1fr) 6rem; } .dm-variant__active { grid-column: 1 / -1; } }
+
+/* A button row: its fields side by side on a wide form, one under another on a phone. */
+.dm-button { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: end; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.dm-button__target { grid-column: 1 / -1; }
+.dm-button__remove { justify-self: start; }
+@media (max-width: 30rem) { .dm-button { grid-template-columns: minmax(0, 1fr); } }
+
+/* The preview column. */
+.dm-preview { display: grid; gap: var(--space-5); }
+.dm-preview__variant { display: grid; gap: var(--space-2); }
+.dm-preview__label { margin: 0; font-size: var(--text-base); }
+.dm-preview__problems { margin: 0; }
+.dm-preview__problems ul { margin: 0; padding-inline-start: var(--space-4); }
+.dm-preview__ok { margin: 0; }
+
+/* A Slack message: avatar, who and when, the text, then the buttons. */
+.slack-msg {
+  --slack-bg: #ffffff; --slack-ink: #1d1c1d; --slack-muted: #616061; --slack-edge: #dddddd; --slack-link: #1264a3; --slack-code-bg: #f8f8f8; --slack-code-ink: #e01e5a;
+  display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  background: var(--slack-bg); color: var(--slack-ink); border: 1px solid var(--slack-edge); border-radius: var(--radius-md);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 0.9375rem; line-height: 1.45; font-weight: 400;
+}
+.slack-msg__avatar { display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 0.5rem; background: var(--color-primary); color: var(--color-primary-contrast); font-weight: 700; }
+.slack-msg__main { min-width: 0; }
+.slack-msg__main > * { margin: 0; }
+.slack-msg__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.375rem; }
+.slack-msg__who strong { font-weight: 900; color: var(--slack-ink); }
+.slack-msg__app { padding: 0 0.25rem; border-radius: 0.25rem; background: #e8e8e8; color: var(--slack-muted); font-size: 0.6875rem; font-weight: 700; line-height: 1.3; }
+.slack-msg__time { color: var(--slack-muted); font-size: 0.75rem; }
+.slack-msg__text { color: var(--slack-ink); overflow-wrap: anywhere; }
+.slack-msg__text strong { font-weight: 700; }
+.slack-msg__text a { color: var(--slack-link); }
+.slack-msg__text code { padding: 0 0.25rem; border: 1px solid var(--slack-edge); border-radius: 0.25rem; background: var(--slack-code-bg); color: var(--slack-code-ink); font-size: 0.8125rem; }
+.slack-msg__text--raw { color: var(--slack-muted); }
+.slack-msg__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 0.5rem; }
+.slack-msg__button { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.75rem; border: 1px solid #8d8c8d; border-radius: 0.25rem; background: var(--slack-bg); color: var(--slack-ink); font-size: 0.8125rem; font-weight: 700; }
+.slack-msg__button--primary { border-color: #007a5a; background: #007a5a; color: #ffffff; }
+.slack-msg__button--danger { border-color: #e01e5a; background: #ffffff; color: #e01e5a; }
+
+/* The list: a row's name keeps its key on one line, the on/off badge and its button sit side by side, times do not wrap. */
+.dm-table tbody th[scope=row] { min-width: 9rem; }
+.dm-table .admin-table__row-action code { overflow-wrap: normal; word-break: normal; }
+.dm-table .dm-state { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
+.dm-table .dm-state .badge { flex: none; }
+.dm-table .dm-state form { margin: 0; }
+
+/* Above a phone the tables are real tables: no cell breaks a word (admin.css lets any cell break anywhere, which turned a column into a letter-wide strip),
+   and a table too wide for the page scrolls sideways inside its own box (table_region). On a phone they are cards (admin.css) and text wraps at spaces. */
+@media (min-width: 40.01rem) {
+  .dm-table th, .dm-table td { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+  .dm-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
+  .dm-table tbody th[scope=row] { white-space: normal; min-width: 9rem; }
+}
+@media (max-width: 40rem) {
+  .dm-table th, .dm-table td { overflow-wrap: break-word; word-break: normal; }
+}
+.dm-rate { display: grid; justify-items: end; }
+.dm-rate small { color: var(--color-text-muted); }
+@media (max-width: 40rem) { .dm-rate { display: inline; } .dm-rate small { margin-inline-start: var(--space-1); } }
+
+/* GIFs: the pool editor rows, the thumbnails, and the picture inside the Slack mock. */
+.dm-gif { display: grid; grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.dm-thumb { display: block; width: 5rem; height: 3.5rem; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-border); }
+.dm-thumb--empty { border: 1px dashed var(--color-border); background: transparent; }
+td .dm-thumb { width: 3rem; height: 2.25rem; }
+.dm-gifs__pool { min-width: 12rem; }
+@media (max-width: 40rem) { .dm-gif { grid-template-columns: 5rem minmax(0, 1fr); } .dm-gif .field, .dm-gif > button { grid-column: 1 / -1; } }
+.slack-msg__gif { margin: 0.5rem 0 0; }
+.slack-msg__gif img { display: block; max-width: min(100%, 22rem); max-height: 14rem; border-radius: 0.5rem; }
+.slack-msg__gif figcaption { margin-block-start: 0.25rem; }
+.dm-preview__gifnote { margin: 0; }

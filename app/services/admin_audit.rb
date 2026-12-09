@@ -138,7 +138,19 @@ module AdminAudit
     ship_prereviewed
   ].freeze
 
-  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS + MCP_ACTIONS).freeze
+  # The engine DM pages (/admin/messages): a message made or changed, switched on or off, a new A/B test started, a winner picked or cleared, and a test sent to the
+  # staff member's own Slack. Ids, counts, the message's key and field names only: never the wording or a player.
+  DM_ACTIONS = %w[
+    dm_message_created
+    dm_message_updated
+    dm_message_toggled
+    dm_test_started
+    dm_winner_picked
+    dm_winner_cleared
+    dm_test_sent
+  ].freeze
+
+  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS + MCP_ACTIONS + DM_ACTIONS).freeze
 
   module_function
 

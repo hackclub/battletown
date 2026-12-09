@@ -1,0 +1,36 @@
+<%# locals: (sends:, show_message: false) -%>
+<% if sends.empty? %>
+  <p class="alert">Nothing has been offered yet.</p>
+<% else %>
+  <%= table_region("Recent sends") do %>
+    <table class="table table--zebra admin-table admin-table--cards dm-table">
+      <caption class="visually-hidden">Recent sends</caption>
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <% if show_message %><th scope="col">Message</th><% end %>
+          <th scope="col">Player</th>
+          <th scope="col">Variant</th>
+          <th scope="col">Status</th>
+          <th scope="col">GIF</th>
+          <th scope="col">Response</th>
+          <th scope="col">Converted</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% sends.each do |send| %>
+          <tr>
+            <th scope="row"><%= dm_time(send.sent_at || send.created_at) %></th>
+            <% if show_message %><td data-label="Message"><%= link_to send.dm_message.name, edit_admin_message_path(send.dm_message) %></td><% end %>
+            <td data-label="Player"><%= link_to (send.user.display_name.presence || "Player #{send.user_id}"), admin_user_path(send.user) %></td>
+            <td data-label="Variant"><%= send.holdout ? "Held out (no message)" : (send.dm_variant&.label || "Deleted variant") %></td>
+            <td data-label="Status" class="admin-table__wrap"><%= dm_send_status(send) %></td>
+            <td data-label="GIF"><%= send.gif_url.present? ? tag.img(src: send.gif_url, alt: "The GIF sent", class: "dm-thumb", loading: "lazy", referrerpolicy: "no-referrer") : "—" %></td>
+            <td data-label="Response" class="admin-table__wrap"><%= dm_send_response(send) %></td>
+            <td data-label="Converted"><%= send.converted_at ? dm_time(send.converted_at) : "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+<% end %>

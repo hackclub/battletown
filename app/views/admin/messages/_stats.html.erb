@@ -1,0 +1,104 @@
+<%# locals: (message:, rows:) -%>
+<%# The A/B test of one message: how each variant and the holdout did since the test started, with the buttons that change the test. -%>
+<% all_time = params[:all] == "1" %>
+<section class="card stack" aria-labelledby="ab-test">
+  <div class="cluster cluster--between">
+    <h2 id="ab-test" class="card__title">A/B test</h2>
+    <div class="admin-actions">
+      <%= link_to (all_time ? "Show this test only" : "Show all time"), edit_admin_message_path(message, all: (all_time ? nil : 1)), class: "btn btn--sm" %>
+      <%= button_to "Start new test", start_test_admin_message_path(message), method: :post, class: "btn btn--sm", form: { class: "admin-queue__form", data: { turbo_confirm: "Start a new test of #{message.name}? Everyone is shuffled again, the numbers below start from zero, and a picked winner is cleared." } } %>
+    </div>
+  </div>
+
+  <p class="admin-dashboard__note">
+    <% if all_time %>Counting every send since the message was made.<% elsif message.test_started_at %>Counting sends since <strong><%= dm_time(message.test_started_at) %></strong> (UTC), when the current test started.<% else %>Counting every send: no test has been started yet.<% end %>
+    <% if message.winner_variant %>
+      <strong><%= message.winner_variant.label %></strong> was picked as the winner, so everyone gets it and nobody is held out.
+    <% elsif message.holdout_percent.positive? %>
+      <%= message.holdout_percent %>% of players are held out and get nothing; the rest are split by weight.
+    <% else %>
+      Nobody is held out, so there is nothing to compare against yet. Set a holdout percentage below to measure whether sending helps.
+    <% end %>
+  </p>
+
+  <%= table_region("A/B test results") do %>
+    <table class="table table--zebra admin-table admin-table--cards dm-table">
+      <caption class="visually-hidden">A/B test results by variant</caption>
+      <thead>
+        <tr>
+          <th scope="col">Variant</th>
+          <th scope="col" class="num admin-table__num">Assigned</th>
+          <th scope="col" class="num admin-table__num">Sent</th>
+          <th scope="col" class="num admin-table__num">Clicked</th>
+          <th scope="col" class="num admin-table__num">Click rate</th>
+          <th scope="col" class="num admin-table__num">Converted</th>
+          <th scope="col" class="num admin-table__num">Conversion rate</th>
+          <th scope="col" class="num admin-table__num">95% interval</th>
+          <th scope="col" class="num admin-table__num">Opted out</th>
+          <th scope="col"><span class="visually-hidden">Winner</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <% winner = row.variant && message.winner_variant_id == row.variant.id %>
+          <tr>
+            <th scope="row" class="admin-card__title">
+              <%= row.label %>
+              <% if winner %><%= admin_badge("Winner", "badge--success") %><% elsif row.variant && !row.variant.active? %><%= admin_badge("Off", "badge--muted") %><% end %>
+            </th>
+            <td data-label="Assigned" class="num admin-table__num"><%= number_with_delimiter(row.assigned) %></td>
+            <td data-label="Sent" class="num admin-table__num"><%= row.holdout ? "—" : number_with_delimiter(row.sent) %></td>
+            <td data-label="Clicked" class="num admin-table__num"><%= row.holdout ? "—" : number_with_delimiter(row.clicked) %></td>
+            <td data-label="Click rate" class="num admin-table__num"><%= row.holdout ? "—" : dm_percent(row.click_rate) %></td>
+            <td data-label="Converted" class="num admin-table__num"><%= number_with_delimiter(row.converted) %></td>
+            <td data-label="Conversion rate" class="num admin-table__num"><%= dm_percent(row.conversion_rate) %></td>
+            <td data-label="95% interval" class="num admin-table__num"><%= dm_interval(row.conversion_interval) %></td>
+            <td data-label="Opted out" class="num admin-table__num"><%= row.holdout ? "—" : number_with_delimiter(row.opted_out) %></td>
+            <td class="admin-card__action">
+              <% if row.variant && !winner %>
+                <%= button_to "Pick winner", pick_winner_admin_message_path(message, variant_id: row.variant.id), method: :patch, class: "btn btn--sm", disabled: !row.variant.active?,
+                      form: { class: "admin-queue__form", data: { turbo_confirm: "Make #{row.variant.label} the winner? Everyone will get it and nobody will be held out." } },
+                      "aria-label": "Pick #{row.variant.label} as the winner" %>
+              <% elsif winner %>
+                <%= button_to "Clear winner", clear_winner_admin_message_path(message), method: :patch, class: "btn btn--sm", form: { class: "admin-queue__form" } %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+  <% gif_rows = Dms::Stats.for_gifs(message, all_time: all_time) %>
+  <% if gif_rows.any? %>
+    <h3 class="card__title">By GIF</h3>
+    <%= table_region("Results by GIF") do %>
+      <table class="table table--zebra admin-table admin-table--cards dm-table">
+        <caption class="visually-hidden">Results by GIF sent</caption>
+        <thead>
+          <tr>
+            <th scope="col">GIF</th>
+            <th scope="col" class="num admin-table__num">Sent</th>
+            <th scope="col" class="num admin-table__num">Clicked</th>
+            <th scope="col" class="num admin-table__num">Click rate</th>
+            <th scope="col" class="num admin-table__num">Converted</th>
+            <th scope="col" class="num admin-table__num">Conversion rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% gif_rows.each do |gif| %>
+            <tr>
+              <th scope="row"><%= tag.img(src: gif.url, alt: "GIF sent", class: "dm-thumb", loading: "lazy", referrerpolicy: "no-referrer") %></th>
+              <td data-label="Sent" class="num admin-table__num"><%= number_with_delimiter(gif.sent) %></td>
+              <td data-label="Clicked" class="num admin-table__num"><%= number_with_delimiter(gif.clicked) %></td>
+              <td data-label="Click rate" class="num admin-table__num"><%= dm_percent(gif.click_rate) %></td>
+              <td data-label="Converted" class="num admin-table__num"><%= number_with_delimiter(gif.converted) %></td>
+              <td data-label="Conversion rate" class="num admin-table__num"><%= dm_percent(gif.conversion_rate) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <p class="small muted">Each GIF is drawn at random per send, so the counts are small: treat this as a hint. Conversion here is over the messages sent with that GIF.</p>
+  <% end %>
+  <p class="small muted">Assigned is everyone the engine offered it to, the holdout included. Sent, clicked and opted out are among those whose message went out. Converted means the outcome the message is for happened afterwards; it is counted over everyone assigned, so a variant and the holdout compare fairly. The 95% interval (Wilson) is the range the true conversion rate probably sits in: when two intervals overlap, the difference may be noise.</p>
+</section>
