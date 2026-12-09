@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -268,6 +268,71 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
     t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying::text, 'sync'::character varying::text])", name: "day_marks_source_check"
   end
 
+  create_table "dm_messages", force: :cascade do |t|
+    t.string "key", limit: 60, null: false
+    t.string "name", limit: 120, null: false
+    t.text "description"
+    t.string "trigger", limit: 60, null: false
+    t.string "audience", limit: 60, default: "everyone", null: false
+    t.string "preference_kind", limit: 40
+    t.boolean "enabled", default: false, null: false
+    t.integer "cooldown_hours", default: 0, null: false
+    t.integer "max_sends_per_user"
+    t.boolean "counts_toward_caps", default: true, null: false
+    t.integer "holdout_percent", default: 0, null: false
+    t.datetime "test_started_at"
+    t.bigint "winner_variant_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_dm_messages_on_key", unique: true
+    t.check_constraint "holdout_percent >= 0 AND holdout_percent <= 100", name: "dm_messages_holdout_percent_check"
+  end
+
+  create_table "dm_sends", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "dm_message_id", null: false
+    t.bigint "dm_variant_id"
+    t.string "subject_key", limit: 100, null: false
+    t.boolean "holdout", default: false, null: false
+    t.string "status", limit: 20, default: "queued", null: false
+    t.string "skip_reason", limit: 40
+    t.string "token", limit: 64, null: false
+    t.jsonb "vars", default: {}, null: false
+    t.bigint "notification_id"
+    t.string "slack_channel", limit: 40
+    t.string "slack_ts", limit: 40
+    t.datetime "sent_at"
+    t.integer "clicks", default: 0, null: false
+    t.datetime "clicked_at"
+    t.datetime "acted_at"
+    t.string "action", limit: 60
+    t.datetime "opted_out_at"
+    t.datetime "converted_at"
+    t.boolean "test", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["dm_message_id", "created_at"], name: "index_dm_sends_on_dm_message_id_and_created_at"
+    t.index ["dm_variant_id"], name: "index_dm_sends_on_dm_variant_id"
+    t.index ["notification_id"], name: "index_dm_sends_on_notification_id"
+    t.index ["token"], name: "index_dm_sends_on_token", unique: true
+    t.index ["user_id", "dm_message_id", "subject_key"], name: "index_dm_sends_one_offer_per_subject", unique: true
+    t.index ["user_id", "sent_at"], name: "index_dm_sends_on_user_id_and_sent_at"
+    t.check_constraint "status::text = ANY (ARRAY['held_out'::character varying, 'queued'::character varying, 'sent'::character varying, 'skipped'::character varying, 'failed'::character varying]::text[])", name: "dm_sends_status_check"
+  end
+
+  create_table "dm_variants", force: :cascade do |t|
+    t.bigint "dm_message_id", null: false
+    t.string "label", limit: 60, null: false
+    t.text "body", null: false
+    t.jsonb "buttons", default: [], null: false
+    t.integer "weight", default: 1, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["dm_message_id", "label"], name: "index_dm_variants_on_dm_message_id_and_label", unique: true
+    t.index ["dm_message_id"], name: "index_dm_variants_on_dm_message_id"
+  end
+
   create_table "flipper_features", force: :cascade do |t|
     t.string "key", null: false
     t.datetime "created_at", null: false
@@ -467,7 +532,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
     t.string "channel", default: "slack_dm", null: false
     t.index ["user_id", "kind", "channel"], name: "index_notification_preferences_on_user_kind_channel", unique: true
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notification_preferences_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text, 'ship_changes_needed'::character varying::text])", name: "notification_preferences_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying, 'ship_changes_needed'::character varying, 'dm'::character varying]::text[])", name: "notification_preferences_kind_check"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -491,7 +556,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
     t.index ["user_id"], name: "index_notifications_on_user_id"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "notifications_attempts_check"
     t.check_constraint "channel::text = ANY (ARRAY['slack_dm'::character varying::text, 'email'::character varying::text])", name: "notifications_channel_check"
-    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying::text, 'link_question'::character varying::text, 'ship_reminder'::character varying::text, 'ship_mvp'::character varying::text, 'ship_approved'::character varying::text, 'ship_rejected'::character varying::text, 'returning_nudge'::character varying::text, 'nps_prompt'::character varying::text, 'order_shipped'::character varying::text, 'order_fulfilled'::character varying::text, 'order_cancelled'::character varying::text, 'order_refunded'::character varying::text, 'crew_join_request'::character varying::text, 'ship_changes_needed'::character varying::text])", name: "notifications_kind_check"
+    t.check_constraint "kind::text = ANY (ARRAY['daily_reminder'::character varying, 'link_question'::character varying, 'ship_reminder'::character varying, 'ship_mvp'::character varying, 'ship_approved'::character varying, 'ship_rejected'::character varying, 'returning_nudge'::character varying, 'nps_prompt'::character varying, 'order_shipped'::character varying, 'order_fulfilled'::character varying, 'order_cancelled'::character varying, 'order_refunded'::character varying, 'crew_join_request'::character varying, 'ship_changes_needed'::character varying, 'dm'::character varying]::text[])", name: "notifications_kind_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "notifications_last_error_code_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text, 'skipped'::character varying::text])", name: "notifications_status_check"
   end
@@ -1221,6 +1286,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
     t.datetime "ysws_import_checked_at"
     t.datetime "github_opt_out_at"
     t.datetime "dashboard_tour_seen_at"
+    t.datetime "dm_muted_at"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
@@ -1292,6 +1358,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
   add_foreign_key "commit_skips", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "day_marks", "users", on_delete: :cascade
+  add_foreign_key "dm_messages", "dm_variants", column: "winner_variant_id", on_delete: :nullify
+  add_foreign_key "dm_sends", "dm_messages"
+  add_foreign_key "dm_sends", "dm_variants", on_delete: :nullify
+  add_foreign_key "dm_sends", "users", on_delete: :cascade
+  add_foreign_key "dm_variants", "dm_messages", on_delete: :cascade
   add_foreign_key "github_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_connections", "users", on_delete: :cascade
   add_foreign_key "hackatime_day_windows", "users", on_delete: :cascade
