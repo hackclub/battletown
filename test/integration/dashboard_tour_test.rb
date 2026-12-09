@@ -1,8 +1,13 @@
 require "test_helper"
+require_relative "../support/hackatime_helper"
+require_relative "../support/ships_test_support"
 
 # The dashboard tour (coach marks, flag `dashboard_tour`): the markup the page carries, who gets it to start by itself, the seen-endpoint and the gear menu's "Tour"
 # item. The walk through the stops in a real browser is in test/system/dashboard_tour_test.rb.
 class DashboardTourTest < ActionDispatch::IntegrationTest
+  include HackatimeHelper
+  include ShipsTestSupport
+
   setup do
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
@@ -36,13 +41,24 @@ class DashboardTourTest < ActionDispatch::IntegrationTest
     assert_select ".account-menu__item", text: "Tour", count: 0
   end
 
+  test "once the goal bar shows, the first stop points at it and explains commits and ships" do
+    Flipper.enable(:dashboard_tour)
+    make_project(@user)
+    connect_hackatime(@user)
+    dashboard
+    assert_select "#dash-goal", 1
+    assert_equal "Code to fill today's bar. At each commit mark, commit; repeat until your daily goal, then commit and ship.", stop_texts.first
+    assert_select ".tour__steps li", text: /\AYour next step is always here/, count: 0
+  end
+
   test "a player who has not seen it gets the tour set to start by itself, with its stops in order" do
     Flipper.enable(:dashboard_tour)
     assert_nil @user.dashboard_tour_seen_at
     dashboard
     assert_select ".tour[data-controller='tour'][data-tour-auto-value='true'][data-tour-seen-url-value='#{dashboard_tour_path}']", 1
     texts = stop_texts
-    assert_equal "Code to fill today's bar. At each commit mark, commit; repeat until your daily goal, then commit and ship.", texts.first
+    # A new player has no goal bar yet: the first stop points at the next step and says the bar comes later.
+    assert_equal "Your next step is always here. Once you code on your project, a bar fills here: commit at each mark, then ship when you reach your daily goal.", texts.first
     assert_includes texts, "Hours you ship hit the boss."
     assert_includes texts, "The coins you earn move you toward your prize."
     # The bubble, its buttons and the ring are in the markup, hidden until the tour starts.
