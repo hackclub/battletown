@@ -8,7 +8,7 @@ class HackatimeSyncJob < ApplicationJob
     user = User.find_by(id: user_id)
     return unless user && Hackatime.source_name == "http"
 
-    today = Days.today(user.time_zone)
+    today = Hours::Days.today(user.time_zone)
     Hours::Sync.call(user, source: Hackatime::HttpSource.new, from: today - (Hackatime::SyncNow::DAYS - 1), to: today)
   rescue Hackatime::Client::Error => error
     Rails.logger.info("HackatimeSyncJob skipped (#{error.class} #{error.code})")
