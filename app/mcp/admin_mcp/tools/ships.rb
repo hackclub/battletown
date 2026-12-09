@@ -54,7 +54,7 @@ module AdminMcp::Tools::Ships
       review = Ships::ReviewContext.new(ship)
       activity = Ships::RepoActivity.call(ship)
       originality = Ships::Originality.call(ship, info: activity[:info])
-      lapse = Lapse.timelapses(ship.user, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
+      lapse = Lapse.timelapses(ship.user, projects: ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
       limits = Ships::Limits.for(ship)
       AdminMcp::Present.ship(ship).merge(
         ship_number: review.ship_number, review_page: Rails.application.routes.url_helpers.admin_ship_path(ship),
@@ -63,7 +63,7 @@ module AdminMcp::Tools::Ships
                   lapse_recorded: limits.lapse_recorded / 3600.0, lapse_coding: limits.lapse_coding / 3600.0, most_to_approve: limits.most / 3600.0,
                   cut: limits.cut?, over_a_third_ai: limits.over_third?, reason: limits.reason,
                   reviewer_ai_hours: ship.reviewer_ai_hours&.to_f, reviewer_ai_reason: ship.reviewer_ai_reason, reviewer_art_hours: ship.reviewer_art_hours&.to_f },
-        repository: repository(activity, Ships::Readme.call(ship, format: :text), Ships::RepoOwnership.call(ship, activity)), hackatime: hackatime(activity), code_range: Ships::CodeRange.call(ship, activity), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
+        repository: repository(activity, Ships::Readme.call(ship, format: :text), Ships::RepoOwnership.call(ship, activity)), hackatime: hackatime(activity), code_range: Ships::CodeRange.call(ship, activity), originality: originality, lapse_recordings: lapse.rows.map { it.slice(:name, :at, :duration, :url) }, lapse_checked: lapse.known,
         screenshots: screenshots(ship), quests: quests(review),
         approval_blockers: Ships::ApprovalBlockers.call(ship).map { { key: it.key, message: it.message, overridable: it.overridable } },
         checklist: checklist(ship, review, activity, originality),

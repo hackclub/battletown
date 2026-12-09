@@ -31,7 +31,7 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
                            code_range: { base_sha: "base111", head_sha: "head222", compare_url: "https://github.com/hackclub/sprig/compare/base111...head222", files: [ { name: "a.js", status: "added", additions: 10, deletions: 0 } ], notes: [] })
     answer = nil
     stub_method(Ships::CodeRange, :call, ->(*) { code_range }) { stub_method(Ships::RepoOwnership, :call, ->(*) { ownership }) do stub_method(Ships::Readme, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
-      stub_method(Lapse, :timelapses, ->(*, **) { [ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ] }) do
+      stub_method(Lapse, :timelapses, ->(*, **) { Lapse::Result.new([ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ], true) }) do
         stub_method(Ships::AiCoding, :fetch!, ->(*, **) { nil }) { answer = yield }
       end
     end } end }
@@ -227,6 +227,7 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert ship["checklist"].all? { it.dig("evidence_available", "coverage").in?(%w[full partial none]) }
     assert_not ship["checklist"].any? { it.dig("evidence_available", "outside_the_mcp") == [ AdminMcp::CheckEvidence::UNKNOWN.outside.first ] }, "every check on the page has an evidence note"
     assert_equal "Cows", ship.dig("lapse_recordings", 0, "name")
+    assert_equal true, ship.dig("lapse_checked")
     assert_equal "The duck is in level 2.", ship.dig("quests", 0, "player_note")
 
     checks = ship["checklist"].index_by { it["key"] }
