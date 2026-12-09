@@ -14,6 +14,9 @@ class Rack::Attack
   # around by changing the case, adding a slash or escaping a character.
   def self.path_of(req) = Rack::Utils.unescape_path(req.path).scrub.downcase.squeeze("/")
 
+  # The admin MCP endpoint (POST /admin/mcp), with or without a trailing slash.
+  def self.admin_mcp?(req) = path_of(req).chomp("/") == "/admin/mcp"
+
   # A file upload form: Rack parses multipart/mixed and multipart/related bodies into params just like multipart/form-data.
   def self.multipart?(req) = req.media_type.to_s.start_with?("multipart/")
 
@@ -196,7 +199,13 @@ class Rack::Attack
   # quests, bosses ...): a person clicking buttons. The specific limits above are stricter for their own paths; this one is the
   # floor for all of /admin, so a stolen session or a stuck script cannot change things in bulk.
   throttle("admin_writes/ip", limit: 120, period: 1.minute) do |req|
-    req.ip if !req.get? && !req.head? && path_of(req).start_with?("/admin/")
+    req.ip if !req.get? && !req.head? && path_of(req).start_with?("/admin/") && !admin_mcp?(req)
+  end
+
+  # The admin MCP server (POST /admin/mcp, Admin::McpController): a Claude session makes many calls in a row, so it has its own bucket instead of the
+  # floor above. The controller also limits each token (REQUESTS_PER_MINUTE); this one stops a flood of bad tokens from one address.
+  throttle("admin_mcp/ip", limit: 300, period: 1.minute) do |req|
+    req.ip if admin_mcp?(req)
   end
 
   # Email unsubscribe links (GET shows the page, POST acts): human-sized, and a small limit keeps token guessing and

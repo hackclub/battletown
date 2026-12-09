@@ -1,0 +1,63 @@
+<% content_for :title, "Admin MCP tokens" %>
+<div class="container container--wide">
+  <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
+    <header class="page-header">
+      <h1>Claude tokens</h1>
+      <p class="admin-dashboard__note">A token lets Claude use the admin tools as you: read ships, people, projects, orders and the analytics, pre-review a ship, and the few changes the tools list. Every call goes in the audit trail. No tool approves, rejects or sends back a ship: you still press Send on the review page. A token stops working when you revoke it, or when you stop being staff.</p>
+    </header>
+
+    <% if @new_token %>
+      <section class="card admin-token-new" aria-labelledby="new-token-heading">
+        <h2 id="new-token-heading">Your new token</h2>
+        <p>Copy it now: it is shown once. Add the server to Claude Code with:</p>
+        <div data-controller="clipboard">
+          <textarea class="input" rows="3" readonly data-clipboard-target="source" spellcheck="false" aria-label="Command that adds the server to Claude Code">claude mcp add --transport http battletown <%= admin_mcp_url %> --header "Authorization: Bearer <%= @new_token %>"</textarea>
+          <button type="button" class="btn btn--sm" data-action="clipboard#copy" data-clipboard-target="button" hidden>Copy</button>
+          <span class="small muted" role="status" data-clipboard-target="status"></span>
+        </div>
+      </section>
+    <% end %>
+
+    <%= form_with url: admin_tokens_path, method: :post, class: "form-inline" do |form| %>
+      <% if @error %><p class="alert alert--error" role="alert"><%= @error %></p><% end %>
+      <%= form.label :name, "What is it for?" %>
+      <%= form.text_field :name, class: "input", maxlength: AdminToken::NAME_MAX, placeholder: "Claude Code on my laptop", required: true %>
+      <%= form.submit "Make a token", class: "btn btn--primary" %>
+    <% end %>
+
+    <% if @tokens.empty? %>
+      <p class="alert">You have no tokens yet.</p>
+    <% else %>
+      <%= table_region("Your tokens") do %>
+        <table class="table table--zebra admin-table">
+          <caption>Your tokens</caption>
+          <thead>
+            <tr>
+              <th scope="col">For</th>
+              <th scope="col">Made</th>
+              <th scope="col">Last used</th>
+              <th scope="col">State</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tokens.each do |token| %>
+              <tr>
+                <th scope="row"><%= token.name %></th>
+                <td><%= l(token.created_at, format: :short) %></td>
+                <td><%= token.last_used_at ? l(token.last_used_at, format: :short) : "Never" %></td>
+                <td>
+                  <% if token.revoked? %>
+                    <%= admin_badge("Revoked", "badge--muted") %>
+                  <% else %>
+                    <%= admin_badge("Active", "badge--success") %>
+                    <%= button_to "Revoke", admin_token_path(token), method: :delete, class: "btn btn--sm", form: { class: "admin-table__row-action" }, "aria-label": "Revoke #{token.name}" %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

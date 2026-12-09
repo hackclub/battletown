@@ -45,6 +45,7 @@ class User < ApplicationRecord
   has_many :merch_claims, dependent: nil
   # Private staff notes about this person; deleted by the database (ON DELETE CASCADE).
   has_many :user_notes, dependent: nil
+  has_many :admin_tokens, dependent: nil # staff tokens for the admin MCP server (AdminToken); the database cascades the delete
 
   validates :hca_uid, presence: true, uniqueness: true
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, length: { maximum: 254 }, allow_blank: true

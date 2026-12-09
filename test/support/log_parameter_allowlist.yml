@@ -176,6 +176,7 @@ invite: "flag: the onboarding team step's invite view (?invite=1 after Start a t
 
 base: "a timestamp the review page sends back (when its draft was last saved), to detect a newer draft"
 force: "a flag: save the review draft over another reviewer's newer one"
+dismissed: "enum: checklist keys (Ships::Checklist) whose pre-review suggestion the reviewer took back on the review page"
 program: "enum: a YSWS program key (crescent or terra) set by the route, never typed; unknown values are a 404"
 
 # --- The ship form's autosave and its three ticks

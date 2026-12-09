@@ -48,4 +48,29 @@ class Ships::ReadmeTest < ActiveSupport::TestCase
   test "a body that arrives as raw bytes keeps its emoji and accents" do
     assert_includes read(200, "<p>caf\u00e9 \u{1F4BB}</p>".b)[:html], "caf\u00e9 \u{1F4BB}"
   end
+
+  def read_text(code, body) = Ships::Readme.call(@ship, format: :text, http: ->(path, accept:) { @asked = [ path, accept ]; [ code, body ] })
+
+  test "the text format is the markdown as written, asked for raw, and cached apart from the HTML" do
+    assert_equal({ status: "ok", text: "# Cows\n\nRun it.", truncated: false, bytes: 15 }, read_text(200, "# Cows\n\nRun it."))
+    assert_equal "application/vnd.github.raw+json", @asked[1]
+    assert_equal "ok", read(200, "<p>hi</p>")[:status], "the HTML is its own answer, not the text"
+  end
+
+  test "a long README is cut in the text format and says so" do
+    answer = read_text(200, "a" * 25_000)
+    assert_equal 20_000, answer[:text].length
+    assert_equal true, answer[:truncated]
+    assert_equal 25_000, answer[:bytes]
+  end
+
+  test "the text format says why there is no README, never guesses" do
+    assert_match(/no README/, read_text(404, "")[:error])
+    assert_equal "unknown", read_text(500, "")[:status]
+    assert_match(/would not return/, read_text(nil, nil)[:error])
+    @ship.update_columns(repo_url: "https://gitlab.com/someone/thing")
+    answer = read_text(200, "x")
+    assert_equal "unsupported", answer[:status]
+    assert_match(/not on GitHub/, answer[:error])
+  end
 end

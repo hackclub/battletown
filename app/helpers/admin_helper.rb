@@ -18,6 +18,7 @@ module AdminHelper
       { label: "Boss chain", path: admin_bosses_path },
       { label: "Quests", path: admin_quests_path },
       { label: "Short links", path: admin_short_links_path },
+      { label: "Claude tokens", path: admin_tokens_path },
       ({ label: "Teams", path: admin_teams_path } if feature?(:team)),
       ({ label: "Plinko", path: admin_plinko_path } if feature?(:plinko)),
       ({ label: "NPS survey", path: admin_nps_path } if feature?(:nps)),

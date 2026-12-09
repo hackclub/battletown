@@ -410,6 +410,11 @@ Rails.application.routes.draw do
     end
     # Short links (/<slug> redirects with utm_* tags): list, add, edit. Never deleted: switch one off instead (it then 404s).
     resources :short_links, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ }
+    # Personal tokens for the admin MCP server: make one (shown once), see yours, revoke one.
+    resources :tokens, only: %i[index create destroy], format: false, constraints: { id: /\d+/ }
+    # The admin MCP server (AdminMcp): Streamable HTTP, stateless, so POST only. A bearer token from /admin/tokens, not the session.
+    post "mcp", to: "mcp#create", as: :mcp, format: false
+    match "mcp", to: "mcp#unsupported", via: %i[get delete], format: false
     # The weekly merch track queue (flag `merch_track`).
     constraints Features::Constraint.new(:merch_track) do
       get "merch", to: "merch_claims#index", as: :merch_claims
