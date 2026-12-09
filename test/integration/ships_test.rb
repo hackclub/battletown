@@ -79,6 +79,38 @@ class ShipsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sending a ship without the confirmations param is refused: an old open tab cannot skip the ticks" do
+    three_hours
+    sign_in_as @user
+    without_ship_ticks do
+      assert_no_difference "Ship.count" do
+        post project_ships_path(@project), params: ship_params
+      end
+      assert_response :unprocessable_content
+      assert_select ".alert, .form-errors, [role=alert]", /My README says how to run it/
+      assert_select ".alert, .form-errors, [role=alert]", /The playable link is updated/
+    end
+    assert_difference "Ship.count", 1 do
+      post project_ships_path(@project), params: ship_params
+    end
+  end
+
+  test "an empty or half-sent confirm param is refused the same way, and a draft or autosave needs none" do
+    three_hours
+    sign_in_as @user
+    without_ship_ticks do
+      assert_no_difference "Ship.count" do
+        post project_ships_path(@project), params: ship_params.merge(confirm: {})
+      end
+      assert_response :unprocessable_content
+      assert_select ".alert, .form-errors, [role=alert]", /My README says how to run it/
+      assert_difference "Ship.count", 1 do
+        post project_ships_path(@project), params: ship_params(action: "draft").merge(autosave: "1")
+      end
+      assert_response :success
+    end
+  end
+
   # --- access ---
 
   test "signed-out visitors are sent home from every ships route" do

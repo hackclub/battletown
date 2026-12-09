@@ -244,10 +244,9 @@ class ShipsController < ApplicationController
   end
 
   # The ticks a submit needs: the README and the playable link always, the picture when the ship will hold one. The labels are the form's own.
-  # A form that sent none of the boxes (an older tab, a script) is not asked: only the new form's boxes are enforced.
+  # A submit that sent none of the boxes (an older open tab, a script) has ticked none: each one is missing, same as an unticked box.
   def confirmations_missing(plan)
-    sent = confirmations_sent
-    return [] unless sent
+    sent = confirmations_sent || {}
 
     needed = %w[readme playable]
     needed.unshift("shots") if plan && plan.count_after.positive?
