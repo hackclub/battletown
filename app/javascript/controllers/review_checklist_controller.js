@@ -234,8 +234,10 @@ export default class extends Controller {
   cadence(data, commits) {
     const HOUR = 3600, LIMIT = 4 * HOUR
     if (!commits.length) return { verdict: "no", text: "No commits in this window." }
-    const days = Math.max(Math.round((data.to - data.from) / 86400), 1)
-    const perDay = new Set(commits.map((commit) => Math.floor((commit.at - data.from) / 86400))).size
+    // Calendar days in the reviewer's own time zone, the same days the blocks are labeled with ("Dec 8"), not 24-hour stretches from the window's start.
+    const dayOf = (at) => { const d = new Date(at * 1000); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 }
+    const days = Math.max(dayOf(data.to) - dayOf(data.from) + 1, 1)
+    const perDay = new Set(commits.map((commit) => dayOf(commit.at))).size
     const base = `${commits.length} commit${commits.length === 1 ? "" : "s"} on ${perDay} of ${days} day${days === 1 ? "" : "s"}`
     const gaps = commits.map((commit) => commit.seconds).filter((seconds) => typeof seconds === "number")
     if (typeof data.uncommitted === "number") gaps.push(data.uncommitted)
