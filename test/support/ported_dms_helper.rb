@@ -20,6 +20,9 @@ module PortedDmsHelper
   def seed_ported(on: [], holdout: nil)
     DmMessage.where(key: KEYS + %w[intro]).destroy_all
     ActiveRecord::Migration.suppress_messages { SeedPortedDms.new.up }
+    # The lanes the pacing migration gave the messages that already existed (the seed migrations run before it, so re-seeding here gives the default).
+    DmMessage.where(key: %w[cheer milestone_first_session milestone_halfway intro]).update_all(lane: "delight")
+    DmMessage.where(key: %w[streak_saver]).update_all(lane: "critical", cooldown_hours: 0)
     DmMessage.where(key: Array(on).map(&:to_s)).find_each { |message| message.update!(enabled: true) }
     dm_row("cheer").update!(holdout_percent: holdout) if holdout
   end

@@ -1,121 +1,125 @@
 require "test_helper"
 require "rake"
-require_relative "../../support/ported_dms_helper"
+require_relative "../../support/pacing_helper"
 
-# Dms::StreakSaver: the evening DM for a streak of 2+ days whose day has not counted, once per streak, scanned every 15 minutes.
+# Dms::StreakSaver as the decider's critical candidate: a streak of 3 or more days whose day has not counted, at the player's own time, never while the cooldown
+# still blocks today's mark, and not for a streak a ready freeze already protects.
 class Dms::StreakSaverTest < ActiveSupport::TestCase
-  include PortedDmsHelper
+  include PacingHelper
 
-  EVENING = Time.utc(2026, 12, 9, 19, 0)
+  EVENING = Time.utc(2026, 12, 9, 19, 45)
 
   setup do
-    seed_ported(on: %w[streak_saver])
-    @user = player(prize_key: "tshirt")
+    seed_pacing
+    @user = pacing_player
     streak_of(@user, 3, through: EVENING)
+    use_up_freeze(@user)
     travel_to EVENING
   end
 
   teardown { travel_back }
 
-  def saver(user = @user, now: Time.current) = Dms::StreakSaver.call(user, now: now)
+  def use_up_freeze(user) = DailyResult.where(user_id: user.id).update_all(freeze_available: false)
 
-  test "the seeded message is off, scheduled, and counts toward the caps" do
-    seed_ported
+  def saver(user = @user, now: Time.current) = Dms::StreakSaver.candidate(Dms::Pacing::State.new(user, now: now))
+
+  test "the seeded message is off, and is in the critical lane" do
+    DmMessage.where(key: "streak_saver").update_all(enabled: false)
     seeded = dm_row("streak_saver")
     assert_not seeded.enabled?
-    assert_equal [ "scheduled", true ], [ seeded.trigger, seeded.counts_toward_caps? ]
+    assert_equal [ "scheduled", "critical" ], [ seeded.trigger, seeded.lane ]
   end
 
-  test "a player with a 3-day streak and no coding yet tonight is offered the saver, with the streak, next day and bonus from the real ramp" do
-    send = saver
-    assert_equal "queued", send.status
-    assert_equal [ 3, 4, "2026-12-09" ], send.vars.values_at("streak_days", "next_day", "date")
-    assert_equal Dashboard::Presenter.percent_text(Game::BonusRamp.bps(4)), send.vars["next_bonus"]
-    assert_equal 15, send.vars["mark_minutes"]
-    assert_equal Dms::Words.with_article(send.vars["next_bonus"]), send.vars["next_bonus_text"]
-    assert_equal "A 15-minute", send.vars["mark_session"]
-    assert_includes text_of(send), "A 15-minute session before midnight makes it day 4, worth #{send.vars['next_bonus_text']} bonus on your coins."
-    assert_equal "streak_saver:#{TODAY - 3}", send.subject_key
-    assert_includes text_of(send), "Your 3-day streak"
+  test "a player with a 3 day streak and no coding yet tonight is a candidate, with the streak, next day and bonus from the real ramp" do
+    candidate = saver
+    assert_equal [ "streak_saver", "critical", :streak ], [ candidate.key, candidate.lane, candidate.need ]
+    vars = candidate.vars
+    assert_equal [ 3, 4, "2026-12-09" ], vars.values_at(:streak_days, :next_day, :date)
+    assert_equal Dashboard::Presenter.percent_text(Game::BonusRamp.bps(4)), vars[:next_bonus]
+    assert_equal 15, vars[:mark_minutes]
+    assert_equal "A 15-minute", vars[:mark_session]
+    assert_includes vars[:freeze_note], "freeze is used up"
+    assert_equal "streak_saver:2026-12-09", candidate.subject_key
   end
 
-  test "the freeze note appears only once the freeze is used" do
-    assert_equal "", saver.vars["freeze_note"]
-    DmSend.delete_all
-    DailyResult.where(user_id: @user.id, local_date: TODAY - 1).update_all(freeze_available: false)
-    assert_includes saver.vars["freeze_note"], "freeze is used up"
+  test "with a ready freeze only a streak of 7 or more is reminded, and the copy says what is kept" do
+    DailyResult.where(user_id: @user.id).update_all(freeze_available: true)
+    assert_nil saver
+    long = pacing_player
+    streak_of(long, 7, through: EVENING)
+    candidate = saver(long)
+    assert_equal 7, candidate.vars[:streak_days]
+    assert_not_includes candidate.vars[:freeze_note], "used up"
   end
 
-  test "a day that already counted, a streak of 1, no streak, or a player outside 18:00 to 21:00 gets nothing" do
+  test "a streak under 3 days, a day that already counted, no zone or no streak is not a candidate" do
+    short = pacing_player
+    streak_of(short, 2, through: EVENING)
+    use_up_freeze(short)
+    assert_nil saver(short)
+    assert_nil saver(pacing_player)
     code(@user, TODAY, 20)
     assert_nil saver
 
-    short = player
-    streak_of(short, 1, through: EVENING)
-    assert_nil saver(short)
-
-    assert_nil saver(player)
-    assert_nil saver(create_user.tap { |user| user.update_columns(signed_up_on: Date.new(2026, 11, 1)) })
-
-    evening = player
-    streak_of(evening, 3, through: EVENING)
-    { Time.utc(2026, 12, 9, 17, 59) => false, Time.utc(2026, 12, 9, 21, 0) => false, Time.utc(2026, 12, 9, 20, 59) => true }.each do |at, offered|
-      travel_to at
-      assert_equal offered, !saver(evening).nil?, at.to_s
-      DmSend.delete_all
-    end
-  end
-
-  test "the evening is the player's own: 19:00 in Tokyo is 10:00 UTC, and a blank time zone is skipped" do
-    tokyo = player.tap { |u| u.update_columns(time_zone: "Asia/Tokyo") }
-    streak_of(tokyo, 3, through: Time.utc(2026, 12, 9, 10, 0))
-    travel_to Time.utc(2026, 12, 9, 10, 0)
-    assert saver(tokyo)
-
-    blank = player
+    blank = pacing_player
     streak_of(blank, 3, through: EVENING)
     blank.update_columns(time_zone: nil)
-    assert_nil saver(blank, now: EVENING)
+    assert_nil saver(blank)
   end
 
-  test "at most one per streak: a second scan, or the next evening of the same streak, offers nothing, but a new streak may be offered again" do
-    assert saver
-    assert_nil saver
-    DmSend.update_all(created_at: EVENING - 2.days, sent_at: EVENING - 2.days, status: "sent")
-    assert_nil saver(now: EVENING + 1.day)
-    assert_equal 1, DmSend.count
+  test "it waits for the player's own time: 19:30 by default, an hour after their usual mark plus three" do
+    assert_nil saver(now: Time.utc(2026, 12, 9, 19, 29))
+    assert saver(now: Time.utc(2026, 12, 9, 19, 30))
 
-    # A frozen day inside the streak does not start a new one.
-    assert_equal TODAY - 3, Dms::StreakSaver.streak_start(@user)
-    DailyResult.where(user_id: @user.id, local_date: TODAY - 2).update_all(freeze_used: true, freeze_available: false, quick_met: false, bonus_bps: 0)
-    assert_equal TODAY - 3, Dms::StreakSaver.streak_start(@user)
-
-    # A missed day with no freeze ends it: the next streak starts the day after.
-    DailyResult.where(user_id: @user.id, local_date: TODAY - 2).update_all(freeze_used: false, quick_met: false, bonus_bps: 0, streak_15: 0)
-    assert_equal TODAY - 1, Dms::StreakSaver.streak_start(@user)
+    early = pacing_player
+    streak_of(early, 3, through: EVENING)
+    use_up_freeze(early)
+    DailyResult.where(user_id: early.id, quick_met: true).update_all(last_mark_at: Time.utc(2026, 12, 8, 13, 0)) # usual mark 13:00, plus 3 hours is 16:00: clamped to 18:00
+    assert_nil saver(early, now: Time.utc(2026, 12, 9, 17, 59))
+    assert saver(early, now: Time.utc(2026, 12, 9, 18, 0))
   end
 
-  test "it does not offer inside quiet hours" do
-    stub_method(Notifications::QuietHours, :deferral, ->(*, **) { Time.current + 1.hour }) { assert_nil saver }
+  test "a night coder, whose mark comes after 22:00 on most days, is skipped" do
+    owl = pacing_player
+    streak_of(owl, 3, through: EVENING)
+    use_up_freeze(owl)
+    DailyResult.where(user_id: owl.id, quick_met: true).update_all(last_mark_at: Time.utc(2026, 12, 8, 23, 0))
+    assert_nil saver(owl, now: Time.utc(2026, 12, 9, 21, 0))
   end
 
-  test "the scan finds players whose evening it is, offers once, and does nothing while the message is off" do
-    other_zone = player.tap { |u| u.update_columns(time_zone: "America/Los_Angeles") } # 11:00 there
-    streak_of(other_zone, 3, through: EVENING)
-
-    result = Dms::StreakSaver.scan(now: Time.current)
-    assert_equal [ 1, 1 ], [ result.scanned, result.offered ]
-    assert_equal [ @user.id ], DmSend.pluck(:user_id)
-
-    dm_row("streak_saver").update!(enabled: false)
-    DmSend.delete_all
-    assert_equal [ 0, 0 ], Dms::StreakSaver.scan(now: Time.current).then { |r| [ r.scanned, r.offered ] }
+  test "it is never a candidate while the cooldown still blocks today's mark" do
+    snapshot = Dashboard::Streaks.call(user: @user, today: TODAY, config: Game::Config.current)
+    blocked = snapshot.with(cooldown_ends_at: EVENING + 1.hour)
+    stub_method(Dashboard::Streaks, :call, ->(**) { blocked }) { assert_nil saver }
   end
 
-  test "the rake task records its run and is on the schedule every 15 minutes" do
-    Rails.application.load_tasks unless Rake::Task.task_defined?("dms:streak_saver")
-    capture_io { Rake::Task["dms:streak_saver"].execute }
-    assert_equal 1, JobRun.where(name: "dms:streak_saver").count
-    assert_equal 15, JobSchedule.jobs.fetch("dms:streak_saver")[:interval_minutes]
+  test "once the first message went, a streak of 7 or more gets one last call at 21:15 and a short streak gets none" do
+    long = pacing_player
+    streak_of(long, 7, through: EVENING)
+    first = saver(long)
+    assert Dms::Engine.offer(user: long, key: "streak_saver", subject_key: first.subject_key, vars: first.vars, buttons_vars: first.buttons_vars)
+    assert_nil saver(long, now: Time.utc(2026, 12, 9, 20, 59))
+    last = saver(long, now: Time.utc(2026, 12, 9, 21, 15))
+    assert_equal "streak_saver:2026-12-09:last", last.subject_key
+    assert last.meta["last_call"]
+
+    short = saver
+    Dms::Engine.offer(user: @user, key: "streak_saver", subject_key: short.subject_key, vars: short.vars, buttons_vars: short.buttons_vars)
+    assert_nil saver(now: Time.utc(2026, 12, 9, 21, 15)), "a streak of 3 gets the one message only"
+  end
+
+  test "the evening is the player's own: 19:30 in Tokyo is 10:30 UTC" do
+    tokyo = pacing_player.tap { |user| user.update_columns(time_zone: "Asia/Tokyo") }
+    streak_of(tokyo, 3, through: Time.utc(2026, 12, 9, 10, 30))
+    use_up_freeze(tokyo)
+    assert saver(tokyo, now: Time.utc(2026, 12, 9, 10, 30))
+    assert_nil saver(tokyo, now: Time.utc(2026, 12, 9, 10, 0))
+  end
+
+  test "the rake task decides for players, records its run, and is on the schedule every 15 minutes" do
+    Rails.application.load_tasks unless Rake::Task.task_defined?("dms:decide")
+    capture_io { Rake::Task["dms:decide"].execute }
+    assert_equal 1, JobRun.where(name: "dms:decide").count
+    assert_equal 15, JobSchedule.jobs.fetch("dms:decide")[:interval_minutes]
   end
 end

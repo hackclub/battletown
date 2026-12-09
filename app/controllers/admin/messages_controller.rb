@@ -9,18 +9,22 @@ module Admin
     before_action :set_message, only: %i[edit update toggle start_test pick_winner clear_winner send_test]
 
     SENDS_LIMIT = 100
+    DECISIONS_LIMIT = 50
     PLAYER_LIMIT = 20
     PLAYER_QUERY_MAX = 100
-    SETTINGS = %i[name description trigger audience cooldown_hours max_sends_per_user counts_toward_caps holdout_percent enabled].freeze
+    SETTINGS = %i[name description trigger audience cooldown_hours max_sends_per_user lane holdout_percent enabled].freeze
 
     def index
       @messages = DmMessage.includes(:variants).order(enabled: :desc, name: :asc).to_a
       @summaries = Dms::Stats.summaries(@messages)
       @sends = recent_sends(DmSend.all)
+      @levels = fatigue_levels(@sends)
+      @held_back = DmDecision.where("jsonb_array_length(suppressed) > 0").includes(:user).recent.limit(DECISIONS_LIMIT).to_a
+      @swallowed_week = DmDecision.swallowed.where(ran_at: 7.days.ago..).count
     end
 
     def new
-      @message = DmMessage.new(trigger: Dms::Triggers.names.first, audience: "everyone", cooldown_hours: 24, counts_toward_caps: true, holdout_percent: 0)
+      @message = DmMessage.new(trigger: Dms::Triggers.names.first, audience: "everyone", cooldown_hours: 24, lane: "comfort", holdout_percent: 0)
       @variants = [ @message.variants.build(label: "default", weight: 1, active: true, body: "", buttons: []) ]
       load_page
     end
@@ -247,6 +251,11 @@ module Admin
     end
 
     # --- the page's lists ---
+
+    # The pacing level (normal, quiet, critical-only) of each player in a list of sends, worked out once per player.
+    def fatigue_levels(sends)
+      sends.map(&:user).uniq.index_with { |user| Dms::Pacing::Fatigue.level(user, now: Time.current) }
+    end
 
     def recent_sends(scope) = scope.includes(:user, :dm_variant, :dm_message).order(created_at: :desc, id: :desc).limit(SENDS_LIMIT).to_a
 

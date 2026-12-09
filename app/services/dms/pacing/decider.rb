@@ -19,7 +19,7 @@ module Dms
       Result = Data.define(:send, :decision, :candidates)
 
       # Reasons a critical candidate may go unsent without it being a bug: it is a deferral or the player's own choice, and the need is still there next run.
-      ALLOWED = %i[quiet_hours night_owl level cycle_cap cycle_stopped critical_tired merged outranked gap away session_active intro_pending].freeze
+      ALLOWED = "quiet_hours night_owl level cycle_cap cycle_stopped critical_tired merged outranked gap away session_active intro_pending".split.freeze
 
       def self.call(user, now: Time.current, trigger: :sync, enabled: nil)
         new(user, now: now, trigger: trigger).call(enabled: enabled)
@@ -223,7 +223,7 @@ module Dms
       # A critical candidate that was suppressed for a reason outside the allowed list, or the critical winner the engine declined.
       def swallowed?(candidate, winner)
         entries = @suppressed.select { |entry| entry["key"] == candidate.key && entry["need"] == candidate.need.to_s }
-        entries.any? { |entry| ALLOWED.exclude?(entry["reason"].to_sym) }
+        entries.any? { |entry| ALLOWED.exclude?(entry["reason"]) }
       end
     end
   end

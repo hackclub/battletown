@@ -123,46 +123,14 @@ class Dms::EngineTest < ActiveSupport::TestCase
     assert_nil reason
   end
 
-  # --- global caps ---
+  # --- how often is not the engine's business ---
 
-  test "no engine DM within an hour of the last one, whatever the message" do
-    other = create_dm(key: "streak", variants: [ { label: "plain", body: "Keep going" } ])
+  test "the engine puts no global limit on how often a person is messaged: pacing is the decider's job (Dms::Pacing)" do
+    create_dm(key: "streak", variants: [ { label: "plain", body: "Keep going" } ])
     offer(@user)
-    assert_equal :gap_cap, reason(key: "streak")
-    travel_to NOON + 59.minutes
-    assert_equal :gap_cap, reason(key: "streak")
-    assert_not_nil other
-  end
-
-  test "at most one per local day, and the day is the person's own" do
-    zoned = create_user(time_zone: "Sydney") # NOON UTC is 23:00 on Dec 9 in Sydney
-    offer(zoned)
-    travel_to NOON + 2.hours # 01:00 on Dec 10 in Sydney: a new local day, past the hour gap
-    assert_nil reason(zoned, subject_key: "day-2")
-    travel_to NOON + 2.hours
-    utc = create_user
-    DmSend.create!(user: utc, dm_message: @message, subject_key: "x", status: "sent", sent_at: NOON - 3.hours) # 09:00 the same UTC day
-    assert_equal :daily_cap, reason(utc, subject_key: "y")
-  end
-
-  test "at most five in a rolling seven days" do
-    5.times { |i| DmSend.create!(user: @user, dm_message: @message, subject_key: "w#{i}", status: "sent", sent_at: NOON - (i + 1).days - 1.hour) }
-    assert_equal :weekly_cap, reason(subject_key: "new")
-    DmSend.where(user: @user).order(:sent_at).first.update!(sent_at: NOON - 8.days)
-    assert_nil reason(subject_key: "new")
-  end
-
-  test "a message that does not count toward the caps ignores them, and does not use them up" do
-    free = create_dm(key: "setup", counts_toward_caps: false, variants: [ { label: "plain", body: "Setup {name}" } ])
-    assert offer(@user, "setup")
-    assert offer(@user, "setup", subject_key: "day-2")
-    assert_nil reason(key: "cheer") # the two setup messages used no cap
-    assert_not_nil free
-  end
-
-  test "a queued DM that quiet hours delayed counts from when it was queued, so two cannot both go out in the morning" do
-    offer(@user)
-    assert_equal :gap_cap, reason(subject_key: "other")
+    assert_nil reason(key: "streak")
+    assert offer(@user, "streak")
+    assert_nil reason(subject_key: "another-day")
   end
 
   # --- holdout and variants ---
@@ -175,11 +143,10 @@ class Dms::EngineTest < ActiveSupport::TestCase
     assert_equal 0, Notification.where(kind: "dm").count
   end
 
-  test "a held-out offer counts for the caps and the idempotency of the subject, so the comparison group meets the same limits" do
+  test "a held-out offer counts for the idempotency of the subject, so the comparison group meets the same limits" do
     @message.update!(holdout_percent: 100)
     offer(@user)
     assert_equal :already_offered, reason(subject_key: "day-1")
-    assert_equal :gap_cap, reason(subject_key: "day-2")
   end
 
   test "the winner is sent to everyone and nobody is held out" do

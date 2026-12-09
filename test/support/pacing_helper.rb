@@ -13,6 +13,9 @@ module PacingHelper
 
   APP = "https://battletown.example".freeze
 
+  # Both helpers define `code`; the streak and day tests here mean the ported one (minutes of manual time on a local date).
+  def code(user, date, minutes, at: nil) = PortedDmsHelper.instance_method(:code).bind_call(self, user, date, minutes, at: at)
+
   # Seeds the messages the decider can send, all switched on. The two ship-ladder steps come from the migration itself.
   def seed_pacing(on: :all)
     seed_ported

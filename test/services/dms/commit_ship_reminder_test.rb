@@ -67,7 +67,8 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     text = Dms::Content.for_send(commit).text
     assert_includes text, "1 hour 20 minutes"
     assert_includes text, "Space Farm"
-    assert_includes text, "*#{Prize.find('tshirt').name}*"
+    assert_equal Prize.find("tshirt").name, commit.vars["prize"]
+    assert_includes commit.vars["prize_note"], "*#{Prize.find('tshirt').name}*"
   end
 
   test "a player with no prize still gets a whole message" do

@@ -61,7 +61,7 @@ class Dms::LinkNudgeTest < ActiveSupport::TestCase
     assert_equal %w[big mid small], send.vars["candidates"].map { |c| c["name"] }
     assert_equal [ "big", "2", "mid", "1", "small", "0.5" ], send.vars.values_at("c1_name", "c1_hours", "c2_name", "c2_hours", "c3_name", "c3_hours")
     assert_equal "*#{Prize.find('tshirt').name}*", send.vars["goal"]
-    assert_equal "project_link:#{@user.id}:2026-W50", send.subject_key
+    assert_match(/\Aproject_link:\h{8}:b0\z/, send.subject_key, "the subject names this set of projects and the first message of it")
   end
 
   test "a player with no picked prize still gets a renderable message" do

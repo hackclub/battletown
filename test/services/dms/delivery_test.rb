@@ -104,12 +104,12 @@ class Dms::DeliveryTest < ActiveSupport::TestCase
     assert_equal [ "skipped", "opted_out" ], send.reload.then { |s| [ s.status, s.skip_reason ] }
   end
 
-  test "quiet hours hold an engine DM back like any other message" do
+  test "quiet hours cancel a queued engine DM instead of holding it, so no backlog is replayed in the morning" do
     queue
     adapter = NotificationsHelper::FakeAdapter.new
     run_dispatcher(adapter, now: Time.utc(2026, 12, 9, 23, 0))
     assert_empty adapter.calls
-    assert_equal "queued", DmSend.sole.status
+    assert_equal [ "skipped", "quiet_hours" ], DmSend.sole.then { |send| [ send.status, send.skip_reason ] }
   end
 
   test "NOTIFICATIONS_ENABLED stays the master switch: nothing is sent without it" do

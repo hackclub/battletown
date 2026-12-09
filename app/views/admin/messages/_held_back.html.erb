@@ -1,0 +1,32 @@
+<%# locals: (decisions:) -%>
+<% if decisions.empty? %>
+  <p class="alert">Nothing has been held back yet.</p>
+<% else %>
+  <%= table_region("Held back") do %>
+    <table class="table table--zebra admin-table admin-table--cards dm-table">
+      <caption class="visually-hidden">Held back</caption>
+      <thead>
+        <tr>
+          <th scope="col">When</th>
+          <th scope="col">Player</th>
+          <th scope="col">Level</th>
+          <th scope="col">Sent</th>
+          <th scope="col">Held back, and why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% decisions.each do |decision| %>
+          <tr>
+            <th scope="row"><%= dm_time(decision.ran_at) %></th>
+            <td data-label="Player"><%= link_to (decision.user.display_name.presence || "Player #{decision.user_id}"), admin_user_path(decision.user) %></td>
+            <td data-label="Level"><%= decision.level.to_s.humanize %></td>
+            <td data-label="Sent"><%= decision.winner_key.presence || "Nothing" %></td>
+            <td data-label="Held back, and why" class="admin-table__wrap">
+              <%= safe_join(decision.suppressed.map { |entry| tag.span("#{entry['key']}: #{entry['reason'].to_s.humanize.downcase}#{' (CRITICAL)' if entry['lane'] == 'critical' && decision.swallowed_critical}") }, tag.br) %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+<% end %>

@@ -11,6 +11,7 @@ module EveryTableRows
     NotificationPreference.create!(user: user, kind: "ship_reminder", enabled: false)
     # An engine DM offered to the person (the message and its copy are catalogue, not personal: they stay when the person goes).
     guard_dm = DmMessage.create!(key: "guard_dm", name: "Guard", trigger: "scheduled")
+    DmDecision.create!(user: user, ran_at: Time.current, trigger: "sync", level: "normal", candidates: [], suppressed: [], state: {})
     DmSend.create!(user: user, dm_message: guard_dm, subject_key: "guard", status: "sent", sent_at: Time.current, slack_channel: "D0GUARD01", slack_ts: "1700000000.000100", vars: { name: "guard" })
     project = Project.create!(user: user, name: "Guard project", kind: "game", based_on_tutorial: true, tutorial_url: "https://jams.hackclub.com/guard")
     project.hackatime_links.create!(user_id: user.id, hackatime_project: "guard-project", link_method: "manual")
