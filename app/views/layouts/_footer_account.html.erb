@@ -1,7 +1,7 @@
 <%# locals: () -%>
 <%# The way around the site now that no page has a top bar, as plain links in the footer: Dashboard, Armoury, "Your orders" once there is
-    an order, Settings, Admin (staff only) and Sign out. The dashboard hides the footer and the Armoury sets :account_menu_in_page, because
-    both have the gear menu with the same items. Someone still onboarding has no dashboard or settings to open yet, so Sign out is all
+    an order, Settings, Admin (staff only) and Sign out. The dashboard and the Armoury hide the footer (the Armoury also sets :account_menu_in_page),
+    because both have the gear menu with the same items. Someone still onboarding has no dashboard or settings to open yet, so Sign out is all
     they get. A signed-out visitor gets nothing here, except the development-only Dev login. -%>
 <% if signed_in? && !content_for?(:account_menu_in_page) %>
   <% links = [] %>

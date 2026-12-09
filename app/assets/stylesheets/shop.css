@@ -319,7 +319,7 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 .shop-sale-banner::before, .shop-sale-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; }
 .shop-sale-banner::before { background: #c42c6c; clip-path: polygon(0 10%, 100% 0, 97.5% 100%, 1.5% 90%); }
 .shop-sale-banner::after { inset: 0.4rem; background: linear-gradient(90deg, #ff3d8e, var(--color-primary) 55%, #ff63a8); clip-path: polygon(0 11%, 99.6% 2%, 97.3% 98%, 1.6% 88%); }
-.shop-sale-banner__body { display: block; padding: var(--space-4) var(--space-10, 2.75rem) var(--space-5, 1.25rem); color: var(--color-primary-contrast); }
+.shop-sale-banner__body { display: block; padding: var(--space-4) 2.75rem 1.25rem; color: var(--color-primary-contrast); }
 .shop-sale-banner__word { display: block; font-size: 1.6em; line-height: 1; text-transform: uppercase; letter-spacing: 0.06em; }
 .shop-sale-banner-wrap + .shop-hud { margin-block-start: 0; }
 @media (min-width: 48rem) {

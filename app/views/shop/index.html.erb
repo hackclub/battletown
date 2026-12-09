@@ -2,8 +2,9 @@
 <%# The Armoury has the dashboard's own top row, so the page stays the same place when you come from the
     dashboard to swap your prize. The coin tag is where it is on the dashboard (here it goes back to the dashboard), the gear is the same menu (with a
     way back, and "Your orders", the orders pop-up, once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
-<%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
+<%# The gear below has the account links, and the page has no footer, as on the dashboard (layouts/_footer_account). -%>
 <% content_for :account_menu_in_page, true %>
+<% content_for :hide_footer, true %>
 <%# The sale (ShopItems::Sale): a ribbon floating at the top of the page while it runs and something here is on sale. Large text, so cream on
     pink (3.14:1) passes for its size. The ribbon's tails are decoration (CSS only). -%>
 <% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
