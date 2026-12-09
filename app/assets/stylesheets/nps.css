@@ -10,7 +10,6 @@
 .feedback__choice:has(.feedback__radio:checked) { border-color: var(--color-blue); background: var(--color-blue); color: var(--color-bg); }
 .feedback__choice:has(.feedback__radio:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .feedback__number { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
-.feedback__disclosure { margin: 0; font-size: var(--text-sm); }
 .feedback__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
 @media (max-width: 40rem) {
   .feedback__scale { grid-template-columns: repeat(5, minmax(0, 1fr)); }
