@@ -7,9 +7,9 @@
 #   button number goes to the dashboard. Slack's link-preview robot is not counted as a person.
 # - An unknown token is a plain 404 on every action.
 # - The token is in the address: keep it out of caches, referrers and search engines. Slack's in-app browser is not a "modern browser" by the app's check,
-#   so none of these actions run it, and the two writes skip CSRF because the token authenticates them (as the email unsubscribe does).
+#   so none of these actions run it. The two writes keep CSRF protection: they come from the button on the stop page (which carries the form token),
+#   not from a mail provider's one-click request.
 class DmLinksController < ApplicationController
-  skip_forgery_protection only: %i[mute unmute]
   before_action :private_response
   before_action :find_send
 
