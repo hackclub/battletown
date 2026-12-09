@@ -42,7 +42,7 @@ namespace :dev do
                                [ "playful", "Psst, {name}. {uncommitted_hours} h of code and nothing pushed. The boss can't see what you haven't committed.",
                                  [ { "label" => "I've committed", "kind" => "link", "url_template" => "{dashboard_url}", "style" => "primary" } ] ]
                              ] },
-      "ship_reminder_dm" => { name: "Ship reminder", trigger: "after_sync", counts_toward_caps: false, cooldown_hours: 48, max_sends_per_user: nil, holdout: 0, enabled: false,
+      "ship_reminder_dm" => { name: "Ship reminder", trigger: "after_sync", counts_toward_caps: true, cooldown_hours: 48, max_sends_per_user: nil, holdout: 0, enabled: false,
                               description: "Tells a player their unshipped hours are ready to ship. Off while the shared next-step logic is built.",
                               variants: [
                                 [ "ship_it", "You've got *{hours_unshipped} h* on *{project_name}* waiting to ship, {name}. Ready?",
