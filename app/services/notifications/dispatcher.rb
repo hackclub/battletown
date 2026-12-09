@@ -91,10 +91,17 @@ module Notifications
 
     def veto(_row, _user) = nil
 
-    def build_content(row, user) = Message.build(row, user, config: @config)
+    # An engine DM (kind "dm") builds a Dms::Content (text and Block Kit blocks) from its DmSend; every other kind is text from notifications.yml.
+    def build_content(row, user)
+      row.kind == "dm" ? Dms::Content.build(row, user) : Message.build(row, user, config: @config)
+    end
 
-    def deliver(_row, user, text)
-      @adapter.deliver_dm(slack_id: user.slack_id, text: text)
+    def deliver(_row, user, content)
+      if content.is_a?(Dms::Content)
+        @adapter.deliver_dm(slack_id: user.slack_id, text: content.text, blocks: content.blocks)
+      else
+        @adapter.deliver_dm(slack_id: user.slack_id, text: content)
+      end
     rescue StandardError => e
       # Never log e.message: it could carry the recipient or text.
       Rails.logger.warn("notifications.dispatch adapter_error class=#{e.class.name}")
@@ -149,6 +156,7 @@ module Notifications
 
     def cancel(row, code, user = nil)
       row.update!(status: "cancelled", last_error_code: code)
+      track_dm(row, :skipped, code)
       @reschedule << user if user && daily?(row)
       @summary.cancelled += 1
       nil
@@ -164,10 +172,12 @@ module Notifications
       result = deliver(row, user, text)
       if result.ok? && !@adapter.delivers?
         row.update!(status: "skipped", last_error_code: "not_delivered")
+        track_dm(row, :skipped, "not_delivered")
         @summary.skipped += 1
         @reschedule << user if daily?(row)
       elsif result.ok?
         row.update!(status: "sent", sent_at: @now, last_error_code: nil)
+        track_dm(row, :sent, result)
         Analytics::Product.notification_sent(row)
         @summary.sent += 1
         @reschedule << user if daily?(row)
@@ -182,11 +192,17 @@ module Notifications
         @summary.retried += 1
       else
         row.update!(status: "failed", last_error_code: safe_code(result.error_code))
+        track_dm(row, :failed, safe_code(result.error_code))
         Analytics::Product.notification_failed(row, safe_code(result.error_code))
         @summary.failed += 1
         @reschedule << user if result.retryable && daily?(row)
         Rails.logger.info("notifications.dispatch failed notification_id=#{row.id} code=#{safe_code(result.error_code)}")
       end
+    end
+
+    # An engine DM's DmSend follows its outbox row to the end (sent with Slack's channel and ts, skipped, failed), so it never stays queued.
+    def track_dm(row, status, detail)
+      Dms::Delivery.record(row, status, detail, now: @now) if row.kind == "dm"
     end
 
     def release(row)

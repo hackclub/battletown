@@ -59,7 +59,7 @@ class HcaAddressConfigTest < ActiveSupport::TestCase
       ActiveRecord::Base.connection.columns(table).map(&:name).grep(/token/).map { |column| "#{table}.#{column}" }
     end
     assert_equal %w[github_connections.access_token hackatime_connections.access_token hackatime_connections.refresh_token hca_credentials.access_token],
-                 (token_columns - %w[teams.invite_token team_join_requests.token admin_tokens.token_digest]).sort # team invite and join request tokens, and the SHA-256 of a staff admin MCP token, are not Hack Club Auth tokens
+                 (token_columns - %w[teams.invite_token team_join_requests.token admin_tokens.token_digest dm_sends.token]).sort # team invite and join request tokens, and the SHA-256 of a staff admin MCP token, are not Hack Club Auth tokens; dm_sends.token is the random credential of an engine DM's tracked links
   end
 
   test "the Hack Club Auth access token is encrypted at rest, cascades from the user and has no refresh or id token beside it" do

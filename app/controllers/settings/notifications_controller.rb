@@ -24,6 +24,7 @@ module Settings
       current_user.save! if current_user.changed?
       Notifications::Preferences.update!(current_user, choices)
       save_email_settings if feature?(:email)
+      save_dm_switch
       reminder = Notifications::Scheduler.refresh(current_user)
       track_event(:settings_saved, section: "notifications")
       message = saved_message(reminder)
@@ -86,6 +87,14 @@ module Settings
 
       local = Notifications::QuietHours.delivery_time(reminder.scheduled_for, zone).in_time_zone(zone)
       "Saved. Your next daily reminder is on #{local.strftime('%A, %B %-d')} at #{helpers.coding_time_text(local.strftime('%H:%M'))}."
+    end
+
+    # The "Battletown DMs" switch: one switch for every engine DM (Dms). "0" stops them, "1" turns them back on; anything else changes nothing.
+    def save_dm_switch
+      case params[:dms_enabled].to_s
+      when "0" then current_user.mute_dms!
+      when "1" then current_user.unmute_dms!
+      end
     end
 
     # { kind => "0" | "1" }; anything else in the request is dropped.

@@ -11,7 +11,9 @@ class Notifications::Slack::CheckTest < ActiveSupport::TestCase
 
   setup do
     Rails.application.load_tasks unless Rake::Task.task_defined?("slack:check")
+    admit_slack_ids("U054VC2KM9P", "U0NOBODY1") # the ids the self test sends to below (the real adapter only messages staff ids outside production)
   end
+  teardown { restore_slack_ids }
 
   def check(response: nil, error: nil, token: TOKEN)
     report = nil

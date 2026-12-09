@@ -67,7 +67,7 @@ class NotificationSettingsTest < ActionDispatch::IntegrationTest
     assert_select "section#notifications h2", "Notifications"
     assert_select "form[action=?][method=post]", settings_notifications_path
     assert_select "input[name='_method'][value=patch]"
-    (Notification::ACTIVE_KINDS - %w[returning_nudge crew_join_request]).each do |kind|
+    (Notification::ACTIVE_KINDS - Notification::ENGINE_KINDS - %w[returning_nudge crew_join_request]).each do |kind|
       assert_select "input[type=checkbox][name='preferences[#{kind}]'][checked]"
       assert_select "input[type=hidden][name='preferences[#{kind}]'][value='0']"
       assert_select "label[for=preferences_#{kind}] .notification-settings__title", text: Notifications::Config.current.label(kind)["title"]

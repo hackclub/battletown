@@ -7,6 +7,9 @@ class Notifications::Slack::WebApiAdapterTest < ActiveSupport::TestCase
   SLACK_ID = "U0SECRET99".freeze
   TEXT = "A very private reminder text".freeze
 
+  setup { admit_slack_ids(SLACK_ID) }
+  teardown { restore_slack_ids }
+
   def adapter(**options) = Notifications::Slack::WebApiAdapter.new(token: TOKEN, **options)
 
   def deliver(response: nil, error: nil, **options)
