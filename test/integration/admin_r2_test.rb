@@ -103,7 +103,7 @@ class AdminR2Test < ActionDispatch::IntegrationTest
     get "/admin/r2"
 
     assert_select "#r2-tables-table tbody tr" do |rows|
-      assert_equal 5, rows.size
+      assert_equal 6, rows.size
       boss = rows.find { |row| row.text.include?("Boss pictures") }
       assert_equal %w[4 2 2 1 1 50%], boss.css("td").map { |cell| cell.text.strip }
     end

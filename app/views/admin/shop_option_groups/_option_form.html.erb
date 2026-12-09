@@ -6,7 +6,8 @@
 <% if group.options.size >= ShopOption::MAX_PER_GROUP %>
   <p class="small">A group can have at most <%= ShopOption::MAX_PER_GROUP %> choices, archived ones included. Archive one you don't need and reuse it.</p>
 <% else %>
-  <%= form_with model: fresh, scope: :shop_option, url: admin_shop_options_path(@item.key, group.key), method: :post, class: "admin-form admin-options__add", "aria-labelledby": "#{anchor}-title" do |form| %>
+  <%= form_with model: fresh, scope: :shop_option, url: admin_shop_options_path(@item.key, group.key), method: :post, class: "admin-form admin-options__add", multipart: true,
+                "aria-labelledby": "#{anchor}-title" do |form| %>
     <div class="field">
       <%= form.label :key, "Key", for: "#{anchor}-key" %>
       <%= form.text_field :key, id: "#{anchor}-key", class: "input", maxlength: ShopOption::KEY_MAX, required: true, pattern: "[a-z0-9_]{1,#{ShopOption::KEY_MAX}}", autocapitalize: "none",
@@ -19,6 +20,18 @@
     <div class="field">
       <%= form.label :coins_delta, "Extra coins", for: "#{anchor}-delta" %>
       <%= form.number_field :coins_delta, id: "#{anchor}-delta", class: "input", min: 0, max: ShopItem::COINS_MAX, step: 1, value: fresh.coins_delta || 0 %>
+    </div>
+    <div class="field">
+      <%= form.label :extra_cost_usd, "Extra cost (USD)", for: "#{anchor}-cost" %>
+      <%= form.text_field :extra_cost_usd, id: "#{anchor}-cost", class: "input", inputmode: "decimal", autocomplete: "off", value: fresh.extra_cost_usd || "0.00" %>
+    </div>
+    <div class="field">
+      <%= form.label :was_coins_delta, "Extra coins before the sale", for: "#{anchor}-was" %>
+      <%= form.number_field :was_coins_delta, id: "#{anchor}-was", class: "input", min: 1, max: ShopItem::COINS_MAX, step: 1 %>
+    </div>
+    <div class="field">
+      <%= form.label :image, "Picture (optional)", for: "#{anchor}-image" %>
+      <%= form.file_field :image, id: "#{anchor}-image", class: "admin-options__file", accept: "image/png,image/jpeg,image/webp,image/gif" %>
     </div>
     <div class="field">
       <%= form.label :position, "Position", for: "#{anchor}-position" %>

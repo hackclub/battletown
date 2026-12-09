@@ -221,6 +221,12 @@ dialog.modal.modal--item, dialog.modal.modal--sticker { border: 0 !important; ba
 .redeem-burst { position: fixed; inset: 0; z-index: 10; overflow: visible; pointer-events: none; }
 .redeem-burst__gif { position: absolute; block-size: min(95vh, 1100px); inline-size: auto; aspect-ratio: 71 / 100; transform: translate(-50%, -50%); image-rendering: pixelated; }
 .shop-sheet__goal { margin: 0; }
+/* An item with choices in the pop-up: the choices sit above the price, and Redeem and the goal button share one form (shop/_item_action). The option picker
+   swaps the picture and brings the hours line back with `hidden`, which these keep stronger than the display each one has. */
+.shop-sheet .shop-options { gap: var(--space-3); }
+.shop-sheet__goal--choices { display: grid; gap: var(--space-3); }
+.shop-sheet__goal [hidden], .shop-sheet__price .progress__text[hidden], .item-sheet__image[hidden], .item-sheet__emoji[hidden],
+.shop-item__image[hidden], .shop-item__emoji[hidden] { display: none; }
 html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the page behind does not scroll while a pop-up is open */
 @media (max-width: 30rem) {
   /* A bottom sheet on a phone: full width, at the bottom edge. */

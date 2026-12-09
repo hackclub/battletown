@@ -133,11 +133,11 @@ module Dashboard
 
     def projected_streak_bps(streak_day, date) = projected_bps(streak_day, date)
 
-    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the chosen prize
-    # (Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the prize catalogue the page has already loaded: no query.
+    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the goal at the price of the
+    # choices it aims at (User#goal, Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the catalogue the page has already loaded.
     def pace_choices
       @pace_choices ||= begin
-        chosen = Prize.find(user.prize_key) if user.prize_key.present?
+        chosen = user.goal
         (Onboarding::DailyTime.offered_paces(chosen&.hours) + [ user.pace_minutes ]).compact.uniq.sort
       end
     end
@@ -541,8 +541,10 @@ module Dashboard
 
     # --- prize ---
 
+    # The goal as the player aimed at it (User#goal): the price, hours and picture of the choices picked in the Armoury, and the name with them
+    # ("Steam gift card ($100)").
     def build_prize
-      chosen = user.prize
+      chosen = user.goal
       return unless chosen
 
       balance = coins.total

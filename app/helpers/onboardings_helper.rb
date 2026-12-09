@@ -101,7 +101,7 @@ module OnboardingsHelper
   # The plan on the sign-up screen, from the person's own answers (the parts they gave are marked):
   # "I'll code 1 hour a day, and get my 8BitDo Ultimate 2C by December 2." The date is the same one the pace slider showed (Onboarding::Story.date_at).
   def onboarding_pledge_sentence(subject)
-    prize = subject.prize
+    prize = subject.goal
     minutes = subject.pace.to_i
     mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
     usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
@@ -213,8 +213,9 @@ module OnboardingsHelper
     { invalid: (true if invalid), describedby: described.presence }.compact
   end
 
-  # The saved prize, so a rejected form submission can't change what the header shows.
-  def onboarding_saved_prize = Prize.find(subject.prize_key_in_database)
+  # The saved prize, so a rejected form submission can't change what the header shows: the goal (Goal), with the choices it aims at, so an
+  # onboarded player changing their pace sees the dates for the price of the choice they picked, and the dock its picture.
+  def onboarding_saved_prize = subject.goal_in_database
 
   # The six prizes the pick step shows first: config/game.yml `onboarding.featured_prizes` (shop item keys, in order). When the list is
   # missing, short, or names a prize that is gone or archived, six are spread across the hours range instead (cheapest, dearest, four between).

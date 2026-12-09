@@ -40,7 +40,7 @@ class ThrottleResponsesTest < ActionDispatch::IntegrationTest
 
   test "pictures and assets do not use up the general per-address limit" do
     counter = -> { Rack::Attack.cache.store.read("rack::attack:#{Time.now.to_i / 300}:req/ip:#{IP['REMOTE_ADDR']}").to_i }
-    [ "/assets/app-abc.css", "/bosses/1/art", "/shop/items/sticker/image", "/Bosses//1/ART", "/bosses/%31/art" ].each do |path|
+    [ "/assets/app-abc.css", "/bosses/1/art", "/shop/items/sticker/image", "/shop/items/sticker/options/colour/white/image", "/Bosses//1/ART", "/bosses/%31/art" ].each do |path|
       get path, headers: IP
       head path, headers: IP
     end
@@ -51,7 +51,8 @@ class ThrottleResponsesTest < ActionDispatch::IntegrationTest
 
   test "only GET and HEAD of the exact picture paths are exempt" do
     fill("req/ip", IP["REMOTE_ADDR"], 1500, 5.minutes)
-    [ [ :post, "/bosses/1/art" ], [ :get, "/bosses/1/art/extra" ], [ :get, "/shop/items/sticker/images" ], [ :get, "/shop/items/sticker" ] ].each do |verb, path|
+    [ [ :post, "/bosses/1/art" ], [ :get, "/bosses/1/art/extra" ], [ :get, "/shop/items/sticker/images" ], [ :get, "/shop/items/sticker" ],
+      [ :get, "/shop/items/sticker/options/colour/image" ], [ :post, "/shop/items/sticker/options/colour/white/image" ] ].each do |verb, path|
       send(verb, path, headers: IP)
       assert_response :too_many_requests, "#{verb.upcase} #{path} still counts"
     end
@@ -64,6 +65,8 @@ class ThrottleResponsesTest < ActionDispatch::IntegrationTest
     get "/bosses/1/art", headers: { "REMOTE_ADDR" => "203.0.113.71" }
     assert_response :too_many_requests
     get "/shop/items/sticker/image", headers: { "REMOTE_ADDR" => "203.0.113.71" }
+    assert_response :too_many_requests
+    get "/shop/items/sticker/options/colour/white/image", headers: { "REMOTE_ADDR" => "203.0.113.71" }
     assert_response :too_many_requests
     get "/assets/app-abc.css", headers: { "REMOTE_ADDR" => "203.0.113.71" }
     assert_not_equal 429, response.status

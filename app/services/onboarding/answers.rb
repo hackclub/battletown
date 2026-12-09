@@ -30,7 +30,12 @@ module Onboarding
       self["pos"] = key
     end
 
-    def prize = Prize.find(@subject.prize_key_in_database.presence || @subject.prize_key)
+    # The prize as the person aims at it (Goal: the choices of a goal set in the Armoury count too), the saved one first.
+    def prize
+      return @subject.goal_in_database if @subject.prize_key_in_database.present?
+
+      @subject.goal
+    end
 
     # A picked project kind that has follow-up questions (everything but "Not sure yet").
     def kind = @subject.project_kind.presence

@@ -53,7 +53,7 @@ class ImageStoreMaintenanceTasksTest < ActiveSupport::TestCase
 
     assert_nil status
     lines = output.lines.map(&:chomp)
-    assert_equal 5, lines.size
+    assert_equal 6, lines.size
     assert_includes lines, "r2:backfill DRY RUN table=shop_items to_move=1 bytes=#{ShopItem.where.not(image_content: nil).sum(:image_byte_size)} already_in_r2=0 corrupt=0"
     assert(lines.any? { |line| line.start_with?("r2:backfill DRY RUN table=boss_images to_move=2 ") })
     assert_match(/table=bosses_art to_move=0 bytes=0 already_in_r2=0 corrupt=0 duplicates_of_library=0\z/, lines.find { |line| line.include?("bosses_art") })
