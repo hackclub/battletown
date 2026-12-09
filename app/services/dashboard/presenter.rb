@@ -463,28 +463,11 @@ module Dashboard
 
     # --- project ---
 
-    # How far back the last commit is looked for (a commit older than this is as good as none: the last "I've committed" press or the ship's own window decides).
-    COMMIT_LOOKBACK = 30.days
-
     def build_commit_progress
-      return Dashboard::CommitProgress.off unless Github::Config.enabled?
-
       active = active_project
-      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless active
+      return Dashboard::CommitProgress.load(user: user, project: nil, window_seconds: 0) unless active && Github::Config.enabled?
 
-      skipped_at = CommitSkip.last_at(user_id: user.id, project_id: active.id)
-      # With no "I've committed" press the clock runs from the start of the ship window, which the project panel has already read: no second pass over the ledger.
-      raw = skipped_at ? Ships::Window.seconds_after(active, skipped_at) : project.window_seconds
-      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
-
-      lookup = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits, quick: !@fresh_commits)
-      # GitHub could not be asked (a timeout, a rate limit, an outage): that is not "no commit", so it must not count as uncommitted time. The step is not due until it answers.
-      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) if lookup.status == :error
-
-      committed_at = lookup.commits.first&.dig(:at)
-      since = [ skipped_at, (Time.zone.at(committed_at) if committed_at) ].compact.max
-      seconds = since == skipped_at ? raw : Ships::Window.seconds_after(active, since)
-      Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))
+      Dashboard::CommitProgress.load(user: user, project: active, window_seconds: project.window_seconds, now: now, fresh: @fresh_commits, quick: !@fresh_commits)
     end
 
     # The player's active project, read once for the whole dashboard.

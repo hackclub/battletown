@@ -11,6 +11,8 @@ module Notifications
   #
   # Per-person switches and "no Slack id" are handled by Outbox (a null result, never an error); quiet hours by the
   # dispatcher. Safe to run any number of times, and a failure on one project never stops the others.
+  # NOTE: these hours thresholds disagree with the dashboard's step. A later change replaces them with Dashboard::NextStep.for_user (one decision for both), so do not
+  # build more on them.
   module ShipReminders
     KINDS = %w[ship_reminder ship_mvp].freeze # in threshold order
 
