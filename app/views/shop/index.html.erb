@@ -4,10 +4,12 @@
     way back, and "Your orders", the orders pop-up, once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
 <%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
 <% content_for :account_menu_in_page, true %>
-<%# The sale (ShopItems::Sale): a full-width banner at the very top while it runs and something here is on sale. Large text, so cream on pink
-    (3.14:1) passes for its size. -%>
+<%# The sale (ShopItems::Sale): a ribbon floating at the top of the page while it runs and something here is on sale. Large text, so cream on
+    pink (3.14:1) passes for its size. The ribbon's tails are decoration (CSS only). -%>
 <% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
-  <p class="shop-sale-banner" data-testid="shop-sale-note"><span class="shop-sale-banner__word">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</p>
+  <div class="shop-sale-banner-wrap">
+    <p class="shop-sale-banner" data-testid="shop-sale-note"><span class="shop-sale-banner__body"><span class="shop-sale-banner__word">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</span></p>
+  </div>
 <% end %>
 <div class="shop-hud">
   <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
