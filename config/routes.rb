@@ -85,6 +85,9 @@ Rails.application.routes.draw do
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
   get "shop/items/:key/image", to: "shop_item_images#show", as: :shop_item_image, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
+  # A choice's own picture ("White"), the same way; players see it only while the choice is offered (ShopOptionImagesController).
+  get "shop/items/:key/options/:group_key/:option_key/image", to: "shop_option_images#show", as: :shop_option_image, format: false,
+                                                              constraints: { key: /[a-z0-9_]{1,60}/, group_key: /[a-z0-9_]{1,40}/, option_key: /[a-z0-9_]{1,40}/ }
   # A quest's picture (flag `quests`; signed in only).
   get "quests/:id/image", to: "quest_images#show", as: :quest_image, format: false, constraints: { id: /\d+/ }
   # "Set active" on the dashboard's quest rows (flag `quests`, checked by the controller): POST marks a quest active, DELETE takes the mark off.

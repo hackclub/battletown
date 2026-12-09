@@ -82,6 +82,7 @@ module Orders
       revision = @order.options_revision + 1
       settle(difference, revision)
       write(choices, held, base, total, revision)
+      CostSnapshot.call(@order) # a dearer choice can cost Hack Club more (ShopOption#extra_cost_cents); staff have not bought it yet
       event = OrderEvent.create!(order: @order, actor: (@by if staff?), actor_kind: @actor, action: "options_changed", from_status: @order.status,
                                  to_status: @order.status, options_revision: revision, coins_change: difference, note: note)
       audit(choices, held, difference, total)

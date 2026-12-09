@@ -44,6 +44,11 @@ module R2RowsHelper
         item = ShopItem.where(image_content: nil, image_storage_key: nil).order(:id).first
         item.update_columns(image_content: bytes, image_width: 8, image_height: 6, image_byte_size: bytes.bytesize, image_sha256: sha)
         item.id
+      when ImageStore::Slots::OPTION
+        group = ShopOptionGroup.find_or_create_by!(shop_item: ShopItem.find_by!(key: "tshirt"), key: "r2_rows") { |row| row.label = "R2 rows" }
+        option = ShopOption.create!(group: group, key: "r2_#{seed}", label: "Choice #{seed}")
+        option.update_columns(image_content: bytes, image_width: 8, image_height: 6, image_byte_size: bytes.bytesize, image_sha256: sha)
+        option.id
       when ImageStore::Slots::AVATAR
         user = User.create!(hca_uid: "r2-row-#{SecureRandom.hex(6)}", display_name: "Row #{seed}")
         SlackProfile.create!(user: user, display_name: "Row", status: "ok", picture: bytes, picture_bytes: bytes.bytesize, picture_sha256: sha).id

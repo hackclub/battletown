@@ -257,11 +257,11 @@ class Rack::Attack
     req.session["user_id"].to_s.presence if req.post? && req.path.match?(%r{\A/{1,3}admin/orders/\d+/address/reveal(?:\.\w+)?/?\z})
   end
 
-  # Static files and pictures. The content-hashed /assets, a boss's picture (/bosses/:id/art) and a shop item's picture
-  # (/shop/items/:key/image) are fetched by every page, so they must not use up the per-address allowance of the pages
-  # themselves (a classroom behind one address would lock itself out just by loading the shop). They are read-only, so only
-  # GET and HEAD qualify, matched on the path as the router reads it.
-  MEDIA_PATH = %r{\A/(?:assets/|bosses/\d+/art\z|shop/items/[a-z0-9_]{1,60}/image\z)}
+  # Static files and pictures. The content-hashed /assets, a boss's picture (/bosses/:id/art) and a shop item's or choice's picture
+  # (/shop/items/:key/image, /shop/items/:key/options/:group_key/:option_key/image) are fetched by every page, so they must not use up the
+  # per-address allowance of the pages themselves (a classroom behind one address would lock itself out just by loading the shop). They are
+  # read-only, so only GET and HEAD qualify, matched on the path as the router reads it.
+  MEDIA_PATH = %r{\A/(?:assets/|bosses/\d+/art\z|shop/items/[a-z0-9_]{1,60}(?:/options/[a-z0-9_]{1,40}/[a-z0-9_]{1,40})?/image\z)}
 
   def self.media?(req) = (req.get? || req.head?) && path_of(req).match?(MEDIA_PATH)
 
