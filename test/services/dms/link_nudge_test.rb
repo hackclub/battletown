@@ -31,7 +31,7 @@ class Dms::LinkNudgeTest < ActiveSupport::TestCase
     HourEntry.create!(user: user, source: source, hackatime_project: name, seconds: seconds, local_date: date, idempotency_key: SecureRandom.hex(8), note: "n")
   end
 
-  def nudge(user = @user) = Dms::LinkNudge.call(user, now: Time.current)
+  def nudge(user = @user) = pacing_offer(Dms::LinkNudge, user)
 
   test "the seeded message is off, quiet, and its one variant renders for a player with or without a prize" do
     seeded = nil

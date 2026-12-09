@@ -13,7 +13,7 @@ class Dms::CheerTest < ActiveSupport::TestCase
 
   teardown { travel_back }
 
-  def cheer(user = @user, now: Time.current) = Dms::Cheer.call(user, now: now)
+  def cheer(user = @user, now: Time.current) = pacing_offer(Dms::Cheer, user, now: now)
 
   test "the seeded cheer is off, keeps out of the global caps, has no cooldown and a 50% holdout, with a progress and a streak wording" do
     seed_ported

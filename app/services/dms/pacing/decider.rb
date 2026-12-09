@@ -68,13 +68,13 @@ module Dms
 
       def suppress(candidate, reason)
         @suppressed << { "key" => candidate.key, "lane" => candidate.lane, "need" => candidate.need.to_s, "reason" => reason.to_s }
-        nil
+        true
       end
 
       # The rules that rule a candidate out before the ranking: quiet hours, the player's level and the ship cycle's own limits.
       def dropped?(candidate, hold)
         reason = hold&.reason || level_reason(candidate) || cycle_reason(candidate)
-        reason ? suppress(candidate, reason) : false
+        reason ? suppress(candidate, reason) : false # true when dropped
       end
 
       def level_reason(candidate)
@@ -136,8 +136,7 @@ module Dms
             winner = candidate
           end
         end
-        winner ||= nil
-        fold = (winner && !winner.delight?) ? ranked.find(&:delight?) : nil
+        fold = winner && ranked.find { |candidate| candidate.delight? && !candidate.equal?(winner) && !@suppressed.any? { |entry| entry["key"] == candidate.key && entry["reason"] != "outranked" } }
         [ winner, fold ]
       end
 

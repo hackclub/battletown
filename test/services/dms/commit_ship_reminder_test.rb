@@ -36,37 +36,30 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     lookup = Github::Result.new(status: status, commits: [], repo: nil)
     sent = nil
     stub_method(Dashboard::NextStep, :for_user, ->(*, **) { outcome }) do
-      stub_method(Github::Commits, :since, ->(**) { lookup }) { sent = Dms::CommitShipReminder.call(user, now: now) }
+      stub_method(Github::Commits, :since, ->(**) { lookup }) { sent = pacing_offer(Dms::CommitShipReminder, user, now: now, method: :commit_candidate) }
     end
     sent
   end
 
   def key_of(send) = send&.dm_message&.key
 
-  test "commit maps to the commit reminder, ship and commit_and_ship to the ship reminder" do
+  test "only the commit step offers the commit reminder: the ship steps belong to the ship ladder, every other step offers nothing" do
     assert_equal "commit_reminder", key_of(remind(result(:commit, uncommitted: 2 * H)))
-    DmSend.delete_all # one DM a day: the caps would hold the next one back
-    assert_equal "ship_reminder_dm", key_of(remind(result(:ship, window: 5 * H)))
     DmSend.delete_all
-    assert_equal "ship_reminder_dm", key_of(remind(result(:commit_and_ship, window: 5 * H, uncommitted: H)))
-  end
-
-  test "every other step offers nothing" do
-    %i[link guide rejected fix open_ship done keep_working].each do |step|
-      assert_nil remind(result(step, window: 5 * H, uncommitted: 2 * H)), step.to_s
+    %i[ship commit_and_ship link guide rejected fix open_ship done keep_working].each do |step|
+      assert_nil remind(result(step, window: 5 * H, uncommitted: 0)), step.to_s
     end
     assert_empty DmSend.all
   end
 
   test "an uncertain result (GitHub could not say) offers nothing" do
     assert_nil remind(result(:commit, uncommitted: 0, known: false))
-    assert_nil remind(result(:ship, window: 5 * H, known: false))
     assert_empty DmSend.all
   end
 
   test "a player with no active project offers nothing" do
     @project.update_columns(active: false)
-    assert_nil remind(result(:ship, window: 5 * H))
+    assert_nil remind(result(:commit, uncommitted: 2 * H))
   end
 
   test "the copy is filled in from the numbers, with the project and prize" do
@@ -74,33 +67,21 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     text = Dms::Content.for_send(commit).text
     assert_includes text, "1 hour 20 minutes"
     assert_includes text, "Space Farm"
-
-    DmSend.delete_all
-    ship = remind(result(:commit_and_ship, window: 5 * H, uncommitted: H))
-    text = Dms::Content.for_send(ship).text
-    assert_includes text, "5 hours"
-    assert_includes text, "Commit your latest work first."
     assert_includes text, "*#{Prize.find('tshirt').name}*"
   end
 
   test "a player with no prize still gets a whole message" do
     @user.update_columns(prize_key: nil)
-    text = Dms::Content.for_send(remind(result(:ship, window: 5 * H))).text
+    text = Dms::Content.for_send(remind(result(:commit, uncommitted: 2 * H))).text
     assert_includes text, "Space Farm"
     assert_not_includes text, "closer to your"
   end
 
-  test "the commit button opens the dashboard with the commit pop-up open, the ship button the ship form, both through the tracked link" do
+  test "the commit button opens the dashboard with the commit pop-up open, through the tracked link" do
     commit = remind(result(:commit, uncommitted: 2 * H))
-    DmSend.delete_all
-    ship = remind(result(:ship, window: 5 * H))
     assert_equal "#{Notifications::Links.base}/dashboard?commit=1", Dms::Content.link_target(commit, 0)
-    assert_equal Notifications::Links.ship_form(@project.id), Dms::Content.link_target(ship, 0)
-    assert_equal "/projects/#{@project.id}/ships/new", URI.parse(Dms::Content.link_target(ship, 0)).path
-    [ commit, ship ].each do |send|
-      button = Dms::Content.for_send(send).blocks.last[:elements].sole
-      assert_equal Notifications::Links.dm_click(send.token, 0), button[:url]
-    end
+    button = Dms::Content.for_send(commit).blocks.last[:elements].sole
+    assert_equal Notifications::Links.dm_click(commit.token, 0), button[:url]
   end
 
   # --- subject keys ---
@@ -130,25 +111,11 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     assert_nil remind(result(:commit, uncommitted: 2 * H))
   end
 
-  test "the same ship window is offered once, a new counted ship opens a new one" do
-    first = remind(result(:ship, window: 5 * H))
-    assert_equal "ship:#{@project.id}:0", first.subject_key
-    travel_to NOON + 25.hours
-    assert_nil remind(result(:ship, window: 6 * H)) # past the 24 hour cooldown, same window
-
-    insert_ship_sql!(raw_ship_values(@user, @project, status: "submitted"))
-    shipped = Ship.where(user_id: @user.id).sole
-    travel_to NOON + 50.hours
-    again = remind(result(:ship, window: 5 * H))
-    assert_equal "ship:#{@project.id}:#{shipped.id}", again.subject_key
-  end
-
   # --- automatic commit tracking ---
 
-  test "a player whose commits are found on GitHub gets no commit reminder, but still gets the ship reminder" do
+  test "a player whose commits are found on GitHub gets no commit reminder" do
     assert_nil remind(result(:commit, uncommitted: 2 * H), status: :ok)
     assert_nil remind(result(:commit, uncommitted: 2 * H), status: :error)
-    assert_equal "ship_reminder_dm", key_of(remind(result(:commit_and_ship, window: 5 * H, uncommitted: H), status: :ok))
   end
 
   test "every player without automatic tracking gets the commit reminder" do
@@ -168,7 +135,6 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
   test "switched-off messages offer nothing" do
     DmMessage.update_all(enabled: false)
     assert_nil remind(result(:commit, uncommitted: 2 * H))
-    assert_nil remind(result(:ship, window: 5 * H))
     assert_empty DmSend.all
   end
 

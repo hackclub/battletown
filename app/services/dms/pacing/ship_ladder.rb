@@ -56,7 +56,7 @@ module Dms
         return 2 if clock >= last_call_at(state) && clock <= state.line
         return 1 if clock >= state.config.heads_up_seconds && clock < state.line
 
-        pre_quiet_catch?(state) ? 1 : nil
+        nil
       end
 
       # The clock reading at which the last call goes out for this player.
