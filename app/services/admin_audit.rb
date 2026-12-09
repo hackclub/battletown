@@ -57,6 +57,7 @@ module AdminAudit
     shop_option_archived
     shop_option_restored
     shop_option_deleted
+    shop_items_merged
   ].freeze
   # Project and ship review adds its actions here.
   REVIEW_ACTIONS = %w[
