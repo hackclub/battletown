@@ -7,6 +7,14 @@ module ShopHelper
   # A price: "Free" for zero.
   def price_text(amount) = amount.zero? ? "Free" : coins_text(amount)
 
+  # A sale's old price, put just before the price it was cut to: the pink "Sale" tag and the old price struck through. A strikethrough is not
+  # read out, so the old price is also said in words: "Sale, was 400 coins, now" then the price. `struck` is what is shown struck through
+  # ("400", "4 hours"), `unit` what a screen reader also hears after it when the struck text has no unit of its own ("coins").
+  def sale_was(struck, unit: nil)
+    safe_join([ tag.span("Sale", class: "badge badge--primary sale-tag"), " ", tag.span(", was ", class: "visually-hidden"),
+                tag.s(struck, class: "sale-was"), tag.span("#{" #{unit}" if unit}, now ", class: "visually-hidden"), " " ])
+  end
+
   # Orders carry a calendar date in the person's own zone (UTC when unset).
   def order_date(time, user = current_user)
     zone = ActiveSupport::TimeZone[user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]

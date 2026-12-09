@@ -64,6 +64,7 @@
                     Free
                   <% else %>
                     <%= number_with_delimiter(item.coins) %><br><small><%= shop_hours_text(item.coins) %></small>
+                    <% if item.on_sale? %><br><%= admin_badge("Sale", "badge--primary") %> <small>was <%= number_with_delimiter(item.was_coins) %></small><% end %>
                   <% end %>
                 </td>
                 <% blend = ShopItems::Costs.blend(item, costs: @costs.fetch(item.id, [])) %>

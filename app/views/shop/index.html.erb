@@ -28,6 +28,9 @@
       <% end %>
       <button type="submit" class="btn btn--sm" data-ship-to-target="button">Show items</button>
     <% end %>
+    <% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
+      <p class="shop-sale-note" data-testid="shop-sale-note"><span class="badge badge--primary sale-tag">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</p>
+    <% end %>
     <% if @hidden_count.positive? %>
       <p class="small ship-to__hidden" data-testid="ship-to-hidden"><%= pluralize(@hidden_count, "item") %> can't be sent to <%= country_name(@country) %>, so <%= @hidden_count == 1 ? "it isn't" : "they aren't" %> shown.</p>
     <% end %>

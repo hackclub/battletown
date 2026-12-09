@@ -6,6 +6,9 @@
 #   and a row is never deleted, so those stay valid. To take an item off sale, archive it (`active: false`): hidden from the
 #   shop, landing and onboarding pick, still valid for people who picked it and for orders already made.
 # - The one price is `coins`. Orders copy the price and name when they are made, so changing it never changes a past order.
+# - `was_coins` is set only while the item is on sale: the old price, shown struck through next to `coins`. It is for showing only; nothing
+#   charges, refunds or compares with it. Higher than `coins`, never on the free signup item (a check constraint too). `bin/rails shop:sale:apply`
+#   and `shop:sale:end` set and clear it for a whole price list (Shop::Sale); staff can also set it by hand at /admin/shop.
 # - `kind` is `regular` (bought with coins) or `free_signup` (the sticker anyone can claim once; at most one exists).
 # - The picture is the re-encoded WebP from ShipImages::Processor (the original upload is never kept). It lives in `image_content` or, when the
 #   `r2_storage` flag was on at upload (or a backfill moved it), in the private R2 bucket under `image_storage_key`: the row's own key decides
@@ -43,8 +46,10 @@ class ShopItem < ApplicationRecord
   validates :tier, inclusion: { in: TIERS }
   validates :kind, inclusion: { in: KINDS }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100_000 }
+  validates :was_coins, numericality: { only_integer: true, less_than_or_equal_to: COINS_MAX }, allow_nil: true
   validate :price_matches_kind
   validate :ships_to_real_countries
+  validate :was_coins_above_price
   validate :only_one_free_signup, on: :create
 
   after_commit { Prize.reload! }
@@ -67,6 +72,9 @@ class ShopItem < ApplicationRecord
     codes = text.to_s.upcase.split(/[\s,]+/).compact_blank.uniq
     self.ships_to = codes.empty? ? nil : codes.sort
   end
+
+  # On sale: there is an old price to show struck through, and the sale has not ended (ShopItems::Sale.ends_at).
+  def on_sale? = !was_coins.nil? && ShopItems::Sale.live?
 
   # Whether it has a picture. Safe on a row loaded without its bytes.
   def image? = image_sha256.present?
@@ -103,6 +111,10 @@ class ShopItem < ApplicationRecord
     assign_attributes(image_width: nil, image_height: nil)
   end
 
+  def self.human_attribute_name(attribute, options = {})
+    { "was_coins" => "Price before the sale" }.fetch(attribute.to_s) { super }
+  end
+
   private
 
   def normalize_text
@@ -121,6 +133,17 @@ class ShopItem < ApplicationRecord
   def ships_to_real_countries
     unknown = Array(ships_to).reject { |code| code.match?(/\A[A-Z]{2}\z/) && TZInfo::Country.all_codes.include?(code) }
     errors.add(:ships_to, "has codes that are not countries: #{unknown.join(', ')}") if unknown.any?
+  end
+
+  # The old price has to be the higher one, or "was" would be a lie.
+  def was_coins_above_price
+    return if was_coins.nil?
+
+    if free_signup?
+      errors.add(:was_coins, "must be empty for the free signup item")
+    elsif coins.is_a?(Integer) && was_coins.is_a?(Integer) && was_coins <= coins
+      errors.add(:was_coins, "must be more than the price (#{coins} coins), or empty when the item is not on sale")
+    end
   end
 
   def only_one_free_signup

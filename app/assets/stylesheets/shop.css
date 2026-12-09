@@ -149,6 +149,10 @@
 .item-tag__name { margin: 0; font-family: inherit; font-size: clamp(1.3rem, 6.2cqw, 2rem); font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: lowercase; text-wrap: balance; overflow-wrap: anywhere; }
 .item-tag__price { font-size: clamp(1.6rem, 8cqw, 2.5rem); font-variant-numeric: tabular-nums; }
 .item-tag__from { font-size: var(--text-sm); font-weight: 500; }
+/* On sale: the Sale badge and the old price, struck through in the pink, sit on the price's line before the new price (wrapping above it on a narrow tile). */
+.item-tag__price--sale { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.25em; row-gap: 0.1em; }
+.item-tag__price--sale .sale-tag { align-self: center; font-family: var(--font-body); }
+.item-tag__price--sale .sale-was { font-size: 0.5em; text-decoration-color: var(--color-pink-edge); }
 @media (min-width: 40rem) {
   .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Where a row starts and ends: the band ends slanted there and runs on through the gap elsewhere. */
@@ -307,3 +311,4 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 .ship-to__label { font-weight: 700; }
 .ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
 .ship-to__hidden { margin: 0; color: var(--color-text-muted); }
+.shop-sale-note { margin: 0; font-weight: 700; }

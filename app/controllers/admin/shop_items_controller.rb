@@ -1,7 +1,8 @@
 module Admin
   # The shop catalogue for staff (/admin/shop): list (active and archived tabs, in shop order), add, edit, archive and restore,
   # move up and down. Items are found by key, the key and kind are set once, and nothing is ever deleted: archiving hides an
-  # item from the shop, landing page and prize picker while orders and picks that name it stay valid. Prices are coins only.
+  # item from the shop, landing page and prize picker while orders and picks that name it stay valid. Prices are coins only. A sale is the
+  # optional `was_coins` (the old price, shown struck through); the price people pay is still `coins`.
   #
   # Pictures go through the same safe re-encode as ship screenshots (ShipImages::Processor with ShopItems::Config). Two admins
   # saving the same item at once are caught by `lock_version` (the second sees "someone else changed this"). The page shows
@@ -37,7 +38,7 @@ module Admin
       @item = ShopItem.new(create_params)
       @item.position = next_position if @item.position.nil?
       problem = apply_picture
-      if problem.nil? && save_item { audit("shop_item_created", coins: @item.coins, kind: @item.kind, active: @item.active, picture: @item.image?) }
+      if problem.nil? && save_item { audit("shop_item_created", coins: @item.coins, kind: @item.kind, active: @item.active, picture: @item.image?, **created_sale) }
         redirect_to admin_shop_items_path, notice: "Added #{@item.name}.", status: :see_other
       else
         report(problem)
@@ -95,22 +96,23 @@ module Admin
 
     def next_position = ShopItem.maximum(:position).to_i + 1
 
-    def item_params = params.expect(shop_item: %i[name description emoji coins tier position lock_version requires_shipping])
+    def item_params = params.expect(shop_item: %i[name description emoji coins was_coins tier position lock_version requires_shipping])
 
     # The key and the kind are chosen once, here, and never again. A free signup item is only offered while none exists.
     def create_params
-      permitted = params.expect(shop_item: %i[key kind name description emoji coins tier position active requires_shipping])
+      permitted = params.expect(shop_item: %i[key kind name description emoji coins was_coins tier position active requires_shipping])
       attributes = permitted.to_h.symbolize_keys
       attributes[:key] = attributes[:key].to_s.strip
       attributes[:kind] = "regular" unless ShopItem::KINDS.include?(attributes[:kind])
       attributes[:active] = ActiveModel::Type::Boolean.new.cast(attributes[:active])
       attributes[:requires_shipping] = ActiveModel::Type::Boolean.new.cast(attributes.fetch(:requires_shipping, true))
-      attributes.except(:coins).merge(coins: attributes[:kind] == "free_signup" ? 0 : attributes[:coins])
+      free = attributes[:kind] == "free_signup"
+      attributes.except(:coins, :was_coins).merge(coins: free ? 0 : attributes[:coins], was_coins: free ? nil : attributes[:was_coins])
     end
 
     def update_params
       attributes = item_params.to_h.symbolize_keys
-      attributes[:coins] = 0 if @item.free_signup?
+      attributes.merge!(coins: 0, was_coins: nil) if @item.free_signup?
       attributes[:requires_shipping] = ActiveModel::Type::Boolean.new.cast(attributes[:requires_shipping]) if attributes.key?(:requires_shipping)
       attributes
     end
@@ -185,7 +187,7 @@ module Admin
       end
     end
 
-    # The audit row for an edit: which fields changed and the coin price before and after. Returns the changed field names.
+    # The audit row for an edit: which fields changed and the coin price (and the sale's old price) before and after. Returns the changed field names.
     def audit_update
       saved = @item.saved_changes
       changed = saved.keys - PICTURE_COLUMNS - %w[updated_at lock_version]
@@ -195,9 +197,13 @@ module Admin
 
       details = { changed: changed.join(" ") }
       details.merge!(coins_before: saved["coins"].first, coins_after: saved["coins"].last) if saved.key?("coins")
+      details.merge!(was_coins_before: saved["was_coins"].first, was_coins_after: saved["was_coins"].last) if saved.key?("was_coins")
       audit("shop_item_updated", **details)
       changed
     end
+
+    # The old price of an item added already on sale, for its "created" row; nothing when it is not on sale.
+    def created_sale = @item.on_sale? ? { was_coins: @item.was_coins } : {}
 
     # Only field names, coin prices and flags: nothing about a person.
     def audit(action, **metadata)
