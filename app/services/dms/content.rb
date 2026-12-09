@@ -3,7 +3,7 @@ require "json"
 module Dms
   # What the dispatcher sends for one "dm" outbox row: the text (also Slack's notification and fallback text) and the Block Kit blocks.
   #
-  # Blocks: a section with the text, then one actions block holding the variant's buttons (none when the variant has none). Nothing is added: a person
+  # Blocks: a section with the text, then (while DM_GIFS=1 and the variant has a pool) one image block (Dms::Gifs), then one actions block holding the variant's buttons (none when the variant has none). Nothing is added: a person
   # stops these messages with the intro DM's Unsubscribe button, or the "Battletown DMs" switch in Settings.
   # - A link button points at our own tracked address, /m/:token?b=<position of the button in the variant>, which counts the click and redirects.
   # - An action button carries action_id "dm:<message key>:<action>" and a JSON value {"t": <dm_send token>, "v": <value_template filled in>}. Slack
@@ -29,6 +29,8 @@ module Dms
       key = send.dm_message.key
       buttons = variant.buttons.each_with_index.map { |button, index| element(button, index, send, key, vars) }
       blocks = [ { type: "section", text: { type: "mrkdwn", text: text } } ]
+      image = Gifs.block_for(send)
+      blocks << image if image
       blocks << { type: "actions", elements: buttons } if buttons.any?
       new(text: text, blocks: blocks)
     end

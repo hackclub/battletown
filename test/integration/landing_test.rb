@@ -31,7 +31,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".hero__tagline", /Build projects,\s+get gear/
     assert_select "title", text: "Battletown"
     assert_select "body.page--landing", 1
-    assert_select ".landing[data-controller='landing-map']", 1
+    assert_select ".landing[data-controller~='landing-map']", 1
   end
 
   test "headings run h1, then h2 sections with h3 items, never skipping a level" do

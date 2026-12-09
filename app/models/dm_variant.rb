@@ -14,17 +14,27 @@ class DmVariant < ApplicationRecord
   has_many :sends, class_name: "DmSend", dependent: nil
 
   before_validation { self.buttons = [] if buttons.nil? }
+  before_validation { self.gifs = [] if gifs.nil? }
 
   validates :label, presence: true, length: { maximum: 60 }, uniqueness: { scope: :dm_message_id }
   validates :body, presence: true, length: { maximum: BODY_MAX }
   validates :weight, numericality: { only_integer: true, greater_than_or_equal_to: 1 }
   validates :active, inclusion: { in: [ true, false ] }
   validate :buttons_are_well_formed
+  validate :gifs_are_well_formed
 
   # The text and buttons are only usable when every {variable} they mention has a value.
   def renderable?(vars) = !Dms::Template.render(body, vars).nil? && buttons.all? { |button| button_renderable?(button, vars) }
 
   private
+
+  # `gifs` is the pool one picture is drawn from per send: [{ "url" => "https://...", "alt" => "what it shows" }]. Slack fetches the url itself.
+  def gifs_are_well_formed
+    return errors.add(:gifs, "must be a list") unless gifs.is_a?(Array)
+
+    ok = gifs.all? { |gif| gif.is_a?(Hash) && gif["url"].to_s.start_with?("https://") && gif["alt"].present? }
+    errors.add(:gifs, "must each have an https url and an alt text") unless ok
+  end
 
   def button_renderable?(button, vars)
     field = button["kind"] == "link" ? "url_template" : "value_template"
