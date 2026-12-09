@@ -13,9 +13,9 @@
       <% image = existing[position] %>
       <li class="ship-shot" data-controller="ship-shot" data-position="<%= position %>" data-state="<%= image ? 'saved' : 'empty' %>">
         <%= file_field_tag "images[#{position}][file]", id: "ship-image-#{position}-file", class: "ship-shot__input", accept: ShipImage::UPLOAD_TYPES.join(","), "aria-label": "Screenshot #{position}",
-                           data: { ship_shot_target: "input", action: "change->ship-shot#pick" } %>
+                           tabindex: -1, data: { ship_shot_target: "input", action: "change->ship-shot#pick" } %>
         <%= check_box_tag "images[#{position}][remove]", "1", false, id: "ship-image-#{position}-remove", class: "ship-shot__remove", data: { ship_shot_target: "remove" }, hidden: true %>
-        <label for="ship-image-<%= position %>-file" class="ship-shot__add" data-ship-shot-target="add">
+        <label for="ship-image-<%= position %>-file" class="ship-shot__add" data-ship-shot-target="add" tabindex="0" role="button" data-action="keydown.enter->ship-shot#openPicker keydown.space->ship-shot#openPicker">
           <%= icon "plus", size: 22 %><span>Add screenshot</span>
         </label>
         <div class="ship-shot__filled" data-ship-shot-target="filled">

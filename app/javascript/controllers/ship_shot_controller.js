@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { enter, leave } from "controllers/ship_motion"
 
 // One screenshot tile of the ship form. The real file input stays in the page; this shows what is in it. A saved or chosen picture has no swap button: the
 // whole picture is the way to replace it (its Replace overlay shows on hover or focus, and on a phone after the first tap), and the bin removes it.
@@ -31,6 +32,12 @@ export default class extends Controller {
     this.inputTarget.click()
   }
 
+  // The add tile is focusable (so "What's left" can take the player to it); Enter or Space opens the picker like a click does.
+  openPicker(event) {
+    event.preventDefault()
+    this.inputTarget.click()
+  }
+
   pick() {
     const file = this.inputTarget.files[0]
     if (!file) return
@@ -47,19 +54,28 @@ export default class extends Controller {
     this.imgTarget.alt = `Screenshot: ${file.name}`
     this.removeTarget.checked = false
     this.element.dataset.state = "picked"
+    enter(this.filledTarget, { size: false })
     this.changed()
   }
 
   bin(event) {
     event.preventDefault()
     event.stopPropagation()
+    if (this.leaving) return
     const had = this.element.dataset.state
-    this.inputTarget.value = ""
-    this.release()
-    if (this.saved) this.removeTarget.checked = true
-    this.element.dataset.state = "empty"
-    delete this.element.dataset.active
-    if (had) this.changed()
+    this.leaving = true
+    // The picture fades out first; the tile turns back into "Add screenshot" once it is gone.
+    leave(this.filledTarget, { size: false, done: () => {
+      this.inputTarget.value = ""
+      this.release()
+      if (this.saved) this.removeTarget.checked = true
+      this.element.dataset.state = "empty"
+      delete this.element.dataset.active
+    } }).then(() => {
+      this.leaving = false
+      if (had) this.changed()
+      this.addTarget.focus({ preventScroll: true })
+    })
   }
 
   // After a save: what the server holds is the truth. `image` is {url, alt} or null.

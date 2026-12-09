@@ -158,14 +158,16 @@
         <div class="ship-side__card">
           <div class="ship-side__top"><span class="ship-side__hours"><%= ship_hours(window.seconds) %></span><span class="ship-coins"><%= image_tag "design/battlecoin.svg", alt: "", class: "ship-coins__coin", width: 2918, height: 2108 %> about <%= number_with_delimiter(coins) %> <%= coins == 1 ? "coin" : "coins" %></span></div>
           <h2 class="ship-side__heading">What's left <span class="ship-pill" data-ship-form-target="leftCount">0 to go</span></h2>
+          <%# Each line goes to its section (the same ids ships/_item gives them); ship_form_controller.js scrolls there smoothly and focuses the first thing to do. -%>
+          <% todo_line = ->(key, text) { tag.li(data: { todo: key }) { link_to("#ship-item-#{key}", class: "ship-left__link", data: { action: "ship-form#goto", key: key }) { safe_join([ tag.span("", class: "ship-ring", "aria-hidden": "true"), tag.span(text, class: "ship-left__text") ]) } } } %>
           <ul class="ship-left" data-ship-form-target="left">
-            <% if notes_ship %><li data-todo="notes"><span class="ship-ring"></span><span class="ship-left__text">Tick what the reviewer asked</span></li><% end %>
-            <li data-todo="built"><span class="ship-ring"></span><span class="ship-left__text">What you built</span></li>
-            <% if shots_on %><li data-todo="shots"><span class="ship-ring"></span><span class="ship-left__text">Add a screenshot</span></li><% end %>
-            <li data-todo="code"><span class="ship-ring"></span><span class="ship-left__text">README says how to run it</span></li>
-            <li data-todo="play"><span class="ship-ring"></span><span class="ship-left__text">Play link is up to date</span></li>
-            <li data-todo="tutorial"><span class="ship-ring"></span><span class="ship-left__text">Answer the tutorial question</span></li>
-            <% choices.each do |choice| %><li data-todo="quest-<%= choice.quest.id %>"><span class="ship-ring"></span><span class="ship-left__text"><%= choice.quest.title %></span></li><% end %>
+            <% if notes_ship %><%= todo_line.call("notes", "Tick what the reviewer asked") %><% end %>
+            <%= todo_line.call("built", "What you built") %>
+            <% if shots_on %><%= todo_line.call("shots", "Add a screenshot") %><% end %>
+            <%= todo_line.call("code", "README says how to run it") %>
+            <%= todo_line.call("play", "Play link is up to date") %>
+            <%= todo_line.call("tutorial", "Answer the tutorial question") %>
+            <% choices.each do |choice| %><%= todo_line.call("quest-#{choice.quest.id}", choice.quest.title) %><% end %>
           </ul>
           <%= f.button name: "ship_action", value: "submit", class: "btn btn--primary btn--lg ship-submit", disabled: true, data: { ship_form_target: "submit" } do %><%= icon "send", size: 18 %> Submit <%= ship_hours(window.seconds) %> for review<% end %>
         </div>
@@ -181,7 +183,7 @@
     <p class="ship-review-note">Review may deflate your time. All final decisions about your project are up to the reviewer.</p>
 
     <div class="ship-phone-bar">
-      <span class="ship-pill" data-ship-form-target="barCount">0 to do</span>
+      <button type="button" class="ship-pill ship-pill--button" data-ship-form-target="barCount" data-action="ship-form#goFirst">0 to do</button>
       <%= f.button name: "ship_action", value: "submit", class: "btn btn--primary btn--lg ship-submit", disabled: true, data: { ship_form_target: "submit" } do %>Submit <%= ship_hours(window.seconds) %> for review<% end %>
     </div>
   <% end %>

@@ -1,8 +1,12 @@
 /* The ship form (views/ships/_form, ship_form_controller.js): one white sheet of hairline-divided sections, "Not done" above "Done", a sticky "What's left"
    card beside it on a desktop and a bar at the bottom on a phone. Tokens only; hard edges, no soft shadows; the page is the sky. */
+/* Motion: the form's one duration and curve (ship_motion.js reads --ship-move; the CSS transitions below use both). Quick and calm, no bounce. */
+:root { --ship-move: 220ms; --ship-ease: cubic-bezier(0.25, 0.8, 0.25, 1); }
 .ship-page { max-width: 72rem; }
 .ship-form { display: grid; gap: var(--space-4); min-width: 0; --ship-rule: 1px solid var(--color-cream-edge); --ship-pad: var(--space-6); }
 .ship-form [hidden] { display: none !important; }
+/* The first draw of the page is never animated. */
+.ship-form[data-settling] *, .ship-form[data-settling] *::before, .ship-form[data-settling] *::after { transition: none !important; }
 
 .ship-bar-line { display: flex; align-items: center; gap: var(--space-4); margin: 0; }
 .ship-back { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-ink-blue); box-shadow: 0 3px 0 var(--color-cool-tint-edge); }
@@ -27,10 +31,17 @@
 .ship-sheet__heading { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
 .ship-pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: var(--radius-full); background: #ffe3ef; color: var(--color-pink-deep); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; letter-spacing: 0; line-height: 1.4; }
 .ship-pill[data-zero="1"] { background: var(--color-success-bg); color: var(--color-success-ink); }
+.ship-pill { transition: background-color var(--ship-move) var(--ship-ease), color var(--ship-move) var(--ship-ease); }
+/* The phone bar's count is a button: it goes to the first section still open. */
+.ship-pill--button { border: 0; font: inherit; font-family: var(--font-body); font-size: var(--text-sm); font-weight: 800; line-height: 1.4; cursor: pointer; }
+.ship-pill--button:disabled { cursor: default; }
 
 /* One section. Open: its heading and editor. Done: one row (label, value, Change) with the editor folded away until Change. */
 .ship-item { min-width: 0; padding-block: var(--space-4); }
 .ship-item + .ship-item { border-top: var(--ship-rule); }
+/* A short highlight when "What's left" takes the player to a section: a soft background, no shadow. */
+.ship-item[data-flash] { animation: ship-flash 600ms var(--ship-ease); }
+@keyframes ship-flash { 0%, 100% { background-color: transparent; } 20%, 55% { background-color: color-mix(in srgb, var(--color-primary) 14%, transparent); } }
 .ship-item__title { margin: 0 0 var(--space-2); font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
 .ship-item__hint { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-weight: 600; }
 .ship-item__edit { display: grid; gap: var(--space-3); min-width: 0; }
@@ -68,7 +79,7 @@
 .ship-shot__remove { display: none; }
 .ship-shot__add, .ship-shot__filled { position: absolute; inset: 0; border-radius: var(--tile-radius); overflow: hidden; }
 .ship-shot__add { display: grid; justify-items: center; align-content: center; gap: var(--space-2); border: 2px dashed var(--color-field-border); background: #f1f6ff; color: var(--color-ink-blue); font-weight: 800; text-align: center; cursor: pointer; }
-.ship-shot__add:hover, .ship-shot__input:focus-visible + .ship-shot__remove + .ship-shot__add { border-style: solid; border-color: var(--color-primary); }
+.ship-shot__add:hover, .ship-shot__add:focus-visible, .ship-shot__input:focus-visible + .ship-shot__remove + .ship-shot__add { border-style: solid; border-color: var(--color-primary); }
 .ship-shot[data-state="empty"] .ship-shot__filled { display: none; }
 .ship-shot:not([data-state="empty"]) .ship-shot__add { display: none; }
 .ship-shot__img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border: 2px solid var(--color-border); border-radius: var(--tile-radius); background: var(--color-surface-raised); }
@@ -82,7 +93,9 @@
 
 /* Check lines under the two link fields. */
 .ship-checks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.ship-checks:empty { display: none; }
+.ship-checks { transition: margin-top var(--ship-move) var(--ship-ease); }
+/* An empty list takes its gap with it, so a line folding away leaves no jump behind. */
+.ship-checks:empty, .ship-checks[data-clear] { margin-top: calc(var(--space-3) * -1); }
 .ship-check { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font-weight: 700; }
 .ship-check__mark { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); color: #fff; }
 .ship-check--ok .ship-check__mark { background: var(--color-success); }
@@ -117,10 +130,17 @@
 .ship-coins__coin { width: auto; height: 1.1em; flex: none; }
 .ship-side__heading { display: flex; align-items: center; justify-content: space-between; margin: 0; font-size: var(--text-lg); letter-spacing: var(--tracking-heading); }
 .ship-left { display: grid; align-content: start; margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; }
-.ship-left > li { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); font-weight: 700; transition: opacity 0.25s ease, max-height 0.3s ease, min-height 0.3s ease; max-height: 4rem; overflow: hidden; }
-.ship-left > li[data-met="1"] { opacity: 0; max-height: 0; min-height: 0; pointer-events: none; }
-.ship-ring { flex: none; width: 1.625rem; height: 1.625rem; border: 2.5px solid var(--color-ink-blue); border-radius: var(--radius-full); }
+/* "What's left": a line ticks, waits a moment, then folds away. Each is a link to its section. */
+.ship-left > li { display: block; max-height: 4rem; overflow: hidden; transition: opacity var(--ship-move) var(--ship-ease), max-height var(--ship-move) var(--ship-ease); }
+.ship-left > li[data-met="1"] { opacity: 0; max-height: 0; pointer-events: none; transition-delay: 380ms; }
+.ship-left__link { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-size); padding-inline: var(--space-2); border-radius: var(--radius-sm); color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background-color 120ms ease; }
+.ship-left__link:hover { background: var(--color-surface-raised); }
+.ship-ring { position: relative; flex: none; width: 1.625rem; height: 1.625rem; border: 2.5px solid var(--color-ink-blue); border-radius: var(--radius-full); box-sizing: border-box; transition: background-color 160ms var(--ship-ease), border-color 160ms var(--ship-ease); }
+.ship-ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0.4rem; height: 0.75rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; opacity: 0; transform: translateY(-0.08rem) rotate(45deg) scale(0.5); transition: opacity 140ms var(--ship-ease), transform 180ms var(--ship-ease); }
+.ship-left > li[data-met="1"] .ship-ring { background: var(--color-success); border-color: var(--color-success); }
+.ship-left > li[data-met="1"] .ship-ring::after { opacity: 1; transform: translateY(-0.08rem) rotate(45deg) scale(1); }
 .ship-submit { width: 100%; justify-content: center; gap: var(--space-2); }
+.ship-submit { transition: opacity var(--ship-move) var(--ship-ease), box-shadow 120ms ease, background-color 120ms ease; }
 .ship-submit:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .ship-lock, .ship-review-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
@@ -137,7 +157,10 @@
   .ship-phone-bar .ship-pill { padding: 0.5rem 1rem; font-size: var(--text-base); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ship-left > li, .ship-check--pending .ship-check__mark { transition: none; animation: none; }
+  .ship-left > li, .ship-left__link, .ship-ring, .ship-ring::after, .ship-checks, .ship-pill, .ship-submit { transition: none; }
+  .ship-check--pending .ship-check__mark { animation: none; }
+  /* No pulse: the section just shows a soft background for a moment (the controller takes it off). */
+  .ship-item[data-flash] { animation: none; background-color: color-mix(in srgb, var(--color-primary) 14%, transparent); }
 }
 
 /* The tutorial question: the two answers are boxed rows, one under the other. */
