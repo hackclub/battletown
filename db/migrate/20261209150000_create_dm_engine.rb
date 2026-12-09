@@ -37,6 +37,7 @@ class CreateDmEngine < ActiveRecord::Migration[8.1]
       t.string :label, null: false, limit: 60
       t.text :body, null: false
       t.jsonb :buttons, null: false, default: []
+      t.jsonb :gifs, null: false, default: [] # the pool for this wording: [{"url", "alt"}], one picked per send (Dms::Gifs)
       t.integer :weight, null: false, default: 1
       t.boolean :active, null: false, default: true
       t.timestamps
@@ -57,6 +58,7 @@ class CreateDmEngine < ActiveRecord::Migration[8.1]
       t.bigint :notification_id
       t.string :slack_channel, limit: 40
       t.string :slack_ts, limit: 40
+      t.string :gif_url, limit: 500 # the GIF picked for this send, kept so the log and the A/B numbers can see which one went out
       t.datetime :sent_at
       t.integer :clicks, null: false, default: 0
       t.datetime :clicked_at

@@ -22,7 +22,7 @@ class Dms::IntroTest < ActiveSupport::TestCase
 
   def create_intro(enabled: true)
     create_dm(key: "intro", enabled: enabled, max_sends_per_user: 1, counts_toward_caps: false,
-              variants: [ { label: "default", body: "Stay on track to get your *{prize}*." } ])
+              variants: [ { label: "default", body: "Stay on track to get {goal}." } ])
   end
 
   test "while the intro is enabled another DM is held back and the intro is offered instead" do
@@ -32,7 +32,8 @@ class Dms::IntroTest < ActiveSupport::TestCase
 
     assert_equal [ "intro" ], DmSend.all.map { |s| s.dm_message.key }
     assert_equal "queued", DmSend.sole.status
-    assert_equal({ "prize" => Prize.find("tshirt").name }, DmSend.sole.vars)
+    assert_equal({ "goal" => "your *#{Prize.find("tshirt").name}*" }, DmSend.sole.vars)
+    assert_equal "Stay on track to get your *#{Prize.find("tshirt").name}*.", Dms::Content.for_send(DmSend.sole).text
     assert_not_nil intro
   end
 
@@ -81,11 +82,20 @@ class Dms::IntroTest < ActiveSupport::TestCase
     assert_equal 0, DmSend.count
   end
 
-  test "a person with no picked prize cannot be sent the intro: the copy needs {prize}" do
+  test "a person with no picked prize is still sent the intro, with 'your prize'" do
     create_intro
     @user.update_columns(prize_key: nil)
-    assert_nil Dms::Intro.offer(@user)
-    assert_equal 0, DmSend.count
+    send = Dms::Intro.offer(@user)
+    assert send
+    assert_equal({ "goal" => "your prize" }, send.vars)
+    assert_equal "Stay on track to get your prize.", Dms::Content.for_send(send).text
+  end
+
+  test "the intro gate does not hold a no-prize player's other DMs forever" do
+    create_intro
+    @user.update_columns(prize_key: nil)
+    Dms::Intro.offer(@user).update!(status: "sent", sent_at: NOON)
+    assert_not Dms::Intro.pending?(@user)
   end
 
   test "someone who is not onboarded is not offered it" do
@@ -106,7 +116,7 @@ class Dms::IntroTest < ActiveSupport::TestCase
     assert_not message.enabled
     assert_equal [ 1, false, 0 ], [ message.max_sends_per_user, message.counts_toward_caps, message.holdout_percent ]
     variant = message.variants.sole
-    assert_equal "Hi there, I'll message you here to help you stay on track to get your *{prize}*. If you'd rather I didn't, tap Unsubscribe below.", variant.body
+    assert_equal "Hi there, I'll message you here to help you stay on track to get {goal}. If you'd rather I didn't, tap Unsubscribe below.", variant.body
     assert_equal [ { "label" => "Unsubscribe", "kind" => "action", "action_id" => "unsubscribe" } ], variant.buttons
     assert variant.valid?
     seed_intro # twice is harmless
