@@ -44,4 +44,8 @@ class Ships::ReadmeTest < ActiveSupport::TestCase
     @ship.update_columns(repo_url: "https://gitlab.com/someone/thing")
     assert_equal({ status: "unsupported" }, read(200, "<p>x</p>"))
   end
+
+  test "a body that arrives as raw bytes keeps its emoji and accents" do
+    assert_includes read(200, "<p>caf\u00e9 \u{1F4BB}</p>".b)[:html], "caf\u00e9 \u{1F4BB}"
+  end
 end

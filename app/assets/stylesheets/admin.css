@@ -171,8 +171,8 @@
 
 /* The review checklist: one vertical list; an answered check collapses to a single line. */
 .review-checklist__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.review-check { background: var(--color-surface, #fffdf0); color: var(--color-text, inherit); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
-.review-check__open { display: grid; gap: var(--space-3); }
+.review-check { min-width: 0; background: var(--color-surface, #fffdf0); color: var(--color-text, inherit); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); padding: var(--space-4); }
+.review-check__open { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .review-check__open[hidden], .review-check__done[hidden] { display: none; }
 .review-check__q { margin: 0; }
 .review-check__evidence > * { margin: 0; }
@@ -577,7 +577,7 @@
 .review-checklist__heading { margin: 0; font-size: var(--text-base); font-weight: 700; }
 
 /* The README inline in the review checklist: a scrollable, collapsible box so a long one never pushes the checks away. */
-.readme-inline { margin-top: var(--space-2); border: 1px solid var(--border, #d9d2c3); border-radius: var(--radius-sm, 8px); background: #fff; }
+.readme-inline { min-width: 0; margin-top: var(--space-2); border: 1px solid var(--border, #d9d2c3); border-radius: var(--radius-sm, 8px); background: #fff; }
 .readme-inline > summary { cursor: pointer; padding: var(--space-2) var(--space-3); font-weight: 700; }
 .readme-inline__body { max-height: 24rem; overflow: auto; padding: var(--space-2) var(--space-3) var(--space-3); overflow-wrap: anywhere; line-height: 1.5; }
 .readme-inline__body img { max-width: 100%; height: auto; }

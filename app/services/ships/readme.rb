@@ -25,7 +25,7 @@ module Ships
       return { status: "missing" } if code == 404
       return { status: "unknown" } unless code == 200
 
-      { status: "ok", html: clean(body.to_s.first(MAX_BYTES), match) }
+      { status: "ok", html: clean(body.to_s.dup.force_encoding(Encoding::UTF_8).scrub.first(MAX_BYTES), match) }
     end
 
     def clean(html, match)
