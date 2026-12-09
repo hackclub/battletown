@@ -9,6 +9,8 @@ Rails.application.routes.draw do
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
   direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
+  # The dashboard tour (coach marks, flag `dashboard_tour`) is over, finished or skipped: remembered on the player so it starts by itself only once.
+  post "dashboard/tour", to: "dashboard#tour", as: :dashboard_tour
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false

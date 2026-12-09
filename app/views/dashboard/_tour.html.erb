@@ -1,0 +1,33 @@
+<%# locals: (d:, quest_items: nil, auto: false) -%>
+<%# The dashboard tour (flag `dashboard_tour`): coach marks. One small bubble points at one part of the stage at a time, with Skip and Next (Done on the last stop),
+    and a ring around that part; the dashboard stays fully visible. It starts by itself once (`auto`, while dashboard_tour_seen_at is empty), after any pop-up
+    that opens by itself (the guide question, the sticker offer) has closed, and the gear menu's "Tour" item replays it (data-tour-replay, see layouts/_account_menu).
+    Finishing or skipping it POSTs the seen-endpoint. Each stop is one <li>: `data-tour-selector` lists the part to point at (the first one on the page and visible
+    wins, `|` between alternatives); a stop whose part is not on the page is skipped. The copy is here so it stays next to what the stage really shows.
+    Controller: tour_controller.js. Styles: tour.css. -%>
+<div class="tour" hidden data-controller="tour" data-tour-auto-value="<%= auto %>" data-tour-seen-url-value="<%= dashboard_tour_path %>">
+  <ol class="tour__steps" hidden>
+    <%# The goal bar when there is one; until a project is linked the band's next step stands in, and the whole band if that is not there either. -%>
+    <li data-tour-target="step" data-tour-selector="#dash-goal|.stage__next .next-step|.stage__next">Code to fill today's bar. At each commit mark, commit; repeat until your daily goal, then commit and ship.</li>
+    <li data-tour-target="step" data-tour-selector=".stage__health">Hours you ship hit the boss.</li>
+    <li data-tour-target="step" data-tour-selector=".stage__prize-image|.stage__prize-emoji|.stage__prize">The coins you earn move you toward your prize.</li>
+    <% if d.boosts_enabled? %>
+      <li data-tour-target="step" data-tour-selector=".stage__prize-area">Code every day to keep your streak.<%= " A team earns +#{team_bonus_percent_text}% on days you both code." if d.boosts.crew %></li>
+    <% end %>
+    <% if quest_items&.any? %>
+      <%# Wide windows show the quest rows themselves; narrower ones and phones only the small "Quests" button. -%>
+      <li data-tour-target="step" data-tour-selector=".stage__quest-rows|.stage__quests-open">Set one quest of each difficulty active, then ship. A reviewer confirms each one.</li>
+    <% end %>
+  </ol>
+  <div class="tour__shield" data-tour-target="shield" hidden></div>
+  <div class="tour__ring" data-tour-target="ring" aria-hidden="true" hidden></div>
+  <div class="tour__bubble" role="dialog" aria-label="Dashboard tour" aria-describedby="tour-text" tabindex="-1" data-tour-target="bubble" hidden>
+    <p class="tour__text" id="tour-text" data-tour-target="text"></p>
+    <div class="tour__foot">
+      <span class="tour__count" data-tour-target="count"></span>
+      <button type="button" class="btn btn--ghost btn--sm tour__skip" data-action="tour#skip">Skip</button>
+      <button type="button" class="btn btn--primary btn--sm tour__next" data-tour-target="next" data-action="tour#next">Next</button>
+    </div>
+    <span class="tour__arrow" data-tour-target="arrow" aria-hidden="true"></span>
+  </div>
+</div>
