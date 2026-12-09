@@ -11,6 +11,8 @@ module Notifications
   #
   # Per-person switches and "no Slack id" are handled by Outbox (a null result, never an error); quiet hours by the
   # dispatcher. Safe to run any number of times, and a failure on one project never stops the others.
+  # NOTE: these hours thresholds disagree with the dashboard's step. A later change replaces them with Dashboard::NextStep.for_user (one decision for both), so do not
+  # build more on them.
   module ShipReminders
     KINDS = %w[ship_reminder ship_mvp].freeze # in threshold order
 
@@ -23,7 +25,11 @@ module Notifications
     # The seconds of coded time at which `kind` fires.
     def threshold_seconds(kind) = thresholds.fetch(KINDS.index(kind.to_s))
 
+    # While the "ship_reminder_dm" engine message is enabled (Dms::CommitShipReminder), it says the same thing from the dashboard's own decision, so this
+    # hours-based scan sends nothing: turning the new message on retires this one without deleting it, and nobody gets both.
     def scan(now: Time.current)
+      return Result.new(scanned: 0, queued: 0) if Dms::CommitShipReminder.replaces_old_ship_reminder?
+
       scanned = 0
       queued = 0
       candidates.find_each do |project|

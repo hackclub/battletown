@@ -1,6 +1,8 @@
 # One wording of a DmMessage. `body` is Slack text with {variable} placeholders (Dms::Template); `buttons` is an array of
 #   { "label", "kind" => "link", "url_template", "style" }   a link: sent as a tracked address (/m/:token?b=<position>) that redirects
-#   { "label", "kind" => "action", "action_id", "value_template", "style" }   an in-Slack button (the handler is a later change)
+#   { "label", "kind" => "action", "action_id", "value_template", "style" }   an in-Slack button (Dms::ButtonHandler answers it)
+# A button may also carry "optional" => true: when a {variable} it needs has no value it is left out of the message instead of making the whole variant
+# unrenderable (a list of candidates that may hold one, two or three entries).
 # `weight` is its share of the split between the active variants.
 class DmVariant < ApplicationRecord
   BODY_MAX = 2900 # Slack allows 3000 characters in a section
@@ -37,6 +39,8 @@ class DmVariant < ApplicationRecord
   end
 
   def button_renderable?(button, vars)
+    return true if button["optional"] == true
+
     field = button["kind"] == "link" ? "url_template" : "value_template"
     button[field].blank? || !Dms::Template.render(button[field], vars, escape: :none).nil?
   end

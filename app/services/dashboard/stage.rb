@@ -47,19 +47,12 @@ module Dashboard
 
     def config = Game::Config.current
 
-    HOUR = 3600
-
-    # The coding since the last ship that makes the player ship soon (4.5 hours: before the deflation threshold's 6 hours, with a commit to make first).
-    LONG_WINDOW = 4.5 * HOUR
+    HOUR = Dashboard::NextStep::HOUR
 
     # The daily goal the bar shows: the pace they chose, else the game's goal (the same number Presenter#build_today uses).
     def goal_seconds = today.goal_minutes * 60
 
     def goal_met? = today.seconds >= goal_seconds
-
-    def uncommitted = presenter.commit_progress.uncommitted_seconds
-
-    def ship_open? = project&.readiness == :ship_open
 
     # No project, or one with no Hackatime project linked: nothing counts yet.
     def nothing_linked? = project.nil? || project.readiness == :no_link
@@ -73,19 +66,16 @@ module Dashboard
 
     def linkable? = presenter.hackatime_project_to_link?
 
-    # The cascade (see the top of this file). The first rule that matches is the answer; the rest are never asked.
-    def step
-      @step ||= if nothing_linked? then (linkable? ? :link : :guide)
-      elsif rejected? then :rejected
-      elsif changes_needed? then :fix
-      elsif ship_open? then :open_ship
-      elsif project.window_seconds > LONG_WINDOW then (uncommitted.positive? ? :commit_and_ship : :ship)
-      elsif goal_met? && project.window_seconds.positive? then (uncommitted.positive? ? :commit_and_ship : :ship)
-      elsif goal_met? && uncommitted.zero? then :done
-      elsif uncommitted > HOUR then :commit
-      else :keep_working
-      end
+    # The cascade (see the top of this file) is Dashboard::NextStep's, shared with the background jobs. The presenter's Hackatime question is only asked when nothing is linked.
+    def next_step
+      @next_step ||= Dashboard::NextStep.call(
+        readiness: project&.readiness, ship_status: project&.ship&.status, window_seconds: project&.window_seconds.to_i,
+        uncommitted_seconds: -> { presenter.commit_progress.uncommitted_seconds }, goal_seconds: goal_seconds, today_seconds: today.seconds,
+        linkable: -> { linkable? }
+      )
     end
+
+    def step = next_step.step
 
     def cta
       case step

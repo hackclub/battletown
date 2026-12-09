@@ -47,12 +47,12 @@ shared:
     # reason: the order page shows what the buyer may see. A hold and a release send nothing.
     order_shipped: "Good news: your order of {item} has shipped! You can see it here: {link} - the Hack Club Battletown team"
     order_fulfilled: "Your order of {item} was handed over. Enjoy it! You can see it here: {link} - the Hack Club Battletown team"
-    order_cancelled: "Your order of {item} was cancelled.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
+    order_cancelled: "Your order of {item} was canceled.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
     order_refunded: "Your order of {item} was refunded.{refund_note} You can see it here: {link} - the Hack Club Battletown team"
     # Team join request (flag `team`), to the team's founder: {name} is who asked, {link} the confirm page where any team member can accept or decline.
     crew_join_request: "{name} would like to join your Battletown team. You can accept or decline here: {link} - the Hack Club Battletown team"
-    # Changes needed (the project can be shipped again): {reason} is the reviewer's to-do list on one line, or their own words.
-    ship_changes_needed: "Thanks for shipping {project}. It needs a few changes before we can approve it: {reason} Do those and ship again whenever you're ready: {link} - the Hack Club Battletown team"
+    # Changes needed (the project can be shipped again): {reason} is the reviewer's to-do list, one to-do per line (and a last line for the ones that did not fit), or their own words.
+    ship_changes_needed: "Thanks for shipping {project}. It needs a few changes before we can approve it:\n{reason}\n\nDo those and ship again whenever you're ready: {link} - the Hack Club Battletown team"
     # Rejected (the project cannot be shipped again): {reason} is the reviewer's reason, {link} the ship page.
     ship_rejected: "Thanks for shipping {project}. We couldn't approve it, and this project can't be shipped again: {reason} You can read it here: {link} - the Hack Club Battletown team"
 
@@ -126,7 +126,7 @@ shared:
       title: "Order handed over"
       hint: "A note when the team marks your order fulfilled."
     order_cancelled:
-      title: "Order cancelled by the team"
+      title: "Order canceled by the team"
       hint: "A note if the team cancels an order for you and your coins come back."
     order_refunded:
       title: "Order refunded"

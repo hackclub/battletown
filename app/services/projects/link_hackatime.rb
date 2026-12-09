@@ -24,7 +24,8 @@ module Projects
       "Couldn't link that: #{link.errors.full_messages.to_sentence}."
     end
 
-    def initialize(project:, user:, project_name:, hackatime_names:)
+    def initialize(project:, user:, project_name:, hackatime_names:, link_method: "manual")
+      @link_method = link_method
       @project = project
       @user = user
       @project_name = project_name
@@ -36,7 +37,7 @@ module Projects
       return failure("Add at least one Hackatime project to link.") if @names.empty?
 
       # Not built through the association, so the project's own validation does not trip over the links'.
-      links = @names.map { |name| HackatimeLink.new(project: @project, user: @user, hackatime_project: name, link_method: "manual") }
+      links = @names.map { |name| HackatimeLink.new(project: @project, user: @user, hackatime_project: name, link_method: @link_method) }
       bad = links.find { |link| !link.valid? }
       return failure(self.class.error_message(bad, bad.hackatime_project, @user)) if bad
       return failure(@project.errors.full_messages.to_sentence) unless @project.valid?

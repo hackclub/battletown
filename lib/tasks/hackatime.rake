@@ -23,6 +23,7 @@ namespace :hackatime do
       credited = Hours::Sync::Summary.empty
       users.find_each do |user|
         credited += Hours::Sync.call(user, source: source)
+        Dms::AfterSync.call(user)
         counts[:synced] += 1
       rescue Hackatime::Client::AuthError
         counts[:needs_reconnect] += 1
