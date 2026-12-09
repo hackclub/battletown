@@ -17,12 +17,10 @@ class ShopController < ApplicationController
     end
   end
 
-  # The grid shows what can be sent to the "Ship to" country (Shop::ShipTo; everything until one is known), and says how much is left out.
+  # The grid shows what can be sent to the "Ship to" country (Shop::ShipTo; everything until one is known). What can't go there is simply not shown.
   def index
-    @country = Shop::ShipTo.country(session)
-    all = Prize.paid # in the order staff set at /admin/shop
-    @prizes = all.select { |prize| prize.ships_to?(@country) }
-    @hidden_count = all.size - @prizes.size
+    country = Shop::ShipTo.country(session)
+    @prizes = Prize.paid.select { |prize| prize.ships_to?(country) } # in the order staff set at /admin/shop
     @total = Coins::Balance.total(current_user)
     track_event(:shop_viewed)
   end

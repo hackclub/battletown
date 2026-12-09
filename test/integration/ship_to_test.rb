@@ -51,13 +51,13 @@ class ShipToTest < ActionDispatch::IntegrationTest
     assert_equal 1, @fake_hca.requests_for("GET", "/api/v1/me").size, "the list is looked up once and reused"
   end
 
-  test "choosing the UK address hides what can't be sent there and says how many" do
+  test "choosing the UK address hides what can't be sent there, without a word about it" do
     browse
     choose("addr_school")
     assert_redirected_to shop_path
     assert_equal({ "id" => "addr_school", "country" => "GB" }, session[:ship_to])
     assert_not_includes shelf_keys, "tshirt"
-    assert_select "[data-testid=ship-to-hidden]", "1 item can't be sent to the UK, so it isn't shown."
+    assert_no_match(/can't be sent/, response.body)
     assert_select "#shop-item-tshirt-dialog", 0, "its pop-up is gone too"
   end
 

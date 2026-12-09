@@ -310,5 +310,9 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 .ship-to__form, .ship-to__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ship-to__label { font-weight: 700; }
 .ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
-.ship-to__hidden { margin: 0; color: var(--color-text-muted); }
-.shop-sale-note { margin: 0; font-weight: 700; }
+/* The sale banner: the full width of the page at its very top (it takes back the page's top padding, so the top row below it does not). */
+.shop-sale-banner { margin: calc(var(--space-8) * -1) 0 0; padding: var(--space-4) var(--space-4); background: var(--color-primary); color: var(--color-primary-contrast);
+  font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); text-align: center; text-wrap: balance; }
+.shop-sale-banner__word { text-transform: uppercase; letter-spacing: 0.04em; margin-inline-end: 0.35em; }
+.shop-sale-banner + .shop-hud { margin-block-start: 0; }
+@media (min-width: 48rem) { .shop-sale-banner { margin-block-start: calc(var(--space-12) * -1); font-size: var(--text-3xl); padding-block: var(--space-6); } } /* the page's top padding is larger here */

@@ -4,6 +4,11 @@
     way back, and "Your orders", the orders pop-up, once there is an order), and the page keeps only its name. The free sticker is a pop-up on the dashboard. -%>
 <%# The gear below has the account links, so the footer does not repeat them (layouts/_footer_account). -%>
 <% content_for :account_menu_in_page, true %>
+<%# The sale (ShopItems::Sale): a full-width banner at the very top while it runs and something here is on sale. Large text, so cream on pink
+    (3.14:1) passes for its size. -%>
+<% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
+  <p class="shop-sale-banner" data-testid="shop-sale-note"><span class="shop-sale-banner__word">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</p>
+<% end %>
 <div class="shop-hud">
   <%# The way back, first on the left: a round quiet button like the gear on the right, the site's arrow icon (design/icon-arrow.svg) turned to point left. It is drawn in its own
       centered 42-unit box, so the button only has to center the box. The coin tag follows it, so the button never covers the tag. -%>
@@ -27,12 +32,6 @@
         <p class="small">Loading your addresses…</p>
       <% end %>
       <button type="submit" class="btn btn--sm" data-ship-to-target="button">Show items</button>
-    <% end %>
-    <% if @prizes.any?(&:on_sale?) && ShopItems::Sale.ends_at %>
-      <p class="shop-sale-note" data-testid="shop-sale-note"><span class="badge badge--primary sale-tag">Sale</span> Lower prices until <%= ShopItems::Sale.ends_at.in_time_zone("America/New_York").strftime("%B %-d") %>.</p>
-    <% end %>
-    <% if @hidden_count.positive? %>
-      <p class="small ship-to__hidden" data-testid="ship-to-hidden"><%= pluralize(@hidden_count, "item") %> can't be sent to <%= country_name(@country) %>, so <%= @hidden_count == 1 ? "it isn't" : "they aren't" %> shown.</p>
     <% end %>
   </div>
   <%# The shelf: each item is its photo (backdrop removed) standing on a maroon shelf band in front of a tilted blue panel, with a white label tag
