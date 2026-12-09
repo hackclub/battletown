@@ -17,10 +17,14 @@
 #
 # Deleted with the user and with the project by the database (ON DELETE CASCADE). `reviewer_id` is a staff user and
 # is nulled when that user is deleted. Transitions live in Ships::Submit, Ships::Approve, Ships::Reject and
-# Ships::Withdraw (each locks the ship or the project row); the unique index allows one open ship per project.
+# Ships::Withdraw (each locks the ship or the project row); the unique index allows one draft per project and Ship::MAX_OPEN ships open.
 class Ship < ApplicationRecord
   STATUSES = %w[draft submitted approved rejected changes_needed withdrawn].freeze
   OPEN_STATUSES = %w[draft submitted].freeze
+  # The statuses of a decision about a ship that was sent, or a ship still waiting (a draft or a withdrawn ship is neither): what Project#decision_ship reads.
+  DECISION_STATUSES = %w[submitted approved rejected changes_needed].freeze
+  # A project can hold this many open ships at once: a waiting ship and a draft, or two waiting ships, so a player can ship again before the first is reviewed.
+  MAX_OPEN = 2
   # The statuses a reviewer sends a ship back with: both carry the reviewer's words in `rejection_reason`.
   SENT_BACK_STATUSES = %w[rejected changes_needed].freeze
   # The statuses whose window is spoken for (a changes-needed or withdrawn ship gives its window back, except a changes-needed one with `hours_spent`:
@@ -115,10 +119,14 @@ class Ship < ApplicationRecord
   validates :damage_multiplier_milli, numericality: { only_integer: true, in: MULTIPLIER_MILLI_RANGE }
   validate :boss_is_assigned_on_submit
   validate :window_is_frozen_after_submission, on: :update
-  validate :one_open_ship_per_project, if: :open?
+  validate :open_ships_per_project, if: :open?
 
   scope :open_now, -> { where(status: OPEN_STATUSES) }
   scope :waiting, -> { where(status: "submitted") }
+  # The ships that deal damage to a boss (and earn its slayer credit): the submitted and approved ones, and a changes-needed ship whose boss had
+  # already fallen when it was sent back (`boss_counted`): a defeat is never undone, so that ship keeps its place in the kill while its hours are free
+  # to ship again. The new ship's hours that already hit a boss deal nothing (`boss_hit_seconds`, see Bosses::Damage).
+  scope :boss_damaging, -> { where(status: WINDOW_STATUSES).or(where(status: "changes_needed", boss_counted: true)) }
   # The ships whose hours cannot be shipped again: the ones that count (submitted or approved), every rejected ship (its project is closed to new ships)
   # and a changes-needed ship whose boss was defeated, whose hours stay spent (Ships::RequestChanges). Not the same as the ships that deal damage
   # (`Bosses::Damage.ships_in`): a spent ship deals none.
@@ -324,11 +332,13 @@ class Ship < ApplicationRecord
     errors.add(:boss, "must be set when a ship is submitted") if (submitting || (boss_required && status_submitted?)) && boss_id.nil?
   end
 
-  def one_open_ship_per_project
+  # At most MAX_OPEN ships open at once per project (one waiting plus one draft, or two waiting), and one draft (the database keeps that one too).
+  def open_ships_per_project
     return unless project_id
 
     others = self.class.open_now.where(project_id: project_id)
     others = others.where.not(id: id) if persisted?
-    errors.add(:base, "This project already has a ship waiting") if others.exists?
+    errors.add(:base, "This project already has a draft ship") if status_draft? && others.exists?(status: "draft")
+    errors.add(:base, "This project already has #{MAX_OPEN} ships open") if others.count >= MAX_OPEN
   end
 end

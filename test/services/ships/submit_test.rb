@@ -82,12 +82,18 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal 0, Ship.count
   end
 
-  test "only one open ship per project" do
+  test "a waiting ship does not stop the next one, but a project holds two open ships at most" do
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) } # nothing new to ship yet
+    code(@user, D[10], HOUR)
+    second = submit_ship(@project)
+    assert second.persisted?, second.errors.full_messages.to_sentence
+    assert_operator second.window_start_date, :>, first.window_end_date, "the second window holds only hours the first does not"
+    code(@user, D[11], HOUR)
     error = assert_raises(Ships::Submit::AlreadyOpen) { submit_ship(@project) }
     assert_equal first, error.ship
-    assert_equal 1, Ship.count
+    assert_equal 2, Ship.count
   end
 
   test "withdrawing reopens the window" do

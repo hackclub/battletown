@@ -204,7 +204,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     assert_equal [ 4 * HOUR, 2 ], totals
   end
 
-  test "a ship rejected after its boss fell keeps its hours spent, so the bar does not count them" do
+  test "a ship sent back after its boss fell is left out of the bar: its hours deal no second hit" do
     reviewer = users(:onboarded)
     project = unshipped_project("spent", seconds: 2 * HOUR)
     ship = submit_ship(project)
@@ -216,8 +216,9 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
 
     Ships::RequestChanges.call(ship: ship, reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ])
 
-    assert ship.reload.hours_spent
-    assert_not freed.reload.hours_spent
+    assert ship.reload.boss_counted
+    assert_not ship.hours_spent
+    assert_not freed.reload.boss_counted
     assert_equal [ 2 * HOUR, 1 ], totals
   end
 
