@@ -33,7 +33,6 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     optional = Airtable::SubmissionConfig::OPTIONAL_FIELDS.map(&:to_s)
     assert_equal (committed.blanks - %w[base_id table_id]).sort, (raw[:fields].select { |_, id| id.to_s.strip.empty? }.keys.map(&:to_s) - optional).sort
     assert_equal false, committed.allow_incomplete, "incomplete rows are never sent unless the owner decides otherwise"
-    assert_operator committed.screenshot_consent_version, :>=, 1
   end
 
   test "every field has its exact name for the setup spec, and a filled-in id that does not look like one fails at load" do

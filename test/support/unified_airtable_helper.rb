@@ -92,17 +92,14 @@ module UnifiedAirtableHelper
     ship
   end
 
-  # :r2 (in R2, uploaded under the "goes to Hack Club" copy), :old_consent (in R2, uploaded before that copy: never sent), :postgres (consented,
-  # but still in the database), :none.
+  # :r2 (in R2), :postgres (still in the database), :none.
   def add_screenshot(ship, where, position: 1)
     case where
-    when :r2, :old_consent
+    when :r2
       ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: nil, storage_key: ImageStore::Keys.generate(:ship),
-                        storage_content_type: "image/webp", byte_size: 12, width: 1, height: 1, sha256: SecureRandom.hex(32),
-                        hack_club_consent_at: (NOW - 2.days if where == :r2))
+                        storage_content_type: "image/webp", byte_size: 12, width: 1, height: 1, sha256: SecureRandom.hex(32))
     when :postgres
-      ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: SecureRandom.hex(32),
-                        hack_club_consent_at: NOW - 2.days)
+      ShipImage.create!(ship: ship, user_id: ship.user_id, position: position, content: "RIFFguard", byte_size: 9, width: 1, height: 1, sha256: SecureRandom.hex(32))
     end
   end
 

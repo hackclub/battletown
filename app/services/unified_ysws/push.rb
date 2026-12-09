@@ -41,8 +41,7 @@ module UnifiedYsws
     TALLIES = %i[pushed adopted failed skipped needs_review awaiting_signin awaiting_eligibility released requests halted idle].freeze
 
     Health = Data.define(:reason, :since) # reason: one of HALT_REASONS, as a symbol
-    # `needs_consent`: of the ships to queue, how many have no screenshot uploaded under the "goes to Hack Club" copy (they will wait for a person).
-    Backfill = Data.define(:applied, :to_create, :created, :excluded, :needs_consent)
+    Backfill = Data.define(:applied, :to_create, :created, :excluded)
 
     class << self
       def enabled? = Features.enabled?(:unified_airtable)
@@ -108,14 +107,13 @@ module UnifiedYsws
         included = scope.joins(:user).merge(User.analytics_included)
         to_create = included.count
         excluded = scope.count - to_create
-        needs_consent = 0 # any screenshot may go
-        return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded, needs_consent: needs_consent) unless apply
+        return Backfill.new(applied: false, to_create: to_create, created: 0, excluded: excluded) unless apply
 
         created = 0
         included.order(:reviewed_at, :id).each do |ship|
           created += 1 if UnifiedAirtablePush.create_or_find_by!(ship_id: ship.id).previously_new_record?
         end
-        Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded, needs_consent: needs_consent)
+        Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded)
       end
 
       # Puts every failed ship back in the queue (a person decided it is worth another go). Returns how many.
