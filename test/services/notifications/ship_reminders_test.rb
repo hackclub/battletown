@@ -124,7 +124,7 @@ class Notifications::ShipRemindersTest < ActiveSupport::TestCase
     code(@user, D[7], 5 * HOUR)
     scan
     ship = submit_ship(@project)
-    Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "Please add a demo link.")
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Please add a demo link." ])
     scan
     assert_equal 1, rows.count, "same window, same key: no second message"
   end

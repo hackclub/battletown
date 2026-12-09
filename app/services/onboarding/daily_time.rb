@@ -5,7 +5,7 @@ module Onboarding
   module DailyTime
     # The minutes a day the pace question really offers (OnboardingsHelper::ONBOARDING_PACES is this list). Every "about N minutes a day" a person
     # reads before that question rounds UP to one of these, so each figure shown is one they can pick; a need above the last one is not offered.
-    PACES = [ 30, 60, 120, 180 ].freeze
+    PACES = [ 30, 60, 120, 180, 240, 300 ].freeze
 
     module_function
 
@@ -54,28 +54,17 @@ module Onboarding
       PACES.find { |pace| raw <= pace }
     end
 
-    # The paces the pace step offers for a prize: only those that finish by the end of the program. The usual choices first; when none of them
-    # finishes, the bigger valid paces (User::PACES, such as 4 hours). Empty when no pace at all finishes: the step then offers other prizes
-    # (alternative_prizes) instead of a pace that cannot work.
+    # The paces the pace step offers for a prize: only those that finish by the end of the program. Empty when even the biggest pace (PACES.last) cannot:
+    # such a prize is not offered in the onboarding prize picker (pickable?), and a saved one is sent back to it.
     def offered_paces(hours, today: Time.zone.today, ends_on: self.ends_on)
       return PACES unless hours.to_f.positive?
 
-      fits = ->(list) { list.select { |minutes| reachable?(hours, minutes, today: today, ends_on: ends_on) } }
-      fits.(PACES).presence || fits.(User::PACES.select { |minutes| minutes > PACES.max })
+      PACES.select { |minutes| reachable?(hours, minutes, today: today, ends_on: ends_on) }
     end
 
-    # True when no pace at all finishes the prize by the end of the program.
-    def none_in_time?(hours, today: Time.zone.today, ends_on: self.ends_on)
-      hours.to_f.positive? && offered_paces(hours, today: today, ends_on: ends_on).empty?
-    end
-
-    # When no pace finishes `prize`, a few cheaper prizes that do at one of the usual paces (PACES): the closest in price first, up to `limit`.
-    # Each is [prize, the smallest usual pace that finishes it].
-    def alternative_prizes(prize, limit: 3, today: Time.zone.today, ends_on: self.ends_on)
-      Prize.paid.select { |other| other.coins < prize.coins && other.hours.to_f.positive? }.sort_by { |other| -other.coins }.filter_map do |other|
-        pace = PACES.find { |minutes| reachable?(other.hours, minutes, today: today, ends_on: ends_on) }
-        [ other, pace ] if pace
-      end.first(limit)
+    # Can the onboarding prize picker offer a prize of `hours`? Yes when the biggest pace a day (PACES.last) earns it by the end of the program.
+    def pickable?(hours, today: Time.zone.today, ends_on: self.ends_on)
+      !hours.to_f.positive? || reachable?(hours, PACES.last, today: today, ends_on: ends_on)
     end
 
     # "about 30 minutes a day", "about 1.5 hours a day", "about 2 hours a day".

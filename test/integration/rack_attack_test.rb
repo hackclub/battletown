@@ -124,6 +124,21 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
   end
 
+  test "Check again is allowed 120 times a minute per address, so a classroom behind one address is not blocked, and a signed-in person still gets 20" do
+    120.times { |i| post "/dashboard/commit/check", headers: { "REMOTE_ADDR" => "203.0.113.40" } }
+    assert_not_equal 429, response.status
+    post "/dashboard/commit/check", headers: { "REMOTE_ADDR" => "203.0.113.40" }
+    assert_response :too_many_requests
+    post "/dashboard/commit/check", headers: { "REMOTE_ADDR" => "203.0.113.41" }
+    assert_not_equal 429, response.status
+
+    sign_in_as(users(:onboarded))
+    20.times { post "/dashboard/commit/check", headers: { "REMOTE_ADDR" => "203.0.113.42" } }
+    assert_not_equal 429, response.status
+    post "/dashboard/commit/check", headers: { "REMOTE_ADDR" => "203.0.113.42" }
+    assert_response :too_many_requests
+  end
+
   test "a spoofed leading X-Forwarded-For entry does not reset the limit behind a proxy" do
     61.times do |i|
       post "/auth/hack_club", headers: { "REMOTE_ADDR" => "10.0.0.2", "X-Forwarded-For" => "198.51.100.#{i}, 203.0.113.9" }

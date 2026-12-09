@@ -36,7 +36,6 @@ module Ships
     class Refused < StandardError; end
     class NoHackatimeLink < Refused; end
     class NoHours < Refused; end
-    class TooFewHours < Refused; end
     class AlreadyOpen < Refused
       attr_reader :ship
 
@@ -46,6 +45,10 @@ module Ships
       end
     end
     class NotEditable < Refused; end
+    # A reviewer rejected this project's last ship (Ships::Reject): it cannot be shipped again, not even as a draft.
+    class ProjectRejected < Refused
+      def initialize(message = "this project was rejected, so it can't be shipped again") = super
+    end
     # A staff member has simulated time on their own account (StaffSimulation): sending a ship for review would put it on the live boss,
     # which everybody shares, so it is refused until the simulated time is reset. A draft is fine (the ship page shows the hours). Someone who
     # is no longer staff is never refused: StaffSimulation.blocks? takes their leftover simulated rows out first (a system removal).
@@ -144,9 +147,9 @@ module Ships
     end
 
     def check_window!(window)
+      raise ProjectRejected if @project.rejected_ship
       raise NoHackatimeLink, "link a Hackatime project first" unless @project.hackatime_links.exists?
       raise NoHours, "no coded time since the last ship" if window.empty?
-      raise TooFewHours, "not enough coded time yet" if @submit && window.seconds < @config.min_seconds
       raise SimulatedTime if @submit && @simulated
     end
 

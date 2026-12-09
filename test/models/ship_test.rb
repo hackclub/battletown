@@ -33,14 +33,18 @@ class ShipTest < ActiveSupport::TestCase
     assert build_ship(status: "draft", description: nil, submitted_at: nil, repo_url: nil).valid?
   end
 
-  test "the GitHub link is required to submit, must be a GitHub repo over https and is tidied" do
+  test "the git link is required to submit, must be a repository link over https on any git host, and is tidied" do
     assert_not build_ship(repo_url: nil).valid?
-    [ "http://github.com/a/b", "https://gitlab.com/a/b", "https://github.com/a", "https://github.com/a/b/tree/main", "javascript:alert(1)", "https://github.com/#{'a' * 40}/x" ].each do |bad|
+    [ "http://github.com/a/b", "https://gitlab.com/a", "http://gitlab.com/a/b", "https://github.com/a", "https://github.com/a/b/tree/main", "javascript:alert(1)", "https://github.com/#{'a' * 40}/x" ].each do |bad|
       assert_not build_ship(repo_url: bad).valid?, bad
     end
     ship = build_ship(repo_url: "https://www.GitHub.com/Octo/Space-Farm.git/")
     assert ship.valid?
     assert_equal REPO, ship.repo_url
+    gitlab = build_ship(repo_url: "HTTPS://GitLab.com/Octo/Space-Farm.git/")
+    assert gitlab.valid?
+    assert_equal "https://gitlab.com/Octo/Space-Farm", gitlab.repo_url
+    gitlab.save!
   end
 
   test "the demo link is optional, https only and at most 300 characters" do
@@ -104,7 +108,8 @@ class ShipTest < ActiveSupport::TestCase
       "submitted without a description" => { description: "  " },
       "description over 1000" => { description: "x" * 1001 },
       "submitted without a repo" => { repo_url: nil },
-      "repo not on GitHub" => { repo_url: "https://example.com/a/b" },
+      "repo link with no repository in it" => { repo_url: "https://example.com/a" },
+      "github deep link" => { repo_url: "https://github.com/a/b/tree/main" },
       "repo over http" => { repo_url: "http://github.com/a/b" },
       "demo over http" => { demo_url: "http://example.com" },
       "demo with a space" => { demo_url: "https://exa mple.com" },

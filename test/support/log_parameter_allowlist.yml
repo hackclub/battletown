@@ -99,7 +99,6 @@ take_over: "a flag: take over another reviewer's claim on a ship (the review que
 
 # --- flags and confirmations ---
 refresh: "1 on the address card's check-again button"
-stay: "the step to return to, from a fixed list"
 edit: "a flag"
 cutout: "a flag"
 managed: "1 when the Hackatime picker list was on the form"
@@ -165,7 +164,8 @@ section: "which admin dashboard section to load: one of people, pipeline, progra
 source: "enum: which survey channel took the answer (orpheus or strip), checked against a fixed list"
 via: "enum: how Orpheus was sent away (not_now or shoo), or the YSWS program key a landing sent through sign-in (crescent or terra), checked against a fixed list"
 outcome: "enum: how staff resolved a stuck Airtable push (sent or retry), checked against a fixed list"
-crew_action: "enum: the onboarding crew step's button (start a team, or skip)"
+crew_action: "enum: the onboarding team step's row (create, join or skip)"
+invite: "flag: the onboarding team step's invite view (?invite=1 after Start a team)"
 
 base: "a timestamp the review page sends back (when its draft was last saved), to detect a newer draft"
 force: "a flag: save the review draft over another reviewer's newer one"

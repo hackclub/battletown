@@ -102,17 +102,15 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     view_and_answer("age", age_group: "teen")
     assert_fired_once(:onboarding_step_viewed, step: "age")
     view_and_answer("prize", prize_key: "tshirt")
-    view_and_pick("made", "never")
-    view_and_pick("support")
-    view_and_pick("coding_when", "morning")
+    view_and_pick("coding_when", "evening")
     view_and_answer("schedule", coding_day_names: %w[monday friday], coding_time: "18:30", time_zone: PROBE_ZONE, pace_minutes: 45)
     get onboarding_step_path("signup"), headers: browser_headers
 
-    assert_equal %w[age prize made support coding_when schedule signup],
+    assert_equal %w[age prize coding_when schedule signup],
                  events(:onboarding_step_viewed).map { |event| event.props["step"] }.uniq.sort_by { |name| OnboardingsController::STEPS.index(name) }
     completed = events(:onboarding_step_completed).map(&:props)
     assert_equal [
-      { "step" => "age" }, { "step" => "prize", "prize_key" => "tshirt" }, { "step" => "made" }, { "step" => "support" }, { "step" => "coding_when" },
+      { "step" => "age" }, { "step" => "prize", "prize_key" => "tshirt" }, { "step" => "coding_when" },
       { "step" => "schedule", "days_count" => 2, "pace_minutes" => 45 }
     ], completed
     assert_equal [ nil ], events(:onboarding_step_completed).map(&:user_id).uniq, "nobody is signed in yet: the events belong to the visit"
@@ -172,9 +170,6 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     get onboarding_step_path("age"), headers: browser_headers
     step("age", age_group: "teen")
     step("prize", prize_key: "tshirt")
-    view_and_pick("made", "never")
-    view_and_pick("support")
-    view_and_pick("coding_when", "morning")
     step("schedule", coding_day_names: %w[tuesday], coding_time: "07:15", time_zone: PROBE_ZONE)
     sign_up_as("ident!probe-privacy")
     User.find_by!(hca_uid: "ident!probe-privacy").update!(onboarding_step: 5)
@@ -274,6 +269,30 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_equal %w[access_denied other scope other], events(:hackatime_link_failed).map { |event| event.props["reason"] }
     assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
     assert_not_tracked(:hackatime_linked)
+  end
+
+  test "a denied or failed GitHub link goes back to the dashboard's commit pop-up with a quiet notice, never the sign-in failure page, and records github_link_failed" do
+    sign_in_returning(users(:onboarded))
+    AnalyticsEvent.delete_all
+
+    get "/auth/failure", params: { message: "access_denied", strategy: "github" }, headers: browser_headers
+    assert_redirected_to dashboard_path(commit: 1)
+    assert_equal "GitHub wasn't connected. You can try again any time.", flash[:notice]
+    assert_nil flash[:alert]
+    get "/auth/failure", params: { message: "weird PROBE-DETAIL", strategy: "github" }, headers: browser_headers
+    assert_redirected_to dashboard_path(commit: 1)
+
+    assert_equal %w[access_denied other], events(:github_link_failed).map { |event| event.props["reason"] }
+    assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
+    assert_not_tracked(:auth_failed)
+    assert_not_tracked(:signed_out)
+  end
+
+  test "a GitHub link failure with nobody signed in sends them to the landing page, not a sign-in error" do
+    get "/auth/failure", params: { message: "access_denied", strategy: "github" }, headers: browser_headers
+    assert_redirected_to root_path
+    assert_not_tracked(:github_link_failed)
+    assert_not_tracked(:auth_failed)
   end
 
   test "a working Hackatime link that breaks records hackatime_needs_reconnect once, with the error code only" do

@@ -381,15 +381,14 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_match(/\ANo coded time on this project since your last ship yet/, panel.reason)
   end
 
-  test "a project with less than the minimum hours says how far there is to go" do
+  test "a project with only a short window can ship: there is no minimum" do
     make_project(@user)
-    code(@user, TODAY - 1, 1500)
+    code(@user, TODAY - 1, 600)
     panel = present.project
-    assert_equal :too_few, panel.readiness
-    refute panel.can_ship
-    assert_equal "25 minutes", panel.window_text
-    assert_equal "1 hour", panel.min_text
-    assert_equal "You need at least 1 hour on this project to ship. You have 25 minutes so far, 35 minutes to go.", panel.reason
+    assert_equal :ready, panel.readiness
+    assert panel.can_ship
+    assert_equal "10 minutes", panel.window_text
+    assert_nil panel.reason
   end
 
   test "time on another Hackatime project is not counted toward this one" do
@@ -442,10 +441,10 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     project = make_project(@user)
     code(@user, TODAY - 1, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:onboarded), reason: "The demo link does not open")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:onboarded), todos: [ "The demo link does not open" ])
     panel = present.project
-    assert_equal "rejected", panel.ship.status
-    assert_equal "Needs changes", panel.ship.label
+    assert_equal "changes_needed", panel.ship.status
+    assert_equal "Changes needed", panel.ship.label
     assert_equal "The demo link does not open", panel.ship.reason
     assert_equal :ready, panel.readiness
   end

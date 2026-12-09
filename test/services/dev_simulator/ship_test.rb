@@ -173,7 +173,7 @@ class DevSimulatorShipTest < ActiveSupport::TestCase
     assert_raises(DevSimulator::Refused) { ship!(mode: "percent", percent: 101) }
     assert_raises(DevSimulator::Refused) { ship!(mode: "count", count: 0) }
     assert_raises(DevSimulator::Refused) { ship!(mode: "count", count: 201) }
-    assert_raises(DevSimulator::Refused) { ship!(mode: "all", hours_min: 0.5, hours_max: 2) } # under the one hour a ship needs
+    assert_raises(DevSimulator::Refused) { ship!(mode: "all", hours_min: 0, hours_max: 2) } # a ship needs some time
     assert_raises(DevSimulator::Refused) { ship!(mode: "all", hours_min: 1, hours_max: 101) }
     assert_raises(DevSimulator::Refused) { ship!(mode: "all", hours_min: 101, hours_max: 101) }
     assert_raises(DevSimulator::Refused) { ship!(mode: "all", hours_min: 3, hours_max: 2) }

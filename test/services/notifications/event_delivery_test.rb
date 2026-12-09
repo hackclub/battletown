@@ -85,12 +85,24 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     assert_no_match(/\{|\}/, verified)
   end
 
-  test "ship_rejected carries the reason and a link that pre-fills the fix" do
+  test "ship_rejected carries the reason and a link to the ship, and says the project can't be shipped again" do
     code(@user, D[7], HOUR)
     ship = submit_ship(@project)
     Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "The demo link does not open")
     text = text_for(Notification.find_by!(kind: "ship_rejected"))
     assert_includes text, "The demo link does not open."
+    assert_includes text, "can't be shipped again"
+    assert_includes text, "#{APP}/ships/#{ship.id}"
+    assert_not_includes text, "?from="
+  end
+
+  test "ship_changes_needed lists the to-dos and links to the pre-filled fix" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open the game", "Add a line to the README on how to play" ])
+    assert_empty Notification.where(kind: "ship_rejected")
+    text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
+    assert_includes text, "\u2022 Make the demo link open the game \u2022 Add a line to the README on how to play"
     assert_includes text, "#{APP}/projects/#{@project.id}/ships/new?from=#{ship.id}"
   end
 

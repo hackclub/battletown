@@ -563,24 +563,17 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
   white-space: nowrap;
 }
 /* The goal tick at the bar's far end stands inside the bar (not half out of it), so the bar, the tick and its label end at the same right margin as the left. */
-.goal-tick--ship.is-marked { margin-inline-start: -0.25rem; }
-.goal-tick--ship .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
+.goal-tick--goal.is-marked { margin-inline-start: -0.25rem; }
+.goal-tick--goal .goal-tick__label { inset-inline-start: auto; inset-inline-end: 0; transform: none; text-align: end; }
 .goal-ticks { list-style: none; margin: 0; padding: 0; }
-/* Below 40rem the goal's long label ("goal · ship") could reach the last commit label on a long day (3h · commit at 75% of a 4-hour bar), so the end says
-   just "goal" there. The long words stay for assistive tech (the short copy is aria-hidden). */
-.goal-tick__short { display: none; }
-@media (max-width: 40rem) {
-  .goal-tick--ship .goal-tick__full:has(+ .goal-tick__short) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .goal-tick--ship .goal-tick__short { display: inline; }
-}
 /* A mark the bar has passed: its tick sits on the filled part in a darker shade of the ground, and its label is checked. An upcoming one stays cream. */
 .goal-tick.is-done { background: color-mix(in srgb, var(--color-bg) 35%, var(--color-ink-blue)); }
 .goal-tick.is-done .goal-tick__label::before { content: "\2713\00a0"; }
-/* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the commit and goal labels
+/* The 15-minute streak's mark: a tick across the bar like the others, its short label ("15m") ABOVE the bar so it never meets the goal label
    under it, starting at the tick so it never runs off the bar's left end. Gold once today has reached it (and its label is checked). */
 :root { --flame: #f4ae3d; --flame-off: #a9adb8; }
 .goal-card__track--streak { --streak-room: 1.5rem; padding-block-start: calc(var(--streak-room) + var(--space-1)); }
-.goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the commit and goal ticks start where they did, just above the bar */
+.goal-card__track--streak .goal-tick.is-marked { inset-block-start: var(--streak-room); } /* the goal tick starts where it did, just above the bar */
 .goal-streak-mark { display: none; }
 .goal-streak-mark.is-marked {
   display: block;
@@ -1017,3 +1010,25 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .track__clock--small .track__clock-icon { inline-size: 0.875rem; block-size: 0.875rem; }
 @media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-md); } .boost-row__head .track__clock--small { font-size: 0.8125rem; } }
 @media (min-width: 64rem) { .boost-card .boost-row__title { font-size: var(--text-base); } .boost-row__head .track__clock--small { padding-inline: var(--space-2); } }
+
+/* The commit pop-up (dashboard/_commit_dialog): its progress row, its one main button and its repository form. The numbered circle is the team invite's chip (.crew-invite__chip). */
+.commit-steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.commit-steps__step { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 700; }
+.commit-steps .commit-steps__chip { inline-size: 1.5rem; block-size: 1.5rem; background: var(--color-bg); font-size: var(--text-sm); font-weight: 800; }
+.commit-steps__step--current { color: var(--color-ink-blue); }
+.commit-steps__step--current .commit-steps__chip { background: var(--color-primary); color: var(--color-primary-contrast); }
+.commit-steps__step--done { color: var(--color-ink-blue); }
+.commit-steps__step--done .commit-steps__chip { background: var(--color-success); color: var(--color-bg); }
+.boosts__actions { justify-content: flex-start; }
+.boosts__actions > form { margin: 0; }
+.boosts__form { display: grid; gap: var(--space-2); }
+.boosts__form > * { margin: 0; }
+/* "Changes from your reviewer": the to-dos above the next step, plain tick boxes (the same look as the ship form's reviewer notes). */
+.changes-todos { inline-size: 100%; margin-block-start: var(--space-3); }
+.changes-todos__box { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-lg, 1rem); background: var(--color-bg); color: var(--color-text); text-align: start; min-inline-size: 0; }
+.changes-todos__title { margin: 0 0 var(--space-1); font-family: inherit; font-size: var(--text-sm); font-weight: 700; }
+.changes-todos__quote { margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-3); border-inline-start: 4px solid var(--color-border); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.changes-todos__row { display: flex; align-items: flex-start; gap: var(--space-3); min-block-size: 2.25rem; padding-block: var(--space-1); font-size: var(--text-sm); font-weight: 500; cursor: pointer; overflow-wrap: anywhere; }
+.changes-todos__row > input { margin-block-start: 0.05rem; inline-size: 1.25rem; block-size: 1.25rem; }
+.changes-todos__row > span { padding-block-start: 0.05rem; }
+.changes-todos a { color: var(--color-link-on-light, var(--color-ink-blue)); text-decoration: underline; text-underline-offset: 0.2em; }

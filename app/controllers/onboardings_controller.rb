@@ -3,10 +3,12 @@ class OnboardingsController < ApplicationController
   # step after them; account (identity check, how you found us) and celebrate need the signed-in user.
   # The list itself lives in Onboarding::Flow (one ordered list read by this controller, the progress bar and the tests).
   STEPS = Onboarding::Flow::KEYS
+  # Screens taken out of the flow (2026-12-08). An old tab or bookmark on one goes back to wherever the person's place is (set_step).
+  REMOVED_STEPS = %w[made support stops stops_answer].freeze
   # The screens with a page of their own; every other step renders the generic choice, multi or info page.
   OWN_PAGE = %w[age prize schedule signup account found crew celebrate].freeze
   # The page each saved phase (users.onboarding_step, 0-6) stands for, for people who come back with no session.
-  PHASE_PAGE = %w[age prize made schedule signup account celebrate].freeze
+  PHASE_PAGE = %w[age prize coding_when schedule signup account celebrate].freeze
   # Steps a signed-in user has no need for: the age gate is for visitors, and they are already signed up.
   SKIPPED_WHEN_SIGNED_IN = %w[age signup].freeze
   # Saving these plays a short "N others picked this too" transition over the next step (see OnboardingProof).
@@ -105,7 +107,7 @@ class OnboardingsController < ApplicationController
     return false unless signed_in? && !current_user.onboarded?
 
     (@step == "account" && hackatime_ready?) || (@step == "found" && (current_user.referral_source.present? || current_user.heard_about.present?)) ||
-      (@step == "crew" && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask
+      (@step == "crew" && params[:invite].blank? && TeamMembership.exists?(user_id: current_user.id)) # already in a crew: nothing to ask (unless they just started it and are inviting)
   end
 
   # The optional crew step (flag `team`, so the step is only ever visible with it on): start a team or skip. Every answer
@@ -114,14 +116,24 @@ class OnboardingsController < ApplicationController
     return redirect_to onboarding_step_path("celebrate") unless signed_in?
 
     case params[:crew_action].to_s
-    when "create" then Teams::Crew.create!(user: current_user)
+    when "create"
+      # Starting a team keeps them here to invite people: the same link and Copy button as the dashboard's team pop-up, then Continue (Armand, 2026-12-08).
+      Teams::Invites.general_link_team!(current_user)
+      return redirect_to(onboarding_step_path("crew", invite: 1))
+    when "join"
+      link = params[:crew_link].to_s.strip
+      @crew_join = true
+      return render("crew") if link.empty? # the "I have a team link" row: show the box for the link
+      Teams::Invites.request_join!(user: current_user, token: link[Team::TOKEN_FORMAT_PATH].to_s)
+      flash[:notice] = "Asked to join. A teammate lets you in from their dashboard."
     end
     advance
     subject.save
     track_event(:onboarding_step_completed, step: "crew")
     redirect_to onboarding_step_path(STEPS.fetch(next_index))
   rescue Teams::Crew::Error => error
-    flash.now[:alert] = error.message
+    # A bad link is said once, under its box; anything else (no team made) in the page's banner.
+    @crew_join ? (@crew_error = error.message) : (flash.now[:alert] = error.message)
     render "crew", status: :unprocessable_content
   end
 
@@ -141,6 +153,8 @@ class OnboardingsController < ApplicationController
   def signed_in_flow? = signed_in?
 
   def set_step
+    return redirect_to(onboarding_path) if REMOVED_STEPS.include?(params[:step])
+
     @step = STEPS.find { |step| step == params[:step] } || (return head :not_found)
     @index = STEPS.index(@step)
   end
@@ -153,6 +167,8 @@ class OnboardingsController < ApplicationController
       redirect_to onboarding_step_path(STEPS.fetch(current_user.onboarded? ? first_index : unlocked_index))
     elsif !Onboarding::Flow.visible?(Onboarding::Flow.find(@step), answers, signed_in: signed_in?)
       redirect_to onboarding_step_path(Onboarding::Flow.from(@index, answers, signed_in: signed_in?)) # a screen these answers make pointless
+    elsif @step == "schedule" && !current_user&.onboarded? && prize_cannot_be_earned?
+      redirect_to onboarding_step_path("prize")
     elsif @index > unlocked_index
       redirect_to onboarding_step_path(STEPS.fetch(unlocked_index))
     elsif @step == "celebrate" && signed_in? && !hackatime_ready?
@@ -162,10 +178,14 @@ class OnboardingsController < ApplicationController
 
   # The one onboarding page someone who has finished may still open: the schedule, from "Change pace" or Settings (?edit=1),
   # and the save it sends. Anything else, an old page reached with Back included, goes to the dashboard.
-  def editing_plan? = (@step == "schedule" && (params[:edit].present? || !request.get?)) || switching_prize_from_schedule?
+  def editing_plan? = @step == "schedule" && (params[:edit].present? || !request.get?)
 
-  # The pace step offers other prizes when none can finish in time; picking one saves the prize and comes back to the pace step.
-  def switching_prize_from_schedule? = @step == "prize" && request.patch? && params[:stay] == "schedule"
+  # A saved prize the biggest daily goal cannot earn by the end of the program (it was picked before the picker left such prizes out, or the days
+  # ran out since): the pace slider would have nothing to offer, so the person goes back to pick again.
+  def prize_cannot_be_earned?
+    prize = (Prize.find(subject.prize_key_in_database) if subject.prize_key_in_database.present?)
+    prize.present? && !Onboarding::DailyTime.pickable?(prize.hours)
+  end
 
   def first_index = Onboarding::Flow.index(Onboarding::Flow.from(0, answers, signed_in: signed_in?))
 
@@ -252,6 +272,7 @@ class OnboardingsController < ApplicationController
     user.assign_attributes(step_attributes)
     user.valid?
     REQUIRED.fetch(@step, []).each { |attribute| user.errors.add(attribute, :blank) if user[attribute].blank? }
+    user.errors.add(:prize_key, :blank) if @step == "prize" && user.prize_key.present? && Onboarding::DailyTime.pickable?(Prize.find(user.prize_key)&.hours) == false
     user.errors.add(:coding_days, :blank) if @step == "schedule" && user.coding_days.zero? # worded by OnboardingsHelper
     user.errors.add(:pace_minutes, :inclusion) if @step == "schedule" && pace_not_a_whole_number?(user) && !user.errors.of_kind?(:pace_minutes, :inclusion)
     user.errors.add(:referral_source, :inclusion) if user.referral_source && !ReferralSource.find(user.referral_source)
@@ -298,7 +319,6 @@ class OnboardingsController < ApplicationController
   end
 
   def after_save_path
-    return onboarding_step_path("schedule", edit: (1 if current_user&.onboarded?)) if switching_prize_from_schedule?
     return dashboard_path if current_user&.onboarded?
     # Someone who picked a project from another YSWS (Crescent, Terra) goes from the prize screen to the rules, not through the quiz.
     standing = YswsImport::Choice.for(current_user) if @step == "prize"

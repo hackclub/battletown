@@ -42,19 +42,21 @@ class ProjectTest < ActiveSupport::TestCase
     assert_not build(guide_key: "other").valid?
   end
 
-  test "repo_url must be a GitHub repository over https and is normalised" do
+  test "repo_url must be a repository link over https, on any git host, and is normalised" do
     {
       "https://github.com/Octo/Cat" => "https://github.com/octo/cat",
       "https://www.github.com/octo/cat.git/" => "https://github.com/octo/cat",
-      "  https://GitHub.com/octo/my.repo_1  " => "https://github.com/octo/my.repo_1"
+      "  https://GitHub.com/octo/my.repo_1  " => "https://github.com/octo/my.repo_1",
+      "https://GitLab.com/Octo/Sub/Cat.git" => "https://gitlab.com/Octo/Sub/Cat",
+      "https://git.sr.ht/~octo/cat" => "https://git.sr.ht/~octo/cat"
     }.each do |input, expected|
       project = build(repo_url: input)
       assert project.valid?, input
       assert_equal expected, project.repo_url
     end
-    [ "http://github.com/octo/cat", "github.com/octo/cat", "https://gitlab.com/octo/cat", "https://github.com/octo",
+    [ "http://github.com/octo/cat", "github.com/octo/cat", "https://gitlab.com/octo", "http://gitlab.com/octo/cat", "https://user@gitlab.com/octo/cat", "https://github.com/octo",
       "https://github.com/octo/cat/tree/main", "https://github.com/octo/cat?x=1", "https://github.com/octo/..",
-      "https://github.com.evil.com/octo/cat", "javascript:alert(1)", "https://github.com/octo/cat dog",
+      "javascript:alert(1)", "https://github.com/octo/cat dog",
       "https://github.com/#{'a' * 300}/cat" ].each do |bad|
       assert_not build(repo_url: bad).valid?, bad
     end
@@ -138,9 +140,10 @@ class ProjectTest < ActiveSupport::TestCase
     assert_rejected project, idea: "x" * 501
     assert_rejected project, status: "deleted"
     assert_rejected project, guide_key: "nope"
-    [ "http://github.com/a/b", "https://github.com/a", "https://github.com/a/b/c", "https://github.com/A/b", "https://gitlab.com/a/b",
+    [ "http://github.com/a/b", "https://github.com/a", "https://github.com/a/b/c", "https://github.com/A/b", "https://gitlab.com/a", "https://GitLab.com/a/b", "http://gitlab.com/a/b", "https://gitlab.com/a/b?x=1", "https://gitlab.com:80/a/b",
       "https://github.com/a/..", "https://github.com/a/b.git/ x", "https://github.com/#{'a' * 40}/b" ].each { |bad| assert_rejected project, repo_url: bad }
     [ "http://x.com", "https://", "https://exa mple.com", "https://a@b.com", "https://x.com/#{'a' * 300}", "javascript:alert(1)" ].each { |bad| assert_rejected project, demo_url: bad }
+    %w[https://gitlab.com/a/b https://gitlab.com/Team/Sub/Cat https://git.sr.ht/~a/b].each { |good| project.update_columns(repo_url: good) }
     project.update_columns(repo_url: "https://github.com/a/b", demo_url: "https://x.com/y?z=1", guide_key: "sd", idea: "x" * 500)
     Project::KINDS.each { |kind| project.update_columns(kind: kind) }
   end

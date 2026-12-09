@@ -47,19 +47,44 @@ module Ships
       return build({}, names, !Ship.window_taken.where(project_id: project.id).exists?) if names.empty?
 
       taken = Ship.window_taken.where(user_id: project.user_id).pluck(:project_id, :hackatime_projects, :window_end_date)
-      covered = covered_until(project, names, taken)
-      entries = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
-      entries = entries.without_staff_simulation unless simulated
-      entries = names.map do |name|
-        scope = entries.where(hackatime_project: name)
-        covered[name] ? scope.where("local_date > ?", covered[name]) : scope
-      end.reduce(:or)
-      by_date = entries.group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+      by_date = entries(project, names, config, simulated, taken).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
       build(by_date, names, taken.none? { |project_id, _, _| project_id == project.id })
     end
 
-    # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent.
-    def covered_until(project, names, taken)
+    # The window's coded time that the ledger recorded after `time` (the sync that credited it, HourEntry#recorded_at), in seconds. The whole window when
+    # `time` is nil. This is how long the player has coded since a commit, an "I've committed" press or the like (the dashboard's uncommitted time).
+    #
+    # The ledger holds day totals and the time of the sync that credited them, never when in the day the coding happened. So a sync that lands AFTER `time`
+    # can credit coding from BEFORE it (the player coded, committed, and the sync only caught up later). Time can only have been coded after `time` if the
+    # clock has run since, so each entry counts at most as many seconds as passed between `time` and the sync that recorded it: a sync a minute after the
+    # commit adds at most a minute, however much it credits. An entry from a later sync (which only covers the time since the sync before it) is never cut.
+    def seconds_after(project, time, config: Ships::Config.current, simulated: true)
+      names = project.hackatime_links.pluck(:hackatime_project)
+      return 0 if names.empty?
+
+      scope = entries(project, names, config, simulated)
+      return [ scope.sum(:seconds), 0 ].max unless time
+
+      scope = scope.where("hour_entries.recorded_at > ?", time)
+      elapsed = ActiveRecord::Base.sanitize_sql_array([ "GREATEST(EXTRACT(EPOCH FROM (hour_entries.recorded_at - ?::timestamptz)), 0)", time ])
+      [ scope.sum(Arel.sql("LEAST(hour_entries.seconds, #{elapsed})")).to_i, 0 ].max
+    end
+
+    # The ledger rows inside the window: each linked name from the day after its last counting ship, never before the first counted date.
+    def entries(project, names, config, simulated, taken = nil)
+      covered = covered_until(project, names, taken)
+      rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
+      rows = rows.without_staff_simulation unless simulated
+      names.map do |name|
+        scope = rows.where(hackatime_project: name)
+        covered[name] ? scope.where("local_date > ?", covered[name]) : scope
+      end.reduce(:or)
+    end
+
+    # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent. `taken` is the user's counting ships
+    # as [project_id, hackatime_projects, window_end_date] rows when the caller already read them.
+    def covered_until(project, names, taken = nil)
+      taken ||= Ship.window_taken.where(user_id: project.user_id).pluck(:project_id, :hackatime_projects, :window_end_date)
       taken.each_with_object({}) do |(project_id, ship_names, end_date), covered|
         ship_names = names if ship_names.empty? && project_id == project.id # saved before names were recorded
         (ship_names & names).each { |name| covered[name] = [ covered[name], end_date ].compact.max }
@@ -71,6 +96,6 @@ module Ships
                  hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze,
                  first_ship: first_ship) # no ship of this project counts yet: its coin deflation starts later
     end
-    private_class_method :covered_until, :build
+    private_class_method :entries, :covered_until, :build
   end
 end

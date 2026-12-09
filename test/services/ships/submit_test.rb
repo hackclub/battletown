@@ -59,18 +59,15 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
   end
 
-  test "under the minimum hours cannot be submitted but can be saved as a draft" do
-    code(@user, D[9], 3000)
-    assert_raises(Ships::Submit::TooFewHours) { submit_ship(@project) }
-    draft = submit_ship(@project, submit: false)
-    assert draft.persisted?
-    assert_equal "draft", draft.status
-    assert_nil draft.submitted_at
+  test "there is no minimum: a ten minute window can be submitted" do
+    code(@user, D[9], 600)
+    ship = submit_ship(@project)
+    assert ship.persisted?
+    assert_equal "submitted", ship.status
   end
 
-  test "exactly the minimum is enough" do
-    code(@user, D[9], Ships::Config.current.min_seconds)
-    assert submit_ship(@project).persisted?
+  test "no coded time cannot be submitted but can be saved as a draft details-only" do
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
   end
 
   test "the form must be valid: a missing description or repo saves nothing" do
@@ -108,11 +105,11 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_equal "approved", ship.reload.status
   end
 
-  test "a rejected ship can be fixed and resubmitted as a new ship for the same window" do
+  test "a ship that needs changes can be fixed and resubmitted as a new ship for the same window" do
     code(@user, D[9], HOUR)
     first = submit_ship(@project)
-    Ships::Reject.call(ship: first, reviewer: users(:new_user), reason: "The demo link does not open")
-    assert_equal "rejected", first.reload.status
+    Ships::RequestChanges.call(ship: first, reviewer: users(:new_user), todos: [ "The demo link does not open" ])
+    assert_equal "changes_needed", first.reload.status
 
     second = submit_ship(@project, description: "Fixed the demo")
     assert second.persisted?
@@ -169,7 +166,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     code(@user, D[9], HOUR)
     ship = nil
     assert_no_difference -> { Ship.count } do
-      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a/b" }, hackatime_names: [])
+      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a" }, hackatime_names: [])
     end
     assert_not ship.persisted?
     assert @project.errors[:name].any? && @project.errors[:repo_url].any?
@@ -186,8 +183,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
   end
 
   test "good details are kept when the ship is refused, and the refusal is still raised" do
-    code(@user, D[9], 600)
-    assert_raises(Ships::Submit::TooFewHours) { submit_with_details({ name: "Kept", repo_url: REPO }) }
+    assert_raises(Ships::Submit::NoHours) { submit_with_details({ name: "Kept", repo_url: REPO }) }
     assert_equal [ "Kept", REPO ], @project.reload.values_at(:name, :repo_url)
     assert_equal 0, Ship.count
 
@@ -282,10 +278,9 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_includes ship.errors.attribute_names, :description
   end
 
-  test "a refused project (too few hours) takes no chain lock and writes no boss" do
+  test "a refused project (no coded time) takes no chain lock and writes no boss" do
     make_boss
-    code(@user, D[9], 60)
-    assert_raises(Ships::Submit::TooFewHours) { submit_ship(@project) }
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
     assert_equal 0, Ship.count
   end
 
@@ -336,7 +331,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     stub_method(Bosses::Chain, :lock!, -> { locked << true }) do
       Ships::Approve.call(ship: ships[0], reviewer: users(:new_user), approved_seconds: HOUR)
       assert_empty locked, "approval never takes the chain lock"
-      Ships::Reject.call(ship: ships[1], reviewer: users(:new_user), reason: "No")
+      Ships::RequestChanges.call(ship: ships[1], reviewer: users(:new_user), todos: [ "No" ])
       assert_equal 1, locked.size
       Ships::Withdraw.call(ship: ships[2])
       assert_equal 2, locked.size

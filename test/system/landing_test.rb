@@ -39,20 +39,13 @@ class LandingSystemTest < ApplicationSystemTestCase
     assert_equal 0, User.where(hca_uid: "ident!system-test").count # nothing is saved before sign-up
 
     find("label.choice", match: :first).click
-    assert_current_path "/onboarding/made"
-    find("label.choice", text: "A few times").click
     assert_current_path "/onboarding/coding_when"
     find("label.choice", text: "After school").click
     assert_current_path "/onboarding/schedule"
     # The browser's own zone is sent with the step; nothing is asked. The slider's Continue sends the step.
     find(".onboarding__actions button").click
-    assert_current_path "/onboarding/stops"
-    find("label.choice", text: "I get stuck").click
-    find(".onboarding__actions button").click
-    click_button "Continue" if page.has_current_path?("/onboarding/stops_answer", wait: 2)
     assert_current_path "/onboarding/signup"
-    button = find(".pledge__hold")
-    page.driver.browser.action.click_and_hold(button.native).pause(duration: 1.6).release.perform # holding signs
+    click_button "Sign up with Hack Club" # a plain click signs up (no hold since 2026-12-08)
     assert_current_path "/onboarding/account"
     assert_equal 1, User.where(hca_uid: "ident!system-test").count
   end
@@ -66,8 +59,6 @@ class LandingSystemTest < ApplicationSystemTestCase
     find("label.choice", text: "I'm a teen").click
     assert_current_path "/onboarding/prize"
     find("label.choice", match: :first).click
-    assert_current_path "/onboarding/made"
-    find("label.choice", text: "A few times").click
     assert_current_path "/onboarding/coding_when"
     find("label.choice", text: "After school").click
     assert_current_path "/onboarding/schedule"

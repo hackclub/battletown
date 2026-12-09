@@ -1,6 +1,7 @@
 <% info = project_kind_info(project.kind) %>
 <% names = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
 <% ships = ships_by_project.fetch(project.id, []) %>
+<% rejected_ship = ships.find { |ship| !%w[draft withdrawn].include?(ship.status) }.then { |ship| ship if ship&.status_rejected? } %>
 <li class="card project <%= "project--active" if project.active? %> <%= "project--archived" if project.status_archived? %>">
   <div class="project__head">
     <h2 class="project__name"><%= project.display_name %></h2>
@@ -17,7 +18,7 @@
 
   <% if project.repo_url.present? || project.demo_url.present? %>
     <ul class="project__links">
-      <% if project.repo_url.present? %><li><%= project_external_link "GitHub", project.repo_url %></li><% end %>
+      <% if project.repo_url.present? %><li><%= project_external_link Projects::RepoUrl.label(project.repo_url), project.repo_url %></li><% end %>
       <% if project.demo_url.present? %><li><%= project_external_link "Demo", project.demo_url %></li><% end %>
     </ul>
   <% end %>
@@ -33,7 +34,7 @@
   </div>
 
   <% if project.status_active? && project.repo_url.blank? %>
-    <p class="project__details">A ship needs a GitHub link. <%= link_to "Add details", edit_project_path(project) %></p>
+    <p class="project__details">A ship needs a git link. <%= link_to "Add details", edit_project_path(project) %></p>
   <% end %>
 
   <div class="project__ships">
@@ -44,12 +45,17 @@
         Latest ship: <%= ship_status_badge(ships.first) %>
         <%= link_to ship_path(ships.first) do %>View<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.display_name %></span><% end %>
       </p>
-      <% if ships.first.status_rejected? %>
+      <% if ships.first.status_changes_needed? %>
         <p class="project__ships-fix">
           <% if ships.first.rejection_reason.present? %><span class="project__ships-reason">A reviewer said: <%= truncate(ships.first.rejection_reason, length: 140) %></span><% end %>
           <% unless ships.first.hours_spent? %>
             <%= link_to new_project_ship_path(project, from: ships.first.id) do %>Fix and ship again<span class="visually-hidden"> the <%= project_ship_date(ships.first) %> ship of <%= project.display_name %></span><% end %>
           <% end %>
+        </p>
+      <% elsif rejected_ship&.id == ships.first.id %>
+        <p class="project__ships-fix">
+          <% if ships.first.rejection_reason.present? %><span class="project__ships-reason">A reviewer said: <%= truncate(ships.first.rejection_reason, length: 140) %></span><% end %>
+          <span class="project__ships-closed">Rejected, so this project can't be shipped again.</span>
         </p>
       <% end %>
       <details class="project__ships-history">
@@ -71,7 +77,7 @@
   </div>
 
   <div class="project__actions">
-    <%= link_to "Ship", new_project_ship_path(project), class: "btn btn--primary" if project.status_active? %>
+    <%= link_to "Ship", new_project_ship_path(project), class: "btn btn--primary" if project.status_active? && !rejected_ship %>
     <%= link_to "Edit", edit_project_path(project), class: "btn" %>
     <% if project.status_active? && !project.active? %>
       <%= button_to "Make active", activate_project_path(project), method: :patch, class: "btn" %>

@@ -4,8 +4,9 @@
 # date (`daily_seconds`, { "2026-11-09" => 3600 }) and the Hackatime project names it covers (`hackatime_projects`),
 # so hours coded afterwards belong to the next ship, approval never depends on the live ledger, and moving a link to
 # another project cannot ship the same hours again (Ships::Window). Status: draft (editable), submitted (waiting for staff), approved (with
-# `approved_seconds` <= coded), rejected (with a reason; the window is free again, so it can be fixed and shipped as
-# a new ship) or withdrawn. Coins are never stored here: approval writes Coins::Ledger rows that reference the ship.
+# `approved_seconds` <= coded), changes_needed (the reviewer's notes, as to-dos in `review_todos` or free text in `rejection_reason`; the window is
+# free again, so it can be fixed and shipped as a new ship), rejected (with a reason; the project cannot be shipped again and the hours stay
+# spent) or withdrawn. Ships rejected before the two were split stay `rejected`, so they block their project too. Coins are never stored here: approval writes Coins::Ledger rows that reference the ship.
 #
 # A ship is stamped with the boss it hits (`boss_id`) and the damage multiplier it gets (`damage_multiplier_milli`, 1000 is x1) at the
 # moment it is submitted, in the same transaction that checks whether the boss fell (Bosses::Assign), and both are frozen from then on.
@@ -18,14 +19,18 @@
 # is nulled when that user is deleted. Transitions live in Ships::Submit, Ships::Approve, Ships::Reject and
 # Ships::Withdraw (each locks the ship or the project row); the unique index allows one open ship per project.
 class Ship < ApplicationRecord
-  STATUSES = %w[draft submitted approved rejected withdrawn].freeze
+  STATUSES = %w[draft submitted approved rejected changes_needed withdrawn].freeze
   OPEN_STATUSES = %w[draft submitted].freeze
-  # The statuses whose window is spoken for (a rejected or withdrawn ship gives its window back, except a rejected one with `hours_spent`:
+  # The statuses a reviewer sends a ship back with: both carry the reviewer's words in `rejection_reason`.
+  SENT_BACK_STATUSES = %w[rejected changes_needed].freeze
+  # The statuses whose window is spoken for (a changes-needed or withdrawn ship gives its window back, except a changes-needed one with `hours_spent`:
   # see `window_taken`). These are also the statuses that deal damage to a boss.
   WINDOW_STATUSES = %w[submitted approved].freeze
   DESCRIPTION_MAX = 1000
   URL_MAX = 300
   REASON_MAX = 1000
+  # The reviewer's to-do list for a ship sent back for changes (one line each, joined into `rejection_reason`): room for every check a review can fail.
+  CHANGES_MAX = 4000
   NOTE_MAX = 300
   MADE_IT_OWN_MAX = 1000 # the explanation that goes with "based on a tutorial"; the database checks the same limit
   # The damage multiplier in thousandths (1000 is x1): the biggest base a boss can have times the biggest bonus game.yml accepts, so no
@@ -75,7 +80,7 @@ class Ship < ApplicationRecord
   validates :repo_url, presence: { message: "is needed so a reviewer can look at your code" }, unless: :status_draft?
   validates :coded_seconds, numericality: { only_integer: true, greater_than: 0 }
   validates :window_start_date, :window_end_date, presence: true
-  validates :rejection_reason, length: { maximum: REASON_MAX }
+  validates :rejection_reason, length: { maximum: ->(ship) { ship.status_changes_needed? ? CHANGES_MAX : REASON_MAX } }
   validates :approved_hours_reason, length: { maximum: 800 }
   SNAPSHOT_FIELDS = %w[description repo_url demo_url].freeze
 
@@ -91,15 +96,16 @@ class Ship < ApplicationRecord
   end
 
   validates :reviewer_ai_reason, length: { maximum: REASON_MAX }
-  validates :rejection_reason, presence: true, if: :status_rejected?
-  validates :rejection_reason, absence: true, unless: :status_rejected?
+  validates :rejection_reason, presence: true, if: :sent_back?
+  validates :rejection_reason, absence: true, unless: :sent_back?
+  validate :review_todos_are_a_short_list
   validates :payout_note, length: { maximum: NOTE_MAX }
   # Set by the reviewer on approval: the "Specific Technical Features" the Unified YSWS table asks for.
   validates :technical_features, length: { maximum: DESCRIPTION_MAX }
   validates :submitted_at, presence: true, unless: :status_draft?
-  validates :reviewed_at, presence: true, if: -> { status_approved? || status_rejected? }
+  validates :reviewed_at, presence: true, if: -> { status_approved? || sent_back? }
   validate :project_belongs_to_user
-  validate :repo_url_is_a_github_repo
+  validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validates :made_it_own, length: { maximum: MADE_IT_OWN_MAX }
   validate :tutorial_url_is_https
@@ -113,9 +119,10 @@ class Ship < ApplicationRecord
 
   scope :open_now, -> { where(status: OPEN_STATUSES) }
   scope :waiting, -> { where(status: "submitted") }
-  # The ships whose hours cannot be shipped again: the ones that count (submitted or approved) and a ship rejected after its boss was defeated,
-  # whose hours stay spent (Ships::Reject). Not the same as the ships that deal damage (`Bosses::Damage.ships_in`): a spent rejected ship deals none.
-  scope :window_taken, -> { where(status: WINDOW_STATUSES).or(where(hours_spent: true)) }
+  # The ships whose hours cannot be shipped again: the ones that count (submitted or approved), every rejected ship (its project is closed to new ships)
+  # and a changes-needed ship whose boss was defeated, whose hours stay spent (Ships::RequestChanges). Not the same as the ships that deal damage
+  # (`Bosses::Damage.ships_in`): a spent ship deals none.
+  scope :window_taken, -> { where(status: WINDOW_STATUSES + %w[rejected]).or(where(hours_spent: true)) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
   # Staff queue order: waiting ships first, oldest first; everything else after, newest first.
   scope :review_order, lambda {
@@ -128,6 +135,9 @@ class Ship < ApplicationRecord
 
   def open? = OPEN_STATUSES.include?(status)
 
+  # Sent back by a reviewer, either way.
+  def sent_back? = SENT_BACK_STATUSES.include?(status)
+
   # A submitted ship whose boss has fallen counts for good: its hours were part of the damage that did it, so it cannot be withdrawn (Ships::Withdraw).
   # The page's view of it; the service decides under the boss chain lock.
   def counts_for_good? = status_submitted? && boss.present? && boss.defeated?
@@ -138,10 +148,10 @@ class Ship < ApplicationRecord
   # The player said this was based on a tutorial, guide, jam or template (nil on ships from before the question: no badge).
   def tutorial_based? = tutorial_based == true
 
-  # Rejected with the tutorial guard's reason (the stored reason is that preset, perhaps followed by ": a note"). Only then does the ship page add the
-  # tutorial words: a ship that says yes but was rejected for something else (a link that does not open) must not be told to add features.
+  # Sent back with the tutorial guard's reason (the stored reason is that preset, perhaps followed by ": a note"). Only then does the ship page add the
+  # tutorial words: a ship that says yes but was sent back for something else (a link that does not open) must not be told to add features.
   def rejected_as_tutorial?
-    status_rejected? && rejection_reason.to_s.start_with?(Ships::Config.current.tutorial_rejection_reason)
+    sent_back? && rejection_reason.to_s.start_with?(Ships::Config.current.tutorial_rejection_reason)
   end
 
   # { Date => seconds } from the snapshot, oldest first.
@@ -201,6 +211,17 @@ class Ship < ApplicationRecord
     ImageStore::Deletions.drain_later
   end
 
+  TODO_MAX = 30
+
+  def review_todos_are_a_short_list
+    return errors.add(:review_todos, "must be a list") unless review_todos.is_a?(Array)
+    return if review_todos.empty?
+
+    errors.add(:review_todos, "only go on a ship that needs changes") unless status_changes_needed?
+    errors.add(:review_todos, "can be up to #{TODO_MAX} things") if review_todos.size > TODO_MAX
+    errors.add(:review_todos, "must be text") unless review_todos.all? { |item| item.is_a?(String) && item.present? }
+  end
+
   def normalize_fields
     self.description = description.to_s.strip.presence
     self.repo_url = repo_url.to_s.strip.presence
@@ -215,15 +236,15 @@ class Ship < ApplicationRecord
     errors.add(:project, "must be one of your projects") if project && user_id != project.user_id
   end
 
-  # Same rule and tidying as Project (lowercase, no "www.", ".git" or trailing slash), through the same normaliser.
-  def repo_url_is_a_github_repo
+  # Same rule and tidying as Project (any git host; a GitHub link lowercase, no "www.", ".git" or trailing slash), through the same normaliser.
+  def repo_url_is_a_repo
     return if repo_url.blank?
 
     normalized = repo_url.start_with?("https://", "HTTPS://") && repo_url.length <= URL_MAX ? Projects::RepoUrl.normalize(repo_url) : nil
     if normalized
       self.repo_url = normalized
     else
-      errors.add(:repo_url, "should look like https://github.com/your-name/your-repo")
+      errors.add(:repo_url, "should be a link to your repository, like https://github.com/your-name/your-repo")
     end
   end
 

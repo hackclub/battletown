@@ -38,7 +38,7 @@ class Project < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :review_status, inclusion: { in: REVIEW_STATUSES }
   validates :guide_key, inclusion: { in: GUIDE_KEYS }, allow_nil: true
-  validate :repo_url_is_a_github_repo
+  validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validate :tutorial_url_is_https
   validate :within_project_limit, on: :create
@@ -93,9 +93,17 @@ class Project < ApplicationRecord
     update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
   end
 
-  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a ship
-  # rejected after its boss fell (deleting it would free those spent hours).
+  # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a rejected
+  # ship, or one sent back for changes after its boss fell (deleting it would free those spent hours).
   def deletable? = ships.window_taken.none?
+
+  # The ship that closed this project to new ships: its latest real ship (a draft or a withdrawn one is not a decision) when a reviewer REJECTED it
+  # (Ships::Reject). Nil otherwise. A project with an older rejected ship and a newer ship (only possible from before rejecting closed the project)
+  # is not closed: the newest decides.
+  def rejected_ship
+    last = ships.where.not(status: %w[draft withdrawn]).order(:id).last
+    last if last&.status_rejected?
+  end
 
   # Names of the Hackatime projects linked to this project, in link order.
   def hackatime_project_names = hackatime_links.order(:id).pluck(:hackatime_project)
@@ -163,15 +171,15 @@ class Project < ApplicationRecord
     self.tutorial_url = based_on_tutorial == true ? tutorial_url.to_s.strip.presence : nil
   end
 
-  # Input must be https; "www.", ".git", a trailing slash and capitals are tidied (RepoUrl), anything else is refused.
-  def repo_url_is_a_github_repo
+  # Input must be https and a link to a repository on any git host (GitHub, GitLab, Codeberg, a self-hosted one...). "www.", ".git", a trailing slash and a GitHub link's capitals are tidied (RepoUrl), anything else is refused.
+  def repo_url_is_a_repo
     return if repo_url.blank?
 
     normalized = repo_url.start_with?("https://", "HTTPS://") ? Projects::RepoUrl.normalize(repo_url) : nil
     if normalized
       self.repo_url = normalized
     else
-      errors.add(:repo_url, "should look like https://github.com/your-name/your-repo")
+      errors.add(:repo_url, "should be a link to your repository, like https://github.com/your-name/your-repo")
     end
   end
 

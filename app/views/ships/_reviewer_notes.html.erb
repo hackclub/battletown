@@ -1,0 +1,18 @@
+<%# What the reviewer asked for on the project's last ship (status changes_needed), as one box to tick for each to-do. Locals: notes_ship (that ship), error (the line
+    shown when some were not ticked, or nil). A to-do is its own label; free-text notes are quoted above one box ("I did what the reviewer asked"). A draft needs none. -%>
+<% notes = Ships::ReviewerNotes.for(notes_ship) %>
+<fieldset class="field reviewer-notes<%= " field--invalid" if error %>">
+  <legend>Did you do these?</legend>
+  <% if notes.quote %>
+    <blockquote class="reviewer-notes__quote"><%= notes.quote %></blockquote>
+  <% end %>
+  <% if error %>
+    <p class="field__error" id="reviewer-notes-error" role="alert"><%= error %></p>
+  <% end %>
+  <% notes.checks.each_with_index do |label, index| %>
+    <label class="option" for="reviewer-note-<%= index %>">
+      <%= check_box_tag "notes_done[]", index, reviewer_notes_ticked.include?(index.to_s), id: "reviewer-note-#{index}" %>
+      <span><%= todo_html(label) %></span>
+    </label>
+  <% end %>
+</fieldset>

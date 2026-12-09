@@ -323,15 +323,10 @@ class ReminderTimeSettingsTest < ActionDispatch::IntegrationTest
   # --- the onboarding schedule edit keeps the time chosen in Settings ---
 
   test "changing the plan through the schedule step later sends the saved time, not the first-run answer" do
-    # A "When do you usually code?" answer (morning: 07:00) still in the session from the first run outlives the sign-in.
     patch onboarding_step_path("age"), params: { user: { age_group: "teen" } }
     patch onboarding_step_path("prize"), params: { user: { prize_key: "tshirt" } }
-    walk_quiz_to("coding_when")
-    patch onboarding_step_path("coding_when"), params: { answer: { value: "morning" } }
-    assert_equal "morning", session[Onboarding::Answers::SESSION_KEY]["coding_when"]
     user = create_user
     sign_in_as user
-    assert_equal "morning", session[Onboarding::Answers::SESSION_KEY]["coding_when"], "kept across the sign-in"
     save_time("06:15")
     get onboarding_step_path("schedule", edit: 1)
     assert_response :success

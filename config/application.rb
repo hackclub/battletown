@@ -41,6 +41,16 @@ module Battletown
     # there is no second sign-in. This is the page where a person adds or edits the addresses saved in Hack Club Auth.
     config.x.hca.address_portal_url = ENV.fetch("HCA_ADDRESS_PORTAL_URL", "#{ENV.fetch("HCA_ISSUER", "https://auth.hackclub.com")}/portal/address")
 
+    # GitHub account linking, for the dashboard's commit marks (Github::Commits). Scope `read:user` only (private repositories would need `repo`, far more
+    # access than a commit mark deserves). The OAuth app's credentials come from the environment; with none, commit marks stay off in production and
+    # development uses a fake GitHub (Github::DevFake).
+    config.x.github.client_id = ENV["GITHUB_CLIENT_ID"].presence
+    config.x.github.client_secret = ENV["GITHUB_CLIENT_SECRET"].presence
+    config.x.github.redirect_uri = "#{ENV.fetch("APP_URL", "http://localhost:3000")}/auth/github/callback"
+    config.x.github.scopes = "read:user"
+    # Development with no GitHub app (a test environment sets its own fixed credentials, so this is false there).
+    config.x.github.dev_fake = Rails.env.development? && !(config.x.github.client_id.present? && config.x.github.client_secret.present?)
+
     # Hackatime account linking (config/initializers/omniauth.rb, projects/battletown/specs/hackatime.md). The redirect URI must match
     # the one registered on the Hackatime OAuth app exactly. HACKATIME_URL exists so a local fake provider can stand in.
     config.x.hackatime.base_url = ENV.fetch("HACKATIME_URL", "https://hackatime.hackclub.com").chomp("/")

@@ -37,7 +37,6 @@ class OnboardingFunnel
     [ :visited, "Visited the landing page or started onboarding", "(e.name = 'landing_viewed' OR e.name = 'onboarding_step_viewed')" ],
     [ :age, "Started onboarding (the age question)", "(e.name = 'onboarding_step_viewed' AND e.props->>'step' = 'age')" ],
     [ :prize, "Picked a prize", "(e.name = 'onboarding_step_completed' AND e.props->>'step' = 'prize')" ],
-    [ :project, "Picked what they have built before", "(e.name = 'onboarding_step_completed' AND e.props->>'step' = 'made')" ],
     [ :schedule, "Set a schedule", "(e.name = 'onboarding_step_completed' AND e.props->>'step' = 'schedule')" ],
     [ :signup, "Reached sign-up", "(e.name = 'onboarding_step_viewed' AND e.props->>'step' = 'signup')" ]
   ].freeze

@@ -195,7 +195,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_response :success
     kinds = css_select("input[type=checkbox][name^='preferences[']").map { |box| box["name"][/\[(.+)\]/, 1] }
-    assert_equal %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected order_shipped order_fulfilled order_cancelled order_refunded], kinds
+    assert_equal %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected ship_changes_needed order_shipped order_fulfilled order_cancelled order_refunded], kinds
     assert_select "#email-settings", 0
     assert_select "input[name=email_enabled]", 0
 
@@ -209,7 +209,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     sign_in_as @teen
     get dashboard_path
     count = sql_of { get dashboard_path }.size
-    assert_operator count, :<=, 31, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query)
+    assert_operator count, :<=, 32, "dashboard ran #{count} queries" # DashboardTest::QUERY_BOUND (the bound before the flagged features, plus the Crescent import card's one query and the commit step's one: the last "I've committed" press)
   end
 
   # --- work ---

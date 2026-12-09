@@ -408,8 +408,8 @@ class DevSimulatorPanelTest < ActionDispatch::IntegrationTest
     dev_post("/dev/simulator/create_players", { count: 2 })
     dev_post("/dev/simulator/ship", { mode: "all", hours_min: 1, hours_max: 101 })
     assert_response :unprocessable_content
-    assert_match(/hours per ship \(max\) must be a number from 1 to 100/, json["error"])
-    dev_post("/dev/simulator/ship", { mode: "all", hours_min: 0.5, hours_max: 2 })
+    assert_match(/hours per ship \(max\) must be a number above 0 up to 100/, json["error"])
+    dev_post("/dev/simulator/ship", { mode: "all", hours_min: 0, hours_max: 2 })
     assert_response :unprocessable_content
     assert_match(/hours per ship/, json["error"])
     dev_post("/dev/simulator/ship", { mode: "nonsense" })

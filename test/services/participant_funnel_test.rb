@@ -121,7 +121,7 @@ class ParticipantFunnelTest < ActiveSupport::TestCase
     assert_equal [ 0 ] * 9, result[:nested].map { |row| row[:count] }
     assert_equal [ 0.0 ] * 9, result[:nested].map { |row| row[:kept_percent] }
     assert result[:ever_reached].all? { |row| row[:median_seconds].nil? }
-    assert_equal({ visited: 0, age: 0, prize: 0, project: 0, schedule: 0, signup: 0, ineligible: 0, signup_started: 0, signed_up: 0 }, ParticipantFunnel.visits)
+    assert_equal({ visited: 0, age: 0, prize: 0, schedule: 0, signup: 0, ineligible: 0, signup_started: 0, signed_up: 0 }, ParticipantFunnel.visits)
     assert_equal [], ParticipantFunnel.cohorts
   end
 
@@ -315,7 +315,7 @@ class ParticipantFunnelTest < ActiveSupport::TestCase
   def page(step) = [ "onboarding_step_viewed", { "step" => step } ]
 
   test "the visitor funnel counts distinct visits that reached each step" do
-    full = [ [ "landing_viewed" ], page("age"), page("prize"), page("made"), page("coding_when"), page("schedule"), page("signup"), [ "signup_started" ], [ "signed_up" ] ]
+    full = [ [ "landing_viewed" ], page("age"), page("prize"), page("schedule"), page("signup"), [ "signup_started" ], [ "signed_up" ] ]
     visit([ [ "landing_viewed" ] ])
     visit([ [ "landing_viewed" ], page("age"), page("age") ]) # two views of one step count once
     visit([ page("age"), page("prize") ]) # arrived mid-flow (no landing view): still a visit
@@ -324,7 +324,7 @@ class ParticipantFunnelTest < ActiveSupport::TestCase
     visit([]) # a visit with no funnel event is not "visited"
 
     totals = ParticipantFunnel.visits
-    assert_equal({ visited: 5, age: 4, prize: 2, project: 1, schedule: 1, signup: 1, ineligible: 1, signup_started: 1, signed_up: 1 }, totals)
+    assert_equal({ visited: 5, age: 4, prize: 2, schedule: 1, signup: 1, ineligible: 1, signup_started: 1, signed_up: 1 }, totals)
   end
 
   test "a returning player who pressed the sign-in button is not counted as a sign-up attempt" do

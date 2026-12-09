@@ -21,7 +21,7 @@ module Ships
       flags << "GitHub says this repository is a fork of #{info[:parent] || 'another repository'}" if info[:fork]
       flags << "GitHub says this repository is a template" if info[:template]
       flags << "GitHub says this repository was made from the template #{info[:from_template]}" if info[:from_template]
-      notes << "GitHub's fork and template flags were not available" if info.blank?
+      notes << "GitHub's fork and template flags were not available" if info.blank? && Projects::RepoUrl.github?(ship.repo_url)
       unified = unified_others(ship, lookup)
       if unified.nil?
         notes << "The Unified YSWS DB was not checked"

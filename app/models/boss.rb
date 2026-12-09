@@ -19,7 +19,7 @@ class Boss < ApplicationRecord
 
   # The built-in picture (app/assets/images/bosses/<key>.webp), used by a boss with no picture of its own, with its alt text.
   ARTS = {
-    "placeholder" => "A tall armoured boss in a white cat-eared helmet, holding a huge spiked blade"
+    "placeholder" => "A tall armored boss in a white cat-eared helmet, holding a huge spiked blade"
   }.freeze
   PLACEHOLDER_ART = "bosses/placeholder.webp".freeze
   PLACEHOLDER_SIZE = [ 480, 376 ].freeze

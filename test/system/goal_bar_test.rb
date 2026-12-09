@@ -149,24 +149,25 @@ class GoalBarSystemTest < ApplicationSystemTestCase
       width = range.native.size.width
       builder = page.driver.browser.action
       builder.move_to(range.native, -(width / 2) + 22, 0).click_and_hold.move_to(range.native, 0, 60).move_by(width / 2 - 2, 0).release.perform # strays below the track
-      assert_selector ".slider__pace", text: "3 hours a day"
-      assert_equal 3, range.value.to_i
+      assert_selector ".slider__pace", text: "5 hours a day"
+      assert_equal 5, range.value.to_i
       check_geometry.call("after a drag to the end")
       range.send_keys(:left)
-      assert_selector ".slider__pace", text: "2 hours a day"
+      assert_selector ".slider__pace", text: "4 hours a day"
       check_geometry.call("after the left arrow")
       range.send_keys(:right, :right)
-      assert_selector ".slider__pace", text: "3 hours a day"
+      assert_selector ".slider__pace", text: "5 hours a day"
     end
   end
 
   # The bar's labels never meet, at the widths where the long end label ("goal · ship") could reach the last commit label, met ("goal smashed", with its
-  # check) or not. Today's time here is off the project, so the project stays short of a ship and the band shows the bar.
-  test "the bar's labels never overlap between 481 and 540 wide, for 2, 3 and 4 hour goals, met or not" do
+  # check) or not. Today's time here is off the project, so the project stays short of a ship and the band shows the bar. With the goal met and nothing to ship the
+  # band says "Done for the day." instead of the bar (Dashboard::Stage), so the bar is checked from just under the goal, where it still shows.
+  test "the bar's labels never overlap between 481 and 540 wide, for 2, 3 and 4 hour goals, from a little coded to just short of the goal" do
     [ 481, 496, 515, 540 ].each do |width|
       viewport!(width, 900)
       [ 240, 180, 120 ].each do |pace|
-        [ 7, pace + 5 ].each do |minutes|
+        [ 7, pace - 5 ].each do |minutes|
           @user.update_columns(pace_minutes: pace)
           HourEntry.where(user_id: @user.id, local_date: @today).delete_all
           DailyResult.where(user_id: @user.id).delete_all

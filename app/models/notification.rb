@@ -2,11 +2,11 @@
 # the text is built from `kind` at send time and the recipient is the user's Slack id at send time.
 class Notification < ApplicationRecord
   # daily_reminder is scheduled from the user's coding days (Notifications::Scheduler); the others are about one thing
-  # (`subject_id`): link_question a LinkSuggestion, ship_reminder / ship_mvp a Project, ship_approved / ship_rejected a Ship,
+  # (`subject_id`): link_question a LinkSuggestion, ship_reminder / ship_mvp a Project, ship_approved / ship_rejected / ship_changes_needed a Ship,
   # returning_nudge the day count (since 1970-01-01) of the user's last active day (feature flag `returning`),
   # nps_prompt RETIRED (see RETIRED_KINDS), order_shipped / order_fulfilled /
   # order_cancelled / order_refunded an Order (the order id; never the tracking number), crew_join_request a TeamJoinRequest (flag `team`).
-  KINDS = %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected returning_nudge nps_prompt
+  KINDS = %w[daily_reminder link_question ship_reminder ship_mvp ship_approved ship_rejected ship_changes_needed returning_nudge nps_prompt
              order_shipped order_fulfilled order_cancelled order_refunded crew_join_request].freeze
   # Kinds that are no longer sent. `nps_prompt` was the Slack survey DM (about a survey window: the user's local date as a number), removed 2026-12-02
   # when the survey became in-app only. The value stays in KINDS and in the database constraint because old rows hold it (they are kept);

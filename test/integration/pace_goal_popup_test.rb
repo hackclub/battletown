@@ -97,10 +97,10 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
     travel_to(Time.utc(day.year, day.month, day.day, 12)) { yield prize }
   end
 
-  test "four stops: the slider, as the onboarding step shows it" do
+  test "six stops: the slider, as the onboarding step shows it" do
     sign_in
     get onboarding_step_path("schedule", edit: 1), headers: FRAME
-    assert_select "turbo-frame#pace .slider__stop", 4
+    assert_select "turbo-frame#pace .slider__stop", 6
     assert_select "turbo-frame#pace .pace-choices", 0
   end
 
