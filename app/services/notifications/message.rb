@@ -9,6 +9,10 @@ module Notifications
     REASON_MAX = 140
     NAME_MAX = 60
     PLACEHOLDER = /\{(\w+)\}/
+    TODO_LIMIT = 5 # to-dos listed in a Slack message; the rest are on the ship page
+    # A web address, however it is written: "[words](address)", "host (address)" (Ships::TodoText.plain) or bare. A cut never lands inside one.
+    URL_SPAN = %r{\[[^\[\]]*\]\([^()\s]*\)|[^\s()]+ \(https?://[^()\s]+\)|https?://[^\s()<>\[\]]+}
+    MARKDOWN_LINK = /\[([^\[\]]*)\]\([^()\s]*\)/
 
     module_function
 
@@ -132,7 +136,10 @@ module Notifications
       notes = Ships::ReviewerNotes.for(ship)
       return sentence(notes.quote) if notes.todos.empty?
 
-      notes.todos.map { |todo| "\u2022 #{Ships::TodoText.plain(todo.to_s.squish).truncate(REASON_MAX)}" }.join(" ")
+      lines = notes.todos.first(TODO_LIMIT).map { |todo| "\u2022 #{clip(Ships::TodoText.plain(todo.to_s.squish.gsub(MARKDOWN_LINK, '\\1')), REASON_MAX)}" }
+      more = notes.todos.size - TODO_LIMIT
+      lines << "and #{more} more on your ship page." if more.positive?
+      lines.join(" ")
     end
 
     # Only while the `returning` flag is on, only while the idle period it was queued for is still the current one, and
@@ -162,11 +169,25 @@ module Notifications
       hours == hours.to_i ? hours.to_i.to_s : hours.to_s
     end
 
-    def short(text) = text.to_s.squish.truncate(NAME_MAX)
+    def short(text) = clip(text.to_s.squish, NAME_MAX)
 
+    # A full stop after the line, unless it already ends in punctuation, in an ellipsis (a cut line) or in an address.
     def sentence(text)
-      line = text.to_s.squish.truncate(REASON_MAX)
-      line.match?(/[.!?]\z/) ? line : "#{line}."
+      line = clip(text.to_s.squish, REASON_MAX)
+      line.match?(/[.!?\u2026]\z/) || line.match?(/#{URL_SPAN}\z/) ? line : "#{line}."
+    end
+
+    # `text` cut to at most `max` characters with an ellipsis, like String#truncate, but never through a web address: a cut that would land inside one
+    # is made before it (a line that starts with an address keeps the address whole).
+    def clip(text, max)
+      return text if text.length <= max
+
+      cut = max - 1
+      span = text.to_enum(:scan, URL_SPAN).map { Regexp.last_match }.find { |m| m.begin(0) < cut && cut < m.end(0) }
+      return "#{text[0, span.end(0)]}\u2026" if span && span.begin(0).zero?
+
+      cut = span.begin(0) if span
+      "#{text[0, cut].rstrip}\u2026"
     end
 
     def slack_escape(text) = text.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")

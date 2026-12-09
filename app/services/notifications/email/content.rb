@@ -54,7 +54,7 @@ module Notifications
         return nil unless ship
 
         notes = Ships::ReviewerNotes.for(ship)
-        { project: Message.short(ship.project.display_name), todos: notes.todos.map { |todo| todo.to_s.squish.then { |line| line.include?("](") ? line : line.truncate(Message::REASON_MAX) } }, quote: (Message.sentence(notes.quote) if notes.quote),
+        { project: Message.short(ship.project.display_name), todos: notes.todos.map { |todo| todo.to_s.squish }, quote: (Message.sentence(notes.quote) if notes.quote),
           link: Links.fix_ship(ship) }
       end
     end

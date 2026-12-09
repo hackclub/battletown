@@ -106,6 +106,45 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     assert_includes text, "#{APP}/projects/#{@project.id}/ships/new?from=#{ship.id}"
   end
 
+  test "Slack lists at most five to-dos, then says how many more are on the ship page" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    todos = (1..8).map { |n| "Fix thing number #{n}" }
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
+    text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
+    assert_includes text, "\u2022 Fix thing number 5 and 3 more on your ship page. Do those"
+    assert_not_includes text, "Fix thing number 6"
+  end
+
+  test "a to-do with a link is never cut through the address, in Slack or in the email, which lists every to-do whole" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    url = "https://example.com/#{'a' * 160}"
+    todos = [ "Read #{'word ' * 20}and open #{url}", "[Open the repo](#{url})", *(3..7).map { |n| "Thing #{n}" } ]
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: todos)
+    text = text_for(Notification.find_by!(kind: "ship_changes_needed"))
+    text.scan(%r{https://example\.com/\S*}) { |found| assert_match(/\Ahttps:\/\/example\.com\/a{160}\)?\z/, found) }
+    assert_includes text, "\u2022 Open the repo "
+    assert_not_includes text, "](" # markdown reduced to its link text
+    assert_no_match(/\u2026\./, text)
+
+    content = Notifications::Email::Content.build(Notification.find_by!(kind: "ship_changes_needed"), @user)
+    assert_equal todos.size, content[:todos].size
+    assert_equal todos, content[:todos], "the email keeps every to-do whole"
+  end
+
+  test "a cut reason has no full stop after the ellipsis and keeps a web address whole" do
+    cut = Notifications::Message.sentence("word " * 60)
+    assert cut.end_with?("\u2026"), cut
+    assert_not cut.end_with?("\u2026."), cut
+    assert_equal "Plain reason.", Notifications::Message.sentence("Plain reason")
+    url = "https://example.com/#{'b' * 200}"
+    assert_equal "See\u2026", Notifications::Message.sentence("See #{url}"), "an address that does not fit is dropped, never cut"
+    assert_includes Notifications::Message.sentence(url), url, "a line that is only an address keeps it whole"
+    assert_includes Notifications::Message.sentence("#{'x' * 130} #{url}"), "#{'x' * 130}\u2026"
+    assert_not_includes Notifications::Message.sentence("#{'x' * 130} #{url}"), "https"
+  end
+
   test "names and reasons are shortened and escaped so they cannot open a Slack mention or link" do
     @project.update!(name: "<!channel> & <https://evil.example|click>")
     code(@user, D[7], 5 * HOUR)
