@@ -301,6 +301,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.bigint "notification_id"
     t.string "slack_channel", limit: 40
     t.string "slack_ts", limit: 40
+    t.string "gif_url", limit: 500
     t.datetime "sent_at"
     t.integer "clicks", default: 0, null: false
     t.datetime "clicked_at"
@@ -325,6 +326,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.string "label", limit: 60, null: false
     t.text "body", null: false
     t.jsonb "buttons", default: [], null: false
+    t.jsonb "gifs", default: [], null: false
     t.integer "weight", default: 1, null: false
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false

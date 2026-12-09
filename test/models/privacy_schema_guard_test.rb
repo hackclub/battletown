@@ -21,6 +21,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     "order_addresses.hca_address_id" => "an opaque Hack Club Auth address id, not an address; the row cascades from users",
     "ysws_ships.email" => "the Crescent program's own record of the email a ship was approved under: a read-only copy of that Airtable table (YswsImport::Sync), not Battletown data about an account, and rebuilt from Airtable by the sync, so removal belongs at the source",
     "dm_sends.slack_channel" => "the opaque id of the DM channel Slack put an engine DM in, not a person's identity; the row cascades from users (dm_sends.user_id)",
+    "dm_sends.gif_url" => "the public GIPHY address of the picture an engine DM carried, not a person's identity; the row cascades from users (dm_sends.user_id)",
     "dm_sends.slack_ts" => "the timestamp Slack gave an engine DM, not a person's identity; the row cascades from users (dm_sends.user_id)",
     "slack_profiles.display_name" => "the Slack display name of a player who uses it (sanitised, 30 characters); the row cascades from users (slack_profiles.user_id) and is wiped when the choice is turned off"
   }.freeze
