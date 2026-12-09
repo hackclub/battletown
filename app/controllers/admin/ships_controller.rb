@@ -19,7 +19,7 @@ module Admin
     QUEUE_CARDS = 100
     VERY_LATE = 3.days
 
-    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures approve reject request_changes skip claim presence release draft snapshot activity]
+    before_action :set_ship, only: %i[show reviewer_ai reviewer_figures reviewer_lapse_split approve reject request_changes skip claim presence release draft snapshot activity]
     before_action :refuse_while_held, only: %i[approve reject request_changes]
 
     def index
@@ -106,6 +106,20 @@ module Admin
       else
         render json: { error: @ship.errors.full_messages.first || "Not saved" }, status: :unprocessable_content
       end
+    end
+
+    # One Lapse recording's split into art, coding and not working, saved as the slider is let go (JSON in, JSON out). It rewrites the ship's Lapse totals from
+    # all the recordings' splits (ShipLapseSplit.save_split) and answers with them, so the totals bar and the approved-hours slider follow.
+    def reviewer_lapse_split
+      return head(:forbidden) if @ship.user_id == current_user.id
+      return render(json: { error: "Not a recording id" }, status: :unprocessable_content) unless params[:timelapse_id].to_s.match?(/\A[\w-]{1,64}\z/)
+
+      totals = ShipLapseSplit.save_split(@ship, timelapse_id: params[:timelapse_id], duration: params[:duration_seconds], art: params[:art_seconds], coding: params[:coding_seconds])
+      return render(json: { error: "Only a ship in review takes this" }, status: :unprocessable_content) unless totals
+
+      AdminAudit.record!(actor: current_user, action: "ship_lapse_split_set", subject: @ship,
+                         metadata: { ship_id: @ship.id, timelapse_id: params[:timelapse_id].to_s, art_seconds: params[:art_seconds].to_i, coding_seconds: params[:coding_seconds].to_i, reviewer_lapse_hours: @ship.reviewer_lapse_hours&.to_s, reviewer_lapse_coding_hours: @ship.reviewer_lapse_coding_hours&.to_s })
+      render json: { lapse_cut: totals[:cut] / 3600.0, lapse_coding: totals[:coding] / 3600.0 }
     end
 
     # Savepoint's reviewer AI override: the reviewer sets AI coding above Hackatime's figure, with what looked AI-generated.
@@ -209,7 +223,8 @@ module Admin
       # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
       # Only the recordings Lapse filed under one of the ship's Hackatime projects (never by title); `lapse_checked` is false when that could not be read.
       lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
-      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known)
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known,
+                            lapse_splits: @ship.lapse_splits.to_h { |split| [ split.timelapse_id, { art: split.art_seconds, coding: split.coding_seconds, duration: split.duration_seconds } ] })
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The

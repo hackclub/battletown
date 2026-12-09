@@ -32,6 +32,7 @@
   { key: "lapse", required: true, question: "Is the Lapse time real work on this project, and how much of it was coding?", fail: "Record your Lapse timelapses of work on this project, and tell reviewers which part was coding and which was art",
     evidence: tag.p("#{hours.call(lapse_limits.lapse_recorded)} of the coded time is Lapse, counted as art unless you say otherwise. " + "".html_safe) + tag.p(link_to("All their recordings on Telescreen", Telescreen.lapse_review_url(ship.user), target: "_blank", rel: "noopener")) +
               tag.div("Loading their recordings...", class: "lapse-list field__hint", data: { evidence: "lapse" }) +
+              tag.template(render("admin/ships/lapse_split", recorded: 0, cut: 0, coding: 0, suffix: "__SUFFIX", url: reviewer_lapse_split_admin_ship_path(ship)), data: { lapse_split_template: true }) +
               render("admin/ships/lapse_split", limits: lapse_limits) }
 ] : [] %>
 <% checks = [

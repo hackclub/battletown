@@ -55,6 +55,8 @@ class Ship < ApplicationRecord
   # `coin_breakdown` on lists (`includes(:coin_transactions)`); the ledger itself is written by Coins::Ledger.
   has_many :coin_transactions, as: :reference, inverse_of: false
   has_many :ship_quests, dependent: nil, inverse_of: :ship
+  # The reviewer's split of each Lapse recording into art, coding and not working (ShipLapseSplit); the database deletes the rows with the ship.
+  has_many :lapse_splits, class_name: "ShipLapseSplit", dependent: nil, inverse_of: :ship
   # The team bonus decision for this ship (flag `team`); rows are deleted with the ship by the database.
   has_one :team_payout, dependent: nil
   # Screenshots (flag `ship_screenshots`; none while it is off). The bytes are not loaded here (ShipImage.without_content);

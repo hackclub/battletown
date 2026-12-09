@@ -73,7 +73,7 @@ export default class extends Controller {
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
-    this.drawLapse(data.lapse, data.lapse_checked !== false)
+    this.drawLapse(data.lapse, data.lapse_checked !== false, data.lapse_splits || {})
     this.drawTimeline(data)
     this.render()
   }
@@ -206,13 +206,16 @@ export default class extends Controller {
   // The player's published timelapses filed under one of the ship's Hackatime projects, each playable here (Lapse's own pages cannot be framed) with a
   // link to its page. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
   // text: names come from Lapse.
-  drawLapse(list, checked = true) {
+  drawLapse(list, checked = true, splits = {}) {
     const box = this.element.querySelector('[data-evidence="lapse"]')
     if (!box) return
     box.replaceChildren()
     if (!checked) { box.textContent = "Could not check which Lapse recordings belong to this ship's projects: use the Telescreen link."; return }
     if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings from this ship's projects found for this window: use the Telescreen link."; return }
-    list.forEach((row) => {
+    const template = this.element.querySelector("template[data-lapse-split-template]")
+    // Each recording gets the split slider under it (the same component as the ship's bar, which then only shows the total).
+    if (template) window.dispatchEvent(new CustomEvent("lapse-split:lock", { detail: { locked: true } }))
+    list.forEach((row, index) => {
       const item = document.createElement("div")
       item.className = "lapse-item"
       if (row.playback_url) {
@@ -230,8 +233,24 @@ export default class extends Controller {
       const minutes = row.duration ? `, ${Math.round(row.duration / 60)} min` : ""
       link.textContent = `${row.name || "Timelapse"} (${new Date(row.at * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}${minutes})`
       item.appendChild(link)
+      if (template) item.appendChild(this.recordingSplit(template, row, index, splits[row.id]))
       box.appendChild(item)
     })
+  }
+
+  // The split slider for one recording, sized to its tracked time (what Hackatime counts for it; the video itself is a sped-up timelapse) and set from what the
+  // reviewer saved. Default: all art.
+  recordingSplit(template, row, index, saved) {
+    const seconds = saved ? saved.duration : Math.max(Math.round(row.tracked || row.duration || 0), 1)
+    const holder = document.createElement("div")
+    holder.innerHTML = template.innerHTML.replaceAll("__SUFFIX", `-${index}`).trim()
+    const split = holder.firstElementChild
+    split.dataset.lapseSplitRecordedValue = seconds / 3600
+    split.dataset.lapseSplitCutValue = saved ? (saved.duration - saved.art - saved.coding) / 3600 : 0
+    split.dataset.lapseSplitCodingValue = saved ? saved.coding / 3600 : 0
+    split.dataset.lapseSplitKeyValue = row.id
+    split.querySelectorAll("input[type=range]").forEach((input) => { input.max = seconds / 3600 })
+    return split
   }
 
   // Regular means a commit in each stretch of coding: none in the window is a No, and so is a single gap (or the time after the last commit) that holds
