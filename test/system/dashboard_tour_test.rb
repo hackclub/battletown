@@ -136,7 +136,9 @@ class DashboardTourSystemTest < ApplicationSystemTestCase
     page.execute_script("const dialog = document.createElement('dialog'); dialog.id = 'test-popup'; dialog.textContent = 'Hello'; document.body.append(dialog); dialog.showModal()")
     sleep 2
     assert_no_selector ".tour__bubble", visible: :visible
-    page.execute_script("document.getElementById('test-popup').close()")
+    # Close every pop-up, not only the test one: on a slow machine the guide or sticker pop-up can open by itself after the close above, and the tour
+    # rightly waits for it too.
+    page.execute_script("document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close())")
     assert_selector ".tour__bubble", visible: :visible, wait: 10
   end
 
