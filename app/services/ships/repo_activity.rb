@@ -9,10 +9,13 @@ module Ships
   #   repo      "public", "private" (GitHub says no such repository to the public, so private or gone), "unknown" or "other" (the link is to another git host:
   #             GitHub is never asked, the reviewer looks at the code themselves)
   #   commits   [{ sha, message (first line, 120 chars), at (epoch seconds), seconds (coded time since the previous commit, or nil without spans) }]
-  #             For "other" the commits are the player's own "I've committed" presses (CommitSkip, kind "committed") for this project inside the window, the
-  #             same shape as a GitHub commit (no sha), so everything that reads commits treats them alike; `source: "self_reported"` on the result is the only marker.
+  #             For "other", and for a player who chose "I don't use GitHub" (even when the link is on github.com), the commits are the player's own "I've committed"
+  #             presses (CommitSkip, kind "committed") for this project inside the window, the same shape as a GitHub commit (no sha), so everything that reads
+  #             commits treats them alike; `source: "self_reported"` on the result is the only marker.
   #             Only the player's own commits count (GitHub's `author=<login>` from their GithubConnection, rows re-checked), so a repository shared with
   #             others shows only theirs. A player with no GitHub connection cannot be picked out: every commit is kept and `all_authors: true` says so.
+  #             A connected player whose own list is empty while the repository does have commits in the window (their pushes carry an email that is not linked to their
+  #             GitHub account, so GitHub gives them no author) gets `others_commits: true`, so the timeline can say why it is empty.
   #   spans     [[start, end]] epoch seconds of coded time inside the window, or nil when Hackatime cannot say
   #   from, to  the window as epoch seconds (the player's own days)
   module RepoActivity
@@ -26,7 +29,7 @@ module Ships
     module_function
 
     def call(ship, http: method(:fetch), spans_source: -> { spans(ship) })
-      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}/#{ship.user.github_connection&.login}", expires_in: TTL) { build(ship, http, spans_source) }
+      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}/#{ship.user.github_connection&.login}/#{ship.user.github_opted_out?}", expires_in: TTL) { build(ship, http, spans_source) }
     end
 
     def build(ship, http, spans_source)
@@ -39,19 +42,27 @@ module Ships
       login = ship.user.github_connection&.login.presence
       match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(ship.repo_url).to_s)
       repo = "other" if !match && Projects::RepoUrl.normalize(ship.repo_url)
+      # A player who chose "I don't use GitHub" says "I've committed" instead, whichever host their link is on: their presses are their commits, so a github.com link
+      # does not draw every author's commits as if they were theirs. The repository itself (visibility, fork, README) is still read from GitHub.
+      self_reporting = repo == "other" || ship.user.github_opted_out?
+      others_commits = false
       if match
         path = "/repos/#{match[:owner]}/#{match[:repo]}"
         repo_response = http.call(path)
         repo = visibility(repo_response)
         info = repo_info(repo_response) if repo == "public"
         readme = readme_size(http.call("#{path}/readme")) if repo == "public"
-        query = { per_page: MAX_COMMITS, since: from.utc.iso8601, until: to.utc.iso8601, author: login }.compact.to_query
-        commits = commit_list(http.call("#{path}/commits?#{query}"), login) if repo == "public"
+        if repo == "public" && !self_reporting
+          query = { per_page: MAX_COMMITS, since: from.utc.iso8601, until: to.utc.iso8601, author: login }.compact.to_query
+          commits = commit_list(http.call("#{path}/commits?#{query}"), login)
+          others_commits = login.present? && commits.empty? && commit_list(http.call("#{path}/commits?#{{ per_page: 1, since: from.utc.iso8601, until: to.utc.iso8601 }.to_query}")).any?
+        end
       end
-      commits = with_stats(commits, http, path) if repo == "public"
-      commits = self_reported(ship, from, to) if repo == "other"
+      commits = with_stats(commits, http, path) if repo == "public" && !self_reporting
+      commits = self_reported(ship, from, to) if self_reporting
       attributed = attribute(commits, spans, from.to_f)
-      { repo: repo, source: (repo == "other" ? "self_reported" : "github"), info: info || {}, readme: readme, all_authors: (repo == "public" && login.nil?), commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
+      { repo: repo, source: (self_reporting ? "self_reported" : "github"), info: info || {}, readme: readme, all_authors: (repo == "public" && !self_reporting && login.nil?), others_commits: others_commits,
+        commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
         uncommitted: spans && overlap(spans, (commits.last&.dig(:at) || from.to_f), to.to_f).round }
     end
 

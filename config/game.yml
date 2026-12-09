@@ -170,7 +170,7 @@ shared:
     tutorial_rejection_reason: &tutorial_rejection_reason "This is the tutorial as it is written. Add your own features, design or data, then ship again"
     # Quick reasons offered to a reviewer when rejecting; free text (up to 1000 characters in all) can be added.
     rejection_reasons:
-      - The GitHub link does not open, or the repository is private
+      - The code link does not open, or the repository is private
       - The demo link does not open
       - The description does not say what you built yet
       - The hours do not match what is in the project yet

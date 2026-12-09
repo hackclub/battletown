@@ -119,7 +119,9 @@ export default class extends Controller {
     const stats = this.cadence(data, commits)
     const note = selfReported ? "Not on GitHub: these are the times the player pressed \"I've committed\", not real commits. Open the link to check. " : ""
     const everyone = data.all_authors ? " Shows every commit in the repo: this player hasn't connected GitHub, so their own can't be picked out." : ""
-    this.evidence("timeline", note + stats.text + everyone)
+    // A connected player's own list is empty but the repository has commits: their pushes carry an email GitHub cannot match to the account, so say that instead of "No commits".
+    const unlinked = !commits.length && data.others_commits ? "No commits by this player's GitHub account; commits with an email not linked to GitHub don't show." : stats.text
+    this.evidence("timeline", note + unlinked + everyone)
     if (stats.verdict) this.auto("timeline", stats.verdict)
     const known = !!data.spans
     const HOUR = 3600

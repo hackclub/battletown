@@ -12,7 +12,7 @@ module Bosses
   # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected after its boss fell: `hours_spent`).
   # Only projects that could be shipped now: active, linked to Hackatime, any net time, no ship waiting for review
   # (a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
-  # Anything below the minimum, on an archived project or on one waiting for review is ignored, never summed.
+  # There is no minimum length of time (a ship can be sent whenever); an archived project or one waiting for review is ignored, never summed.
   #
   # PRIVACY: one aggregate (seconds and a project count) over everybody, never a row per person: no name, id or per-person figure is read, cached or
   # sent. There is NO minimum number of players (owner decision, 2026-12-02: Hackatime's coding leaderboards are public anyway), so while one
@@ -41,7 +41,7 @@ module Bosses
 
     # `links` is every Hackatime name of an active project that could take a ship, with its owner's first counted date. `covered` is the last
     # date of a counting ship per name. `daily` is the net seconds per project and date after those cutoffs, positive days only (as Window
-    # sums them). `per_project` keeps the projects with at least the minimum. A staff member's simulated time (HourEntry.staff_simulation) is
+    # sums them). `per_project` keeps the projects with any net time. A staff member's simulated time (HourEntry.staff_simulation) is
     # left out even if they stop being staff before it is reset.
     SQL = <<~SQL.squish.freeze
       WITH links AS (
@@ -145,7 +145,7 @@ module Bosses
       [ row.fetch("total_seconds").to_i, row.fetch("projects").to_i ]
     end
 
-    # The simulated players' coded-today minutes, one project each: [seconds, players]. Only players at or above the minimum a ship needs.
+    # The simulated players' coded-today minutes, one project each: [seconds, players]. Any player with time coded counts (a ship has no minimum).
     def simulated_totals
       sql = ApplicationRecord.sanitize_sql_array([ SIMULATED_SQL, { prefix: "#{DevSimulator::UID_PREFIX}%" } ])
       row = ApplicationRecord.connection.select_one(sql)

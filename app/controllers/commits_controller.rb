@@ -36,6 +36,8 @@ class CommitsController < ApplicationController
   # "Check again": asks GitHub now, not the minute-old answer.
   def check
     dashboard.commit_check(fresh: true)
+    # The page that follows reads the last-commit lookup too (with tight timeouts): ask it now with the normal ones, so what it shows is this fresh answer.
+    Dashboard::Presenter.new(user: current_user, fresh_commits: true).commit_progress
     back
   end
 

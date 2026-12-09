@@ -2,8 +2,9 @@
 <%# The commit pop-up, opened by the "Commit" or "Commit and ship" step row (dashboard/_next). The shell is the boosts' own (dashboard/_boost_sheet, the site's modal
     controller), and /dashboard?commit=1 opens it on load: Connect GitHub, Save, I don't use GitHub and Check again all come back that way. Three steps, shown as a
     numbered row at the top (dashboard/_commit_steps): 1 Connect GitHub (not connected), 2 Pick your repo (connected, the project has no GitHub link: a list of the
-    player's public repositories and Save), 3 Commit (the newest commits found today, Check again). Nothing due any more shows no steps, only a Ship button
-    when the ship is next. Every state's one main button is a plain .btn--primary in .boosts__actions, so they are all the same size.
+    player's public repositories and Save), 3 Commit (the newest commits found today, Check again; when GitHub answers 404 it says it can't see the repository, with
+    the small I don't use GitHub link; when no commit shows it says a git email not linked to GitHub can hide one). Nothing due any more shows no steps, only a Ship button
+    when the ship is next, or, when GitHub could not be reached, a line saying so and Check again (a GitHub error is never counted as uncommitted time). Every state's one main button is a plain .btn--primary in .boosts__actions, so they are all the same size.
     A player who chose "I don't use GitHub" on step 1 (or whose project's git link is on another host, where no commits can be found) gets two steps instead,
     1 Git link (paste the project's link, any git host) and 2 Commit (one "I've committed" button that clears the reminder like a found commit). -%>
 <% stage = d.stage %>
@@ -15,7 +16,12 @@
 <% manual = due && d.manual_commit? %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "commit-dialog", title: title, open: open } do %>
   <section class="boosts__group" data-testid="commit-dialog">
-    <% if !due %>
+    <% if !due && check.status == :error %>
+      <p class="boosts__big">We couldn't reach GitHub.</p>
+      <p>Your commit step will come back once it answers. Try again in a minute.</p>
+      <div class="boosts__actions"><%= button_to "Check again", check_commits_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
+      <%= render "dashboard/commit_opt_out" %>
+    <% elsif !due %>
       <p class="boosts__big">Your commit is in. Nice work.</p>
       <% if stage.cta == :ship %>
         <div class="boosts__actions"><%= link_to "Ship #{project.name}", new_project_ship_path(project.id), class: "btn btn--primary" %></div>
@@ -69,8 +75,11 @@
       <p class="boosts__big">Commit your work to GitHub.</p>
       <% if check.status == :error %>
         <p>We couldn't reach GitHub just now. Try again in a minute.</p>
+      <% elsif check.status == :not_found %>
+        <p>We can't see <%= check.repo %>. Is it public, and still at that address?</p>
       <% elsif check.commits.empty? %>
         <p>No commit found today yet on <%= check.repo %>.</p>
+        <p class="muted">Pushed but not showing? Your git email may not be linked to your <%= link_to "GitHub account", "https://github.com/settings/emails", target: "_blank", rel: "noopener" %>.</p>
       <% else %>
         <p>Found today on <%= check.repo %>:</p>
         <ul class="stack">
@@ -80,7 +89,7 @@
         </ul>
       <% end %>
       <div class="boosts__actions"><%= button_to "Check again", check_commits_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
-      <%= render "dashboard/commit_opt_out" if check.status == :error %>
+      <%= render "dashboard/commit_opt_out" if check.status.in?(%i[error not_found]) %>
       <% if Github::Config.dev_fake? %>
         <%= button_to "Add a fake commit (development only)", fake_commit_path, method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
       <% end %>

@@ -92,7 +92,8 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
         stub_method(Github::Api, :get, ->(path, **options) { seen = [ path, options ]; [ 200, JSON.generate(REPOS) ] }) { popup }
       end
     end
-    assert_equal "/user/repos?per_page=100&sort=pushed", seen.first
+    assert_equal "/user/repos?page=1&per_page=100&sort=pushed", seen.first
+    assert_equal true, seen.last[:quick], "the page render never waits long on GitHub"
     assert_equal "gho_secret", seen.last[:token]
   end
 
@@ -119,6 +120,41 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog .commit-steps__step--done", 2
     assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
     assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
+  end
+
+  test "step 3 with no commit found says a git email not linked to GitHub can hide one, with a link to the player's email settings" do
+    connect_github
+    @project.update!(repo_url: "https://github.com/octo/cat")
+    with_github(status: :ok) { popup }
+    assert_select "dialog#commit-dialog p.muted", /Pushed but not showing\? Your git email may not be linked to your GitHub account\./
+    assert_select "dialog#commit-dialog p.muted a[href='https://github.com/settings/emails'][target=_blank][rel~=noopener]", "GitHub account"
+  end
+
+  test "GitHub answering 404 says it can't see the repository and keeps the small I don't use GitHub link" do
+    connect_github
+    @project.update!(repo_url: "https://github.com/octo/cat")
+    with_github(status: :not_found) { popup }
+    assert_equal [ "Commit" ], current_step
+    assert_select "dialog#commit-dialog", /We can't see octo\/cat\. Is it public, and still at that address\?/
+    assert_select "dialog#commit-dialog", text: /couldn't reach GitHub/, count: 0
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
+  end
+
+  test "a GitHub error is not uncommitted time: the commit step is not due, and the pop-up says it couldn't reach GitHub" do
+    connect_github
+    @project.update!(repo_url: "https://github.com/octo/cat")
+    with_github(status: :error) do
+      sign_in_as @user
+      get dashboard_path
+      assert_select ".stage__next[data-step='commit']", 0
+      assert_select "dialog#commit-dialog", 0
+      get dashboard_path(commit: 1)
+      assert_select "dialog#commit-dialog", /couldn't reach GitHub/
+      assert_select "dialog#commit-dialog", text: /Your commit is in/, count: 0
+      assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
+      assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    end
   end
 
   test "every state's main button is the same plain primary button in the same wrapper" do

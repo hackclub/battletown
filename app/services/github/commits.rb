@@ -4,7 +4,8 @@ module Github
   # found" (status :error), so a failed check can never break the dashboard. The player can always skip instead.
   #
   #   status    :off (no GitHub app set up), :no_connection, :no_repo (the project has no link), :not_github (its link is to another git host: nothing to
-  #             look up, the player says "I've committed" instead), :ok or :error
+  #             look up, the player says "I've committed" instead), :not_found (GitHub answered 404: the repository is private, renamed or gone, so no commit
+  #             can be seen), :ok or :error (GitHub could not be asked or did not answer: not a "no commits")
   #   commits   [{ message (first line, 120 characters), at (epoch seconds) }], newest first
   Result = Data.define(:status, :commits, :repo) do
     def count = commits.size
@@ -17,19 +18,19 @@ module Github
 
     module_function
 
-    # `date` is the player's local date; `fresh` skips the cache ("Check again").
-    def today(user:, project:, date:, fresh: false)
+    # `date` is the player's local date; `fresh` skips the cache ("Check again"); `quick` is for the page render (tight timeouts, Github::Api).
+    def today(user:, project:, date:, fresh: false, quick: false)
       zone = Hours::Days.zone(user.time_zone)
       from = zone.local(date.year, date.month, date.day).beginning_of_day
-      between(user: user, project: project, from: from, to: from + 1.day, fresh: fresh)
+      between(user: user, project: project, from: from, to: from + 1.day, fresh: fresh, quick: quick)
     end
 
     # The player's commits from `from` until now, newest first: how the dashboard finds the last commit (it may be from an earlier day).
-    def since(user:, project:, from:, fresh: false)
-      between(user: user, project: project, from: from, to: Time.current + 1.minute, fresh: fresh)
+    def since(user:, project:, from:, fresh: false, quick: false)
+      between(user: user, project: project, from: from, to: Time.current + 1.minute, fresh: fresh, quick: quick)
     end
 
-    def between(user:, project:, from:, to:, fresh: false)
+    def between(user:, project:, from:, to:, fresh: false, quick: false)
       return result(:off) unless Config.enabled?
 
       connection = user.github_connection
@@ -47,7 +48,7 @@ module Github
 
       key = "github-commits/#{user.id}/#{repo}/#{from.to_i / 60}/#{connection.updated_at.to_i}"
       Rails.cache.delete(key) if fresh
-      Rails.cache.fetch(key, expires_in: TTL) { fetch(connection, repo, from, to) }
+      Rails.cache.fetch(key, expires_in: TTL) { fetch(connection, repo, from, to, quick: quick) }
     rescue StandardError
       result(:error, repo: repo)
     end
@@ -58,10 +59,11 @@ module Github
       "#{match[:owner]}/#{match[:repo]}" if match
     end
 
-    def fetch(connection, repo, from, to)
+    def fetch(connection, repo, from, to, quick: false)
       query = { author: connection.login, since: from.utc.iso8601, until: to.utc.iso8601, per_page: MAX }.to_query
-      code, body = Api.get("/repos/#{repo}/commits?#{query}", token: connection.access_token, user_agent: "battletown-commits")
+      code, body = Api.get("/repos/#{repo}/commits?#{query}", token: connection.access_token, user_agent: "battletown-commits", quick: quick)
       connection.mark_needs_reconnect! if code == 401
+      return result(:not_found, repo: repo) if code == 404
       return result(:error, repo: repo) unless code == 200
 
       rows = Array(JSON.parse(body.to_s)).select { |row| row.dig("author", "login").to_s.casecmp?(connection.login) }

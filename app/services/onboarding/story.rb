@@ -1,6 +1,6 @@
 module Onboarding
   # The sentences and sums the quiz builds from a person's answers. Everything here is arithmetic on real numbers (the shop price, the
-  # coin rate, the end date, the ship minimum and reminder hours from config/game.yml) or a plain join of what they picked.
+  # coin rate, the end date and reminder hours from config/game.yml) or a plain join of what they picked.
   module Story
     NBSP = " ".freeze
 

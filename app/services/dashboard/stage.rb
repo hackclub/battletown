@@ -14,7 +14,7 @@ module Dashboard
   #   6. Otherwise: keep working (the goal bar, no button).
   #
   # The dashboard prompts a ship only in rules 2 and 3. Shipping is possible at any time from the project's own page: there is no minimum length.
-  # Uncommitted time (Dashboard::CommitProgress) is the coding on the active project since the last commit found on GitHub or the last "I've committed" or "I don't use GitHub" press, or since
+  # Uncommitted time (Dashboard::CommitProgress) is the coding on the active project since the last commit found on GitHub or the last "I've committed" press, or since
   # the last ship if that is later; ten minutes or less counts as none.
   #
   # With no linked Hackatime project the first step is "Follow a guide or start coding"; once Hackatime has seen a project of

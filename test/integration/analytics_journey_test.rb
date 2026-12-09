@@ -271,6 +271,30 @@ class AnalyticsJourneyTest < ActionDispatch::IntegrationTest
     assert_not_tracked(:hackatime_linked)
   end
 
+  test "a denied or failed GitHub link goes back to the dashboard's commit pop-up with a quiet notice, never the sign-in failure page, and records github_link_failed" do
+    sign_in_returning(users(:onboarded))
+    AnalyticsEvent.delete_all
+
+    get "/auth/failure", params: { message: "access_denied", strategy: "github" }, headers: browser_headers
+    assert_redirected_to dashboard_path(commit: 1)
+    assert_equal "GitHub wasn't connected. You can try again any time.", flash[:notice]
+    assert_nil flash[:alert]
+    get "/auth/failure", params: { message: "weird PROBE-DETAIL", strategy: "github" }, headers: browser_headers
+    assert_redirected_to dashboard_path(commit: 1)
+
+    assert_equal %w[access_denied other], events(:github_link_failed).map { |event| event.props["reason"] }
+    assert_no_match(/PROBE/, AnalyticsEvent.pluck(:props).to_json)
+    assert_not_tracked(:auth_failed)
+    assert_not_tracked(:signed_out)
+  end
+
+  test "a GitHub link failure with nobody signed in sends them to the landing page, not a sign-in error" do
+    get "/auth/failure", params: { message: "access_denied", strategy: "github" }, headers: browser_headers
+    assert_redirected_to root_path
+    assert_not_tracked(:github_link_failed)
+    assert_not_tracked(:auth_failed)
+  end
+
   test "a working Hackatime link that breaks records hackatime_needs_reconnect once, with the error code only" do
     user = users(:onboarded)
     connection = HackatimeConnection.create!(user: user, hackatime_uid: "7777", access_token: "tok", scopes: "profile read", connected_at: Time.current)

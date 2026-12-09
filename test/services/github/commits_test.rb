@@ -86,4 +86,33 @@ class Github::CommitsTest < ActiveSupport::TestCase
     Rails.configuration.x.github.dev_fake = previous
     Github::DevFake.reset!(user)
   end
+
+  test "a 404 is not_found (private, renamed or gone), not a plain error" do
+    connect
+    stub_method(Github::Api, :get, ->(*, **) { [ 404, "{}" ] }) do
+      result = today
+      assert_equal :not_found, result.status
+      assert_equal "octo/cat", result.repo
+    end
+  end
+
+  test "the page render asks quickly and Check again (fresh) keeps the normal timeouts" do
+    connect
+    seen = []
+    stub_method(Github::Api, :get, ->(*, **options) { seen << options[:quick]; [ 200, "[]" ] }) do
+      today(quick: true)
+      today(fresh: true)
+    end
+    assert_equal [ true, false ], seen
+  end
+
+  test "an error answer is kept for the minute like any other" do
+    connect
+    calls = stub_method(Github::Api, :get, ->(*, **) { [ nil, nil ] }) do
+      Rails.cache.clear
+      store = ActiveSupport::Cache::MemoryStore.new
+      stub_method(Rails, :cache, -> { store }) { 2.times { assert_equal :error, today.status } }
+    end
+    assert_equal 1, calls.size
+  end
 end

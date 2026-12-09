@@ -51,14 +51,22 @@ module Ships
     end
 
     # The window's coded time that the ledger recorded after `time` (the sync that credited it, HourEntry#recorded_at), in seconds. The whole window when
-    # `time` is nil. This is how long the player has coded since a commit, a skip or the like (the dashboard's uncommitted time).
+    # `time` is nil. This is how long the player has coded since a commit, an "I've committed" press or the like (the dashboard's uncommitted time).
+    #
+    # The ledger holds day totals and the time of the sync that credited them, never when in the day the coding happened. So a sync that lands AFTER `time`
+    # can credit coding from BEFORE it (the player coded, committed, and the sync only caught up later). Time can only have been coded after `time` if the
+    # clock has run since, so each entry counts at most as many seconds as passed between `time` and the sync that recorded it: a sync a minute after the
+    # commit adds at most a minute, however much it credits. An entry from a later sync (which only covers the time since the sync before it) is never cut.
     def seconds_after(project, time, config: Ships::Config.current, simulated: true)
       names = project.hackatime_links.pluck(:hackatime_project)
       return 0 if names.empty?
 
       scope = entries(project, names, config, simulated)
-      scope = scope.where("hour_entries.recorded_at > ?", time) if time
-      [ scope.sum(:seconds), 0 ].max
+      return [ scope.sum(:seconds), 0 ].max unless time
+
+      scope = scope.where("hour_entries.recorded_at > ?", time)
+      elapsed = ActiveRecord::Base.sanitize_sql_array([ "GREATEST(EXTRACT(EPOCH FROM (hour_entries.recorded_at - ?::timestamptz)), 0)", time ])
+      [ scope.sum(Arel.sql("LEAST(hour_entries.seconds, #{elapsed})")).to_i, 0 ].max
     end
 
     # The ledger rows inside the window: each linked name from the day after its last counting ship, never before the first counted date.

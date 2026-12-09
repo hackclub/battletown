@@ -207,20 +207,22 @@ module Dashboard
 
     # --- the commit step (Dashboard::Stage reads `commit_progress`; the commit pop-up reads `commit_check`) ---
 
-    # How long the player has coded on the active project since their last commit or skip (or their last ship): see Dashboard::CommitProgress.
-    # GitHub is only asked when the time since the last skip alone is already over the threshold (below it nothing can be due), and not at all when no
-    # GitHub app is set up.
+    # How long the player has coded on the active project since their last commit or "I've committed" press (or their last ship): see Dashboard::CommitProgress.
+    # GitHub is only asked when the time since the last press alone is already over the threshold (below it nothing can be due), and not at all when no
+    # GitHub app is set up. The page render asks with tight timeouts (it never waits long on GitHub), and a GitHub error is no uncommitted time: the commit
+    # step is simply not due until GitHub answers (see build_commit_progress).
     def commit_progress
       return @commit_progress if defined?(@commit_progress)
 
       @commit_progress = build_commit_progress
     end
 
-    # The full answer for the pop-up: whether GitHub is connected, the project has a repository, and the commits found today. `fresh:` is for "Check again".
+    # The full answer for the pop-up: whether GitHub is connected, the project has a repository, and the commits found today. `fresh:` is for "Check again"
+    # (normal timeouts); otherwise it is the page render and asks with the tight ones.
     def commit_check(fresh: false)
       return @commit_check if @commit_check && !fresh
 
-      @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh)
+      @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh, quick: !fresh)
     end
 
     # True while the dashboard should ask GitHub again by itself (commit-watch): a commit is due, GitHub is connected and the project has a GitHub repository
@@ -236,8 +238,8 @@ module Dashboard
       user.github_opted_out? || (link.present? && !Projects::RepoUrl.github?(link))
     end
 
-    # The player's GitHub repositories for the pop-up's "Pick your repo" step (Github::Repos), asked only while that step is showing.
-    def repo_choices = @repo_choices ||= Github::Repos.for(user: user)
+    # The player's GitHub repositories for the pop-up's "Pick your repo" step (Github::Repos), asked only while that step is showing, with tight timeouts.
+    def repo_choices = @repo_choices ||= Github::Repos.for(user: user, quick: true)
 
     # --- the active project (nil when the user has none) ---
 
@@ -465,7 +467,7 @@ module Dashboard
 
     # --- project ---
 
-    # How far back the last commit is looked for (a commit older than this is as good as none: the skip or the ship's own window decides).
+    # How far back the last commit is looked for (a commit older than this is as good as none: the last "I've committed" press or the ship's own window decides).
     COMMIT_LOOKBACK = 30.days
 
     def build_commit_progress
@@ -478,7 +480,11 @@ module Dashboard
       raw = Ships::Window.seconds_after(active, skipped_at)
       return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
 
-      committed_at = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits).commits.first&.dig(:at)
+      lookup = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits, quick: !@fresh_commits)
+      # GitHub could not be asked (a timeout, a rate limit, an outage): that is not "no commit", so it must not count as uncommitted time. The step is not due until it answers.
+      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) if lookup.status == :error
+
+      committed_at = lookup.commits.first&.dig(:at)
       since = [ skipped_at, (Time.zone.at(committed_at) if committed_at) ].compact.max
       seconds = since == skipped_at ? raw : Ships::Window.seconds_after(active, since)
       Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))

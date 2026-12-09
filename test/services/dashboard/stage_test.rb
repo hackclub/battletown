@@ -46,11 +46,32 @@ class Dashboard::StageTest < ActiveSupport::TestCase
     assert_equal "Continue your draft", view.cta_label
   end
 
-  test "a rejected ship is no step of its own: the cascade goes on as if it were not there" do
-    ship = Struct.new(:status, :reason).new("rejected", "no")
-    view = stage(readiness: :ready, ship: ship, today: 60, goal: 60, window: 90)
-    assert_equal :ship, view.cta
-    assert_equal "Ship Pocket Pets", view.cta_label
+  # --- a ship sent back comes right after nothing-linked, ahead of every ship and commit step ---
+
+  def sent_back = Struct.new(:status, :reason).new("changes_needed", "Add a README.")
+  def rejected = Struct.new(:status, :reason).new("rejected", "No.")
+
+  test "a ship sent back for changes is the step, ahead of Commit and ship, Ship, Commit and the rest" do
+    [ { window: 400, uncommitted: 120, today: 600 }, { window: 90, uncommitted: 0, today: 60 }, { window: 30, uncommitted: 30, today: 0 }, { window: 0, today: 0 } ].each do |figures|
+      view = stage(readiness: :ready, ship: sent_back, **figures)
+      assert_equal :fix, view.cta, figures.inspect
+      assert_equal "Your ship needs changes", view.cta_label
+      assert_equal "Your ship needs changes.", view.headline
+      assert_nil view.reason
+    end
+  end
+
+  test "a rejected ship is the step too, and the project can't be shipped again" do
+    view = stage(readiness: :rejected, ship: rejected, today: 60, goal: 60, window: 90, uncommitted: 120)
+    assert_equal :rejected, view.cta
+    assert_equal "This project was rejected", view.cta_label
+    assert_equal "This project was rejected.", view.headline
+  end
+
+  test "nothing linked still comes before a sent-back ship, and a newer open ship before neither (it replaces the sent-back one as the latest)" do
+    assert_equal :guide, stage(linked: false, ship: sent_back).cta
+    assert_equal :link, stage(linked: false, link: true, ship: sent_back).cta
+    assert_equal :continue, stage(readiness: :ship_open, ship: draft).cta
   end
 
   # --- rule 1: nothing linked ---

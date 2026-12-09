@@ -151,4 +151,49 @@ class Ships::RepoActivityTest < ActiveSupport::TestCase
     assert_equal 2, result[:commits].size
     assert_equal true, result[:all_authors]
   end
+
+  def filtering_http(rows, seen = [])
+    lambda do |path|
+      seen << path
+      if path.include?("/commits?") then [ 200, (path.include?("author=") ? [] : rows).to_json ]
+      elsif path.end_with?("/readme") then [ 200, { size: 1 }.to_json ]
+      else [ 200, repo_json ]
+      end
+    end
+  end
+
+  test "a connected player with no commits of their own while the repository has some is told why (an email GitHub can't match)" do
+    GithubConnection.create!(user: @user, github_uid: "77", login: "octo", access_token: "t", scopes: "read:user", connected_at: Time.current)
+    rows = [ author_commit("a", @from + 3600, "teammate") ]
+
+    result = Ships::RepoActivity.call(@ship, http: filtering_http(rows), spans_source: -> { nil })
+
+    assert_empty result[:commits]
+    assert_equal true, result[:others_commits]
+  end
+
+  test "a connected player in a repository with no commits at all is plainly no commits" do
+    GithubConnection.create!(user: @user, github_uid: "77", login: "octo", access_token: "t", scopes: "read:user", connected_at: Time.current)
+
+    result = Ships::RepoActivity.call(@ship, http: filtering_http([]), spans_source: -> { nil })
+
+    assert_empty result[:commits]
+    assert_equal false, result[:others_commits]
+  end
+
+  test "a player who chose I don't use GitHub is drawn from their I've committed presses even when the link is on github.com" do
+    @user.update_columns(github_opt_out_at: Time.current)
+    press = CommitSkip.create!(user: @user, project: @project, kind: "committed")
+    press.update_columns(created_at: Time.zone.at(@from + 5000))
+    seen = []
+    rows = [ author_commit("a", @from + 3600, "someone"), author_commit("b", @from + 4000, "someone-else") ]
+
+    result = Ships::RepoActivity.call(@ship, http: shared_repo_http(rows, seen), spans_source: -> { nil })
+
+    assert_equal "self_reported", result[:source]
+    assert_equal "public", result[:repo]
+    assert_equal [ "Marked as committed" ], result[:commits].map { |c| c[:message] }
+    assert_equal false, result[:all_authors]
+    assert_nil seen.find { |path| path.include?("/commits?") }, "other people's commits are never asked for"
+  end
 end

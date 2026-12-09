@@ -8,7 +8,7 @@
   <div class="notification-settings__text">
     <label class="notification-settings__title notification-settings__tap" for="use_slack">Use my Slack name and picture</label>
     <div class="notification-settings__hint" id="use_slack_hint">
-      <p>On: other players see your Slack picture, and your Slack name if you have not set a display name above. Off: they see a coloured circle with your initial and a made-up name.</p>
+      <p>On: other players see your Slack picture, and your Slack name if you have not set a display name above. Off: they see a colored circle with your initial and a made-up name.</p>
       <p>We keep a small copy of the picture and refresh it once a day. Turn this off and the copy is deleted.<% if slack_profile&.display_name.present? %> Your Slack name right now: <strong><%= slack_profile.display_name %></strong>.<% end %></p>
     </div>
   </div>
