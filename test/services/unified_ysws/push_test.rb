@@ -558,7 +558,10 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_equal %w[GET POST], @fake.requests.map(&:verb).uniq.sort
     assert_equal %w[GET], @unified.requests.map(&:verb).uniq
     assert_raises(ArgumentError) { Airtable::Client.new(config: @lookup_config, pacer: @pacer).create_records([ { L[:code_url] => "x" } ]) }
-    assert_empty Airtable::Client.public_instance_methods(false).grep(/update|delete|upsert|patch|put|destroy/)
+    assert_equal [ :update_records ], Airtable::Client.public_instance_methods(false).grep(/update|delete|upsert|patch|put|destroy/), "the one update is for NPS rows"
+    [ @config, @lookup_config ].each do |config|
+      assert_raises(ArgumentError) { Airtable::Client.new(config: config, pacer: @pacer).update_records("rec#{'A' * 14}" => { L[:code_url] => "x" }) }
+    end
   end
 
   # --- pacing, the lock, the cap, the logs ---

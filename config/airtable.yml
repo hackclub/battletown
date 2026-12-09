@@ -1,9 +1,11 @@
 # Where the NPS survey's answers go in Airtable (app/services/nps/airtable_push.rb). Ids and tunables only: no secrets. The token is the
-# environment variable AIRTABLE_TOKEN (the only name it is read from; it is shared with other uses, and this app only ever creates rows in the NPS table), read at call time and never written anywhere.
+# environment variable AIRTABLE_TOKEN (the only name it is read from; it is shared with other uses, and this app only creates and updates its own rows in the NPS table), read at call time and never written anywhere.
 #
-# THE BASE IS SHARED AND READ-ONLY EXCEPT FOR ONE THING. The Unified YSWS Projects DB belongs to other programs too, so the push only ever
-# CREATES new rows in the NPS table, using fields that already exist. Nothing here adds, renames, edits or deletes a field or a row, and
-# nothing in app/ may send anything but a create or a read-only lookup (test/services/airtable/create_only_test.rb fails if it does).
+# THE BASE IS SHARED AND READ-ONLY EXCEPT FOR ONE THING. The Unified YSWS Projects DB belongs to other programs too, so the push only CREATES
+# one row per person per day in the NPS table, and UPDATES that same row (by its record id: score, the two answers and answered_at only)
+# when the person adds to their entry that day, using fields that already exist. Nothing here adds, renames or deletes a field or a row,
+# or changes any other row or table, and nothing in app/ may send anything but a create, that one update or a read-only lookup
+# (test/services/airtable/create_only_test.rb fails if it does).
 #
 # `fields` maps what we send to the id of an EXISTING field in that table (ids, not names: they survive a rename). A logical name that is
 # missing or null here is simply left out of every row and reported as a gap (Airtable::Config#gaps); we never add the field. Verified

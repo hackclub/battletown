@@ -2,28 +2,35 @@ require "net/http"
 require "json"
 
 module Airtable
-  # The whole of Battletown's contact with Airtable, and deliberately small: it can CREATE rows in one table and READ rows back. There is no
-  # update, upsert, delete or schema method here, and `request` refuses every verb but GET and POST and every path but the records path of the
-  # table its config names: the NPS table of the Unified YSWS Projects DB (Airtable::Config), Battletown's own submission table
-  # (Airtable::SubmissionConfig), or the Unified "Approved Projects" table for a read (Airtable::UnifiedLookupConfig, which is read only: a create
-  # with it is refused). We do not change what is in a base, only add rows. test/services/airtable/create_only_test.rb fails if anything in app/
-  # or lib/ grows another way to write.
+  # The whole of Battletown's contact with Airtable, and deliberately small: it can CREATE rows in one table, READ rows back, and UPDATE the
+  # NPS rows it created. There is no delete, upsert or schema method here, and `send_request` refuses every verb but GET, POST and PATCH and
+  # every path but the records path of the table its config names: the NPS table of the Unified YSWS Projects DB (Airtable::Config),
+  # Battletown's own submission table (Airtable::SubmissionConfig), or the Unified "Approved Projects" table for a read
+  # (Airtable::UnifiedLookupConfig, which is read only: a create with it is refused). PATCH goes only to the NPS table's records path, from
+  # `update_records`, and changes only the fields of a survey answer (UPDATE_FIELDS) in rows named by id: a person's entry for a day is one row,
+  # and it is updated when they add to it the same day. test/services/airtable/create_only_test.rb fails if anything in app/ or lib/ grows
+  # another way to write.
   #
   #   client = Airtable::Client.new
   #   client.create_records([ { "fldScore" => 9 } ])   # => [ "recXXXXXXXXXXXXXX" ] (ids, in the order sent)
+  #   client.update_records("recXXXXXXXXXXXXXX" => { "fldScore" => 7 }) # => [ "recXXXXXXXXXXXXXX" ] (NPS rows only)
   #   client.find_by_marker("bt-nps-3f9a1c2b7d4e8a60") # => "recXXXXXXXXXXXXXX" or nil (NPS rows)
   #   Airtable::Client.new(config: Airtable::SubmissionConfig.current).find_by_field_value(:ship_id, "ship-42") # => [ "rec..." ] (exact key)
   #   Airtable::Client.new(config: Airtable::UnifiedLookupConfig.current).find_by_code_url("github.com/someone/game")
   #                                                    # => [ { "id" => "rec...", "fields" => { "fld..." => ... } } ] (read only)
   #
-  # This app only ever CREATES rows (NPS answers, approved ships) plus those read-only look-ups, and never uses the token for anything else:
-  # the token is shared with other uses outside this app (ENV["AIRTABLE_TOKEN"], the one and only name it is read from).
+  # This app only ever CREATES rows (NPS answers, approved ships), UPDATES the NPS rows it created, and makes those read-only look-ups. It never
+  # deletes, and never uses the token for anything else: the token is shared with other uses outside this app (ENV["AIRTABLE_TOKEN"], the one
+  # and only name it is read from).
   #
   # The token comes from ENV["AIRTABLE_TOKEN"] at construction, goes only into the Authorization header, and
   # is never logged, returned, or put in an error: this class logs nothing, errors are Airtable::Error with a short code, and `inspect` hides it.
   # Calls pace themselves (Airtable::Pacer). Nothing is retried here: the caller knows whether a retry is safe (see Nps::AirtablePush).
   class Client
-    VERBS = %w[GET POST].freeze
+    UPDATE = "PATCH" # the one verb that changes a row: update_records only, NPS table only
+    VERBS = [ "GET", "POST", UPDATE ].freeze
+    # What an update may change in an NPS row: the answer and its time. Never the program link, the email or the marker.
+    UPDATE_FIELDS = %i[score doing_well improve answered_at].freeze
     MAX_BODY_BYTES = 1_000_000
     MAX_RETRY_AFTER = 3600
     RECORD_ID = /\Arec[A-Za-z0-9]{14}\z/
@@ -61,6 +68,26 @@ module Airtable
       body = { "typecast" => false, "records" => rows.map { |fields| { "fields" => fields } } }.to_json
       ids = records_in(send_request("POST", body: body)).map { |record| record["id"] }
       raise Error::ServerError.new(code: "bad_response", status: 200) unless ids.size == rows.size && ids.all? { |id| id.to_s.match?(RECORD_ID) }
+
+      ids
+    end
+
+    # Changes the given fields of NPS rows Battletown created: `changes` is { record id => { field id => value } }, at most batch_size rows, and
+    # every field id one of UPDATE_FIELDS. Airtable's PATCH leaves every field that is not sent as it is. Returns the ids Airtable updated.
+    # Atomic on Airtable's side, and safe to send again (the same values twice change nothing). Only with the NPS table's config.
+    def update_records(changes)
+      raise ArgumentError, "only the NPS table's rows may be updated" unless nps_table?
+      raise ArgumentError, "between 1 and #{@config.batch_size} rows per request" unless changes.is_a?(Hash) && changes.size.between?(1, @config.batch_size)
+      raise ArgumentError, "rows are named by their record id" unless changes.keys.all? { |id| id.to_s.match?(RECORD_ID) }
+
+      allowed = UPDATE_FIELDS.filter_map { |name| @config.field(name) }
+      unless changes.values.all? { |fields| fields.is_a?(Hash) && fields.any? && (fields.keys - allowed).empty? }
+        raise ArgumentError, "an update may only change #{UPDATE_FIELDS.join(', ')}"
+      end
+
+      body = { "typecast" => false, "records" => changes.map { |id, fields| { "id" => id, "fields" => fields } } }.to_json
+      ids = records_in(send_request(UPDATE, body: body)).map { |record| record["id"] }
+      raise Error::ServerError.new(code: "bad_response", status: 200) unless ids.sort == changes.keys.sort
 
       ids
     end
@@ -188,22 +215,26 @@ module Airtable
 
     def read_only? = @config.respond_to?(:read_only?) && @config.read_only?
 
+    # The NPS table's config (not the submission table, not the lookup, not a variant of either).
+    def nps_table? = @config.instance_of?(Config)
+
     # The one place a request leaves this class. Anything but a create or a read of the configured table's records path (or, for the
-    # read-only import, the path it names) is refused before the network.
+    # read-only import, the path it names), or an update of the NPS table's records path, is refused before the network.
     def send_request(verb, body: nil, query: nil, path: @config.records_path)
-      raise ArgumentError, "Airtable::Client only creates and reads" unless VERBS.include?(verb)
-      raise ArgumentError, "this config is read only" if verb == "POST" && read_only?
+      raise ArgumentError, "Airtable::Client only creates, reads and updates NPS rows" unless VERBS.include?(verb)
+      raise ArgumentError, "this config is read only" if verb != "GET" && read_only?
+      raise ArgumentError, "only the NPS table's records path may be updated" if verb == UPDATE && !(nps_table? && path == @config.records_path && query.nil?)
       raise Error::NoToken unless @token
 
       @pacer.wait!
-      request = (verb == "POST" ? Net::HTTP::Post : Net::HTTP::Get).new(query ? "#{path}?#{query}" : path)
+      request = { "GET" => Net::HTTP::Get, "POST" => Net::HTTP::Post, UPDATE => Net::HTTP::Patch }.fetch(verb).new(query ? "#{path}?#{query}" : path)
       request["Authorization"] = "Bearer #{@token}"
       request["Accept"] = "application/json"
       if body
         request["Content-Type"] = "application/json"
         request.body = body
       end
-      interpret(perform(request))
+      interpret(perform(request), update: verb == UPDATE)
     end
 
     def perform(request)
@@ -228,11 +259,13 @@ module Airtable
       http.finish if http&.started?
     end
 
-    def interpret(response)
+    # `update`: the request was an update, so a refusal that names a missing row is about that one row (row_missing), not the table.
+    def interpret(response, update: false)
       status = response.code.to_i
       return response if status == 200
       raise Error::RateLimited, retry_after(response) if status == 429
       raise Error::Unauthorized, status if [ 401, 403 ].include?(status)
+      raise Error::InvalidRequest.new("row_missing", status) if update && status.between?(400, 499) && refusal_code(response, update: true) == "row_missing"
       raise Error::NotFound if status == 404
       raise Error::InvalidRequest.new(refusal_code(response), status) if status.between?(400, 499)
       raise Error::ServerError.new(status: status) if status.between?(500, 599)
@@ -245,12 +278,13 @@ module Airtable
     end
 
     # Airtable's error type, mapped to our own codes. Its message is never read: it can quote a value.
-    def refusal_code(response)
+    def refusal_code(response, update: false)
       error = parse(response)&.fetch("error", nil)
       type = error.is_a?(Hash) ? error["type"] : error
       case type.to_s
       when "UNKNOWN_FIELD_NAME" then "unknown_field"
       when "INVALID_VALUE_FOR_COLUMN" then "invalid_value"
+      when "ROW_DOES_NOT_EXIST", "MODEL_ID_NOT_FOUND" then update ? "row_missing" : "invalid_request" # an update named a row that is not there
       else "invalid_request"
       end
     end

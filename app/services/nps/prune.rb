@@ -4,7 +4,8 @@ module Nps
   #
   # - The free-text answers (`doing_well`, `improve` and the legacy `comment`) can hold personal data, so they are emptied (set to NULL)
   #   once older than `nps.comment_retention_days`. The scores stay: they are numbers about no one.
-  # Nothing reaches an Airtable copy of an answer (that push is create-only; removing a row there is a job for the base's admins).
+  # Nothing reaches an Airtable copy of an answer: emptying is not a change the push sends (it updates a row only when the person adds to
+  # their entry the same day, and never empties a field), and removing a row there is a job for the base's admins.
   module Prune
     module_function
 

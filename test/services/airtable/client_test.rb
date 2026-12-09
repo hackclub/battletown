@@ -162,17 +162,73 @@ class Airtable::ClientTest < ActiveSupport::TestCase
     assert_empty @fake.requests
   end
 
-  test "the client can create and look up, and has no other way to talk to Airtable" do
-    # Creating, and read-only calls: the NPS marker look-up, the Unified push's exact Ship ID and code URL look-ups, the approved-projects listing
-    # and an attachment download (YswsImport).
-    assert_equal %i[create_records download_attachment find_by_code_url find_by_field_value find_by_marker inspect list_program_rows].sort,
+  test "the client can create, look up and update NPS rows, and has no other way to talk to Airtable" do
+    # Creating, updating an NPS row, and read-only calls: the NPS marker look-up, the Unified push's exact Ship ID and code URL look-ups, the
+    # approved-projects listing and an attachment download (YswsImport).
+    assert_equal %i[create_records download_attachment find_by_code_url find_by_field_value find_by_marker inspect list_program_rows update_records].sort,
                  (Airtable::Client.public_instance_methods(false)).sort
-    assert_equal %w[GET POST], Airtable::Client::VERBS
+    assert_equal %w[GET POST PATCH], Airtable::Client::VERBS
 
-    %w[PATCH PUT DELETE HEAD].each do |verb|
+    %w[PUT DELETE HEAD OPTIONS].each do |verb|
       assert_raises(ArgumentError) { client.send(:send_request, verb) }
     end
     assert_empty @fake.requests
+  end
+
+  # --- updates (NPS rows only) ---
+
+  test "an update sends one PATCH of the named rows with typecast off and only the fields given, and Airtable keeps the rest" do
+    id = client.create_records([ row(9) ]).sole
+    assert_equal [ id ], client.update_records(id => { @config.field(:score) => 4, @config.field(:improve) => "More bosses / faster pages" })
+
+    request = @fake.updates.sole
+    assert_equal [ "PATCH", "/v0/#{@config.base_id}/#{@config.table_id}" ], [ request.verb, request.path ]
+    assert_equal "Bearer #{FakeAirtable::TOKEN}", request.headers["authorization"]
+    assert_equal false, request.json["typecast"]
+    assert_equal [ { "id" => id, "fields" => { @config.field(:score) => 4, @config.field(:improve) => "More bosses / faster pages" } } ], request.records
+    stored = @fake.rows.sole[:fields]
+    assert_equal [ 4, [ @config.program_record_id ] ], stored.values_at(@config.field(:score), @config.field(:program))
+  end
+
+  test "an update may change only the answer's fields, of at most ten rows named by record id, and is refused before the network otherwise" do
+    id = "rec#{'A' * 14}"
+    [ { id => { @config.field(:email) => "x@example.com" } }, { id => { @config.field(:program) => [ "recB" ] } }, { id => { @config.field(:marker) => "x" } },
+      { id => {} }, { "not-a-record" => { @config.field(:score) => 3 } }, {}, Array.new(11) { |i| [ "rec#{i.to_s.rjust(14, '0')}", { @config.field(:score) => 1 } ] }.to_h,
+      [ [ id, { @config.field(:score) => 1 } ] ] ].each do |changes|
+      assert_raises(ArgumentError, changes.inspect) { client.update_records(changes) }
+    end
+    assert_empty @fake.requests
+  end
+
+  test "only the NPS table's config can update, and only its records path: the submission and lookup tables, and any other path, are refused" do
+    id = "rec#{'A' * 14}"
+    assert_raises(ArgumentError) { client.send(:send_request, "PATCH", body: "{}", path: "/v0/#{@config.base_id}/tbl#{'Z' * 14}") }
+    assert_raises(ArgumentError) { client.send(:send_request, "PATCH", body: "{}", query: "x=1") }
+    [ Airtable::SubmissionConfig.current.with(base_id: "app#{'S' * 14}", table_id: "tbl#{'S' * 14}", base_url: @fake.url), Airtable::UnifiedLookupConfig.current.with(base_url: @fake.url) ].each do |other|
+      other_client = Airtable::Client.new(config: other, pacer: @pacer)
+      assert_raises(ArgumentError) { other_client.update_records(id => { "fldWbHGO7UQUkYtYu" => 1 }) }
+      assert_raises(ArgumentError) { other_client.send(:send_request, "PATCH", body: "{}") }
+    end
+    assert_empty @fake.requests
+  end
+
+  test "an update of a row that is not in the table is row_missing (that row, not the table), and the other refusals map as for a create" do
+    @fake.on_patch { |_r, _f| [ 404, { "error" => { "type" => "MODEL_ID_NOT_FOUND" } } ] }
+    @fake.on_patch { |_r, _f| [ 404, { "error" => "NOT_FOUND" } ] }
+    @fake.on_patch { |_r, _f| [ 429, {}, { "Retry-After" => "3" } ] }
+    @fake.on_patch { |_r, _f| [ 503, {} ] }
+    changes = { "rec#{'A' * 14}" => { @config.field(:score) => 2 } }
+
+    assert_equal "row_missing", assert_raises(Airtable::Error::InvalidRequest) { client.update_records(changes) }.code
+    assert_raises(Airtable::Error::NotFound) { client.update_records(changes) }
+    assert_equal 3, assert_raises(Airtable::Error::RateLimited) { client.update_records(changes) }.retry_after
+    assert assert_raises(Airtable::Error::ServerError) { client.update_records(changes) }.ambiguous?
+    assert_equal "row_missing", assert_raises(Airtable::Error::InvalidRequest) { client.update_records(changes) }.code, "the stand-in's own answer for an unknown row"
+  end
+
+  test "a create refused with a missing-row type is still a plain invalid request" do
+    @fake.on_post { |_r, _f| [ 404, { "error" => { "type" => "MODEL_ID_NOT_FOUND" } } ] }
+    assert_raises(Airtable::Error::NotFound) { client.create_records([ row ]) }
   end
 
   test "the token is in no error, no inspect and no log line, whatever went wrong" do

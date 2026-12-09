@@ -3,8 +3,10 @@ module Nps
   # the email is the one on the person's account now and an answer the prune has already emptied is not sent. Never sent: a user id, name,
   # Slack id, time zone, hours, IP, the response id, or the legacy single comment (it answers neither question).
   #
-  #   Nps::AirtableRow.fields(push)  # => { "fldScore" => 9, "fldProgram" => [ "recProgram" ], "fldEmail" => "player@example.com", ... }
+  #   Nps::AirtableRow.fields(push)         # => { "fldScore" => 9, "fldProgram" => [ "recProgram" ], "fldEmail" => "player@example.com", ... }
+  #   Nps::AirtableRow.update_fields(push)  # => { "fldScore" => 9, "fldDoingWell" => "...", "fldAnsweredAt" => "..." } (an update's part)
   #
+  # A value that is nil (no score yet, an empty box) is left out, so an update never empties a field in Airtable.
   # A logical name with no field mapped in config/airtable.yml is left out (Airtable::Config#gaps names them).
   module AirtableRow
     MARKDOWN = /[\\`*_~\[\]<>]/
@@ -27,6 +29,12 @@ module Nps
         id = config.field(name)
         fields[id] = value if id && !value.nil?
       end
+    end
+
+    # What an update of the entry's row sends: the answer's fields only (Airtable::Client::UPDATE_FIELDS), never the program, email or marker.
+    def update_fields(push, config: Airtable::Config.current)
+      ids = Airtable::Client::UPDATE_FIELDS.filter_map { |name| config.field(name) }
+      fields(push, config: config).slice(*ids)
     end
 
     # The address on the account, when it looks like one (Airtable refuses the whole request over a bad address, and a missing one costs

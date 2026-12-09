@@ -232,11 +232,12 @@ module Analytics
       end
     end
 
-    # The score, which channel took it and whether any free text was left, never the text.
+    # The score, which channel took it and whether any free text was left, never the text. Only for an answer that gave a score (Nps::DayEntry):
+    # a day's entry can take a newer score later, which is its own event, so the key names the answer's time too.
     def nps_answered(response)
       guard("nps_answered") do
         band = BANDS.find { |_, scores| scores.cover?(response.score) }&.first
-        Analytics.track(:nps_answered, user: response.user, once: "nps_answered:#{response.id}", score: response.score, band: band,
+        Analytics.track(:nps_answered, user: response.user, once: "nps_answered:#{response.id}:#{response.answered_at.to_i}", score: response.score, band: band,
                                        has_comment: response.free_text? || response.comment.present?, source: response.source)
       end
     end

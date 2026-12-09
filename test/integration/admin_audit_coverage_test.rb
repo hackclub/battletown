@@ -70,7 +70,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
 
   # An answer the Airtable push could not be sure about (the outbox only: nothing is sent anywhere).
   def a_doubtful_push
-    response = NpsResponse.create!(user: @teen, score: 6, source: "orpheus", answered_at: Time.current, prompt_window_date: Date.current - 40)
+    response = NpsResponse.create!(user: @teen, score: 6, source: "orpheus", answered_at: Time.current - 40.days, prompt_window_date: Date.current - 40)
     NpsAirtablePush.create!(nps_response: response, status: "needs_review", last_error_code: "ambiguous_no_lookup")
   end
 

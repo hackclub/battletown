@@ -14,6 +14,7 @@ class Nps::AnalyticsTest < ActiveSupport::TestCase
     assert_raises(Analytics::Events::Invalid) { Analytics::Events.clean(:nps_prompt_shown, channel: "slack_dm", nth: "1") }
     assert_raises(Analytics::Events::Invalid) { Analytics::Events.clean(:nps_prompt_dismissed, via: "shoo", streak: "1", user_note: "x") }
     assert_raises(Analytics::Events::Invalid) { Analytics::Events.clean(:nps_answered, score: 9, band: "promoter", has_comment: true, source: "email") }
+    assert_equal "link", Analytics::Events.clean(:nps_answered, score: 9, band: "promoter", has_comment: false, source: "link")["source"]
   end
 
   test "a prompt shown is one event per person and window, however often it is reported" do

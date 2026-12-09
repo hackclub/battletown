@@ -9,8 +9,9 @@
 <section aria-labelledby="nps-airtable" class="admin-nps__panel">
   <h2 id="nps-airtable">Airtable sync</h2>
   <p class="admin-dashboard__note">
-    Each answer becomes one new row in the NPS table of the Unified YSWS Projects DB. Battletown only ever creates rows there: it never edits or
-    deletes anything, so removing a row (for example when someone asks) is done by hand in Airtable. The runbook is
+    Each person's answers for a day become one row in the NPS table of the Unified YSWS Projects DB. Battletown creates that row, and updates
+    the same row (score, the two answers and the time) when the person adds to it later that day. It never edits or deletes anything else,
+    so removing a row (for example when someone asks) is done by hand in Airtable. The runbook is
     <code>projects/battletown/runbooks/nps-airtable.md</code> in the wiki.
   </p>
   <p class="admin-nps__flags">
@@ -35,6 +36,10 @@
       <dd><%= number_with_delimiter(sync.counts.fetch(:sent)) %></dd>
     </div>
     <div class="card card--tight admin-stat__item">
+      <dt>Updates waiting</dt>
+      <dd><%= number_with_delimiter(sync.updates_waiting) %></dd>
+    </div>
+    <div class="card card--tight admin-stat__item">
       <dt>Refused by Airtable</dt>
       <dd><%= number_with_delimiter(sync.counts.fetch(:failed)) %></dd>
     </div>
@@ -57,7 +62,7 @@
 
   <% if sync.counts.fetch(:failed).positive? %>
     <h3 id="nps-failed">Refused answers</h3>
-    <p class="admin-dashboard__note">Airtable refused these (for example an address it did not accept). Nothing was created for them. Fix the cause first, then retry. Each retry is written to the staff access log.</p>
+    <p class="admin-dashboard__note">Airtable refused these (for example an address it did not accept). Nothing was created for them, or, for a row that was already created, nothing in it was changed. Fix the cause first, then retry. Each retry is written to the staff access log.</p>
     <%= table_region("Refused answers") do %>
       <table class="table table--zebra admin-table">
         <caption>Refused answers, by outbox number</caption>
@@ -80,8 +85,10 @@
   <% if sync.review_rows.any? %>
     <h3 id="nps-review">Needs a person to look</h3>
     <p class="admin-dashboard__note">
-      The request for these may have reached Airtable and Battletown could not check. Search the NPS table for the tag in the last column
-      (in the Tags field), then say what you found. Neither button changes Airtable.
+      The request for these may have reached Airtable and Battletown could not check, or Battletown could not find the row to update
+      (codes starting <code>update_</code> and <code>row_missing</code>). Search the NPS table for the tag in the last column (in the Tags
+      field), then say what you found. "It is in Airtable" leaves the row as it is; "It is not in Airtable" creates it once more with the
+      latest answers. Neither button changes Airtable.
     </p>
     <%= table_region("Answers that need a person") do %>
       <table class="table table--zebra admin-table">

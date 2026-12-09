@@ -175,12 +175,13 @@ shared:
       kind: { key: true }
       channel: { enum: *channel }
     email_unsubscribed: {}
-    # `has_comment` is true when the person wrote either free-text answer; `source` is the channel that took the answer. Never the text.
+    # A score was given (feedback without a score is no event). `has_comment` is true when the person's entry for the day has either free-text
+    # answer; `source` is the channel that took the score (link: the /feedback page). Never the text.
     nps_answered:
       score: { int: { min: 1, max: 10 } }
       band: { enum: [ detractor, passive, promoter ] }
       has_comment: bool
-      source: { enum: [ orpheus, strip, slack_dm ] } # slack_dm: answers given through the Slack survey link that existed before 2026-12-02
+      source: { enum: [ orpheus, strip, link, slack_dm ] } # slack_dm: answers given through the Slack survey link that existed before 2026-12-02
     # A survey prompt reached the person: Orpheus rendered for a window. `nth` is how many earlier prompts in a row they sent away, plus one.
     nps_prompt_shown:
       channel: { enum: [ orpheus ] }

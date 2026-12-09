@@ -5,9 +5,10 @@ require "uri"
 # A tiny in-process stand-in for api.airtable.com, served over a real local socket so the real Net::HTTP code runs (timeouts, resets,
 # status codes). No network beyond 127.0.0.1: NOTHING in a test ever reaches the real Airtable. Example data only.
 #
-# It behaves like the NPS table: a POST to the records path creates rows (up to 10, each with only fields the table has), a GET with a
-# FIND(...) filter reads them back, and it answers 401 without the right token. It records every request, and anything that is not a
-# POST or a GET on the NPS records path is a violation (`violations`), which AirtableStubHelper fails the test on. Given an
+# It behaves like the NPS table: a POST to the records path creates rows (up to 10, each with only fields the table has), a PATCH there
+# changes the sent fields of rows it names by id (and leaves the rest), a GET with a FIND(...) filter reads them back, and it answers 401
+# without the right token. It records every request, and anything that is not a POST, PATCH or GET on the NPS records path is a violation
+# (`violations`), which AirtableStubHelper fails the test on; PATCH is a violation with any other config. Given an
 # Airtable::UnifiedConfig it behaves like the Approved Projects table instead: the GET is the code URL lookup, and `seed` puts in rows that
 # are already there (another program's).
 #
@@ -16,6 +17,7 @@ require "uri"
 #   fake.on_post { |request, fake| fake.store(request); :hang }     # stores the row, then never answers (a read timeout)
 #   fake.rows                       # what the table holds: [{ id:, fields: }]
 #   fake.creates, fake.lookups      # the POST and GET requests
+#   fake.updates                    # the PATCH requests
 class FakeAirtable
   Request = Struct.new(:verb, :path, :query, :headers, :body, :at, keyword_init: true) do
     def json = @json ||= (JSON.parse(body) if body.present?)
@@ -37,6 +39,7 @@ class FakeAirtable
     @counter = 0
     @post_handlers = []
     @get_handlers = []
+    @patch_handlers = []
     @mutex = Mutex.new
     @running = true
     @thread = Thread.new { serve }
@@ -47,16 +50,22 @@ class FakeAirtable
   # The next POST (or GET) is answered by the block, once. It gets (request, fake) and returns [status, body, extra_headers] or :hang or :drop.
   def on_post(&block) = @post_handlers << block
   def on_get(&block) = @get_handlers << block
+  def on_patch(&block) = @patch_handlers << block
 
   def creates = requests.select { |request| request.verb == "POST" }
   def lookups = requests.select { |request| request.verb == "GET" }
+  def updates = requests.select { |request| request.verb == "PATCH" }
 
   def violations
     requests.reject { |request| allowed_verbs.include?(request.verb) && request.path == config.records_path }
   end
 
-  # A read-only config (the Unified lookup) may only be read.
-  def allowed_verbs = config.respond_to?(:read_only?) && config.read_only? ? %w[GET] : %w[GET POST]
+  # A read-only config (the Unified lookup) may only be read; only the NPS table (Airtable::Config) may be updated.
+  def allowed_verbs
+    return %w[GET] if config.respond_to?(:read_only?) && config.read_only?
+
+    config.instance_of?(Airtable::Config) ? %w[GET POST PATCH] : %w[GET POST]
+  end
 
   # A row that is already in the table (another program's, say), as a hash of field id => value. Returns its id.
   def seed(fields)
@@ -127,12 +136,29 @@ class FakeAirtable
   def respond(request)
     return [ 405, { "error" => "METHOD_NOT_ALLOWED" } ] unless allowed_verbs.include?(request.verb) && request.path == config.records_path
 
-    handlers = request.verb == "POST" ? @post_handlers : @get_handlers
+    handlers = { "POST" => @post_handlers, "PATCH" => @patch_handlers }.fetch(request.verb, @get_handlers)
     handler = @mutex.synchronize { handlers.shift }
     return handler.call(request, self) if handler
     return [ 401, { "error" => { "type" => "AUTHENTICATION_REQUIRED" } } ] unless request.headers["authorization"] == "Bearer #{TOKEN}"
 
-    request.verb == "POST" ? create(request) : lookup(request)
+    { "POST" => :create, "PATCH" => :update }.fetch(request.verb, :lookup).then { |action| send(action, request) }
+  end
+
+  # Changes the sent fields of the named rows, all or none, as Airtable's PATCH does. A row that is not in the table refuses the request.
+  def update(request)
+    records = request.json&.fetch("records", nil)
+    return [ 422, { "error" => { "type" => "INVALID_REQUEST_BODY" } } ] unless records.is_a?(Array) && records.size.between?(1, 10)
+
+    unknown = records.flat_map { |record| record.fetch("fields").keys } - config.fields.values
+    return [ 422, { "error" => { "type" => "UNKNOWN_FIELD_NAME", "message" => "Unknown field name: #{unknown.first}" } } ] if unknown.any?
+
+    @mutex.synchronize do
+      found = records.map { |record| @rows.find { |row| row[:id] == record["id"] } }
+      return [ 422, { "error" => { "type" => "ROW_DOES_NOT_EXIST", "message" => "Record ID does not exist" } } ] if found.any?(&:nil?)
+
+      records.zip(found) { |record, row| row[:fields] = row[:fields].merge(record.fetch("fields")) }
+    end
+    [ 200, { "records" => records.map { |record| { "id" => record["id"], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => {} } } } ]
   end
 
   def create(request)

@@ -2,7 +2,8 @@ module Nps
   # The Net Promoter Score maths, for the staff page. Promoters score 9 or 10, detractors 1 to 6 (and 0, which only older answers have), passives 7 or 8.
   # NPS = (promoters - detractors) / responses, as a percentage rounded to a whole number (halves away from zero),
   # so it runs from -100 to 100. With no responses there is no NPS (nil), never zero. By default only answers from people who
-  # are measured count (not staff, simulated players or listed testers: User.analytics_included).
+  # are measured count (not staff, simulated players or listed testers: User.analytics_included), and only entries with a score (written
+  # feedback without one, from the /feedback page, is not an answer to the question).
   module Stats
     TREND_DAYS = 14
     LATEST_DAYS = 30
@@ -26,7 +27,7 @@ module Nps
                 detractors: scores.count { |score| score <= 6 })
     end
 
-    def measured = NpsResponse.where(user_id: User.analytics_included.select(:id))
+    def measured = NpsResponse.scored.where(user_id: User.analytics_included.select(:id))
 
     def overall(scope = measured) = tally(scope.pluck(:score))
 

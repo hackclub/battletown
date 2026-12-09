@@ -49,6 +49,18 @@ class Nps::ConcurrencyTest < ActiveSupport::TestCase
     assert_equal NOW, NpsState.find_by!(user_id: @user.id).last_answered_at
   end
 
+  test "two sends from the page and an Orpheus answer at once make one entry for the day, holding every answer once" do
+    page = ->(words) { -> { Nps::Feedback.call(user: User.find(@user.id), improve: words, now: NOW) } }
+    outcomes = race(page.call("From tab one."), page.call("From tab two."), answer)
+
+    assert(outcomes.all? { |kind, _| kind == :ok }, outcomes.inspect)
+    assert_equal %i[created updated updated], outcomes.map { |_, result| result.status }.sort
+    row = NpsResponse.where(user_id: @user.id).sole
+    assert_equal [ "From tab one.", "From tab two.", "More bosses" ].sort, row.improve.split(" / ").sort
+    assert_equal 9, row.score, "the page asked for no score here, so the only one is Orpheus's"
+    assert_equal 1, AnalyticsEvent.where(user_id: @user.id, name: "nps_answered").count
+  end
+
   test "an answer and a dismissal at once: exactly one closes the prompt and the streak never counts the loser" do
     outcomes = race(answer, -> { Nps::Dismiss.call(user: User.find(@user.id), via: "not_now", now: NOW) })
 
