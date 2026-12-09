@@ -2,7 +2,7 @@ module Analytics
   # What one request may contribute to a visit, and the filters that keep non-people and non-pages out (plans/analytics.md, section 1.5).
   #
   # READ, then reduced at once to an enum or an allowlisted value and discarded: the path segment of a referral link, the utm_* params, the
-  # Referer HOST (to a kind), the user agent (to a device class, and tested for bot-ness), Sec-GPC / DNT, the prefetch headers.
+  # Referer HOST (to a kind), the user agent (to a device class, a browser family, an in-app name, and tested for bot-ness), Sec-GPC / DNT, the prefetch headers.
   # NEVER read into storage: the IP address (in any form), the user agent string, the full Referer, the URL or query string, Accept-Language,
   # screen size, any cookie but our own token, anything from a body.
   class RequestInfo
@@ -15,6 +15,9 @@ module Analytics
     UNTRACKED_AREAS = %w[admin dev api].freeze
     UTM = { utm_source: :utm_sources, utm_medium: :utm_mediums, utm_campaign: :utm_campaigns }.freeze
     OTHER = "other".freeze
+    # In-app browsers announce themselves in the user agent. The first match wins; the pattern is read and then discarded, only the name is kept.
+    IN_APP = { "slack" => /\bSlack\b/i, "discord" => /Discord/i, "instagram" => /Instagram/i,
+               "other_inapp" => /FBAN|FBAV|FB_IAB|FBIOS|\bLine\/|MicroMessenger|Snapchat|TikTok|musical_ly|BytedanceWebview|Twitter|LinkedInApp|Pinterest|; wv\)/ }.freeze
 
     def initialize(request)
       @request = request
@@ -54,6 +57,26 @@ module Analytics
       end
     end
 
+    # chrome, safari, firefox, edge or other, from the user agent. Only the family is kept, never the string or the version.
+    def browser_family
+      ua = user_agent
+      if ua.match?(%r{Edg(e|A|iOS)?/}) then "edge"
+      elsif ua.match?(%r{Firefox/|FxiOS/}) then "firefox"
+      elsif ua.match?(%r{OPR/|Opera|SamsungBrowser|DuckDuckGo|Brave}i) then OTHER
+      elsif ua.match?(%r{Chrome/|CriOS/}) then "chrome"
+      elsif ua.match?(%r{Version/[\d.]+.*Safari/}) then "safari"
+      else OTHER
+      end
+    end
+
+    # slack, discord, instagram, other_inapp or none: whether the page opened inside another app's own browser (a link tapped in a chat or feed). A web view
+    # that does not name its app (an iPhone or iPad browser with no Safari token, an Android "wv" one) counts as other_inapp.
+    def in_app
+      ua = user_agent
+      IN_APP.each { |name, pattern| return name if ua.match?(pattern) }
+      ua.match?(/(iPhone|iPad|iPod).*AppleWebKit/) && !ua.match?(%r{Safari/|CriOS/|FxiOS/|EdgiOS/}) ? "other_inapp" : "none"
+    end
+
     # direct, search, social, hack_club or other, from the Referer HOST against config/analytics.yml. The host and URL are not kept.
     def referrer_kind
       host = referer_host
@@ -85,7 +108,8 @@ module Analytics
     # The columns of a new AnalyticsVisit (all of them reduced values; no URL, IP or user agent).
     def visit_attributes(session, entry_route)
       { referral_slug: referral_slug(session), utm_source: utm(:utm_source), utm_medium: utm(:utm_medium), utm_campaign: utm(:utm_campaign),
-        referrer_kind: referrer_kind, device_class: device_class, entry_route: entry_route.to_s.first(80) }
+        referrer_kind: referrer_kind, device_class: device_class,
+        browser_family: browser_family, in_app: in_app, entry_route: entry_route.to_s.first(80) }
     end
 
     private
