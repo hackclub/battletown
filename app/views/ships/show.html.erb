@@ -29,10 +29,18 @@
       <% end %>
       <%= render "ships/unlock_note" %>
     </section>
-  <% when "rejected" %>
-    <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
-      <h2 id="ship-result-heading" class="card__title">Needs changes</h2>
-      <p class="alert alert--danger">A reviewer said: <%= @ship.rejection_reason %></p>
+  <% when "changes_needed" %>
+    <% notes = Ships::ReviewerNotes.for(@ship) %>
+    <section class="card ship-result ship-result--changes stack" aria-labelledby="ship-result-heading">
+      <h2 id="ship-result-heading" class="card__title">Changes needed</h2>
+      <% if notes.todos.any? %>
+        <p>A reviewer asked for this before you ship again:</p>
+        <ul class="ship-result__todos">
+          <% notes.todos.each do |todo| %><li><%= todo_html(todo) %></li><% end %>
+        </ul>
+      <% else %>
+        <blockquote class="alert alert--warning ship-result__quote">A reviewer said: <%= notes.quote %></blockquote>
+      <% end %>
       <%# A reason from the tutorial guard: encouraging, and says what to do. Not a new message: this page already shows the reviewer's reason. -%>
       <% if @ship.rejected_as_tutorial? %>
         <p>Starting from a tutorial is a great way to learn, and now the fun part: make it yours. Add your own features, change the design, or use your own data, then ship again.</p>
@@ -43,6 +51,15 @@
         <p>Your hours are still yours: fix it and ship the same hours again.</p>
         <div><%= link_to "Fix and ship again", new_project_ship_path(@ship.project, from: @ship.id), class: "btn btn--primary btn--lg" %></div>
       <% end %>
+    </section>
+  <% when "rejected" %>
+    <section class="card ship-result ship-result--rejected stack" aria-labelledby="ship-result-heading">
+      <h2 id="ship-result-heading" class="card__title">Rejected</h2>
+      <p class="alert alert--danger">A reviewer said: <%= @ship.rejection_reason %></p>
+      <% if @ship.rejected_as_tutorial? %>
+        <p>Starting from a tutorial is a great way to learn. This one stayed too close to the tutorial as it is written.</p>
+      <% end %>
+      <p>This ship was rejected, so this project can't be shipped again and the hours in it can't be shipped again either. No coins were paid for it. You can keep coding, and a new project starts a new ship of its own.</p>
     </section>
   <% when "withdrawn" %>
     <p class="alert projects-lead">You withdrew this ship, so its hours are free for your next one.</p>

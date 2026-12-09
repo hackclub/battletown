@@ -9,15 +9,17 @@ module OnboardingStoryHelper
     wish if Onboarding::Story.dated_paces(answers.prize&.hours).any? { |value, _| value == wish }
   end
 
-  COMING_WHEN = { "morning" => "in the morning", "after_school" => "after school", "evening" => "in the evening", "late" => "late at night" }.freeze
-  # The reminder time each answer to "When do you usually code?" sets (the pace step sends it as coding_time).
-  CODING_WHEN_TIME = { "morning" => "07:00", "after_school" => "16:00", "evening" => "19:00", "late" => "21:00" }.freeze
+  # "When do you usually code?": each answer's words and the reminder time it sets (the pace step sends it as coding_time).
+  # The screen shows both: "In the evening, around 7pm" (Armand, 2026-12-08).
+  CODING_WHEN = { "morning" => [ "in the morning", "07:00" ], "after_school" => [ "after school", "16:00" ], "evening" => [ "in the evening", "19:00" ], "late" => [ "late at night", "21:00" ] }.freeze
+  COMING_WHEN = CODING_WHEN.transform_values(&:first).freeze
+  CODING_WHEN_TIME = CODING_WHEN.transform_values(&:last).freeze
 
   # The next seven days from today for the summary's week strip: [{ date:, short:, long:, coding:, today: }]. A coding day is one of the saved coding days
-  # (every day until they pick), or Saturday and Sunday only when they said they usually code on weekends.
+  # (every day until they pick).
   def onboarding_week
     today = Time.zone.today
-    names = answers["coding_when"] == "weekends" ? %w[saturday sunday] : (subject.coding_day_names.presence || User::DAYS)
+    names = subject.coding_day_names.presence || User::DAYS
     (0..6).map do |offset|
       date = today + offset
       { date: date, short: date.strftime("%a"), long: date.strftime("%A"), coding: names.include?(date.strftime("%A").downcase), today: offset.zero? }
@@ -58,8 +60,6 @@ module OnboardingStoryHelper
         ends = Onboarding::DailyTime.ends_on
         "At #{pace_text(onboarding_pace_minutes)} a day your #{prize.name} won't be here by #{ends ? Onboarding::Story.date_text(ends) : 'the end of the program'}#{". #{Onboarding::DailyTime.text(faster).capitalize} would get it there" if faster}"
       end
-    when "support" then "You won't be on your own"
-    when "stops_answer" then "Here's how Battletown helps"
     when "how" then "How it works"
     when "small" then "First projects are small"
     when "summary" then "Today, and then"

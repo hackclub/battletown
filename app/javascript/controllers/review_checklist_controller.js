@@ -7,14 +7,16 @@ import { Controller } from "@hotwired/stimulus"
 // any other No. Click another outcome to override (then it stays yours). Changes needed and Reject open a message box filled with one bullet per No,
 // until you edit it. Send presses the real form on the page (the approve button, or the reject button after copying the message into its note),
 // so hours, quests, confirmations and every server rule still apply. Approve stays disabled until every required check is Yes.
-// Changes needed and Reject are the same server action today (the teen can fix and ship again); only the message opening differs.
-const OPENINGS = { changes: "Changes needed:", reject: "Rejected:" }
+// Changes needed and Reject are two server actions with two forms: Changes needed sends the box as a to-do list (one thing per line, so no heading line),
+// Reject sends it as the reason (the project can't be shipped again).
+const OPENINGS = { changes: "", reject: "Rejected:" }
+const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this being rejected? The teen sees this, and the project can't be shipped again." }
 // The picker says WHICH outcome; the one button beside it says what pressing it does, in other words, so no word appears twice.
-const SEND = { approve: "Confirm approval", changes: "Send to teen: changes needed", reject: "Send to teen: rejected" }
+const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "outcome", "send"]
-  static values = { activityUrl: String, approve: String, reject: String, note: String, max: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
+  static values = { activityUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
     // The outcome menu closes on a click outside it and on Escape.
@@ -358,7 +360,7 @@ export default class extends Controller {
 
   edited() {
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
-    this.edited_ = this.noteTarget.value.trim() !== ""
+    this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
     this.save()
   }
@@ -371,13 +373,12 @@ export default class extends Controller {
       return
     }
     if (!this.noteTarget.value.trim()) {
-      this.noteTarget.focus()
+      ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
       return
     }
-    document.getElementById(this.noteValue).value = this.noteTarget.value.trim()
-    const field = document.getElementById(this.outcomeFieldValue)
-    if (field) field.value = outcome
-    document.getElementById(this.rejectValue)?.click()
+    const changes = outcome === "changes"
+    document.getElementById(changes ? this.changesNoteValue : this.noteValue).value = this.noteTarget.value.trim()
+    document.getElementById(changes ? this.changesValue : this.rejectValue)?.click()
   }
 
   focusNext(from) {
@@ -452,6 +453,10 @@ export default class extends Controller {
     if (this.hasFinalTarget) this.finalTarget.hidden = open
     if (open) {
       if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
+      if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
+      this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
+      this.noteTarget.maxLength = this.limitFor(outcome)
+      this.panelTarget.dispatchEvent(new CustomEvent("todo-list:mode", { detail: { on: outcome === "changes" } }))
       this.updateCount()
     }
     this.sendTarget.textContent = SEND[outcome]
@@ -463,15 +468,24 @@ export default class extends Controller {
       : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : "All required checks passed"
   }
 
+  // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.
+  limitFor(outcome) { return outcome === "changes" ? this.changesMaxValue : this.maxValue }
+
   bullets(outcome, failed) {
     if (!failed.length) return ""
-    let text = `${OPENINGS[outcome]}\n${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
-    while (text.length > this.maxValue && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
-    return text.slice(0, this.maxValue)
+    // The same to-do from two checks (a check about last time's to-do and the check it repeats) is listed once: trimmed, any case.
+    const seen = new Set()
+    failed = failed.filter((item) => { const key = item.dataset.fail.replace(/\s+/g, " ").trim().toLowerCase(); return seen.has(key) ? false : seen.add(key) })
+    const opening = OPENINGS[outcome] ? `${OPENINGS[outcome]}\n` : ""
+    let text = `${opening}${failed.map((item) => `- ${item.dataset.fail}`).join("\n")}`
+    const max = this.limitFor(outcome)
+    while (text.length > max && text.includes("\n- ")) text = text.slice(0, text.lastIndexOf("\n- "))
+    return text.slice(0, max)
   }
 
   // The counter lives in the box (char_limit_controller.js); programmatic changes to the note ask it to look again.
   updateCount() {
     this.noteTarget.closest("[data-controller~='char-limit']")?.dispatchEvent(new CustomEvent("char-limit:refresh"))
+    this.panelTarget.dispatchEvent(new CustomEvent("todo-list:load"))
   }
 }

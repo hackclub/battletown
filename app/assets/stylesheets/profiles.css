@@ -3,6 +3,7 @@
 .avatar {
   display: inline-grid;
   place-items: center;
+  place-content: center; /* where the height comes from aspect-ratio (the team picture), the one grid row would otherwise sit at the top with the letter in it */
   flex: none;
   border: 2px solid var(--color-ink-brown);
   border-radius: 50%;

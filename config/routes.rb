@@ -41,7 +41,7 @@ Rails.application.routes.draw do
       get "screenshots/:id", action: :screenshot, as: :screenshot, constraints: { id: /\d{1,12}/ }
     end
   end
-  scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS) }, format: false do
+  scope "onboarding/:step", constraints: { step: Regexp.union(OnboardingsController::STEPS + OnboardingsController::REMOVED_STEPS) }, format: false do
     get "", to: "onboardings#step", as: :onboarding_step
     patch "", to: "onboardings#update"
   end
@@ -111,6 +111,8 @@ Rails.application.routes.draw do
   resources :ships, only: %i[show edit update] do
     member { patch :withdraw }
   end
+  # The ticks on the dashboard's list of what the reviewer asked for; each one saves as it is made.
+  patch "ships/:ship_id/todos", to: "ship_todos#update", as: :ship_todos, format: false, constraints: { ship_id: /\d+/ }
 
   # Ship screenshots (flag `ship_screenshots`: the routes do not exist while it is off). The owner and staff only; others get a 404.
   constraints Features::Constraint.new(:ship_screenshots) do
@@ -346,6 +348,7 @@ Rails.application.routes.draw do
         patch :reviewer_ai
         patch :reviewer_figures
         patch :reject
+        patch :request_changes
         patch :draft
         patch :snapshot
         get :activity

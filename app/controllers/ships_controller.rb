@@ -99,6 +99,8 @@ class ShipsController < ApplicationController
   def submit_and_respond(ship)
     submitting = submitting?
     @carry_ship = carry_source
+    # The reviewer's notes from the project's last (changes needed) ship are for THIS ship: sending it needs each one ticked. A draft needs none.
+    return render_reviewer_notes_error(ship) if submitting && reviewer_notes_unticked?(ship)
     plan = image_plan(ship)
     return render_image_errors(ship, plan) if plan&.errors?
 
@@ -156,6 +158,37 @@ class ShipsController < ApplicationController
     plan&.finish!
   end
 
+  # The project's last real ship (a draft or a withdrawn one is not a ship that was decided, and the ship being edited is this one) when it needed
+  # changes: the ship whose notes this form asks about. Nil when the last one was approved, is waiting, or there is none.
+  def reviewer_notes_source(ship)
+    scope = @project.ships.where.not(status: %w[draft withdrawn])
+    scope = scope.where.not(id: ship.id) if ship&.persisted?
+    last = scope.order(:id).last
+    last if last&.status_changes_needed?
+  end
+  helper_method :reviewer_notes_source
+
+  def reviewer_notes_ticked = Array(params[:notes_done]).grep(String).to_set
+  helper_method :reviewer_notes_ticked
+
+  def reviewer_notes_unticked?(ship)
+    source = reviewer_notes_source(ship)
+    return false unless source
+
+    (0...Ships::ReviewerNotes.for(source).checks.size).any? { |index| !reviewer_notes_ticked.include?(index.to_s) }
+  end
+
+  # Nothing is saved: the form comes back with what was typed, the ticks kept, and the line beside the list.
+  def render_reviewer_notes_error(ship)
+    @ship = ship || @project.ships.build(user: current_user, **ship_params.to_h.symbolize_keys)
+    @ship.assign_attributes(ship_params)
+    @project.assign_attributes(project_attributes)
+    @reviewer_notes_error = "Tick each thing the reviewer asked for once you have done it, then ship again."
+    @ship.errors.add(:reviewer_notes, @reviewer_notes_error)
+    @details_saved = false
+    render_form(ship)
+  end
+
   # Sending a ship needs a few words for each quest ticked (what the player did): the ids of the ticked quests with none. A draft may leave them open.
   def quests_missing_notes(ship, notes)
     return [] unless params[:quest_ids] && feature?(:quests, current_user)
@@ -209,11 +242,11 @@ class ShipsController < ApplicationController
   def screenshot_required? = feature?(:ship_screenshots) && Features.enabled?(:unified_airtable)
   helper_method :screenshot_required?
 
-  # "Fix and ship again": the rejected ship (the teen's own, in this project) whose screenshots are offered again.
+  # "Fix and ship again": the changes-needed ship (the teen's own, in this project) whose screenshots are offered again.
   def carry_source
     return unless feature?(:ship_screenshots) && params[:from].present? && %w[new create].include?(action_name)
 
-    @project.ships.find_by(id: params[:from], status: "rejected")
+    @project.ships.find_by(id: params[:from], status: "changes_needed")
   end
 
   def render_image_errors(ship, plan)
@@ -232,16 +265,17 @@ class ShipsController < ApplicationController
   end
 
   def readiness
+    return :rejected if @project.rejected_ship
     return :no_link unless @project.hackatime_links.exists?
     return :no_hours if @window.empty?
 
     :ready
   end
 
-  # "Fix and ship again": the description of the ship that was turned down (only the user's own). The links are the project's, which
+  # "Fix and ship again": the description of the ship that needed changes (only the user's own). The links are the project's, which
   # may have been fixed since, so they are not taken from the old ship unless the project has none.
   def prefill_from_rejected
-    rejected = @project.ships.find_by(id: params[:from], status: "rejected")
+    rejected = @project.ships.find_by(id: params[:from], status: "changes_needed")
     return unless rejected
 
     @ship.assign_attributes(description: rejected.description, made_it_own: rejected.made_it_own)

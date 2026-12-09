@@ -7,7 +7,7 @@ module OnboardingsHelper
     "signup" => { label: "Sign up", title: "Here's your plan", encouragement: "Sign with your Hack Club account to start.", progress: "onboarding progress (one quick sign in to go)" },
     "account" => { label: "Hackatime", title: "Step 2 of 2: Hackatime", encouragement: "Hackatime counts your coding time, so your hours add up on their own.", progress: "onboarding progress (almost done)" },
     "found" => { label: "One question", title: "How did you find Battletown?", progress: "onboarding progress (almost done)" },
-    "crew" => { label: "Team", title: "Code with a friend?", encouragement: "Optional. A team earns a bonus on days you both code.", progress: "onboarding progress (optional step)" },
+    "crew" => { label: "Team", title: "Code with a friend?", encouragement: "Get more coins on days you and a teammate both code.", progress: "onboarding progress (optional step)" },
     "celebrate" => { label: "Go!", title: "You're in!", encouragement: "The town is better with you in it.", progress: "onboarding progress (done, you made it!)" }
   }.freeze
 
@@ -98,6 +98,30 @@ module OnboardingsHelper
   # A button label with the arrow after it.
   def onboarding_label(text) = safe_join([ text, onboarding_arrow ])
 
+  # The plan on the sign-up screen, from the person's own answers (the parts they gave are marked):
+  # "I'll code 1 hour a day, and get my 8BitDo Ultimate 2C by December 2." The date is the same one the pace slider showed (Onboarding::Story.date_at).
+  def onboarding_pledge_sentence(subject)
+    prize = subject.prize
+    minutes = subject.pace.to_i
+    mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
+    usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
+    clauses = []
+    clauses << safe_join([ "code ", mark.([ "#{pace_text(minutes)} a day", usual ].compact.join(" ")) ]) if minutes.positive?
+    if prize
+      date = Onboarding::Story.date_at(prize.hours, minutes) if minutes.positive? && Onboarding::DailyTime.reachable?(prize.hours, minutes)
+      clauses << safe_join([ "get my ", mark.(prize.name), *([ " by ", mark.(Onboarding::Story.date_text(date)) ] if date) ])
+    end
+    return "I'll show up and code." if clauses.empty?
+
+    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30).
+    lines = clauses.each_with_index.map do |clause, i|
+      lead = i.zero? ? "I'll " : (i == clauses.size - 1 ? "and " : "")
+      tail = i == clauses.size - 1 ? "." : ","
+      tag.span(safe_join([ lead, clause, tail ]), class: "pledge__line")
+    end
+    safe_join(lines, " ")
+  end
+
   # The pick badge of a chosen card: a yellow circle with a navy check, shown only on the checked card (see onboarding_world.css).
   def onboarding_check
     tag.svg(tag.circle(cx: 12, cy: 12, r: 12) + tag.path(d: "M7 12.5l3.5 3.5 6.5-7.5"), class: "choice__check", viewBox: "0 0 24 24", "aria-hidden": true, focusable: false)
@@ -169,7 +193,7 @@ module OnboardingsHelper
   end
 
   def onboarding_error_anchor(attribute)
-    return "user_prize_key_#{Prize.paid.first&.key}" if attribute == :prize_key
+    return "user_prize_key_#{onboarding_pickable_prizes.first&.key}" if attribute == :prize_key
 
     ERROR_ANCHORS[attribute]
   end
@@ -197,7 +221,7 @@ module OnboardingsHelper
   FEATURED_PRIZE_COUNT = 6
 
   def onboarding_featured_prizes
-    paid = Prize.paid
+    paid = onboarding_pickable_prizes
     keys = Array(Rails.application.config_for(:game).dig(:onboarding, :featured_prizes)).map(&:to_s)
     listed = keys.filter_map { |key| paid.find { |prize| prize.key == key } }.uniq
     return listed.first(FEATURED_PRIZE_COUNT) if listed.size >= FEATURED_PRIZE_COUNT && listed.size == keys.size
@@ -208,9 +232,13 @@ module OnboardingsHelper
     Array.new(FEATURED_PRIZE_COUNT) { |i| sorted[(i * (sorted.size - 1) / (FEATURED_PRIZE_COUNT - 1.0)).round] }.uniq
   end
 
+  # The prizes the onboarding picker offers: the paid ones the biggest daily goal can earn by the end of the program (Onboarding::DailyTime.pickable?).
+  # The shop still has all of them.
+  def onboarding_pickable_prizes = Prize.paid.select { |prize| Onboarding::DailyTime.pickable?(prize.hours) }
+
   def onboarding_prize_selection
     picked = subject.prize_key || session[:prize_key]
-    picked if Prize.paid.any? { |prize| prize.key == picked } # an archived item can't be re-picked
+    picked if onboarding_pickable_prizes.any? { |prize| prize.key == picked } # an archived item can't be re-picked, nor one too big to earn by the end of the program
   end
 
   def referral_name(key) = ReferralSource.find(key)&.name
@@ -254,42 +282,6 @@ module OnboardingsHelper
     [ (seconds / (minutes * 60)).ceil, 1 ].max
   end
 
-  # The pledge sentence, built only from what the person answered: the pace in human units, the prize by name, and the days the same arithmetic as the
-  # pace step gives. Parts nobody answered are left out (no invented pace, no invented prize).
-  # The plan on the sign-up screen, from the person's own answers (the parts they gave are marked):
-  # "I'll make a puzzle game, code 1 hour a day after school, and get my 8BitDo Ultimate 2C by December 2."
-  # The date is the same one the pace slider showed (Onboarding::Story.date_at).
-  def onboarding_pledge_sentence(subject)
-    prize = subject.prize
-    minutes = subject.pace.to_i
-    mark = ->(text) { tag.span(text, class: "pledge__mark nowrap") }
-    usual = OnboardingStoryHelper::COMING_WHEN[answers["coding_when"]]
-    clauses = []
-    clauses << safe_join([ "code ", mark.([ "#{pace_text(minutes)} a day", usual ].compact.join(" ")) ]) if minutes.positive?
-    if prize
-      date = Onboarding::Story.date_at(prize.hours, minutes) if minutes.positive? && Onboarding::DailyTime.reachable?(prize.hours, minutes)
-      clauses << safe_join([ "get my ", mark.(prize.name), *([ " by ", mark.(Onboarding::Story.date_text(date)) ] if date) ])
-    end
-    return "I'll show up and code." if clauses.empty?
-
-    # One clause per line, each line a whole piece of the plan (Armand, 2026-11-30): "I'll code 2 hours a day in the morning," / "and get my … by December 1."
-    lines = clauses.each_with_index.map do |clause, i|
-      lead = i.zero? ? "I'll " : (i == clauses.size - 1 ? "and " : "")
-      tail = i == clauses.size - 1 ? "." : ","
-      tag.span(safe_join([ lead, clause, tail ]), class: "pledge__line")
-    end
-    safe_join(lines, " ")
-  end
-
-  # "a puzzle game" / "a website" for the plan; nil when they have no idea yet.
-  def onboarding_make_phrase(subject)
-    kind = subject.project_kind.presence || answers.kind
-    return if kind.blank? || kind == "undecided"
-
-    head = Onboarding::Story::DETAILS.dig(kind, answers["detail"]) || Onboarding::Story::DETAILS.dig(kind, "other")
-    head&.sub(/\A(A|An) /) { $1.downcase + " " }
-  end
-
   # The slider's second line: "You'll get your 8BitDo Ultimate 2C by December 2", the same date the plan repeats. When the pace cannot earn the prize
   # by the end of the program it says nothing (such a pace is never offered); nil when there is no paid prize to count toward.
   def onboarding_days_text(prize, minutes)
@@ -297,11 +289,6 @@ module OnboardingsHelper
     return unless Onboarding::DailyTime.reachable?(prize.hours, minutes)
 
     "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"
-  end
-
-  # The detail line of an alternative prize on the pace step: its price and when it arrives at the pace it needs.
-  def onboarding_alternative_detail(prize, minutes)
-    "#{coins_text(prize.coins)}. At #{pace_text(minutes)} a day, by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"
   end
 
   # "1 hour 30 minutes" for a daily pace given in minutes (the select's option text).

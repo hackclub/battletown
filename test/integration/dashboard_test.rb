@@ -362,24 +362,42 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- a ship sent back for changes ---
 
-  test "a rejected latest ship is no step on the dashboard: the cascade goes on, and its reason lives on the ship's page" do
+  test "a ship sent back for changes comes first: it beats the commit and ship steps, with the reviewer's to-dos and a link to fix and ship again" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "The demo link does not open.")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
     connect_hackatime(@user)
     code(@user, @today - 1, 3600)
     add_hours(@user, @today, 3600)
     dashboard
-    assert_select "[data-step='fix']", 0
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
-    assert_no_match(/Your ship needs changes|The demo link does not open/, response.body)
+    assert_select ".stage__next[data-step='fix']"
+    assert_select ".stage a.stage__cta[href^='#{new_project_ship_path(project)}'] .next-step__label", "Your ship needs changes"
+    assert_equal new_project_ship_path(project, from: ship.id), css_select(".stage a.stage__cta").first["href"]
+    assert_select ".stage__next .changes-todos label", "The demo link does not open."
+    assert_select ".stage__next .next-step__note", 0, "the to-dos are listed above, so the step does not repeat them"
+    assert_select "h2#stage-title", "Your ship needs changes."
+    assert_select ".stage__next #dash-goal", 0, "it stands in the progress bar's place"
+  end
+
+  test "a note that is not a to-do list is cut short under the step, and the Connect step still shows under it" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "placeholder" ])
+    ship.update_columns(review_todos: [], rejection_reason: ("The demo is broken and the README is empty. " * 6).strip)
+    dashboard
+    note = css_select(".stage__next .next-step__note").first.text
+    assert_operator note.length, :<=, 140
+    assert note.end_with?("…")
+    labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
+    assert_equal [ "Your ship needs changes", "Connect Hackatime" ], labels
   end
 
   test "once the ship is sent again the fix step goes away" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
-    Ships::Reject.call(ship: submit_ship(project), reviewer: users(:new_user), reason: "Add a real README.")
+    Ships::RequestChanges.call(ship: submit_ship(project), reviewer: users(:new_user), todos: [ "Add a real README." ])
     connect_hackatime(@user)
     again = submit_ship(project)
     get_ok = dashboard
@@ -516,9 +534,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the guide pop-up is for new coders only (by their saved quiz answer), until they choose" do
+  test "the guide pop-up is for new coders only (by their saved answer, or with no answer until a Hackatime project is linked), until they choose" do
     dashboard
-    assert_select "dialog.modal--guide", 0, "someone who has not said they are new to coding never sees it"
+    assert_select "dialog.modal--guide", 0, "someone who said they have coded a few times never sees it"
     %w[never little].each do |answer|
       @user.update_columns(coding_experience: answer)
       get dashboard_path
@@ -526,6 +544,8 @@ class DashboardTest < ActionDispatch::IntegrationTest
       assert_select "dialog.modal--guide p", 0, "no body text"
       assert_select "dialog.modal--guide button", count: 2
       assert_select "dialog.modal--guide button", text: "Yes, guide me"
+      assert_select "dialog.modal--guide form[target=_blank] button", text: "Yes, guide me" # the guide opens in a new tab; the dashboard stays
+      assert_select "dialog.modal--guide form[target=_blank]", 1, "only Yes leaves the page"
       assert_select "dialog.modal--guide button", text: "No, I'll do it myself"
     end
     %w[few lots].each do |answer|
@@ -533,6 +553,15 @@ class DashboardTest < ActionDispatch::IntegrationTest
       get dashboard_path
       assert_select "dialog.modal--guide", 0
     end
+    @user.update_columns(coding_experience: nil)
+    get dashboard_path
+    assert_select "dialog.modal--guide h2", "Do you want to follow a guide for your project?"
+    assert_select "dialog.modal--guide button", count: 2
+    project = @user.projects.first || @user.projects.create!(name: "Guide check", kind: "game")
+    HackatimeLink.create!(user: @user, project: project, hackatime_project: "guide-check", link_method: "manual")
+    get dashboard_path
+    assert_select "dialog.modal--guide", 0, "no answer, but a Hackatime project is linked"
+    HackatimeLink.where(user: @user).delete_all
     @user.update_columns(coding_experience: "never")
     post dashboard_guide_path, params: { choice: "own" }
     assert_redirected_to dashboard_path

@@ -11,7 +11,7 @@ class CheckoutAddressPagesTest < ActionDispatch::IntegrationTest
 
   setup do
     setup_orders_world(coins: 500)
-    @buyer.update_columns(onboarded_at: Time.utc(2026, 11, 1), onboarding_step: 4)
+    @buyer.update_columns(onboarded_at: Time.utc(2026, 11, 1), onboarding_step: 4, coding_experience: "few")
     @other.update_columns(onboarded_at: Time.utc(2026, 11, 1), onboarding_step: 4)
     @draft = SecureRandom.hex(16)
     OmniAuth.config.test_mode = true

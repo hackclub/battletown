@@ -238,7 +238,7 @@
 .commit-line__body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; opacity: 0.75; }
 /* The bar's one send button with its outcome menu. */
 .review-split { position: relative; display: inline-flex; gap: 0; }
-.review-split__send { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.review-split__send { border-top-right-radius: 0; border-bottom-right-radius: 0; white-space: nowrap; flex: none; }
 .review-split__toggle { border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none; cursor: pointer; }
 .review-split__toggle::-webkit-details-marker { display: none; }
 .review-split__list { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 12rem; padding: var(--space-2); background: var(--color-surface, Canvas); border: 1px solid var(--color-border, currentColor); border-radius: var(--radius-md, 0.5rem); box-shadow: 0 4px 16px rgb(0 0 0 / 0.2); }
@@ -559,3 +559,19 @@
 .lapse-split__range:last-of-type::-moz-range-thumb { background: var(--h-blue); }
 .lapse-split__range:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lapse-split__legend { margin: 0; font-size: 0.85rem; }
+
+/* Changes needed: the to-do list the reviewer writes (controllers/todo_list_controller). The square is the box the teen will tick. */
+.todo-list { display: grid; gap: var(--space-2); justify-items: start; }
+.todo-list__rows { display: grid; gap: var(--space-2); width: 100%; }
+.todo-list__row { display: flex; align-items: center; gap: var(--space-2); }
+.todo-list__row .input { flex: 1 1 auto; min-width: 0; }
+.todo-list__remove { flex: none; display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 0.25rem; background: transparent; color: var(--color-text-muted); cursor: pointer; opacity: 0; }
+.todo-list__row:hover .todo-list__remove, .todo-list__row:focus-within .todo-list__remove, .todo-list__remove:focus-visible { opacity: 1; }
+.todo-list__remove:hover { background: var(--color-surface-raised); color: var(--color-text); }
+@media (hover: none) { .todo-list__remove { opacity: 1; } }
+.todo-list__add { margin-inline-start: 0; }
+.todo-list[hidden] { display: none; }
+
+/* The heading above the checks about what the reviewer asked for last time. */
+.review-checklist__group { list-style: none; margin: var(--space-2) 0 0; }
+.review-checklist__heading { margin: 0; font-size: var(--text-base); font-weight: 700; }

@@ -441,10 +441,10 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     project = make_project(@user)
     code(@user, TODAY - 1, 3600)
     ship = submit_ship(project)
-    Ships::Reject.call(ship: ship, reviewer: users(:onboarded), reason: "The demo link does not open")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:onboarded), todos: [ "The demo link does not open" ])
     panel = present.project
-    assert_equal "rejected", panel.ship.status
-    assert_equal "Needs changes", panel.ship.label
+    assert_equal "changes_needed", panel.ship.status
+    assert_equal "Changes needed", panel.ship.label
     assert_equal "The demo link does not open", panel.ship.reason
     assert_equal :ready, panel.readiness
   end

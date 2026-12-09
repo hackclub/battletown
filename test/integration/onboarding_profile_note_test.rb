@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../support/hackatime_helper"
 require_relative "../support/profiles_helper"
 
-# The last onboarding step (Enter Battletown) says plainly that every player has a profile. There is no checkbox: nothing to opt in to and nothing to opt out of.
+# The last onboarding step (Enter Battletown) says nothing about the profile (Armand, 2026-12-08: the note was cut); Settings explains it. There is no checkbox: nothing to opt in to and nothing to opt out of.
 class OnboardingProfileNoteTest < ActionDispatch::IntegrationTest
   include HackatimeHelper
   include ProfilesHelper
@@ -15,18 +15,15 @@ class OnboardingProfileNoteTest < ActionDispatch::IntegrationTest
     sign_in_as user
   end
 
-  test "the last step has no profile checkbox, only a plain sentence about what other players see" do
+  test "the last step has no profile note and no checkbox" do
     user = users(:new_user)
     at_last_step(user)
     get onboarding_step_path("celebrate")
     assert_response :success
-    assert_select "#profile-check input", 0
-    assert_select "#profile-check", /Every player has a profile page/
-    assert_select "#profile-check", /Other players can see your name, projects and boss damage/
-    assert_select "#profile-check", /never your email or your real name/
-    assert_select "#profile-check strong", PublicProfile.handle_for(user.public_slug)
-    assert_not_includes response.body, "Newbie", "the real name from Hack Club Auth is never offered as a profile name"
-    assert_select "[style]", 0
+    assert_select "#profile-check", 0
+    assert_select "input[type=checkbox]", 0
+    assert_not_includes response.body, "Every player has a profile page"
+    assert_not_includes response.body, "Newbie", "the real name from Hack Club Auth is never shown"
   end
 
   test "finishing needs nothing about a profile, and the player already has an address and no display name" do

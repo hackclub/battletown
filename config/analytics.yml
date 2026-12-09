@@ -17,11 +17,11 @@ shared:
     days_bucket: &days_bucket [ "1", 2-3, 4-6, 7-13, 14plus ]
     nth: &nth [ "1", "2", 3plus ]
     waited: &waited [ same_day, 1d, 2d, 3plus_d ]
-    pace_minutes: &pace_minutes [ 15, 30, 45, 60, 90, 120, 180, 240 ]
+    pace_minutes: &pace_minutes [ 15, 30, 45, 60, 90, 120, 180, 240, 300 ]
     project_kind: &project_kind [ game, website, app, tool, hardware, undecided ]
     hackatime_from: &hackatime_from [ onboarding, settings, other ]
     channel: &channel [ slack_dm, email ]
-    onboarding_step: &onboarding_step [ age, prize, project, made, support, coding_when, schedule, stops, stops_answer, signup, account, found, crew, celebrate ]
+    onboarding_step: &onboarding_step [ age, prize, project, coding_when, schedule, signup, account, found, crew, celebrate ]
 
   # Values of utm_source / utm_medium / utm_campaign that may be stored (lowercased); anything else is stored as the literal `other`.
   # utm_content and utm_term are never stored. The path slugs in config/referrals.yml (/haven, /stardance, /terra) are the main
@@ -121,6 +121,9 @@ shared:
       nth: { enum: *nth }
       waited: { enum: *waited }
     ship_rejected:
+      nth: { enum: *nth }
+      waited: { enum: *waited }
+    ship_changes_needed:
       nth: { enum: *nth }
       waited: { enum: *waited }
     ship_withdrawn:

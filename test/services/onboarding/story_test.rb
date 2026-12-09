@@ -80,24 +80,4 @@ class Onboarding::StoryTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 12, 5), S.date_at(5, 60, from: Date.new(2026, 12, 1))
     assert_equal "December 5", S.date_text(Date.new(2026, 12, 5))
   end
-
-  test "every obstacle pick gets a line, whatever the team setting" do
-    assert_equal 4, S.obstacle_lines(%w[time stuck lost idea none], team: false).size
-    assert_equal 3, S.obstacle_lines(%w[time stuck lost], team: true).size
-    assert_equal 1, S.obstacle_lines(%w[idea none], team: true).size
-    assert_equal 1, S.obstacle_lines(%w[stuck], team: false).size
-    time_line = S.obstacle_lines(%w[time], team: false).first.last
-    assert_includes time_line, "whenever you like"
-    lost = S.obstacle_lines(%w[lost], team: false).first.last
-    assert_equal "A new boss appears the moment one is defeated, so there's always something new to fight.", lost
-    assert_equal "Getting stuck?", S.obstacle_lines(%w[stuck], team: false).first.first
-    assert_equal "Not sure what to build?", S.obstacle_lines(%w[idea], team: false).first.first
-  end
-
-  test "the obstacle entries carry the key of what stops them, in the order picked" do
-    entries = S.obstacle_entries(%w[lost none time], team: false)
-    assert_equal %w[lost time], entries.map(&:first)
-    assert_equal S.obstacle_lines(%w[lost none time], team: false), entries.map { |_, a, f| [ a, f ] }
-    assert_equal "stuck", S.obstacle_entries(%w[stuck], team: true).first.first
-  end
 end

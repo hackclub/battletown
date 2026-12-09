@@ -30,7 +30,7 @@ class Ships::BossDoubleHitTest < ActiveSupport::TestCase
     ship
   end
 
-  def reject(ship) = Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: "Not yet")
+  def reject(ship) = Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Not yet" ])
 
   def approve(ship, seconds) = Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: seconds, reduction_reason: "Fewer hours")
 
@@ -108,14 +108,14 @@ class Ships::BossDoubleHitTest < ActiveSupport::TestCase
 
   # ---- staff reject ----
 
-  test "a ship rejected after its boss fell keeps its hours spent" do
+  test "a ship sent back for changes after its boss fell keeps its hours spent" do
     ship = killing_ship
 
     result = reject(ship)
 
-    assert_predicate result, :rejected?
+    assert_predicate result, :changes_needed?
     ship.reload
-    assert_equal "rejected", ship.status
+    assert_equal "changes_needed", ship.status
     assert ship.hours_spent
     assert_shipped_again_is_refused
     assert_not_predicate @project, :deletable?, "deleting the project would free the spent hours"

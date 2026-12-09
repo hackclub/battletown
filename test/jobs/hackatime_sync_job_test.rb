@@ -12,6 +12,21 @@ class HackatimeSyncJobTest < ActiveJob::TestCase
     assert_nothing_raised { HackatimeSyncJob.perform_now(0) }
   end
 
+  test "syncs the player's last days through Hours::Sync when live hours are on" do
+    user = users(:onboarded)
+    today = Hours::Days.today(user.time_zone)
+    calls = nil
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      calls = stub_method(Hours::Sync, :call, ->(*, **) { Hours::Sync::Summary.empty }) { HackatimeSyncJob.perform_now(user.id) }
+    end
+    assert_equal 1, calls.size, "the job failed before reaching Hours::Sync"
+    args, kwargs = calls.first
+    assert_equal [ user ], args
+    assert_equal today - (Hackatime::SyncNow::DAYS - 1), kwargs[:from]
+    assert_equal today, kwargs[:to]
+    assert_kind_of Hackatime::HttpSource, kwargs[:source]
+  end
+
   test "later does nothing while the hours source is not http" do
     user = User.new(id: 1)
     assert_no_enqueued_jobs { Hackatime::SyncNow.later(user) }

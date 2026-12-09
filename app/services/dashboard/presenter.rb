@@ -146,7 +146,7 @@ module Dashboard
     def pace_changeable? = pace_choices.size > 1
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
-    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide commit done]) && hackatime_connect_step.nil?
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide commit done fix rejected]) && hackatime_connect_step.nil?
 
     # The one-line warning about the lower rate past the deflation threshold (Game::Config: hours past it in one ship earn the deflated rate).
     # It starts an hour before the threshold, while there is still time to ship, and counts the active project's unshipped coding time
@@ -502,6 +502,7 @@ module Dashboard
 
     def project_readiness(links, window, latest)
       return :ship_open if latest&.open?
+      return :rejected if latest&.status_rejected?
       return :no_link if links.empty?
       return :no_hours if window.empty?
 
@@ -521,11 +522,12 @@ module Dashboard
       when "draft" then "You have a draft ship. Continue it when you're ready to send it for review."
       when "submitted" then "Your ship is waiting for review. A staff member will take a look soon."
       when "approved" then "#{hours_text(ship.approved_seconds)} approved, #{coins_text(ship.coin_breakdown[:total])} earned."
-      when "rejected" then "This ship needs changes before it can be approved."
+      when "changes_needed" then "This ship needs changes before it can be approved."
+      when "rejected" then "This ship was rejected, so this project can't be shipped again."
       else "You withdrew this ship. The time you coded is free for your next one."
       end
       ShipSummary.new(id: ship.id, status: ship.status, label: label, message: message,
-                      reason: (ship.rejection_reason if ship.status_rejected?), open: ship.open?)
+                      reason: (ship.rejection_reason if ship.sent_back?), open: ship.open?)
     end
 
     # "2 hours 5 minutes", "less than a minute".

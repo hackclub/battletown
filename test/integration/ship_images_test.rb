@@ -213,7 +213,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     with_feature(:ship_screenshots) { upload.call }
     assert_response :not_found
-    mine.update_columns(status: "rejected", rejection_reason: "x", reviewed_at: Time.current)
+    mine.update_columns(status: "changes_needed", rejection_reason: "x", reviewed_at: Time.current)
     both_flags { upload.call }
     assert_response :not_found
     assert_equal 1, stored(mine).size
@@ -306,7 +306,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
   test "flag on: fix and ship again offers the rejected ship's pictures and keeps them" do
     with_feature(:ship_screenshots) do
       rejected = ship_with_image
-      rejected.update_columns(status: "rejected", rejection_reason: "More please", reviewed_at: Time.current)
+      rejected.update_columns(status: "changes_needed", rejection_reason: "More please", reviewed_at: Time.current)
       sign_in_as @user
       get new_project_ship_path(@project, from: rejected.id)
       assert_select "input[type=hidden][name=from][value='#{rejected.id}']"
@@ -325,7 +325,7 @@ class ShipImagesTest < ActionDispatch::IntegrationTest
       theirs_project = make_project(@other, name: "Theirs", hackatime: "theirs")
       (7..9).each { |day| code(@other, Date.new(2026, 11, day), HOUR, hackatime: "theirs") }
       theirs = ship_with_image(user: @other, project: theirs_project)
-      theirs.update_columns(status: "rejected", rejection_reason: "No", reviewed_at: Time.current)
+      theirs.update_columns(status: "changes_needed", rejection_reason: "No", reviewed_at: Time.current)
       sign_in_as @user
       post project_ships_path(@project), params: { project: PROJECT_FIELDS, ship: { description: "Built the cow physics." }, ship_action: "draft", from: theirs.id }
       assert_equal 0, stored(Ship.order(:id).last).size

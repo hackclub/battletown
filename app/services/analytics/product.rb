@@ -13,7 +13,7 @@ module Analytics
   # that is not in config/analytics.yml: in test and development that raises, so a typo fails CI. Staff and simulated players record nothing
   # (Analytics.track), and nothing here reads or stores a person's details.
   module Product
-    SHIPPED_STATUSES = %w[submitted approved rejected].freeze
+    SHIPPED_STATUSES = %w[submitted approved rejected changes_needed].freeze
     ACTOR_KINDS = %w[staff buyer system].freeze
     BANDS = { detractor: 1..6, passive: 7..8, promoter: 9..10 }.freeze
     CHANNELS = [ Notifications::Preferences::SLACK, Notifications::Preferences::EMAIL ].freeze
@@ -84,6 +84,16 @@ module Analytics
 
         Analytics.track(:ship_rejected, user: ship.user, once: "ship_rejected:#{ship.id}", nth: nth(ship),
                                         waited: Buckets.waited(ship.submitted_at, ship.reviewed_at))
+      end
+    end
+
+    # Never the notes.
+    def ship_changes_needed(ship)
+      guard("ship_changes_needed") do
+        next unless ship&.status_changes_needed? && ship.submitted_at && ship.reviewed_at
+
+        Analytics.track(:ship_changes_needed, user: ship.user, once: "ship_changes_needed:#{ship.id}", nth: nth(ship),
+                                              waited: Buckets.waited(ship.submitted_at, ship.reviewed_at))
       end
     end
 
@@ -262,7 +272,7 @@ module Analytics
 
     # The ship before this one on the same project was decided against: this is the "fix and ship again".
     def after_rejection?(ship)
-      shipped_before(Ship.where(project_id: ship.project_id, status: %w[approved rejected]), ship).order(:submitted_at, :id).last&.status_rejected? || false
+      shipped_before(Ship.where(project_id: ship.project_id, status: %w[approved rejected changes_needed]), ship).order(:submitted_at, :id).last&.sent_back? || false
     end
 
     # The ships (submitted, approved or rejected) that came before `ship`: earlier submission, the id breaking a tie.

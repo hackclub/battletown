@@ -2,8 +2,10 @@ module Dashboard
   # What the top of the dashboard says to do next: one headline (said in words for assistive tech) and the one main button's state.
   # The numbers come from the game config and the active project, nothing here is stored. The button is the FIRST of these that matches:
   #
-  #   0. The active project has a ship open: "View your ship" (sent) or "Continue your draft" (a draft).
-  #   1. Nothing linked: the guide or link step ("Follow a guide", "Link your Hackatime project").
+  #   0. Nothing linked: the guide or link step ("Follow a guide", "Link your Hackatime project").
+  #   1. The latest ship was sent back, and nothing newer has been started: "Your ship needs changes" (:fix, with the reviewer's to-do list), or for a rejected one
+  #      "This project was rejected" (:rejected). It comes before every commit and ship step: fixing or reading it is the player's next action.
+  #   1b. The active project has a ship open: "View your ship" (sent) or "Continue your draft" (a draft).
   #   2. The project's coding since its last ship is over 4.5 hours: with uncommitted time, "Commit and ship <project>" (it opens the commit pop-up); with none,
   #      "Ship <project>". (This keeps a player from drifting into the lower rate past the deflation threshold.)
   #   3. Today's daily goal is met: with uncommitted time, "Commit and ship <project>"; with none, "Ship <project>". (Only with something to ship.)
@@ -12,8 +14,8 @@ module Dashboard
   #   6. Otherwise: keep working (the goal bar, no button).
   #
   # The dashboard prompts a ship only in rules 2 and 3. Shipping is possible at any time from the project's own page: there is no minimum length.
-  # Uncommitted time (Dashboard::CommitProgress) is the coding on the active project since the last commit found on GitHub or the last "Skip for now", or since
-  # the last ship if that is later; ten minutes or less counts as none. A ship sent back for changes is not a step here: it is on the Projects page.
+  # Uncommitted time (Dashboard::CommitProgress) is the coding on the active project since the last commit found on GitHub or the last "I've committed" or "I don't use GitHub" press, or since
+  # the last ship if that is later; ten minutes or less counts as none.
   #
   # With no linked Hackatime project the first step is "Follow a guide or start coding"; once Hackatime has seen a project of
   # theirs it is "Link your Hackatime project" (linking makes the project when there is none).
@@ -22,7 +24,7 @@ module Dashboard
   class Stage
     Tick = Data.define(:key, :percent, :label, :short_label, :done)
 
-    # `cta` is :done (a calm "Done for the day.", no button), :commit (the pop-up: "Commit" or "Commit and ship <project>"), :ship, :continue, :view, :guide, :link, or :wait (keep working: no button).
+    # `cta` is :fix (the latest ship needed changes and was not reshipped), :rejected (the latest ship was rejected: the project can't be shipped again), :done (a calm "Done for the day.", no button), :commit (the pop-up: "Commit" or "Commit and ship <project>"), :ship, :continue, :view, :guide, :link, or :wait (keep working: no button).
     View = Data.define(:headline, :cta, :cta_label, :reason, :ticks, :streak_tick)
 
     def self.for(presenter) = new(presenter).view
@@ -64,12 +66,19 @@ module Dashboard
 
     def first_step? = nothing_linked?
 
+    # The latest ship on the active project was rejected (the project can't be shipped again), or sent back for changes (it can be fixed and shipped again), and nothing newer has been started.
+    def rejected? = project&.ship&.status == "rejected"
+
+    def changes_needed? = project&.ship&.status == "changes_needed"
+
     def linkable? = presenter.hackatime_project_to_link?
 
     # The cascade (see the top of this file). The first rule that matches is the answer; the rest are never asked.
     def step
-      @step ||= if ship_open? then :open_ship
-      elsif nothing_linked? then (linkable? ? :link : :guide)
+      @step ||= if nothing_linked? then (linkable? ? :link : :guide)
+      elsif rejected? then :rejected
+      elsif changes_needed? then :fix
+      elsif ship_open? then :open_ship
       elsif project.window_seconds > LONG_WINDOW then (uncommitted.positive? ? :commit_and_ship : :ship)
       elsif goal_met? && project.window_seconds.positive? then (uncommitted.positive? ? :commit_and_ship : :ship)
       elsif goal_met? && uncommitted.zero? then :done
@@ -80,6 +89,8 @@ module Dashboard
 
     def cta
       case step
+      when :rejected then :rejected
+      when :fix then :fix
       when :open_ship then project.ship&.status == "draft" ? :continue : :view
       when :link then :link
       when :guide then :guide
@@ -98,6 +109,8 @@ module Dashboard
     def to_go(remaining) = Dashboard::Presenter.minutes_text([ (remaining / 60.0).ceil, 1 ].max)
 
     def headline
+      return "Your ship needs changes." if cta == :fix
+      return "This project was rejected." if cta == :rejected
       return no_project_headline if first_step?
 
       case cta
@@ -125,6 +138,8 @@ module Dashboard
       case cta
       when :commit then commit_and_ship? ? "Commit and ship #{project.name}" : "Commit"
       when :ship then "Ship #{project.name}"
+      when :fix then "Your ship needs changes"
+      when :rejected then "This project was rejected"
       when :continue then "Continue your draft"
       when :view then "View your ship"
       when :guide then "Follow a guide"
@@ -136,7 +151,7 @@ module Dashboard
     # Said under the step when there is nothing to ship yet.
     def reason
       return unless project
-      return if first_step?
+      return if first_step? || rejected? || changes_needed?
 
       "No coding on this project yet." if project.readiness == :no_hours
     end

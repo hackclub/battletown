@@ -1,11 +1,17 @@
 module ShipsHelper
-  STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Needs changes",
-                    "withdrawn" => "Withdrawn" }.freeze
+  # A reviewer's to-do line with its links made real (Ships::TodoText): each opens in a new tab. Everything else is escaped text. Put the result OUTSIDE a
+  # <label> that toggles a tick box, or the click toggles the box too.
+  def todo_html(text, link_options = {})
+    safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : piece })
+  end
+
+  STATUS_LABELS = { "draft" => "Draft", "submitted" => "Waiting for review", "approved" => "Approved", "rejected" => "Rejected",
+                    "changes_needed" => "Changes needed", "withdrawn" => "Withdrawn" }.freeze
 
   # The ship form's own error lines: the tutorial question's are shown next to the question.
   TUTORIAL_FIELDS = %i[tutorial_based made_it_own].freeze
 
-  FIELD_LABELS = { description: "Description", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "",
+  FIELD_LABELS = { description: "Description", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "", reviewer_notes: "",
                    base: "" }.freeze
 
   # "GitHub link should look like ..." sentences with the labels people see on the form.
@@ -27,7 +33,7 @@ module ShipsHelper
 
   # Badge colour classes per status; the label is always the words, never colour alone.
   STATUS_BADGES = { "draft" => "badge--muted", "submitted" => "badge--info", "approved" => "badge--success",
-                    "rejected" => "badge--danger", "withdrawn" => "badge--muted" }.freeze
+                    "rejected" => "badge--danger", "changes_needed" => "badge--warning", "withdrawn" => "badge--muted" }.freeze
 
   def ship_status_badge(ship)
     tag.span(ship_status_label(ship), class: "badge #{STATUS_BADGES.fetch(ship.status)} ship-status ship-status--#{ship.status}")

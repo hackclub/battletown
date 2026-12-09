@@ -115,21 +115,5 @@ module Onboarding
     end
 
     def hours_phrase(hours) = "#{hours} #{hours == 1 ? 'hour' : 'hours'}"
-
-    # What helps with each thing that stops people finishing: [acknowledgement, a real feature]. Only features that exist get a line:
-    # the ship minimum and reminder hours come from config, the team bonus only while the team flag is on.
-    def obstacle_lines(picked, team: Features.enabled?(:team)) = obstacle_entries(picked, team: team).map { |_, acknowledgement, feature| [ acknowledgement, feature ] }
-
-    # The same lines with the thing that stops them: [[key, acknowledgement, feature]], in the order picked (the key picks the screen's icon).
-    def obstacle_entries(picked, team: Features.enabled?(:team))
-      lines = {
-        "time" => [ "Short on time?", "You can ship a project whenever you like, even after a short session of coding." ],
-        "stuck" => [ "Getting stuck?", "Ask in Hack Club's Slack and someone will help you get unstuck." ],
-        "lost" => [ "Losing interest?", "A new boss appears the moment one is defeated, so there's always something new to fight." ],
-        "idea" => [ "Not sure what to build?", "Teens share what they're building on Hack Club's Slack every day. Borrow an idea." ]
-      }
-      # every pick gets an answer (Armand, 2026-11-30: he picked two and saw one); no reminder hours here, they read as a second, different goal
-      picked.filter_map { |value| [ value, *lines[value] ] if lines[value] }
-    end
   end
 end
