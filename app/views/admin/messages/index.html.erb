@@ -37,7 +37,7 @@
                   <%= link_to message.name, edit_admin_message_path(message) %>
                   <small class="admin-table__row-action"><code><%= message.key %></code><% if message.holdout_percent.positive? %> &middot; <%= message.holdout_percent %>% held out<% end %><% if message.winner_variant %> &middot; winner picked<% end %></small>
                 </th>
-                <td data-label="Trigger" class="admin-table__wrap"><%= dm_trigger(message) %></td>
+                <td data-label="Trigger"><span title="<%= dm_trigger(message) %>"><%= dm_trigger_short(message) %></span></td>
                 <td data-label="State">
                   <span class="dm-state">
                     <%= message.enabled? ? admin_badge("On", "badge--success") : admin_badge("Off", "badge--muted") %>

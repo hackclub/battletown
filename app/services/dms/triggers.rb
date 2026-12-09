@@ -14,7 +14,18 @@ module Dms
 
     def names = ALL.keys
 
+    SHORT = {
+      "event:onboarding_completed" => "Sign-up",
+      "after_sync" => "After Hackatime sync",
+      "event:day_goal_reached" => "Daily goal reached",
+      "event:ship_approved" => "Ship approved",
+      "scheduled" => "Scheduled"
+    }.freeze
+
     def label(name) = ALL.fetch(name.to_s, name.to_s)
+
+    # The short name for a table cell.
+    def short(name) = SHORT.fetch(name.to_s, name.to_s)
 
     # [label, value] pairs for a select; keeps a trigger the message already has even if it is not on the list.
     def options(current = nil)

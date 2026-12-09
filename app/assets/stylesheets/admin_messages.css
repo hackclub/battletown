@@ -64,8 +64,22 @@
 .slack-msg__button--danger { border-color: #e01e5a; background: #ffffff; color: #e01e5a; }
 
 /* The list: a row's name keeps its key on one line, the on/off badge and its button sit side by side, times do not wrap. */
-.dm-table tbody th[scope=row] { min-width: 11rem; }
+.dm-table tbody th[scope=row] { min-width: 9rem; }
 .dm-table .admin-table__row-action code { overflow-wrap: normal; word-break: normal; }
 .dm-table .dm-state { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-2); }
 .dm-table .dm-state .badge { flex: none; }
 .dm-table .dm-state form { margin: 0; }
+
+/* Above a phone the tables are real tables: no cell breaks a word (admin.css lets any cell break anywhere, which turned a column into a letter-wide strip),
+   and a table too wide for the page scrolls sideways inside its own box (table_region). On a phone they are cards (admin.css) and text wraps at spaces. */
+@media (min-width: 40.01rem) {
+  .dm-table th, .dm-table td { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+  .dm-table td.admin-table__wrap { white-space: normal; min-width: 12rem; }
+  .dm-table tbody th[scope=row] { white-space: normal; min-width: 9rem; }
+}
+@media (max-width: 40rem) {
+  .dm-table th, .dm-table td { overflow-wrap: break-word; word-break: normal; }
+}
+.dm-rate { display: grid; justify-items: end; }
+.dm-rate small { color: var(--color-text-muted); }
+@media (max-width: 40rem) { .dm-rate { display: inline; } .dm-rate small { margin-inline-start: var(--space-1); } }

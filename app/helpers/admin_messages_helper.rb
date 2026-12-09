@@ -7,7 +7,11 @@ module AdminMessagesHelper
   def dm_percent(rate) = rate.nil? ? EM_DASH : "#{number_with_precision(rate * 100, precision: 1, strip_insignificant_zeros: true)}%"
 
   # "31% (24 of 77)".
-  def dm_rate(part, whole) = whole.to_i.zero? ? EM_DASH : "#{dm_percent(part.to_f / whole)} (#{number_with_delimiter(part)} of #{number_with_delimiter(whole)})"
+  def dm_rate(part, whole)
+    return EM_DASH if whole.to_i.zero?
+
+    tag.span(class: "dm-rate") { safe_join([ dm_percent(part.to_f / whole), tag.small("#{number_with_delimiter(part)} of #{number_with_delimiter(whole)}") ]) }
+  end
 
   # "22% to 41%" for a Wilson interval ([low, high] fractions), a dash when there is none.
   def dm_interval(interval)
@@ -38,6 +42,9 @@ module AdminMessagesHelper
 
   # The trigger as words, keeping a trigger the code does not list.
   def dm_trigger(message) = Dms::Triggers.label(message.trigger)
+
+  # The short name for a table cell (the long description is its tooltip and shows on the edit page).
+  def dm_trigger_short(message) = Dms::Triggers.short(message.trigger)
 
   def dm_audience_options = Dms::Audiences.names.map { |name| [ name.humanize, name ] }
 
