@@ -45,6 +45,8 @@ module AdminAudit
     shop_item_archived
     shop_item_restored
     shop_item_reordered
+    shop_item_costs_updated
+    shop_item_price_applied
     shop_option_group_created
     shop_option_group_updated
     shop_option_group_archived

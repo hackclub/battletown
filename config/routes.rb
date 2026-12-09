@@ -381,6 +381,9 @@ Rails.application.routes.draw do
       patch "archive", to: "shop_items#archive", as: :archive_shop_item
       patch "restore", to: "shop_items#restore", as: :restore_shop_item
       patch "move", to: "shop_items#move", as: :move_shop_item
+      # What it costs Hack Club (staff only): the costs per region, the countries it ships to and the tier; and "use the suggested price".
+      patch "costs", to: "shop_item_costs#update", as: :shop_item_costs
+      patch "price", to: "shop_item_costs#apply_price", as: :apply_shop_item_price
       # Colour, size and the like for this item (plans/shop-options.md, section 7). Every segment is lowercase letters, digits and underscores,
       # so the one Rack::Attack rule for /admin/shop (its write throttle) covers every path here. Archive and restore, never delete, once an order used one.
       get "options", to: "shop_option_groups#index", as: :shop_item_options

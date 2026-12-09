@@ -116,6 +116,8 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/shop/:key/archive" => [ "shop_item_archived", -> { patch "/admin/shop/tshirt/archive" } ],
       "PATCH /admin/shop/:key/restore" => [ "shop_item_restored", -> { ShopItem.find_by!(key: "tshirt").update!(active: false); patch "/admin/shop/tshirt/restore" } ],
       "PATCH /admin/shop/:key/move" => [ "shop_item_reordered", -> { patch "/admin/shop/keychain/move", params: { direction: "up" } } ],
+      "PATCH /admin/shop/:key/costs" => [ "shop_item_costs_updated", -> { patch "/admin/shop/tshirt/costs", params: { costs: { "US" => { dollars: "12.50" } }, shop_item: { ships_to_text: "US" } } } ],
+      "PATCH /admin/shop/:key/price" => [ "shop_item_price_applied", -> { ShopItemCost.find_or_create_by!(shop_item: ShopItem.find_by!(key: "tshirt"), region: "US") { |cost| cost.cost_cents = 1250 }; patch "/admin/shop/tshirt/price", params: { expected: 32 } } ],
       "PATCH /admin/ships/:id/approve" => [ "ship_approved", -> { patch approve_admin_ship_path(a_ship(name: "Approve me", hackatime: "approve-me")) } ],
       "PATCH /admin/ships/:id/snapshot" => [ "ship_snapshot_edited", -> { patch snapshot_admin_ship_path(a_ship(name: "Fix me", hackatime: "fix-me")), params: { ship: { description: "A better description." } } } ],
       "PATCH /admin/ships/:id/reviewer_ai" => [ "ship_ai_coding_set", -> { ship = Ship.where(status: "submitted").order(:id).last; ship.update_columns(ai_coding_seconds: 600); patch reviewer_ai_admin_ship_path(ship), params: { reviewer_ai_hours: "0.5", reviewer_ai_reason: "Generated boilerplate" } } ],

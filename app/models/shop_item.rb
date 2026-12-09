@@ -29,6 +29,8 @@ class ShopItem < ApplicationRecord
 
   # Colour, size and the like (plans/shop-options.md). Never deleted with the item (items are never deleted); the free sticker has none.
   has_many :option_groups, -> { order(:position, :id) }, class_name: "ShopOptionGroup", dependent: nil, inverse_of: :shop_item
+  # What it costs Hack Club per region (staff only; ShopItems::Costs). Never deleted with the item (items are never deleted).
+  has_many :costs, -> { order(:region) }, class_name: "ShopItemCost", dependent: nil, inverse_of: :shop_item
 
   before_validation :normalize_text
 
@@ -42,6 +44,7 @@ class ShopItem < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: 100_000 }
   validate :price_matches_kind
+  validate :ships_to_real_countries
   validate :only_one_free_signup, on: :create
 
   after_commit { Prize.reload! }
@@ -52,6 +55,18 @@ class ShopItem < ApplicationRecord
   scope :archived, -> { where(active: false) }
 
   def free_signup? = kind == "free_signup"
+
+  # Whether it can be sent to this country (ISO 3166-1 alpha-2). `ships_to` NULL means no list yet: anywhere, as before lists existed.
+  # Nothing to post (requires_shipping off) goes anywhere.
+  def ships_to?(country) = !requires_shipping || ships_to.nil? || ships_to.include?(country.to_s.upcase)
+
+  # "US CA GB" from the list, or "" when there is none; and back, from what staff type (spaces or commas, any case). Blank means no list.
+  def ships_to_text = Array(ships_to).join(" ")
+
+  def ships_to_text=(text)
+    codes = text.to_s.upcase.split(/[\s,]+/).compact_blank.uniq
+    self.ships_to = codes.empty? ? nil : codes.sort
+  end
 
   # Whether it has a picture. Safe on a row loaded without its bytes.
   def image? = image_sha256.present?
@@ -101,6 +116,11 @@ class ShopItem < ApplicationRecord
 
     errors.add(:coins, "must be 0 for the free signup item") if free_signup? && coins.positive?
     errors.add(:coins, "must be more than 0 (an item that costs nothing can't be bought)") if kind == "regular" && coins.zero?
+  end
+
+  def ships_to_real_countries
+    unknown = Array(ships_to).reject { |code| code.match?(/\A[A-Z]{2}\z/) && TZInfo::Country.all_codes.include?(code) }
+    errors.add(:ships_to, "has codes that are not countries: #{unknown.join(', ')}") if unknown.any?
   end
 
   def only_one_free_signup

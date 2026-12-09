@@ -25,6 +25,7 @@ module Admin
       @orders = Order.group(:prize_key, :status).count
       @picks = User.where.not(prize_key: nil).group(:prize_key).count
       @option_groups = ShopOptionGroup.group(:shop_item_id).count # for the "Options" badge; counts only
+      @costs = ShopItemCost.where(shop_item_id: @items.map(&:id)).group_by(&:shop_item_id) # the blended cost and what an hour is worth
     end
 
     def new

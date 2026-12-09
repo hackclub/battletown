@@ -119,11 +119,18 @@ class ShopItems::SeedTest < ActiveSupport::TestCase
     assert_match(%r{/admin/shop}, text)
   end
 
-  test "no game config or shop view holds a dollar figure either" do
+  # Prices are coins only. What an item COSTS Hack Club is staff-only data in dollars (config/shop_costs.yml, ShopItems::Costs), shown only in
+  # the "Cost to Hack Club" section of the admin edit page: no page a player sees, and no other part of the catalogue, carries a dollar figure.
+  STAFF_COST_VIEWS = %w[_costs.html.erb].freeze
+
+  test "no game config or shop view holds a dollar figure either, except the staff-only cost section" do
     shop_config = Rails.application.config_for(:game).fetch(:shop_items)
     assert_equal %i[max_upload_bytes max_megapixels max_edge_px webp_quality], shop_config.keys
-    Dir[Rails.root.join("app/views/admin/shop_items/*").to_s].each do |path|
+    Dir[Rails.root.join("app/views/admin/shop_items/*").to_s].reject { |path| STAFF_COST_VIEWS.include?(File.basename(path)) }.each do |path|
       assert_no_match(/\$\d|dollar|usd/i, File.read(path), path)
+    end
+    Dir[Rails.root.join("app/views/{shop,landing,onboardings,dashboard}/**/*").to_s].select { |path| File.file?(path) }.each do |path|
+      assert_no_match(/\$\d|dollar|usd|cost_cents|ShopItems::Costs/i, File.read(path), path)
     end
   end
 end

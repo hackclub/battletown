@@ -30,6 +30,8 @@
               <th scope="col">Order</th>
               <th scope="col">Item</th>
               <th scope="col" class="num admin-table__num">Price (coins)</th>
+              <th scope="col" class="num admin-table__num">Cost (blended)</th>
+              <th scope="col" class="num admin-table__num">An hour is worth</th>
               <th scope="col">Tier</th>
               <th scope="col" class="num admin-table__num">Working toward</th>
               <th scope="col">Orders</th>
@@ -61,6 +63,19 @@
                   <% else %>
                     <%= number_with_delimiter(item.coins) %><br><small><%= shop_hours_text(item.coins) %></small>
                   <% end %>
+                </td>
+                <% blend = ShopItems::Costs.blend(item, costs: @costs.fetch(item.id, [])) %>
+                <td class="num admin-table__num">
+                  <% if blend %>
+                    <%= number_to_currency(blend.cents / 100.0) %><% unless blend.complete? %><br><small><%= blend.regions.size %> of <%= blend.regions_total %> regions</small><% end %>
+                  <% else %>
+                    <small>No costs</small>
+                  <% end %>
+                </td>
+                <td class="num admin-table__num">
+                  <% per_hour = ShopItems::Costs.cents_per_hour(item, blend: blend) %>
+                  <%= per_hour ? number_to_currency(per_hour / 100.0) : "–" %>
+                  <% if item.higher_value %><br><%= admin_badge("Higher value", "badge--info") %><% end %>
                 </td>
                 <td><%= item.tier.capitalize %></td>
                 <td class="num admin-table__num"><%= number_with_delimiter(picks) %></td>

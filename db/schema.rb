@@ -927,6 +927,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.check_constraint "window_end_date >= window_start_date", name: "ships_window_dates_check"
   end
 
+  create_table "shop_item_costs", force: :cascade do |t|
+    t.bigint "shop_item_id", null: false
+    t.string "region", limit: 3, null: false
+    t.integer "cost_cents", null: false
+    t.string "store", limit: 120, default: "", null: false
+    t.string "note", limit: 200, default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["shop_item_id", "region"], name: "index_shop_item_costs_on_shop_item_id_and_region", unique: true
+    t.check_constraint "cost_cents >= 1 AND cost_cents <= 1000000", name: "shop_item_costs_cost_check"
+    t.check_constraint "region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text])", name: "shop_item_costs_region_check"
+  end
+
   create_table "shop_items", force: :cascade do |t|
     t.string "key", limit: 60, null: false
     t.string "name", limit: 60, null: false
@@ -948,6 +961,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.boolean "requires_shipping", default: true, null: false
     t.string "image_storage_key", limit: 120
     t.string "image_storage_content_type", limit: 40
+    t.string "ships_to", array: true
+    t.boolean "higher_value", default: false, null: false
     t.index ["active", "position"], name: "index_shop_items_on_active_and_position"
     t.index ["id", "kind"], name: "index_shop_items_on_id_and_kind", unique: true
     t.index ["image_storage_key"], name: "index_shop_items_on_image_storage_key", unique: true, where: "(image_storage_key IS NOT NULL)"
@@ -964,6 +979,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
+    t.check_constraint "ships_to IS NULL OR array_to_string(ships_to, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_ships_to_check"
   end
 
   create_table "shop_option_groups", force: :cascade do |t|
@@ -1295,6 +1311,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
   add_foreign_key "ships", "users", column: "claimed_by_id", on_delete: :nullify
   add_foreign_key "ships", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "users", on_delete: :cascade
+  add_foreign_key "shop_item_costs", "shop_items", on_delete: :restrict
   add_foreign_key "shop_option_groups", "shop_items", column: ["shop_item_id", "shop_item_kind"], primary_key: ["id", "kind"], on_delete: :restrict
   add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
   add_foreign_key "slack_profiles", "users", on_delete: :cascade
