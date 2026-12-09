@@ -9,11 +9,22 @@
     <% if notes.quote %>
       <blockquote class="changes-todos__quote"><%= notes.quote %></blockquote>
     <% end %>
-    <% notes.checks.each_with_index do |label, index| %>
-      <label class="changes-todos__row" for="changes-todo-<%= index %>">
-        <%= check_box_tag "done[]", index, ticked.include?(index), id: "changes-todo-#{index}" %>
-        <span><%= todo_html(label) %></span>
-      </label>
+    <%# The first 5 are always there; a longer list folds the rest into a <details> ("Show all N", the same fold as the Hackatime picker, no JavaScript).
+        Every row stays in this one form, so a tick saves whether the row is folded or not, and a ticked folded row opens the fold. -%>
+    <% shown = Ships::ReviewerNotes::DASHBOARD_SHOWN %>
+    <% rows = notes.checks.each_with_index.to_a %>
+    <% (rows.size > shown ? rows.first(shown) : rows).each do |label, index| %>
+      <%= render "dashboard/changes_todo_row", label: label, index: index, ticked: ticked %>
+    <% end %>
+    <% if rows.size > shown %>
+      <details class="multi__more"<%= " open" if rows.drop(shown).any? { |_label, index| ticked.include?(index) } %>>
+        <summary class="multi__more-toggle">Show all <%= rows.size %></summary>
+        <div class="multi__more-list">
+          <% rows.drop(shown).each do |label, index| %>
+            <%= render "dashboard/changes_todo_row", label: label, index: index, ticked: ticked %>
+          <% end %>
+        </div>
+      </details>
     <% end %>
   </div>
   <noscript><button type="submit" class="btn btn--sm">Save ticks</button></noscript>
