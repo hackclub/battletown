@@ -7,11 +7,12 @@ module NotificationsHelper
 
   # Records deliveries and answers from a queue of Results (the last one repeats; default is success).
   class FakeAdapter < Notifications::Slack::Adapter
-    attr_reader :calls
+    attr_reader :calls, :updates
 
     def initialize(*results, delivers: true)
       @results = results
       @calls = []
+      @updates = []
       @delivers = delivers
     end
 
@@ -19,6 +20,11 @@ module NotificationsHelper
 
     def deliver_dm(slack_id:, text:, blocks: nil)
       @calls << { slack_id: slack_id, text: text, blocks: blocks }
+      @results.size > 1 ? @results.shift : (@results.first || Notifications::Slack::Result.success)
+    end
+
+    def update_message(channel:, ts:, text:, blocks: nil)
+      @updates << { channel: channel, ts: ts, text: text, blocks: blocks }
       @results.size > 1 ? @results.shift : (@results.first || Notifications::Slack::Result.success)
     end
   end
