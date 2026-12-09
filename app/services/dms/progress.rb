@@ -14,7 +14,10 @@ module Dms
 
     def balance(user) = Coins::Balance.total(user)
 
-    def coins_text(amount) = "#{ActiveSupport::NumberHelper.number_to_delimited(amount)} #{amount == 1 ? 'coin' : 'coins'}"
+    def coins_text(amount) = Words.count(amount, "coin")
+
+    # "150 of 400 coins": the unit once, after the price (never "150 coins of 400 coins").
+    def coins_of_text(coins, price) = "#{ActiveSupport::NumberHelper.number_to_delimited(coins)} of #{coins_text(price)}"
 
     # One sentence on where the player stands. Never says unshipped time is coins: coins come from approved ships only.
     def line(user)
@@ -23,9 +26,9 @@ module Dms
 
       coins = balance(user)
       if coins >= prize.coins
-        "You have enough coins for your *#{prize.name}*! Spend them in the armoury."
+        "You have enough coins for your *#{prize.name}*! Spend them in the armory."
       elsif coins.positive?
-        "You have #{coins_text(coins)} of #{coins_text(prize.coins)} toward your *#{prize.name}*."
+        "You have #{coins_of_text(coins, prize.coins)} toward your *#{prize.name}*."
       else
         "Ship what you've built and, once it's approved, it turns into coins toward your *#{prize.name}*."
       end

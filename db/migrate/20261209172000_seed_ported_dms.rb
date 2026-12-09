@@ -32,23 +32,23 @@ class SeedPortedDms < ActiveRecord::Migration[8.1]
     { key: "cheer", name: "Cheer", trigger: "after_sync", cooldown: 0, max: nil, caps: false, holdout: 50,
       description: "After a sync, the first time the player's day counts (a 15-minute streak day). One per local day, never part of the global caps. 50% of players are held out and get no cheer: the first A/B test, cheer against no cheer.",
       variants: [
-        [ "progress", "{minutes} minutes logged, and your day counts! {progress_line}", link("See your progress"), CELEBRATION_GIFS ],
-        [ "streak", "{minutes} minutes logged, and your day counts! {streak_line} Day {next_day} is worth a {next_bonus} bonus on your coins.", link("See your streak"), CHEER_STREAK_GIFS ]
+        [ "progress", "{minutes_text} logged, and your day counts! {progress_line}", link("See your progress"), CELEBRATION_GIFS ],
+        [ "streak", "{minutes_text} logged, and your day counts! {streak_line} Day {next_day} is worth {next_bonus_text} bonus on your coins.", link("See your streak"), CHEER_STREAK_GIFS ]
       ] },
     { key: "streak_saver", name: "Streak saver", trigger: "scheduled", cooldown: 0, max: nil, caps: true, holdout: 0,
       description: "In the evening (the player's own 18:00 to 21:00, never in quiet hours), to a player with a streak of 2+ days whose day has not counted yet. At most once per streak. Scheduled: dms:streak_saver every 15 minutes.",
       variants: [
-        [ "default", "Your {streak_days}-day streak is waiting on you. A {mark_minutes}-minute session before midnight makes it day {next_day}, worth a {next_bonus} bonus on your coins.{freeze_note}", link("Open your dashboard"), CELEBRATION_GIFS ]
+        [ "default", "Your {streak_days}-day streak is waiting on you. {mark_session} session before midnight makes it day {next_day}, worth {next_bonus_text} bonus on your coins.{freeze_note}", link("Open your dashboard"), CELEBRATION_GIFS ]
       ] },
     { key: "milestone_first_session", name: "Milestone: first day logged", trigger: "after_sync", cooldown: 0, max: 1, caps: true, holdout: 0,
       description: "Once per player, on their first counted day ever (a veteran never gets it). On that day it speaks instead of the cheer.",
       variants: [
-        [ "default", "Your first day is logged! Those {minutes} minutes start your streak. Ship what you build and, once it's approved, those hours turn into coins{prize_tail}.", link("See your dashboard"), CELEBRATION_GIFS ]
+        [ "default", "Your first day is logged, with {minutes_text} of coding to start your streak. Ship what you build and, once it's approved, those hours turn into coins{prize_tail}.", link("See your dashboard"), CELEBRATION_GIFS ]
       ] },
     { key: "milestone_halfway", name: "Milestone: halfway to the prize", trigger: "after_sync", cooldown: 0, max: 1, caps: true, holdout: 0,
       description: "Once per player, on the first sync after their coin balance reaches half the price of the prize they picked (and not the whole price). Coins arrive when a ship is approved.",
       variants: [
-        [ "default", "Halfway there! You have {coins} of {price} toward your *{prize}*.", link("See your progress"), CELEBRATION_GIFS ]
+        [ "default", "Halfway there! You have {coins_of_price} toward your *{prize}*.", link("See your progress"), CELEBRATION_GIFS ]
       ] },
     { key: "plugin_setup", name: "Plugin setup", trigger: "after_sync", cooldown: 72, max: 2, caps: true, holdout: 0,
       description: "For a player who connected Hackatime over a day ago and has had no time from it at all: turn the Hackatime plugin on in the editor. At most 2 sends, 72 hours apart.",

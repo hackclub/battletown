@@ -37,7 +37,7 @@ class Dms::CheerTest < ActiveSupport::TestCase
     send = cheer
     assert_equal "queued", send.status
     assert_equal "cheer:2026-12-09", send.subject_key
-    assert_equal [ "2026-12-09", 20 ], send.vars.values_at("date", "minutes")
+    assert_equal [ "2026-12-09", 20, "20 minutes" ], send.vars.values_at("date", "minutes", "minutes_text")
 
     assert_nil cheer # the same day again: nothing new
     assert_equal 1, DmSend.count
@@ -131,7 +131,7 @@ class Dms::CheerTest < ActiveSupport::TestCase
     assert_includes Dms::Cheer.vars(@user, TODAY)[:progress_line], "once it's approved"
 
     give_coins(@user, 20)
-    assert_equal "You have 20 coins of 50 coins toward your *#{Prize.find('tshirt').name}*.", Dms::Cheer.vars(@user, TODAY)[:progress_line]
+    assert_equal "You have 20 of 50 coins toward your *#{Prize.find('tshirt').name}*.", Dms::Cheer.vars(@user, TODAY)[:progress_line]
   end
 
   test "the streak line counts today and names what tomorrow earns from the real ramp" do
@@ -141,6 +141,7 @@ class Dms::CheerTest < ActiveSupport::TestCase
 
     assert_equal "That's 3 days in a row.", values[:streak_line]
     assert_equal [ 4, Dashboard::Presenter.percent_text(Game::BonusRamp.bps(4)) ], values.values_at(:next_day, :next_bonus)
+    assert_equal Dms::Words.with_article(values[:next_bonus]), values[:next_bonus_text]
   end
 
   test "an unonboarded player and an admin get nothing" do

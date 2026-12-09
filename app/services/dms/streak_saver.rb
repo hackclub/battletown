@@ -78,7 +78,9 @@ module Dms
         streak_days: snapshot.carried_quick,
         next_day: next_day,
         next_bonus: Dashboard::Presenter.percent_text(Game::BonusRamp.bps(next_day)),
+        next_bonus_text: Words.with_article(Dashboard::Presenter.percent_text(Game::BonusRamp.bps(next_day))),
         mark_minutes: Game::Config.current.quick_seconds / 60,
+        mark_session: Words.with_article("#{Game::Config.current.quick_seconds / 60}-minute").capitalize,
         freeze_note: snapshot.freeze_ready ? "" : " Your freeze is used up, so a missed day would reset it."
       }
     end

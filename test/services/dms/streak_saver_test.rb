@@ -32,6 +32,9 @@ class Dms::StreakSaverTest < ActiveSupport::TestCase
     assert_equal [ 3, 4, "2026-12-09" ], send.vars.values_at("streak_days", "next_day", "date")
     assert_equal Dashboard::Presenter.percent_text(Game::BonusRamp.bps(4)), send.vars["next_bonus"]
     assert_equal 15, send.vars["mark_minutes"]
+    assert_equal Dms::Words.with_article(send.vars["next_bonus"]), send.vars["next_bonus_text"]
+    assert_equal "A 15-minute", send.vars["mark_session"]
+    assert_includes text_of(send), "A 15-minute session before midnight makes it day 4, worth #{send.vars['next_bonus_text']} bonus on your coins."
     assert_equal "streak_saver:#{TODAY - 3}", send.subject_key
     assert_includes text_of(send), "Your 3-day streak"
   end

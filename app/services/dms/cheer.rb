@@ -39,10 +39,12 @@ module Dms
       {
         date: today.iso8601,
         minutes: snapshot.today_seconds / 60,
+        minutes_text: Words.count(snapshot.today_seconds / 60, "minute"),
         progress_line: Progress.line(user),
         streak_line: days == 1 ? "That's day 1 of a new streak." : "That's #{days} days in a row.",
         next_day: next_day,
-        next_bonus: Dashboard::Presenter.percent_text(Game::BonusRamp.bps(next_day))
+        next_bonus: Dashboard::Presenter.percent_text(Game::BonusRamp.bps(next_day)),
+        next_bonus_text: Words.with_article(Dashboard::Presenter.percent_text(Game::BonusRamp.bps(next_day)))
       }
     end
   end

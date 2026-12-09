@@ -33,7 +33,8 @@ module Dms
       return nil unless halfway_reached?(user)
 
       prize = Progress.paid_prize(user)
-      vars = { coins: Progress.coins_text(Progress.balance(user)), price: Progress.coins_text(prize.coins), prize: prize.name }
+      balance = Progress.balance(user)
+      vars = { coins: Progress.coins_text(balance), price: Progress.coins_text(prize.coins), coins_of_price: Progress.coins_of_text(balance, prize.coins), prize: prize.name }
       Engine.offer(user: user, key: HALFWAY, subject_key: "milestone:halfway", vars: vars, buttons_vars: { dashboard_url: Notifications::Links.dashboard }, now: now)
     end
     private_class_method :halfway
@@ -45,7 +46,8 @@ module Dms
       return nil if halfway_reached?(user) || DmSend.where(user_id: user.id, dm_message_id: DmMessage.where(key: HALFWAY).select(:id)).exists?
       return nil unless CountedDay.first_ever?(user, today)
 
-      vars = { minutes: Hours::Totals.seconds_for_date(user, today) / 60, prize_tail: Progress.prize_tail(user) }
+      minutes = Hours::Totals.seconds_for_date(user, today) / 60
+      vars = { minutes: minutes, minutes_text: Words.count(minutes, "minute"), prize_tail: Progress.prize_tail(user) }
       Engine.offer(user: user, key: FIRST_SESSION, subject_key: "milestone:first_session", vars: vars,
                    buttons_vars: { dashboard_url: Notifications::Links.dashboard }, now: now)
     end

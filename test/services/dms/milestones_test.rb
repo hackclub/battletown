@@ -30,7 +30,7 @@ class Dms::MilestonesTest < ActiveSupport::TestCase
 
     send = run_step
     assert_equal [ "milestone_first_session", "milestone:first_session", "queued" ], [ send.dm_message.key, send.subject_key, send.status ]
-    assert_includes text_of(send), "20 minutes"
+    assert_includes text_of(send), "Your first day is logged, with 20 minutes of coding to start your streak."
     assert_includes text_of(send), "toward your *#{Prize.find('tshirt').name}*"
 
     DmSend.update_all(created_at: NOON - 3.days, sent_at: NOON - 3.days, status: "sent")
@@ -60,7 +60,7 @@ class Dms::MilestonesTest < ActiveSupport::TestCase
     give_coins(@user, 1)
     send = run_step
     assert_equal [ "milestone_halfway", "milestone:halfway" ], [ send.dm_message.key, send.subject_key ]
-    assert_equal "Halfway there! You have 25 coins of 50 coins toward your *#{Prize.find('tshirt').name}*.", text_of(send)
+    assert_equal "Halfway there! You have 25 of 50 coins toward your *#{Prize.find('tshirt').name}*.", text_of(send)
   end
 
   test "enough for the whole prize is not halfway, a free sticker or no prize has no halfway, and halfway is once" do
