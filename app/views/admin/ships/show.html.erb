@@ -86,7 +86,7 @@
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id != current_user.id && (!held || @refused) %>
-      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, carry: Ships::ReviewCarry.for(ship, @history), history: @history, breakdown: @breakdown, streak: @streak, ship_number: ship_number, attached_quests: (feature?(:quests, ship.user) ? @attached_quests : []), already_counted: @already_counted, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
+      <%= render "admin/ships/checklist", ship: ship, links: @links, screenshots: feature?(:ship_screenshots), compare: @screenshot_compare, blockers: @blockers, checklist: @review.checklist, carry: @review.carry, history: @history, breakdown: @breakdown, streak: @streak, ship_number: ship_number, attached_quests: (feature?(:quests, ship.user) ? @attached_quests : []), already_counted: @already_counted, form_values: form_values, step_hours: config.step_seconds / 3600.0 %>
     <% end %>
 
     <% if ship.status_submitted? && ship.user_id == current_user.id %>

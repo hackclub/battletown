@@ -125,7 +125,16 @@ module AdminAudit
     ysws_ships_attached
   ].freeze
 
-  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS).freeze
+  # The admin MCP server (AdminMcp, /admin/mcp and /admin/tokens): every tool call (the tool's name and the record ids it named, never text), a
+  # token made or revoked, and a pre-review saved into a ship's review draft (which checks were suggested and which a reviewer had already answered).
+  MCP_ACTIONS = %w[
+    mcp_tool_called
+    admin_token_created
+    admin_token_revoked
+    ship_prereviewed
+  ].freeze
+
+  ACTIONS = (USER_ACTIONS + NPS_ACTIONS + UNIFIED_ACTIONS + SHOP_ACTIONS + REVIEW_ACTIONS + SHIP_REVIEW_ACTIONS + ORDER_ACTIONS + BOSS_ACTIONS + OTHER_ACTIONS + MCP_ACTIONS).freeze
 
   module_function
 

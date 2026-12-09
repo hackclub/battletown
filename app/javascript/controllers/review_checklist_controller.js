@@ -38,6 +38,7 @@ export default class extends Controller {
       }
     })
     this.restoreDraft()
+    this.applySuggestions()
     this.applyCarry()
     this.render()
     this.loadActivity()
@@ -76,6 +77,28 @@ export default class extends Controller {
     this.drawLapse(data.lapse)
     this.drawTimeline(data)
     this.render()
+  }
+
+  // A pre-review's answers (Claude, through the admin MCP server: Ships::ReviewDraft.suggest!) start answered, collapsed and tagged "(Claude: reason)";
+  // the reviewer changes one with the usual Change button. A check the reviewer answered in the draft keeps their answer. Suggestions are never sent
+  // back as the reviewer's answers: the server keeps them, minus the ones the reviewer answers or takes back (`dismissed`).
+  applySuggestions() {
+    this.suggested = new Map()
+    this.dismissed = new Set()
+    const draft = this.draftValue || {}
+    const human = draft.answers || {}
+    const reasons = draft.reasons || {}
+    Object.entries(draft.suggested || {}).forEach(([key, answer]) => {
+      if (key in human || !["yes", "no"].includes(answer) || !this.itemTargets.some((item) => item.dataset.key === key)) return
+      this.answers.set(key, answer)
+      this.autos.delete(key)
+      this.suggested.set(key, reasons[key] ? `Claude: ${reasons[key]}` : "Claude")
+    })
+  }
+
+  // A suggestion the reviewer answers or changes is theirs from then on.
+  forgetSuggestion(key) {
+    if (this.suggested.delete(key)) this.dismissed.add(key)
   }
 
   // Answers from the project's earlier ship whose input has not changed start answered, collapsed and tagged "from ship N"; the reviewer can change them.
@@ -308,7 +331,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key))), inputs: this.inputs || {}, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: this.inputs || {}, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -340,6 +363,7 @@ export default class extends Controller {
     this.manual = ""
     this.autos.delete(item.dataset.key)
     this.carried.delete(item.dataset.key)
+    this.forgetSuggestion(item.dataset.key)
     this.save()
     this.focusNext(item)
   }
@@ -350,6 +374,7 @@ export default class extends Controller {
     this.manual = ""
     this.autos.delete(item.dataset.key)
     this.carried.delete(item.dataset.key)
+    this.forgetSuggestion(item.dataset.key)
     this.save()
     item.querySelector("[data-answer='yes']")?.focus()
   }
@@ -430,8 +455,9 @@ export default class extends Controller {
       if (answer) done.querySelector(".review-check__result").textContent = answer === "yes" ? "Yes" : "No"
       const tag = done.querySelector(".review-check__auto")
       const carried = this.carried.get(item.dataset.key)
-      tag.hidden = !this.autos.has(item.dataset.key) && !carried
-      tag.textContent = carried ? `(${carried})` : "(auto)"
+      const suggested = this.suggested.get(item.dataset.key)
+      tag.hidden = !this.autos.has(item.dataset.key) && !carried && !suggested
+      tag.textContent = suggested ? `(${suggested})` : carried ? `(${carried})` : "(auto)"
     })
     // The Unified YSWS section opens once every required check is Yes.
 

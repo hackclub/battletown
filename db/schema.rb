@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -49,6 +49,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.index ["created_at"], name: "index_admin_audit_events_on_created_at"
     t.index ["subject_type", "subject_id"], name: "index_admin_audit_events_on_subject_type_and_subject_id"
     t.check_constraint "jsonb_typeof(metadata) = 'object'::text", name: "admin_audit_events_metadata_object_check"
+  end
+
+  create_table "admin_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", limit: 60, null: false
+    t.string "token_digest", limit: 64, null: false
+    t.datetime "last_used_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token_digest"], name: "index_admin_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_admin_tokens_on_user_id"
   end
 
   create_table "analytics_daily_snapshots", force: :cascade do |t|
@@ -1241,6 +1253,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
   add_foreign_key "active_quests", "users", on_delete: :cascade
   add_foreign_key "address_offers", "users", on_delete: :cascade
   add_foreign_key "admin_audit_events", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "admin_tokens", "users", on_delete: :cascade
   add_foreign_key "analytics_events", "analytics_visits", column: "visit_id", on_delete: :cascade
   add_foreign_key "analytics_events", "users", on_delete: :cascade
   add_foreign_key "analytics_site_days", "users", on_delete: :cascade
