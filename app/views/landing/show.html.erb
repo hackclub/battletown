@@ -5,9 +5,9 @@
 
 <%# The page below the hero is one map you scroll down (Armand's design, 2026-11-11; see projects/battletown/design/figma-gaps.md). The landing_map controller draws
     the path between the places. -%>
-<div class="landing" data-controller="landing-map">
+<div class="landing" data-controller="landing-map landing-events" data-landing-events-url-value="<%= landing_events_path %>">
 
-  <section class="hero" aria-labelledby="landing-title">
+  <section class="hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="hero__stage">
       <%= image_tag "landing/hero-art-1920.webp",
             alt: "Painted scene of a colorful town. A large armored warrior in a cat-ear helmet holds a scythe, and a small caped fighter in front of them holds a sword.",
@@ -47,9 +47,9 @@
             </div>
             <% if @program %>
               <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
-              <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
+              <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
             <% else %>
-              <%= render "landing/cta", label: "Sign up for free stickers" %>
+              <%= render "landing/cta", label: "Sign up for free stickers", cta: "hero" %>
             <% end %>
           </div>
         </div>
@@ -58,7 +58,7 @@
     <%= image_tag "landing/hero-swoosh-sky.svg", alt: "", class: "hero__swoosh", width: 1440, height: 350 %>
   </section>
 
-  <section class="how" aria-labelledby="how-title">
+  <section class="how" aria-labelledby="how-title" data-landing-section="how">
     <div class="world world--sky" aria-hidden="true"><%= render "landing/world/sky" %></div>
     <div class="how__inner">
       <h2 id="how-title" class="how__title">How it works</h2>
@@ -76,7 +76,7 @@
     </div>
   </section>
 
-  <section class="blk fight" aria-labelledby="boss-title">
+  <section class="blk fight" aria-labelledby="boss-title" data-landing-section="fight">
     <div class="world world--cliff" aria-hidden="true"><%= render "landing/world/cliff" %></div>
     <div class="world world--cave" aria-hidden="true"><%= render "landing/world/cave" %></div>
     <svg class="edge edge--a" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true">
@@ -109,7 +109,7 @@
     </div></div>
   </section>
 
-  <section id="prizes" class="blk prizes" aria-labelledby="prizes-title">
+  <section id="prizes" class="blk prizes" aria-labelledby="prizes-title" data-landing-section="prizes">
     <div class="world world--floor" aria-hidden="true"><%= render "landing/world/floor" %></div>
     <svg class="edge edge--hp" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
       <path class="edge__fill" d="M-30,110 C240,230 560,250 860,215 C1100,186 1300,150 1470,90 L1470,321 L-30,321 Z"/>
@@ -134,7 +134,7 @@
     </div></div>
   </section>
 
-  <section class="blk faq" aria-labelledby="faq-title">
+  <section class="blk faq" aria-labelledby="faq-title" data-landing-section="faq">
     <div class="world world--sand" aria-hidden="true"><%= render "landing/world/sand" %></div>
     <svg class="edge edge--c" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
       <path class="edge__fill" d="M-20,150 C300,172 600,46 900,62 C1150,76 1300,150 1460,118 L1460,201 L-20,201 Z"/>
@@ -171,7 +171,7 @@
     </div></div>
   </section>
 
-  <section id="join" class="blk final" aria-labelledby="final-title">
+  <section id="join" class="blk final" aria-labelledby="final-title" data-landing-section="final">
     <div class="world world--final" aria-hidden="true"><%= render "landing/world/final" %></div>
     <svg class="edge edge--d" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
       <path class="bank__foam" d="M-20,50 C250,142 600,142 900,84 C1100,44 1300,36 1460,76"/>
@@ -180,7 +180,7 @@
     <div class="slab"><div class="in">
       <div class="wrap">
         <h2 id="final-title">Ready to join <br>the fight?</h2>
-        <%= render "landing/cta", extra_class: "cta--big" %>
+        <%= render "landing/cta", extra_class: "cta--big", cta: "final" %>
       </div>
       <%= image_tag "landing/orpheus.webp", alt: "", class: "final__orpheus", width: 1300, height: 1093, loading: "lazy", decoding: "async" %>
     </div></div>
