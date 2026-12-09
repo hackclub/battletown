@@ -62,6 +62,21 @@ module Dms
       rows
     end
 
+    GifRow = Struct.new(:url, :sent, :clicked, :converted, keyword_init: true) do
+      def click_rate = sent.to_i.zero? ? nil : clicked.to_f / sent
+      def conversion_rate = sent.to_i.zero? ? nil : converted.to_f / sent
+    end
+
+    # One row per GIF that was actually sent in the test (most sent first): how many went out, how many were clicked, how many converted (over those sent).
+    # Small counts: read it as a hint, not a verdict.
+    def for_gifs(message, all_time: false)
+      scope = DmSend.where(dm_message_id: message.id, test: false, status: "sent").where.not(gif_url: [ nil, "" ])
+      scope = scope.where(created_at: message.test_started_at..) if message.test_started_at && !all_time
+      scope.group(:gif_url).pluck(Arel.sql("gif_url, COUNT(*), COUNT(*) FILTER (WHERE clicked_at IS NOT NULL), COUNT(*) FILTER (WHERE converted_at IS NOT NULL)"))
+           .map { |url, sent, clicked, converted| GifRow.new(url: url, sent: sent, clicked: clicked, converted: converted) }
+           .sort_by { |row| [ -row.sent, row.url ] }
+    end
+
     # { message id => Summary } for the index, in two queries.
     def summaries(messages)
       ids = messages.map(&:id)

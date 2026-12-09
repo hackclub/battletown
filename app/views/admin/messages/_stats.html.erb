@@ -68,5 +68,37 @@
       </tbody>
     </table>
   <% end %>
+  <% gif_rows = Dms::Stats.for_gifs(message, all_time: all_time) %>
+  <% if gif_rows.any? %>
+    <h3 class="card__title">By GIF</h3>
+    <%= table_region("Results by GIF") do %>
+      <table class="table table--zebra admin-table admin-table--cards dm-table">
+        <caption class="visually-hidden">Results by GIF sent</caption>
+        <thead>
+          <tr>
+            <th scope="col">GIF</th>
+            <th scope="col" class="num admin-table__num">Sent</th>
+            <th scope="col" class="num admin-table__num">Clicked</th>
+            <th scope="col" class="num admin-table__num">Click rate</th>
+            <th scope="col" class="num admin-table__num">Converted</th>
+            <th scope="col" class="num admin-table__num">Conversion rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% gif_rows.each do |gif| %>
+            <tr>
+              <th scope="row"><%= tag.img(src: gif.url, alt: "GIF sent", class: "dm-thumb", loading: "lazy", referrerpolicy: "no-referrer") %></th>
+              <td data-label="Sent" class="num admin-table__num"><%= number_with_delimiter(gif.sent) %></td>
+              <td data-label="Clicked" class="num admin-table__num"><%= number_with_delimiter(gif.clicked) %></td>
+              <td data-label="Click rate" class="num admin-table__num"><%= dm_percent(gif.click_rate) %></td>
+              <td data-label="Converted" class="num admin-table__num"><%= number_with_delimiter(gif.converted) %></td>
+              <td data-label="Conversion rate" class="num admin-table__num"><%= dm_percent(gif.conversion_rate) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <p class="small muted">Each GIF is drawn at random per send, so the counts are small: treat this as a hint. Conversion here is over the messages sent with that GIF.</p>
+  <% end %>
   <p class="small muted">Assigned is everyone the engine offered it to, the holdout included. Sent, clicked and opted out are among those whose message went out. Converted means the outcome the message is for happened afterwards; it is counted over everyone assigned, so a variant and the holdout compare fairly. The 95% interval (Wilson) is the range the true conversion rate probably sits in: when two intervals overlap, the difference may be noise.</p>
 </section>

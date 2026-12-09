@@ -1,0 +1,16 @@
+<%# locals: (gif:, variant_index:, index:) -%>
+<%# One GIF of a variant's pool: a small picture of it, its address, and what it shows (alt text). -%>
+<% prefix = "message[variants][#{variant_index}][gifs][#{index}]" %>
+<% dom = "gif-#{variant_index}-#{index}" %>
+<div class="dm-gif" data-message-gifs-target="gif">
+  <% if gif["url"].present? %><img class="dm-thumb" src="<%= gif["url"] %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% else %><span class="dm-thumb dm-thumb--empty" aria-hidden="true"></span><% end %>
+  <div class="field">
+    <label for="<%= dom %>-url">GIF address</label>
+    <%= text_field_tag "#{prefix}[url]", gif["url"], id: "#{dom}-url", class: "input", autocomplete: "off", spellcheck: false, placeholder: "https://media.giphy.com/media/.../giphy.gif", data: { action: "change->message-gifs#thumb" } %>
+  </div>
+  <div class="field">
+    <label for="<%= dom %>-alt">What it shows</label>
+    <%= text_field_tag "#{prefix}[alt]", gif["alt"], id: "#{dom}-alt", class: "input", autocomplete: "off", maxlength: 300, placeholder: "Cartoon cat cheering" %>
+  </div>
+  <button type="button" class="btn btn--sm btn--ghost" data-action="message-gifs#remove" aria-label="Remove this GIF">Remove</button>
+</div>

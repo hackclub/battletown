@@ -25,6 +25,23 @@
     <%= text_area_tag "#{prefix}[body]", variant.body, id: "#{dom}-body", class: "textarea", rows: 4, maxlength: DmVariant::BODY_MAX, required: true, data: { message_editor_target: "body" },
           placeholder: "Nice work today, {name}!" %>
   </div>
+  <div class="field dm-gifs" data-controller="message-gifs" data-message-gifs-pools-value="<%= Dms::Gifs::LIBRARY.to_json %>">
+    <span class="field__label">GIFs (one is picked at random for each send)</span>
+    <div class="stack stack--sm" data-message-gifs-target="list">
+      <% Array(variant.gifs).each_with_index do |gif, gif_index| %>
+        <%= render "gif_fields", gif: gif, variant_index: index, index: gif_index %>
+      <% end %>
+    </div>
+    <template data-message-gifs-target="template"><%= render "gif_fields", gif: {}, variant_index: index, index: "NEW_GIF" %></template>
+    <div class="cluster">
+      <button type="button" class="btn btn--sm" data-action="message-gifs#add">Add a GIF</button>
+      <select class="select dm-gifs__pool" data-message-gifs-target="pool" data-action="change->message-gifs#fill" aria-label="Use a Save Point pool">
+        <option value="">Use a Save Point pool...</option>
+        <% Dms::Gifs::LIBRARY.each do |key, pool| %><option value="<%= key %>"><%= key %> (<%= pool.size %>)</option><% end %>
+      </select>
+    </div>
+    <span class="field__hint admin-form__hint">Choosing a pool replaces the GIFs above with its pictures (nothing is saved until you save the message). Every address must be https and public: Slack fetches it itself. GIFs only go out while DM_GIFS=1 on the server.</span>
+  </div>
   <div class="field">
     <span class="field__label">Buttons (up to <%= DmVariant::MAX_BUTTONS %>)</span>
     <div class="stack stack--sm" data-message-variants-target="buttons">

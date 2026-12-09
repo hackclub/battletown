@@ -83,3 +83,15 @@
 .dm-rate { display: grid; justify-items: end; }
 .dm-rate small { color: var(--color-text-muted); }
 @media (max-width: 40rem) { .dm-rate { display: inline; } .dm-rate small { margin-inline-start: var(--space-1); } }
+
+/* GIFs: the pool editor rows, the thumbnails, and the picture inside the Slack mock. */
+.dm-gif { display: grid; grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: end; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.dm-thumb { display: block; width: 5rem; height: 3.5rem; object-fit: cover; border-radius: var(--radius-sm); background: var(--color-border); }
+.dm-thumb--empty { border: 1px dashed var(--color-border); background: transparent; }
+td .dm-thumb { width: 3rem; height: 2.25rem; }
+.dm-gifs__pool { min-width: 12rem; }
+@media (max-width: 40rem) { .dm-gif { grid-template-columns: 5rem minmax(0, 1fr); } .dm-gif .field, .dm-gif > button { grid-column: 1 / -1; } }
+.slack-msg__gif { margin: 0.5rem 0 0; }
+.slack-msg__gif img { display: block; max-width: min(100%, 22rem); max-height: 14rem; border-radius: 0.5rem; }
+.slack-msg__gif figcaption { margin-block-start: 0.25rem; }
+.dm-preview__gifnote { margin: 0; }
