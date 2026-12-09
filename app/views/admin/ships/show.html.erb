@@ -112,7 +112,7 @@
                         data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Ask for changes? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Ask for changes? The teen sees your list and can ship the same hours again once they have done it.'}" } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick to-do" %>
-              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence, }, class: "select", id: "ship-changes-preset" %>
+              <%= form.select :reason_preset, config.changes_needed_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", id: "ship-changes-preset" %>
             </div>
             <div class="field" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>">
               <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note" %>
@@ -129,7 +129,7 @@
                         data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Reject this ship? The teen sees your reason, and this project can never be shipped again.'}" } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick reason" %>
-              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
+              <%= form.select :reason_preset, config.reject_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
             </div>
             <div class="field">
               <%= form.label :reason_note, "Your own words (optional if you picked one)" %>

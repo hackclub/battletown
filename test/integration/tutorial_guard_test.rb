@@ -225,7 +225,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a ship sent back as the tutorial is explained kindly, with what to do and the fix-and-ship-again path" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Reject.reason_from(preset: Ships::Config.current.tutorial_rejection_reason, note: "") ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Config.current.tutorial_rejection_reason ])
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /This is the tutorial as it is written\. Add your own features, design or data, then ship again/
@@ -235,7 +235,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a ship that is not about a tutorial gets no tutorial words when rejected" do
     ship = submit_ship(@project)
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "The demo link does not open" ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the demo link open" ])
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /great way to learn/, count: 0
@@ -243,16 +243,16 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a tutorial ship rejected for another reason is not told to add features: only the tutorial reason brings those words" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "The GitHub link does not open, or the repository is private" ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the GitHub link open (public repository)" ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--changes", text: /The GitHub link does not open/
+    assert_select ".ship-result--changes", text: /Make the GitHub link open/
     assert_select ".ship-result--changes", text: /great way to learn/, count: 0
   end
 
   test "the tutorial reason followed by a reviewer's note still brings the encouraging words" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Reject.reason_from(preset: Ships::Config.current.tutorial_rejection_reason, note: "the colors are all that changed") ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "#{Ships::Config.current.tutorial_rejection_reason}: the colors are all that changed" ])
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /the colors are all that changed.*great way to learn/m

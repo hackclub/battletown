@@ -31,7 +31,7 @@ module Ships
     # Joins a preset and extra text into the stored reason; raises Invalid when empty or longer than 1000 characters.
     def reason_from(preset:, note:, config: Config.current)
       preset = preset.to_s.squish
-      preset = "" unless config.rejection_reasons.include?(preset)
+      preset = "" unless config.reject_reasons.include?(preset)
       reason = [ preset.presence, note.to_s.squish.presence ].compact.join(": ")
       raise Invalid, "Give a reason: pick one or write a few words." if reason.empty?
       raise Invalid, "The reason can be up to #{Ship::REASON_MAX} characters (this one is #{reason.length})." if reason.length > Ship::REASON_MAX
