@@ -8,7 +8,7 @@ module Bosses
   # WHICH HOURS: what pressing Ship would put on a ship, project by project, so the bar and the button agree (it mirrors Ships::Window and
   # Ships::Submit; the parity test in preview_test.rb keeps the SQL honest). Hours coded and not yet on a submitted or approved ship: for each
   # Hackatime name linked to the project, the owner's ledger entries from the later of their first counted date and `ships.project_time_from`, and only
-  # dates AFTER the last window end of any counting ship that covers that name (a legacy ship with no names covers the names linked to its own
+  # dates AFTER the last window end of any counting ship that covers that name (plus that date's rows recorded after the ship was submitted) (a legacy ship with no names covers the names linked to its own
   # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected: `hours_spent`).
   # Only projects that could be shipped now: active, linked to Hackatime, any net time (there is no minimum), no ship waiting for review, and no changes-needed ship whose boss had already fallen (`boss_counted`: its hours go out again but deal no damage,
   # so the bar leaves the project out rather than promise damage that will not happen; a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
@@ -40,7 +40,7 @@ module Bosses
     MEASURED = "/*measured*/".freeze
 
     # `links` is every Hackatime name of an active project that could take a ship, with its owner's first counted date. `covered` is the last
-    # date of a counting ship per name. `daily` is the net seconds per project and date after those cutoffs, positive days only (as Window
+    # date of a counting ship per name, with `cut`, when the latest of those ships was submitted: that date's rows recorded after it are free again (Ships::Window). `daily` is the net seconds per project and date after those cutoffs, positive days only (as Window
     # sums them). `per_project` keeps the projects with any net time. A staff member's simulated time (HourEntry.staff_simulation) is
     # left out even if they stop being staff before it is reset.
     SQL = <<~SQL.squish.freeze
@@ -54,13 +54,24 @@ module Bosses
           AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
           AND NOT EXISTS (SELECT 1 FROM ships counted WHERE counted.project_id = projects.id AND counted.status = 'changes_needed' AND counted.boss_counted)
       ),
-      covered AS (
+      covered_end AS (
         SELECT links.project_id, links.name, MAX(ships.window_end_date) AS until_date
         FROM links
         JOIN ships ON ships.user_id = links.user_id AND (ships.status IN ('submitted', 'approved', 'rejected') OR ships.hours_spent)
                   AND (links.name = ANY (ships.hackatime_projects)
                        OR (cardinality(ships.hackatime_projects) = 0 AND ships.project_id = links.project_id))
         GROUP BY links.project_id, links.name
+      ),
+      covered AS (
+        SELECT covered_end.project_id, covered_end.name, covered_end.until_date,
+               (SELECT CASE WHEN COUNT(*) = COUNT(last_ships.submitted_at) THEN MAX(last_ships.submitted_at) END
+                FROM links last_links JOIN ships last_ships ON last_ships.user_id = last_links.user_id
+                 AND (last_ships.status IN ('submitted', 'approved', 'rejected') OR last_ships.hours_spent)
+                 AND last_ships.window_end_date = covered_end.until_date
+                 AND (last_links.name = ANY (last_ships.hackatime_projects)
+                      OR (cardinality(last_ships.hackatime_projects) = 0 AND last_ships.project_id = last_links.project_id))
+                WHERE last_links.project_id = covered_end.project_id AND last_links.name = covered_end.name) AS cut
+        FROM covered_end
       ),
       daily AS (
         SELECT links.project_id, links.user_id, hour_entries.local_date, SUM(hour_entries.seconds) AS seconds
@@ -70,6 +81,7 @@ module Bosses
                          AND (hour_entries.created_by IS NULL OR hour_entries.created_by NOT LIKE :staff_simulation)
         LEFT JOIN covered ON covered.project_id = links.project_id AND covered.name = links.name
         WHERE covered.until_date IS NULL OR hour_entries.local_date > covered.until_date
+           OR (hour_entries.local_date = covered.until_date AND hour_entries.recorded_at > covered.cut)
         GROUP BY links.project_id, links.user_id, hour_entries.local_date
         HAVING SUM(hour_entries.seconds) > 0
       ),

@@ -15,7 +15,7 @@ module ShipsTestSupport
   # Coded time on a local date for one Hackatime project (a ledger row holds at most a day).
   def code(user, date, seconds, hackatime: "space-farm")
     HourEntry.create!(user: user, local_date: date, seconds: seconds, source: "manual", note: "test", hackatime_project: hackatime,
-                      idempotency_key: SecureRandom.hex(8))
+                      idempotency_key: SecureRandom.hex(8), recorded_at: Time.current) # Rails' clock, so travel_to moves it (the column's own default is the database's)
   end
 
   # Sending a ship for review needs the tutorial question answered (the tutorial guard), so a ship from these helpers says "no, my own idea" unless it says otherwise.

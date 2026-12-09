@@ -26,12 +26,14 @@ class ShipChecksController < ApplicationController
       }, probe: ->(_url) { pass ? :ok : :fail } }
   end
 
-  # The moment the project's last ship's window closed, in the player's own days; nil for a first ship.
+  # The moment the project's last ship's window closed, in the player's own days (or when it was sent, if that was earlier); nil for a first ship.
   def since(project)
     last = project.ships.window_taken.order(:window_end_date).last
     return unless last
 
     zone = ActiveSupport::TimeZone[current_user.time_zone.to_s] || ActiveSupport::TimeZone["UTC"]
-    zone.local(last.window_end_date.year, last.window_end_date.month, last.window_end_date.day).end_of_day
+    day_end = zone.local(last.window_end_date.year, last.window_end_date.month, last.window_end_date.day).end_of_day
+    # A ship sent on its own last date (the same evening) closes at that moment, so work after it counts as new (Ships::Window).
+    [ day_end, last.submitted_at ].compact.min
   end
 end

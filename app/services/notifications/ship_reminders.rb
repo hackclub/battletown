@@ -65,6 +65,9 @@ module Notifications
     def key(project, kind, threshold)
       last_end = project.ships.window_taken.maximum(:window_end_date)
       start = last_end ? (last_end + 1).iso8601 : "first"
+      # Ships that end on the same date (the second took only time coded after the first was sent) get their own key, so their reminders are not held back.
+      same_day = last_end ? project.ships.window_taken.where(window_end_date: last_end).count : 0
+      start = "#{start}-#{same_day}" if same_day > 1
       "#{kind}:#{project.id}:#{start}:#{Message.hours_text(threshold)}"
     end
 
