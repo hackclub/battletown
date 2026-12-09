@@ -83,4 +83,59 @@ class Ships::RepoActivityTest < ActiveSupport::TestCase
     assert_equal "clear", result[:status]
     assert_includes result[:notes], "The Unified YSWS DB was not checked"
   end
+
+  # --- the GitHub request itself (Net::HTTP replaced, nothing leaves the machine) ---
+
+  FakeGithubResponse = Struct.new(:code, :body, :headers) do
+    def [](name) = headers[name.to_s.downcase]
+  end
+
+  # Runs the block with Net::HTTP.start answering `response` to every request; returns the block's value and the requests that were made.
+  def with_github_answering(response)
+    sent = []
+    connection = Object.new
+    connection.define_singleton_method(:request) { |request| (sent << request) && response }
+    original = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*_args, **_options, &block| block.call(connection) }
+    [ yield, sent ]
+  ensure
+    Net::HTTP.define_singleton_method(:start, original)
+  end
+
+  def fetch_with(response, token: nil)
+    previous = ENV["GITHUB_TOKEN"]
+    token ? ENV["GITHUB_TOKEN"] = token : ENV.delete("GITHUB_TOKEN")
+    with_github_answering(response) { Ships::RepoActivity.fetch("/repos/a/b") }
+  ensure
+    previous ? ENV["GITHUB_TOKEN"] = previous : ENV.delete("GITHUB_TOKEN")
+  end
+
+  test "every GitHub request carries the token when GITHUB_TOKEN is set, and none when it is not" do
+    ok = FakeGithubResponse.new("200", "{}", {})
+    result, sent = fetch_with(ok, token: "secret-token-value")
+    assert_equal [ 200, "{}" ], result
+    assert_equal "Bearer secret-token-value", sent.first["Authorization"]
+
+    _, sent = fetch_with(ok)
+    assert_nil sent.first["Authorization"]
+    _, sent = fetch_with(ok, token: "")
+    assert_nil sent.first["Authorization"], "an empty token is no token"
+  end
+
+  test "a rate limited answer is unchecked like a timeout and never raises" do
+    [ FakeGithubResponse.new("403", "{}", { "x-ratelimit-remaining" => "0" }), FakeGithubResponse.new("429", "{}", {}),
+      FakeGithubResponse.new("403", "{}", { "retry-after" => "60" }) ].each do |response|
+      assert_equal [ nil, nil ], fetch_with(response).first, response.code
+    end
+    assert_equal [ 403, "{}" ], fetch_with(FakeGithubResponse.new("403", "{}", { "x-ratelimit-remaining" => "12" })).first, "a plain 403 is still an answer"
+  end
+
+  test "the ship form checks come back unchecked, not failed, when GitHub says the allowance is used up" do
+    limited = FakeGithubResponse.new("403", "{}", { "x-ratelimit-remaining" => "0" })
+    items, = with_github_answering(limited) do
+      Ships::LinkChecks.call(repo_url: REPO, demo_url: "", github: Ships::RepoActivity.method(:fetch), cache: ActiveSupport::Cache::MemoryStore.new)
+    end
+    assert_equal %w[repo readme commits], items.map(&:key)
+    assert_equal [ "unchecked" ], items.map(&:state).uniq
+  end
 end

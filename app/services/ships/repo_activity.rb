@@ -144,17 +144,31 @@ module Ships
       nil
     end
 
-    # [status code, body] from GitHub, or [nil, nil] on any network problem.
+    # [status code, body] from GitHub, or [nil, nil] on any network problem or when GitHub says the allowance is used up (the answer is then "unchecked" /
+    # "unknown", the same as a timeout, and nothing waits on it). Every GitHub request in the app goes through here, so the token (GITHUB_TOKEN, when set)
+    # is sent on all of them.
     def fetch(path)
       uri = URI("#{API}#{path}")
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 5) { |connection| connection.request(github_request(uri)) }
+      return [ nil, nil ] if rate_limited?(response)
+
+      [ response.code.to_i, response.body ]
+    rescue StandardError
+      [ nil, nil ]
+    end
+
+    def github_request(uri)
       request = Net::HTTP::Get.new(uri)
       request["Accept"] = "application/vnd.github+json"
       request["User-Agent"] = "battletown-review"
       request["Authorization"] = "Bearer #{ENV['GITHUB_TOKEN']}" if ENV["GITHUB_TOKEN"].present?
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 5) { |connection| connection.request(request) }
-      [ response.code.to_i, response.body ]
-    rescue StandardError
-      [ nil, nil ]
+      request
+    end
+
+    # 429, or 403 with no requests left (GitHub's primary limit) or a Retry-After (its secondary limit).
+    def rate_limited?(response)
+      code = response.code.to_i
+      code == 429 || (code == 403 && (response["x-ratelimit-remaining"].to_s.strip == "0" || response["retry-after"].present?))
     end
   end
 end
