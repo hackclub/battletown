@@ -5,6 +5,7 @@ module Admin
   class DashboardController < BaseController
     def show
       @waiting = AdminWaiting.call
+      @nps = AdminOverview.nps # live too: one indexed read, and nil while the survey is off
     end
 
     # The old metrics and funnel pages moved into the dashboard's People and Onboarding sections.

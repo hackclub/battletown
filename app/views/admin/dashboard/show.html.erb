@@ -1,15 +1,20 @@
 <% content_for :title, "Admin" %>
 <%# What waits on staff, live, straight under the heading and before anything that has to be worked out. A tile is a link to its filtered queue;
-    big and warm while something is in it, quiet at zero. %>
+    big and warm while something is in it, quiet at zero. The NPS tile is the survey score, not a queue: quiet, and red only while answers are not
+    reaching Airtable (failed, needs review or a halted push), with the score kept plain so it does not read as the thing in trouble. %>
 <% tiles = [
-     { label: "Ships waiting", count: @waiting.ships, path: admin_ships_path, hint: (@waiting.oldest_at ? ["oldest #{admin_wait_text(@waiting.oldest_at)}", ("#{@waiting.ships_flagged} on a flagged project" if @waiting.ships_flagged.positive?)].compact.join(" · ") : "none waiting"), tone: :hot },
+     { label: "Ships waiting", count: @waiting.ships, path: admin_ships_path, hint_always: true, hint: (@waiting.oldest_at ? ["oldest #{admin_wait_text(@waiting.oldest_at)}", ("#{@waiting.ships_flagged} on a flagged project" if @waiting.ships_flagged.positive?)].compact.join(" · ") : "none waiting"), tone: :hot },
      { label: "Orders requested", count: @waiting.orders_requested, path: admin_orders_path(status: "requested"), tone: :hot },
      { label: "Orders on hold", count: @waiting.orders_held, path: admin_orders_path(status: "on_hold"), tone: :hot },
      ({ label: "Merch claims", count: @waiting.merch_requested, path: admin_merch_claims_path(status: "requested"), tone: :hot } if @waiting.merch_requested),
      { label: "Flagged projects", count: @waiting.flagged_projects, path: admin_projects_path(review: "flagged"), tone: :alert },
      ({ label: "Unified push", count: @waiting.unified, path: admin_unified_path, hint: "needs a look", tone: :alert } if @waiting.unified),
      { label: "Image deletions", count: @waiting.r2, path: admin_r2_path, hint: "stuck", tone: :alert },
-     ({ label: "Survey sync", count: @waiting.nps, path: admin_nps_path, hint: "needs a look", tone: :alert } if @waiting.nps)
+     ({ label: tag.abbr("NPS", title: "Net Promoter Score: promoters minus detractors, as a percent of answers. One score per person, their newest in the last 30 days."),
+        shown: (@nps.score.nil? ? safe_join([ tag.span("–", aria: { hidden: true }), tag.span("no score yet", class: "visually-hidden") ]) : @nps.score.to_s),
+        on: @waiting.nps.positive?, path: admin_nps_path(view: "latest", anchor: ("nps-airtable" if @waiting.nps.positive?)), tone: :alert, score: true,
+        hint: (@waiting.nps.positive? ? pluralize(@waiting.nps, "Airtable sync problem") : "#{pluralize(@nps.promoters + @nps.passives + @nps.detractors, 'person')}, last 30 days"),
+        hint_always: true } if @nps)
    ].compact %>
 <div class="container container--wide admin-dashboard">
   <header class="admin-dashboard__head">
@@ -21,11 +26,12 @@
   <ul class="admin-tiles" aria-label="Waiting for you">
     <% tiles.each do |tile| %>
       <li>
-        <%= link_to tile[:path], class: class_names("admin-tile", "admin-tile--#{tile[:tone]}": tile[:count].positive?) do %>
-          <span class="admin-tile__count"><%= number_with_delimiter(tile[:count]) %></span>
+        <% on = tile.fetch(:on) { tile[:count].positive? } %>
+        <%= link_to tile[:path], class: class_names("admin-tile", "admin-tile--#{tile[:tone]}": on, "admin-tile--score": tile[:score]) do %>
+          <span class="admin-tile__count"><%= tile.fetch(:shown) { number_with_delimiter(tile[:count]) } %></span>
           <span class="admin-tile__label"><%= tile[:label] %></span>
           <% hint = tile[:hint] %>
-          <% if hint && (tile[:count].positive? || tile[:label] == "Ships waiting") %><span class="admin-tile__hint"><%= hint %></span><% end %>
+          <% if hint && (on || tile[:hint_always]) %><span class="admin-tile__hint"><%= hint %></span><% end %>
         <% end %>
       </li>
     <% end %>

@@ -63,7 +63,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
       post admin_nps_reveal_path(answer(@teen, 3, "words"))
       assert_response :not_found
       get admin_root_path
-      assert_select "a[href=?]", "/admin/nps", count: 0
+      assert_select "a[href^=?]", "/admin/nps", count: 0
     end
     assert_equal 0, AdminAuditEvent.count
   end
@@ -426,13 +426,21 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
 
   # --- the dashboard card ---
 
-  test "the dashboard card shows a dot with words only when the push needs a look" do
+  test "the dashboard card shows the score, and turns red with words only when the push needs a look" do
+    answer(@teen, 10)
     sign_in_admin
     get admin_root_path
-    assert_select "a.admin-tile--alert[href=?]", admin_nps_path, 0
+    assert_select "a.admin-tile[href=?]", admin_nps_path(view: "latest"), text: /100\s*NPS\s*1 person, last 30 days/m
+    assert_select "a.admin-tile--alert", 0
     queued_answer(status: "failed", last_error_code: "invalid_value")
     get admin_root_path
-    assert_select "a.admin-tile--alert[href=?]", admin_nps_path, text: /Survey sync.*needs a look/m
+    assert_select "a.admin-tile--alert.admin-tile--score[href=?]", admin_nps_path(view: "latest", anchor: "nps-airtable"), text: /NPS.*1 Airtable sync problem/m
+  end
+
+  test "the dashboard card shows a dash before anyone has answered" do
+    sign_in_admin
+    get admin_root_path
+    assert_select "a.admin-tile[href=?]", admin_nps_path(view: "latest"), text: /no score yet\s*NPS\s*0 people, last 30 days/m
   end
 
   test "the dashboard card does not read the outbox while the survey flag is off" do
@@ -440,7 +448,7 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     sign_in_admin
     without_feature(:nps) do
       get admin_root_path
-      assert_select "a.admin-tile[href=?]", admin_nps_path, 0
+      assert_select "a.admin-tile[href^=?]", admin_nps_path, 0
     end
   end
 end
