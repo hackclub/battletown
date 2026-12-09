@@ -26,13 +26,14 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
   end
 
   # get_ship reads GitHub, Hackatime and Lapse, as the review page does: the test answers for them.
-  def with_review_sources(activity = ACTIVITY, readme: { text: "# Cows\n\nA cow game. Run `bin/dev`.", truncated: false, bytes: 33 })
+  def with_review_sources(activity = ACTIVITY, readme: { text: "# Cows\n\nA cow game. Run `bin/dev`.", truncated: false, bytes: 33 },
+                           ownership: { repo_owner: "hackclub", repo_name: "sprig", player_login: "casey", owner_is_player: false, notes: [ "The repository belongs to hackclub, not to the player (casey)." ] })
     answer = nil
-    stub_method(Ships::ReadmeText, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
+    stub_method(Ships::RepoOwnership, :call, ->(*) { ownership }) do stub_method(Ships::ReadmeText, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
       stub_method(Lapse, :timelapses, ->(*, **) { [ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ] }) do
         stub_method(Ships::AiCoding, :fetch!, ->(*, **) { nil }) { answer = yield }
       end
-    end }
+    end } end
     answer
   end
 
@@ -213,6 +214,15 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_equal 0.5, ship.dig("repository", "commits", 0, "coded_hours_before")
     assert_equal "# Cows\n\nA cow game. Run `bin/dev`.", ship.dig("repository", "readme", "text"), "the README's own words, not only its size"
     assert_equal false, ship.dig("repository", "readme", "truncated")
+    assert_equal false, ship.dig("repository", "ownership", "owner_is_player"), "a repository someone else owns is plain"
+    assert_match(/belongs to hackclub/, ship.dig("repository", "ownership", "notes", 0))
+    assert_equal true, ship.dig("hackatime", "spans_known")
+    assert_match(/Not fetched/, ship.dig("hackatime", "per_file", "unavailable"), "never implies per-file activity was checked")
+    checks_by_key = ship["checklist"].index_by { it["key"] }
+    assert_equal "none", checks_by_key.dig("demo", "evidence_available", "coverage")
+    assert_includes checks_by_key.dig("readme", "evidence_available", "in_get_ship"), "repository.readme.text"
+    assert ship["checklist"].all? { it.dig("evidence_available", "coverage").in?(%w[full partial none]) }
+    assert_not ship["checklist"].any? { it.dig("evidence_available", "outside_the_mcp") == [ AdminMcp::CheckEvidence::UNKNOWN.outside.first ] }, "every check on the page has an evidence note"
     assert_equal "Cows", ship.dig("lapse_recordings", 0, "name")
     assert_equal "The duck is in level 2.", ship.dig("quests", 0, "player_note")
 
@@ -229,7 +239,18 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     unknown = ACTIVITY.merge(spans: nil, uncommitted: nil, commits: [ ACTIVITY[:commits].first.except(:seconds) ])
     ship = with_review_sources(unknown) { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
     assert_nil ship.dig("repository", "uncommitted_hours"), "Hackatime could not say"
+    assert_equal false, ship.dig("hackatime", "spans_known")
+    assert_match(/would not say/, ship.dig("hackatime", "spans_unavailable"))
     assert_nil ship.dig("repository", "commits", 0, "coded_hours_before")
+  end
+
+  test "get_ship works out the longest stretch and idle gap from the Hackatime spans" do
+    base = Time.utc(2026, 11, 9, 9).to_f
+    spans = [ [ base, base + 3600 ], [ base + 3600 + 4 * 3600, base + 3600 + 4 * 3600 + 7200 ] ]
+    ship = with_review_sources(ACTIVITY.merge(spans: spans)) { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+    assert_equal 2, ship.dig("hackatime", "span_count")
+    assert_equal 2.0, ship.dig("hackatime", "longest_span_hours")
+    assert_equal 4.0, ship.dig("hackatime", "longest_gap_hours")
   end
 
   test "get_ship says a README it could not fetch, and a cut one, instead of guessing" do

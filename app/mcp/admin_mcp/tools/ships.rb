@@ -41,9 +41,9 @@ module AdminMcp::Tools::Ships
           "A ship in full, as the review page shows it, for reviewing or pre-reviewing it: what the player sent (description, playable link, repository, " \
           "the tutorial answer, screenshots: get_ship_screenshot shows one), the player (display name and id, verification, eligibility, their other ships), " \
           "coded hours per day and per Hackatime project, the limits on them (AI coding, art, Lapse) and the most hours the rules allow, the repository " \
-          "(public or not, the README's own text (up to 20,000 characters, `truncated` says if cut; `readme.error` says why it could not be fetched), its size in bytes, fork or template, the commit timeline with coded time between commits), the originality signals, Lapse " \
+          "(public or not, the README's own text (up to 20,000 characters, `truncated` says if cut; `readme.error` says why it could not be fetched), its size in bytes, fork or template, the commit timeline with coded time between commits), the originality signals, the repository's OWNERSHIP (its owner against the player's GitHub login, and the player's commits against others', in the window and overall), the Hackatime spans (longest stretch and idle gap; per-file/language/branch is said to be unavailable), Lapse " \
           "recordings, the quests attached with the player's notes, what stands in the way of approving, and the CHECKLIST: every check on the page in order " \
-          "(key, question, fail_todo is the to-do a No asks for, required, severe, auto_answer when the app answers it, carried when an earlier ship's Yes " \
+          "(key, question, evidence_available: which get_ship fields answer it and what needs a look outside the MCP, fail_todo is the to-do a No asks for, required, severe, auto_answer when the app answers it, carried when an earlier ship's Yes " \
           "still holds, reviewer_answer from a reviewer's saved draft, suggested and suggested_reason from a pre-review). Also the current review draft. " \
           "For a ship in review it asks Hackatime for the AI coding and art time once, as opening the page does; it reads GitHub and Lapse, so it can take a few seconds.",
           { ship_id: { type: "integer", description: "The ship ID." } }, required: %w[ship_id]
@@ -63,7 +63,7 @@ module AdminMcp::Tools::Ships
                   lapse_recorded: limits.lapse_recorded / 3600.0, lapse_coding: limits.lapse_coding / 3600.0, most_to_approve: limits.most / 3600.0,
                   cut: limits.cut?, over_a_third_ai: limits.over_third?, reason: limits.reason,
                   reviewer_ai_hours: ship.reviewer_ai_hours&.to_f, reviewer_ai_reason: ship.reviewer_ai_reason, reviewer_art_hours: ship.reviewer_art_hours&.to_f },
-        repository: repository(activity, Ships::ReadmeText.call(ship)), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
+        repository: repository(activity, Ships::ReadmeText.call(ship), Ships::RepoOwnership.call(ship, activity)), hackatime: hackatime(activity), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
         screenshots: screenshots(ship), quests: quests(review),
         approval_blockers: Ships::ApprovalBlockers.call(ship).map { { key: it.key, message: it.message, overridable: it.overridable } },
         checklist: checklist(ship, review, activity, originality),
@@ -94,8 +94,8 @@ module AdminMcp::Tools::Ships
         per_hackatime_project: Ships::ReviewContext.hackatime_hours(ship).to_h { |name, seconds| [ name, AdminMcp::Present.hours(seconds) ] } }
     end
 
-    def self.repository(activity, readme)
-      { status: activity[:repo], source: activity[:source], readme_bytes: activity[:readme], readme: readme, info: activity[:info],
+    def self.repository(activity, readme, ownership)
+      { status: activity[:repo], source: activity[:source], readme_bytes: activity[:readme], readme: readme, ownership: ownership, info: activity[:info],
         all_authors: activity[:all_authors], others_commits: activity[:others_commits],
         window: { from: Time.zone.at(activity[:from].to_f).utc.iso8601, to: Time.zone.at(activity[:to].to_f).utc.iso8601 },
         hackatime_spans_known: !activity[:spans].nil?, uncommitted_hours: activity[:uncommitted]&.then { (it / 3600.0).round(2) },
@@ -103,6 +103,22 @@ module AdminMcp::Tools::Ships
           { sha: commit[:short], message: commit[:message], body: commit[:body].presence, at: Time.zone.at(commit[:at].to_f).utc.iso8601,
             coded_hours_before: commit[:seconds]&.then { (it / 3600.0).round(2) }, additions: commit[:additions], deletions: commit[:deletions] }
         end }
+    end
+
+    # What Hackatime gives beyond hours per day: the heartbeat spans of the ship's projects inside its window (nil when Hackatime cannot say), with the longest
+    # stretch and the longest idle gap between spans worked out. Per-file, per-language and per-branch activity is NOT fetched by any service here: said so.
+    def self.hackatime(activity)
+      spans = activity[:spans]
+      unavailable = "Not fetched: no service in this app reads Hackatime's per-file, per-language or per-branch activity. Do not treat it as checked."
+      base = { per_file: { unavailable: unavailable }, per_language: { unavailable: unavailable }, per_branch: { unavailable: unavailable } }
+      return base.merge(spans_known: false, spans: nil, spans_unavailable: "Hackatime would not say (no connection, the live source is off, or an error), so idle blocks cannot be seen.") if spans.nil?
+
+      sorted = spans.sort_by(&:first)
+      gaps = sorted.each_cons(2).map { |a, b| b.first - a.last }.select(&:positive?)
+      base.merge(spans_known: true, span_count: sorted.size, longest_span_hours: sorted.map { it.last - it.first }.max&.then { (it / 3600.0).round(2) },
+                 longest_gap_hours: gaps.max&.then { (it / 3600.0).round(2) },
+                 spans: sorted.first(200).map { |from, to| { from: Time.zone.at(from).utc.iso8601, to: Time.zone.at(to).utc.iso8601, hours: ((to - from) / 3600.0).round(2) } },
+                 spans_cut: sorted.size > 200)
     end
 
     # The pictures as the review page shows them (staff additions included, staff removals left out). get_ship_screenshot sends one.
@@ -129,7 +145,7 @@ module AdminMcp::Tools::Ships
       review.checklist.map do |check|
         auto = check.auto || activity_answer(check.auto_source, activity, originality)
         { key: check.key, group: check.group, question: check.question, fail_todo: check.fail, required: check.required, severe: check.severe,
-          quest_id: check.quest_id, auto_answer: auto, auto_source: check.auto_source,
+          quest_id: check.quest_id, evidence_available: AdminMcp::CheckEvidence.for_key(check.key), auto_answer: auto, auto_source: check.auto_source,
           carried: (carried.key?(check.key) ? { answer: "yes", from_ship: carry[:from], note: carried[check.key] } : nil),
           reviewer_answer: draft.dig("answers", check.key), suggested: draft.dig("suggested", check.key), suggested_reason: draft.dig("reasons", check.key) }
       end
