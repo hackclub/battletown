@@ -23,12 +23,12 @@ class ShipImagesController < ApplicationController
   end
 
   # The owner adds screenshots to their ship while it waits for review, into empty slots only (ShipImages::Plan `additions_only`). Only while
-  # the Unified YSWS push is on, whose rows need a screenshot the player agreed may go to Hack Club: the form shows the notice with its version,
-  # and the picture is stamped with consent only when that version comes back. Anyone else, another state or the flag off: the plain 404.
+  # a screenshot is required (flag `ship_screenshots`, which this controller already needs). The picture is stamped with Hack Club consent only
+  # while the Unified YSWS push is on, the only time the form's copy says it may go to Hack Club. Anyone else or another state: the plain 404.
   def create
-    not_found unless @ship.user_id == current_user.id && @ship.status_submitted? && Features.enabled?(:unified_airtable)
+    not_found unless @ship.user_id == current_user.id && @ship.status_submitted?
 
-    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: true, additions_only: true)
+    plan = ShipImages::Plan.build(params: params[:images], ship: @ship, hack_club_consent: Features.enabled?(:unified_airtable), additions_only: true)
     return back_to_ship(alert: plan.errors.first) if plan.errors?
     return back_to_ship(alert: "Choose a picture to add.") unless plan.changes?
 
