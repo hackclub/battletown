@@ -141,7 +141,20 @@ module Admin
         next unless row.is_a?(Hash)
 
         { id: row["id"].presence&.to_i, label: row["label"].to_s.strip, body: row["body"].to_s.strip, weight: row["weight"].presence || 1,
-          active: ActiveModel::Type::Boolean.new.cast(row["active"]) || false, destroy: row["_destroy"] == "1", buttons: button_rows(row["buttons"]) }
+          active: ActiveModel::Type::Boolean.new.cast(row["active"]) || false, destroy: row["_destroy"] == "1", buttons: button_rows(row["buttons"]), gifs: gif_rows(row["gifs"]) }
+      end
+    end
+
+    # The typed GIF pool of a variant: rows with an address and a description; a row left empty is skipped.
+    def gif_rows(raw)
+      return [] unless raw.is_a?(Hash)
+
+      raw.sort_by { |index, _| index.to_i }.filter_map do |_, gif|
+        next unless gif.is_a?(Hash)
+
+        url = gif["url"].to_s.strip
+        alt = gif["alt"].to_s.strip
+        { "url" => url, "alt" => alt } unless url.empty? && alt.empty?
       end
     end
 
@@ -169,7 +182,7 @@ module Admin
         variant = row[:id] ? message.variants.detect { |existing| existing.id == row[:id] } : message.variants.build
         next unless variant
 
-        variant.assign_attributes(label: row[:label], body: row[:body], weight: row[:weight], active: row[:active], buttons: row[:buttons])
+        variant.assign_attributes(label: row[:label], body: row[:body], weight: row[:weight], active: row[:active], buttons: row[:buttons], gifs: row[:gifs])
         variant.mark_for_destruction if row[:destroy]
         variant
       end.tap { |built| message.variants.each { |variant| built << variant if variant.marked_for_destruction? && built.exclude?(variant) } }

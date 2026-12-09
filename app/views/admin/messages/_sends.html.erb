@@ -12,6 +12,7 @@
           <th scope="col">Player</th>
           <th scope="col">Variant</th>
           <th scope="col">Status</th>
+          <th scope="col">GIF</th>
           <th scope="col">Response</th>
           <th scope="col">Converted</th>
         </tr>
@@ -24,6 +25,7 @@
             <td data-label="Player"><%= link_to (send.user.display_name.presence || "Player #{send.user_id}"), admin_user_path(send.user) %></td>
             <td data-label="Variant"><%= send.holdout ? "Held out (no message)" : (send.dm_variant&.label || "Deleted variant") %></td>
             <td data-label="Status" class="admin-table__wrap"><%= dm_send_status(send) %></td>
+            <td data-label="GIF"><%= send.gif_url.present? ? tag.img(src: send.gif_url, alt: "The GIF sent", class: "dm-thumb", loading: "lazy", referrerpolicy: "no-referrer") : "—" %></td>
             <td data-label="Response" class="admin-table__wrap"><%= dm_send_response(send) %></td>
             <td data-label="Converted"><%= send.converted_at ? dm_time(send.converted_at) : "—" %></td>
           </tr>

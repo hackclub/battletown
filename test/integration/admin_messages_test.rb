@@ -170,6 +170,50 @@ class AdminMessagesTest < ActionDispatch::IntegrationTest
     assert_select "tbody tr th[scope=row]", text: "a"
   end
 
+  GIF = "https://media.giphy.com/media/rXQ5Aex4FZiej6sKTZ/giphy.gif".freeze
+
+  test "a variant's GIF pool is saved from the form, a half-filled row is refused and an empty one is skipped" do
+    as_admin(@admin)
+    gifs = { "1" => { url: GIF, alt: "Confetti" }, "2" => { url: "", alt: "" } }
+    patch admin_message_path(@message), params: form(variants: { "1" => { gifs: gifs } })
+    assert_redirected_to edit_admin_message_path(@message)
+    assert_equal [ { "url" => GIF, "alt" => "Confetti" } ], @a.reload.gifs
+
+    patch admin_message_path(@message), params: form(variants: { "1" => { gifs: { "1" => { url: "http://insecure.example/x.gif", alt: "x" } } } })
+    assert_response :unprocessable_content
+    assert_equal [ { "url" => GIF, "alt" => "Confetti" } ], @a.reload.gifs
+  end
+
+  test "the edit page offers the Save Point pools and the preview draws the GIF, with a note while DM_GIFS is off" do
+    as_admin(@admin)
+    @a.update!(gifs: [ { "url" => GIF, "alt" => "Confetti" } ])
+    get edit_admin_message_path(@message)
+    assert_select "select[data-message-gifs-target=pool] option[value=celebration]"
+    assert_select ".dm-gif img.dm-thumb[src=?]", GIF
+
+    with_env("DM_GIFS" => nil) do
+      post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "a", body: "Hi {name}", active: "1", gifs: { "1" => { url: GIF, alt: "Confetti" } } } } } }
+    end
+    assert_select ".slack-msg__gif img[src=?]", GIF
+    assert_select ".dm-preview__gifnote", text: /GIFs are off on this server \(DM_GIFS\)/
+    with_env("DM_GIFS" => "1") do
+      post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "a", body: "Hi", active: "1" } } } }
+    end
+    assert_select ".dm-preview__gifnote", count: 0
+    assert_select ".slack-msg__gif", count: 0
+  end
+
+  test "recent sends show the GIF that went out and the A/B panel counts sends, clicks and conversions per GIF" do
+    as_admin(@admin)
+    DmSend.create!(user: @player, dm_message: @message, dm_variant: @a, subject_key: "g1", status: "sent", sent_at: Time.current, gif_url: GIF, clicked_at: Time.current)
+    DmSend.create!(user: @admin, dm_message: @message, dm_variant: @a, subject_key: "g2", status: "sent", sent_at: Time.current, gif_url: GIF, test: true)
+    get edit_admin_message_path(@message)
+    assert_select "td img.dm-thumb[src=?]", GIF
+    assert_select "table[aria-label], caption", text: /Results by GIF/
+    row = Dms::Stats.for_gifs(@message).sole
+    assert_equal [ GIF, 1, 1, 0 ], [ row.url, row.sent, row.clicked, row.converted ]
+  end
+
   test "send test to me goes only to the signed-in admin's Slack id, makes a test send, and works with the message off" do
     as_admin(@admin)
     @admin.update_columns(slack_id: "UADMINONE") # signing in refreshes the account, so set it after

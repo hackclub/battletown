@@ -10,6 +10,8 @@ namespace :dev do
     now = Time.current
 
     # --- the messages, in the voice of the game ---
+    # The Save Point pool (config/dm_gifs.yml) each message copies its GIFs from; project_link has none.
+    pools = { "intro" => "nudge.pledge_setup", "cheer" => "celebration", "commit_reminder" => "nudge.plugin", "ship_reminder_dm" => "celebration" }
     copy = {
       "intro" => { name: "Intro", trigger: "event:onboarding_completed", counts_toward_caps: false, cooldown_hours: 0, max_sends_per_user: 1, holdout: 0, enabled: true,
                    description: "Sent once at sign-up, before any other engine DM. Carries the Unsubscribe button.",
@@ -82,7 +84,7 @@ namespace :dev do
       message.save!
       spec[:variants].each do |label, body, buttons|
         variant = message.variants.find_or_initialize_by(label: label)
-        variant.update!(body: body, buttons: buttons, weight: 1, active: true)
+        variant.update!(body: body, buttons: buttons, weight: 1, active: true, gifs: Dms::Gifs.pool(pools[key]))
       end
       message.variants.where.not(label: spec[:variants].map(&:first)).destroy_all
       [ key, message.reload ]
@@ -116,7 +118,7 @@ namespace :dev do
           variant = assignment.variant || message.variants.first
           roll = random.rand
           status = if roll < 0.93 then "sent" elsif roll < 0.96 then "skipped" elsif roll < 0.985 then "failed" else "queued" end
-          row = attributes.merge(dm_variant: variant, status: status)
+          row = attributes.merge(dm_variant: variant, status: status, gif_url: (Dms::Gifs.pick(variant.gifs)&.fetch("url") if status == "sent"))
           row[:skip_reason] = status == "skipped" ? "not_delivered" : (status == "failed" ? "user_not_found" : nil)
           if status == "sent"
             sent = created + 60 + random.rand(600)
