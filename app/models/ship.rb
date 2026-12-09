@@ -174,7 +174,7 @@ class Ship < ApplicationRecord
   # was defeated). A rejected or withdrawn ship does not count, the same as for the ship window's "previous ship". The first ship's coin
   # deflation starts later (Game::Config#first_ship_deflation_start_seconds).
   def first_on_project?
-    project.ships.window_taken.where.not(id: id).where("window_end_date < ?", window_start_date).none?
+    project.ships.window_taken.where.not(id: id).where("window_end_date < :start OR (window_end_date = :start AND id < :id)", start: window_start_date, id: id).none?
   end
 
   # What approval credited, read from the ledger: { base:, bonus: (streak), quests:, total: } in coins (zeros before approval).

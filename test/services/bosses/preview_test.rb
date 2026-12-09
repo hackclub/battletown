@@ -299,6 +299,7 @@ class Bosses::PreviewTest < ActiveSupport::TestCase
     approved = submit_ship(shipped)
     Ships::Approve.call(ship: approved, reviewer: reviewer, approved_seconds: 2 * HOUR, reduction_reason: "Fewer hours")
     code(shipped.user, CODED_ON + 3, 2 * HOUR, hackatime: "pv-shipped")
+    travel(1.minute) { code(shipped.user, CODED_ON, 20 * 60, hackatime: "pv-shipped") } # the shipped date's time recorded after the ship was sent: free again
     # Rejected and withdrawn give hours back; a draft counts.
     rejected = unshipped_project("rejected", seconds: 2 * HOUR)
     Ships::RequestChanges.call(ship: submit_ship(rejected), reviewer: reviewer, todos: [ Ships::Config.current.changes_needed_reasons.first ])
