@@ -50,6 +50,15 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # The commit DM's button links to /dashboard?commit=1: the page then renders the existing commit dialog open on load.
+  test "/dashboard?commit=1 renders the commit dialog set to open on load" do
+    with_github(status: :no_connection) do
+      popup
+      assert_select "dialog#commit-dialog[data-modal-auto-open-value=true]", 1
+    end
+    assert_equal "/dashboard?commit=1", Notifications::Links.dashboard_commit.delete_prefix(Notifications::Links.base)
+  end
+
   def popup
     sign_in_as @user
     get dashboard_path(commit: 1)

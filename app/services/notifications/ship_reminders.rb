@@ -25,7 +25,11 @@ module Notifications
     # The seconds of coded time at which `kind` fires.
     def threshold_seconds(kind) = thresholds.fetch(KINDS.index(kind.to_s))
 
+    # While the "ship_reminder_dm" engine message is enabled (Dms::CommitShipReminder), it says the same thing from the dashboard's own decision, so this
+    # hours-based scan sends nothing: turning the new message on retires this one without deleting it, and nobody gets both.
     def scan(now: Time.current)
+      return Result.new(scanned: 0, queued: 0) if Dms::CommitShipReminder.replaces_old_ship_reminder?
+
       scanned = 0
       queued = 0
       candidates.find_each do |project|
