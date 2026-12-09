@@ -248,7 +248,8 @@ class ProfilesTest < ActionDispatch::IntegrationTest
     markup = body.gsub(/<(script|style)\b.*?<\/\1>/m, "")
     addresses = markup.scan(/\s(?:href|src|srcset|action|value|data-[\w-]*(?:url|path|id|user|project|ship|slug))="([^"]*)"/i).flatten
     [ @owner.id, project.id, Ship.find_by!(project: project).id, @viewer.id ].each do |id|
-      addresses.each { |value| assert_no_match(%r{(?<![\w.-])#{id}(?![\w.-])}, value, "the id #{id} shows up in #{value}") }
+      # An asset's cache-busting version (`/favicon.ico?v=3`) is not an id; it collided with a small id and failed at random.
+      addresses.map { |value| value.sub(/\?v=\d+\z/, "") }.each { |value| assert_no_match(%r{(?<![\w.-])#{id}(?![\w.-])}, value, "the id #{id} shows up in #{value}") }
     end
     assert_select "main img", 0
     assert_no_match(%r{(src|srcset|url\()\s*=?\s*["']?https?://}i, body)
