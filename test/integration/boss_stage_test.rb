@@ -184,8 +184,18 @@ class BossStageTest < ActionDispatch::IntegrationTest
     assert_equal first, second, "same person, same rhythm"
     assert_equal 11, first.values.uniq.size, "no two circles move alike"
     first.each { |key, classes| assert_equal Bosses::FighterMotion.classes(Bosses::FighterMotion.for_key(key)).sort, classes }
-    assert_operator css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").map { |fan| fan["class"].split.grep(/\Astage__fan--da\d+\z/) }.uniq.size, :>, 3, "offsets differ"
-    assert_operator css_select(".stage__crowd > li.stage__fan:not(.stage__fan--you)").map { |fan| fan["class"].split.grep(/\Astage__fan--dc\d+\z/) }.uniq.size, :>, 2, "speeds differ"
+  end
+
+  # Fighter keys come from generated ids, so how many distinct offsets 11 live circles happen to get changes from run to run. The spread is
+  # checked on fixed keys instead, straight against the function that hands out the rhythm.
+  test "eleven different keys get a spread of start offsets and speeds, and the same key always gets the same ones" do
+    keys = (0..10).map { |index| "circle-#{index}" }
+    motions = keys.map { |key| Bosses::FighterMotion.for_key(key) }
+
+    assert_equal motions, keys.map { |key| Bosses::FighterMotion.for_key(key) }, "same key, same rhythm"
+    assert_operator motions.map { |steps| steps[:da] }.uniq.size, :>, 3, "offsets differ"
+    assert_operator motions.map { |steps| steps[:dc] }.uniq.size, :>, 2, "speeds differ"
+    assert_equal 11, motions.uniq.size, "no two keys move alike"
   end
 
   test "the live controller never writes data as HTML, and every stage animation sits behind prefers-reduced-motion" do
