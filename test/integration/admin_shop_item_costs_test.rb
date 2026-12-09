@@ -29,10 +29,10 @@ class AdminShopItemCostsTest < ActionDispatch::IntegrationTest
 
   AULA = { "US" => "79.99", "CA" => "79.99", "UK" => "84.99", "EU" => "$84.99", "AU" => "79.99", "IN" => "87.99", "ROW" => "79.99" }.freeze
 
-  def save(dollars = AULA, ships_to: "US CA GB DE IN", higher_value: "0", store: "aulagear.com")
+  def save(dollars = AULA, ships_to: "US CA GB DE IN", higher_value: "0", store: "aulagear.com", blocked: "br")
     patch "/admin/shop/#{@item.key}/costs", params: {
       costs: dollars.to_h { |region, amount| [ region, { dollars: amount, store: store, note: "" } ] },
-      shop_item: { ships_to_text: ships_to, higher_value: higher_value }
+      shop_item: { ships_to_text: ships_to, blocked_countries_text: blocked, higher_value: higher_value }
     }
   end
 
@@ -53,8 +53,9 @@ class AdminShopItemCostsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/admin/shop/aula_f75/edit#costs-heading"
     assert_equal({ "AU" => 7999, "CA" => 7999, "EU" => 8499, "IN" => 8799, "ROW" => 7999, "UK" => 8499, "US" => 7999 }, @item.costs.reload.to_h { |cost| [ cost.region, cost.cost_cents ] })
     assert_equal %w[CA DE GB IN US], @item.reload.ships_to
+    assert_equal %w[BR], @item.blocked_countries
     event = AdminAuditEvent.where(action: "shop_item_costs_updated").sole
-    assert_equal({ "regions" => "US CA UK EU AU IN ROW", "blend_before_cents" => nil, "blend_after_cents" => 8381, "ships_to_changed" => true, "higher_value" => false }, event.metadata)
+    assert_equal({ "regions" => "US CA UK EU AU IN ROW", "blend_before_cents" => nil, "blend_after_cents" => 8381, "ships_to_changed" => true, "blocked_changed" => true, "higher_value" => false }, event.metadata)
 
     get "/admin/shop/aula_f75/edit"
     assert_select "#costs-heading"

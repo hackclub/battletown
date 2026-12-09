@@ -11,7 +11,7 @@
 # The one price is `coins`; `hours` is derived from it (coins / Game::Config coins_per_hour) for the landing page and
 # onboarding, which talk in hours. `image` is a same-origin path to the uploaded picture (or an asset name from the YAML
 # fallback), nil when there is none. `cutout_image` is the same picture without its backdrop (the landing page uses it), nil when
-# there is no uploaded picture. `ships_to` is the countries a posted item can be sent to (nil: anywhere; ShopItem#ships_to?).
+# there is no uploaded picture. `blocked_countries` is where a posted item can't be sent and `ships_to` the optional "only sent to" list (ShopItem#ships_to?).
 #
 # Options (colour, size and the like, plans/shop-options.md) are NOT members: `option_groups` and friends read them lazily from the same
 # catalogue, for rendering only, and `coins` stays the BASE price everywhere (landing, onboarding, dashboard, the shop grid). What a
@@ -25,10 +25,10 @@
 # it is dropped whenever an item changes. While the table is missing (boot, assets:precompile, before the migration) or
 # empty (a fresh database nobody seeded), it falls back to config/prizes.yml, the default seed.
 Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :free_signup, :active, :position, :requires_shipping, :cutout_image,
-                    :ships_to, :was_coins) do
-  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, ships_to: nil, was_coins: nil, **attributes) =
+                    :ships_to, :was_coins, :blocked_countries) do
+  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, ships_to: nil, was_coins: nil, blocked_countries: nil, **attributes) =
     super(active: active, position: position, requires_shipping: requires_shipping, cutout_image: cutout_image, ships_to: ships_to, was_coins: was_coins,
-          **attributes)
+          blocked_countries: blocked_countries, **attributes)
 
   def self.all = ShopItems::Catalogue.items
 
@@ -53,9 +53,14 @@ Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :f
   # Posted to the buyer, so ordering it asks for a delivery address (staff clear this for an item with nothing to post).
   def requires_shipping? = requires_shipping != false
 
-  # Whether it can be sent to this country (ISO 3166-1 alpha-2): anything with nothing to post, an item with no list yet, or a listed country.
-  # The same rule as ShopItem#ships_to?. A nil country (none chosen yet) is never refused here: the order checks the real address.
-  def ships_to?(country) = !requires_shipping? || ships_to.nil? || country.nil? || ships_to.include?(country.to_s.upcase)
+  # Whether it can be sent to this country (ISO 3166-1 alpha-2): not a blocked country, and one of the "only sent to" countries when the item has
+  # that list. The same rule as ShopItem#ships_to?. A nil country (none chosen yet) is never refused here: the order checks the real address.
+  def ships_to?(country)
+    return true if !requires_shipping? || country.nil?
+
+    code = country.to_s.upcase
+    (ships_to.blank? || ships_to.include?(code)) && !Array(blocked_countries).include?(code)
+  end
 
   # Hours of approved coding `coins` cost before any bonus: a whole number, or one decimal place (rounded half up).
   def self.hours_for(coins)

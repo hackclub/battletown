@@ -70,10 +70,14 @@
 
     <% if item.requires_shipping %>
       <div class="field">
-        <%= label_tag "shop_item_ships_to_text", "Countries it can be sent to" %>
+        <%= label_tag "shop_item_blocked_countries_text", "Can't be sent to" %>
+        <%= text_field_tag "shop_item[blocked_countries_text]", item.blocked_countries_text, id: "shop_item_blocked_countries_text", class: "input", autocapitalize: "characters", autocomplete: "off", spellcheck: false, "aria-describedby": "blocked-hint" %>
+        <span id="blocked-hint" class="field__hint admin-form__hint">Two-letter country codes, separated by spaces, for example <code>IN AE BR</code>: where no allowed store delivers it. Buyers with an address there don't see it. Everywhere else can order it.</span>
+      </div>
+      <div class="field">
+        <%= label_tag "shop_item_ships_to_text", "Only sent to (optional)" %>
         <%= text_field_tag "shop_item[ships_to_text]", item.ships_to_text, id: "shop_item_ships_to_text", class: "input", autocapitalize: "characters", autocomplete: "off", spellcheck: false, "aria-describedby": "ships-to-hint" %>
-        <span id="ships-to-hint" class="field__hint admin-form__hint">Two-letter country codes, separated by spaces, for example <code>US CA GB DE IN</code>. The shop only offers it to buyers with an address in one of them. Empty means anywhere.</span>
-        <% if item.ships_to.nil? %><p class="field__hint admin-form__hint"><strong>No list yet: this item is offered to every country.</strong></p><% end %>
+        <span id="ships-to-hint" class="field__hint admin-form__hint">Only for an item meant for some countries alone (like a tablet sent in India in place of another): then nobody else sees it. Usually empty.</span>
       </div>
     <% end %>
 
