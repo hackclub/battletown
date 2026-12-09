@@ -172,9 +172,9 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
   end
 
   test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do
-    counted = make_quest(title: "Counted one")
-    missed = make_quest(title: "Missed one")
-    also_missed = make_quest(title: "Also missed")
+    counted = make_quest(title: "Counted one", difficulty: "easy")
+    missed = make_quest(title: "Missed one", difficulty: "medium")
+    also_missed = make_quest(title: "Also missed", difficulty: "hard") # one of each difficulty: a ship carries no more
     ship = submit_ship(@project)
     [ counted, missed, also_missed ].each { |quest| ShipQuest.create!(ship: ship, quest: quest, user: @user) }
     Ships::Approve.call(ship: ship, reviewer: users(:new_user), approved_seconds: ship.coded_seconds - 1800, reduction_reason: "Idle time.", confirmed_quest_ids: [ counted.id ], now: NOW)

@@ -34,7 +34,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
   test "only the matched days of a ship are paid, in proportion to their own coins" do
     result = bonus({ D[2] => 2 * HOUR, D[3] => 4 * HOUR, D[4] => 4 * HOUR }, [ member(D[3] => 3600) ])
     assert_equal [ D[3] ], result.matched_dates
-    assert_equal 2, result.bonus_coins # 40 coins on the 3rd x 5%
+    assert_equal 1, result.bonus_coins # the 3rd crosses the fall: 3 hours at 10 and the falling hour at 9 = 39 coins, x 5% = 1.95, rounded down
   end
 
   test "the teammate needs at least the 15 minute threshold: 899 seconds is not enough, 900 is" do

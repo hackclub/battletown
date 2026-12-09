@@ -50,11 +50,11 @@ class Teams::PayShipTest < ActiveSupport::TestCase
     approve(ship)
 
     row = team_rows.sole
-    assert_equal 3, row.amount # 40 coins and 36 coins on the two matched days, 5% of 76 = 3.8, rounded down
+    assert_equal 4, row.amount # a project's first ship pays the full rate to 10 hours: 40 coins on each matched day, 5% of 80 = 4
     assert_equal "team_bonus:ship:#{ship.id}", row.idempotency_key
     assert_equal [ "Ship", ship.id ], [ row.reference_type, row.reference_id ]
     payout = TeamPayout.sole
-    assert_equal [ @user.id, ship.id, @team.id, 3, 2 ], [ payout.user_id, payout.ship_id, payout.team_id, payout.coins, payout.matched_days ]
+    assert_equal [ @user.id, ship.id, @team.id, 4, 2 ], [ payout.user_id, payout.ship_id, payout.team_id, payout.coins, payout.matched_days ]
     assert_empty team_rows(@mate), "the teammate earned nothing: their own ships pay their own bonus"
   end
 
