@@ -65,14 +65,14 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select ".tutorial-field", text: /No, it is my own idea/
     assert_select ".tutorial-field", text: /Yes, I started from one/
     assert_select "input[name='project[based_on_tutorial]'][checked]", 0 # nothing is assumed
-    assert_select ".tutorial-rule", text: /Starting from a tutorial or a Jam is fine.*never held against you.*make it yours: your own idea, features, design or data\. #{Regexp.escape(RULE)}/
+    assert_select ".tutorial-rule", text: /Starting from a tutorial or a Jam is fine.*never held against you.*Make it yours first: #{Regexp.escape(RULE.downcase)}/
     assert_select "textarea[name='ship[made_it_own]']"
     assert_select "label[for=ship_made_it_own]", text: "What did you change or add to make it your own?"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0 # the script makes it required while the answer is yes; the server judges the rest
     assert_select "input[type=url][name='project[tutorial_url]']"
     assert_select ".tutorial-field[data-controller=tutorial-toggle][data-tutorial-toggle-min-value='120']"
     assert_select ".tutorial-field__detail[hidden]", 0 # the server never hides it: only the script does
-    assert_select "button[name=ship_action][value=draft][formnovalidate]" # a draft is never blocked by the browser
+    assert_select "button[name=ship_action][value=draft]", 0 # the form saves itself; there is no draft button
   end
 
   test "a project that said yes comes back with yes ticked, and the box is never required by the server (switching to no without JavaScript must not be blocked)" do
@@ -82,7 +82,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]'][required]", 0
     assert_select "input[name='project[tutorial_url]'][value=?]", LINK
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*\(120\+ characters\).*In the form below/m
   end
 
   test "a project that said no comes back with no ticked" do
@@ -90,16 +89,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='project[based_on_tutorial]'][value=false][checked]"
-    assert_select ".ship-checklist li", text: /Made your own/, count: 0
-  end
-
-  test "the checklist names the tutorial question before any answer is chosen, and marks it done once an answer is saved" do
-    sign_in_as @user
-    get new_project_ship_path(@project)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide, and if so how you made it your own \(120\+ characters\).*In the form below/m
-    post project_ships_path(@project), params: form(answer: "false", action: "draft")
-    get edit_ship_path(Ship.last)
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*Done/m
   end
 
   test "the edit page never asks the question" do
@@ -198,7 +187,6 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     assert_select "input[name='project[based_on_tutorial]'][value=true][checked]"
     assert_select "textarea[name='ship[made_it_own]']", text: /started/
-    assert_select ".ship-checklist li", text: /Say whether it started from a tutorial or guide.*In the form below/m
 
     patch ship_path(draft), params: form(answer: "true", made_it_own: EXPLANATION)
     assert_equal [ "submitted", EXPLANATION ], draft.reload.values_at(:status, :made_it_own)
@@ -237,7 +225,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a ship sent back as the tutorial is explained kindly, with what to do and the fix-and-ship-again path" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Reject.reason_from(preset: Ships::Config.current.tutorial_rejection_reason, note: "") ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Config.current.tutorial_rejection_reason ])
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /This is the tutorial as it is written\. Add your own features, design or data, then ship again/
@@ -247,7 +235,7 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a ship that is not about a tutorial gets no tutorial words when rejected" do
     ship = submit_ship(@project)
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "The demo link does not open" ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the demo link open" ])
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /great way to learn/, count: 0
@@ -255,16 +243,16 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a tutorial ship rejected for another reason is not told to add features: only the tutorial reason brings those words" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "The GitHub link does not open, or the repository is private" ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the code link open (public repository)" ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--changes", text: /The GitHub link does not open/
+    assert_select ".ship-result--changes", text: /Make the code link open/
     assert_select ".ship-result--changes", text: /great way to learn/, count: 0
   end
 
   test "the tutorial reason followed by a reviewer's note still brings the encouraging words" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ Ships::Reject.reason_from(preset: Ships::Config.current.tutorial_rejection_reason, note: "the colors are all that changed") ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "#{Ships::Config.current.tutorial_rejection_reason}: the colors are all that changed" ])
     sign_in_as @user
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /the colors are all that changed.*great way to learn/m

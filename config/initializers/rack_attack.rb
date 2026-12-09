@@ -174,6 +174,12 @@ class Rack::Attack
     req.ip if ship_upload?(req)
   end
 
+  # The ship form's automatic checks (GET /projects/:id/ship_checks): each one can ask GitHub and the playable link's host, so a person gets a modest number a minute
+  # (the person is read from the session; no session, no throttle, and the controller answers 404 to a stranger anyway).
+  throttle("ship-checks/user", limit: 30, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.get? && path_of(req).match?(%r{\A/{0,3}projects/\d+/ship_checks(?:\.\w+)?/?\z})
+  end
+
   # Adding projects (POST /projects, the "Add a project" modal): the 10 project limit stops the total, but a create-and-delete loop never
   # reaches it, so each person gets a modest number of new projects an hour (the person is read from the session; no session, no throttle).
   throttle("projects-create/user", limit: 30, period: 1.hour) do |req|

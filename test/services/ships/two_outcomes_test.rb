@@ -79,7 +79,7 @@ class Ships::TwoOutcomesTest < ActiveSupport::TestCase
     newer = @project.ships.build(@ship.attributes.except("id", "status", "rejection_reason", "reviewed_at", "hours_spent", "claimed_by_id", "claimed_at").merge("status" => "withdrawn"))
     newer.save!(validate: false)
     assert_equal @ship, @project.rejected_ship, "a withdrawn ship is not a decision"
-    newer.update_columns(status: "approved", approved_seconds: HOUR, reviewed_at: Time.current)
+    newer.update_columns(status: "approved", approved_seconds: HOUR, reviewed_at: Time.current, submitted_at: 1.minute.from_now)
     assert_nil @project.rejected_ship
   end
 

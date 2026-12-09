@@ -61,6 +61,7 @@ Rails.application.routes.draw do
     end
     resources :hackatime_links, only: %i[create destroy]
     resources :ships, only: %i[new create]
+    get :ship_checks, to: "ship_checks#show", format: false # the ship form's automatic checks (JSON)
     resources :link_suggestions, only: [] do
       member do
         patch :accept

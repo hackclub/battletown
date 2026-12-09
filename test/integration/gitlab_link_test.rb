@@ -61,8 +61,8 @@ class GitlabLinkTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
-    assert_match "A public git link so the reviewer can open it", response.body
-    assert_no_match(/A public GitHub link/, response.body)
+    assert_select "#ship-item-code", 1
+    assert_no_match(/Code on GitHub|A public GitHub link/, response.body)
   end
 
   test "a GitHub link is still called GitHub and still gets the GitHub check" do

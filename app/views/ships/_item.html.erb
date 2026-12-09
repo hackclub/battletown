@@ -1,0 +1,21 @@
+<%# One thing the ship form asks (ship_form_controller.js moves it between "Not done" and "Done"). Rendered with a block: the editor. Locals: key, order (where it sits in
+    either list), label (the word on its Done row), title (the heading while it is not done; nil when the editor has its own), hint, always_done (name, quests, coding time:
+    only ever a Done row, its editor opens on Change), pinned (never moves: what you built), hidden (a quest write-up while its quest is not attached). -%>
+<% always_done = local_assigns[:always_done] %>
+<% pinned = local_assigns[:pinned] %>
+<section class="ship-item ship-item--<%= key %>" id="ship-item-<%= key %>" data-ship-form-target="item" data-key="<%= key %>" data-order="<%= order %>" data-label="<%= local_assigns[:label] %>"
+         data-state="<%= always_done ? 'done' : 'open' %>"<%= " data-always-done" if always_done %><%= " data-no-summary" if local_assigns[:no_summary] %><%= %( data-quest-id="#{local_assigns[:quest_id]}").html_safe if local_assigns[:quest_id] %><%= " data-pinned" if pinned %><%= " hidden" if local_assigns[:hidden] %>>
+  <div class="ship-item__row">
+    <span class="ship-item__tick" aria-hidden="true"><%= icon "check", size: 14 %></span>
+    <span class="ship-item__label"><%= local_assigns[:label] %></span>
+    <span class="ship-item__value" data-summary><%= local_assigns[:value] %></span>
+    <% unless local_assigns[:no_change] %>
+      <button type="button" class="btn btn--sm ship-item__change" data-action="ship-form#change" aria-expanded="false" aria-label="Change <%= local_assigns[:label].to_s.downcase %>">Change</button>
+    <% end %>
+  </div>
+  <div class="ship-item__edit">
+    <% if local_assigns[:title] %><h3 class="ship-item__title"><%= local_assigns[:title] %></h3><% end %>
+    <% if local_assigns[:hint] %><p class="ship-item__hint"><%= local_assigns[:hint] %></p><% end %>
+    <%= yield %>
+  </div>
+</section>

@@ -184,16 +184,23 @@ shared:
     # extra spaces and line breaks are collapsed (the most is Ship::MADE_IT_OWN_MAX, 1000, which the database enforces too).
     tutorial_own_min_chars: 120
     # The one-click rejection for a tutorial followed as written (shown to a reviewer on a ship that says "yes"). It is the player's own message,
-    # so it says what to do next. Must be one of the rejection_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
+    # so it says what to do next. Must be one of the changes_needed_reasons below (the anchor keeps the two the same text) and at most 1000 characters.
     tutorial_rejection_reason: &tutorial_rejection_reason "This is the tutorial as it is written. Add your own features, design or data, then ship again"
-    # Quick reasons offered to a reviewer when rejecting; free text (up to 1000 characters in all) can be added.
-    rejection_reasons:
-      - The code link does not open, or the repository is private
-      - The demo link does not open
-      - The description does not say what you built yet
-      - The hours do not match what is in the project yet
-      - Please add more to the project and ship again
+    # Quick to-dos offered to a reviewer when asking for changes. Each is phrased as something the player can do (it becomes a box they tick);
+    # free text can be added.
+    changes_needed_reasons:
+      - Make the code link open (public repository)
+      - Make the demo link open
+      - Say what you built in the description
+      - Make the hours match what is in the project
+      - Add more to the project and ship again
       - *tutorial_rejection_reason
+    # Quick reasons offered to a reviewer when rejecting. A rejection is final (the project can never be shipped again), so none of these
+    # promises a re-ship; free text (up to 1000 characters in all) can be added.
+    reject_reasons:
+      - Shipped to another program as well (double dipping)
+      - Not your own work
+      - Hackatime time doesn't match the project
 
   # Daily quests (app/services/quests/**), read through Quests::Config. Behind the Flipper flag `quests` (off by default). Staff write
   # each quest by hand (a title, a description, an optional picture) and pick the day it goes live; nothing is generated. A player

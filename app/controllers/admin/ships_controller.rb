@@ -170,7 +170,7 @@ module Admin
       todos = Ships::RequestChanges.todos_from(preset: params[:reason_preset], note: params[:reason_note])
       result = decide("ship_changes_needed") { Ships::RequestChanges.call(ship: @ship, reviewer: current_user, todos: todos) }
       if result.changes_needed?
-        open_next(notice: result.ship.hours_spent? ? "Changes asked for. Its boss had already been defeated, so its hours are spent and cannot be shipped again." : "Changes asked for. The teen can do them and ship again.")
+        open_next(notice: result.ship.boss_counted? ? "Changes asked for. Its boss had already been defeated: the teen can ship the same hours again and is paid as usual, and those hours deal no second hit." : "Changes asked for. The teen can do them and ship again.")
       else
         redirect_to admin_ship_path(@ship), alert: "This ship is no longer waiting for review, so nothing was changed.", status: :see_other
       end

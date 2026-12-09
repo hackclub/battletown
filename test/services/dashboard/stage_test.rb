@@ -64,7 +64,7 @@ class Dashboard::StageTest < ActiveSupport::TestCase
   test "a rejected ship is the step too, and the project can't be shipped again" do
     view = stage(readiness: :rejected, ship: rejected, today: 60, goal: 60, window: 90, uncommitted: 120)
     assert_equal :rejected, view.cta
-    assert_equal "This project was rejected", view.cta_label
+    assert_equal "Start your next project", view.cta_label
     assert_equal "This project was rejected.", view.headline
   end
 

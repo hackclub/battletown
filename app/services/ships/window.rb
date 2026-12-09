@@ -46,9 +46,9 @@ module Ships
       names = project.hackatime_links.order(:hackatime_project).pluck(:hackatime_project)
       return build({}, names, !Ship.window_taken.where(project_id: project.id).exists?) if names.empty?
 
-      taken = Ship.window_taken.where(user_id: project.user_id).pluck(:project_id, :hackatime_projects, :window_end_date)
-      by_date = entries(project, names, config, simulated, taken).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
-      build(by_date, names, taken.none? { |project_id, _, _| project_id == project.id })
+      ships = relevant_ships(project)
+      by_date = entries(project, names, config, simulated, ships).group(:local_date).sum(:seconds).select { |_, seconds| seconds.positive? }.sort.to_h
+      build(by_date, names, ships.none? { |project_id, _, _, _, counting| project_id == project.id && counting })
     end
 
     # The window's coded time that the ledger recorded after `time` (the sync that credited it, HourEntry#recorded_at), in seconds. The whole window when
@@ -71,23 +71,67 @@ module Ships
     end
 
     # The ledger rows inside the window: each linked name from the day after its last counting ship, never before the first counted date.
-    def entries(project, names, config, simulated, taken = nil)
-      covered = covered_until(project, names, taken)
+    def entries(project, names, config, simulated, ships = nil)
+      ships ||= relevant_ships(project)
+      covered = covered_until(project, names, ships)
+      holes = holes_in(names, ships)
       rows = HourEntry.where(user_id: project.user_id, local_date: first_date(project.user, config: config)..)
       rows = rows.without_staff_simulation unless simulated
       names.map do |name|
         scope = rows.where(hackatime_project: name)
-        covered[name] ? scope.where("local_date > ?", covered[name]) : scope
+        next scope unless covered[name]
+
+        # After the last counting ship, plus the dates of a ship that was sent back or withdrawn while a LATER ship was already sent (two ships can
+        # wait at once): those hours are free again and belong to the next ship, though they are before that later ship's last date.
+        (holes[name] || []).reduce(scope.where("local_date > ?", covered[name])) { |found, range| found.or(scope.where(local_date: range)) }
       end.reduce(:or)
     end
 
-    # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent. `taken` is the user's counting ships
-    # as [project_id, hackatime_projects, window_end_date] rows when the caller already read them.
-    def covered_until(project, names, taken = nil)
-      taken ||= Ship.window_taken.where(user_id: project.user_id).pluck(:project_id, :hackatime_projects, :window_end_date)
-      taken.each_with_object({}) do |(project_id, ship_names, end_date), covered|
+    # One read of the user's ships that matter to a window: the counting ones (Ship.window_taken) and the ones that gave their window back after being
+    # sent (changes needed, or withdrawn), as [project id, Hackatime names, first date, last date, counting?].
+    def relevant_ships(project)
+      Ship.where(user_id: project.user_id).where("status IN ('submitted', 'approved', 'rejected') OR hours_spent OR (status IN ('changes_needed', 'withdrawn') AND boss_id IS NOT NULL)")
+          .pluck(:project_id, :hackatime_projects, :window_start_date, :window_end_date, :status, :hours_spent)
+          .map { |project_id, names, from, to, status, spent| [ project_id, names, from, to, %w[submitted approved rejected].include?(status) || spent ] }
+    end
+
+    # { name => the last local date a counting ship of this user already covers for it }; names never shipped are absent.
+    def covered_until(project, names, ships)
+      ships.select(&:last).each_with_object({}) do |(project_id, ship_names, _from, end_date), covered|
         ship_names = names if ship_names.empty? && project_id == project.id # saved before names were recorded
         (ship_names & names).each { |name| covered[name] = [ covered[name], end_date ].compact.max }
+      end
+    end
+
+    # { name => [date ranges] }: the dates of ships that gave their window back that no counting ship covers, and that lie before a counting ship's last
+    # date (so "after the last date" would lose them). Only possible while a project holds two open ships; with one at a time a given-back window is
+    # always after the last counting ship, and the result is empty.
+    def holes_in(names, ships)
+      released = ships.reject(&:last)
+      return {} if released.empty?
+
+      counting = ships.select(&:last)
+      names.each_with_object({}) do |name, holes|
+        mine = counting.select { |_, ship_names, _, _| ship_names.include?(name) }.map { |_, _, from, to, _| from..to }
+        last = mine.map(&:end).max
+        next unless last
+
+        ranges = released.select { |_, ship_names, from, _, _| ship_names.include?(name) && from <= last }.flat_map { |_, _, from, to, _| subtract(from..to, mine) }
+        holes[name] = ranges if ranges.any?
+      end
+    end
+
+    # The parts of `range` that none of `others` covers.
+    def subtract(range, others)
+      others.sort_by(&:begin).reduce([ range ]) do |left, other|
+        left.flat_map do |part|
+          next [ part ] if other.end < part.begin || other.begin > part.end
+
+          pieces = []
+          pieces << (part.begin..(other.begin - 1)) if other.begin > part.begin
+          pieces << ((other.end + 1)..part.end) if other.end < part.end
+          pieces
+        end
       end
     end
 
@@ -96,6 +140,6 @@ module Ships
                  hours_since_previous_ship_before_window: 0, seconds_by_date: by_date.freeze, hackatime_projects: names.freeze,
                  first_ship: first_ship) # no ship of this project counts yet: its coin deflation starts later
     end
-    private_class_method :entries, :covered_until, :build
+    private_class_method :entries, :relevant_ships, :covered_until, :holes_in, :subtract, :build
   end
 end

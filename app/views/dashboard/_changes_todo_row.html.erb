@@ -1,0 +1,5 @@
+<%# locals: (label:, index:, ticked:) -%>
+<label class="changes-todos__row" for="changes-todo-<%= index %>">
+  <%= check_box_tag "done[]", index, ticked.include?(index), id: "changes-todo-#{index}" %>
+  <span><%= todo_html(label) %></span>
+</label>

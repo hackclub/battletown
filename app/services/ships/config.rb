@@ -3,7 +3,7 @@ require "bigdecimal"
 module Ships
   # Tunables from config/game.yml under `ships:`. Read through `Ships::Config.current`; every value is converted
   # once into integer seconds (the hours are decimals in the file, never floats at run time).
-  Config = Data.define(:step_seconds, :rejection_reasons, :reminder_seconds, :project_time_from, :tutorial_own_min_chars,
+  Config = Data.define(:step_seconds, :changes_needed_reasons, :reject_reasons, :reminder_seconds, :project_time_from, :tutorial_own_min_chars,
                      :tutorial_rejection_reason) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game).fetch(:ships))
@@ -17,8 +17,8 @@ module Ships
       step = seconds(raw.fetch(:approval_step_hours), "ships.approval_step_hours")
       raise ArgumentError, "game.yml: ships.approval_step_hours must be at least one second" unless step.positive?
 
-      reasons = Array(raw.fetch(:rejection_reasons)).map { |reason| reason.to_s.squish }.reject(&:empty?)
-      raise ArgumentError, "game.yml: ships.rejection_reasons entries must be at most #{Ship::REASON_MAX} characters" if reasons.any? { |r| r.length > Ship::REASON_MAX }
+      reasons = reason_list(raw, :changes_needed_reasons)
+      reject_reasons = reason_list(raw, :reject_reasons)
 
       # Slack nudges: the first is the ship reminder, the second the MVP nudge (Notifications::ShipReminders).
       reminders = Array(raw.fetch(:reminder_hours)).map { |hours| seconds(hours, "ships.reminder_hours") }
@@ -29,11 +29,18 @@ module Ships
       raise ArgumentError, "game.yml: ships.tutorial_own_min_chars must be a whole number from 1 to #{Ship::MADE_IT_OWN_MAX}" unless own_min.is_a?(Integer) && own_min.between?(1, Ship::MADE_IT_OWN_MAX)
 
       tutorial_reason = raw.fetch(:tutorial_rejection_reason).to_s.squish
-      raise ArgumentError, "game.yml: ships.tutorial_rejection_reason must be one of ships.rejection_reasons" unless reasons.include?(tutorial_reason)
+      raise ArgumentError, "game.yml: ships.tutorial_rejection_reason must be one of ships.changes_needed_reasons" unless reasons.include?(tutorial_reason)
 
-      new(step_seconds: step, rejection_reasons: reasons.freeze, reminder_seconds: reminders.freeze,
+      new(step_seconds: step, changes_needed_reasons: reasons.freeze, reject_reasons: reject_reasons.freeze, reminder_seconds: reminders.freeze,
           project_time_from: date(raw[:project_time_from], "ships.project_time_from"), tutorial_own_min_chars: own_min,
           tutorial_rejection_reason: tutorial_reason)
+    end
+
+    def self.reason_list(raw, key)
+      reasons = Array(raw.fetch(key)).map { |reason| reason.to_s.squish }.reject(&:empty?)
+      raise ArgumentError, "game.yml: ships.#{key} entries must be at most #{Ship::REASON_MAX} characters" if reasons.any? { |r| r.length > Ship::REASON_MAX }
+
+      reasons
     end
 
     # The first local date whose Hackatime time counts on a project ("2026-11-23"), or nil for no cutoff.

@@ -6,6 +6,7 @@ module Quests
   #   expired (or not gone live yet) is never attached; one already attached to this ship stays until the player unticks it, so editing a draft
   #   late does not drop it.
   # - A quest the player set active (and not yet on a submitted ship) is also attachable past the window: it is held for them, with no time limit.
+  #   So is a quest of the ship being fixed or taken back (`carried`): it comes along into the new ship.
   # - A quest the player already had CONFIRMED is skipped silently: it counts once per person, so attaching it again does nothing.
   # - At most `max_per_ship` (3) are kept; the rest are dropped.
   # - `notes` ({ quest id => text }, optional) is what the player said they did for each quest; it is saved on the row (an unconfirmed one only).
@@ -15,7 +16,7 @@ module Quests
     module_function
 
     # Returns the ship's quest ids after the change.
-    def call(ship:, quest_ids:, notes: nil, now: Time.current, config: Config.current)
+    def call(ship:, quest_ids:, notes: nil, carried: [], now: Time.current, config: Config.current)
       return [] if quest_ids.nil? || !Features.enabled?(:quests, ship.user)
       return ship.ship_quests.pluck(:quest_id) unless ship.status_draft? || ship.status_submitted?
 
@@ -27,6 +28,8 @@ module Quests
       # A quest the player set active stays attachable past its window (held) until it is on a ship or they turn it off.
       open_by_window = open.dup
       open |= Quests::Board.for(ship.user, now: now, config: config).active_ids & wanted
+      # The quests of the ship being fixed or taken back go with it, past the window, like a selected one.
+      open |= Array(carried) & wanted
       keep = wanted.select { |id| (open.include?(id) || held.include?(id)) && confirmed.exclude?(id) }.first(config.max_per_ship)
 
       ship.ship_quests.unconfirmed.where.not(quest_id: keep).destroy_all
