@@ -19,7 +19,8 @@ class GithubConnection < ApplicationRecord
   validates :scopes, length: { maximum: 100 }
 
   # Connecting GitHub ends "I don't use GitHub" (User#github_opted_out?): the pop-up goes back to finding commits for them.
-  after_save { user.update_columns(github_opt_out_at: nil) if user.github_opt_out_at }
+  # Asks the database rather than the loaded user, which may predate the opt-out (a player can now opt out while connected).
+  after_save { User.where(id: user_id).where.not(github_opt_out_at: nil).update_all(github_opt_out_at: nil) }
 
   def mark_needs_reconnect! = update!(needs_reconnect: true)
 end

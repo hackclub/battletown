@@ -3,20 +3,14 @@ class CommitsController < ApplicationController
   before_action :require_login
   before_action :require_onboarded
 
-  # "Skip for now": starts the active project's uncommitted-time clock over, as a commit would. Only while a commit is the next step (the server decides,
-  # so a request can only ever skip what is due).
-  def skip
-    CommitSkip.create!(user_id: current_user.id, project_id: dashboard.project.id) if dashboard.stage.cta == :commit
-    back
-  end
-
-  # "I don't use GitHub" on step 1: the player stays in the manual mode (a git link, then "I've committed") until they connect GitHub.
+  # "I don't use GitHub" (step 1, or any state where GitHub gives no usable answer): the player stays in the manual mode (a git link, then "I've committed")
+  # until they connect GitHub. A player who is connected but has no usable repository may choose it too, so nobody is stuck.
   def opt_out
-    current_user.update_columns(github_opt_out_at: Time.current) if current_user.github_connection.nil?
+    current_user.update_columns(github_opt_out_at: Time.current)
     back
   end
 
-  # "I've committed" in the manual mode: the same as a commit found on GitHub, so the uncommitted-time clock starts over. Only while a commit is the
+  # "I've committed" in the manual mode: the same as a commit found on GitHub, so the uncommitted-time clock starts over (the only way besides a found commit, now there is no skip). Only while a commit is the
   # next step, only for a player whose commits cannot be found (opted out, or a link to another git host) and only once the project has its git link.
   def committed
     if dashboard.stage.cta == :commit && dashboard.manual_commit? && current_user.active_project&.repo_url.present?

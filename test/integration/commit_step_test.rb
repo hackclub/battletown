@@ -1,6 +1,6 @@
 require "test_helper"
 
-# GitHub linking and the commit pop-up's buttons ("Skip for now", the development fake). The dashboard's own commit step is in DashboardTest, and the
+# GitHub linking and the commit pop-up's buttons (the development fake). The dashboard's own commit step is in DashboardTest, and the
 # rules for it in Dashboard::StageTest (Github::Commits is stubbed: nothing here touches the network).
 class CommitStepTest < ActionDispatch::IntegrationTest
   setup do
@@ -60,24 +60,6 @@ class CommitStepTest < ActionDispatch::IntegrationTest
     assert_nil @user.reload.github_connection
   end
 
-  test "skipping records a skip on the active project while a commit is the next step" do
-    sign_in @user
-    project = Project.create!(user: @user, name: "Space Farm", kind: "game")
-    due = Dashboard::Stage::View.new(headline: "", cta: :commit, cta_label: "", reason: nil, ticks: [], streak_tick: nil)
-    stage_result = Struct.new(:stage, :project).new(due, Struct.new(:id).new(project.id))
-    stub_method(Dashboard::Presenter, :new, ->(**) { stage_result }) do
-      post "/dashboard/commit/skip"
-    end
-    assert_redirected_to dashboard_path(commit: 1)
-    assert_equal [ project.id ], CommitSkip.where(user: @user).pluck(:project_id)
-  end
-
-  test "skipping when no commit is due writes nothing" do
-    sign_in @user
-    post "/dashboard/commit/skip"
-    assert_equal 0, CommitSkip.where(user: @user).count
-  end
-
   test "the fake-commit button does not exist outside development" do
     sign_in @user
     post "/dashboard/commit/fake"
@@ -85,7 +67,7 @@ class CommitStepTest < ActionDispatch::IntegrationTest
   end
 
   test "the commit buttons need a signed-in player" do
-    post "/dashboard/commit/skip"
+    post "/dashboard/commit/check"
     assert_redirected_to root_path
   end
 end

@@ -58,17 +58,18 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
 
   def current_step = css_select("dialog#commit-dialog .commit-steps__step--current .commit-steps__label").map { |node| node.text.strip }
 
-  test "not connected: step 1, Connect GitHub, with Skip" do
+  test "not connected: step 1, Connect GitHub, no Skip" do
     with_github(status: :no_connection) { popup }
     assert_equal [ "Connect GitHub" ], current_step
     assert_select "dialog#commit-dialog .commit-steps__step", 3
     assert_select "dialog#commit-dialog .commit-steps__step--done", 0
     assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn.btn--primary", "Connect GitHub"
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
     assert_select "dialog#commit-dialog select", 0
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}']", 1
   end
 
-  test "connected, no repository: step 2 lists the player's repositories newest first, with Save, the public-only line and Skip" do
+  test "connected, no repository: step 2 lists the player's repositories newest first, with Save and the public-only line" do
     connect_github
     with_github { popup }
     assert_equal [ "Pick your repo" ], current_step
@@ -78,7 +79,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     end
     assert_select "dialog#commit-dialog form[action='#{commit_repo_path}'] button.btn.btn--primary", "Save"
     assert_select "dialog#commit-dialog", /Only public repositories show here\./
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
     assert_select "dialog#commit-dialog a[href*='/edit']", 0
   end
 
@@ -95,27 +96,29 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_equal "gho_secret", seen.last[:token]
   end
 
-  test "an empty list or a GitHub error says so briefly and still offers Skip" do
+  test "an empty list or a GitHub error says so briefly and offers I don't use GitHub underneath" do
     connect_github
     with_github(rows: []) { popup }
     assert_equal [ "Pick your repo" ], current_step
     assert_select "dialog#commit-dialog select", 0
     assert_select "dialog#commit-dialog", /didn't find a public repository/
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
     with_github(code: 500, rows: {}) { get dashboard_path(commit: 1) }
     assert_select "dialog#commit-dialog select", 0
     assert_select "dialog#commit-dialog", /couldn't reach GitHub/
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now|or skip/, count: 0
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
   end
 
-  test "with a repository: step 3, Check again and Skip" do
+  test "with a repository: step 3, Check again" do
     connect_github
     @project.update!(repo_url: "https://github.com/octo/cat")
     with_github(status: :ok) { popup }
     assert_equal [ "Commit" ], current_step
     assert_select "dialog#commit-dialog .commit-steps__step--done", 2
     assert_select "dialog#commit-dialog form[action='#{check_commits_path}'] button.btn.btn--primary", "Check again"
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
   end
 
   test "every state's main button is the same plain primary button in the same wrapper" do
@@ -189,10 +192,35 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "step 1 offers I don't use GitHub beside Connect GitHub" do
+  test "step 1 offers I don't use GitHub as a small quiet button underneath Connect GitHub, outside the main button's row" do
     with_github(status: :no_connection) { popup }
-    assert_select "dialog#commit-dialog .boosts__actions form[action='#{commit_opt_out_path}'] button.btn.btn--ghost", "I don't use GitHub"
     assert_select "dialog#commit-dialog .boosts__actions form[action='/auth/github'] button.btn.btn--primary", "Connect GitHub"
+    assert_select "dialog#commit-dialog .boosts__actions form[action='#{commit_opt_out_path}']", 0
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn--primary", 0
+    html = response.body
+    assert_operator html.index("action=\"#{commit_opt_out_path}\""), :>, html.index("action=\"/auth/github\"")
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
+  end
+
+  test "the commit check failing on step 3 offers I don't use GitHub underneath Check again" do
+    connect_github
+    @project.update!(repo_url: "https://github.com/octo/cat")
+    with_github(status: :error) { popup }
+    assert_select "dialog#commit-dialog", /couldn't reach GitHub/
+    assert_select "dialog#commit-dialog form[action='#{commit_opt_out_path}'] button.btn.btn--sm.btn--ghost", "I don't use GitHub"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
+  end
+
+  test "a connected player with no usable repository can opt out and gets the paste-a-link steps" do
+    connect_github
+    sign_in_as @user
+    post commit_opt_out_path
+    assert @user.reload.github_opted_out?
+    manual_popup
+    assert_equal [ "Git link" ], current_step
+    assert_select "dialog#commit-dialog .commit-steps__step", 2
+    assert_select "dialog#commit-dialog form[action='/auth/github'] button.btn.btn--sm.btn--ghost", "Connect GitHub instead"
   end
 
   test "choosing it is remembered, and the pop-up stays in that mode" do
@@ -218,7 +246,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_equal [ "Pick your repo" ], current_step
   end
 
-  test "opted out with no git link: paste it, two steps, a way back to GitHub and Skip" do
+  test "opted out with no git link: paste it, two steps, a way back to GitHub" do
     opt_out!
     manual_popup
     assert_equal [ "Git link" ], current_step
@@ -228,7 +256,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] label", "Your project's git link"
     assert_select "dialog#commit-dialog form[action='#{commit_link_path}'] button.btn.btn--primary", "Save"
     assert_select "dialog#commit-dialog form[action='/auth/github'] button", "Connect GitHub instead"
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
     assert_select "dialog#commit-dialog form[action='#{committed_commit_path}']", 0
   end
 
@@ -243,7 +271,7 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog .boosts__big", "Commit your work."
     assert_select "dialog#commit-dialog", /gitlab\.com\/octo\/Space-Farm/
     assert_select "dialog#commit-dialog .boosts__actions form[action='#{committed_commit_path}'] button.btn.btn--primary", "I've committed"
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
   end
 
   test "a link that is not a repository link is refused and nothing is saved" do
@@ -301,12 +329,8 @@ class CommitPopupTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "opting out needs a signed-in player and a player with no GitHub connection" do
+  test "opting out needs a signed-in player" do
     post commit_opt_out_path
     assert_redirected_to root_path
-    connect_github
-    sign_in_as @user
-    post commit_opt_out_path
-    assert_nil @user.reload.github_opt_out_at
   end
 end

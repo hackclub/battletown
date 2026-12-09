@@ -1080,7 +1080,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__next[data-step='commit'] button.stage__cta", "Commit and ship Space Farm"
     assert_select "#dash-goal", 0, "the row replaces the bar"
     assert_select "dialog#commit-dialog form[action='/auth/github']"
-    assert_select "dialog#commit-dialog form[action='#{skip_commit_path}']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
   end
 
   test "a commit found after the coding turns the button into Ship" do
@@ -1125,18 +1125,19 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-goal", 1
   end
 
-  test "Skip for now starts the clock over, so the next commit step waits for new coding" do
+  test "I've committed starts the clock over, so the next commit step waits for new coding" do
     cascade_player!(pace: 60)
+    @project.update!(repo_url: "https://gitlab.com/octo/cat")
     code_at(@today - 1, 1800, at: 2.days.ago)
     code_at(@today, 3600, at: 1.hour.ago)
-    with_commits(status: :no_connection) { dashboard }
+    with_commits(status: :not_github) { dashboard }
     assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
-    with_commits(status: :no_connection) { post skip_commit_path }
-    assert_equal [ @project.id ], CommitSkip.where(user: @user).pluck(:project_id)
-    with_commits(status: :no_connection) { get dashboard_path }
+    with_commits(status: :not_github) { post committed_commit_path }
+    assert_equal [ [ @project.id, "committed" ] ], CommitSkip.where(user: @user).pluck(:project_id, :kind)
+    with_commits(status: :not_github) { get dashboard_path }
     assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
     code_at(@today, 1200, at: 1.second.from_now)
-    with_commits(status: :no_connection) { get dashboard_path }
+    with_commits(status: :not_github) { get dashboard_path }
     assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
   end
 
