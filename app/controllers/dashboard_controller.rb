@@ -25,6 +25,13 @@ class DashboardController < ApplicationController
     redirect_to(choice == "guide" ? DashboardHelper::GUIDES_URL : dashboard_path, allow_other_host: true, status: :see_other)
   end
 
+  # The tour reached its end or was skipped (Done and Skip both count): remember it, once, so it never starts by itself again, on any device.
+  # Quiet on purpose: no body, and the time is only ever set, never moved, so a replay from the gear menu changes nothing.
+  def tour
+    current_user.update_columns(dashboard_tour_seen_at: Time.current) if current_user.dashboard_tour_seen_at.nil?
+    head :no_content
+  end
+
   private
 
   # Nothing for the player to do when there is nothing to choose: someone with no project at all whose Hackatime has seen exactly one project
