@@ -19,7 +19,8 @@ class ShipLapseSplit < ApplicationRecord
     duration = duration.to_i.clamp(0, [ recorded, 1 ].max)
     art = art.to_i.clamp(0, duration)
     coding = coding.to_i.clamp(0, duration - art)
-    transaction do
+    # The ship row is locked, so two saves at once (the two handles let go together, or two recordings) happen one after the other and the totals are never worked out from half.
+    ship.with_lock do
       row = ship.lapse_splits.find_or_initialize_by(timelapse_id: timelapse_id.to_s)
       if art == duration && coding.zero?
         row.destroy! if row.persisted?

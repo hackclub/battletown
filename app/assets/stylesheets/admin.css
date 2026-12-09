@@ -538,6 +538,9 @@
 
 .lapse-list { display: grid; gap: var(--space-2); }
 .lapse-item { display: grid; gap: var(--space-1); }
+.lapse-split--recording { margin-bottom: var(--space-4); }
+.lapse-split__track:has(.lapse-split__value--low) { margin-bottom: 5rem; }
+.lapse-split__range:disabled { pointer-events: none; opacity: 0.55; }
 .lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }
 .lapse-split { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }
 .lapse-split__track { position: relative; height: 3rem; margin-bottom: 3.25rem; }

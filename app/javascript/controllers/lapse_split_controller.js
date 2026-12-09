@@ -39,6 +39,16 @@ export default class extends Controller {
   // Letting go of a handle on a recording saves its split in seconds (the server rewrites the ship's totals from all of them).
   async save() {
     if (!this.urlValue) return
+    // One save at a time per recording: a save asked for while another is out goes after it, with the latest handles.
+    if (this.saving) { this.saveAgain = true; return }
+    this.saving = true
+    try { await this.send() } finally {
+      this.saving = false
+      if (this.saveAgain) { this.saveAgain = false; this.save() }
+    }
+  }
+
+  async send() {
     const counted = this.recordedValue - this.cutValue
     const body = new URLSearchParams({ timelapse_id: this.keyValue, duration_seconds: Math.round(this.recordedValue * 3600), art_seconds: Math.round((counted - this.codingValue) * 3600), coding_seconds: Math.round(this.codingValue * 3600) })
     try {
