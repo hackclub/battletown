@@ -1,9 +1,10 @@
 module Dms
   # What runs for a player right after their Hackatime hours were synced (HackatimeSyncJob, and the hackatime:sync rake task per user). A plain ordered
-  # list: later engine DMs that trigger on a sync add a step here. Each step is `call(user, now:)`. A step that raises is reported (Rails.error) and the
+  # list: engine DMs that trigger on a sync add a step here. Conversions goes first (it marks the goals the DMs below were sent for); a cheer goes last, after the
+    # milestone that may speak instead of it. Each step is `call(user, now:)`. A step that raises is reported (Rails.error) and the
   # next one still runs, so one broken DM never stops the others or the sync. Not part of Hours::Sync, which only credits hours.
   module AfterSync
-    STEPS = [ Dms::LinkNudge ].freeze
+    STEPS = [ Dms::Conversions, Dms::LinkNudge, Dms::CommitShipReminder, Dms::PluginSetup, Dms::Milestones, Dms::Cheer ].freeze
 
     module_function
 
