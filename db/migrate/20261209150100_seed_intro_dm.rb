@@ -1,7 +1,7 @@
 # The intro DM (Dms::Intro): switched off, with one variant. The wording of the first sentence is Armand's; the rest is a draft to edit in admin.
 # Plain SQL, so the migration keeps working whatever the models become. Safe to run twice.
 class SeedIntroDm < ActiveRecord::Migration[8.1]
-  BODY = "Hi there, I'll message you here to help you stay on track to get your *{prize}*. If you'd rather I didn't, tap Unsubscribe below.".freeze
+  BODY = "Hi there, I'll message you here to help you stay on track to get {goal}. If you'd rather I didn't, tap Unsubscribe below.".freeze
   BUTTONS = [ { "label" => "Unsubscribe", "kind" => "action", "action_id" => "unsubscribe" } ].freeze
 
   def up

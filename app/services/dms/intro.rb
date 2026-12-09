@@ -4,9 +4,9 @@ module Dms
   # message through to a person who has not been sent it (the gate), so people who signed up before it existed get it before anything else. With the message off
   # the gate does not apply, so turning it off never blocks the other messages.
   #
-  # The copy is {prize}: the name of the prize the player picked in onboarding. A person with no picked prize cannot be sent it (the variant is not
-  # renderable), and the gate keeps holding their other DMs until they have one. The intro takes no part in the global caps, is offered at most once per
-  # person, and a person who muted engine DMs is never sent it.
+  # The copy uses {goal} (Dms::Goal): "*Raspberry Pi 5*" for the prize the player picked in onboarding, "your prize" when they have none, so the intro
+  # always renders and the gate never holds anyone for want of a prize. The intro takes no part in the global caps, is offered at most once per person,
+  # and a person who muted engine DMs is never sent it.
   module Intro
     KEY = "intro".freeze
 
@@ -18,8 +18,7 @@ module Dms
     def offer(user, now: Time.current)
       return nil unless user&.onboarded?
 
-      prize = user.prize_key.present? ? Prize.find(user.prize_key) : nil
-      Engine.offer(user: user, key: KEY, subject_key: subject_key(user), vars: { prize: prize&.name }.compact, now: now)
+      Engine.offer(user: user, key: KEY, subject_key: subject_key(user), vars: { goal: Goal.phrase(user) }, now: now)
     rescue StandardError => e
       Rails.logger.warn("dms.intro_error class=#{e.class.name}")
       nil

@@ -15,7 +15,7 @@ class DmIntroSignupTest < ActionDispatch::IntegrationTest
     Rails.configuration.x.hackatime.required = false # onboarding may finish without a Hackatime connection here
     DmMessage.where(key: "intro").destroy_all
     @intro = create_dm(key: "intro", max_sends_per_user: 1, counts_toward_caps: false,
-                       variants: [ { label: "default", body: "Hi, stay on track to get your *{prize}*.", buttons: [ { "label" => "Unsubscribe", "kind" => "action", "action_id" => "unsubscribe" } ] } ])
+                       variants: [ { label: "default", body: "Hi, stay on track to get {goal}.", buttons: [ { "label" => "Unsubscribe", "kind" => "action", "action_id" => "unsubscribe" } ] } ])
   end
 
   teardown do
@@ -36,7 +36,7 @@ class DmIntroSignupTest < ActionDispatch::IntegrationTest
     assert user.reload.onboarded?
     send = DmSend.where(user: user, dm_message: @intro).sole
     assert_equal "queued", send.status
-    assert_equal Prize.find("tshirt").name, send.vars["prize"]
+    assert_equal "*#{Prize.find("tshirt").name}*", send.vars["goal"]
     assert_equal "intro:#{user.id}", send.subject_key
 
     patch onboarding_step_path("celebrate") # a second submit offers nothing more
