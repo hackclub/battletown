@@ -51,8 +51,8 @@ shared:
     order_refunded: "Your order of {item} was refunded.{refund_note}"
     # Team join request (flag `team`), to the team's founder: {name} is who asked. Accept and Decline are Slack buttons any member of the team can press, as on the confirm page.
     crew_join_request: "{name} would like to join your Battletown team. Accept or decline below."
-    # Changes needed (the project can be shipped again): {reason} is the reviewer's to-do list on one line, or their own words.
-    ship_changes_needed: "Thanks for shipping {project}. It needs a few changes before we can approve it: {reason} Do those and ship again whenever you're ready."
+    # Changes needed (the project can be shipped again): {reason} is the reviewer's to-do list, one to-do per line (and a last line for the ones that did not fit), or their own words.
+    ship_changes_needed: "Thanks for shipping {project}. It needs a few changes before we can approve it:\n{reason}\n\nDo those and ship again whenever you're ready."
     # Rejected (the project cannot be shipped again): {reason} is the reviewer's reason; the ship page is its button.
     ship_rejected: "Thanks for shipping {project}. We couldn't approve it, and this project can't be shipped again: {reason}"
 

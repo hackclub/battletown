@@ -163,6 +163,16 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     assert_order_button(rows("order_fulfilled").sole, order)
   end
 
+  test "what players read is in US English: every Slack template, setting label and hint" do
+    config = Notifications::Config.current
+    words = /cancelled|armoury|colour|favourite|organis|recognis/i
+    Notification::KINDS.each do |kind|
+      text = [ (config.template(kind) if config.templates.key?(kind)), config.label(kind)["title"], config.label(kind)["hint"] ].compact.join(" ")
+      assert_no_match words, text, "#{kind} copy has a British spelling"
+    end
+    assert_equal "Order canceled by the team", config.label("order_cancelled")["title"]
+  end
+
   test "cancelled and refunded say how many coins came back, but not why" do
     cancelled = order_for
     Orders::Cancel.call(order: cancelled, by: @staff, as: :staff, reason_code: "fraud_abuse", note: "Resale account")

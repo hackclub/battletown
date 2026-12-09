@@ -152,7 +152,8 @@ module Notifications
       { project: short(ship.project.display_name), reason: sentence(ship.rejection_reason), link: Links.ship(ship) }
     end
 
-    # Changes needed: the to-dos as one line each ("- one - two"), or the reviewer's words when they wrote free text; the link opens "Fix and ship again".
+    # Changes needed: the to-dos one to a line ("\u2022 one", "\u2022 two", then "\u2026and 2 more on your ship page." on its own line), or the reviewer's words when they wrote free
+    # text; the link opens "Fix and ship again".
     def ship_changes_needed(row, user)
       ship = user.ships.find_by(id: row.subject_id, status: "changes_needed")
       return nil unless ship
@@ -166,8 +167,8 @@ module Notifications
 
       lines = notes.todos.first(TODO_LIMIT).map { |todo| "\u2022 #{clip(Ships::TodoText.plain(todo.to_s.squish.gsub(MARKDOWN_LINK, '\\1')), REASON_MAX)}" }
       more = notes.todos.size - TODO_LIMIT
-      lines << "and #{more} more on your ship page." if more.positive?
-      lines.join(" ")
+      lines << "\u2026and #{more} more on your ship page." if more.positive?
+      lines.join("\n")
     end
 
     # Only while the `returning` flag is on, only while the idle period it was queued for is still the current one, and
