@@ -39,7 +39,7 @@ module Dms
       def prune
         return unless @now.min < 15
 
-        DmDecision.where(ran_at: ...(@now - Config.current.decisions_keep_days.days)).delete_all
+        DmDecision.where(ran_at: ...(@now - Config.current.decisions_keep)).delete_all
       end
     end
   end
