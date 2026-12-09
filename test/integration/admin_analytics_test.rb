@@ -102,10 +102,10 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
   end
 
   test "the visitor funnel counts the visits that reached each step, conversion from the step before and from the first, and leaves staff and sims out" do
-    full = [ "landing_viewed" ] + onboarding("age", "prize", "made", "coding_when", "schedule", "signup") + [ "signup_started", "signed_up" ]
+    full = [ "landing_viewed" ] + onboarding("age", "prize", "schedule", "signup") + [ "signup_started", "signed_up" ]
     5.times { visit_with([ "landing_viewed" ]) }
     visit_with(onboarding("age", "prize"))
-    visit_with([ "landing_viewed" ] + onboarding("age", "prize", "made", "coding_when", "schedule", "signup") + [ "signup_started" ])
+    visit_with([ "landing_viewed" ] + onboarding("age", "prize", "schedule", "signup") + [ "signup_started" ])
     2.times { visit_with(full, user: person) }
     visit_with([ [ "onboarding_ineligible", {} ] ] + onboarding("age"))
     # Staff, a simulated player and a listed tester move nothing, even with a visit and events on file.
@@ -120,8 +120,6 @@ class AdminAnalyticsTest < ActionDispatch::IntegrationTest
     assert_equal [ 10, nil, 100.0 ], steps.fetch("Saw the landing page or onboarding").values_at("count", "percent_of_previous", "percent_of_first")
     assert_equal [ 5, 50.0, 50.0 ], steps.fetch("Onboarding, age step").values_at("count", "percent_of_previous", "percent_of_first")
     assert_equal [ 4, 80.0, 40.0 ], steps.fetch("Onboarding, prize step").values_at("count", "percent_of_previous", "percent_of_first")
-    # The project step is the made / support / coding_when screens (there is no screen called "project"); one visit counts once however many it saw.
-    assert_equal [ 3, 75.0, 30.0 ], steps.fetch("Onboarding, project step").values_at("count", "percent_of_previous", "percent_of_first")
     assert_equal 3, steps.fetch("Pressed sign up")["count"]
     assert_equal [ 2, 66.7, 20.0 ], steps.fetch("Signed up").values_at("count", "percent_of_previous", "percent_of_first")
     assert_equal 1, steps.fetch("Left: not a teen (answered the age question)")["count"]

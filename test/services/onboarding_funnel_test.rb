@@ -51,12 +51,11 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   def walk(last, **options)
     visit(**options).tap do |v|
       event(v, "landing_viewed")
-      stops = %i[visited age prize project schedule signup]
+      stops = %i[visited age prize schedule signup]
       stops.take(stops.index(last) + 1).each do |key|
         case key
         when :age then event(v, "onboarding_step_viewed", "age")
         when :prize then event(v, "onboarding_step_completed", "prize")
-        when :project then event(v, "onboarding_step_completed", "made")
         when :schedule then event(v, "onboarding_step_completed", "schedule")
         when :signup then event(v, "onboarding_step_viewed", "signup")
         end
@@ -65,9 +64,9 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   end
 
   test "the steps run in the funnel's order, before sign-up and then after it" do
-    assert_equal %i[visited age prize project schedule signup signed_up onboarded hackatime coded shipped approved purchased], OnboardingFunnel::KEYS
+    assert_equal %i[visited age prize schedule signup signed_up onboarded hackatime coded shipped approved purchased], OnboardingFunnel::KEYS
     assert_equal OnboardingFunnel::KEYS, funnel.steps.map(&:key)
-    assert_equal %i[visitor] * 6 + %i[player] * 7, funnel.steps.map(&:kind)
+    assert_equal %i[visitor] * 5 + %i[player] * 7, funnel.steps.map(&:kind)
   end
 
   test "an empty funnel is all zero" do
@@ -86,7 +85,7 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
     onboarding_only = visit
     event(onboarding_only, "onboarding_step_viewed", "age") # came straight to onboarding, never the landing page
 
-    assert_equal({ visited: 6, age: 4, prize: 3, project: 2, schedule: 2, signup: 1 }, counts(funnel).slice(:visited, :age, :prize, :project, :schedule, :signup))
+    assert_equal({ visited: 6, age: 4, prize: 3, schedule: 2, signup: 1 }, counts(funnel).slice(:visited, :age, :prize, :schedule, :signup))
   end
 
   test "a visitor who signed up counts once across two sittings, as the account" do

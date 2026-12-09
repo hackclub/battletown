@@ -8,7 +8,7 @@ class User < ApplicationRecord
   ONBOARDING_STEPS = 6 # index of the last step in OnboardingsController::STEPS
   # How long someone pledges to code on each coding day: the pace the dashboard's prize check is measured against (like Save Point's
   # daily pace). `pace_minutes` stays nil until they choose; PACE_DEFAULT is assumed meanwhile.
-  PACES = [ 15, 30, 45, 60, 90, 120, 180, 240 ].freeze
+  PACES = [ 15, 30, 45, 60, 90, 120, 180, 240, 300 ].freeze
   PACE_DEFAULT = 60
 
   # Every player has a public profile: the opaque address and the name shown on it (see the concern).

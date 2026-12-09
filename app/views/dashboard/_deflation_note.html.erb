@@ -1,0 +1,5 @@
+<%# locals: (d:, in_card: false) -%>
+<%# The lower-rate warning (Dashboard::Presenter#deflation_line), from an hour before the deflation threshold. In the goal card under its minutes line, and under
+    the Ship step when there is no goal card (a project that can ship has none). Nothing at all below that. -%>
+<% line = d.deflation_line %>
+<%= tag.p line, id: "dash-deflation-line", class: (in_card ? "progress__text goal-card__text goal-card__streak" : "next-step__note") if line %>

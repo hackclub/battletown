@@ -149,14 +149,14 @@ class GoalBarSystemTest < ApplicationSystemTestCase
       width = range.native.size.width
       builder = page.driver.browser.action
       builder.move_to(range.native, -(width / 2) + 22, 0).click_and_hold.move_to(range.native, 0, 60).move_by(width / 2 - 2, 0).release.perform # strays below the track
-      assert_selector ".slider__pace", text: "3 hours a day"
-      assert_equal 3, range.value.to_i
+      assert_selector ".slider__pace", text: "5 hours a day"
+      assert_equal 5, range.value.to_i
       check_geometry.call("after a drag to the end")
       range.send_keys(:left)
-      assert_selector ".slider__pace", text: "2 hours a day"
+      assert_selector ".slider__pace", text: "4 hours a day"
       check_geometry.call("after the left arrow")
       range.send_keys(:right, :right)
-      assert_selector ".slider__pace", text: "3 hours a day"
+      assert_selector ".slider__pace", text: "5 hours a day"
     end
   end
 

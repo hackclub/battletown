@@ -10,7 +10,7 @@
             { value: prize.key, label: prize.name, id: "user_prize_key_#{prize.key}", checked: prize.key == selected, image: prize.image,
               meta: onboarding_prize_meta(prize) } } } %>
       <% featured = onboarding_featured_prizes %>
-      <% rest = Prize.paid - featured %>
+      <% rest = onboarding_pickable_prizes - featured %>
       <%= render "onboardings/choice_group", layout: :cards, name: "user[prize_key]", options: options.call(featured), submit: rest.empty? %>
       <% if rest.any? %>
         <details class="prize-more"<%= " open" if rest.any? { |prize| prize.key == selected } %>>

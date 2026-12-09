@@ -1,7 +1,6 @@
 <%= render layout: "onboardings/frame", locals: { step: "celebrate" } do %>
   <div data-controller="onboarding-celebration" data-action="turbo:before-cache@document->onboarding-celebration#clearConfetti" class="celebration">
     <div class="confetti" aria-hidden="true" data-onboarding-celebration-target="confetti"></div>
-    <p class="onboarding__hint" id="profile-check">Every player has a profile page. Other players can see your name, projects and boss damage. They see <strong><%= current_user.fallback_name %></strong> unless you pick a display name in Settings, and never your email or your real name.</p>
     <%= form_with url: onboarding_step_path("celebrate"), method: :patch do |f| %>
       <div class="onboarding__actions onboarding__actions--center">
         <%= f.button onboarding_label("Enter Battletown"), class: "btn btn--primary btn--lg" %>

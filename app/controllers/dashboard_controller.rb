@@ -50,8 +50,15 @@ class DashboardController < ApplicationController
     nil
   end
 
-  # Said "never" or "once or twice" to "Have you coded a project before?" (kept on the account, so another device knows too).
-  def new_coder? = %w[never little].include?(current_user.coding_experience)
+  # Who is offered the guide pop-up. The "Have you coded a project before?" question is gone from onboarding, so only older accounts have an answer:
+  # "never" or "once or twice" is a yes. With no answer (every new player), it is offered until they have linked a Hackatime project.
+  def new_coder?
+    case current_user.coding_experience
+    when "never", "little" then true
+    when nil then current_user.hackatime_links.real.none?
+    else false
+    end
+  end
 
   # A settle that fails (a lock timeout, a bad row) must never take the page down: the presenter reads the live hours
   # for any day that is not settled yet. Only the error class is logged, never a message that could carry user data.

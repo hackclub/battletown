@@ -396,12 +396,6 @@ class ShopTest < ActionDispatch::IntegrationTest
     assert_select "#shop-verify-note", 0
   end
 
-  test "an unverified player can change their prize from the plan editor" do
-    sign_in_as @user
-    patch onboarding_step_path("prize"), params: { user: { prize_key: "keychain" }, stay: "schedule" }
-    assert_equal "keychain", @user.reload.prize_key
-  end
-
   test "the locked state leaves the tiles and the free sticker open (the words are on the confirm page)" do
     give_coins(@user, 120)
     sign_in_as @user

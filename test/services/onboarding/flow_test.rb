@@ -3,8 +3,8 @@ require "test_helper"
 class Onboarding::FlowTest < ActiveSupport::TestCase
   Flow = Onboarding::Flow
 
-  def answers_for(made: "some", stops: [], pace: nil, prize: "tshirt")
-    session = { onb: { "made" => made, "stops" => stops } }
+  def answers_for(pace: nil, prize: "tshirt")
+    session = { onb: {} }
     user = User.new(hca_uid: "flow", prize_key: prize, pace_minutes: pace)
     Onboarding::Answers.new(session, user)
   end
@@ -16,45 +16,21 @@ class Onboarding::FlowTest < ActiveSupport::TestCase
     assert_equal User::ONBOARDING_STEPS, Flow.phase("celebrate")
   end
 
-  test "every generic question step has words and options, and no two options share a value" do
-    answers = answers_for
-    Flow::STEPS.select { |step| %i[choice multi].include?(step.kind) && !OnboardingsController::OWN_PAGE.include?(step.key) }.each do |step|
-      question = Onboarding::Questions.for(step.key, answers)
-      assert question, step.key
-      assert question.title.present?, step.key
-      values = question.options.map { |option| option[:value] }
-      assert_operator values.size, :>=, 2, step.key
-      assert_equal values.uniq, values, step.key
-    end
-  end
-
-  def counts(made: "some", stops: %w[time])
-    list = Flow.visible(answers_for(made: made, stops: stops))
-    [ list.count(&:question), list.count { |step| step.kind == :info } ]
-  end
-
-  test "question and info screens per branch" do
-    assert_equal [ 6, 1 ], counts, "made some: no support screen, one obstacle answer"
-    assert_equal [ 5, 1 ], counts(made: "never"), "never made: the support screen shows, no stops screens"
-  end
-
   test "the screens tell one story in this order" do
-    some = Flow.visible(answers_for(made: "some", stops: %w[time], prize: "mechanical_keyboard")).map(&:key)
-    assert_equal %w[age prize made coding_when schedule stops stops_answer signup account found celebrate], some
-    never = Flow.visible(answers_for(made: "never", prize: "mechanical_keyboard")).map(&:key)
-    assert_equal %w[age prize made support coding_when schedule signup account found celebrate], never
-    little = Flow.visible(answers_for(made: "little", stops: %w[none])).map(&:key)
-    assert_equal %w[age prize made support coding_when schedule stops signup account found celebrate], little
+    assert_equal %w[age prize coding_when schedule signup account found celebrate], Flow.visible(answers_for(prize: "mechanical_keyboard")).map(&:key)
   end
 
-  test "next and previous skip hidden screens in both directions" do
-    never = answers_for(made: "never")
-    assert_equal "support", Flow.next_key("made", never)
-    assert_equal "signup", Flow.next_key("schedule", never)
-    assert_equal "schedule", Flow.previous_key("signup", never)
-    some = answers_for(made: "some")
-    assert_equal "coding_when", Flow.next_key("made", some)
-    assert_equal "prize", Flow.next_key("age", some, signed_in: false)
+  test "next and previous step between the screens in both directions" do
+    answers = answers_for
+    assert_equal "prize", Flow.next_key("age", answers)
+    assert_equal "coding_when", Flow.next_key("prize", answers)
+    assert_equal "schedule", Flow.next_key("coding_when", answers)
+    assert_equal "signup", Flow.next_key("schedule", answers)
+    assert_equal "schedule", Flow.previous_key("signup", answers)
+  end
+
+  test "the screens that were taken out are gone" do
+    assert_empty Flow::KEYS & %w[made support stops stops_answer]
   end
 
   test "a signed-in person never sees the age or the pledge" do
@@ -64,9 +40,9 @@ class Onboarding::FlowTest < ActiveSupport::TestCase
   end
 
   test "progress counts only the screens this person will see" do
-    answers = answers_for(made: "never")
-    position, total = Flow.progress("support", answers)
+    answers = answers_for
+    position, total = Flow.progress("schedule", answers)
     assert_equal Flow.visible(answers).size, total
-    assert_equal Flow.visible(answers).map(&:key).index("support") + 1, position
+    assert_equal 4, position
   end
 end
