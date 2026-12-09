@@ -27,13 +27,14 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
 
   # get_ship reads GitHub, Hackatime and Lapse, as the review page does: the test answers for them.
   def with_review_sources(activity = ACTIVITY, readme: { text: "# Cows\n\nA cow game. Run `bin/dev`.", truncated: false, bytes: 33 },
-                           ownership: { repo_owner: "hackclub", repo_name: "sprig", player_login: "casey", owner_is_player: false, notes: [ "The repository belongs to hackclub, not to the player (casey)." ] })
+                           ownership: { repo_owner: "hackclub", repo_name: "sprig", player_login: "casey", owner_is_player: false, notes: [ "The repository belongs to hackclub, not to the player (casey)." ] },
+                           code_range: { base_sha: "base111", head_sha: "head222", compare_url: "https://github.com/hackclub/sprig/compare/base111...head222", files: [ { name: "a.js", status: "added", additions: 10, deletions: 0 } ], notes: [] })
     answer = nil
-    stub_method(Ships::RepoOwnership, :call, ->(*) { ownership }) do stub_method(Ships::ReadmeText, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
+    stub_method(Ships::CodeRange, :call, ->(*) { code_range }) { stub_method(Ships::RepoOwnership, :call, ->(*) { ownership }) do stub_method(Ships::ReadmeText, :call, ->(*) { readme }) { stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
       stub_method(Lapse, :timelapses, ->(*, **) { [ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ] }) do
         stub_method(Ships::AiCoding, :fetch!, ->(*, **) { nil }) { answer = yield }
       end
-    end } end
+    end } end }
     answer
   end
 
@@ -216,6 +217,8 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_equal false, ship.dig("repository", "readme", "truncated")
     assert_equal false, ship.dig("repository", "ownership", "owner_is_player"), "a repository someone else owns is plain"
     assert_match(/belongs to hackclub/, ship.dig("repository", "ownership", "notes", 0))
+    assert_equal "base111", ship.dig("code_range", "base_sha")
+    assert_equal "a.js", ship.dig("code_range", "files", 0, "name")
     assert_equal true, ship.dig("hackatime", "spans_known")
     assert_match(/Not fetched/, ship.dig("hackatime", "per_file", "unavailable"), "never implies per-file activity was checked")
     checks_by_key = ship["checklist"].index_by { it["key"] }

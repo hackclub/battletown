@@ -41,7 +41,7 @@ module AdminMcp::Tools::Ships
           "A ship in full, as the review page shows it, for reviewing or pre-reviewing it: what the player sent (description, playable link, repository, " \
           "the tutorial answer, screenshots: get_ship_screenshot shows one), the player (display name and id, verification, eligibility, their other ships), " \
           "coded hours per day and per Hackatime project, the limits on them (AI coding, art, Lapse) and the most hours the rules allow, the repository " \
-          "(public or not, the README's own text (up to 20,000 characters, `truncated` says if cut; `readme.error` says why it could not be fetched), its size in bytes, fork or template, the commit timeline with coded time between commits), the originality signals, the repository's OWNERSHIP (its owner against the player's GitHub login, and the player's commits against others', in the window and overall), the Hackatime spans (longest stretch and idle gap; per-file/language/branch is said to be unavailable), Lapse " \
+          "(public or not, the README's own text (up to 20,000 characters, `truncated` says if cut; `readme.error` says why it could not be fetched), its size in bytes, fork or template, the commit timeline with coded time between commits), the originality signals, the repository's OWNERSHIP (its owner against the player's GitHub login, and the player's commits against others', in the window and overall), the CODE RANGE (base_sha..head_sha, compare_url, the files changed: what this ship added, for a clone and `git diff`), the Hackatime spans (longest stretch and idle gap; per-file/language/branch is said to be unavailable), Lapse " \
           "recordings, the quests attached with the player's notes, what stands in the way of approving, and the CHECKLIST: every check on the page in order " \
           "(key, question, evidence_available: which get_ship fields answer it and what needs a look outside the MCP, fail_todo is the to-do a No asks for, required, severe, auto_answer when the app answers it, carried when an earlier ship's Yes " \
           "still holds, reviewer_answer from a reviewer's saved draft, suggested and suggested_reason from a pre-review). Also the current review draft. " \
@@ -63,7 +63,7 @@ module AdminMcp::Tools::Ships
                   lapse_recorded: limits.lapse_recorded / 3600.0, lapse_coding: limits.lapse_coding / 3600.0, most_to_approve: limits.most / 3600.0,
                   cut: limits.cut?, over_a_third_ai: limits.over_third?, reason: limits.reason,
                   reviewer_ai_hours: ship.reviewer_ai_hours&.to_f, reviewer_ai_reason: ship.reviewer_ai_reason, reviewer_art_hours: ship.reviewer_art_hours&.to_f },
-        repository: repository(activity, Ships::ReadmeText.call(ship), Ships::RepoOwnership.call(ship, activity)), hackatime: hackatime(activity), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
+        repository: repository(activity, Ships::ReadmeText.call(ship), Ships::RepoOwnership.call(ship, activity)), hackatime: hackatime(activity), code_range: Ships::CodeRange.call(ship, activity), originality: originality, lapse_recordings: lapse.map { it.slice(:name, :at, :duration, :url) },
         screenshots: screenshots(ship), quests: quests(review),
         approval_blockers: Ships::ApprovalBlockers.call(ship).map { { key: it.key, message: it.message, overridable: it.overridable } },
         checklist: checklist(ship, review, activity, originality),
