@@ -9,6 +9,6 @@
   <% if @readiness == :rejected %>
     <%= render "ships/project_rejected", project: @project, ship: @project.rejected_ship %>
   <% else %>
-  <%= render "ships/form", ship: @ship, project: @project, readiness: @readiness, window: @window, previous_ship: @previous_ship, min_seconds: @min_seconds, carry: @carry_ship, details_saved: @details_saved %>
+  <%= render "ships/form", ship: @ship, project: @project, readiness: @readiness, window: @window, previous_ship: @previous_ship, carry: @carry_ship, details_saved: @details_saved %>
   <% end %>
 </div>

@@ -14,7 +14,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # The most SQL statements one dashboard render may run for a typical user (everything on the page at once). The page
   # runs about eighteen; the headroom is for small additions, not for an N+1.
-  QUERY_BOUND = 31 # 30, plus the one query for the one-time Crescent import card (YswsImport::Offer)
+  QUERY_BOUND = 32 # 30, plus the one query for the one-time Crescent import card (YswsImport::Offer) and the commit step's one (the last "I've committed" press)
 
   # Another user's coin balance, in the two ways the page could write it. Large on purpose: the page is full of record ids (/projects/777/link),
   # and a small balance is sometimes one of them.
@@ -26,9 +26,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
     @user = users(:onboarded)
     @today = Hours::Days.today(@user)
     @user.update_columns(created_at: (@today - 30).in_time_zone("UTC"), signed_up_on: @today - 30) # days before the account existed do not count
+    # These tests are about the page without commit marks (a game with no GitHub app); the commit step has its own tests (CommitMarksTest).
+    @github_client_id = Rails.configuration.x.github.client_id
+    Rails.configuration.x.github.client_id = nil
   end
 
   teardown do
+    Rails.configuration.x.github.client_id = @github_client_id
     stop_fake_hackatime # several tests start a fake Hackatime: it must never outlive them (HackatimeHelper#after_teardown checks)
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:hack_club] = nil
@@ -131,16 +135,21 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- the goal card ---
 
-  test "the goal bar never reads more than the goal and cheers a day past it; it has no tick labels" do
+  test "the goal bar runs to the goal; once the goal is met the bar gives way to the next step" do
     make_project(@user)
     connect_hackatime(@user) # the bar shows only while Hackatime is connected
-    add_hours(@user, @today, 420 * 60)
+    @user.update_columns(pace_minutes: 120)
+    add_hours(@user, @today, 30 * 60)
     dashboard
-    assert_select "progress#dash-today-progress[max='3600'][value='3600']"
-    assert_select "#dash-today-text", /Goal smashed! 420 min today/
-    assert_select ".goal-card__meter--done"
-    assert_select ".goal-tick", 1, "a one-hour goal has one mark, at the bar's end"
+    assert_select "progress#dash-today-progress[max='7200'][value='1800']"
+    assert_select ".goal-tick", 1, "one mark, at the bar's end"
     assert_select "#dash-goal h2.visually-hidden", "Daily goal"
+    add_hours(@user, @today, 420 * 60)
+    get dashboard_path
+    assert_select "#dash-goal", 0
+    assert_select "h2#stage-title", "Done for the day."
+    assert_select ".stage__next .next-step__note", "Done for the day."
+    assert_select ".stage__cta", 0, "no button prompts anything"
   end
   test "the goal bar shows when the next streak day opens inside the 5-hour gap, and nothing once the day counted" do
     make_project(@user)
@@ -161,28 +170,25 @@ class DashboardTest < ActionDispatch::IntegrationTest
       assert_select "#dash-streak-line", 0
     end
   end
-  test "the goal bar puts a commit mark at every full hour below the goal and a ship mark at the goal" do
+  test "the goal bar has one tick, at the bar's end, whatever the goal; there are no commit ticks" do
     make_project(@user)
     connect_hackatime(@user) # the bar shows only while Hackatime is connected
     @user.update_columns(pace_minutes: 240)
     add_hours(@user, @today, 90 * 60)
     dashboard
-    assert_select ".goal-tick--commit", 3
-    assert_select ".goal-tick--ship", 1
-    assert_select ".goal-tick--commit .goal-tick__label", /1h · commit/
-    assert_select ".goal-tick--commit .goal-tick__label", /3h · commit/
-    assert_select ".goal-tick--commit[data-goal-mark-percent-value='25.0']", 1
-    assert_select ".goal-tick--commit[data-goal-mark-percent-value='75.0']", 1
-    assert_select ".goal-tick--ship[data-goal-mark-percent-value='100.0']", 1
-    assert_select ".goal-tick.is-done", 1, "only the one-hour commit mark is behind them at 90 minutes"
+    assert_select ".goal-tick", 1
+    assert_select ".goal-tick--goal .goal-tick__full", "goal"
+    assert_select ".goal-tick--goal[data-goal-mark-percent-value='100.0']", 1
+    assert_select ".goal-tick.is-done", 0, "90 minutes is short of a 4 hour goal"
+    assert_select "[class*='goal-tick--commit']", 0
   end
-  test "a goal of an hour or less has one mark at the end, for the commit and the ship together" do
+  test "a goal of an hour or less has the same one tick" do
     make_project(@user)
     connect_hackatime(@user) # the bar shows only while Hackatime is connected
     @user.update_columns(pace_minutes: 30)
     dashboard
     assert_select ".goal-tick", 1
-    assert_select ".goal-tick--ship .goal-tick__label", /commit \+ ship/
+    assert_select ".goal-tick--goal .goal-tick__full", "goal"
     assert_select ".goal-tick.is-done", 0
   end
   test "the daily goal bar stands in the next-step slot once a project is linked" do
@@ -207,13 +213,13 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- the stage's next step ---
 
-  test "before the commit mark the stage says the time until the next commit (for assistive tech) and shows no Ship button and no time text" do
+  test "short of the goal the stage says the time until it (for assistive tech) and shows no Ship button and no time text" do
     make_project(@user)
     connect_hackatime(@user) # the bar shows only while Hackatime is connected
     make_boss
     add_hours(@user, @today, 600)
     dashboard
-    assert_select "h2#stage-title", "You have about 50 minutes until your next commit. What are you going to do?"
+    assert_select "h2#stage-title", "About 50 minutes until you reach today's goal."
     assert_select "h2#stage-title.visually-hidden", 1, "the sentence is for screen readers: nobody else sees it"
     assert_select ".stage__progress, .stage__headline, .stage__hint", 0, "no headline under the boss"
     assert_select ".stage__cta", 0, "no Ship button while hours are short"
@@ -235,21 +241,30 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select ".stage__dev", 0
   end
 
-  test "past the commit mark the sentence is about shipping, and the button is a link once it can ship" do
+  test "past the goal with something to ship the button is a link, with no minimum on its length" do
     project = make_project(@user)
-    connect_hackatime(@user) # the bar shows only while Hackatime is connected
-    code(@user, @today - 1, 1800)
+    connect_hackatime(@user)
     add_hours(@user, @today, 3700)
     dashboard
-    assert_select "h2#stage-title", /until you can ship/
+    assert_select "h2#stage-title", "Done for the day."
     assert_select ".stage a.stage__cta", 0
-
-    code(@user, @today - 2, 1800)
+    code(@user, @today - 1, 600)
     get dashboard_path
     assert_select "h2#stage-title", "You have enough coding time to ship Space Farm."
     assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
     assert_select "#stage-reason", 0
     assert_select "#dash-goal", 0, "the progress bar gives way to the Ship button"
+  end
+
+  test "below the goal there is no Ship button on the dashboard, however long the window" do
+    make_project(@user)
+    connect_hackatime(@user)
+    @user.update_columns(pace_minutes: 240)
+    code(@user, @today - 1, 3 * 3600)
+    add_hours(@user, @today, 10 * 60)
+    dashboard
+    assert_select ".stage a.stage__cta", 0
+    assert_select "#dash-goal", 1
   end
 
   # The lower-rate warning: from an hour before the deflation threshold (5 of 6 hours of unshipped coding), worded by whether the threshold is passed.
@@ -283,14 +298,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     deflation_dashboard(6 * 3600)
     assert_select "#dash-deflation-line", /\AShip before 6h/
-  end
-
-  test "the lower-rate line stands in the goal card under the minutes line while the goal bar shows" do
-    sign_in_as @user
-    long = Ships::Config.current.with(min_seconds: 100 * 3600) # a project that cannot ship yet keeps the goal bar
-    stub_method(Ships::Config, :current, ->(*) { long }) { deflation_dashboard(5 * 3600 + 600) }
-    assert_select "#dash-goal .goal-card__foot #dash-deflation-line.goal-card__text", /\AShip before 6h/
-    assert_select ".stage__next > #dash-deflation-line", 0, "one line, not two"
   end
 
   test "the Slack notice shows as a toast until their account is linked to Slack" do
@@ -355,12 +362,14 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   # --- a ship sent back for changes ---
 
-  test "a rejected latest ship becomes the next step, with the reviewer's reason and a link to fix and ship again" do
+  test "a ship sent back for changes comes first: it beats the commit and ship steps, with the reviewer's to-dos and a link to fix and ship again" do
     project = make_project(@user)
     code(@user, @today - 3, 3600)
     ship = submit_ship(project)
     Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
     connect_hackatime(@user)
+    code(@user, @today - 1, 3600)
+    add_hours(@user, @today, 3600)
     dashboard
     assert_select ".stage__next[data-step='fix']"
     assert_select ".stage a.stage__cta[href^='#{new_project_ship_path(project)}'] .next-step__label", "Your ship needs changes"
@@ -443,6 +452,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     project = make_project(@user)
     code(@user, @today - 1, 3600)
     code(@user, @today - 2, 3600)
+    code(@user, @today, 3600) # the day's goal (an hour) is met: the ship waits for it
     dashboard
     assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
     assert_select "#{CONNECT_FORM} .next-step__label", "Connect Hackatime"
@@ -666,9 +676,9 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
   test "a project name that was cut short with an ellipsis gets no full stop after it" do
     project = make_project(@user, name: "A tool that automates something…")
-    add_hours(@user, @today, 3700) # past the commit mark, with nothing coded on the linked Hackatime project yet
+    add_hours(@user, @today, 3700) # past the goal, with nothing coded on the linked Hackatime project yet
     dashboard
-    assert_select "h2#stage-title", "Code on A tool that automates something… to start toward your next ship."
+    assert_select "h2#stage-title", "Done for the day."
 
     code(@user, @today - 1, 1800)
     code(@user, @today - 2, 1800)
@@ -872,7 +882,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "the goal bar's last tick and its label end inside the bar, at the same margin as the left" do
-    assert_match(/\.goal-tick--ship\.is-marked\s*\{\s*margin-inline-start:\s*-0\.25rem/, dashboard_css)
+    assert_match(/\.goal-tick--goal\.is-marked\s*\{\s*margin-inline-start:\s*-0\.25rem/, dashboard_css)
   end
 
   test "the fighter circles are larger when few people fight, and shrink to the plain size by six" do
@@ -939,8 +949,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-today-text", "7 of 120 min today"
     assert_select ".goal-card__track--streak .goal-streak-mark[data-goal-mark-percent-value='12.5'][aria-hidden=true]:not(.is-done)", 1
     assert_select ".goal-streak-mark__label", "15m"
-    assert_select ".goal-tick--commit .goal-tick__label", /1h · commit/
-    assert_select ".goal-tick--ship .goal-tick__label", /goal · ship/
+    assert_select ".goal-tick--goal .goal-tick__full", "goal"
     assert_select "#dash-goal-marks.visually-hidden", "15-minute streak mark not yet. Daily goal 120 minutes, not yet."
 
     add_hours(@user, @today, 8 * 60)
@@ -955,20 +964,12 @@ class DashboardTest < ActionDispatch::IntegrationTest
       @user.update_columns(pace_minutes: pace)
       dashboard
       assert_select ".goal-streak-mark[data-goal-mark-percent-value='#{percent}']", 1, "pace #{pace}"
-      assert_select ".goal-tick--ship[data-goal-mark-percent-value='100.0']", 1
+      assert_select ".goal-tick--goal[data-goal-mark-percent-value='100.0']", 1
     end
     @user.update_columns(pace_minutes: 15)
     get dashboard_path
     assert_select ".goal-streak-mark", 0
     assert_select ".goal-card__track--streak", 0
-  end
-
-  test "the goal's end label has a short form for narrow screens, and the long words stay for assistive tech" do
-    goal_bar_player!(pace: 240)
-    dashboard
-    assert_select ".goal-tick--ship .goal-tick__full", "goal · ship"
-    assert_select ".goal-tick--ship .goal-tick__short[aria-hidden=true]", "goal"
-    assert_select ".goal-tick--commit .goal-tick__short", 0
   end
 
   test "with nothing else to choose (no pace but theirs finishes the prize) there is no Change goal, and the goal line is where focus goes back" do
@@ -1076,5 +1077,106 @@ class DashboardTest < ActionDispatch::IntegrationTest
     5.times { build_user(created_on: @today - 30).tap { |other| add_hours(other, @today, 900) } }
     more = count_queries { get dashboard_path }
     assert_operator more, :<=, baseline + 3, "baseline #{baseline}, with more data #{more}"
+  end
+
+  # --- the cascade for the one main button, with uncommitted time (Dashboard::Stage; GitHub on, Github::Commits stubbed) ---
+
+  # Coding on the linked Hackatime project, credited (recorded) at `at`: what the uncommitted clock counts from.
+  def code_at(date, seconds, at:)
+    HourEntry.create!(user: @user, local_date: date, seconds: seconds, source: "manual", note: "test", hackatime_project: "space-farm",
+                      idempotency_key: SecureRandom.hex(8), recorded_at: at)
+  end
+
+  # The player's commits found on GitHub, newest first, each at the given time (`since` is what the dashboard asks).
+  def with_commits(*times, status: :ok)
+    commits = times.map { |at| { message: "A commit", at: at.to_f } }
+    result = Github::Result.new(status: status, commits: commits, repo: "octo/cat")
+    stub_method(Github::Commits, :since, ->(**) { result }) { stub_method(Github::Commits, :today, ->(**) { result }) { yield } }
+  end
+
+  def cascade_player!(pace:)
+    Rails.configuration.x.github.client_id = @github_client_id
+    @project = make_project(@user)
+    connect_hackatime(@user)
+    @user.update_columns(pace_minutes: pace)
+  end
+
+  test "goal met with uncommitted time: Commit and ship opens the pop-up, and the goal bar gives way to it" do
+    cascade_player!(pace: 60)
+    code_at(@today - 1, 1800, at: 2.days.ago)
+    code_at(@today, 3600, at: 1.hour.ago)
+    with_commits(status: :no_connection) { dashboard }
+    assert_select ".stage__next[data-step='commit'] button.stage__cta", "Commit and ship Space Farm"
+    assert_select "#dash-goal", 0, "the row replaces the bar"
+    assert_select "dialog#commit-dialog form[action='/auth/github']"
+    assert_select "dialog#commit-dialog", text: /Skip for now/, count: 0
+  end
+
+  test "a commit found after the coding turns the button into Ship" do
+    cascade_player!(pace: 60)
+    code_at(@today - 1, 1800, at: 2.days.ago)
+    code_at(@today, 3600, at: 1.hour.ago)
+    with_commits(5.minutes.ago) { dashboard }
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
+    assert_select ".stage button.stage__cta", 0
+  end
+
+  test "coding after the last commit counts again; a commit from before the coding does not clear it" do
+    cascade_player!(pace: 60)
+    code_at(@today - 1, 1800, at: 2.days.ago)
+    code_at(@today, 3600, at: 5.minutes.ago)
+    with_commits(1.hour.ago) { dashboard }
+    assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
+  end
+
+  test "ten minutes of coding after the commit is nothing; eleven is a commit" do
+    cascade_player!(pace: 60)
+    code_at(@today - 1, 1800, at: 2.days.ago)
+    code_at(@today, 3600, at: 2.hours.ago)
+    code_at(@today, 600, at: 1.minute.ago)
+    with_commits(30.minutes.ago) { dashboard }
+    assert_select ".stage a.stage__cta", "Ship Space Farm"
+    code_at(@today, 60, at: 30.seconds.ago)
+    with_commits(30.minutes.ago) { get dashboard_path }
+    assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
+  end
+
+  test "over an hour uncommitted short of the goal is Commit, below an hour keeps working" do
+    cascade_player!(pace: 240)
+    code_at(@today - 1, 1800, at: 2.days.ago)
+    code_at(@today, 3700, at: 1.minute.ago)
+    with_commits(status: :no_connection) { dashboard }
+    assert_select ".stage__next button.stage__cta", "Commit"
+    HourEntry.where(user: @user, seconds: 3700).update_all(recorded_at: 2.hours.ago)
+    code_at(@today, 1800, at: 1.minute.ago)
+    with_commits(30.minutes.ago) { get dashboard_path }
+    assert_select ".stage__cta", 0
+    assert_select "#dash-goal", 1
+  end
+
+  test "I've committed starts the clock over, so the next commit step waits for new coding" do
+    cascade_player!(pace: 60)
+    @project.update!(repo_url: "https://gitlab.com/octo/cat")
+    code_at(@today - 1, 1800, at: 2.days.ago)
+    code_at(@today, 3600, at: 1.hour.ago)
+    with_commits(status: :not_github) { dashboard }
+    assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
+    with_commits(status: :not_github) { post committed_commit_path }
+    assert_equal [ [ @project.id, "committed" ] ], CommitSkip.where(user: @user).pluck(:project_id, :kind)
+    with_commits(status: :not_github) { get dashboard_path }
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
+    code_at(@today, 1200, at: 21.minutes.from_now) # a sync only counts as new coding for the time that has passed since the press
+    with_commits(status: :not_github) { get dashboard_path }
+    assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
+  end
+
+  test "over 4.5 hours since the last ship asks for the commit before the goal is met, and ships once it is in" do
+    cascade_player!(pace: 240)
+    (1..5).each { |back| code_at(@today - back, 3300, at: (back + 1).days.ago) }
+    code_at(@today, 600, at: 20.minutes.ago)
+    with_commits(status: :no_connection) { dashboard }
+    assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
+    with_commits(5.minutes.ago) { get dashboard_path }
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
   end
 end

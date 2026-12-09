@@ -28,7 +28,7 @@
           <dt>Type</dt><dd><%= project_kind_info(project.kind)[:name] %></dd>
           <dt>Status</dt><dd><%= project.status.humanize %></dd>
           <dt>Started</dt><dd><%= project.created_at.utc.strftime("%b %-d, %Y") %></dd>
-          <dt>GitHub</dt><dd><%= admin_external_link(project.repo_url) || "None" %></dd>
+          <dt><%= project.repo_url.present? ? Projects::RepoUrl.label(project.repo_url) : "Code" %></dt><dd><%= admin_external_link(project.repo_url) || "None" %></dd>
           <dt>Demo</dt><dd><%= admin_external_link(project.demo_url) || "None" %></dd>
           <dt>Hackatime</dt><dd><%= @links.any? ? safe_join(@links.map { |name| tag.span(name, class: "chip-name") }, " ") : "None linked now" %></dd>
         </dl>

@@ -72,6 +72,8 @@ shared:
       from: { enum: *hackatime_from }
     hackatime_link_failed:
       reason: { enum: [ access_denied, scope, other ] }
+    github_link_failed:
+      reason: { enum: [ access_denied, other ] }
     hackatime_needs_reconnect:
       code: { key: true }
     project_created:

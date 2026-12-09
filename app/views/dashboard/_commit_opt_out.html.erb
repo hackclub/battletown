@@ -1,0 +1,2 @@
+<%# The small quiet "I don't use GitHub" link under a commit step's main button (CommitsController#opt_out): it switches the pop-up to the paste-a-git-link mode. -%>
+<%= button_to "I don't use GitHub", commit_opt_out_path, method: :post, class: "btn btn--sm btn--ghost", form: { data: { turbo: false } } %>

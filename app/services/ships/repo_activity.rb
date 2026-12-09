@@ -1,4 +1,3 @@
-require "net/http"
 require "json"
 
 module Ships
@@ -7,12 +6,19 @@ module Ships
   # coded time between commits (the player's heartbeat spans, the same `read` scope the hours use). Cached for ten minutes per ship. Never raises: an
   # answer GitHub or Hackatime would not give is `repo: "unknown"` / no spans, and the page then asks the reviewer instead of answering for them.
   #
-  #   repo      "public", "private" (GitHub says no such repository to the public, so private or gone) or "unknown"
+  #   repo      "public", "private" (GitHub says no such repository to the public, so private or gone), "unknown" or "other" (the link is to another git host:
+  #             GitHub is never asked, the reviewer looks at the code themselves)
   #   commits   [{ sha, message (first line, 120 chars), at (epoch seconds), seconds (coded time since the previous commit, or nil without spans) }]
+  #             For "other", and for a player who chose "I don't use GitHub" (even when the link is on github.com), the commits are the player's own "I've committed"
+  #             presses (CommitSkip, kind "committed") for this project inside the window, the same shape as a GitHub commit (no sha), so everything that reads
+  #             commits treats them alike; `source: "self_reported"` on the result is the only marker.
+  #             Only the player's own commits count (GitHub's `author=<login>` from their GithubConnection, rows re-checked), so a repository shared with
+  #             others shows only theirs. A player with no GitHub connection cannot be picked out: every commit is kept and `all_authors: true` says so.
+  #             A connected player whose own list is empty while the repository does have commits in the window (their pushes carry an email that is not linked to their
+  #             GitHub account, so GitHub gives them no author) gets `others_commits: true`, so the timeline can say why it is empty.
   #   spans     [[start, end]] epoch seconds of coded time inside the window, or nil when Hackatime cannot say
   #   from, to  the window as epoch seconds (the player's own days)
   module RepoActivity
-    API = "https://api.github.com".freeze
     TTL = 10.minutes
     MAX_COMMITS = 100
     # Lines added and removed need one GitHub request per commit (the list does not carry them), so only the newest few are fetched without a token:
@@ -23,7 +29,7 @@ module Ships
     module_function
 
     def call(ship, http: method(:fetch), spans_source: -> { spans(ship) })
-      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}", expires_in: TTL) { build(ship, http, spans_source) }
+      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}/#{ship.user.github_connection&.login}/#{ship.user.github_opted_out?}", expires_in: TTL) { build(ship, http, spans_source) }
     end
 
     def build(ship, http, spans_source)
@@ -33,19 +39,39 @@ module Ships
       spans = safely { spans_source.call }
       commits = []
       repo = "unknown"
+      login = ship.user.github_connection&.login.presence
       match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(ship.repo_url).to_s)
+      repo = "other" if !match && Projects::RepoUrl.normalize(ship.repo_url)
+      # A player who chose "I don't use GitHub" says "I've committed" instead, whichever host their link is on: their presses are their commits, so a github.com link
+      # does not draw every author's commits as if they were theirs. The repository itself (visibility, fork, README) is still read from GitHub.
+      self_reporting = repo == "other" || ship.user.github_opted_out?
+      others_commits = false
       if match
         path = "/repos/#{match[:owner]}/#{match[:repo]}"
         repo_response = http.call(path)
         repo = visibility(repo_response)
         info = repo_info(repo_response) if repo == "public"
         readme = readme_size(http.call("#{path}/readme")) if repo == "public"
-        commits = commit_list(http.call("#{path}/commits?per_page=#{MAX_COMMITS}&since=#{from.utc.iso8601}&until=#{to.utc.iso8601}")) if repo == "public"
+        if repo == "public" && !self_reporting
+          query = { per_page: MAX_COMMITS, since: from.utc.iso8601, until: to.utc.iso8601, author: login }.compact.to_query
+          commits = commit_list(http.call("#{path}/commits?#{query}"), login)
+          others_commits = login.present? && commits.empty? && commit_list(http.call("#{path}/commits?#{{ per_page: 1, since: from.utc.iso8601, until: to.utc.iso8601 }.to_query}")).any?
+        end
       end
-      commits = with_stats(commits, http, path) if repo == "public"
+      commits = with_stats(commits, http, path) if repo == "public" && !self_reporting
+      commits = self_reported(ship, from, to) if self_reporting
       attributed = attribute(commits, spans, from.to_f)
-      { repo: repo, info: info || {}, readme: readme, commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
+      { repo: repo, source: (self_reporting ? "self_reported" : "github"), info: info || {}, readme: readme, all_authors: (repo == "public" && !self_reporting && login.nil?), others_commits: others_commits,
+        commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
         uncommitted: spans && overlap(spans, (commits.last&.dig(:at) || from.to_f), to.to_f).round }
+    end
+
+    # A non-GitHub link has no commits to read, so the player's "I've committed" presses in the window stand in for them, oldest first. Old "skip" rows are not
+    # commits and are left out.
+    def self_reported(ship, from, to)
+      CommitSkip.where(user_id: ship.user_id, project_id: ship.project_id, kind: "committed", created_at: from..to).order(:created_at).map do |press|
+        { sha: nil, short: nil, message: "Marked as committed", body: nil, at: press.created_at.to_f }
+      end
     end
 
     def visibility(response)
@@ -79,11 +105,13 @@ module Ships
       nil
     end
 
-    def commit_list(response)
+    def commit_list(response, login = nil)
       code, body = response
       return [] unless code == 200
 
       Array(JSON.parse(body.to_s)).filter_map do |row|
+        next if login && !row.dig("author", "login").to_s.casecmp?(login)
+
         at = Time.zone.parse(row.dig("commit", "committer", "date").to_s)&.to_f
         full = row.dig("commit", "message").to_s
         { sha: row["sha"].to_s, short: row["sha"].to_s.first(7), message: full.lines.first.to_s.strip.first(120), body: full.lines.drop(1).join.strip.first(300), at: at } if at
@@ -144,17 +172,7 @@ module Ships
       nil
     end
 
-    # [status code, body] from GitHub, or [nil, nil] on any network problem.
-    def fetch(path)
-      uri = URI("#{API}#{path}")
-      request = Net::HTTP::Get.new(uri)
-      request["Accept"] = "application/vnd.github+json"
-      request["User-Agent"] = "battletown-review"
-      request["Authorization"] = "Bearer #{ENV['GITHUB_TOKEN']}" if ENV["GITHUB_TOKEN"].present?
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 5) { |connection| connection.request(request) }
-      [ response.code.to_i, response.body ]
-    rescue StandardError
-      [ nil, nil ]
-    end
+    # [status code, body] from GitHub, or [nil, nil] on any network problem (Github::Api, shared with the dashboard's commit mark).
+    def fetch(path) = Github::Api.get(path)
   end
 end

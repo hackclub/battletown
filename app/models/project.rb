@@ -38,7 +38,7 @@ class Project < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :review_status, inclusion: { in: REVIEW_STATUSES }
   validates :guide_key, inclusion: { in: GUIDE_KEYS }, allow_nil: true
-  validate :repo_url_is_a_github_repo
+  validate :repo_url_is_a_repo
   validate :demo_url_is_https
   validate :tutorial_url_is_https
   validate :within_project_limit, on: :create
@@ -171,15 +171,15 @@ class Project < ApplicationRecord
     self.tutorial_url = based_on_tutorial == true ? tutorial_url.to_s.strip.presence : nil
   end
 
-  # Input must be https; "www.", ".git", a trailing slash and capitals are tidied (RepoUrl), anything else is refused.
-  def repo_url_is_a_github_repo
+  # Input must be https and a link to a repository on any git host (GitHub, GitLab, Codeberg, a self-hosted one...). "www.", ".git", a trailing slash and a GitHub link's capitals are tidied (RepoUrl), anything else is refused.
+  def repo_url_is_a_repo
     return if repo_url.blank?
 
     normalized = repo_url.start_with?("https://", "HTTPS://") ? Projects::RepoUrl.normalize(repo_url) : nil
     if normalized
       self.repo_url = normalized
     else
-      errors.add(:repo_url, "should look like https://github.com/your-name/your-repo")
+      errors.add(:repo_url, "should be a link to your repository, like https://github.com/your-name/your-repo")
     end
   end
 

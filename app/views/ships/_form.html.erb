@@ -1,12 +1,12 @@
-<%# Locals: ship, project, readiness, window, previous_ship (nil for a first ship), min_seconds, carry (optional: the rejected ship whose screenshots are offered again) %>
+<%# Locals: ship, project, readiness, window, previous_ship (nil for a first ship), carry (optional: the rejected ship whose screenshots are offered again) %>
 <% config = Game::Config.current %>
-<% form_shown = readiness == :ready || (readiness == :too_few && ship.persisted?) %>
+<% form_shown = readiness == :ready || (readiness == :no_hours && ship.persisted?) %>
 <%# One problem, one message: the tutorial question's errors are shown beside the question (which takes the focus), everything else in the box at the top. -%>
 <% summary = project_error_messages(project) + ship_error_messages(ship, except: ShipsHelper::TUTORIAL_FIELDS + [ :quest_notes ]) %>
 <% linked = project.hackatime_links.sort_by(&:id).map(&:hackatime_project) %>
 <section class="card ship-window stack" aria-labelledby="ship-window-heading">
   <h2 id="ship-window-heading" class="card__title">
-    <% if readiness == :ready || readiness == :too_few %>
+    <% if readiness == :ready %>
       You've coded <%= ship_hours(window.seconds) %> on this project <%= previous_ship ? "since your last ship" : "so far" %>
     <% else %>
       Your hours on this project
@@ -19,21 +19,10 @@
     <p><%= link_to "Link a Hackatime project", "#project-details", class: "btn btn--primary" %></p>
   <% when :no_hours %>
     <p>No coded time on <strong><%= project_saved_name(project) %></strong> <%= previous_ship ? "since your last ship" : "yet" %>. Keep coding with Hackatime running<%= " on #{linked.to_sentence}" if linked.any? %>, then come back and ship it.</p>
-  <% when :too_few %>
-    <p>That's <%= ship_dates_text(window.start_date, window.end_date) %>. You can ship once you have at least <%= ship_hours(min_seconds) %>, so a little more to go.</p>
   <% else %>
     <p>Time coded <%= ship_dates_text(window.start_date, window.end_date) %>, from the Hackatime projects linked to <strong><%= project_saved_name(project) %></strong>.</p>
   <% end %>
 
-  <% unless readiness == :no_link %>
-    <div class="progress progress--prize">
-      <div class="progress__head">
-        <span class="progress__label" id="ship-progress-label">Time you can ship</span>
-        <span class="progress__text"><%= readiness == :ready ? "#{ship_hours(window.seconds)}: enough to ship" : "#{ship_hours(window.seconds)} of #{ship_hours(min_seconds)} needed" %></span>
-      </div>
-      <progress class="progress__bar" max="<%= min_seconds %>" value="<%= [ window.seconds, min_seconds ].min %>" aria-labelledby="ship-progress-label"><%= ship_hours(window.seconds) %></progress>
-    </div>
-  <% end %>
   <% if window.seconds > config.deflation_after_seconds %>
     <p class="ship-hint ship-deflation" id="ship-deflation-note">This ship is past <%= config.deflation_after_seconds / 3600 %> hours: hours past <%= config.deflation_after_seconds / 3600 %> earn <%= ship_deflated_rate(config) %> coins an hour instead of <%= config.coins_per_hour %>.</p>
   <% end %>
@@ -46,10 +35,10 @@
         <%= readiness == :no_link ? tag.span("To do", class: "badge badge--warning") : tag.span("Done", class: "badge badge--success") %>
       </li>
       <li>
-        <span>At least <%= ship_hours(min_seconds) %> coded since your last ship</span>
+        <span>Some time coded since your last ship</span>
         <%= readiness == :ready ? tag.span("Done", class: "badge badge--success") : tag.span("To do", class: "badge badge--warning") %>
       </li>
-      <%# What is already SAVED counts as done (the project's GitHub link, the draft's description); what is only typed in the form is not. -%>
+      <%# What is already SAVED counts as done (the project's git link, the draft's description); what is only typed in the form is not. -%>
       <li>
         <span>A few words on what you built this time</span>
         <% if ship.persisted? && ship.description_in_database.present? %>
@@ -59,7 +48,7 @@
         <% end %>
       </li>
       <li>
-        <span>A public GitHub link so the reviewer can open it</span>
+        <span>A public git link so the reviewer can open it</span>
         <% if project.repo_url_in_database.present? %>
           <%= tag.span("Done", class: "badge badge--success") %>
         <% else %>
@@ -104,9 +93,6 @@
 <% end %>
 <%# One form for the project's details and the ship. While a ship cannot be written yet (nothing linked, no hours) it saves only the details. -%>
 <% if form_shown %>
-  <% if readiness == :too_few %>
-    <p class="alert ship-hint">Your draft is saved. You can submit it once you have at least <%= ship_hours(min_seconds) %>.</p>
-  <% end %>
   <%= details_note %>
   <section class="card" aria-labelledby="project-details">
     <%= form_with model: project, scope: :project, url: (ship.persisted? ? ship_path(ship) : project_ships_path(project)), method: (ship.persisted? ? :patch : :post), multipart: feature?(:ship_screenshots), class: "projects-form ship-form stack" do |f| %>

@@ -20,6 +20,10 @@
     <%= render "dashboard/crew_dialog", d: @dashboard if @dashboard.boosts.crew %>
     <%= render "dashboard/merch_dialog", d: @dashboard if @dashboard.boosts.merch %>
   <% end %>
+  <%# The commit pop-up, while a commit is due or just after Connect GitHub / Check again (/dashboard?commit=1 opens it). -%>
+  <% if @dashboard.commit_progress.enabled && !turbo_frame_request? && (@dashboard.stage.cta == :commit || params[:commit] == "1") %>
+    <%= render "dashboard/commit_dialog", d: @dashboard, open: params[:commit] == "1" %>
+  <% end %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
     <%= render "shop/item_dialog", prize: prize_record, total: @dashboard.coin_total, goal_key: prize_record.key, swap: true %>
   <% end %>

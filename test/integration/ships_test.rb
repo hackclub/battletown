@@ -143,14 +143,13 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "details.ship-rules", 1
   end
 
-  test "a linked project with too few hours explains the minimum and shows no form" do
+  test "a linked project with a short window still shows the ship form: there is no minimum" do
     code(@user, D[9], 1800)
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
     assert_select ".ship-window", text: /0\.5 hours/
-    assert_select ".ship-window", text: /at least 1 hour/
-    assert_select "form.ship-form", 0
+    assert_select "form.ship-form", 1
   end
 
   test "a linked project with no hours says to keep coding" do
@@ -254,18 +253,17 @@ class ShipsTest < ActionDispatch::IntegrationTest
       post project_ships_path(@project), params: { ship: { description: "", repo_url: "https://example.com/not-github", demo_url: "http://insecure.example" }, ship_action: "submit" }
     end
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", text: /GitHub link should look like/
+    assert_select ".projects-errors li", text: /Git link should be a link to your repository/
     assert_select ".projects-errors li", text: /Demo link should be a full link/
     assert_select ".projects-errors li", text: /Description needs a few words/
     assert_select "input[name='project[repo_url]'][value=?]", "https://example.com/not-github"
   end
 
   test "submitting a project that cannot be shipped is explained, not an error page" do
-    code(@user, D[9], 600)
     sign_in_as @user
     post project_ships_path(@project), params: ship_params
     assert_response :unprocessable_content
-    assert_select ".ship-window", text: /at least 1 hour/
+    assert_select ".ship-window", text: /No coded time/
     assert_equal 0, Ship.count
   end
 

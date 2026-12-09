@@ -63,9 +63,9 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select "input[type=hidden][name='hackatime_link[managed]'][value='1']", 1
   end
 
-  test "the GitHub link says a ship needs it on the edit page too, and the project field is not confused with the ship's description" do
+  test "the git link says a ship needs it on the edit page too, and the project field is not confused with the ship's description" do
     get edit_project_path(@project)
-    assert_select "label[for=project_repo_url]", "GitHub link (you need one to ship)"
+    assert_select "label[for=project_repo_url]", "Git link (you need one to ship)"
     assert_select "label[for=project_idea]", "What is this project? (optional)"
     assert_select "#project-idea-hint", /what you built in each ship is written when you ship/
     assert_select ".muted", /What you built this time (and your screenshots )?(is|are) written on the ship page/
@@ -77,12 +77,12 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
       css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
     end
     todo = sign_in_checklist.call
-    assert_equal "To do", todo["A public GitHub link so the reviewer can open it"]
+    assert_equal "To do", todo["A public git link so the reviewer can open it"]
     assert_equal "When you can ship", todo["A few words on what you built this time"]
 
     @project.update!(repo_url: REPO)
     saved = sign_in_checklist.call
-    assert_equal "Done", saved["A public GitHub link so the reviewer can open it"]
+    assert_equal "Done", saved["A public git link so the reviewer can open it"]
     assert_equal "When you can ship", saved["A few words on what you built this time"], "nothing to write a ship about yet"
   end
 
@@ -93,12 +93,12 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     get edit_ship_path(draft)
     items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
     assert_equal "Done", items["A few words on what you built this time"]
-    assert_equal "To do", items["A public GitHub link so the reviewer can open it"]
+    assert_equal "To do", items["A public git link so the reviewer can open it"]
 
     patch ship_path(draft), params: ship_post(project: { repo_url: "not a link" }, action: "draft")
     assert_response :unprocessable_content
     items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    assert_equal "To do", items["A public GitHub link so the reviewer can open it"], "what is only typed in the form is not saved"
+    assert_equal "To do", items["A public git link so the reviewer can open it"], "what is only typed in the form is not saved"
   end
 
   test "a ship page with no coded time says how to start, naming the linked Hackatime project" do
@@ -229,9 +229,9 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
 
   test "a bad detail or a bad link saves nothing at all" do
     other = make_project(@user, name: "Other", hackatime: "taken")
-    patch project_path(@project), params: { project: details(repo_url: "https://gitlab.com/a/b"), hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "fresh" ] } }
+    patch project_path(@project), params: { project: details(repo_url: "https://gitlab.com/a"), hackatime_link: { managed: "1", hackatime_projects: [ "space-farm", "fresh" ] } }
     assert_response :unprocessable_content
-    assert_select ".projects-errors li", /GitHub link should look like/
+    assert_select ".projects-errors li", /Git link should be a link to your repository/
     assert_select "input[name='project[name]'][value='Space Farm 2']", 1, "what was typed is kept"
     assert_select "input[name='hackatime_link[hackatime_projects][]'][value=fresh]", 0 # no Hackatime connection: only the linked names are listed
     @project.reload
@@ -318,11 +318,10 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
 
     @project.update_columns(name: "Space Farm")
     HourEntry.delete_all
-    code(@user, D[9], 600)
     post project_ships_path(@project), params: ship_post
     assert_response :unprocessable_content
-    assert_select ".ship-window", text: /at least 1 hour/
-    assert_equal "Space Farm 2", @project.reload.name, "refused for too few hours, the details still went in"
+    assert_select ".ship-window", text: /No coded time/
+    assert_equal "Space Farm 2", @project.reload.name, "refused for no coded time, the details still went in"
   end
 
   test "a draft keeps the project and the ship consistent, and continuing it edits the same fields" do

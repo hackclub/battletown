@@ -10,7 +10,7 @@
   <section class="hero" aria-labelledby="landing-title">
     <div class="hero__stage">
       <%= image_tag "landing/hero-art-1920.webp",
-            alt: "Painted scene of a colourful town. A large armoured warrior in a cat-ear helmet holds a scythe, and a small caped fighter in front of them holds a sword.",
+            alt: "Painted scene of a colorful town. A large armored warrior in a cat-ear helmet holds a scythe, and a small caped fighter in front of them holds a sword.",
             class: "hero__art", width: 1920, height: 1236, fetchpriority: "high", decoding: "async",
             srcset: hero_art_srcset, sizes: "100vw" %>
       <%= image_tag "landing/hero-wash.svg", alt: "", class: "hero__wash", width: 1440, height: 1024 %>
@@ -101,7 +101,7 @@
         <% if (art = boss[:art]) %>
           <%= image_tag art[:path], alt: art[:alt], class: "fight__boss fight__boss--own", width: art[:width], height: art[:height], loading: "lazy", decoding: "async" %>
         <% else %>
-          <%= image_tag "landing/boss.webp", alt: "A tall armoured boss in a white cat-eared helmet, holding a huge spiked blade", class: "fight__boss", width: 1500, height: 1453, loading: "lazy", decoding: "async" %>
+          <%= image_tag "landing/boss.webp", alt: "A tall armored boss in a white cat-eared helmet, holding a huge spiked blade", class: "fight__boss", width: 1500, height: 1453, loading: "lazy", decoding: "async" %>
         <% end %>
         <%# Its name on a plate under its feet, where a long one has room to wrap (the sign board above is sized to its text and sits right over the bar). -%>
         <% if boss[:name] %><p class="fight__name"><span><%= boss[:name] %></span></p><% end %>

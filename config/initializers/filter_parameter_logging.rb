@@ -3,7 +3,7 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :code, :state, :id_token, :access_token, :client_secret, :phone, :birthdate, :address,
   :street, :locality, :region, :postal, :zip,
-  :project_idea, :idea, :repo_url, :demo_url, :hackatime_project, "project.name", :display_name, :slack_id, :time_zone, :coding_time, :coding_day_names, :prize_key, :referral_source,
+  :project_idea, :idea, :repo_url, /\Arepo\z/, :demo_url, :hackatime_project, "project.name", :display_name, :slack_id, :time_zone, :coding_time, :coding_day_names, :prize_key, :referral_source,
   # The public profile name (a chosen name) and the profile's opaque address segment.
   :profile_name, :slug,
   # Exactly `name`: project names are free text, and this also hides the database logger's bind values at debug level.
