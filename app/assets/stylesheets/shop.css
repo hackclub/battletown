@@ -310,23 +310,21 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 .ship-to__form, .ship-to__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ship-to__label { font-weight: 700; }
 .ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
-/* The sale ribbon at the top of the Armoury: the pink body with the Armoury's chunky navy outline and hard shadow, darker swallowtail ends
-   tucked behind it, and a slight tilt; it does not move. It takes back the page's top padding, so the top row below it does not. */
-.shop-sale-banner-wrap { display: flex; justify-content: center; margin-block-start: calc(var(--space-8) * -1); padding: var(--space-6) 3.5rem var(--space-2); overflow-x: clip; }
-.shop-sale-banner { --tail: #d63a7d; position: relative; margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight);
-  text-align: center; text-wrap: balance; transform: rotate(-2deg); }
-/* The body is its own layer above the tails (the tilt makes the ribbon a stacking context, which would paint the tails over its own background). */
-.shop-sale-banner__body { position: relative; z-index: 1; display: block; padding: var(--space-2) var(--space-6) var(--space-3); background: var(--color-primary);
-  color: var(--color-primary-contrast); border: 3px solid var(--color-navy); border-radius: 0; box-shadow: 0 0.35rem 0 var(--color-navy); }
-.shop-sale-banner::before, .shop-sale-banner::after { content: ""; position: absolute; z-index: 0; inset-block: 0.7rem -0.7rem; inline-size: 2.75rem;
-  background: var(--tail); }
-.shop-sale-banner::before { inset-inline-start: -2.2rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%); }
-.shop-sale-banner::after { inset-inline-end: -2.2rem; clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%); }
+/* The sale banner at the top of the Armoury, drawn like the price tags on the shelf: a darker edge with the face inset on it, both cut to an uneven
+   four-sided shape, a slight tilt and a soft shadow, no outline. Pink instead of the tags' cream. It takes back the page's top padding, so the top row
+   below it does not. */
+.shop-sale-banner-wrap { display: flex; justify-content: center; margin-block-start: calc(var(--space-8) * -1); padding: var(--space-6) var(--space-4) var(--space-2); }
+.shop-sale-banner { position: relative; isolation: isolate; margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: var(--leading-tight);
+  text-align: center; text-wrap: balance; transform: rotate(-1deg); filter: drop-shadow(0 0.25rem 0.2rem rgb(30 4 8 / 0.25)); }
+.shop-sale-banner::before, .shop-sale-banner::after { content: ""; position: absolute; z-index: -1; inset: 0; }
+.shop-sale-banner::before { background: #c42c6c; clip-path: polygon(0 10%, 100% 0, 97.5% 100%, 1.5% 90%); }
+.shop-sale-banner::after { inset: 0.4rem; background: linear-gradient(90deg, #ff3d8e, var(--color-primary) 55%, #ff63a8); clip-path: polygon(0 11%, 99.6% 2%, 97.3% 98%, 1.6% 88%); }
+.shop-sale-banner__body { display: block; padding: var(--space-4) var(--space-10, 2.75rem) var(--space-5, 1.25rem); color: var(--color-primary-contrast); }
 .shop-sale-banner__word { display: block; font-size: 1.6em; line-height: 1; text-transform: uppercase; letter-spacing: 0.06em; }
 .shop-sale-banner-wrap + .shop-hud { margin-block-start: 0; }
 @media (min-width: 48rem) {
   .shop-sale-banner-wrap { margin-block-start: calc(var(--space-12) * -1); padding-block-start: var(--space-8); } /* the page's top padding is larger here */
   .shop-sale-banner { font-size: var(--text-2xl); }
-  .shop-sale-banner__body { padding-inline: 2.5rem; }
+  .shop-sale-banner__body { padding-inline: 3.5rem; }
   .shop-sale-banner__word { display: inline; font-size: 1.3em; margin-inline-end: 0.3em; }
 }
