@@ -49,6 +49,39 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_equal({ "readme" => "yes" }, draft["suggested"])
   end
 
+  test "a later pre-review replaces its OWN to-dos and technical features, but not one a reviewer edited" do
+    suggest(todos: [ "First try" ], technical_features: "First features.")
+    result = suggest(todos: [ "Second try" ], technical_features: "Second features.")
+    assert_equal "saved", result.note
+    assert_equal "saved", result.technical_features
+    draft = @ship.reload.review_draft
+    assert_equal "- Second try", draft["note"]
+    assert_equal({ "note" => "- Second try", "technical_features" => "Second features." }, draft["suggested_fields"])
+
+    Ships::ReviewDraft.save(@ship, draft.slice(*Ships::ReviewDraft::KEYS).merge("note" => "- Second try, my words"), by: @reviewer)
+    draft = @ship.reload.review_draft
+    assert_equal({ "technical_features" => "Second features." }, draft["suggested_fields"], "the edited note is no longer Claude's; the untouched one still is")
+    result = suggest(todos: [ "Third try" ], technical_features: "Third features.")
+    assert_equal "kept_reviewers", result.note
+    assert_equal "saved", result.technical_features
+    assert_equal "- Second try, my words", @ship.reload.review_draft["note"]
+  end
+
+  test "clear withdraws Claude's own suggestion and never a reviewer's answer" do
+    @ship.update_columns(review_draft: { "answers" => { "name" => "no" } })
+    suggest(answers: { "demo" => { "answer" => "no", "reason" => "404" }, "time" => { "answer" => "yes", "reason" => "ok" } })
+    result = suggest(answers: { "demo" => { "answer" => "clear" }, "name" => { "answer" => "clear" }, "ai" => { "answer" => "clear" } })
+    assert_equal %w[demo], result.withdrawn
+    assert_equal %w[name], result.answered_by_reviewer
+    assert_equal %w[ai], result.unchanged, "nothing of Claude's to withdraw there"
+    draft = @ship.reload.review_draft
+    assert_equal({ "time" => "yes" }, draft["suggested"])
+    assert_equal({ "time" => "ok" }, draft["reasons"])
+    assert_equal({ "name" => "no" }, draft["answers"])
+    suggest(answers: { "time" => { "answer" => "clear" } })
+    assert_nil @ship.reload.review_draft["suggested"], "no suggestion left, none kept"
+  end
+
   test "the same pre-review twice changes nothing the second time" do
     args = { answers: { "time" => { "answer" => "yes", "reason" => "Matches." } }, todos: [ "A" ] }
     assert suggest(**args).changed

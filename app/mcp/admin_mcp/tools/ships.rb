@@ -197,13 +197,14 @@ module AdminMcp::Tools::Ships
     writes "prereview_ship", "Pre-review a ship",
            "Saves suggested answers for a waiting ship's checklist into its review draft, without deciding anything: the reviewer opens the ship and sees each " \
            "suggestion tagged \"(Claude: reason)\", changes any with the usual Change button, and presses Send themselves. answers maps check keys (from get_ship's " \
-           "checklist) to { answer: yes or no, reason: one line }. todos is the Changes needed list (one short to-do each, in the player's terms: get_ship's " \
+           "checklist) to { answer: yes, no or clear, reason: one line }: clear withdraws YOUR earlier suggestion for that check (a reviewer's answer is never touched). todos is the Changes needed list (one short to-do each, in the player's terms: get_ship's " \
            "fail_todo is the usual wording), and technical_features the approval's technical features. A check a reviewer already answered, and a to-do note or " \
-           "technical features a reviewer already wrote, are never replaced: they come back in answered_by_reviewer and kept_reviewers. The same call twice " \
-           "changes nothing. Nobody is told. Answers { suggested, unchanged, answered_by_reviewer, unknown, todos, technical_features, draft }.",
+           "technical features a reviewer typed or edited, are never replaced: they come back in answered_by_reviewer and kept_reviewers. A to-do note or technical features " \
+           "an earlier pre-review wrote and nobody has edited ARE replaced by the new ones. The same call twice " \
+           "changes nothing. Nobody is told. Answers { suggested, unchanged, withdrawn, answered_by_reviewer, unknown, todos, technical_features, draft }.",
            { ship_id: { type: "integer", description: "The ship ID." },
-             answers: { type: "object", description: "Check key => { answer: \"yes\" | \"no\", reason: one line, at most #{Ships::ReviewDraft::REASON_MAX} characters }.",
-                        additionalProperties: { type: "object", properties: { answer: { type: "string", enum: Ships::ReviewDraft::ANSWERS }, reason: { type: "string", maxLength: Ships::ReviewDraft::REASON_MAX } },
+             answers: { type: "object", description: "Check key => { answer: \"yes\" | \"no\" | \"clear\" (withdraw your suggestion), reason: one line, at most #{Ships::ReviewDraft::REASON_MAX} characters }.",
+                        additionalProperties: { type: "object", properties: { answer: { type: "string", enum: [ *Ships::ReviewDraft::ANSWERS, Ships::ReviewDraft::CLEAR ] }, reason: { type: "string", maxLength: Ships::ReviewDraft::REASON_MAX } },
                                                 required: %w[answer] } },
              todos: { type: "array", items: { type: "string" }, maxItems: Ship::TODO_MAX, description: "The to-do list for Changes needed, one thing each." },
              technical_features: { type: "string", maxLength: Ship::DESCRIPTION_MAX, description: "What is technically interesting: the hard parts, libraries, algorithms, hardware." } },
@@ -219,7 +220,7 @@ module AdminMcp::Tools::Ships
                            metadata: { ship_id: ship.id, suggested: result.suggested.join(",").first(200), answered_by_reviewer: result.answered_by_reviewer.join(",").first(200),
                                        todos: result.note, technical_features: result.technical_features })
       end
-      { suggested: result.suggested, unchanged: result.unchanged, answered_by_reviewer: result.answered_by_reviewer, unknown: result.unknown,
+      { suggested: result.suggested, unchanged: result.unchanged, withdrawn: result.withdrawn, answered_by_reviewer: result.answered_by_reviewer, unknown: result.unknown,
         todos: result.note, technical_features: result.technical_features, draft: result.draft }
     rescue Ships::ReviewDraft::Invalid => error
       raise AdminMcp::Refused, error.message
