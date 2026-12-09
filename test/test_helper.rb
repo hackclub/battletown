@@ -7,6 +7,13 @@ require "rails/test_help"
 # Rails.env to "development" (sessions_test), the controller kept the skip for the rest of that process and route_security_test then got a 404 where it
 # expected a 422. Which test runs first changes with the seed and the worker, so this failed on some CI runs and never on the same test twice.
 Rails.application.eager_load!
+
+# ProcessCache picks its store the first time anything asks for it: a null store in test, a real in-memory one otherwise (`Rails.env.test?`). Several tests
+# swap Rails.env to "development" around a request (sessions_test, staff_ui_test, basecoat_test, dev_simulator_panel_test), so when one of those was the first
+# to reach it in a process, the process kept a real store for good. Then a flag written once per person per day (AnalyticsSiteDay.touch, whose fixtures
+# have the same ids in every test), a count kept for a minute (the landing page's onboarded count) or a shop image cached by hash stuck from one test into
+# the next, and a test passed or failed by which test had run before it. Choose now, under the test environment.
+ProcessCache.store
 require_relative "support/features_helper"
 require_relative "support/analytics_helper"
 require_relative "support/stub_method"
