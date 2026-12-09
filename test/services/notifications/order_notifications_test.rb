@@ -35,6 +35,13 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     kind ? scope.where(kind: kind) : scope
   end
 
+  def content_for(row) = with_env("APP_URL" => APP) { Notifications::Message.content(row, @buyer.reload) }
+
+  def assert_order_button(row, order)
+    button = content_for(row).blocks.last[:elements].sole
+    assert_equal [ "See your order", "#{APP}/shop/orders/#{order.id}", "primary" ], [ button[:text][:text], button[:url], button[:style] ]
+  end
+
   def text_for(row) = with_env("APP_URL" => APP) { Notifications::Message.build(row, @buyer.reload) }
 
   def run_dispatcher(adapter, now: NOON + 1.minute, enabled: "true")
@@ -142,7 +149,8 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     Orders::Ship.call(order: order, by: @staff, as: :staff, tracking: { carrier: "ups", number: TRACKING }, note: "Packed in a blue box")
     text = text_for(rows("order_shipped").sole)
     assert_includes text, Prize.find("tshirt").name
-    assert_includes text, "#{APP}/shop/orders/#{order.id}"
+    assert_no_match(%r{https?://}, text)
+    assert_order_button(rows("order_shipped").sole, order)
     [ TRACKING, "ups", "UPS", "blue box", "tracking" ].each { |leak| assert_not_includes text, leak }
     assert_no_match(/\{|\}/, text)
   end
@@ -152,14 +160,14 @@ class Notifications::OrderNotificationsTest < ActiveSupport::TestCase
     Orders::Fulfil.call(order: order, by: @staff, as: :staff)
     text = text_for(rows("order_fulfilled").sole)
     assert_includes text, "handed over"
-    assert_includes text, "#{APP}/shop/orders/#{order.id}"
+    assert_order_button(rows("order_fulfilled").sole, order)
   end
 
   test "cancelled and refunded say how many coins came back, but not why" do
     cancelled = order_for
     Orders::Cancel.call(order: cancelled, by: @staff, as: :staff, reason_code: "fraud_abuse", note: "Resale account")
     text = text_for(rows("order_cancelled").sole)
-    assert_includes text, "was cancelled. Your 50 coins are back."
+    assert_includes text, "was canceled. Your 50 coins are back."
     refunded = order_for
     Orders::Ship.call(order: refunded, by: @staff, as: :staff)
     Orders::Refund.call(order: refunded, by: @staff, as: :staff, reason_code: "address_problem", note: "Lost parcel")

@@ -120,12 +120,13 @@ class Dms::DeliveryTest < ActiveSupport::TestCase
     assert_equal "queued", DmSend.sole.status
   end
 
-  test "other kinds still go out as plain text with no blocks" do
+  test "a daily reminder goes out as its text and one button to the dashboard, never as an engine DM" do
     due = Time.utc(2026, 11, 11, 18, 30)
     Notifications::Scheduler.schedule_next(@user, now: due - 6.hours)
     adapter = NotificationsHelper::FakeAdapter.new
     run_dispatcher(adapter, now: due + 1.minute)
-    assert_nil adapter.calls.sole[:blocks]
+    assert_equal %w[section actions], adapter.calls.sole[:blocks].map { |block| block[:type] }
+    assert_equal "#{APP}/dashboard", adapter.calls.sole[:blocks].last[:elements].sole[:url]
     assert_equal Notifications::Config.current.template("daily_reminder"), adapter.calls.sole[:text]
   end
 

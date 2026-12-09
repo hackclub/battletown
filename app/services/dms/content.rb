@@ -20,6 +20,24 @@ module Dms
       for_send(send)
     end
 
+    # Text plus a row of buttons, the same section + actions blocks an engine DM has, for the fixed notifications (Notifications::Message). `buttons` are
+    # Block Kit button elements (see .link_button / .action_button); with none, only the section is sent.
+    def self.with_buttons(text, buttons)
+      blocks = [ { type: "section", text: { type: "mrkdwn", text: text } } ]
+      blocks << { type: "actions", elements: buttons } if buttons.any?
+      new(text: text, blocks: blocks)
+    end
+
+    # A button that opens `url` (no action_id needed beyond Slack's uniqueness rule within one block).
+    def self.link_button(label, url, action_id:, style: nil)
+      { type: "button", text: { type: "plain_text", text: label.to_s.first(DmVariant::LABEL_MAX) }, action_id: action_id, url: url }.tap { |button| button[:style] = style if style }
+    end
+
+    # A button that sends a press to SlackInteractions with `value` (any JSON-able thing, up to 2000 characters once encoded).
+    def self.action_button(label, action_id:, value:, style: nil)
+      { type: "button", text: { type: "plain_text", text: label.to_s.first(DmVariant::LABEL_MAX) }, action_id: action_id, value: JSON.generate(value) }.tap { |button| button[:style] = style if style }
+    end
+
     def self.for_send(send)
       variant = send.dm_variant
       vars = send.vars

@@ -3,4 +3,5 @@
 Rails.application.config.to_prepare do
   SlackInteractions.reset! # code reloading in development re-runs this; handlers are classes that reload too
   SlackInteractions.register("dm", Dms::ButtonHandler)
+  SlackInteractions.register("notif", Notifications::ButtonHandler)
 end

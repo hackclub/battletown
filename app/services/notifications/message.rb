@@ -16,11 +16,39 @@ module Notifications
 
     module_function
 
-    def build(row, user, config: Config.current)
+    # The plain text alone (no buttons): Slack's notification and fallback text.
+    def build(row, user, config: Config.current) = content(row, user, config: config)&.text
+
+    # What the dispatcher sends: the text (a Dms::Content, the engine DMs' own text-and-blocks pair) and, under it, the buttons for the kind. A page is
+    # always a button, never an address in the text.
+    def content(row, user, config: Config.current)
       values = values_for(row, user)
       return nil if values.nil?
 
-      render(config.template(row.kind), values)
+      Dms::Content.with_buttons(render(config.template(row.kind), values), buttons_for(row, user, values, config))
+    end
+
+    # Buttons by kind. The first link of a kind is its main action (primary). Answer buttons (team request, link question) go first and are handled by
+    # ButtonHandler (prefix "notif"); their value says which row they answer and who they were sent to.
+    def buttons_for(row, user, values, config)
+      kind = row.kind
+      label = config.button_label(kind)
+      link = values[:link]
+      case kind
+      when "crew_join_request"
+        answer = { r: values[:request_token], u: user.id }
+        [ Dms::Content.action_button("Accept", action_id: "notif:crew_join_request:accept", value: answer, style: "primary"),
+          Dms::Content.action_button("Decline", action_id: "notif:crew_join_request:decline", value: answer),
+          Dms::Content.link_button(label, link, action_id: "notif:crew_join_request:open") ]
+      when "link_question"
+        answer = { s: row.subject_id, u: user.id }
+        [ Dms::Content.action_button("Yes, link it", action_id: "notif:link_question:accept", value: answer, style: "primary"),
+          Dms::Content.action_button("No", action_id: "notif:link_question:decline", value: answer) ]
+      else
+        buttons = [ Dms::Content.link_button(label, link, action_id: "notif:#{kind}:open", style: "primary") ]
+        buttons << Dms::Content.link_button(config.button_label("verify"), ShopHelper::VERIFY_URL, action_id: "notif:#{kind}:verify") if values[:verify]
+        buttons
+      end
     end
 
     def render(template, values)
@@ -30,7 +58,7 @@ module Notifications
     # nil means "do not send".
     def values_for(row, user)
       case row.kind
-      when "daily_reminder" then {}
+      when "daily_reminder" then { link: Links.dashboard }
       when "link_question" then link_question(row, user)
       when "ship_reminder", "ship_mvp" then ship_reminder(row, user)
       when "ship_approved" then ship_approved(row, user)
@@ -62,7 +90,7 @@ module Notifications
       request = TeamJoinRequest.pending.includes(:user).find_by(id: row.subject_id)
       return nil unless request && Features.enabled?(:team) && TeamMembership.exists?(user_id: user.id, team_id: request.team_id)
 
-      { name: short(request.user.public_name), link: Links.crew_request(request) }
+      { name: short(request.user.public_name), link: Links.crew_request(request), request_token: request.decision_token }
     end
 
     def coins_text(amount) = "#{amount} #{amount == 1 ? 'coin' : 'coins'}"
@@ -89,11 +117,11 @@ module Notifications
 
       # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
       return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], reduction: reduction_text(ship), breakdown: "",
-               unlock_note: unlock_note(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
+               unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
 
       breakdown = ship.coin_lines
       { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned], reduction: reduction_text(ship),
-        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }
+        breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), verify: verify_prompt?(user), link: Links.ship(ship) }
     end
 
     # The coins of an approved ship, line by line, so each boost is seen landing: [["base", 40], ["streak bonus", 8], ["team bonus", 3]]. A boost that paid
@@ -155,11 +183,17 @@ module Notifications
     end
 
     # " Your coins unlock when ..." for Slack: the sentence below with a space before it, or "" for someone who can spend.
-    def unlock_note(user) = unlock_text(user).then { |text| text ? " #{text}" : "" }
+    # The Slack version has no address in it: the verify page is a button (verify_prompt?).
+    def unlock_note(user) = unlock_text(user, address: false).then { |text| text ? " #{text}" : "" }
+
+    # True when the unlock note tells the person to verify their identity, which Slack answers with a "Verify your identity" button.
+    def verify_prompt?(user)
+      %i[ready not_eligible stale].exclude?(user.spend_state) && !user.verification_ineligible? && !user.verification_pending?
+    end
 
     # What the player is told about spending their approved coins, from their spend state (the same states the ship page's note shows: not verified,
     # pending, can't be verified, not eligible, needs a recheck). Nil when they can spend. One plain sentence or two.
-    def unlock_text(user)
+    def unlock_text(user, address: true)
       case user.spend_state
       when :ready then nil
       when :not_eligible then "Your coins are saved, but prizes are only available to people who qualify for Hack Club YSWS programs. #{Eligibility::Config.current.help_line}"
@@ -167,7 +201,7 @@ module Notifications
       else
         if user.verification_ineligible? then "Your Hack Club account can't be verified for this program right now. Your coins are saved and you keep earning. Ask us in #{Support.where_to_ask} and we'll help."
         elsif user.verification_pending? then "Your coins unlock when Hack Club finishes checking your identity. You keep earning in the meantime."
-        else "Your coins unlock when you verify your identity with Hack Club (#{ShopHelper::VERIFY_URL}). You keep earning in the meantime."
+        else "Your coins unlock when you verify your identity with Hack Club#{address ? " (#{ShopHelper::VERIFY_URL})" : ''}. You keep earning in the meantime."
         end
       end
     end
