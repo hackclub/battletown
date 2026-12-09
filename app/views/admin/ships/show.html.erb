@@ -40,7 +40,7 @@
     <% if ship.counts_for_good? %>
       <div class="alert alert--warning admin-warning" role="note">
         <p class="alert__title admin-warning__title">This ship's boss has already been defeated</p>
-        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, or ask for changes, its hours are spent for good: the player can't ship them again and no coins are paid. The player can't withdraw it either. Approving (even with fewer hours) pays as usual.</p>
+        <p>These hours helped bring <%= ship.boss.name %> down. If you reject this ship, its hours are spent for good and no coins are paid. If you ask for changes, the hours go back to the player: the new ship is paid as usual, but those hours deal no second hit to a boss. The player can't withdraw it. Approving (even with fewer hours) pays as usual.</p>
       </div>
     <% end %>
 
@@ -109,10 +109,10 @@
         <section class="card admin-panel" aria-labelledby="ship-changes" <%= "hidden" if editable %>>
           <h2 id="ship-changes" class="card__title">Changes needed</h2>
           <%= form_with url: request_changes_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-changes-form",
-                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Ask for changes? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Ask for changes? The teen sees your list and can ship the same hours again once they have done it.'}" } do |form| %>
+                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Ask for changes? Its boss has already been defeated. The teen can ship the same hours again and is paid as usual, but those hours deal no second hit to a boss.' : 'Ask for changes? The teen sees your list and can ship the same hours again once they have done it.'}" } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick to-do" %>
-              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence, }, class: "select", id: "ship-changes-preset" %>
+              <%= form.select :reason_preset, config.changes_needed_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", id: "ship-changes-preset" %>
             </div>
             <div class="field" data-controller="todo-list" data-todo-list-max-value="<%= Ship::TODO_MAX %>">
               <%= form.label :reason_note, "What should they fix?", for: "ship-changes-note" %>
@@ -126,10 +126,10 @@
         <section class="card admin-panel" aria-labelledby="ship-reject" <%= "hidden" if editable %>>
           <h2 id="ship-reject" class="card__title">Reject</h2>
           <%= form_with url: reject_admin_ship_path(ship, **take_over), method: :patch, class: "admin-form stack", id: "ship-reject-form",
-                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again.' : 'Reject this ship? The teen sees your reason, and this project can never be shipped again.'}" } do |form| %>
+                        data: { turbo_confirm: "#{"Take over from #{holder}? " if @refused}#{ship.counts_for_good? ? 'Reject this ship? Its boss has already been defeated, so its hours are spent for good and the teen cannot ship them again. Their other open ships on this project are withdrawn too.' : 'Reject this ship? The teen sees your reason, this project can never be shipped again, and their other open ships on it are withdrawn.'}" } do |form| %>
             <div class="field">
               <%= form.label :reason_preset, "Quick reason" %>
-              <%= form.select :reason_preset, config.rejection_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
+              <%= form.select :reason_preset, config.reject_reasons, { include_blank: "Pick one (or write your own below)", selected: form_values[:reason_preset].presence }, class: "select", data: { shortcut: "r" } %>
             </div>
             <div class="field">
               <%= form.label :reason_note, "Your own words (optional if you picked one)" %>

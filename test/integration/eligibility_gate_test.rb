@@ -231,8 +231,8 @@ class EligibilityGateTest < ActionDispatch::IntegrationTest
       in_state :not_eligible
       get new_project_ship_path(project)
       assert_response :success
-      assert_select ".ship-note", text: /You can ship any time\./
-      assert_select ".ship-note", text: /#{Regexp.escape(NOT_ELIGIBLE)}/
+      assert_select ".ship-lock", text: /You can still ship now\./
+      assert_select ".ship-lock", text: /#{Regexp.escape(NOT_ELIGIBLE)}/
       assert_select "button[name=ship_action][value=submit]"
 
       assert_difference "Ship.count", 1 do

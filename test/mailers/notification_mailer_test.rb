@@ -9,7 +9,7 @@ class NotificationMailerTest < ActionMailer::TestCase
   setup do
     @user = create_email_user("mail1")
     @values = {
-      "ship_approved" => { project: "Space Farm", hours: "3", coins: 42, locked: true, verify_url: "https://example.test/verify", link: "#{APP}/ships/1" },
+      "ship_approved" => { project: "Space Farm", hours: "3", coins: 42, unlock_note: "Your coins unlock when you verify your identity with Hack Club (https://example.test/verify). You keep earning in the meantime.", verify_url: "https://example.test/verify", link: "#{APP}/ships/1" },
       "ship_changes_needed" => { project: "Space Farm", reason: "The demo link does not open.", link: "#{APP}/projects/1/ships/new?from=1" },
       "ship_rejected" => { project: "Space Farm", reason: "The demo link does not open.", link: "#{APP}/projects/1/ships/new?from=1" },
       "returning_nudge" => { boost_days: 3, link: "#{APP}/dashboard" },
@@ -113,8 +113,19 @@ class NotificationMailerTest < ActionMailer::TestCase
 
   test "the approved email mentions the identity step only while coins are locked" do
     assert_includes mail_for("ship_approved").text_part.body.to_s, "verify your identity with Hack Club"
-    unlocked = with_feature(:email) { build("ship_approved", values: @values["ship_approved"].merge(locked: false)).message }
+    unlocked = with_feature(:email) { build("ship_approved", values: @values["ship_approved"].merge(unlock_note: nil)).message }
     assert_no_match(/verify your identity/, unlocked.text_part.body.to_s)
+  end
+
+  test "the approved email shows coded versus approved hours, and the streak bonus that was left out, plainly" do
+    values = @values["ship_approved"].merge(reduction: "You coded 5 hours and the reviewer approved 4: the demo was down for an hour.",
+                                            payout_note: "Bonus coins for 1 recent day (2026-12-08) were not included: that day was not final yet when this was approved.")
+    mail = with_feature(:email) { build("ship_approved", values: values).message }
+    [ mail.text_part.body.to_s, mail.html_part.body.to_s ].each do |body|
+      assert_includes body, "You coded 5 hours and the reviewer approved 4: the demo was down for an hour."
+      assert_includes body, "were not included"
+      assert_includes body, "isn't added later"
+    end
   end
 
   test "with the email flag off no message is built or delivered, whoever asks" do

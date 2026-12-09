@@ -150,7 +150,7 @@ class Quests::BonusTest < ActiveSupport::TestCase
 
   test "a rejected ship pays nothing and its quests stay unconfirmed" do
     ship, quests = ship_with(hours: 5, quests: 2)
-    result = Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: Ships::Config.current.rejection_reasons.first)
+    result = Ships::Reject.call(ship: ship, reviewer: @reviewer, reason: Ships::Config.current.reject_reasons.first)
 
     assert result.rejected?
     assert_equal 0, CoinTransaction.where(user_id: @user.id).count

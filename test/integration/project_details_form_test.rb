@@ -57,8 +57,8 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     edit_fields = fields.call(edit_project_path(@project))
     ship_fields = fields.call(new_project_ship_path(@project))
     assert_equal %w[project[demo_url] project[idea] project[kind] project[name] project[repo_url]], edit_fields
-    # The ship page asks one thing more: the tutorial question (never the edit page, nor the add-a-project form).
-    assert_equal (edit_fields + %w[project[based_on_tutorial] project[based_on_tutorial] project[tutorial_url]]).sort, ship_fields
+    # The ship page asks for the name, the two links and the tutorial question; the project's type and idea are edited on the edit page.
+    assert_equal %w[project[based_on_tutorial] project[based_on_tutorial] project[demo_url] project[name] project[repo_url] project[tutorial_url]], ship_fields
     assert_select "input[type=checkbox][name='hackatime_link[hackatime_projects][]'][value=space-farm][checked]", 1
     assert_select "input[type=hidden][name='hackatime_link[managed]'][value='1']", 1
   end
@@ -71,34 +71,30 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select ".muted", /What you built this time (and your screenshots )?(is|are) written on the ship page/
   end
 
-  test "the ship checklist counts a saved GitHub link and a saved draft description as done, and a missing one as to do" do
-    sign_in_checklist = lambda do
-      get new_project_ship_path(@project)
-      css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    end
-    todo = sign_in_checklist.call
-    assert_equal "To do", todo["A public git link so the reviewer can open it"]
-    assert_equal "When you can ship", todo["A few words on what you built this time"]
+  test "the name, the two links and the coding time are sections of the ship form" do
+    three_hours
+    get new_project_ship_path(@project)
+    assert_select "#ship-item-name input[name='project[name]']", 1
+    assert_select "#ship-item-code input[name='project[repo_url]']", 1
+    assert_select "#ship-item-play input[name='project[demo_url]']", 1
+    assert_select "#ship-item-coding", 1
 
-    @project.update!(repo_url: REPO)
-    saved = sign_in_checklist.call
-    assert_equal "Done", saved["A public git link so the reviewer can open it"]
-    assert_equal "When you can ship", saved["A few words on what you built this time"], "nothing to write a ship about yet"
+    @project.update!(repo_url: REPO, demo_url: "https://play.example.com/farm")
+    get new_project_ship_path(@project)
+    assert_select "#ship-item-code input[name='project[repo_url]'][value=?]", REPO
+    assert_select "#ship-item-play input[name='project[demo_url]'][value='https://play.example.com/farm']"
   end
 
-  test "a draft with a saved description shows that line as done; a typed-but-unsaved link is still to do after a refused save" do
+  test "a refused save says what is wrong with the project's links, so it is never out of sight" do
     three_hours
-    draft = submit_ship(@project, submit: false, repo_url: nil, description: "Built the cow physics.")
-    assert draft.persisted?
+    @project.update!(repo_url: REPO, demo_url: "https://play.example.com/farm")
+    draft = submit_ship(@project, submit: false, description: "Built the cow physics.")
     get edit_ship_path(draft)
-    items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    assert_equal "Done", items["A few words on what you built this time"]
-    assert_equal "To do", items["A public git link so the reviewer can open it"]
+    assert_select ".projects-errors", 0
 
     patch ship_path(draft), params: ship_post(project: { repo_url: "not a link" }, action: "draft")
     assert_response :unprocessable_content
-    items = css_select(".ship-checklist li").to_h { |item| [ item.at_css("span").text.strip, item.css(".badge").last.text.strip ] }
-    assert_equal "To do", items["A public git link so the reviewer can open it"], "what is only typed in the form is not saved"
+    assert_select ".projects-errors", 1, "a wrong project field is said at the top of the sheet"
   end
 
   test "a ship page with no coded time says how to start, naming the linked Hackatime project" do
@@ -109,7 +105,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
   test "the hours line says what the dates are" do
     three_hours
     get new_project_ship_path(@project)
-    assert_select ".ship-window p", text: /\ATime coded Nov 7 to Nov 9, from the Hackatime projects linked to/
+    assert_select ".ship-line", text: /3 hours · Not sent yet/
   end
 
   test "a draft's page says what you have so far, and a submitted ship says how to change it" do
@@ -154,16 +150,18 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     assert_select ".flash", "Saved Space Farm 2."
   end
 
-  test "the edit and ship forms label the name (optional), the type, and show examples (not a bare https://) in the link fields" do
+  test "the edit form labels the name (optional) and the type, and both forms show examples (not a bare https://) in the link fields" do
     three_hours
-    [ edit_project_path(@project), new_project_ship_path(@project) ].each do |path|
-      get path
-      assert_select "label[for=project_name]", "Project name"
-      assert_select "input#project_name[aria-required]", 0
-      assert_select "label[for=project_kind]", "Type of project"
-      assert_select "input#project_demo_url[placeholder='https://your-project.example.com']", 1
-      assert_select "input#project_repo_url[placeholder='https://github.com/you/your-repo']", 1
-    end
+    get edit_project_path(@project)
+    assert_select "label[for=project_name]", "Project name"
+    assert_select "input#project_name[aria-required]", 0
+    assert_select "label[for=project_kind]", "Type of project"
+    assert_select "input#project_demo_url[placeholder='https://your-project.example.com']", 1
+    assert_select "input#project_repo_url[placeholder='https://github.com/you/your-repo']", 1
+    get new_project_ship_path(@project)
+    assert_select "input#project_name", 1
+    assert_select "input#project_demo_url[placeholder]", 1
+    assert_select "input#project_repo_url[placeholder='https://github.com/you/your-project']", 1
   end
 
   test "a blank name on the edit page is saved: the project shows as Your project until it has a name" do
@@ -285,7 +283,7 @@ class ProjectDetailsFormTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".flash", /Details saved/
     assert_select "form.ship-form", 1, "the ship form appears once there is time to ship"
-    assert_select ".ship-window h2", /You've coded 2 hours/
+    assert_select ".ship-line", /2 hours · Not sent yet/
 
     post project_ships_path(@project), params: ship_post.merge(hackatime_link: { managed: "1", hackatime_projects: [ "another-name" ] })
     ship = Ship.last

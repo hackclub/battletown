@@ -53,7 +53,7 @@ class Ships::BossDoubleHitTest < ActiveSupport::TestCase
 
     assert_equal "This ship helped defeat a boss, so it counts for good. Ship your next hours as a new ship.", error.message
     assert_equal "submitted", ship.reload.status
-    assert_shipped_again_is_refused(Ships::Submit::AlreadyOpen)
+    assert_shipped_again_is_refused
     assert_equal 3 * HOUR, Bosses::Damage.raw_seconds(@first)
     assert_equal 0, Bosses::Damage.raw_seconds(successor)
     assert_equal 3 * HOUR, raw_damage_everywhere
@@ -108,7 +108,7 @@ class Ships::BossDoubleHitTest < ActiveSupport::TestCase
 
   # ---- staff reject ----
 
-  test "a ship sent back for changes after its boss fell keeps its hours spent" do
+  test "a ship sent back for changes after its boss fell keeps its place in the kill, and its hours are free to ship again" do
     ship = killing_ship
 
     result = reject(ship)
@@ -116,22 +116,52 @@ class Ships::BossDoubleHitTest < ActiveSupport::TestCase
     assert_predicate result, :changes_needed?
     ship.reload
     assert_equal "changes_needed", ship.status
-    assert ship.hours_spent
-    assert_shipped_again_is_refused
-    assert_not_predicate @project, :deletable?, "deleting the project would free the spent hours"
-    assert_operator raw_damage_everywhere, :<=, 3 * HOUR
+    assert ship.boss_counted
+    assert_not ship.hours_spent
+    assert_equal 3 * HOUR, Ships::Window.call(@project).seconds, "changes needed never costs the player their hours"
+    assert_equal 3 * HOUR, Bosses::Damage.raw_seconds(@first), "the fallen boss keeps the damage that brought it down"
     assert_equal 0, Bosses::Damage.raw_seconds(Boss.live.first)
+    assert_predicate @first.reload, :defeated?
   end
 
-  test "hours coded after a spent rejection are free to ship" do
+  test "the fixed ship deals no second hit for the hours the fallen boss already counted, and is paid as usual" do
     reject(killing_ship)
-    code(@user, @today, 1 * HOUR)
+    successor = Boss.live.first
 
     again = submit_ship(@project)
 
     assert again.persisted?, again.errors.full_messages.to_sentence
-    assert_equal HOUR, again.coded_seconds
-    assert_equal Boss.live.first.id, again.boss_id
+    assert_equal 3 * HOUR, again.coded_seconds
+    assert_equal 3 * HOUR, again.boss_hit_seconds
+    assert_equal successor.id, again.boss_id
+    assert_equal 0, Bosses::Damage.raw_seconds(successor), "the same hours never hit a second boss"
+    assert_equal 3 * HOUR, raw_damage_everywhere
+    approve(again, 3 * HOUR)
+    assert_operator CoinTransaction.where(user_id: @user.id, kind: "ship_approval").sum(:amount), :>, 0, "the re-sent hours earn coins"
+    assert_equal 3 * HOUR, raw_damage_everywhere
+  end
+
+  test "hours coded after a sent-back kill deal damage to the next boss, the old ones do not" do
+    reject(killing_ship)
+    code(@user, @today, 1 * HOUR)
+    successor = Boss.live.first
+
+    again = submit_ship(@project)
+
+    assert_equal 4 * HOUR, again.coded_seconds
+    assert_equal 3 * HOUR, again.boss_hit_seconds
+    assert_equal HOUR, Bosses::Damage.raw_seconds(successor)
+    assert_equal 4 * HOUR, raw_damage_everywhere
+  end
+
+  test "the kill credit and the slayer badge stay with a ship sent back after the fall" do
+    ship = killing_ship
+    assert_equal 1, Bosses::Damage.slain_count(@user, slayer_seconds: 3 * HOUR)
+
+    reject(ship)
+
+    assert_equal 1, Bosses::Damage.slain_count(@user, slayer_seconds: 3 * HOUR)
+    assert_equal 3 * HOUR, Bosses::Damage.all_time_for_user(@user)
   end
 
   test "a ship rejected while its boss is still live gives its hours back, and the re-ship counts once" do

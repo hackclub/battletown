@@ -174,7 +174,7 @@ class AdminReviewQueueTest < ActionDispatch::IntegrationTest
     assert_not_includes body, "Start review"
     assert_includes body, "Take over this review"
 
-    preset = Ships::Config.current.rejection_reasons.first
+    preset = Ships::Config.current.reject_reasons.first
     travel_to(NOW + 6.minutes) { ben.patch "/admin/ships/#{@a.id}/reject", params: { reason_preset: preset, reason_note: "Typed with care" } }
     assert_equal 422, ben.response.status
     assert_equal "submitted", @a.reload.status

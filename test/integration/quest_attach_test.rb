@@ -53,7 +53,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "input[type=checkbox][name='quest_ids[]'][value='#{live.id}']"
-    assert_select ".quest-picker .quest-tier", text: "Medium · +30%"
+    assert_select "[data-quest-option='#{live.id}'] .ship-bonus", text: "+30%"
     assert_select "input[name='quest_ids[]'][value='#{recent.id}']", 0, "yesterday's quest is gone unless the player selected it"
     assert_select "input[name='quest_ids[]'][value='#{expired.id}']", 0
     assert_select "input[name='quest_ids[]'][value='#{future.id}']", 0
@@ -168,6 +168,30 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_match(/quest bonus coins?/, response.body)
     assert_select ".ship-result strong", text: "Hard one"
     assert_select ".ship-result .quest-tier--hard", text: "Hard · +45%"
+  end
+
+  test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do
+    counted = make_quest(title: "Counted one")
+    missed = make_quest(title: "Missed one")
+    also_missed = make_quest(title: "Also missed")
+    ship = submit_ship(@project)
+    [ counted, missed, also_missed ].each { |quest| ShipQuest.create!(ship: ship, quest: quest, user: @user) }
+    Ships::Approve.call(ship: ship, reviewer: users(:new_user), approved_seconds: ship.coded_seconds - 1800, reduction_reason: "Idle time.", confirmed_quest_ids: [ counted.id ], now: NOW)
+    sign_in_as @user
+    get ship_path(ship)
+
+    assert_response :success
+    assert_select ".ship-result p.projects-hint.muted", text: "Not counted: Missed one, Also missed"
+    assert_select ".ship-result p.projects-hint.muted", text: /approved .*: Idle time\.\z/
+    assert_no_match(/Idle time\.\./, response.body)
+
+    ship.update_columns(approved_hours_reason: "Idle time")
+    get ship_path(ship)
+    assert_select ".ship-result p.projects-hint.muted", text: /: Idle time\.\z/
+
+    Flipper.disable(:quests)
+    get ship_path(ship)
+    assert_select ".ship-result", text: /Not counted/, count: 0
   end
 
   test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
@@ -381,7 +405,7 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "input[name='quest_ids[]'][value='#{held.quest_id}'][checked]"
-    assert_select ".quest-picker__when", text: /Held for you/
+    assert_select "#ship-item-quest-#{held.quest_id} .ship-item__hint", text: /Held for you/
 
     ship_form([ held.quest_id ])
     assert_equal [ held.quest_id ], attached

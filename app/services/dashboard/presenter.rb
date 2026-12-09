@@ -500,23 +500,33 @@ module Dashboard
 
       window = Ships::Window.call(active)
       links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
-      latest = active.ships.newest_first.first
-      readiness = project_readiness(links, window, latest)
+      recent = active.ships.newest_first.limit(20).to_a # every ship the step could be about (a project holds two open at most)
+      latest = recent.first
+      open_ships = recent.select(&:open?)
+      # The ship the step is about: a rejection closes the project, then a ship sent back that still needs its fix (unless a draft is already started),
+      # else the newest. A project can hold two open ships (one waiting and a draft, or two waiting): the draft, or the newer one, is what to continue.
+      rejected = Project.decision_ship(recent, "rejected")
+      shown = rejected || (Project.decision_ship(recent, "changes_needed") unless open_ships.any?(&:status_draft?)) || latest
+      readiness = project_readiness(links, window, open_ships, rejected)
       ProjectPanel.new(id: active.id, name: active.display_name, linked_count: links.size,
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
                        readiness: readiness, reason: readiness_reason(readiness),
-                       can_ship: readiness == :ready, ship: latest && ship_summary(latest),
+                       can_ship: readiness == :ready, ship: shown && ship_summary(shown),
                        details_needed: active.repo_url.blank?)
     end
 
-    def project_readiness(links, window, latest)
-      return :ship_open if latest&.open?
-      return :rejected if latest&.status_rejected?
-      return :no_link if links.empty?
-      return :no_hours if window.empty?
+    # A waiting ship does not stop the next one: while the hours for another ship are there, the step is to ship them. With nothing to ship yet it stays the
+    # waiting ship's step (view it). A draft already started, or two ships waiting, leaves nothing to ship.
+    def project_readiness(links, window, open_ships, rejected)
+      return :ship_open if open_ships.any?(&:status_draft?) || open_ships.size >= Ship::MAX_OPEN
+      return :rejected if rejected
 
-      :ready
+      base = if links.empty? then :no_link
+      elsif window.empty? then :no_hours
+      else :ready
+      end
+      open_ships.any? && base != :ready ? :ship_open : base
     end
 
     def readiness_reason(readiness)
@@ -530,7 +540,7 @@ module Dashboard
       label = ShipsHelper::STATUS_LABELS.fetch(ship.status)
       message = case ship.status
       when "draft" then "You have a draft ship. Continue it when you're ready to send it for review."
-      when "submitted" then "Your ship is waiting for review. A staff member will take a look soon."
+      when "submitted" then (wait = Ships::TypicalWait.text) && "Your ship is waiting for review (#{wait}). Keep coding: you can ship again any time." || "Your ship is waiting for review. Keep coding: you can ship again any time."
       when "approved" then "#{hours_text(ship.approved_seconds)} approved, #{coins_text(ship.coin_breakdown[:total])} earned."
       when "changes_needed" then "This ship needs changes before it can be approved."
       when "rejected" then "This ship was rejected, so this project can't be shipped again."

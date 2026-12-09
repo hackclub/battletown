@@ -7,6 +7,7 @@ module Ships
   module ReviewerNotes
     CONFIRM_ALL = "I did what the reviewer asked".freeze
     MIN_LENGTH = 4
+    DASHBOARD_SHOWN = 5 # to-dos in sight on the dashboard before "Show all N"
     MAX_ITEMS = Ship::TODO_MAX
     LIST_START = /\A(?:[-*•]|\d{1,2}[.)])\s+/
     BULLET = /(?:\A|\s)(?:[-*•]|\d{1,2}[.)])\s+/

@@ -39,6 +39,78 @@ class ShipsTest < ActionDispatch::IntegrationTest
       project: { repo_url: repo_url, demo_url: demo_url, based_on_tutorial: based_on_tutorial, tutorial_url: tutorial_url }.compact, ship_action: action }
   end
 
+  # --- autosave and the form's ticks ---
+
+  test "the autosave saves a draft and answers JSON, the second one updates the same draft" do
+    three_hours
+    sign_in_as @user
+    post project_ships_path(@project), params: ship_params(action: "draft").merge(autosave: "1"), as: :json
+    assert_response :success
+    first = response.parsed_body
+    assert first["ok"]
+    ship = Ship.find(first["ship_id"])
+    assert ship.status_draft?
+    assert_equal edit_ship_path(ship), first["edit_path"]
+    patch first["update_path"], params: ship_params(description: "More words.", action: "draft").merge(autosave: "1", confirm: { readme: "1", playable: "0", shots: "0" })
+    assert_response :success
+    assert_equal "More words.", ship.reload.description
+    assert_equal({ "shots" => false, "readme" => true, "playable" => false }, ship.confirmations)
+  end
+
+  test "a post the autosave cannot save answers 422 with words, not a page" do
+    three_hours
+    sign_in_as @user
+    post project_ships_path(@project), params: ship_params(repo_url: "https://example.com/not-github", action: "draft").merge(autosave: "1")
+    assert_response :unprocessable_content
+    assert_equal false, response.parsed_body["ok"]
+    assert response.parsed_body["errors"].any?
+  end
+
+  test "sending a ship needs the form's boxes ticked when the form sent them" do
+    three_hours
+    sign_in_as @user
+    assert_no_difference "Ship.count" do
+      post project_ships_path(@project), params: ship_params.merge(confirm: { readme: "1", playable: "0" })
+    end
+    assert_response :unprocessable_content
+    assert_select ".alert, .form-errors, [role=alert]", /The playable link is updated/
+    assert_difference "Ship.count", 1 do
+      post project_ships_path(@project), params: ship_params.merge(confirm: { readme: "1", playable: "1" })
+    end
+  end
+
+  test "sending a ship without the confirmations param is refused: an old open tab cannot skip the ticks" do
+    three_hours
+    sign_in_as @user
+    without_ship_ticks do
+      assert_no_difference "Ship.count" do
+        post project_ships_path(@project), params: ship_params
+      end
+      assert_response :unprocessable_content
+      assert_select ".alert, .form-errors, [role=alert]", /My README says how to run it/
+      assert_select ".alert, .form-errors, [role=alert]", /The playable link is updated/
+    end
+    assert_difference "Ship.count", 1 do
+      post project_ships_path(@project), params: ship_params
+    end
+  end
+
+  test "an empty or half-sent confirm param is refused the same way, and a draft or autosave needs none" do
+    three_hours
+    sign_in_as @user
+    without_ship_ticks do
+      assert_no_difference "Ship.count" do
+        post project_ships_path(@project), params: ship_params.merge(confirm: {})
+      end
+      assert_response :unprocessable_content
+      assert_select ".alert, .form-errors, [role=alert]", /My README says how to run it/
+      assert_difference "Ship.count", 1 do
+        post project_ships_path(@project), params: ship_params(action: "draft").merge(autosave: "1")
+      end
+      assert_response :success
+    end
+  end
+
   # --- access ---
 
   test "signed-out visitors are sent home from every ships route" do
@@ -140,7 +212,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
       assert_select "input[name='project[repo_url]']:not([required])", 1
       assert_select "button", text: "Save details"
     end
-    assert_select "details.ship-rules", 1
+    assert_select ".ship-window", text: /Link a Hackatime project first/
   end
 
   test "a linked project with a short window still shows the ship form: there is no minimum" do
@@ -148,7 +220,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
-    assert_select ".ship-window", text: /0\.5 hours/
+    assert_select ".ship-line", text: /0\.5 hours/
     assert_select "form.ship-form", 1
   end
 
@@ -165,14 +237,17 @@ class ShipsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_response :success
-    assert_select ".ship-window h2", text: /You've coded 3 hours on this project so far/
-    assert_select ".ship-window", text: /Nov 7 to Nov 9/
-    assert_select "details.ship-rules li", text: /since your last ship/
-    assert_select "textarea[name='ship[description]'][required]"
-    assert_select "input[name='project[repo_url]'][required][value=?]", REPO
+    assert_select ".ship-line", text: /3 hours · Not sent yet/
+    assert_select ".ship-side__hours", "3 hours"
+    assert_select ".ship-window", 0, "no hours card and no progress bar once there is a form"
+    assert_select "progress", 0
+    assert_select ".ship-side button[name=ship_action][value=submit][disabled]", /Submit 3 hours for review/
+    assert_select "button[name=ship_action][value=draft]", 0, "the form saves itself: no Save draft button"
+    assert_select "textarea[name='ship[description]']"
+    assert_select "input[name='project[repo_url]'][value=?]", REPO
     assert_select "input[name='project[demo_url]'][value=?]", "https://play.example.com/farm"
     assert_select "input[name='ship[repo_url]'], input[name='ship[demo_url]']", 0, "the links belong to the project: one field each"
-    assert_select "button[name=ship_action][value=submit]", "Submit ship"
+    assert_select ".ship-item--code", 1
   end
 
   test "after a ship the form says hours since the last ship" do
@@ -182,43 +257,33 @@ class ShipsTest < ActionDispatch::IntegrationTest
     code(@user, D[10], 2 * HOUR)
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-window h2", text: /You've coded 2 hours on this project since your last ship/
+    assert_select ".ship-line", text: /ship 2 · 2 hours/
   end
 
-  test "the form always states the lower rate in its rules, and adds a visible line only once past the threshold" do
-    three_hours
-    sign_in_as @user
-    get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
-    assert_select "#ship-deflation-note", 0, "3 hours is under the threshold: no visible line"
-  end
-
-  test "past the deflation threshold the form also shows a visible line near the hours" do
+  test "the form does not talk about the lower rate past the threshold: the coins line is the one number" do
     (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select "details.ship-rules li", text: /Hours past 6 in one ship earn 8 coins an hour instead of 10/
-    assert_select ".ship-window > p#ship-deflation-note.ship-hint", text: /past 6 hours: hours past 6 earn 8 coins an hour instead of 10/
-    assert_select "details.ship-rules #ship-deflation-note", 0, "the visible line is outside the collapsed details"
+    assert_select "p.ship-rate", 0
+    assert_select ".ship-coins", /about \d+ coins/
   end
 
-  test "the form's lower-rate numbers follow the config" do
-    config = Game::Config.current.with(coins_per_hour: 20, deflation_after_seconds: 4 * HOUR, deflation_multiplier_milli: 500)
+  test "the ship form says review may deflate time and the reviewer decides" do
     three_hours
     sign_in_as @user
-    stub_method(Game::Config, :current, ->(*) { config }) { get new_project_ship_path(@project) }
-    assert_select "details.ship-rules li", text: /Hours past 4 in one ship earn 10 coins an hour instead of 20/
+    get new_project_ship_path(@project)
+    assert_select ".ship-review-note", text: "Review may deflate your time. All final decisions about your project are up to the reviewer."
   end
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
     three_hours
     sign_in_as @user
     get new_project_ship_path(@project)
-    assert_select ".ship-note", text: /verify your identity with Hack Club/
-    assert_select ".ship-note a[href='https://auth.hackclub.com']"
+    assert_select ".ship-lock", text: /coins stay locked until you verify/
+    assert_select ".ship-lock a[href='https://auth.hackclub.com']"
     @user.update_columns(verification_status: "verified")
     get new_project_ship_path(@project)
-    assert_select ".ship-note", 0
+    assert_select ".ship-lock", 0
   end
 
   # --- submitting ---
@@ -238,12 +303,13 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Withdraw ship"
     assert_select ".flash", text: /submitted/
 
+    # A waiting ship does not stop the next one: the form opens, and with no new hours there is nothing to send.
     get new_project_ship_path(@project)
-    assert_redirected_to ship_path(ship)
+    assert_response :success
     assert_no_difference -> { Ship.count } do
       post project_ships_path(@project), params: ship_params
     end
-    assert_redirected_to ship_path(ship)
+    assert_response :unprocessable_content
   end
 
   test "a form with problems is sent back with friendly messages and what was typed" do
@@ -298,7 +364,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
     assert_equal "withdrawn", ship.reload.status
     get new_project_ship_path(@project)
-    assert_select ".ship-window h2", text: /3 hours/
+    assert_select ".ship-line", text: /3 hours/
     patch withdraw_ship_path(ship)
     assert_redirected_to ship_path(ship)
   end
@@ -312,7 +378,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get projects_path
     assert_select ".project__ships-latest .badge", "Changes needed"
     card = card_for("Space Farm")
-    assert_select card, ".project__ships-reason", text: /The demo link does not open: please check it/
+    assert_select card, ".project__ships-todos li", text: /The demo link does not open: please check it/
     assert_select card, "a[href=?]", new_project_ship_path(@project, from: ship.id), text: /Fix and ship again/
     get ship_path(ship)
     assert_select ".ship-result--changes", text: /The demo link does not open: please check it/
@@ -407,7 +473,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get projects_path
     card = card_for("<b>Bold</b> Farm")
     assert_select card, ".project__ships-fix a[href=?]", new_project_ship_path(@project, from: ship.id), 1
-    assert_select card, ".project__ships-reason", text: /\A\s*A reviewer said: x{1,140}\.\.\.\s*\z/
+    assert_select card, ".project__ships-todos li", text: /x{300}/ # every to-do shown whole, not cut to a line
     assert_select card, ".project__ships-fix .visually-hidden", text: /ship of <b>Bold<\/b> Farm/
     assert_select card, "b", 0, "the name is escaped, not rendered as markup"
 

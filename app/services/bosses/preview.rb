@@ -9,10 +9,10 @@ module Bosses
   # Ships::Submit; the parity test in preview_test.rb keeps the SQL honest). Hours coded and not yet on a submitted or approved ship: for each
   # Hackatime name linked to the project, the owner's ledger entries from the later of their first counted date and `ships.project_time_from`, and only
   # dates AFTER the last window end of any counting ship that covers that name (a legacy ship with no names covers the names linked to its own
-  # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected after its boss fell: `hours_spent`).
-  # Only projects that could be shipped now: active, linked to Hackatime, any net time, no ship waiting for review
-  # (a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
-  # There is no minimum length of time (a ship can be sent whenever); an archived project or one waiting for review is ignored, never summed.
+  # project). Dates whose net total is not positive do not count. A rejected, withdrawn or draft ship gives its window back, so its hours count (except a ship rejected: `hours_spent`).
+  # Only projects that could be shipped now: active, linked to Hackatime, any net time (there is no minimum), no ship waiting for review, and no changes-needed ship whose boss had already fallen (`boss_counted`: its hours go out again but deal no damage,
+  # so the bar leaves the project out rather than promise damage that will not happen; a draft does not block), and a real participant as owner (not staff, a simulated player or a listed tester: Analytics::Exclusion).
+  # An archived project, or one waiting for review, is ignored, never summed.
   #
   # PRIVACY: one aggregate (seconds and a project count) over everybody, never a row per person: no name, id or per-person figure is read, cached or
   # sent. There is NO minimum number of players (owner decision, 2026-12-02: Hackatime's coding leaderboards are public anyway), so while one
@@ -52,6 +52,7 @@ module Bosses
         JOIN users ON users.id = projects.user_id
         WHERE #{MEASURED}
           AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
+          AND NOT EXISTS (SELECT 1 FROM ships counted WHERE counted.project_id = projects.id AND counted.status = 'changes_needed' AND counted.boss_counted)
       ),
       covered AS (
         SELECT links.project_id, links.name, MAX(ships.window_end_date) AS until_date

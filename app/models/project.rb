@@ -97,12 +97,29 @@ class Project < ApplicationRecord
   # ship, or one sent back for changes after its boss fell (deleting it would free those spent hours).
   def deletable? = ships.window_taken.none?
 
-  # The ship that closed this project to new ships: its latest real ship (a draft or a withdrawn one is not a decision) when a reviewer REJECTED it
-  # (Ships::Reject). Nil otherwise. A project with an older rejected ship and a newer ship (only possible from before rejecting closed the project)
-  # is not closed: the newest decides.
-  def rejected_ship
-    last = ships.where.not(status: %w[draft withdrawn]).order(:id).last
-    last if last&.status_rejected?
+  # The ship that closed this project to new ships: its latest rejected ship (Ships::Reject), unless a ship was sent AFTER it was rejected (only possible
+  # from before rejecting closed the project: the newer ship reopens it). A ship sent before the rejection (a project can have two waiting) does not
+  # reopen it. Nil when no ship was rejected. A draft or a withdrawn ship is not a decision.
+  def rejected_ship = decided_ship("rejected")
+
+  # The latest changes-needed ship the player has not answered yet (same rule as `rejected_ship`): no ship was sent after it was decided. Where "Fix and
+  # ship again" starts. Nil when there is none.
+  def changes_needed_ship = decided_ship("changes_needed")
+
+  def decided_ship(status)
+    found = self.class.decision_ship(ships.where(status: Ship::DECISION_STATUSES).select(:id, :status, :reviewed_at, :submitted_at).to_a, status)
+    found && ships.find(found.id)
+  end
+  private :decided_ship
+
+  # The newest ship with `status` among `ships` (any order; each needs id, status, reviewed_at and submitted_at), unless a ship was sent after it was
+  # decided. Works on ships already loaded, so a page of cards asks the database nothing more.
+  def self.decision_ship(ships, status)
+    decided = ships.select { |ship| ship.status == status }.max_by(&:id)
+    return unless decided
+
+    answered = ships.any? { |ship| ship.id != decided.id && Ship::DECISION_STATUSES.include?(ship.status) && decided.reviewed_at && ship.submitted_at && ship.submitted_at > decided.reviewed_at }
+    decided unless answered
   end
 
   # Names of the Hackatime projects linked to this project, in link order.

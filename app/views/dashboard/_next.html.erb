@@ -70,9 +70,10 @@
     <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
                                       note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
   <% when :rejected %>
-    <%# The latest ship was rejected: the project can't be shipped again. Say so with the reviewer's reason, and open that ship. -%>
-    <%= render "dashboard/next_step", label: stage.cta_label, url: ship_path(project.ship.id),
-                                      note: (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer rejected it.") %>
+    <%# The project's ship was rejected: the project can't be shipped again, so the one next thing is a new project (the same link page the dashboard uses
+        for a first project). The rejected ship stays one tap away: under the button, and on the project's card. -%>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: link_projects_path,
+                                      note: safe_join([ (project.ship.reason.present? ? "A reviewer said: #{truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…")} " : "A reviewer rejected #{project.name}. "), link_to("See the rejected ship", ship_path(project.ship.id)) ]) %>
   <% when :ship, :continue, :view %>
     <% path = case stage.cta
               when :ship then new_project_ship_path(project.id)

@@ -889,18 +889,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.decimal "reviewer_lapse_coding_hours", precision: 6, scale: 2
     t.jsonb "review_todos", default: [], null: false
     t.jsonb "todos_done", default: [], null: false
+    t.jsonb "confirmations", default: {}, null: false
+    t.boolean "boss_counted", default: false, null: false
+    t.integer "boss_hit_seconds", default: 0, null: false
     t.index ["boss_id", "status"], name: "index_ships_on_boss_id_and_status", where: "((status)::text = ANY (ARRAY[('submitted'::character varying)::text, ('approved'::character varying)::text]))"
     t.index ["claimed_by_id"], name: "index_ships_on_claimed_by_id", where: "(claimed_by_id IS NOT NULL)"
     t.index ["project_id"], name: "index_ships_on_project_id"
-    t.index ["project_id"], name: "index_ships_one_open_per_project", unique: true, where: "((status)::text = ANY (ARRAY[('draft'::character varying)::text, ('submitted'::character varying)::text]))"
+    t.index ["project_id"], name: "index_ships_one_draft_per_project", unique: true, where: "((status)::text = 'draft'::text)"
     t.index ["reviewer_id"], name: "index_ships_on_reviewer_id"
     t.index ["status", "submitted_at"], name: "index_ships_on_status_and_submitted_at"
     t.index ["user_id", "created_at"], name: "index_ships_on_user_id_and_created_at"
     t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
     t.check_constraint "(status::text = 'approved'::text) = (approved_seconds IS NOT NULL)", name: "ships_approved_seconds_presence_check"
     t.check_constraint "(status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text])) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
+    t.check_constraint "NOT boss_counted OR status::text = 'changes_needed'::text", name: "ships_boss_counted_check"
     t.check_constraint "NOT hours_spent OR (status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text]))", name: "ships_hours_spent_rejected_check"
     t.check_constraint "approved_seconds IS NULL OR approved_seconds > 0 AND approved_seconds <= coded_seconds", name: "ships_approved_seconds_range_check"
+    t.check_constraint "boss_hit_seconds >= 0", name: "ships_boss_hit_seconds_check"
     t.check_constraint "coded_seconds > 0", name: "ships_coded_seconds_check"
     t.check_constraint "damage_multiplier_milli >= 1 AND damage_multiplier_milli <= 101000000", name: "ships_damage_multiplier_check"
     t.check_constraint "demo_url IS NULL OR char_length(demo_url::text) <= 300 AND demo_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_demo_url_check"

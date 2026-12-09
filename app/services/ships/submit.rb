@@ -41,7 +41,7 @@ module Ships
 
       def initialize(ship)
         @ship = ship
-        super("this project already has an open ship")
+        super(ship&.status_draft? ? "this project already has a draft ship" : "this project already has two ships waiting")
       end
     end
     class NotEditable < Refused; end
@@ -119,7 +119,8 @@ module Ships
       end
       @ship
     rescue ActiveRecord::RecordNotUnique
-      raise AlreadyOpen, @project.ships.open_now.first
+      open = @project.ships.open_now.order(:id).to_a
+      raise AlreadyOpen, (open.find(&:status_draft?) || open.first)
     rescue Bosses::Chain::Busy
       raise Busy
     end
@@ -133,14 +134,17 @@ module Ships
       [ nil, error ]
     end
 
+    # A project holds one draft and up to Ship::MAX_OPEN open ships in all: a waiting ship does not stop the next one (the player can ship again
+    # before the first is reviewed; the new window only holds hours no ship has taken). Counted under the project lock taken above.
     def prepare_ship
-      open = @project.ships.open_now.first
+      open = @project.ships.open_now.order(:id).to_a
       if @ship
-        raise NotEditable, "only a draft can be changed" unless open == @ship && open.status_draft?
+        raise NotEditable, "only a draft can be changed" unless @ship.status_draft? && open.include?(@ship)
 
-        open
+        @ship
       else
-        raise AlreadyOpen, open if open
+        raise AlreadyOpen, open.find(&:status_draft?) if open.any?(&:status_draft?)
+        raise AlreadyOpen, open.first if open.size >= Ship::MAX_OPEN
 
         @project.ships.build(user: @project.user)
       end
@@ -182,6 +186,20 @@ module Ships
 
       ship.status = "submitted"
       ship.submitted_at = @now
+      ship.boss_hit_seconds = boss_hit_seconds(window)
+    end
+
+    # The seconds of this window that already hit a boss on an earlier ship: a changes-needed ship whose boss had fallen (`boss_counted`) stays in
+    # that boss's damage, and its hours go out again with the fix. Per date, the most any such ship held there, never more than this window holds.
+    # Frozen on the ship, so the damage of a boss never moves afterwards.
+    def boss_hit_seconds(window)
+      names = window.hackatime_projects
+      earlier = Ship.where(user_id: @project.user_id, status: "changes_needed", boss_counted: true).pluck(:project_id, :hackatime_projects, :daily_seconds)
+                    .select { |project_id, ship_names, _| ship_names.empty? ? project_id == @project.id : (ship_names & names).any? }
+      return 0 if earlier.empty?
+
+      held = earlier.each_with_object(Hash.new(0)) { |(_, _, daily), by_date| daily.each { |date, seconds| by_date[date] = [ by_date[date], seconds.to_i ].max } }
+      window.seconds_by_date.sum { |date, seconds| [ seconds, held[date.iso8601] ].min }
     end
 
     # The tutorial guard: the ship keeps its own copy of the answer, like the links. An answer sent with this save (the project's, just

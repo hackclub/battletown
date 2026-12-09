@@ -34,11 +34,16 @@ module Quests
 
     # What the ship form offers: today's quests and those within the attach window, newest first, plus any already on `ship` (so an
     # expired attachment of the draft stays visible and can be unticked). A quest already confirmed is left out: it counts once.
-    def choices_for(ship = nil)
+    def choices_for(ship = nil, carry: nil)
       quests = Quest.attachable_on(today, window: @config.attach_window_days).without_content.to_a.sort_by { |quest| [ -quest.starts_on.jd, @config.tiers.index(quest.difficulty) || @config.tiers.size, quest.id ] }
       held = ship&.persisted? ? Quest.daily.without_content.where(id: ship.ship_quests.select(:quest_id)).to_a : []
-      items_for((quests + held_quests + held).uniq(&:id)).reject { |item| item.confirmed? }
+      carried = Quest.daily.without_content.where(id: self.class.carried_ids(carry)).to_a
+      items_for((quests + held_quests + held + carried).uniq(&:id)).reject { |item| item.confirmed? }
     end
+
+    # The quests on a ship that was sent back (changes needed) or taken back (withdrawn) that no reviewer counted: they go with the player into the next
+    # ship, past their window, until that ship is sent or they remove them.
+    def self.carried_ids(ship) = ship ? ship.ship_quests.unconfirmed.order(:id).pluck(:quest_id) : []
 
     # The player's active quests that can still be attached (live today or inside the window, or held past it; not counted before), in the order
     # they were set. A held quest keeps its slot under the `max_per_ship` cap.

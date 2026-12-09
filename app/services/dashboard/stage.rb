@@ -4,7 +4,7 @@ module Dashboard
   #
   #   0. Nothing linked: the guide or link step ("Follow a guide", "Link your Hackatime project").
   #   1. The latest ship was sent back, and nothing newer has been started: "Your ship needs changes" (:fix, with the reviewer's to-do list), or for a rejected one
-  #      "This project was rejected" (:rejected). It comes before every commit and ship step: fixing or reading it is the player's next action.
+  #      "Start your next project" (:rejected: the rejected ship stays reachable). It comes before every commit and ship step: fixing or reading it is the player's next action.
   #   1b. The active project has a ship open: "View your ship" (sent) or "Continue your draft" (a draft).
   #   2. The project's coding since its last ship is over 4.5 hours: with uncommitted time, "Commit and ship <project>" (it opens the commit pop-up); with none,
   #      "Ship <project>". (This keeps a player from drifting into the lower rate past the deflation threshold.)
@@ -139,7 +139,7 @@ module Dashboard
       when :commit then commit_and_ship? ? "Commit and ship #{project.name}" : "Commit"
       when :ship then "Ship #{project.name}"
       when :fix then "Your ship needs changes"
-      when :rejected then "This project was rejected"
+      when :rejected then "Start your next project"
       when :continue then "Continue your draft"
       when :view then "View your ship"
       when :guide then "Follow a guide"
