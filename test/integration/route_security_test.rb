@@ -125,7 +125,8 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     delete logout_path
     ENV["ADMIN_HCA_UIDS"] = users(:onboarded).hca_uid
     sign_in_as users(:onboarded)
-    routes.select { |verb, path, *| verb == "GET" && !path.include?(":") }.each do |_verb, path, *|
+    # The admin MCP server takes a bearer token, never the session, so an admin's browser gets its 404 too.
+    routes.select { |verb, path, *| verb == "GET" && !path.include?(":") && path != "/admin/mcp" }.each do |_verb, path, *|
       get path
       # The old metrics and funnel pages now send an admin to their place on the dashboard.
       assert_response(%w[/admin/metrics /admin/funnel].include?(path) ? :moved_permanently : :success, "GET #{path} should open for an admin")
@@ -238,9 +239,10 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # The only exemptions: both are authenticated by what they carry (a signed bearer token, a signed unsubscribe token),
-  # never by a cookie, so there is nothing for a forged cross-site request to ride on.
-  CSRF_EXEMPT_PREFIXES = %w[/api/privacy /email/unsubscribe/].freeze
+  # The only exemptions: each is authenticated by what it carries (a signed bearer token, a staff admin MCP bearer token, a signed unsubscribe token),
+  # never by a cookie, so there is nothing for a forged cross-site request to ride on. The admin MCP server's own test proves the session does nothing
+  # there (test/integration/admin_mcp_test.rb).
+  CSRF_EXEMPT_PREFIXES = %w[/api/privacy /email/unsubscribe/ /admin/mcp].freeze
 
   test "every POST PATCH PUT and DELETE route rejects a request without a CSRF token, except /api/privacy and the unsubscribe POST" do
     Flipper.enable(:nps)
@@ -258,7 +260,7 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
       routes = app_routes.select { |verb, _path, _controller, _route| STATE_CHANGING.include?(verb) }
       exempt, protected_routes = routes.partition { |_verb, path, _controller, _route| path.start_with?(*CSRF_EXEMPT_PREFIXES) }
       assert_operator protected_routes.size, :>=, 30, "expected the state-changing routes to be found in the router"
-      assert_equal [ "/api/privacy/delete", "/api/privacy/export", "/email/unsubscribe/:token" ], exempt.map { |_verb, path, *| path }.uniq.sort,
+      assert_equal [ "/admin/mcp", "/api/privacy/delete", "/api/privacy/export", "/email/unsubscribe/:token" ], exempt.map { |_verb, path, *| path }.uniq.sort,
                    "a new CSRF exemption needs its own explicit security test"
 
       protected_routes.each do |verb, path, _controller, _route|
