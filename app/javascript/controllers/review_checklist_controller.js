@@ -73,7 +73,7 @@ export default class extends Controller {
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
-    this.drawLapse(data.lapse)
+    this.drawLapse(data.lapse, data.lapse_checked !== false)
     this.drawTimeline(data)
     this.render()
   }
@@ -203,13 +203,15 @@ export default class extends Controller {
     scroller.replaceChildren(row)
   }
 
-  // The player's published timelapses in the window, each playable here (Lapse's own pages cannot be framed) with a link to its page. Text goes in as
+  // The player's published timelapses filed under one of the ship's Hackatime projects, each playable here (Lapse's own pages cannot be framed) with a
+  // link to its page. `checked` is false when the server could not tell which project each recording belongs to: then none are listed. Text goes in as
   // text: names come from Lapse.
-  drawLapse(list) {
+  drawLapse(list, checked = true) {
     const box = this.element.querySelector('[data-evidence="lapse"]')
     if (!box) return
     box.replaceChildren()
-    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings found for this window: use the Telescreen link."; return }
+    if (!checked) { box.textContent = "Could not check which Lapse recordings belong to this ship's projects: use the Telescreen link."; return }
+    if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings from this ship's projects found for this window: use the Telescreen link."; return }
     list.forEach((row) => {
       const item = document.createElement("div")
       item.className = "lapse-item"
