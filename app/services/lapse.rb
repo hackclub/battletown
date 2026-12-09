@@ -4,7 +4,7 @@ require "json"
 # The player's published Lapse timelapses that belong to a ship, for the review page. Which project a recording belongs to is never read from its
 # title (free text) or guessed from its date. Lapse writes each recording into the player's Hackatime as heartbeats with category "timelapsing", the
 # recording's Hackatime project as `project`, and `entity` "<title> (<timelapse id>)" (hackclub/lapse, routers/timelapse.ts). So the player's own
-# heartbeats, read with the Hackatime connection Battletown already holds (GET /api/v1/users/my/heartbeats, `read` scope), say exactly which project each
+# heartbeats, read with the Hackatime connection Battletown already holds (GET /api/v1/my/heartbeats, `read` scope), say exactly which project each
 # recording id was filed under. A recording is kept only when every one of its heartbeats is in one of the ship's Hackatime projects. One with no
 # heartbeats (never sent to Hackatime) has no project, so it is hidden.
 #
@@ -83,7 +83,7 @@ module Lapse
   # The heartbeats between two instants (epoch seconds). Hackatime has no project or editor filter here and the client caps the size of a reply, so a
   # range that is too big is cut in half and asked for again, down to SPLIT_DEPTH cuts. Raises when it still does not fit.
   def heartbeats_between(client, first, last, depth)
-    body = client.get_json("/api/v1/users/my/heartbeats", start_time: Time.at(first).utc.iso8601(3), end_time: Time.at(last).utc.iso8601(3))
+    body = client.get_json("/api/v1/my/heartbeats", start_time: Time.at(first).utc.iso8601(3), end_time: Time.at(last).utc.iso8601(3))
     Array(body["heartbeats"])
   rescue Hackatime::Client::ResponseError => error
     raise unless error.code == "response_too_large" && depth.positive? && last - first > 1
