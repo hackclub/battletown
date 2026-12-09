@@ -45,3 +45,8 @@ Known gaps:
 - The team step ("Code with a friend?") is option rows like every other question: Start a team, I have a team link (opens a box for the link; sending it asks that team to let you in), Not now. Lead: "A team earns +5% on days you both code." Shown to Armand 2026-12-08, not yet approved.
 - The last step ("You're in!") has no profile note any more; Settings still explains the profile (2026-12-08).
 - "Start a team" makes the team and stays on the step to invite people: the team pop-up's picture and invite link with Copy, then Continue (2026-12-08).
+
+### Dashboard tour, 2026-12-08, Armand
+- Form: coach marks. A small bubble points at one part of the dashboard at a time, with Next and Skip; the dashboard stays visible.
+- When: once, by itself, on the first dashboard visit after onboarding (after the guide pop-up when that shows). A "Tour" item in the gear menu replays it.
+- Stops: the goal bar with commits and ships (code until a commit mark, commit, repeat until the daily goal, then commit and ship); the boss and the prize; the streak and team plate; today's quests. A stop whose part is not on the page is skipped.
