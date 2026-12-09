@@ -24,7 +24,7 @@ class ImageStoreStatsTest < ActiveSupport::TestCase
   end
 
   test "every table has a line, in the order the runbook backfills them" do
-    assert_equal %w[shop_items boss_images bosses_art slack_profiles ship_images], ImageStore::Stats.tables.map(&:table)
+    assert_equal %w[shop_items shop_options boss_images bosses_art slack_profiles ship_images], ImageStore::Stats.tables.map(&:table)
   end
 
   test "the legacy boss art is counted too" do
@@ -42,7 +42,7 @@ class ImageStoreStatsTest < ActiveSupport::TestCase
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { ImageStore::Stats.tables }
 
     selects = sql.select { |statement| statement.match?(/\ASELECT\b/i) }
-    assert_equal 5, selects.size, "one query per table"
+    assert_equal 6, selects.size, "one query per table"
     assert(selects.all? { |statement| statement.include?("COUNT(*) FILTER") }, "counts only: a picture column is only ever tested for NULL")
   end
 

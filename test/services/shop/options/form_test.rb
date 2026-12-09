@@ -149,4 +149,40 @@ class Shop::Options::FormTest < ActiveSupport::TestCase
     assert_equal "<img src=x onerror=alert(1)>", label
     assert_not_predicate label, :html_safe?
   end
+
+  test "an id prefix starts every id of the group, for a page with many items' choices; the field names stay the same" do
+    form = Shop::Options::Form.for_item(Prize.find("tshirt"), id_prefix: "shop-item-tshirt-")
+    colour = group(form, "colour")
+    assert_equal [ "shop-item-tshirt-shop-option-colour", "shop-item-tshirt-shop-option-colour-legend", "options[colour]" ],
+                 [ colour.id_base, colour.legend_id, colour.field_name ]
+    assert_equal "shop-item-tshirt-shop-option-colour-red", colour.options.last.input_id
+    assert_equal "shop-option-colour", group(item_form, "colour").id_base
+  end
+
+  test "the floor is the total plus the cheapest choice of each required group nobody picked, and picks are the groups with one" do
+    @shop.size.update!(required: true)
+    @shop.s.update!(coins_delta: 2)
+    @shop.m.update!(coins_delta: 4)
+    assert_equal [ 50, 52 ], [ item_form.total, item_form.floor_total ]
+    assert_equal [ 55, 57 ], [ item_form("colour" => "red").total, item_form("colour" => "red").floor_total ]
+    assert_equal 60, item_form("size" => "l").floor_total
+    assert_equal({ "colour" => "red" }, item_form("colour" => "red", "size" => "").picks)
+  end
+
+  test "during the sale the old total adds the item's old price and each pick's old surcharge, and a pick's picture is the form's" do
+    ShopItem.find_by!(key: "tshirt").update!(coins: 40, was_coins: 50)
+    @shop.red.update!(was_coins_delta: 9)
+    form = item_form("colour" => "red", "size" => "l")
+    assert form.sale?
+    assert form.on_sale?
+    assert_equal [ 55, 69, 50 ], [ form.floor_total, form.was_floor_total, form.was_base ]
+    assert_equal 9, group(form, "colour").options.last.was_coins_delta
+    assert_nil group(form, "colour").options.first.was_coins_delta
+    assert_nil form.image
+
+    travel_to ShopItems::Sale.ends_at + 1.minute do
+      assert_not item_form("colour" => "red").sale?
+      assert_not item_form("colour" => "red").on_sale?
+    end
+  end
 end

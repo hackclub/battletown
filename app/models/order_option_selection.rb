@@ -14,7 +14,7 @@
 class OrderOptionSelection < ApplicationRecord
   belongs_to :order, inverse_of: :option_selections
   belongs_to :shop_option_group
-  belongs_to :shop_option
+  belongs_to :shop_option, -> { without_content }
 
   validates :group_key, :option_key, format: { with: ShopOptionText::KEY_FORMAT }
   validates :group_label, :option_label, presence: true, length: { maximum: ShopOptionText::LABEL_MAX }

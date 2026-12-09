@@ -90,7 +90,7 @@ module Dashboard
     # The prize date, worked out by the same sum the quiz used for the plan the player signed (Onboarding::Story.date_at), on the hours still to earn.
     # Nil when that day is after the program's end: late_text says so instead.
     def hours_left(prize)
-      full = user.prize&.hours.to_r
+      full = user.goal&.hours.to_r
       return full unless prize.price_coins.positive?
 
       full * [ prize.price_coins - prize.balance - coded_unshipped_coins, 0 ].max / prize.price_coins
@@ -99,14 +99,14 @@ module Dashboard
     def reachable_in_time?(prize) = Onboarding::DailyTime.reachable?(hours_left(prize), user.pace)
 
     def finish_date_text(prize)
-      return unless user.prize && reachable_in_time?(prize)
+      return unless user.goal && reachable_in_time?(prize)
 
       Onboarding::Story.date_text(Onboarding::Story.date_at(hours_left(prize), user.pace, from: today))
     end
 
     # "This pace won't make it by December 31. 1 hour a day would." (the pace that would, from the real pace choices)
     def late_text(prize)
-      return unless user.prize && !reachable_in_time?(prize)
+      return unless user.goal && !reachable_in_time?(prize)
 
       ends = Onboarding::DailyTime.ends_on
       by = ends ? " by #{Onboarding::Story.date_text(ends)}" : " before the program ends"

@@ -131,6 +131,33 @@ class R2SchemaTest < ActiveSupport::TestCase
     refused { insert("shop_items", shop_row(**shop_picture(image_content: nil), image_storage_key: shared, image_storage_content_type: "image/webp")) }
   end
 
+  # --- shop option pictures (db/migrate/20261209070100_add_picture_to_shop_options.rb: the same two checks as shop_items) ------------------------
+
+  def option_row(**overrides)
+    group = ShopOptionGroup.find_or_create_by!(shop_item: ShopItem.find_by!(key: "tshirt"), key: "r2_schema") { |row| row.label = "R2 schema" }
+    { shop_option_group_id: group.id, key: "r2_#{SecureRandom.hex(4)}", label: "Raw #{SecureRandom.hex(4)}", created_at: Time.current, updated_at: Time.current }.merge(overrides)
+  end
+
+  test "shop_options: no picture, a bytea picture, a picture in R2 and a picture in both are accepted" do
+    accepted { insert("shop_options", option_row) }
+    accepted { insert("shop_options", option_row(**shop_picture)) }
+    accepted { insert("shop_options", option_row(**shop_picture(image_content: nil), image_storage_key: key("shop"), image_storage_content_type: "image/webp")) }
+    accepted { insert("shop_options", option_row(**shop_picture, image_storage_key: key("shop"), image_storage_content_type: "image/webp")) }
+  end
+
+  test "shop_options: a picture is whole, the bytes in Postgres are a WebP of the stated size, the key has its shape, and one object belongs to one choice" do
+    refused { insert("shop_options", option_row(image_width: 8)) }
+    refused { insert("shop_options", option_row(**shop_picture(image_content: nil))) }
+    refused { insert("shop_options", option_row(**shop_picture(image_byte_size: 5_000_001, image_content: nil), image_storage_key: key("shop"), image_storage_content_type: "image/webp")) }
+    refused { insert("shop_options", option_row(**shop_picture(image_byte_size: 1))) }
+    refused { insert("shop_options", option_row(**shop_picture(image_content: "not a webp at all".b, image_byte_size: 17))) }
+    refused { insert("shop_options", option_row(**shop_picture(image_content: nil), image_storage_key: "nope", image_storage_content_type: "image/webp")) }
+    refused { insert("shop_options", option_row(**shop_picture(image_content: nil), image_storage_key: key("shop"))) }
+    shared = key("shop")
+    accepted { insert("shop_options", option_row(**shop_picture(image_content: nil), image_storage_key: shared, image_storage_content_type: "image/webp")) }
+    refused { insert("shop_options", option_row(**shop_picture(image_content: nil), image_storage_key: shared, image_storage_content_type: "image/webp")) }
+  end
+
   # --- Slack pictures -----------------------------------------------------------------------------------------------------------------------
 
   def slack_row(user, **overrides)
