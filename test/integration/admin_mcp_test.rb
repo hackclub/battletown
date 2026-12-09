@@ -26,9 +26,9 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
   end
 
   # get_ship reads GitHub, Hackatime and Lapse, as the review page does: the test answers for them.
-  def with_review_sources
+  def with_review_sources(activity = ACTIVITY)
     answer = nil
-    stub_method(Ships::RepoActivity, :call, ->(*) { ACTIVITY }) do
+    stub_method(Ships::RepoActivity, :call, ->(*) { activity }) do
       stub_method(Lapse, :timelapses, ->(*, **) { [ { name: "Cows", at: Time.utc(2026, 11, 9, 14).to_f, duration: 60.0, url: "https://lapse.hackclub.com/timelapse/x" } ] }) do
         stub_method(Ships::AiCoding, :fetch!, ->(*, **) { nil }) { answer = yield }
       end
@@ -223,6 +223,11 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_equal "yes", checks.dig("public_repo", "auto_answer"), "the page answers it from the repository"
     assert_equal({ "screenshots" => [] }, ship.slice("screenshots"))
     assert_not_includes ship.to_json, "casey@example.com"
+
+    unknown = ACTIVITY.merge(spans: nil, uncommitted: nil, commits: [ ACTIVITY[:commits].first.except(:seconds) ])
+    ship = with_review_sources(unknown) { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) }
+    assert_nil ship.dig("repository", "uncommitted_hours"), "Hackatime could not say"
+    assert_nil ship.dig("repository", "commits", 0, "coded_hours_before")
   end
 
   test "get_ship_screenshot sends the picture the review page shows" do

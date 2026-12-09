@@ -98,10 +98,10 @@ module AdminMcp::Tools::Ships
       { status: activity[:repo], source: activity[:source], readme_bytes: activity[:readme], info: activity[:info],
         all_authors: activity[:all_authors], others_commits: activity[:others_commits],
         window: { from: Time.zone.at(activity[:from].to_f).utc.iso8601, to: Time.zone.at(activity[:to].to_f).utc.iso8601 },
-        hackatime_spans_known: !activity[:spans].nil?, uncommitted_hours: (activity[:uncommitted] / 3600.0).round(2).then { activity[:uncommitted] && it },
+        hackatime_spans_known: !activity[:spans].nil?, uncommitted_hours: activity[:uncommitted]&.then { (it / 3600.0).round(2) },
         commits: Array(activity[:commits]).map do |commit|
           { sha: commit[:short], message: commit[:message], body: commit[:body].presence, at: Time.zone.at(commit[:at].to_f).utc.iso8601,
-            coded_hours_before: (commit[:seconds] / 3600.0).round(2).then { commit[:seconds] && it }, additions: commit[:additions], deletions: commit[:deletions] }
+            coded_hours_before: commit[:seconds]&.then { (it / 3600.0).round(2) }, additions: commit[:additions], deletions: commit[:deletions] }
         end }
     end
 
