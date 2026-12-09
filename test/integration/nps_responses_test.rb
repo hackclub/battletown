@@ -92,12 +92,15 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
 
   test "an answer is saved for the signed-in person from the Orpheus dialog, and JSON says created" do
     sign_in_as @user
-    answer(doing_well: "The bosses are fun.", improve: "More coins.")
-    assert_response :created
-    assert_equal({ "status" => "created" }, response.parsed_body)
-    row = NpsResponse.sole
-    assert_equal [ @user.id, 9, "orpheus", "The bosses are fun.", "More coins." ], [ row.user_id, row.score, row.source, row.doing_well, row.improve ]
-    assert_equal Time.current.to_i, NpsState.find_by!(user_id: @user.id).last_answered_at.to_i
+    # Frozen, so a second boundary between the request and the assertion cannot make the stamp differ from "now".
+    freeze_time do
+      answer(doing_well: "The bosses are fun.", improve: "More coins.")
+      assert_response :created
+      assert_equal({ "status" => "created" }, response.parsed_body)
+      row = NpsResponse.sole
+      assert_equal [ @user.id, 9, "orpheus", "The bosses are fun.", "More coins." ], [ row.user_id, row.score, row.source, row.doing_well, row.improve ]
+      assert_equal Time.current.to_i, NpsState.find_by!(user_id: @user.id).last_answered_at.to_i
+    end
   end
 
   test "the phone strip is its own source, and an unknown source becomes orpheus" do

@@ -3,7 +3,7 @@
 # `buyer_status`, which turns on_hold into requested, so nothing here can leak it.
 module OrderStatusHelper
   STAFF_STATUS_TEXT = { "requested" => "Requested", "on_hold" => "On hold", "shipped" => "Shipped", "fulfilled" => "Fulfilled",
-                        "cancelled" => "Cancelled", "refunded" => "Refunded" }.freeze
+                        "cancelled" => "Canceled", "refunded" => "Refunded" }.freeze
   ORDER_STATUS_BADGES = { "requested" => "badge--warning", "on_hold" => "badge--warning", "shipped" => "badge--info", "fulfilled" => "badge--success",
                           "cancelled" => "badge--muted", "refunded" => "badge--muted" }.freeze
 
@@ -12,7 +12,7 @@ module OrderStatusHelper
     "requested" => "The team has your order and will get to it soon.",
     "shipped" => "Your order is on its way.",
     "fulfilled" => "Your order was handed over. Enjoy it!",
-    "cancelled" => "This order was cancelled.",
+    "cancelled" => "This order was canceled.",
     "refunded" => "This order was refunded."
   }.freeze
 
@@ -43,7 +43,7 @@ module OrderStatusHelper
   def order_event_text(event)
     return options_event_text(event) if event.action == "options_changed"
 
-    { "shipped" => "Shipped", "fulfilled" => "Fulfilled", "cancelled" => "Cancelled", "refunded" => "Refunded" }.fetch(event.action)
+    { "shipped" => "Shipped", "fulfilled" => "Fulfilled", "cancelled" => "Canceled", "refunded" => "Refunded" }.fetch(event.action)
   end
 
   # "Options changed" (by the buyer) or "Options changed by the team", with what it did to the price: "+5 coins" or "5 coins back". The detail of
