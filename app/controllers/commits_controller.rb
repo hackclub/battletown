@@ -16,6 +16,21 @@ class CommitsController < ApplicationController
     back
   end
 
+  # "Save" on the pick-your-repo step: sets the active project's GitHub link to the chosen repository. Only a repository from the player's own GitHub list
+  # is taken (a made-up one is refused), and the project's own check has the last word.
+  def repo
+    project = current_user.active_project
+    name = params[:repo].to_s
+    if project.nil?
+      flash[:alert] = "Pick a project first."
+    elsif !Github::Repos.include?(user: current_user, name: name)
+      flash[:alert] = "Pick one of the repositories in the list."
+    elsif !project.update(repo_url: "https://github.com/#{name}")
+      flash[:alert] = project.errors.full_messages.to_sentence
+    end
+    back
+  end
+
   # Development only (with the fake GitHub): adds a commit made now.
   def fake
     return head :not_found unless Github::Config.dev_fake?

@@ -1,8 +1,9 @@
 <%# locals: (d:, open: false) -%>
 <%# The commit pop-up, opened by the "Commit" or "Commit and ship" step row (dashboard/_next). The shell is the boosts' own (dashboard/_boost_sheet, the site's modal
-    controller), and /dashboard?commit=1 opens it on load: Connect GitHub, Skip for now and Check again all come back that way. Four states:
-    GitHub not connected (Connect GitHub, Skip), connected but the project has no GitHub link (set it on the project's edit page, Skip), connected with a
-    repository (the newest commits found today, Check again, Skip), and nothing due any more (a Ship button when the ship is next). -%>
+    controller), and /dashboard?commit=1 opens it on load: Connect GitHub, Save, Skip for now and Check again all come back that way. Three steps, shown as a
+    numbered row at the top (dashboard/_commit_steps): 1 Connect GitHub (not connected), 2 Pick your repo (connected, the project has no GitHub link: a list of the
+    player's public repositories and Save), 3 Commit (the newest commits found today, Check again, Skip). Nothing due any more shows no steps, only a Ship button
+    when the ship is next. Every state's one main button is a plain .btn--primary in .boosts__actions, so they are all the same size. -%>
 <% stage = d.stage %>
 <% check = d.commit_check %>
 <% project = d.project %>
@@ -14,17 +15,31 @@
     <% if !due %>
       <p class="boosts__big">Your commit is in. Nice work.</p>
       <% if stage.cta == :ship %>
-        <%= link_to "Ship #{project.name}", new_project_ship_path(project.id), class: "btn btn--primary" %>
+        <div class="boosts__actions"><%= link_to "Ship #{project.name}", new_project_ship_path(project.id), class: "btn btn--primary" %></div>
       <% end %>
     <% elsif check.status == :no_connection %>
-      <p class="boosts__big">Commit your work to GitHub.</p>
+      <%= render "dashboard/commit_steps", current: 1 %>
+      <p class="boosts__big">Connect GitHub.</p>
       <p>Connect GitHub so Battletown can see your commits and tick this off for you.</p>
-      <%= button_to "Connect GitHub", "/auth/github", method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+      <div class="boosts__actions"><%= button_to "Connect GitHub", "/auth/github", method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
     <% elsif check.status == :no_repo %>
-      <p class="boosts__big">Commit your work to GitHub.</p>
-      <p>Add your project's GitHub link so Battletown knows where to look for your commits.</p>
-      <%= link_to "Add the GitHub link", edit_project_path(project.id, from: "dashboard"), class: "btn btn--primary" %>
+      <% repos = d.repo_choices %>
+      <%= render "dashboard/commit_steps", current: 2 %>
+      <p class="boosts__big">Pick your repo.</p>
+      <% if repos.status == :error %>
+        <p>We couldn't reach GitHub just now. Try again in a minute, or skip for now.</p>
+      <% elsif repos.empty? %>
+        <p>We didn't find a public repository on your GitHub account yet. Make one on GitHub, then come back.</p>
+      <% else %>
+        <p>Choose the repository where you commit <%= project.name %>.</p>
+        <%= form_with url: commit_repo_path, method: :post, local: true, class: "boosts__form", data: { turbo: false } do |form| %>
+          <%= form.select :repo, options_for_select(repos.names), { prompt: "Choose a repository" }, class: "select", required: true, "aria-label": "Your GitHub repository" %>
+          <p class="muted">Only public repositories show here.</p>
+          <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>
+        <% end %>
+      <% end %>
     <% else %>
+      <%= render "dashboard/commit_steps", current: 3 %>
       <p class="boosts__big">Commit your work to GitHub.</p>
       <% if check.status == :error %>
         <p>We couldn't reach GitHub just now. Try again in a minute.</p>
@@ -38,7 +53,7 @@
           <% end %>
         </ul>
       <% end %>
-      <%= button_to "Check again", check_commits_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %>
+      <div class="boosts__actions"><%= button_to "Check again", check_commits_path, method: :post, class: "btn btn--primary", form: { data: { turbo: false } } %></div>
       <% if Github::Config.dev_fake? %>
         <%= button_to "Add a fake commit (development only)", fake_commit_path, method: :post, class: "btn btn--ghost", form: { data: { turbo: false } } %>
       <% end %>

@@ -9,10 +9,11 @@ Rails.application.routes.draw do
   # link to the list uses this, and every old address of the list page (/shop/orders, /orders) redirects here through OrdersController.
   direct(:your_orders) { { controller: "/dashboard", action: "show", orders: "1" } }
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
-  # The commit pop-up's buttons (CommitsController): skip a mark for today, check GitHub again, and (development only) add a fake commit. Each goes back to the dashboard with the pop-up open.
+  # The commit pop-up's buttons (CommitsController): skip a mark for today, pick the repository to look in, check GitHub again, and (development only) add a fake commit. Each goes back to the dashboard with the pop-up open.
   post "dashboard/commit/skip", to: "commits#skip", as: :skip_commit
   post "dashboard/commit/check", to: "commits#check", as: :check_commits
   post "dashboard/commit/fake", to: "commits#fake", as: :fake_commit
+  post "dashboard/commit/repo", to: "commits#repo", as: :commit_repo
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
   get "onboarding", to: "onboardings#show", format: false

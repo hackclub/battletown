@@ -26,6 +26,9 @@ module Github
       []
     end
 
+    # A few repositories for the pick-your-repo step, newest pushed first (what GitHub's /user/repos?sort=pushed gives).
+    def repos = %w[dev-user/space-farm dev-user/battle-notes dev-user/dotfiles dev-user/pixel-pals]
+
     def add_commit!(user, at: Time.current)
       list = commits(user)
       list << { message: "Fake commit #{list.size + 1}", at: at.to_f }

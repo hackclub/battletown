@@ -221,6 +221,9 @@ module Dashboard
       @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh)
     end
 
+    # The player's GitHub repositories for the pop-up's "Pick your repo" step (Github::Repos), asked only while that step is showing.
+    def repo_choices = @repo_choices ||= Github::Repos.for(user: user)
+
     # --- the active project (nil when the user has none) ---
 
     def project
