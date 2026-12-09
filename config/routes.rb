@@ -336,6 +336,7 @@ Rails.application.routes.draw do
         patch :cancel
         patch :refund
         patch :tracking
+        patch :paid # what Hack Club actually paid for it (staff only)
         post :note
         # Opens the full shipping address for this one response, after writing it to the audit trail. A POST, never a GET.
         post "address/reveal", action: :reveal_address, as: :reveal_address

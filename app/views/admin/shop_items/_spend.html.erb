@@ -10,8 +10,9 @@
     <div class="card card--tight admin-stat__item"><dt>Coins held, not spent</dt><dd><%= number_with_delimiter(spend.coins_held) %><% if spend.held_cents %><br><small>about <%= number_to_currency(spend.held_cents / 100.0) %></small><% end %></dd></div>
   </dl>
   <p class="admin-form__hint">
-    The expected cost of every order that still stands (not cancelled or refunded), copied from the item's costs for the order's region when it was placed, over every approved hour. The sale aims at <%= number_to_currency(target / 100.0) %> an hour before bonuses.
-    <% if spend.estimated.positive? %><%= pluralize(spend.estimated, "order") %> used the item's blended cost (no cost for that region). <% end %>
+    Every order that still stands (not cancelled or refunded), at what Hack Club paid for it when that has been entered on the order, otherwise at the cost expected for its region when it was placed, over every approved hour. The sale aims at <%= number_to_currency(target / 100.0) %> an hour before bonuses.
+    <% if spend.paid_orders.positive? %><strong>Paid against expected:</strong> <%= pluralize(spend.paid_orders, "order") %> cost <%= number_to_currency(spend.paid_cents / 100.0) %> where <%= number_to_currency(spend.expected_for_paid_cents / 100.0) %> was expected. <% end %>
+    <% if spend.estimated.positive? %><%= pluralize(spend.estimated, "order") %> still count at the item's blended cost (no cost for that region). <% end %>
     <% if spend.uncosted.positive? %><strong><%= pluralize(spend.uncosted, "order") %> had no costs to copy and <%= spend.uncosted == 1 ? "is" : "are" %> not counted.</strong> <% end %>
     Coins held are valued at what a coin has cost in purchases so far. No staff, simulated players or testers.
   </p>

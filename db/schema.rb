@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_040100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_040200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -632,6 +632,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040100) do
     t.integer "cost_cents"
     t.string "cost_region", limit: 3
     t.boolean "cost_estimated", default: false, null: false
+    t.integer "paid_cents"
     t.index "(\nCASE status\n    WHEN 'requested'::text THEN 0\n    WHEN 'on_hold'::text THEN 1\n    WHEN 'shipped'::text THEN 2\n    ELSE 3\nEND), created_at DESC, id DESC", name: "index_orders_on_queue_order"
     t.index ["status", "created_at"], name: "index_orders_on_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
@@ -651,6 +652,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040100) do
     t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"
     t.check_constraint "options_revision >= 0", name: "orders_options_revision_check"
+    t.check_constraint "paid_cents IS NULL OR paid_cents >= 0 AND paid_cents <= 1000000", name: "orders_paid_cents_check"
     t.check_constraint "shipped_at IS NULL OR (status::text = ANY (ARRAY['shipped'::character varying::text, 'fulfilled'::character varying::text, 'refunded'::character varying::text]))", name: "orders_shipped_at_status_check"
     t.check_constraint "status::text <> 'shipped'::text OR shipped_at IS NOT NULL", name: "orders_shipped_at_check"
     t.check_constraint "status::text = ANY (ARRAY['requested'::character varying::text, 'on_hold'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text])", name: "orders_status_check"

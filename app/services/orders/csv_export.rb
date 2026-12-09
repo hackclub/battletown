@@ -9,8 +9,9 @@ module Orders
   class CsvExport
     BASE_COLUMNS = %w[order_id created_at status item_name coins kind tracking_carrier age_days].freeze
     CONTACT_COLUMNS = %w[display_name slack_id ship_country].freeze
-    # What the order is expected to cost Hack Club (Orders::CostSnapshot, staff only): US dollars, its region, and whether the blended cost was used.
-    COST_COLUMNS = %w[cost_usd cost_region cost_estimated].freeze
+    # What the order is expected to cost Hack Club (Orders::CostSnapshot, staff only): US dollars, its region, whether the blended cost was used,
+    # and what Hack Club actually paid (Orders::RecordPaid), empty until staff enter it.
+    COST_COLUMNS = %w[cost_usd cost_region cost_estimated paid_usd].freeze
     OPTION_COLUMNS = %w[options].freeze
     SLICE = 500
     FORMULA_START = /\A[[:space:]]*[=+\-@\t\r]/
@@ -66,7 +67,8 @@ module Orders
       row = [ order.id, order.created_at.utc.iso8601, order.status, order.prize_name, order.coins, order.kind, order.tracking_carrier,
               order.age_days(@now) ]
       row += [ order.user.display_name, order.user.slack_id, order.address&.country ] if include_contact
-      row += [ order.cost_cents && format("%.2f", order.cost_cents / 100.0), order.cost_region, (order.cost_estimated if order.cost_cents) ]
+      row += [ order.cost_cents && format("%.2f", order.cost_cents / 100.0), order.cost_region, (order.cost_estimated if order.cost_cents),
+              order.paid_cents && format("%.2f", order.paid_cents / 100.0) ]
       row + [ order.options_labeled ]
     end
 

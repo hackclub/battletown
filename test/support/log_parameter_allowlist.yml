@@ -28,6 +28,7 @@ costs: "container (costs[REGION][...]): what a shop item costs Hack Club per reg
 expected: "staff: the coin price the admin page suggested, checked before it is applied"
 ships_to_text: "staff: the country codes a shop item can be sent to"
 higher_value: "flag: a shop item is priced at the higher-value target"
+paid_usd: "staff: the US dollars Hack Club paid for an order (a card charge, not about the buyer)"
 short_link: "container (short_link[...]): staff-set campaign settings"
 boss_image: "container (boss_image[...]): every field inside is classified on its own"
 boss_names: "container (boss_names[...]): every field inside is classified on its own"

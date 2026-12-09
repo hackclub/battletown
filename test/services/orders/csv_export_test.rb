@@ -20,7 +20,7 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
   test "the default columns hold no name, no Slack id, no email and no tracking number" do
     order_in("shipped")
     table = parse(export)
-    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days cost_usd cost_region cost_estimated options], table.headers # the choices column is always last
+    assert_equal %w[order_id created_at status item_name coins kind tracking_carrier age_days cost_usd cost_region cost_estimated paid_usd options], table.headers # the choices column is always last
     row = table.first
     assert_equal [ "shipped", Prize.find("tshirt").name, "50", "purchase", "ups", "0" ], row.values_at("status", "item_name", "coins", "kind", "tracking_carrier", "age_days")
     text = export.each_line.to_a.join
@@ -30,7 +30,7 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
   test "contact columns are added only on request" do
     order_in("requested")
     table = parse(export(include_contact: true))
-    assert_equal %w[display_name slack_id ship_country cost_usd cost_region cost_estimated options], table.headers.last(7)
+    assert_equal %w[display_name slack_id ship_country cost_usd cost_region cost_estimated paid_usd options], table.headers.last(8)
     assert_equal [ "Pat Buyer", "U0EXPORT01", "" ], table.first.values_at("display_name", "slack_id", "ship_country")
   end
 
@@ -114,7 +114,7 @@ class Orders::CsvExportTest < ActiveSupport::TestCase
     assert_equal "options", plain.headers.last
     assert_equal "Colour: Red; Size: M", plain.first["options"]
     with_contact = parse(export(include_contact: true))
-    assert_equal %w[display_name slack_id ship_country cost_usd cost_region cost_estimated options], with_contact.headers.last(7)
+    assert_equal %w[display_name slack_id ship_country cost_usd cost_region cost_estimated paid_usd options], with_contact.headers.last(8)
     assert_equal "Colour: Red; Size: M", with_contact.first["options"]
     assert_equal shop.item.coins + 5, plain.first["coins"].to_i, "the coins column is the total paid"
   end

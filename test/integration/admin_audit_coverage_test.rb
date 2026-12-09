@@ -102,6 +102,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "PATCH /admin/orders/:id/release" => [ "order_released", -> { patch release_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/ship" => [ "order_shipped", -> { patch ship_admin_order_path(order), params: { tracking: { carrier: "ups", number: "1Z999AA10123456784" } } } ],
       "PATCH /admin/orders/:id/tracking" => [ "order_tracking_updated", -> { patch tracking_admin_order_path(order), params: { tracking: { carrier: "ups", number: "1Z999AA10123456785" } } } ],
+      "PATCH /admin/orders/:id/paid" => [ "order_paid_recorded", -> { patch paid_admin_order_path(order), params: { paid_usd: "12.34" } } ],
       "POST /admin/orders/:id/note" => [ "order_note_added", -> { post note_admin_order_path(order), params: { note: "Packed in the blue box." } } ],
       "POST /admin/orders/:id/address/reveal" => [ "order_address_revealed", -> { post reveal_address_admin_order_path(order) } ],
       "PATCH /admin/orders/:id/fulfil" => [ "order_fulfilled", -> { patch fulfil_admin_order_path(order) } ],

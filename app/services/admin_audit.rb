@@ -81,6 +81,7 @@ module AdminAudit
     order_cancelled
     order_refunded
     order_tracking_updated
+    order_paid_recorded
     order_note_added
     order_exported
     order_address_revealed

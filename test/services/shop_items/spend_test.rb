@@ -38,6 +38,15 @@ class ShopItems::SpendTest < ActiveSupport::TestCase
     assert_equal 400, spend.cents_per_hour, "$120 over 30 hours"
   end
 
+  test "an order counts at what was paid once staff enter it, and paid is set against expected" do
+    first = order(@user, cents: 8000, region: "US")
+    order(@user, cents: 4000, region: "IN")
+    first.update_columns(paid_cents: 8800)
+    spend = ShopItems::Spend.call
+    assert_equal 12_800, spend.cents
+    assert_equal [ 1, 8800, 8000 ], [ spend.paid_orders, spend.paid_cents, spend.expected_for_paid_cents ]
+  end
+
   test "coins held are valued at what a coin has cost in purchases" do
     order(@user, cents: 8000, region: "US", coins: 200) # 40 cents a coin
     give_coins(@user, 50)
