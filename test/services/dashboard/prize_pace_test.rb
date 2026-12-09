@@ -121,15 +121,16 @@ class Dashboard::PrizePaceTest < ActiveSupport::TestCase
       Coins::ShipPayout.call(approved_seconds: seconds, coded_seconds_by_date: { @today => seconds }, bonus_bps_by_date: { @today => bps }).total_coins
     end
 
-    assert_equal 22, unshipped.call(7200, 920), "2 hours at 9.2%: 21.84 rounds to 22 (it floored to 21 before)"
-    assert_equal 16, unshipped.call(5400, 500), "1h30 at 5%: 15.75 rounds to 16"
-    assert_equal 11, unshipped.call(3600, 500), "1 hour at 5%: 10.5, a half rounds up"
-    assert_equal 0, unshipped.call(0, 920)
+    assert_equal 21, unshipped.call(7200, 670), "2 hours at 6.7%: 20 + a 1.34 bonus, rounded down"
+    assert_equal 16, unshipped.call(5400, 1000), "1h30 at 10%: 15 + 1.5, rounded down"
+    assert_equal 10, unshipped.call(3600, 500), "1 hour at 5%: 10 + a half-coin bonus, rounded down"
+    assert_equal 8, unshipped.call(2700, 500), "45 minutes: the base 7.5 rounds up to 8"
+    assert_equal 0, unshipped.call(0, 670)
 
     random = Random.new(11)
     300.times do
       seconds = random.rand(0..Game::Config.current.deflation_full_for(false) + 3600) # across the whole gradient
-      bps = [ 0, 500, 700, 810, 920, 1030, 2000, random.rand(0..10_000) ].sample(random: random)
+      bps = [ 0, 400, 500, 580, 670, 750, 1500, random.rand(0..10_000) ].sample(random: random)
       assert_equal paid.call(seconds, bps), unshipped.call(seconds, bps), "#{seconds} s at #{bps} bps"
     end
   end

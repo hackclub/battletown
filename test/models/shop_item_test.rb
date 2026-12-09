@@ -216,6 +216,42 @@ class ShopItemTest < ActiveSupport::TestCase
     assert_equal 31, first.reload.coins
   end
 
+  # --- a sale: was_coins ---
+
+  test "the price before a sale is empty, or a whole number above the price; never on the free signup item" do
+    travel_to Time.utc(2026, 12, 20) # while the sale shows (config/shop_sale.yml)
+    assert_nil build.was_coins
+    assert_not_predicate build, :on_sale?
+    assert_predicate build(coins: 25, was_coins: 40), :on_sale?
+    assert build(coins: 25, was_coins: 26).valid?
+    assert build(coins: 25, was_coins: nil).valid?
+    [ 25, 24, 0, -1, 30.5, ShopItem::COINS_MAX + 1 ].each { |was| assert_not build(coins: 25, was_coins: was).valid?, was.inspect }
+
+    item = build(coins: 25, was_coins: 25)
+    item.valid?
+    assert_equal [ "Price before the sale must be more than the price (25 coins), or empty when the item is not on sale" ], item.errors.full_messages
+
+    ShopItem.where(kind: "free_signup").delete_all
+    sticker = build(key: "welcome_sticker", kind: "free_signup", coins: 0, was_coins: 10)
+    assert_not sticker.valid?
+    assert_includes sticker.errors[:was_coins], "must be empty for the free signup item"
+  end
+
+  test "the database refuses a sale price that is not below the old price, and any sale on the free signup item" do
+    db_refuses("old price equal to the price") { raw_insert(coins: 5, was_coins: 5) }
+    db_refuses("old price below the price") { raw_insert(coins: 5, was_coins: 4) }
+    raw_insert(coins: 5, was_coins: 8)
+    assert_equal 8, ShopItem.find_by!(key: "raw_item").was_coins
+
+    item = shop_items(:tshirt)
+    db_refuses { item.update_columns(was_coins: 50) }
+    db_refuses { item.update_columns(was_coins: 49) }
+    item.update_columns(was_coins: 80)
+    db_refuses { item.update_columns(coins: 80) } # raising the price to the old price would make "was" a lie
+    db_refuses { shop_items(:signup_sticker).update_columns(was_coins: 1) }
+    assert_equal [ 50, 80 ], item.reload.values_at(:coins, :was_coins)
+  end
+
   test "an item holds no user data: no column points at a person" do
     assert_empty ShopItem.column_names.grep(/\Auser|email|slack|\bip\b|hca|identity|address|phone|birth/)
   end

@@ -386,6 +386,10 @@
   .badge--danger { --badge-bg: var(--color-danger-bg); --badge-fg: var(--color-danger-ink); --badge-border: var(--color-danger); }
   .badge--warning { --badge-bg: var(--color-warning-bg); --badge-fg: var(--color-warning-ink); --badge-border: var(--color-yellow-edge); }
   .badge--muted { --badge-bg: var(--color-surface); --badge-fg: var(--color-text-muted); --badge-border: var(--color-border); }
+  /* A sale (ShopHelper#sale_was): the pink "Sale" badge, then the old price struck through and set a step smaller than the price it sits before.
+     The words "was ... now" are in visually hidden text beside it, so the strikethrough is never the only way the old price is told apart. */
+  .sale-tag { vertical-align: 0.1em; }
+  .sale-was { font-size: 0.8em; font-weight: 500; text-decoration-line: line-through; text-decoration-thickness: 0.1em; white-space: nowrap; }
 }
 
 /* ------------------------------------------------------------ Progress bars */

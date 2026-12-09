@@ -56,6 +56,15 @@
         <% end %>
       </div>
 
+      <% unless free %>
+        <%# A sale: the old price, struck through next to the price above. Only ever shown; the price above is what people pay. -%>
+        <div class="field">
+          <%= form.label :was_coins, "Price before the sale (coins, optional)" %>
+          <%= form.number_field :was_coins, class: "input", min: 2, max: ShopItem::COINS_MAX, step: 1, "aria-describedby": "item-was-coins-hint" %>
+          <span id="item-was-coins-hint" class="field__hint admin-form__hint">Shown struck through as the old price. Leave empty when the item is not on sale. It has to be more than the price above, and people always pay the price above.</span>
+        </div>
+      <% end %>
+
       <div class="field">
         <%= form.label :tier, "Tier" %>
         <%= form.select :tier, ShopItem::TIERS.map { |tier| [ tier.capitalize, tier ] }, {}, class: "select", "aria-describedby": "item-tier-hint",

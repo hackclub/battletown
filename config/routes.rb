@@ -78,6 +78,7 @@ Rails.application.routes.draw do
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
   # The address card of a checkout, loaded into a lazy turbo-frame (the frame's content only; no-store, behind sign-in; ShopAddressesController).
   get "shop/addresses", to: "shop_addresses#show", as: :shop_addresses, format: false
+  patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.
@@ -336,6 +337,7 @@ Rails.application.routes.draw do
         patch :cancel
         patch :refund
         patch :tracking
+        patch :paid # what Hack Club actually paid for it (staff only)
         post :note
         # Opens the full shipping address for this one response, after writing it to the audit trail. A POST, never a GET.
         post "address/reveal", action: :reveal_address, as: :reveal_address
@@ -381,6 +383,9 @@ Rails.application.routes.draw do
       patch "archive", to: "shop_items#archive", as: :archive_shop_item
       patch "restore", to: "shop_items#restore", as: :restore_shop_item
       patch "move", to: "shop_items#move", as: :move_shop_item
+      # What it costs Hack Club (staff only): the costs per region, the countries it ships to and the tier; and "use the suggested price".
+      patch "costs", to: "shop_item_costs#update", as: :shop_item_costs
+      patch "price", to: "shop_item_costs#apply_price", as: :apply_shop_item_price
       # Colour, size and the like for this item (plans/shop-options.md, section 7). Every segment is lowercase letters, digits and underscores,
       # so the one Rack::Attack rule for /admin/shop (its write throttle) covers every path here. Archive and restore, never delete, once an order used one.
       get "options", to: "shop_option_groups#index", as: :shop_item_options

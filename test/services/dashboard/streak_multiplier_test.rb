@@ -39,19 +39,19 @@ class Dashboard::StreakMultiplierTest < ActiveSupport::TestCase
 
   test "day one, once today reaches the mark: the first value of the ramp" do
     code(TODAY)
-    assert_equal "1.05×", multiplier
+    assert_equal "1.04×", multiplier
   end
 
   test "mid-streak: the day today makes, before and after today reaches the mark" do
     code((TODAY - 3)..(TODAY - 1))
-    assert_equal "1.09×", multiplier, "day 4 of the ramp is 9.2%, before today's 15 minutes"
+    assert_equal "1.07×", multiplier, "day 4 of the ramp is 6.7%, before today's 15 minutes"
     code(TODAY)
-    assert_equal "1.09×", multiplier, "and the same once today counts"
+    assert_equal "1.07×", multiplier, "and the same once today counts"
   end
 
   test "the top of the ramp" do
     code((TODAY - 20)..TODAY)
-    assert_equal "1.20×", multiplier
+    assert_equal "1.15×", multiplier
   end
 
   test "held only by the freeze (the last day was frozen and earned nothing): no chip until today reaches the mark" do
@@ -59,7 +59,7 @@ class Dashboard::StreakMultiplierTest < ActiveSupport::TestCase
     assert_nil multiplier
     assert DailyResult.find_by!(user_id: @user.id, local_date: TODAY - 1).freeze_used
     code(TODAY)
-    assert_equal "1.09×", multiplier
+    assert_equal "1.07×", multiplier
   end
 
   test "a broken streak shows nothing" do
@@ -78,8 +78,8 @@ class Dashboard::StreakMultiplierTest < ActiveSupport::TestCase
     code(TODAY - 10)
     code(TODAY)
     with_feature(:returning) do
-      assert_equal "1.10×", multiplier # day one is 5%; the floor makes it 10.3%
-      assert_equal 1030, Dashboard::Presenter.new(user: @user, now: NOW).active_bonus_bps
+      assert_equal "1.08×", multiplier # day one is 4%; the floor makes it 7.5%
+      assert_equal 750, Dashboard::Presenter.new(user: @user, now: NOW).active_bonus_bps
     end
   end
 end

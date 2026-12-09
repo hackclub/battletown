@@ -3,7 +3,7 @@ require_relative "../support/profiles_helper"
 
 # The site has no header on any page. The way around it is the footer's "Your account" links (Dashboard, Armoury, Your orders once there is
 # an order, Settings, Admin for staff, Sign out) on every page with a footer, and the settings gear menu on the two pages that have none
-# (the dashboard has no footer, and the Armoury sets :account_menu_in_page). The gear's real-browser behaviour is in
+# (the dashboard and the Armoury have no footer). The gear's real-browser behaviour is in
 # test/system/account_menu_test.rb.
 class SiteNavTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
@@ -181,7 +181,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select ".stage__coins a", 0, "the coin tag is not a link: the prize is the way into the Armoury"
   end
 
-  test "the Armoury keeps its own top row, with the gear menu instead of the footer's account links, so nothing is said twice" do
+  test "the Armoury keeps its own top row, with the gear menu, and no footer, as on the dashboard" do
     sign_in_as users(:onboarded)
     get shop_path
     assert_response :success
@@ -192,8 +192,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select ".shop-hud details.account-menu.account-menu--gear > summary.account-menu__button--gear", 1
     assert_equal [ "Dashboard", "Settings", "Sign out" ], menu_items
     assert_select ".account-menu a[href='#{dashboard_path}']", text: "Dashboard", count: 1
-    assert_select "footer nav[aria-label='Your account']", 0
-    assert_select "footer nav[aria-label=Legal]", 1
+    assert_select "footer", 0
   end
 
   test "an admin's gear menu has Admin and Staff: add time between Settings and Sign out, on the dashboard and the Armoury" do

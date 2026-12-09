@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_050300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -629,6 +629,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.string "tracking_label", limit: 40
     t.integer "base_coins"
     t.integer "options_revision", default: 0, null: false
+    t.integer "cost_cents"
+    t.string "cost_region", limit: 3
+    t.boolean "cost_estimated", default: false, null: false
+    t.integer "paid_cents"
     t.index "(\nCASE status\n    WHEN 'requested'::text THEN 0\n    WHEN 'on_hold'::text THEN 1\n    WHEN 'shipped'::text THEN 2\n    ELSE 3\nEND), created_at DESC, id DESC", name: "index_orders_on_queue_order"
     t.index ["status", "created_at"], name: "index_orders_on_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
@@ -641,10 +645,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.check_constraint "base_coins IS NULL OR base_coins > 0 AND base_coins <= coins", name: "orders_base_coins_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 100", name: "orders_idempotency_key_check"
     t.check_constraint "char_length(prize_key::text) >= 1 AND char_length(prize_name::text) >= 1", name: "orders_prize_check"
+    t.check_constraint "cost_cents IS NOT NULL OR cost_region IS NULL AND NOT cost_estimated", name: "orders_cost_pair_check"
+    t.check_constraint "cost_cents IS NULL OR cost_cents >= 1 AND cost_cents <= 1000000", name: "orders_cost_cents_check"
+    t.check_constraint "cost_region IS NULL OR (cost_region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text]))", name: "orders_cost_region_check"
     t.check_constraint "coins >= 0", name: "orders_coins_check"
     t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"
     t.check_constraint "options_revision >= 0", name: "orders_options_revision_check"
+    t.check_constraint "paid_cents IS NULL OR paid_cents >= 0 AND paid_cents <= 1000000", name: "orders_paid_cents_check"
     t.check_constraint "shipped_at IS NULL OR (status::text = ANY (ARRAY['shipped'::character varying::text, 'fulfilled'::character varying::text, 'refunded'::character varying::text]))", name: "orders_shipped_at_status_check"
     t.check_constraint "status::text <> 'shipped'::text OR shipped_at IS NOT NULL", name: "orders_shipped_at_check"
     t.check_constraint "status::text = ANY (ARRAY['requested'::character varying::text, 'on_hold'::character varying::text, 'shipped'::character varying::text, 'fulfilled'::character varying::text, 'cancelled'::character varying::text, 'refunded'::character varying::text])", name: "orders_status_check"
@@ -927,6 +935,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.check_constraint "window_end_date >= window_start_date", name: "ships_window_dates_check"
   end
 
+  create_table "shop_item_costs", force: :cascade do |t|
+    t.bigint "shop_item_id", null: false
+    t.string "region", limit: 3, null: false
+    t.integer "cost_cents", null: false
+    t.string "store", limit: 120, default: "", null: false
+    t.string "note", limit: 200, default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["shop_item_id", "region"], name: "index_shop_item_costs_on_shop_item_id_and_region", unique: true
+    t.check_constraint "cost_cents >= 1 AND cost_cents <= 1000000", name: "shop_item_costs_cost_check"
+    t.check_constraint "region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text])", name: "shop_item_costs_region_check"
+  end
+
   create_table "shop_items", force: :cascade do |t|
     t.string "key", limit: 60, null: false
     t.string "name", limit: 60, null: false
@@ -948,6 +969,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.boolean "requires_shipping", default: true, null: false
     t.string "image_storage_key", limit: 120
     t.string "image_storage_content_type", limit: 40
+    t.string "ships_to", array: true
+    t.boolean "higher_value", default: false, null: false
+    t.integer "was_coins"
     t.index ["active", "position"], name: "index_shop_items_on_active_and_position"
     t.index ["id", "kind"], name: "index_shop_items_on_id_and_kind", unique: true
     t.index ["image_storage_key"], name: "index_shop_items_on_image_storage_key", unique: true, where: "(image_storage_key IS NOT NULL)"
@@ -964,6 +988,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
     t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
+    t.check_constraint "ships_to IS NULL OR array_to_string(ships_to, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_ships_to_check"
+    t.check_constraint "was_coins IS NULL OR kind::text = 'regular'::text AND was_coins > coins", name: "shop_items_was_coins_check"
   end
 
   create_table "shop_option_groups", force: :cascade do |t|
@@ -1295,6 +1321,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_040000) do
   add_foreign_key "ships", "users", column: "claimed_by_id", on_delete: :nullify
   add_foreign_key "ships", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "users", on_delete: :cascade
+  add_foreign_key "shop_item_costs", "shop_items", on_delete: :restrict
   add_foreign_key "shop_option_groups", "shop_items", column: ["shop_item_id", "shop_item_kind"], primary_key: ["id", "kind"], on_delete: :restrict
   add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
   add_foreign_key "slack_profiles", "users", on_delete: :cascade

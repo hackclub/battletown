@@ -17,8 +17,10 @@ class ShopController < ApplicationController
     end
   end
 
+  # The grid shows what can be sent to the "Ship to" country (Shop::ShipTo; everything until one is known). What can't go there is simply not shown.
   def index
-    @prizes = Prize.paid # in the order staff set at /admin/shop
+    country = Shop::ShipTo.country(session)
+    @prizes = Prize.paid.select { |prize| prize.ships_to?(country) } # in the order staff set at /admin/shop
     @total = Coins::Balance.total(current_user)
     track_event(:shop_viewed)
   end

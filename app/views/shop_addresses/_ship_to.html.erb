@@ -1,0 +1,21 @@
+<%# The Armoury's "Ship to" (Shop::ShipTo), the "browse" state of the address frame: the player's addresses in a dropdown that belongs to the
+    page's ship-to form. Picking one posts its id (never its text); the grid then shows what can be sent to that country. When the list chose
+    a different country by itself (the first visit picks the primary address), the page redraws once so the grid matches. -%>
+<%= turbo_frame_tag "ship-to-card", class: "ship-to__card" do %>
+  <% if @state == :ok %>
+    <label for="ship-to-choice" class="ship-to__label">Ship to</label>
+    <select id="ship-to-choice" name="address_id" form="ship-to-form" class="select ship-to__select" required data-action="ship-to#submit">
+      <% if @selected_id.nil? %><option value="">Choose an address</option><% end %>
+      <% @addresses.each do |address| %>
+        <option value="<%= address.id %>"<%= " selected" if address.id == @selected_id %>><%= address.option_text %></option>
+      <% end %>
+    </select>
+    <% if @regrid %><turbo-stream action="refresh"></turbo-stream><% end %>
+  <% elsif @state == :empty %>
+    <p class="small" id="ship-to-empty">Add an address in Hack Club Auth to see what can be sent to you. <%= link_to "Check again", shop_addresses_path(@again), data: { turbo_prefetch: false } %></p>
+  <% elsif @state == :unavailable %>
+    <p class="small" id="ship-to-unavailable">We couldn't reach Hack Club Auth, so everything is shown. <%= link_to "Try again", shop_addresses_path(@again), data: { turbo_prefetch: false } %></p>
+  <% elsif @state == :reauth %>
+    <p class="small" id="ship-to-reauth">Sign in again to see what can be sent to you.</p>
+  <% end %>
+<% end %>

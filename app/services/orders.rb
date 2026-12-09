@@ -26,6 +26,11 @@ module Orders
     def initialize(msg = "Choose where to send it first: pick one of your addresses from Hack Club Auth.") = super
   end
 
+  # The chosen address is in a country this item can't be sent to (ShopItem#ships_to?).
+  class AddressNotShippable < AddressError
+    def initialize(msg = "That item can't be sent to that address's country. Pick another address.") = super
+  end
+
   # The list of addresses was already used or timed out (`address_offer_minutes`), so it can't be used; the person loads it again.
   class AddressOfferExpired < AddressError
     def initialize(msg = "That took a while. Check again for your addresses and pick one.") = super

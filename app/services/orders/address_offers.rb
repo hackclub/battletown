@@ -16,12 +16,13 @@ module Orders
   #   :not_available  Hack Club Auth does not offer addresses to this app
   #   :invalid        the request does not name a checkout this person may make (never reaches Hack Club Auth)
   #
-  # `params` takes `purpose` ("checkout", "sticker" or "change"), then `item` and `draft` (checkout) or `order_id` (change). `refresh: true`
+  # `params` takes `purpose` ("checkout", "sticker", "change" or "browse"), then `item` and `draft` (checkout) or `order_id` (change). "browse"
+  # is the Armoury's "Ship to" list: its offer (draft key "browse") is only read by ShipToController, to learn the chosen address's country. `refresh: true`
   # is the "check again" control: it skips the live offer and asks Hack Club Auth again. The token never leaves this class except as
   # the bearer header of the one call Hca::Me makes, and nothing about an address is logged: only a count.
   class AddressOffers
     FETCH_TIMEOUT = 3 # seconds to connect and to read: it is called from a page, so it must not hang one
-    PURPOSES = %w[checkout sticker change].freeze
+    PURPOSES = %w[checkout sticker change browse].freeze
     DRAFT_FORMAT = /\A[0-9a-f]{32}\z/
 
     # What the request resolved to: plain values only. `draft_key` is the AddressOffer key (the idempotency key, "sticker" or "order-<id>").
@@ -43,6 +44,7 @@ module Orders
       when "checkout" then checkout_context(user, params)
       when "sticker" then sticker_context(user)
       when "change" then change_context(user, params)
+      when "browse" then Context.new(purpose: "browse", draft_key: "browse", item_key: nil, order_id: nil) # the Armoury's "Ship to"
       end
     end
 

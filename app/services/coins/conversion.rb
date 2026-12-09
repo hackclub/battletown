@@ -12,6 +12,15 @@ module Coins
   # EVERY place that turns seconds since the previous ship into coins calls `units_between` (the ship payout, the quest and team
   # bonuses, the prize pace): there is no second copy of this maths. The only caller that knows the ship is the project's first
   # passes `first_ship: true`, which moves S later (Game::Config#deflation_start_for).
+  #
+  # BONUS coins round DOWN instead (`floor_units_to_coins`), so a ship's bonus rows never add up to more than its exact bonus,
+  # and so never past coins.max_total_bonus_percent of its exact base (Game::BonusCap). Rounding each row half up would not hold:
+  # a 1 hour ship with every bonus has 5 rows of half a coin or more (17 coins where the exact is 15, +70%). Each bonus is
+  # floored once, on its own: the streak row (Coins::ShipPayout), the team row (Teams::Bonus, which can be paid days later) and
+  # the quest rows, which are floored as ONE running total (`floor_with_carry`): each quest row is the whole coins the total
+  # reaches with it, less what the quest rows before it were paid, and the fraction left over is carried to the next one. A
+  # sum of floors is never more than the floor of the sum, so a ship's bonus coins are at most floor(its exact bonus), and
+  # each of the three loses less than one coin. The base row keeps the nearest whole coin.
   module Conversion
     UNITS_PER_COIN = 3_600_000
 
@@ -74,6 +83,28 @@ module Coins
 
       per_coin = UNITS_PER_COIN * scale
       ((units + Rational(per_coin, 2)) / per_coin).floor
+    end
+
+    # Whole coins in `units`, rounded down: the bonus rounding (see above). Same arguments and checks as round_units_to_coins.
+    def floor_units_to_coins(units, scale: 1)
+      raise ArgumentError, "units must be an Integer or Rational, got #{units.class}" unless units.is_a?(Integer) || units.is_a?(Rational)
+      raise ArgumentError, "scale must be a positive Integer" unless scale.is_a?(Integer) && scale.positive?
+
+      (units / Rational(UNITS_PER_COIN * scale)).floor
+    end
+
+    # One bonus row of a running total: [whole coins, units carried to the next row]. `units` are the row's exact units and `carry` what
+    # the rows before it left over (both at `scale`, Integer or Rational); the carry is always less than one coin.
+    def floor_with_carry(units, carry: 0, scale: 1)
+      raise ArgumentError, "units must be a non-negative Integer or Rational, got #{units.inspect}" unless (units.is_a?(Integer) || units.is_a?(Rational)) && !units.negative?
+      raise ArgumentError, "scale must be a positive Integer" unless scale.is_a?(Integer) && scale.positive?
+
+      per_coin = UNITS_PER_COIN * scale
+      raise ArgumentError, "carry must be a non-negative amount below one coin" unless (carry.is_a?(Integer) || carry.is_a?(Rational)) && carry >= 0 && carry < per_coin
+
+      total = units + carry
+      coins = (total / Rational(per_coin)).floor
+      [ coins, total - coins * per_coin ]
     end
 
     # Whole coins for approved seconds at the plain rate (no deflation, no bonus), rounded as above.

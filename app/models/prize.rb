@@ -11,18 +11,24 @@
 # The one price is `coins`; `hours` is derived from it (coins / Game::Config coins_per_hour) for the landing page and
 # onboarding, which talk in hours. `image` is a same-origin path to the uploaded picture (or an asset name from the YAML
 # fallback), nil when there is none. `cutout_image` is the same picture without its backdrop (the landing page uses it), nil when
-# there is no uploaded picture.
+# there is no uploaded picture. `ships_to` is the countries a posted item can be sent to (nil: anywhere; ShopItem#ships_to?).
 #
 # Options (colour, size and the like, plans/shop-options.md) are NOT members: `option_groups` and friends read them lazily from the same
 # catalogue, for rendering only, and `coins` stays the BASE price everywhere (landing, onboarding, dashboard, the shop grid). What a
 # purchase costs is decided from fresh rows by Shop::Options::Resolver, never from this copy.
 #
+# A sale (`was_coins`, nil when the item is not on sale) is the old price, for showing only: struck through next to `coins` with a "Sale" tag
+# (shop/_item_tag, shop/_sale_price). `coins` is still the price everywhere, `hours` included; `was_hours_text` is the old price in hours for the
+# pages that talk in hours. Nothing charges, refunds or compares with it.
+#
 # The catalogue is read once per request (ShopItems::Catalogue) so a page adds one query however many times it asks, and
 # it is dropped whenever an item changes. While the table is missing (boot, assets:precompile, before the migration) or
 # empty (a fresh database nobody seeded), it falls back to config/prizes.yml, the default seed.
-Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :free_signup, :active, :position, :requires_shipping, :cutout_image) do
-  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, **attributes) =
-    super(active: active, position: position, requires_shipping: requires_shipping, cutout_image: cutout_image, **attributes)
+Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :free_signup, :active, :position, :requires_shipping, :cutout_image,
+                    :ships_to, :was_coins) do
+  def initialize(active: true, position: 0, requires_shipping: true, cutout_image: nil, ships_to: nil, was_coins: nil, **attributes) =
+    super(active: active, position: position, requires_shipping: requires_shipping, cutout_image: cutout_image, ships_to: ships_to, was_coins: was_coins,
+          **attributes)
 
   def self.all = ShopItems::Catalogue.items
 
@@ -46,6 +52,10 @@ Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :f
 
   # Posted to the buyer, so ordering it asks for a delivery address (staff clear this for an item with nothing to post).
   def requires_shipping? = requires_shipping != false
+
+  # Whether it can be sent to this country (ISO 3166-1 alpha-2): anything with nothing to post, an item with no list yet, or a listed country.
+  # The same rule as ShopItem#ships_to?. A nil country (none chosen yet) is never refused here: the order checks the real address.
+  def ships_to?(country) = !requires_shipping? || ships_to.nil? || country.nil? || ships_to.include?(country.to_s.upcase)
 
   # Hours of approved coding `coins` cost before any bonus: a whole number, or one decimal place (rounded half up).
   def self.hours_for(coins)
@@ -76,4 +86,11 @@ Prize = Data.define(:key, :name, :description, :coins, :emoji, :image, :tier, :f
   def price_varies? = active_option_groups.any? { |group| group.options.any? { |option| option.coins_delta.positive? } }
 
   def hours_text = self.class.hours_text_for(coins)
+
+  # On sale: an old price, higher than `coins`, to show struck through (the database guarantees it is higher), until the sale ends
+  # (ShopItems::Sale.ends_at). After that the old price is just not shown; `coins` stays what the sale made it.
+  def on_sale? = !was_coins.nil? && was_coins > coins && ShopItems::Sale.live?
+
+  # The old price in hours ("4 hours"), nil when the item is not on sale.
+  def was_hours_text = (self.class.hours_text_for(was_coins) if on_sale?)
 end

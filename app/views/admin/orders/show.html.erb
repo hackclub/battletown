@@ -21,6 +21,8 @@
         <dl class="dl dl--key-10">
           <dt>Item</dt><dd><%= order.display_name %> (<%= order.kind.tr("_", " ") %>)</dd>
           <dt>Coins paid</dt><dd><%= order.coins %><%= " (item #{order.base_price} + choices #{order.options_total})" if order.options_total.positive? %></dd>
+          <dt>Expected cost</dt><dd><%= order_cost_text(order) %></dd>
+          <% unless order.paid_cents.nil? %><dt>Paid</dt><dd><%= order_paid_text(order) %></dd><% end %>
           <% if order.options? %>
             <dt>Choices</dt><dd><%= order.options_labeled %></dd>
           <% end %>
@@ -171,6 +173,20 @@
               <%= text_field_tag "tracking[label]", typed_value("tracking", :tracking, {})["label"] || order.tracking_label, id: "tracking_label", class: "input", maxlength: Order::TRACKING_LABEL_MAX %>
             </div>
             <div><%= button_tag "Save tracking", type: "submit", name: nil, class: "btn" %></div>
+          <% end %>
+        </section>
+      <% end %>
+
+      <% unless order.cancelled? %>
+        <section class="card admin-panel" aria-labelledby="order-paid">
+          <h2 id="order-paid" class="card__title">What Hack Club paid</h2>
+          <p class="small">The card charge for this order in US dollars: item, tax and shipping, not the duty the buyer pays. 0 for a free replacement, empty to clear it. The buyer is not told.</p>
+          <%= form_with url: paid_admin_order_path(order), method: :patch, class: "admin-form stack" do %>
+            <div class="field">
+              <%= label_tag :paid_usd, "Paid (USD)" %>
+              <%= text_field_tag :paid_usd, typed_value("paid", :paid_usd, order.paid_cents && format("%.2f", order.paid_cents / 100.0)), id: "paid_usd", class: "input", inputmode: "decimal", autocomplete: "off", size: 10 %>
+            </div>
+            <div><%= button_tag "Save what we paid", type: "submit", name: nil, class: "btn" %></div>
           <% end %>
         </section>
       <% end %>

@@ -5,9 +5,13 @@ module OnboardingDesignHelper
 
   # The second line of a prize card: the time a day needed to earn it by the end of the program when that date is set and reachable
   # ("about 30 minutes a day"), else the total hours.
+  # On sale it starts with the Sale badge and the old hours struck through (ShopHelper#sale_was: "Sale, was 4 hours, now about 2.5 hours of
+  # coding" to a screen reader), as on the landing page and in the Armoury.
   def onboarding_prize_meta(prize)
     # The total hours, not a time a day: the pace slider is the first place a daily time appears (Armand, 2026-11-30).
-    prize.hours_text ? "about #{prize.hours_text} of coding" : prize.price_text
+    return prize.price_text unless prize.hours_text
+
+    safe_join([ (sale_was(prize.was_hours_text) if prize.on_sale?), "about #{prize.hours_text} of coding" ])
   end
 
   # "about 4 hours" (nil-safe: a free item has no hours, so its price is shown instead).

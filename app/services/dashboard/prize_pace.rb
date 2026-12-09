@@ -54,12 +54,12 @@ module Dashboard
     def coins_per_hour_milli = config.coins_per_hour * (10_000 + bonus_bps) / 10
 
     # The coins the time coded since the last ship turns into once approved at today's bonus: whole coins, by the same rule
-    # and the same sum as Coins::ShipPayout for that time on one day (the exact units of Coins::Conversion.units_between,
-    # gradient included, plus the bonus, rounded once to the nearest coin, a half rounding up).
+    # and the same sum as Coins::ShipPayout for that time on one day: the exact units of Coins::Conversion.units_between, gradient
+    # included, rounded to the nearest coin (a half rounding up), plus the exact bonus rounded down.
     def coded_unshipped_coins
       seconds = @presenter.project&.window_seconds.to_i
       units = Coins::Conversion.units_between(0, seconds, first_ship: @presenter.project&.first_ship || false, config: config)
-      Coins::Conversion.round_units_to_coins(units * (10_000 + bonus_bps), scale: 10_000)
+      Coins::Conversion.round_units_to_coins(units) + Coins::Conversion.floor_units_to_coins(units * bonus_bps, scale: 10_000)
     end
 
     def state_for(to_go_coins, _prize)

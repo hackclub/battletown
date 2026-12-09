@@ -1,7 +1,8 @@
 require "test_helper"
 
-# Coins are always whole. Every payout is worked out exactly and rounded ONCE, at the end, to the nearest whole coin with
-# a half rounding up (Coins::Conversion.round_units_to_coins), never floored.
+# Coins are always whole. Every payout is worked out exactly and rounded ONCE, at the end: the base to the nearest whole coin with
+# a half rounding up (Coins::Conversion.round_units_to_coins), the bonus DOWN (floor_units_to_coins), so a bonus never pays past
+# its exact amount and a ship's bonuses stay within coins.max_total_bonus_percent.
 class Coins::WholeCoinsTest < ActiveSupport::TestCase
   C = Coins::Conversion
   UNIT = C::UNITS_PER_COIN
@@ -47,16 +48,16 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
     assert_equal 8, payout(2736).total_coins # 7.6 coins
   end
 
-  # The examples in the pull request: [seconds, bps] => [base, bonus, total].
+  # Pinned examples: [seconds, bps] => [base, bonus, total].
   {
-    "2h on a day-4 streak (9.2%): 20 + 1.84 = 21.84" => [ 7200, 920, [ 20, 2, 22 ] ],
-    "1h30 on day 1 (5%): 15 + 0.75 = 15.75" => [ 5400, 500, [ 15, 1, 16 ] ],
-    "1h on day 1 (5%): 10 + 0.5 = 10.5, a half rounds up" => [ 3600, 500, [ 10, 1, 11 ] ],
-    "45m on day 2 (7%): base 7.5 rounds up to 8, total 8.025 rounds down to 8" => [ 2700, 700, [ 8, 0, 8 ] ],
-    "1h40 on day 3 (8.1%): base 16.67 rounds up to 17, total 18.02 rounds down to 18" => [ 6000, 810, [ 17, 1, 18 ] ],
-    "1h15 on day 5 (10.3%): 12.5 + 1.2875 = 13.7875" => [ 4500, 1030, [ 13, 1, 14 ] ],
-    "4h on day 7 (12.4%): 40 + 4.96 = 44.96" => [ 14_400, 1240, [ 40, 5, 45 ] ],
-    "3h on day 14 (20%): 30 + 6 = 36, already whole" => [ 10_800, 2000, [ 30, 6, 36 ] ],
+    "2h on a day-4 streak (6.7%): 20 + 1.34, the bonus rounds down to 1" => [ 7200, 670, [ 20, 1, 21 ] ],
+    "1h30 on day 1 (4%): 15 + 0.6, the bonus rounds down to 0" => [ 5400, 400, [ 15, 0, 15 ] ],
+    "1h on day 2 (5%): 10 + 0.5, a half bonus rounds down" => [ 3600, 500, [ 10, 0, 10 ] ],
+    "45m on day 2 (5%): base 7.5 rounds up to 8, bonus 0.375 rounds down to 0" => [ 2700, 500, [ 8, 0, 8 ] ],
+    "1h40 on day 3 (5.8%): base 16.67 rounds up to 17, bonus 0.97 rounds down to 0" => [ 6000, 580, [ 17, 0, 17 ] ],
+    "1h15 on day 5 (7.5%): base 12.5 rounds up to 13, bonus 0.94 rounds down to 0" => [ 4500, 750, [ 13, 0, 13 ] ],
+    "4h on day 8 (10%): 40 + 4, already whole" => [ 14_400, 1000, [ 40, 4, 44 ] ],
+    "3h on day 14 (15%): 30 + 4.5, the bonus rounds down to 4" => [ 10_800, 1500, [ 30, 4, 34 ] ],
     "10 minutes with no bonus: 1.67" => [ 600, 0, [ 2, 0, 2 ] ]
   }.each do |label, (seconds, bps, expected)|
     test "pinned payout: #{label}" do
@@ -65,15 +66,16 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
     end
   end
 
-  test "gradient hours: 7h at 10% is 67 base (50 + 9 + 8) and 73.7 in all, which rounds to 74" do
+  test "gradient hours: 7h at 10% is 67 base (50 + 9 + 8) and a 6.7 bonus, which rounds down to 6" do
     result = payout(7 * HOUR, 1000)
-    assert_equal [ 67, 7, 74 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    assert_equal [ 67, 6, 73 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
   end
 
   # Property: for random ships over several dates, random bonuses (0 to 100%), random deflation offsets and several
-  # coin rates, every amount is an Integer, the base and the total are each the exact value rounded to the nearest coin
-  # (half up) once, the bonus is the difference and never negative, and the rounding error is at most half a coin.
-  test "property: every payout is whole, rounded once to the nearest coin, and the bonus is never negative" do
+  # coin rates, every amount is an Integer, the base is the exact base rounded to the nearest coin (half up) once, the bonus
+  # is the exact bonus rounded down once (never negative, never above the exact bonus, less than a coin under it), and the
+  # total is their sum.
+  test "property: every payout is whole, the base rounded to the nearest coin and the bonus rounded down" do
     random = Random.new(20_261_203)
     configs = [ Game::Config.current, Game::Config.current.with(coins_per_hour: 7, deflation_multiplier_milli: 1000),
                 Game::Config.current.with(coins_per_hour: 5, deflation_multiplier_milli: 600),
@@ -99,11 +101,13 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
       end
       context = "ship #{i}: approved #{approved} coded #{coded} bps #{bps} offset #{offset}"
       [ result.base_coins, result.bonus_coins, result.total_coins ].each { |amount| assert_kind_of Integer, amount, context }
+      exact_bonus = exact_total - exact_base
       assert_equal nearest(exact_base), result.base_coins, context
-      assert_equal nearest(exact_total), result.total_coins, context
+      assert_equal exact_bonus.floor, result.bonus_coins, context
       assert_equal result.total_coins, result.base_coins + result.bonus_coins, context
       assert_operator result.bonus_coins, :>=, 0, context
-      assert_operator (result.total_coins - exact_total).abs, :<=, Rational(1, 2), context
+      assert_operator result.bonus_coins, :<=, exact_bonus, context
+      assert_operator exact_bonus - result.bonus_coins, :<, 1, context
     end
   end
 
@@ -118,13 +122,24 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
     end
   end
 
-  test "the new rule never pays less in all than the old floor, and at most one coin more" do
+  test "a payout is at most half a coin above its exact value and less than a coin and a half below it" do
     random = Random.new(99)
     1000.times do
       seconds = random.rand(1..5 * HOUR) # under the start of the fall, so the exact value is plain
       bps = random.rand(0..2000)
       exact = Rational(seconds * 10 * (10_000 + bps), HOUR * 10_000)
-      assert_includes [ exact.floor, exact.floor + 1 ], payout(seconds, bps).total_coins
+      total = payout(seconds, bps).total_coins
+      assert_operator total, :<=, exact + Rational(1, 2), "#{seconds}s at #{bps} bps"
+      assert_operator total, :>, exact - Rational(3, 2), "#{seconds}s at #{bps} bps"
     end
+  end
+
+  test "floor_units_to_coins rounds down, with or without a scale; floor_with_carry carries the fraction" do
+    assert_equal 7, C.floor_units_to_coins(UNIT * 79 / 10)
+    assert_equal 1, C.floor_units_to_coins(UNIT * 10_000 * 199 / 100, scale: 10_000)
+    assert_raises(ArgumentError) { C.floor_units_to_coins(7.5 * UNIT) }
+    assert_equal [ 7, UNIT / 2 ], C.floor_with_carry(UNIT * 15 / 2)
+    assert_equal [ 3, 0 ], C.floor_with_carry(UNIT * 5 / 2, carry: UNIT / 2)
+    assert_raises(ArgumentError) { C.floor_with_carry(UNIT, carry: UNIT) }
   end
 end
