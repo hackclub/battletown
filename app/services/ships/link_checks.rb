@@ -79,6 +79,8 @@ module Ships
     def repo_group
       return { repo: item("repo", "unchecked", "Your repository is public", "We can't open your repository. It may be private.", blocker: true) } if @repo.blank?
 
+      return other_host_group unless Projects::RepoUrl.github?(@repo)
+
       key = [ "ship-link-checks", "repo", @repo, @since&.to_i ]
       cached = @cache.read(key)
       return refresh_readme(cached, key) if cached
@@ -87,6 +89,14 @@ module Ships
       readme = readme_item(repo)
       text = @readme_text
       store(key, { repo: repo, readme: readme, commits: commits_item(repo), text: text })
+    end
+
+    # A repository on another git host (GitLab, Codeberg, ...): GitHub is never asked, and nothing else can read it, so every repository item is "unchecked": the form
+    # shows nothing for them and they never hold the player up. The reviewer opens the link themselves.
+    def other_host_group
+      { repo: item("repo", "unchecked", "Your repository is public", "We can't open your repository. It may be private.", blocker: true),
+        readme: item("readme", "unchecked", "Your repository has a README", "We can't find a README in your repository.", blocker: true),
+        commits: item("commits", "unchecked", @since ? "You made new commits since your last ship" : "Your repository has commits", "We can't see any commits in your repository.") }
     end
 
     # While the README lacks the link (or does not exist), the player is about to fix it: read it again instead of serving the cached answer.

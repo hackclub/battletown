@@ -243,10 +243,10 @@ class TutorialGuardTest < ActionDispatch::IntegrationTest
 
   test "a tutorial ship rejected for another reason is not told to add features: only the tutorial reason brings those words" do
     ship = tutorial_ship
-    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the GitHub link open (public repository)" ])
+    Ships::RequestChanges.call(ship: ship, reviewer: @admin, todos: [ "Make the code link open (public repository)" ])
     sign_in_as @user
     get ship_path(ship)
-    assert_select ".ship-result--changes", text: /Make the GitHub link open/
+    assert_select ".ship-result--changes", text: /Make the code link open/
     assert_select ".ship-result--changes", text: /great way to learn/, count: 0
   end
 

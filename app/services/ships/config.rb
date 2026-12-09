@@ -3,7 +3,7 @@ require "bigdecimal"
 module Ships
   # Tunables from config/game.yml under `ships:`. Read through `Ships::Config.current`; every value is converted
   # once into integer seconds (the hours are decimals in the file, never floats at run time).
-  Config = Data.define(:min_seconds, :step_seconds, :changes_needed_reasons, :reject_reasons, :reminder_seconds, :project_time_from, :tutorial_own_min_chars,
+  Config = Data.define(:step_seconds, :changes_needed_reasons, :reject_reasons, :reminder_seconds, :project_time_from, :tutorial_own_min_chars,
                      :tutorial_rejection_reason) do
     def self.current
       @current ||= from_hash(Rails.application.config_for(:game).fetch(:ships))
@@ -15,8 +15,6 @@ module Ships
 
     def self.from_hash(raw)
       step = seconds(raw.fetch(:approval_step_hours), "ships.approval_step_hours")
-      min = seconds(raw.fetch(:min_hours), "ships.min_hours")
-      raise ArgumentError, "game.yml: ships.min_hours must be at least one second" unless min.positive?
       raise ArgumentError, "game.yml: ships.approval_step_hours must be at least one second" unless step.positive?
 
       reasons = reason_list(raw, :changes_needed_reasons)
@@ -33,7 +31,7 @@ module Ships
       tutorial_reason = raw.fetch(:tutorial_rejection_reason).to_s.squish
       raise ArgumentError, "game.yml: ships.tutorial_rejection_reason must be one of ships.changes_needed_reasons" unless reasons.include?(tutorial_reason)
 
-      new(min_seconds: min, step_seconds: step, changes_needed_reasons: reasons.freeze, reject_reasons: reject_reasons.freeze, reminder_seconds: reminders.freeze,
+      new(step_seconds: step, changes_needed_reasons: reasons.freeze, reject_reasons: reject_reasons.freeze, reminder_seconds: reminders.freeze,
           project_time_from: date(raw[:project_time_from], "ships.project_time_from"), tutorial_own_min_chars: own_min,
           tutorial_rejection_reason: tutorial_reason)
     end

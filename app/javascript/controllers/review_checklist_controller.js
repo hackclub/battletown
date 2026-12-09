@@ -59,7 +59,7 @@ export default class extends Controller {
   }
 
   applyActivity(data) {
-    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself." }
+    const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself.", other: "This code is not on GitHub: open the link and check it yourself." }
     if (typeof data.readme === "number") this.inputs = { readme: data.readme }
     const carry = this.carryValue || {}
     if (typeof data.readme === "number" && carry.readme === data.readme) this.carry("readme", "")
@@ -114,9 +114,14 @@ export default class extends Controller {
     const box = this.timelineTarget
     box.replaceChildren()
     const commits = data.commits || []
-    if (data.repo !== "public") { this.evidence("timeline", "No commit history to show."); return }
+    const selfReported = data.source === "self_reported" && commits.length > 0
+    if (data.repo !== "public" && !selfReported) { this.evidence("timeline", data.repo === "other" ? "The commit history is only drawn for GitHub: open the link and check it yourself." : "No commit history to show."); return }
     const stats = this.cadence(data, commits)
-    this.evidence("timeline", stats.text)
+    const note = selfReported ? "Not on GitHub: these are the times the player pressed \"I've committed\", not real commits. Open the link to check. " : ""
+    const everyone = data.all_authors ? " Shows every commit in the repo: this player hasn't connected GitHub, so their own can't be picked out." : ""
+    // A connected player's own list is empty but the repository has commits: their pushes carry an email GitHub cannot match to the account, so say that instead of "No commits".
+    const unlinked = !commits.length && data.others_commits ? "No commits by this player's GitHub account; commits with an email not linked to GitHub don't show." : stats.text
+    this.evidence("timeline", note + unlinked + everyone)
     if (stats.verdict) this.auto("timeline", stats.verdict)
     const known = !!data.spans
     const HOUR = 3600
@@ -169,7 +174,7 @@ export default class extends Controller {
       if (!block.commit) hours.appendChild(make("span", "commit-line__question", `${known ? " " : ""}uncommitted work?`))
       bar.appendChild(hours)
       const commit = block.commit
-      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short}: ${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
+      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short ? `${commit.short}: ` : ""}${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
       lapse.filter((item) => item.at >= block.from && item.at < block.to).forEach((item) => {
         const mark = make("a", "commit-line__lapse")
         mark.href = item.url
@@ -233,8 +238,10 @@ export default class extends Controller {
   cadence(data, commits) {
     const HOUR = 3600, LIMIT = 4 * HOUR
     if (!commits.length) return { verdict: "no", text: "No commits in this window." }
-    const days = Math.max(Math.round((data.to - data.from) / 86400), 1)
-    const perDay = new Set(commits.map((commit) => Math.floor((commit.at - data.from) / 86400))).size
+    // Calendar days in the reviewer's own time zone, the same days the blocks are labeled with ("Dec 8"), not 24-hour stretches from the window's start.
+    const dayOf = (at) => { const d = new Date(at * 1000); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 }
+    const days = Math.max(dayOf(data.to) - dayOf(data.from) + 1, 1)
+    const perDay = new Set(commits.map((commit) => dayOf(commit.at))).size
     const base = `${commits.length} commit${commits.length === 1 ? "" : "s"} on ${perDay} of ${days} day${days === 1 ? "" : "s"}`
     const gaps = commits.map((commit) => commit.seconds).filter((seconds) => typeof seconds === "number")
     if (typeof data.uncommitted === "number") gaps.push(data.uncommitted)

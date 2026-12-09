@@ -48,6 +48,21 @@ class Ships::LinkChecksTest < ActiveSupport::TestCase
     assert_equal "unchecked", checks(github: ->(_) { [ nil, nil ] })["repo"].state
   end
 
+  test "a repository on another git host is never asked about GitHub: every repository check is unchecked and nothing blocks" do
+    asked = []
+    github = ->(path) { asked << path; [ 200, "{}" ] }
+    items = Ships::LinkChecks.call(repo_url: "https://gitlab.com/octo/sub/cat", demo_url: DEMO, github: github, probe: ->(_) { :ok },
+                                   cache: ActiveSupport::Cache::MemoryStore.new).index_by(&:key)
+
+    assert_empty asked
+    assert_equal "unchecked", items.fetch("repo").state
+    assert_equal "unchecked", items.fetch("readme").state
+    assert_equal "unchecked", items.fetch("readme_link").state
+    assert_equal "unchecked", items.fetch("commits").state
+    assert_equal "ok", items.fetch("loads").state
+    assert_empty items.values.select { |item| item.state == "fail" }
+  end
+
   test "no commits since the last ship fails softly" do
     result = checks(github: lambda { |path| path.include?("/commits") ? [ 200, "[]" ] : (path.end_with?("/readme") ? [ 200, readme(DEMO) ] : [ 200, { private: false }.to_json ]) }, since: 2.days.ago)
     assert_equal "fail", result["commits"].state

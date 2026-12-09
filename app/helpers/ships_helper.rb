@@ -14,7 +14,7 @@ module ShipsHelper
   # The ship form's own error lines: the tutorial question's are shown next to the question.
   TUTORIAL_FIELDS = %i[tutorial_based made_it_own].freeze
 
-  FIELD_LABELS = { description: "Description", repo_url: "GitHub link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "", reviewer_notes: "",
+  FIELD_LABELS = { description: "Description", repo_url: "Git link", demo_url: "Demo link", tutorial_url: "Tutorial link", tutorial_based: "", made_it_own: "", reviewer_notes: "",
                    base: "" }.freeze
 
   # "GitHub link should look like ..." sentences with the labels people see on the form.
@@ -45,11 +45,11 @@ module ShipsHelper
   # The one plain line under the ship form's heading: "4 hours coded since Dec 6 · about 40 coins". Coins are Coins::Conversion.base_coins, the plain
   # rate (no bonus, and the hours past the deflation line are not marked down), so it says "about". Nil when there is no time to ship yet.
   def ship_summary_line(window, readiness)
-    return unless %i[ready too_few].include?(readiness) && window.seconds.positive?
+    return unless readiness == :ready && window.seconds.positive?
 
     coins = Coins::Conversion.base_coins(window.seconds)
     since = window.start_date&.strftime("%b %-d")
-    [ "#{ship_hours(window.seconds)} coded#{" since #{since}" if since}", ("about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}" if readiness == :ready) ].compact.join(" · ")
+    [ "#{ship_hours(window.seconds)} coded#{" since #{since}" if since}", "about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}" ].compact.join(" · ")
   end
 
   # The folded project details row on the ship form: "Pixel Pup · github.com/you/repo · you.itch.io/pup" (links without https://).
@@ -79,7 +79,7 @@ module ShipsHelper
   def ship_deflated_rate(config = Game::Config.current) = config.deflated_coins_per_hour
 
   # The ship form (views/ships/_sheet) is shown when the project can be shipped, or when a saved draft waits for more hours; otherwise the page says what is missing.
-  def ship_form_shown?(readiness, ship) = readiness == :ready || (readiness == :too_few && ship.persisted?)
+  def ship_form_shown?(readiness, ship) = readiness == :ready || (readiness == :no_hours && ship.persisted?)
 
   # The quiet line above the sheet: "Pixel Pup · ship 3 · 4 hours · Not sent yet". The coins ride in a span the phone shows (the sidebar has them on a desktop).
   def ship_project_line(project, window, coins)

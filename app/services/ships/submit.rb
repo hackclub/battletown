@@ -36,7 +36,6 @@ module Ships
     class Refused < StandardError; end
     class NoHackatimeLink < Refused; end
     class NoHours < Refused; end
-    class TooFewHours < Refused; end
     class AlreadyOpen < Refused
       attr_reader :ship
 
@@ -155,7 +154,6 @@ module Ships
       raise ProjectRejected if @project.rejected_ship
       raise NoHackatimeLink, "link a Hackatime project first" unless @project.hackatime_links.exists?
       raise NoHours, "no coded time since the last ship" if window.empty?
-      raise TooFewHours, "not enough coded time yet" if @submit && window.seconds < @config.min_seconds
       raise SimulatedTime if @submit && @simulated
     end
 

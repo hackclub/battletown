@@ -19,7 +19,7 @@
 
   <% if project.repo_url.present? || project.demo_url.present? %>
     <ul class="project__links">
-      <% if project.repo_url.present? %><li><%= project_external_link "GitHub", project.repo_url %></li><% end %>
+      <% if project.repo_url.present? %><li><%= project_external_link Projects::RepoUrl.label(project.repo_url), project.repo_url %></li><% end %>
       <% if project.demo_url.present? %><li><%= project_external_link "Demo", project.demo_url %></li><% end %>
     </ul>
   <% end %>
@@ -35,7 +35,7 @@
   </div>
 
   <% if project.status_active? && project.repo_url.blank? %>
-    <p class="project__details">A ship needs a GitHub link. <%= link_to "Add details", edit_project_path(project) %></p>
+    <p class="project__details">A ship needs a git link. <%= link_to "Add details", edit_project_path(project) %></p>
   <% end %>
 
   <div class="project__ships">

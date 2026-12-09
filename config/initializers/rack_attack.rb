@@ -30,6 +30,17 @@ class Rack::Attack
     req.ip if req.path == "/auth/hackatime/callback" || (req.path == "/hackatime" && !req.get?)
   end
 
+  # GitHub linking (the commit pop-up): its callback and "Check again" reach out to GitHub. Per address the limit is generous, because a classroom shares one
+  # address and every pupil presses Check again after their first commit (120 a minute is still far below any GitHub limit, which counts each player's own
+  # token); the human-sized limit is per signed-in person, below. A person with no session is counted by the address only.
+  throttle("github/ip", limit: 120, period: 1.minute) do |req|
+    req.ip if req.path == "/auth/github/callback" || (req.path == "/dashboard/commit/check" && req.post?)
+  end
+
+  throttle("github/user", limit: 20, period: 1.minute) do |req|
+    req.session["user_id"].to_s.presence if req.path == "/auth/github/callback" || (req.path == "/dashboard/commit/check" && req.post?)
+  end
+
   # Notification preferences and the profile display name: saving is a human-sized action, so a small limit per address.
   throttle("settings/ip", limit: 20, period: 1.minute) do |req|
     req.ip if %w[/settings/notifications /settings/profile].include?(req.path) && !req.get?

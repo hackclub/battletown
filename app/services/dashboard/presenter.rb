@@ -27,7 +27,7 @@ module Dashboard
 
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
-    ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :min_text, :readiness,
+    ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :readiness,
                                :reason, :can_ship, :ship, :details_needed)
 
     HackatimePanel = Data.define(:state, :title, :message)
@@ -45,8 +45,10 @@ module Dashboard
 
     # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard's auto-link asked for it a
     # moment ago and linked nothing), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
-    def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil)
+    # `fresh_commits:` makes the last-commit lookup skip GitHub's one-minute cache (the commit-watch poll, CommitsController#poll).
+    def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil, fresh_commits: false)
       @user = user
+      @fresh_commits = fresh_commits
       @now = now
       @new_coder = new_coder
       @hackatime_options = hackatime_options
@@ -144,7 +146,7 @@ module Dashboard
     def pace_changeable? = pace_choices.size > 1
 
     # Whether the band shows today's goal bar (dashboard/_goal): only when no step does (a project short of hours, with Hackatime connected).
-    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide fix]) && hackatime_connect_step.nil?
+    def goal_bar? = !stage.cta.in?(%i[link ship continue view guide commit done fix rejected]) && hackatime_connect_step.nil?
 
     # The one-line warning about the lower rate past the deflation threshold (Game::Config: hours past it in one ship earn the deflated rate).
     # It starts an hour before the threshold, while there is still time to ship, and counts the active project's unshipped coding time
@@ -202,6 +204,42 @@ module Dashboard
                   has_orders: user.orders.exists?)
       end
     end
+
+    # --- the commit step (Dashboard::Stage reads `commit_progress`; the commit pop-up reads `commit_check`) ---
+
+    # How long the player has coded on the active project since their last commit or "I've committed" press (or their last ship): see Dashboard::CommitProgress.
+    # GitHub is only asked when the time since the last press alone is already over the threshold (below it nothing can be due), and not at all when no
+    # GitHub app is set up. The page render asks with tight timeouts (it never waits long on GitHub), and a GitHub error is no uncommitted time: the commit
+    # step is simply not due until GitHub answers (see build_commit_progress).
+    def commit_progress
+      return @commit_progress if defined?(@commit_progress)
+
+      @commit_progress = build_commit_progress
+    end
+
+    # The full answer for the pop-up: whether GitHub is connected, the project has a repository, and the commits found today. `fresh:` is for "Check again"
+    # (normal timeouts); otherwise it is the page render and asks with the tight ones.
+    def commit_check(fresh: false)
+      return @commit_check if @commit_check && !fresh
+
+      @commit_check = Github::Commits.today(user: user, project: active_project, date: today_date, fresh: fresh, quick: !fresh)
+    end
+
+    # True while the dashboard should ask GitHub again by itself (commit-watch): a commit is due, GitHub is connected and the project has a GitHub repository
+    # (not the manual "I've committed" mode, not the connect or pick-a-repo steps).
+    def commit_watch?
+      stage.cta == :commit && Github::Config.enabled? && !manual_commit? && commit_check.status.in?(%i[ok error])
+    end
+
+    # True when commits cannot be found for the player, so they say "I've committed" instead: they chose "I don't use GitHub", or the active project's
+    # link is to another git host.
+    def manual_commit?
+      link = active_project&.repo_url
+      user.github_opted_out? || (link.present? && !Projects::RepoUrl.github?(link))
+    end
+
+    # The player's GitHub repositories for the pop-up's "Pick your repo" step (Github::Repos), asked only while that step is showing, with tight timeouts.
+    def repo_choices = @repo_choices ||= Github::Repos.for(user: user, quick: true)
 
     # --- the active project (nil when the user has none) ---
 
@@ -429,13 +467,39 @@ module Dashboard
 
     # --- project ---
 
+    # How far back the last commit is looked for (a commit older than this is as good as none: the last "I've committed" press or the ship's own window decides).
+    COMMIT_LOOKBACK = 30.days
+
+    def build_commit_progress
+      return Dashboard::CommitProgress.off unless Github::Config.enabled?
+
+      active = active_project
+      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless active
+
+      skipped_at = CommitSkip.last_at(user_id: user.id, project_id: active.id)
+      # With no "I've committed" press the clock runs from the start of the ship window, which the project panel has already read: no second pass over the ledger.
+      raw = skipped_at ? Ships::Window.seconds_after(active, skipped_at) : project.window_seconds
+      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
+
+      lookup = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits, quick: !@fresh_commits)
+      # GitHub could not be asked (a timeout, a rate limit, an outage): that is not "no commit", so it must not count as uncommitted time. The step is not due until it answers.
+      return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) if lookup.status == :error
+
+      committed_at = lookup.commits.first&.dig(:at)
+      since = [ skipped_at, (Time.zone.at(committed_at) if committed_at) ].compact.max
+      seconds = since == skipped_at ? raw : Ships::Window.seconds_after(active, since)
+      Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))
+    end
+
+    # The player's active project, read once for the whole dashboard.
+    def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
+
     def build_project
-      active = user.active_project
+      active = active_project
       return unless active
 
       window = Ships::Window.call(active)
       links = window.hackatime_projects # every name linked to the project (the window reads them anyway: no second query)
-      min_seconds = Ships::Config.current.min_seconds
       recent = active.ships.newest_first.limit(20).to_a # every ship the step could be about (a project holds two open at most)
       latest = recent.first
       open_ships = recent.select(&:open?)
@@ -443,36 +507,32 @@ module Dashboard
       # else the newest. A project can hold two open ships (one waiting and a draft, or two waiting): the draft, or the newer one, is what to continue.
       rejected = Project.decision_ship(recent, "rejected")
       shown = rejected || (Project.decision_ship(recent, "changes_needed") unless open_ships.any?(&:status_draft?)) || latest
-      readiness = project_readiness(links, window, min_seconds, open_ships, rejected)
+      readiness = project_readiness(links, window, open_ships, rejected)
       ProjectPanel.new(id: active.id, name: active.display_name, linked_count: links.size,
                        linked_text: links.empty? ? "No Hackatime project linked yet" : "#{links.size} Hackatime #{links.size == 1 ? 'project' : 'projects'} linked",
-                       window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds), min_text: hours_text(min_seconds),
-                       readiness: readiness, reason: readiness_reason(readiness, window.seconds, min_seconds),
+                       window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
+                       readiness: readiness, reason: readiness_reason(readiness),
                        can_ship: readiness == :ready, ship: shown && ship_summary(shown),
                        details_needed: active.repo_url.blank?)
     end
 
     # A waiting ship does not stop the next one: while the hours for another ship are there, the step is to ship them. With nothing to ship yet it stays the
     # waiting ship's step (view it). A draft already started, or two ships waiting, leaves nothing to ship.
-    def project_readiness(links, window, min_seconds, open_ships, rejected)
+    def project_readiness(links, window, open_ships, rejected)
       return :ship_open if open_ships.any?(&:status_draft?) || open_ships.size >= Ship::MAX_OPEN
       return :rejected if rejected
 
       base = if links.empty? then :no_link
       elsif window.empty? then :no_hours
-      elsif window.seconds < min_seconds then :too_few
       else :ready
       end
       open_ships.any? && base != :ready ? :ship_open : base
     end
 
-    def readiness_reason(readiness, seconds, min_seconds)
+    def readiness_reason(readiness)
       case readiness
       when :no_link then "Link a Hackatime project to this project first, so we know which of your coding time to ship."
       when :no_hours then "No coded time on this project since your last ship yet. Code on a linked Hackatime project and it shows up here."
-      when :too_few
-        "You need at least #{hours_text(min_seconds)} on this project to ship. You have #{duration_text(seconds)} so far, " \
-          "#{duration_text(min_seconds - seconds)} to go."
       end
     end
 

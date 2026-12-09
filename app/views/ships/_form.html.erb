@@ -1,6 +1,6 @@
 <%# The ship form: one white sheet, "Not done" above "Done" (ship_form_controller.js moves each section between them as it is finished), a sticky list of what is left
     beside it, and a bar at the bottom on a phone. It saves itself as it is filled in (no Save draft button). Locals: ship, project, readiness, window, previous_ship (nil
-    for a first ship), min_seconds, carry (optional: the ship whose screenshots are offered again), details_saved. -%>
+    for a first ship), carry (optional: the ship whose screenshots are offered again), details_saved. -%>
 <% config = Game::Config.current %>
 <% form_shown = ship_form_shown?(readiness, ship) %>
 <%# One problem, one message: the tutorial question's errors are shown beside the question (which takes the focus), everything else in the box at the top. -%>
@@ -39,9 +39,6 @@
     <div class="ship-layout">
       <div class="ship-sheet" data-ship-form-target="sheet">
         <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
-        <% if readiness == :too_few %>
-          <p class="alert ship-hint">Your draft is saved. You can submit it once you have at least <%= ship_hours(min_seconds) %>.</p>
-        <% end %>
         <p class="alert alert--danger ship-save-error" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn btn--sm" data-action="ship-form#retry">Retry</button></p>
 
         <div class="ship-sheet__open" data-ship-form-target="openList">
@@ -70,9 +67,9 @@
             <% end %>
           <% end %>
 
-          <%= render "ships/item", key: "code", order: 30, label: "Code on GitHub", title: "Code on GitHub" do %>
+          <%= render "ships/item", key: "code", order: 30, label: "Code", title: "Your code" do %>
             <div class="field">
-              <%= f.label :repo_url, "Link to your code on GitHub", class: "visually-hidden" %>
+              <%= f.label :repo_url, "Link to your code (GitHub or another git host)", class: "visually-hidden" %>
               <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, placeholder: "https://github.com/you/your-project", autocomplete: "off", data: { ship_form_target: "repo" } %>
             </div>
             <%= hidden_field_tag "confirm[readme]", "0", id: nil %>
@@ -193,15 +190,13 @@
   <%= details_note %>
   <section class="card ship-window stack" aria-labelledby="ship-window-heading">
     <h2 id="ship-window-heading" class="card__title">
-      <%= readiness == :no_link ? "Link a Hackatime project first" : (readiness == :too_few ? "A little more to go" : "No time to ship yet") %>
+      <%= readiness == :no_link ? "Link a Hackatime project first" : "No time to ship yet" %>
     </h2>
     <% case readiness %>
     <% when :no_link %>
       <p>To ship <strong><%= project_saved_name(project) %></strong> we need to know which Hackatime project it is. Link one and the time you've logged on it shows up here.</p>
     <% when :no_hours %>
       <p>No coded time on <strong><%= project_saved_name(project) %></strong> <%= previous_ship ? "since your last ship" : "yet" %>. Keep coding with Hackatime running<%= " on #{linked.to_sentence}" if linked.any? %>, then come back and ship it.</p>
-    <% else %>
-      <p>That's <%= ship_hours(window.seconds) %> (<%= ship_dates_text(window.start_date, window.end_date) %>). You can ship once you have at least <%= ship_hours(min_seconds) %>, so a little more to go.</p>
     <% end %>
     <% if readiness == :no_link %>
       <p><%= link_to "Link a Hackatime project", "#project-details", class: "btn btn--primary" %></p>

@@ -346,7 +346,6 @@ class ShipsController < ApplicationController
   # What the form says: how much can be shipped and, if nothing can yet, why.
   def load_window
     @window = Ships::Window.call(@project)
-    @min_seconds = Ships::Config.current.min_seconds
     @readiness = readiness
     @previous_ship = @project.ships.window_taken.where.not(id: @ship&.id).order(:window_end_date).last
   end
@@ -356,7 +355,7 @@ class ShipsController < ApplicationController
     return :no_link unless @project.hackatime_links.exists?
     return :no_hours if @window.empty?
 
-    @window.seconds < @min_seconds ? :too_few : :ready
+    :ready
   end
 
   # "Fix and ship again": the description of the ship that needed changes (only the user's own). The links are the project's, which

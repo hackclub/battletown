@@ -53,7 +53,7 @@
             </p>
             <% if project.repo_url || project.demo_url %>
               <ul class="profile__project-links">
-                <% if project.repo_url %><li><%= profile_external_link "GitHub", project.repo_url %></li><% end %>
+                <% if project.repo_url %><li><%= profile_external_link Projects::RepoUrl.label(project.repo_url), project.repo_url %></li><% end %>
                 <% if project.demo_url %><li><%= profile_external_link "Demo", project.demo_url %></li><% end %>
               </ul>
             <% end %>

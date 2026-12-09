@@ -37,6 +37,7 @@ class SessionsController < ApplicationController
 
   def failure
     return hackatime_failure if params[:strategy].to_s == "hackatime"
+    return github_failure if params[:strategy].to_s == "github"
 
     Rails.logger.warn("Auth failure: #{params[:message].to_s.truncate(60).inspect}")
     track_event(:auth_failed, strategy: "hack_club", reason: failure_reason)
@@ -139,6 +140,16 @@ class SessionsController < ApplicationController
     else
       redirect_to hackatime_return_path, alert: "We couldn't connect to Hackatime. Please try again."
     end
+  end
+
+  # A denied or failed GitHub link (the commit pop-up's connect step) is not a sign-in failure either: back to the dashboard with the commit pop-up open,
+  # a quiet line, and nothing touched in their session. Never the sign-in failure page.
+  def github_failure
+    Rails.logger.warn("GitHub link failure: #{params[:message].to_s.truncate(40).inspect}")
+    return redirect_to root_path, alert: "Sign in to connect GitHub." unless signed_in?
+
+    track_event(:github_link_failed, reason: failure_reason)
+    redirect_to (current_user.onboarded? ? dashboard_path(commit: 1) : onboarding_path), notice: "GitHub wasn't connected. You can try again any time."
   end
 
   # The only two reasons analytics keeps: they pressed Deny, or anything else (the message itself is never stored).

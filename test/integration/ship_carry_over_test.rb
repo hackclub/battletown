@@ -151,9 +151,9 @@ class ShipCarryOverTest < ActionDispatch::IntegrationTest
     get dashboard_path
     assert_select ".stage a.stage__cta[href=?]", ship_path(first), text: /View your ship/ # nothing new to ship yet
 
-    (16..18).each { |day| code(@user, D[day], 3600) }
+    (16..18).each { |day| code(@user, D[day], 7200) } # past 4.5 hours: the dashboard prompts the next ship (rule 2) while the first waits
     get dashboard_path
-    assert_select ".stage a.stage__cta[href=?]", new_project_ship_path(@project), text: /Ship Space Farm/
+    assert_select ".stage .stage__cta", text: /ship Space Farm/i
 
     post project_ships_path(@project), params: form_params.merge(notes_done: [])
     second = Ship.order(:id).last

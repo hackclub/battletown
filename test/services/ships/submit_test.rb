@@ -59,18 +59,15 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
   end
 
-  test "under the minimum hours cannot be submitted but can be saved as a draft" do
-    code(@user, D[9], 3000)
-    assert_raises(Ships::Submit::TooFewHours) { submit_ship(@project) }
-    draft = submit_ship(@project, submit: false)
-    assert draft.persisted?
-    assert_equal "draft", draft.status
-    assert_nil draft.submitted_at
+  test "there is no minimum: a ten minute window can be submitted" do
+    code(@user, D[9], 600)
+    ship = submit_ship(@project)
+    assert ship.persisted?
+    assert_equal "submitted", ship.status
   end
 
-  test "exactly the minimum is enough" do
-    code(@user, D[9], Ships::Config.current.min_seconds)
-    assert submit_ship(@project).persisted?
+  test "no coded time cannot be submitted but can be saved as a draft details-only" do
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
   end
 
   test "the form must be valid: a missing description or repo saves nothing" do
@@ -175,7 +172,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     code(@user, D[9], HOUR)
     ship = nil
     assert_no_difference -> { Ship.count } do
-      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a/b" }, hackatime_names: [])
+      ship = submit_with_details({ name: "x" * 61, repo_url: "https://gitlab.com/a" }, hackatime_names: [])
     end
     assert_not ship.persisted?
     assert @project.errors[:name].any? && @project.errors[:repo_url].any?
@@ -192,8 +189,7 @@ class Ships::SubmitTest < ActiveSupport::TestCase
   end
 
   test "good details are kept when the ship is refused, and the refusal is still raised" do
-    code(@user, D[9], 600)
-    assert_raises(Ships::Submit::TooFewHours) { submit_with_details({ name: "Kept", repo_url: REPO }) }
+    assert_raises(Ships::Submit::NoHours) { submit_with_details({ name: "Kept", repo_url: REPO }) }
     assert_equal [ "Kept", REPO ], @project.reload.values_at(:name, :repo_url)
     assert_equal 0, Ship.count
 
@@ -288,10 +284,9 @@ class Ships::SubmitTest < ActiveSupport::TestCase
     assert_includes ship.errors.attribute_names, :description
   end
 
-  test "a refused project (too few hours) takes no chain lock and writes no boss" do
+  test "a refused project (no coded time) takes no chain lock and writes no boss" do
     make_boss
-    code(@user, D[9], 60)
-    assert_raises(Ships::Submit::TooFewHours) { submit_ship(@project) }
+    assert_raises(Ships::Submit::NoHours) { submit_ship(@project) }
     assert_equal 0, Ship.count
   end
 

@@ -145,4 +145,22 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_nil UnifiedYsws::CodeUrl.key("https://x.io"), "too short to search for"
     assert_nil UnifiedYsws::CodeUrl.key(%(https://example.org/a"b)), "never anything that could end the formula's string"
   end
+
+  test "outside GitHub the whole path is the key, so different repos in one GitLab group or subgroup are never the same code" do
+    one = UnifiedYsws::CodeUrl.key("https://gitlab.com/group/sub/space-farm")
+    two = UnifiedYsws::CodeUrl.key("https://gitlab.com/group/sub/space-barn")
+    other_group = UnifiedYsws::CodeUrl.key("https://gitlab.com/group/other/space-farm")
+    assert_equal "gitlab.com/group/sub/space-farm", one
+    assert_equal 3, [ one, two, other_group ].uniq.size
+    assert_equal one, UnifiedYsws::CodeUrl.key("https://www.GitLab.com/Group/Sub/Space-Farm.git/")
+    assert_equal one, UnifiedYsws::CodeUrl.key("https://gitlab.com/group/sub/space-farm/-/tree/main")
+    assert_equal "codeberg.org/octo/space-farm", UnifiedYsws::CodeUrl.key("https://codeberg.org/octo/space-farm")
+  end
+
+  test "a sourcehut ~user path is a valid key, and GitHub still trims to owner and repo" do
+    assert_equal "git.sr.ht/~octo/space-farm", UnifiedYsws::CodeUrl.key("https://git.sr.ht/~octo/space-farm")
+    assert_not_equal UnifiedYsws::CodeUrl.key("https://git.sr.ht/~octo/space-farm"), UnifiedYsws::CodeUrl.key("https://git.sr.ht/~other/space-farm")
+    assert_match Airtable::Client::CODE_KEY, "git.sr.ht/~octo/space-farm"
+    assert_equal "github.com/octo/space-farm", UnifiedYsws::CodeUrl.key("https://github.com/octo/space-farm/tree/main/src")
+  end
 end

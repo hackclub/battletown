@@ -161,12 +161,13 @@ class GoalBarSystemTest < ApplicationSystemTestCase
   end
 
   # The bar's labels never meet, at the widths where the long end label ("goal · ship") could reach the last commit label, met ("goal smashed", with its
-  # check) or not. Today's time here is off the project, so the project stays short of a ship and the band shows the bar.
-  test "the bar's labels never overlap between 481 and 540 wide, for 2, 3 and 4 hour goals, met or not" do
+  # check) or not. Today's time here is off the project, so the project stays short of a ship and the band shows the bar. With the goal met and nothing to ship the
+  # band says "Done for the day." instead of the bar (Dashboard::Stage), so the bar is checked from just under the goal, where it still shows.
+  test "the bar's labels never overlap between 481 and 540 wide, for 2, 3 and 4 hour goals, from a little coded to just short of the goal" do
     [ 481, 496, 515, 540 ].each do |width|
       viewport!(width, 900)
       [ 240, 180, 120 ].each do |pace|
-        [ 7, pace + 5 ].each do |minutes|
+        [ 7, pace - 5 ].each do |minutes|
           @user.update_columns(pace_minutes: pace)
           HourEntry.where(user_id: @user.id, local_date: @today).delete_all
           DailyResult.where(user_id: @user.id).delete_all

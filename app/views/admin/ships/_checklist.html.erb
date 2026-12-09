@@ -2,6 +2,7 @@
     moves to the next. Answers live in the page only (review_checklist_controller): nothing is stored. A No offers a note for the reject form;
     approving waits for every required check to be Yes. Locals: ship, links (Hackatime project names), screenshots (true when the screenshots flag is on). -%>
 <% repo = ship.repo_url.to_s %>
+<% on_github = Projects::RepoUrl.github?(repo) %>
 <% demo = ship.demo_url.to_s %>
 <% images = local_assigns[:screenshots] ? ship.staff_images.to_a : [] %>
 <% name = ship.user.display_name.presence || "No name" %>
@@ -16,7 +17,7 @@
        fail: "Add what the \"#{row.quest.title}\" quest asks for to your project and say where, or remove the quest from your ship",
        evidence: tag.p(tag.strong(row.quest.title) + " " + quest_tier_pill(row.quest)) + tag.p(row.quest.description, class: "field__hint") +
                  tag.blockquote(row.note.presence || "They did not say what they did.", class: "snapshot-quest__note") +
-                 tag.p(safe_join([ project_external_link("Commits#{" (since #{previous_ship.submitted_at.to_date})" if previous_ship&.submitted_at}", repo.presence ? "#{repo}/commits" : nil), project_external_link("Repository", repo.presence), (project_external_link("Playable link", demo) if demo.present?) ].compact, " · ")) }
+                 tag.p(safe_join([ project_external_link("Commits#{" (since #{previous_ship.submitted_at.to_date})" if previous_ship&.submitted_at}", (repo.presence && on_github) ? "#{repo}/commits" : nil), project_external_link("Repository", repo.presence), (project_external_link("Playable link", demo) if demo.present?) ].compact, " · ")) }
    end %>
 <%# When this ship follows one sent back for changes, each thing the reviewer asked for then is a check at the top: Yes it was done, No sends it back to
     the player again (the to-do goes back on the Changes needed list). A to-do written as free text is one check with the text as the evidence. -%>
@@ -58,8 +59,8 @@
     evidence: tag.p("#{hours.call(ship.coded_seconds)} coded, #{ship_dates_text(ship.window_start_date, ship.window_end_date)}.") },
   { key: "ai", required: true, question: "Was this made with a third or less AI?", fail: (Ships::Limits.for(ship).over_third? ? "Rewrite the AI-made parts yourself so AI is a third or less of the project" : "Rewrite the AI-generated parts yourself and ship again"), auto: (Ships::Limits.for(ship).over_third? ? "no" : nil),
     evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) },
-  { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "Make your GitHub repository public, or fix the link, so reviewers can see the code",
-    evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p("Checking GitHub...", class: "field__hint", data: { evidence: "public_repo" }) },
+  { key: "public_repo", required: true, auto_source: "repo", question: "Is the repository public?", fail: "Make your repository public, or fix the link, so reviewers can see the code",
+    evidence: tag.p(project_external_link(repo.delete_prefix("https://"), repo.presence)) + tag.p(on_github ? "Checking GitHub..." : "This code is not on GitHub: open the link and check it yourself.", class: "field__hint", data: { evidence: "public_repo" }) },
   { key: "timeline", required: true, auto_source: "commits", question: "Are they committing regularly?", fail: "Commit as you work, at least once every coding session, so the history shows the project growing and not one big upload",
     evidence: tag.p("Loading the commit timeline...", class: "field__hint", data: { evidence: "timeline" }) + tag.div("", class: "review-timeline", data: { review_checklist_target: "timeline" }) },
   { key: "original", required: true, auto_source: "originality", question: "Is it original: not a fork, a template, a copy or already shipped elsewhere?", fail: "Build your own project, not a copy, fork or one you already shipped",

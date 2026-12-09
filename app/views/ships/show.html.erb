@@ -93,7 +93,7 @@
       <% elsif @ship.tutorial_based == false %>
         <dt>Based on a tutorial</dt><dd>No, your own idea</dd>
       <% end %>
-      <% if @ship.repo_url.present? %><dt>GitHub</dt><dd><%= project_external_link @ship.repo_url.delete_prefix("https://"), @ship.repo_url %></dd><% end %>
+      <% if @ship.repo_url.present? %><dt><%= Projects::RepoUrl.label(@ship.repo_url) %></dt><dd><%= project_external_link @ship.repo_url.delete_prefix("https://"), @ship.repo_url %></dd><% end %>
       <% if @ship.demo_url.present? %><dt>Demo</dt><dd><%= project_external_link @ship.demo_url.delete_prefix("https://"), @ship.demo_url %></dd><% end %>
     </dl>
   </section>

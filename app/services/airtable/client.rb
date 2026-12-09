@@ -28,8 +28,8 @@ module Airtable
     MAX_RETRY_AFTER = 3600
     RECORD_ID = /\Arec[A-Za-z0-9]{14}\z/
     MARKER = /\A[a-z0-9-]{1,40}\z/
-    # A normalised code URL ("github.com/owner/repo"): it goes inside a formula's quotes, so only characters that cannot end it.
-    CODE_KEY = %r{\A[a-z0-9][a-z0-9./_-]{7,250}\z}
+    # A normalised code URL ("github.com/owner/repo", "gitlab.com/group/sub/repo", "git.sr.ht/~user/repo"): it goes inside a formula's quotes, so only characters that cannot end it.
+    CODE_KEY = %r{\A[a-z0-9][a-z0-9./_~-]{7,250}\z}
     LOOPBACK = %w[127.0.0.1 ::1 localhost].freeze
     # Raised before a connection exists: nothing was sent.
     CONNECT_ERRORS = [ SocketError, SystemCallError, Net::OpenTimeout, OpenSSL::SSL::SSLError, IOError ].freeze

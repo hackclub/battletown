@@ -188,4 +188,41 @@ class Ships::WindowTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Ships::Config.from_hash(raw.merge(project_time_from: "23/11/2026")) }
     assert_nil Ships::Config.from_hash(raw.merge(project_time_from: "")).project_time_from
   end
+
+  # --- seconds_after: coding since a commit, with a sync that lands after the commit for coding before it ---
+
+  def credited(seconds, recorded_at)
+    HourEntry.create!(user: @user, local_date: D[10], seconds: seconds, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: recorded_at)
+  end
+
+  test "seconds_after is the whole window with no time, and counts only entries recorded after the time" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(1800, commit - 1.hour)
+    credited(600, commit + 2.hours)
+    assert_equal 2400, Ships::Window.seconds_after(@project, nil)
+    assert_equal 600, Ships::Window.seconds_after(@project, commit)
+  end
+
+  test "a sync a minute after the commit cannot credit more than a minute of coding since it, however much it carries" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(3 * HOUR, commit + 1.minute) # the player coded three hours, committed, and the sync only caught up a minute later
+    assert_equal 60, Ships::Window.seconds_after(@project, commit)
+  end
+
+  test "a sync long after the commit counts everything it credits when the elapsed time covers it, and a later sync is never cut" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(40 * 60, commit + 3.hours)
+    credited(20 * 60, commit + 4.hours)
+    assert_equal 60 * 60, Ships::Window.seconds_after(@project, commit)
+    credited(20 * 60, commit + 5.minutes) # an early one: capped at its five minutes
+    assert_equal 60 * 60 + 300, Ships::Window.seconds_after(@project, commit)
+  end
+
+  test "an entry recorded at or before the commit is never counted, and adjustments still net out" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(600, commit)
+    credited(900, commit + 1.hour)
+    HourEntry.create!(user: @user, local_date: D[10], seconds: -300, source: "adjustment", note: "fix", hackatime_project: "space-farm", idempotency_key: "adj-after", recorded_at: commit + 2.hours)
+    assert_equal 600, Ships::Window.seconds_after(@project, commit)
+  end
 end

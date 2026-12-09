@@ -1,0 +1,79 @@
+require "test_helper"
+
+class Github::ReposTest < ActiveSupport::TestCase
+  setup do
+    @github_client_id = Rails.configuration.x.github.client_id
+    Rails.configuration.x.github.client_id = "test-client"
+    @user = User.create!(hca_uid: "ident!gh-#{SecureRandom.hex(6)}")
+  end
+
+  teardown { Rails.configuration.x.github.client_id = @github_client_id }
+
+  def connect = GithubConnection.create!(user: @user, github_uid: "1234", login: "octo", access_token: "gho_secret", scopes: "read:user", connected_at: Time.current)
+
+  test "without a connection there is no list" do
+    assert_equal :no_connection, Github::Repos.for(user: @user).status
+  end
+
+  test "it keeps GitHub's order and drops names a project could not use" do
+    connect
+    rows = [ { "full_name" => "octo/b" }, { "full_name" => "octo/a" }, { "full_name" => "octo/b" }, { "full_name" => "not a repo" } ]
+    stub_method(Github::Api, :get, ->(*, **) { [ 200, JSON.generate(rows) ] }) do
+      assert_equal %w[octo/b octo/a], Github::Repos.for(user: @user.reload).names
+    end
+  end
+
+  test "an error, bad JSON or a rejected token is :error, and a rejected token needs a reconnect" do
+    connection = connect
+    stub_method(Github::Api, :get, ->(*, **) { [ 500, "{}" ] }) { assert_equal :error, Github::Repos.for(user: @user.reload).status }
+    stub_method(Github::Api, :get, ->(*, **) { [ 200, "nope" ] }) { assert_equal :error, Github::Repos.for(user: @user.reload).status }
+    stub_method(Github::Api, :get, ->(*, **) { raise "boom" }) { assert_equal :error, Github::Repos.for(user: @user.reload).status }
+    stub_method(Github::Api, :get, ->(*, **) { [ 401, "{}" ] }) { assert_equal :error, Github::Repos.for(user: @user.reload).status }
+    assert connection.reload.needs_reconnect?
+  end
+
+  def page_of(count, from: 0) = Array.new(count) { |i| { "full_name" => "octo/repo-#{from + i}" } }
+
+  test "it reads up to three pages of 100, newest first, and no more" do
+    connect
+    paths = []
+    stub_method(Github::Api, :get, ->(path, **) { paths << path; [ 200, JSON.generate(page_of(100, from: (paths.size - 1) * 100)) ] }) do
+      names = Github::Repos.for(user: @user.reload).names
+      assert_equal 300, names.size
+      assert_equal "octo/repo-0", names.first
+      assert_equal "octo/repo-299", names.last
+    end
+    assert_equal 3, paths.size
+    assert_equal %w[1 2 3], paths.map { |path| path[/page=(\d+)/, 1] }
+  end
+
+  test "a short page ends it" do
+    connect
+    paths = []
+    stub_method(Github::Api, :get, ->(path, **) { paths << path; [ 200, JSON.generate(paths.size == 1 ? page_of(100) : page_of(5, from: 100)) ] }) do
+      assert_equal 105, Github::Repos.for(user: @user.reload).names.size
+    end
+    assert_equal 2, paths.size
+  end
+
+  test "a failure on a later page is :error, never a half list" do
+    connect
+    calls = 0
+    stub_method(Github::Api, :get, ->(*, **) { calls += 1; calls == 1 ? [ 200, JSON.generate(page_of(100)) ] : [ nil, nil ] }) do
+      result = Github::Repos.for(user: @user.reload)
+      assert_equal :error, result.status
+      assert_empty result.names
+    end
+  end
+
+  test "the page render asks quickly, the repository save keeps the normal timeouts" do
+    connect
+    seen = []
+    stub_method(Github::Api, :get, ->(*, **options) { seen << options[:quick]; [ 200, JSON.generate(page_of(1)) ] }) do
+      Github::Repos.for(user: @user.reload, quick: true)
+      Rails.cache.clear
+      Github::Repos.include?(user: @user.reload, name: "octo/repo-0")
+    end
+    assert_equal [ true, false ], seen
+  end
+end

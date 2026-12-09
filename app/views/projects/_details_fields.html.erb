@@ -1,5 +1,5 @@
 <%# The project's details, one set of fields for the edit page and the ship page. Locals: f (the form builder, scope project), project,
-    require_repo (the GitHub link is a must on this form: a ship needs it), retry_path (where the Hackatime dropdown's "Try again" goes: this same form), needed_to_ship (not a must on this form, but say a ship needs it: every form that is not optional-for-everyone passes it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
+    require_repo (the git link is a must on this form: a ship needs it), retry_path (where the Hackatime dropdown's "Try again" goes: this same form), needed_to_ship (not a must on this form, but say a ship needs it: every form that is not optional-for-everyone passes it). Followed by the Hackatime picker (projects/_hackatime_picker). -%>
 <div class="field">
   <%= f.label :name, "Project name" %>
   <%= f.text_field :name, class: "input", maxlength: Project::NAME_RANGE.max, autocomplete: "off", "aria-describedby": "project-name-hint" %>
@@ -9,9 +9,9 @@
 <% compact = local_assigns[:compact] %>
 <% if compact %><div class="ship-pair"><% end %>
 <div class="field">
-  <%= f.label :repo_url, local_assigns[:require_repo] ? "GitHub link (required to ship)" : (local_assigns[:needed_to_ship] ? "GitHub link (you need one to ship)" : "GitHub link (optional)") %>
+  <%= f.label :repo_url, local_assigns[:require_repo] ? "Git link (required to ship)" : (local_assigns[:needed_to_ship] ? "Git link (you need one to ship)" : "Git link (optional)") %>
   <%= f.url_field :repo_url, class: "input", maxlength: Project::URL_MAX, required: local_assigns[:require_repo] ? true : nil, placeholder: "https://github.com/you/your-repo", autocomplete: "off", "aria-describedby": "project-repo-hint" %>
-  <p class="field__hint" id="project-repo-hint">The repository's main page. It must be public so a reviewer can open it. If a Hackatime project uses the same repo, we can link them for you.</p>
+  <p class="field__hint" id="project-repo-hint">The repository's main page, on GitHub, GitLab or any other git host. It must be public so a reviewer can open it. If a Hackatime project uses the same repo, we can link them for you.</p>
 </div>
 
 <% if compact %>
