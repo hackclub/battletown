@@ -305,3 +305,4 @@
   .nps-scale__box { block-size: 2.5rem; }
   .nps-orpheus__art { position: absolute; inset-block-start: calc(var(--nps-head) * -0.85); inset-inline-end: var(--space-4); z-index: 2; margin: 0; }
 }
+.feedback__signoff { margin: 0; font-family: var(--font-display); color: var(--color-text-muted); } /* the sign-off under the intro */
