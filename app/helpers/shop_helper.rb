@@ -61,4 +61,15 @@ module ShopHelper
     text += ", needs re-check" if user.verification_verified? && user.verification_stale?
     text
   end
+
+  # Names that read wrongly in a sentence ("can't be sent to Britain (UK)"): the rest come from TZInfo as they are.
+  COUNTRY_NAMES = { "GB" => "the UK", "US" => "the US", "NL" => "the Netherlands", "AE" => "the United Arab Emirates", "KR" => "South Korea",
+                    "CZ" => "Czechia", "PH" => "the Philippines" }.freeze
+
+  # "the UK" for "GB", "India" for "IN": a country's English name as it reads after "sent to", or the code itself when it is not a country.
+  def country_name(code)
+    COUNTRY_NAMES.fetch(code.to_s) { TZInfo::Country.get(code.to_s).name }
+  rescue TZInfo::InvalidCountryCode
+    code.to_s
+  end
 end

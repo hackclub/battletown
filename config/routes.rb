@@ -78,6 +78,7 @@ Rails.application.routes.draw do
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
   # The address card of a checkout, loaded into a lazy turbo-frame (the frame's content only; no-store, behind sign-in; ShopAddressesController).
   get "shop/addresses", to: "shop_addresses#show", as: :shop_addresses, format: false
+  patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for
   get "shop/sticker", to: "sticker_claims#new", as: :new_shop_sticker
   post "shop/sticker", to: "sticker_claims#create", as: :shop_sticker
   # An item's picture. Public (the landing page shows it too), same-origin, cached privately and revalidated by ETag.

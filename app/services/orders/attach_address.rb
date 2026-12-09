@@ -14,6 +14,7 @@ module Orders
 
     def for_new_order!(order:, user:, draft_key:, address_id:)
       address, offer = chosen(user, draft_key, address_id)
+      shippable!(order, address)
       record = OrderAddress.new(order: order, user: user).copy_from(address)
       save!(record)
       offer.use!
@@ -29,6 +30,7 @@ module Orders
         raise NotAllowed, "That order's address can't be changed any more." unless order.address_changeable?
 
         address, offer = chosen(by, "order-#{order.id}", address_id)
+        shippable!(order, address)
         record = order.address || OrderAddress.new(order: order, user: by)
         record.copy_from(address)
         save!(record)
@@ -47,11 +49,17 @@ module Orders
       [ address, offer ]
     end
 
+    # The item must be one that can be sent to the address's country. Checked here, on the server, whatever the dropdown offered.
+    def shippable!(order, address)
+      prize = Prize.find(order.prize_key)
+      raise AddressNotShippable if prize && !prize.ships_to?(address.country)
+    end
+
     def save!(record)
       record.save!
     rescue ActiveRecord::RecordInvalid
       raise AddressNotOffered, "That address can't be used for a parcel (it needs a name, a street, a city and a country). Fix it in Hack Club Auth, then load your addresses again."
     end
-    private_class_method :chosen, :save!
+    private_class_method :chosen, :shippable!, :save!
   end
 end

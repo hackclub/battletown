@@ -13,8 +13,11 @@ class ShopItemsCatalogueOptionsTest < ActiveSupport::TestCase
     count
   end
 
-  test "Prize gains no member, so every Prize.new caller is untouched" do
-    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image], Prize.members
+  # Options added no member. The one member added since, `ships_to` (the countries an item can be sent to), has a default (nil: anywhere), so a
+  # Prize.new caller that does not pass it is untouched too.
+  test "options add no member to Prize, so every Prize.new caller is untouched" do
+    assert_equal %i[key name description coins emoji image tier free_signup active position requires_shipping cutout_image ships_to], Prize.members
+    assert_nil Prize.new(key: "x", name: "X", description: "", coins: 1, emoji: nil, image: nil, tier: "shop", free_signup: false).ships_to
   end
 
   test "an item with no groups has none, whatever the flag" do

@@ -301,3 +301,9 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
 @media (max-width: 520px) {
   .shop-options-card + .shop-confirm-sums .shop-options__status { position: sticky; bottom: 0; z-index: 1; padding-block: var(--space-2); background: var(--color-surface); }
 }
+/* "Ship to" above the shelf (Shop::ShipTo): the label and the dropdown on one line, wrapping on a narrow screen; the dropdown never wider than the page. */
+.ship-to { display: grid; gap: var(--space-1); }
+.ship-to__form, .ship-to__card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ship-to__label { font-weight: 700; }
+.ship-to__select { inline-size: auto; max-inline-size: min(100%, 36rem); }
+.ship-to__hidden { margin: 0; color: var(--color-text-muted); }

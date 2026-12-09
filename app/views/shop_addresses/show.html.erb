@@ -3,6 +3,9 @@
     hover prefetch, because each one is a real call to Hack Club Auth. -%>
 <%# After "Check again" / "Try again" the link that was pressed is gone, so focus would fall to the top of the page: Turbo focuses an autofocus
     element of a frame it renders, so the answer to the press is where focus goes (not on the first load, which must not take focus). -%>
+<% if @frame_id == "ship-to-card" %>
+  <%= render "shop_addresses/ship_to" %>
+<% else %>
 <% focus = @refreshed ? { autofocus: true, tabindex: -1 } : {} %>
 <% again = link_to("Check again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false }) %>
 <%= turbo_frame_tag @frame_id, class: "address-step__card" do %>
@@ -37,6 +40,13 @@
       <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
       <%= again %>
     </div>
+  <% elsif @state == :not_shippable %>
+    <%# None of the player's addresses is in a country this item can be sent to (Prize#ships_to?). -%>
+    <%= tag.p "This can't be sent to #{@blocked.map { |address| country_name(address.country) }.uniq.to_sentence} yet. Pick something else, or add an address in another country in Hack Club Auth.", id: "address-not-shippable", **focus %>
+    <div class="cluster">
+      <%= link_to Rails.configuration.x.hca.address_portal_url, class: "btn", target: "_blank", rel: "noopener noreferrer", data: { turbo: false } do %>Open Hack Club Auth<span class="visually-hidden"> (opens in a new tab)</span><% end %>
+      <%= again %>
+    </div>
   <% elsif @state == :unavailable %>
     <%= tag.p "We couldn't reach Hack Club Auth. Try again in a minute.", id: "address-unavailable", **focus %>
     <div><%= link_to "Try again", shop_addresses_path(@again), class: "btn btn--primary", data: { turbo_prefetch: false } %></div>
@@ -47,4 +57,5 @@
     <%= tag.p "Sign in again to load your addresses.", id: "address-reauth", **focus %>
     <%= render "shared/signup_button", label: "Sign in again", css: "btn btn--primary", return_to: @return_to %>
   <% end %>
+<% end %>
 <% end %>
