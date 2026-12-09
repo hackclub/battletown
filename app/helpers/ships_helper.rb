@@ -42,12 +42,20 @@ module ShipsHelper
     tag.span(ship_status_label(ship), class: "badge #{STATUS_BADGES.fetch(ship.status)} ship-status ship-status--#{ship.status}")
   end
 
-  # The one plain line under the ship form's heading: "4 hours coded since Dec 6 · about 40 coins". Coins are Coins::Conversion.base_coins, the plain
-  # rate (no bonus, and the hours past the deflation line are not marked down), so it says "about". Nil when there is no time to ship yet.
+  # The coins a ship of this window pays before any streak bonus, by the same code the payout uses (Coins::ShipPayout): the full rate to the gradient's start,
+  # easing after it, the project's first ship later, and never marking down time coded before `coins.deflation_from`. Assumes the reviewer approves all of it.
+  def ship_base_coins(window, user: current_user, config: Game::Config.current)
+    dates = window.seconds_by_date.keys
+    Coins::ShipPayout.call(approved_seconds: window.seconds, coded_seconds_by_date: window.seconds_by_date, first_ship: window.first_ship, config: config,
+                           deflating_dates: config.deflating_dates(dates, Hours::Days.zone(user.time_zone))).base_coins
+  end
+
+  # The one plain line under the ship form's heading: "4 hours coded since Dec 6 · about 40 coins". Coins are ship_base_coins (no bonus, and what review
+  # approves may be less), so it says "about". Nil when there is no time to ship yet.
   def ship_summary_line(window, readiness)
     return unless readiness == :ready && window.seconds.positive?
 
-    coins = Coins::Conversion.base_coins(window.seconds)
+    coins = ship_base_coins(window)
     since = window.start_date&.strftime("%b %-d")
     [ "#{ship_hours(window.seconds)} coded#{" since #{since}" if since}", "about #{number_with_delimiter(coins)} #{coins == 1 ? 'coin' : 'coins'}" ].compact.join(" · ")
   end
@@ -74,9 +82,10 @@ module ShipsHelper
     date.strftime(year ? "%b %-d, %Y" : "%b %-d")
   end
 
-  # Coins an hour at the deflated rate, for the "past 6 hours" note on the form: a whole number (Game::Config refuses a
-  # multiplier that would make it a fraction of a coin).
-  def ship_deflated_rate(config = Game::Config.current) = config.deflated_coins_per_hour
+  # The ship prompts for the form (Ships::DeflationNotice), for the window's coded time and whether this is the project's first ship.
+  def ship_deflation_notice(window, config = Game::Config.current)
+    Ships::DeflationNotice.call(seconds: window.seconds, first_ship: window.first_ship, config: config)
+  end
 
   # The ship form (views/ships/_sheet) is shown when the project can be shipped, or when a saved draft waits for more hours; otherwise the page says what is missing.
   def ship_form_shown?(readiness, ship) = readiness == :ready || (readiness == :no_hours && ship.persisted?)

@@ -50,7 +50,10 @@ class Game::BonusRampTest < ActiveSupport::TestCase
   test "config values come through as integers" do
     config = Game::Config.current
     assert_equal 10, config.coins_per_hour
-    assert_equal 6 * 3600, config.deflation_after_seconds
+    assert_equal 5 * 3600, config.deflation_start_seconds
+    assert_equal 10 * 3600, config.first_ship_deflation_start_seconds
+    assert_equal 3600, config.deflation_taper_seconds
+    assert_equal 5 * 3600, config.ship_warning_seconds
     assert_equal 800, config.deflation_multiplier_milli
     assert_equal 900, config.quick_seconds
     assert_equal 3600, config.goal_seconds
@@ -60,9 +63,9 @@ class Game::BonusRampTest < ActiveSupport::TestCase
 
   # Coins are always whole: the config can never bring a float into the coin arithmetic, nor a deflated rate that is a
   # fraction of a coin an hour. Checked however a Config is built, and once at boot (config/initializers/game_config.rb).
-  test "config guard: the shipped game.yml gives integers only and a whole deflated rate" do
+  test "config guard: the shipped game.yml gives integers only" do
     config = Game::Config.current
-    numbers = config.to_h.except(:freeze_starts_available).values.flatten
+    numbers = config.to_h.except(:freeze_starts_available, :deflation_from).values.flatten
     assert numbers.all?(Integer), numbers.inspect
     assert_equal 8, config.deflated_coins_per_hour
   end
@@ -72,19 +75,46 @@ class Game::BonusRampTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { config.with(coins_per_hour: 10.0) }
     assert_raises(ArgumentError) { config.with(coins_per_hour: 12.5) }
     assert_raises(ArgumentError) { config.with(deflation_multiplier_milli: 800.0) }
-    assert_raises(ArgumentError) { config.with(deflation_after_seconds: 21_600.0) }
+    assert_raises(ArgumentError) { config.with(deflation_start_seconds: 18_000.0) }
     assert_raises(ArgumentError) { config.with(ramp_bps: [ 500, 920.0 ]) }
     assert_raises(ArgumentError) { config.with(coins_per_hour: Rational(10)) }
     base = Rails.application.config_for(:game)
     assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { per_approved_hour: 10.0 })) }
-    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_after_hours: 6.5 })) }
+    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_start_hours: 5.5 })) }
   end
 
-  test "config guard: a deflation multiplier that would pay a fraction of a coin an hour is refused" do
+  # The deflated rate no longer has to be whole: the fall is a straight line, so a span's coins are an exact fraction rounded once at the end.
+  test "config guard: the gradient needs a positive start and taper, a first ship that starts no earlier, and a multiplier in (0, 1]" do
     base = Rails.application.config_for(:game)
-    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_multiplier: 0.75 })) } # 7.5 coins an hour
-    assert_raises(ArgumentError) { Game::Config.current.with(coins_per_hour: 7, deflation_multiplier_milli: 800) } # 5.6
-    assert_equal 5, Game::Config.from_hash(base.deep_merge(coins: { deflation_multiplier: 0.5 })).deflated_coins_per_hour
-    assert_equal 6, Game::Config.current.with(coins_per_hour: 12, deflation_multiplier_milli: 500).deflated_coins_per_hour
+    config = Game::Config.current
+    assert_equal Rational(15, 2), Game::Config.from_hash(base.deep_merge(coins: { deflation_multiplier: 0.75 })).deflated_coins_per_hour
+    assert_equal Rational(28, 5), config.with(coins_per_hour: 7, deflation_multiplier_milli: 800).deflated_coins_per_hour
+    assert_raises(ArgumentError) { config.with(deflation_taper_seconds: 0) }
+    assert_raises(ArgumentError) { config.with(deflation_start_seconds: 0) }
+    assert_raises(ArgumentError) { config.with(ship_warning_seconds: 0) }
+    assert_raises(ArgumentError) { config.with(first_ship_deflation_start_seconds: config.deflation_start_seconds - 1) }
+    assert_raises(ArgumentError) { config.with(deflation_multiplier_milli: 0) }
+    assert_raises(ArgumentError) { config.with(deflation_multiplier_milli: 1001) }
+    assert_equal 10 * 3600, config.deflation_start_for(true)
+    assert_equal 6 * 3600, config.deflation_full_for(false)
+    assert_equal 11 * 3600, config.deflation_full_for(true)
+  end
+
+  test "the cutoff is blank (no cutoff) in game.yml until set at merge time, and parses as an absolute UTC time" do
+    base = Rails.application.config_for(:game)
+    assert_nil Game::Config.from_hash(base.deep_merge(coins: { deflation_from: "" })).deflation_from
+    assert_equal Time.utc(2026, 12, 9, 15, 30), Game::Config.from_hash(base.deep_merge(coins: { deflation_from: "2026-12-09 15:30" })).deflation_from
+    assert_raises(ArgumentError) { Game::Config.from_hash(base.deep_merge(coins: { deflation_from: "tomorrow" })) }
+    assert_raises(ArgumentError) { Game::Config.current.with(deflation_from: "2026-12-09") }
+  end
+
+  test "a date deflates only when the whole date starts at or after the cutoff in the player's zone" do
+    config = Game::Config.current.with(deflation_from: Time.utc(2026, 12, 9, 15, 0))
+    utc = Time.find_zone!("UTC")
+    sydney = Time.find_zone!("Australia/Sydney") # Dec 10 00:00 there is Dec 9 13:00 UTC: before the cutoff
+    dates = [ Date.new(2026, 12, 8), Date.new(2026, 12, 9), Date.new(2026, 12, 10), Date.new(2026, 12, 11) ]
+    assert_equal Set[Date.new(2026, 12, 10), Date.new(2026, 12, 11)], config.deflating_dates(dates, utc)
+    assert_equal Set[Date.new(2026, 12, 11)], config.deflating_dates(dates, sydney)
+    assert_nil Game::Config.current.deflating_dates(dates, utc), "no cutoff: nil means every date"
   end
 end

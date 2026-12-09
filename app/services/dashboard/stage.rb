@@ -137,7 +137,7 @@ module Dashboard
     def cta_label
       case cta
       when :commit then commit_and_ship? ? "Commit and ship #{project.name}" : "Commit"
-      when :ship then "Ship #{project.name}"
+      when :ship then "Ship #{project.window_text} on #{project.name}"
       when :fix then "Your ship needs changes"
       when :rejected then "Start your next project"
       when :continue then "Continue your draft"

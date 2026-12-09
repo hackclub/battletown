@@ -92,10 +92,10 @@ class AllBonusesTest < ActiveSupport::TestCase
     team_row = rows.find_by!(kind: "team_bonus")
     assert_equal "team_bonus:ship:#{@ship.id}", team_row.idempotency_key
     assert_equal 2, TeamPayout.find_by!(ship_id: @ship.id).matched_days
-    per_date = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date)).per_date
+    per_date = Coins::ShipPayout.call(approved_seconds: @ship.coded_seconds, coded_seconds_by_date: @ship.daily_seconds_by_date.transform_keys(&:to_date), first_ship: @ship.first_on_project?).per_date
     exact = [ D[9], D[10] ].sum(Rational(0)) do |date|
       row = per_date[date]
-      Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * 800) * 10 * 500, Coins::Conversion::UNITS_PER_COIN * 10_000)
+      Coins::Conversion.units_for_span(row[:counted_before_seconds], row[:allocated_seconds], first_ship: @ship.first_on_project?) * 500 / (Coins::Conversion::UNITS_PER_COIN * 10_000)
     end
     assert_equal (exact + Rational(1, 2)).floor, team_row.amount # rounded once to the nearest coin, a half up
 

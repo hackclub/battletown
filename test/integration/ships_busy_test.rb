@@ -27,7 +27,7 @@ class ShipsBusyTest < ActionDispatch::IntegrationTest
     OmniAuth.config.mock_auth[:hack_club] = nil
   end
 
-  def no_coded_time = Ships::Window::Result.new(seconds: 0, start_date: nil, end_date: nil, hours_since_previous_ship_before_window: 0, seconds_by_date: {}.freeze, hackatime_projects: [ "space-farm" ].freeze)
+  def no_coded_time = Ships::Window::Result.new(seconds: 0, start_date: nil, end_date: nil, hours_since_previous_ship_before_window: 0, seconds_by_date: {}.freeze, hackatime_projects: [ "space-farm" ].freeze, first_ship: false)
 
   def busy_chain(&block) = stub_method(Bosses::Assign, :attach, ->(*) { raise Bosses::Chain::Busy, "the boss chain is busy" }, &block)
 

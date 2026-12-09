@@ -84,11 +84,29 @@ shared:
     # Coins credited per APPROVED hour, before any streak bonus. Coins come from approved hours only. A whole number.
     per_approved_hour: 10
 
-    # Ship deflation (coins only, never boss damage): approved hours of a ship beyond this many since the previous
-    # ship convert at the multiplier. 0.8 means 8 coins per hour instead of 10 for the hours past the threshold.
-    # per_approved_hour x deflation_multiplier must be a whole number (the app refuses to boot otherwise).
-    deflation_after_hours: 6
+    # Ship deflation (coins only, never boss damage) is a gradient, not a step. Counting the hours since the previous
+    # ship (the hours of ONE ship, second by second), the rate is the full per_approved_hour until deflation_start_hours,
+    # then falls in a straight line over deflation_taper_hours down to per_approved_hour x deflation_multiplier
+    # (10 x 0.8 = 8 coins an hour), then stays there. A span's coins are the exact integral of that rate, so total coins
+    # are continuous in hours: nothing snaps at a boundary.
+    # The deflated rate need not be a whole number: the exact total is rounded once, at the end, to a whole coin.
+    # With the defaults: 10 an hour to 5h, easing to 8 an hour by 6h, 8 an hour after.
+    deflation_start_hours: 5
+    # A project's FIRST ship (no earlier ship that counts: a rejected or withdrawn ship doesn't) has no last ship to measure
+    # from, so the fall starts later: 10 an hour to 10h, easing to 8 by 11h. Must be at least deflation_start_hours.
+    first_ship_deflation_start_hours: 10
+    deflation_taper_hours: 1
+    # The "Ship now!" warning (dashboard and ship form) shows from this many unshipped hours on the active project, for EVERY
+    # ship, first or not: shipping often keeps reviews quick. For a normal ship it sits where the fall starts; a first ship
+    # is told earlier than its fall starts. The quiet "Ship before Nh" note shows from one hour before it.
+    ship_warning_hours: 5
     deflation_multiplier: 0.8
+    # Hours coded BEFORE the gradient went live are never deflated, for every player. An absolute UTC timestamp, "YYYY-MM-DD HH:MM", or empty
+    # for no cutoff (set it to the merge time when this ships; empty means every hour can deflate). The ship still counts every second toward its
+    # 5h / 10h position, but a second whose hour entry was coded before the cutoff always pays the full rate. The hours ledger records the local
+    # DATE of the coding (HourEntry#local_date), not an instant, so a date counts as after the cutoff only if the whole date starts at or after it
+    # in the player's own time zone. Payouts already credited are never recomputed.
+    deflation_from: "2026-12-09 02:30"
 
   streaks:
     # A local day counts for the 15-minute streak (the one that drives the bonus ramp and the freeze) at this many
@@ -199,7 +217,7 @@ shared:
     max_per_ship: 3
     # The quest bonus only covers this many of the ship's approved hours (so it scales with real shipped time and cannot be farmed
     # with a tiny ship or a huge one). Hours past it earn normal pay. Counted at the full rate: while this is at most
-    # coins.deflation_after_hours the deflation never touches the covered hours (see Quests::Bonus).
+    # deflation_start_hours the deflation never touches the covered hours (see Quests::Bonus).
     bonus_hours_cap: 5
     # Quests are truly daily: with 0, a quest can be attached only on the day it goes live. A player who SELECTS a quest ("Set active") keeps it past
     # that day, held with no time limit, until a submitted ship carries it or they unselect it. Raise this to give unselected quests extra days.
@@ -406,3 +424,6 @@ production:
 test:
   ships:
     project_time_from:
+  # Tests build their own cutoffs (Game::Config#with); the shared one would put every test date before it.
+  coins:
+    deflation_from: ""

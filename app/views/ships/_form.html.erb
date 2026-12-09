@@ -16,7 +16,7 @@
   <% end %>
 <% end %>
 <% if form_shown %>
-  <% coins = Coins::Conversion.base_coins(window.seconds) %>
+  <% coins = ship_base_coins(window, user: project.user, config: config) %>
   <% notes_ship = reviewer_notes_source(ship) %>
   <% board = (Quests::Board.for(current_user) if feature?(:quests, current_user)) %>
   <% choices = board ? board.choices_for(ship, carry: local_assigns[:carry]) : [] %>
@@ -40,6 +40,13 @@
       <div class="ship-sheet" data-ship-form-target="sheet">
         <%= render "projects/errors", record: ship, messages: summary, title: (local_assigns[:details_saved] ? "This ship was not sent yet. Your project details were saved." : "This ship was not sent yet") %>
         <p class="alert alert--danger ship-save-error" role="alert" data-ship-form-target="banner" hidden><span data-ship-form-target="bannerText">Couldn't save your changes.</span> <button type="button" class="btn btn--sm" data-action="ship-form#retry">Retry</button></p>
+
+        <%# The ship prompts (Ships::DeflationNotice): the loud "Ship now" warning from the warning hour on (every ship), then the quiet rate notes. -%>
+        <% notice = ship_deflation_notice(window, config) %>
+        <%= tag.p notice.warning, id: "ship-deflation-note", class: "alert alert--warning ship-deflation", role: "note" if notice.warning %>
+        <% notice.notes.each_with_index do |line, index| %>
+          <%= tag.p line, id: "ship-deflation-line-#{index}", class: "ship-hint ship-deflation" %>
+        <% end %>
 
         <div class="ship-sheet__open" data-ship-form-target="openList">
           <h2 class="ship-sheet__heading">Not done <span class="ship-pill" data-ship-form-target="openCount">0 to do</span></h2>

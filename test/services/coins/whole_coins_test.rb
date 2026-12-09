@@ -33,9 +33,10 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
     assert_equal 2, C.round_units_to_coins(UNIT * 10_000 * 3 / 2, scale: 10_000) # 1.5
   end
 
-  test "round_units_to_coins takes integers only: a Float or Rational is refused" do
+  test "round_units_to_coins takes exact numbers only: a Float is refused, a Rational is rounded once and exactly" do
     assert_raises(ArgumentError) { C.round_units_to_coins(7.5 * UNIT) }
-    assert_raises(ArgumentError) { C.round_units_to_coins(Rational(15, 2) * UNIT) }
+    assert_equal 8, C.round_units_to_coins(Rational(15, 2) * UNIT)
+    assert_equal 7, C.round_units_to_coins(Rational(15, 2) * UNIT - Rational(1, 1000))
     assert_raises(ArgumentError) { C.round_units_to_coins(UNIT, scale: 0) }
     assert_raises(ArgumentError) { C.round_units_to_coins(UNIT, scale: 2.0) }
   end
@@ -64,9 +65,9 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
     end
   end
 
-  test "deflated hours: 7h at 10% is 68 base (60 + 8) and 74.8 in all, which rounds to 75" do
+  test "gradient hours: 7h at 10% is 67 base (50 + 9 + 8) and 73.7 in all, which rounds to 74" do
     result = payout(7 * HOUR, 1000)
-    assert_equal [ 68, 7, 75 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
+    assert_equal [ 67, 7, 74 ], [ result.base_coins, result.bonus_coins, result.total_coins ]
   end
 
   # Property: for random ships over several dates, random bonuses (0 to 100%), random deflation offsets and several
@@ -76,7 +77,7 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
     random = Random.new(20_261_203)
     configs = [ Game::Config.current, Game::Config.current.with(coins_per_hour: 7, deflation_multiplier_milli: 1000),
                 Game::Config.current.with(coins_per_hour: 5, deflation_multiplier_milli: 600),
-                Game::Config.current.with(coins_per_hour: 13, deflation_multiplier_milli: 1000, deflation_after_seconds: 2 * HOUR) ]
+                Game::Config.current.with(coins_per_hour: 13, deflation_multiplier_milli: 700, deflation_start_seconds: 2 * HOUR, first_ship_deflation_start_seconds: 3 * HOUR) ]
     edge_bps = [ 0, 1, 499, 500, 501, 920, 1030, 2000, 5000, 9999, 10_000 ]
     1500.times do |i|
       config = configs[i % configs.size]
@@ -86,15 +87,15 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
       approved = [ approved, coded.values.sum ].min
       bps = dates.to_h { |date| [ date, random.rand(3).zero? ? edge_bps.sample(random: random) : random.rand(0..10_000) ] }
       offset = random.rand(0..10)
+      first = random.rand(2).zero?
       result = Coins::ShipPayout.call(approved_seconds: approved, coded_seconds_by_date: coded, bonus_bps_by_date: bps,
-                                      hours_since_previous_ship_before_window: offset, config: config)
+                                      hours_since_previous_ship_before_window: offset, first_ship: first, config: config)
 
       exact_base = result.per_date.sum(Rational(0)) do |_, row|
-        Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * config.deflation_multiplier_milli) * config.coins_per_hour, UNIT)
+        Coins::Conversion.units_for_span(row[:counted_before_seconds], row[:allocated_seconds], first_ship: first, config: config) / UNIT
       end
       exact_total = result.per_date.sum(Rational(0)) do |_, row|
-        Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * config.deflation_multiplier_milli) * config.coins_per_hour * (10_000 + row[:bonus_bps]),
-                 UNIT * 10_000)
+        Coins::Conversion.units_for_span(row[:counted_before_seconds], row[:allocated_seconds], first_ship: first, config: config) * (10_000 + row[:bonus_bps]) / (UNIT * 10_000)
       end
       context = "ship #{i}: approved #{approved} coded #{coded} bps #{bps} offset #{offset}"
       [ result.base_coins, result.bonus_coins, result.total_coins ].each { |amount| assert_kind_of Integer, amount, context }
@@ -120,7 +121,7 @@ class Coins::WholeCoinsTest < ActiveSupport::TestCase
   test "the new rule never pays less in all than the old floor, and at most one coin more" do
     random = Random.new(99)
     1000.times do
-      seconds = random.rand(1..6 * HOUR) # under the deflation threshold, so the exact value is plain
+      seconds = random.rand(1..5 * HOUR) # under the start of the fall, so the exact value is plain
       bps = random.rand(0..2000)
       exact = Rational(seconds * 10 * (10_000 + bps), HOUR * 10_000)
       assert_includes [ exact.floor, exact.floor + 1 ], payout(seconds, bps).total_coins

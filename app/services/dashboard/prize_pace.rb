@@ -10,7 +10,7 @@ module Dashboard
   #     no verdict yet), :on_track (the last days, up to a week, add up to at least the pledge for those days) or :behind.
   #   * The finish date is where the pledge, not the recent pace, would land (a plan, not a promise).
   #
-  # It is an estimate: the real payout bonus is paid per settled day, deflates after six hours on one ship, and crew or quest
+  # It is an estimate (it applies the gradient to all unshipped time, ignoring the cutoff before which hours never deflate): the real payout bonus is paid per settled day, eases off after the first hours on one ship, and crew or quest
   # bonuses are not counted. Nothing here is stored. Nil when no prize is chosen or the prize is free.
   class PrizePace
     Status = Data.define(:state, :badge, :to_go, :bonus, :plan, :bonus_percent, :date_text, :late_text)
@@ -54,11 +54,11 @@ module Dashboard
     def coins_per_hour_milli = config.coins_per_hour * (10_000 + bonus_bps) / 10
 
     # The coins the time coded since the last ship turns into once approved at today's bonus: whole coins, by the same rule
-    # and the same sum as Coins::ShipPayout for that time on one day with no deflation (the payout's exact base plus bonus
-    # units, rounded once to the nearest coin, a half rounding up).
+    # and the same sum as Coins::ShipPayout for that time on one day (the exact units of Coins::Conversion.units_between,
+    # gradient included, plus the bonus, rounded once to the nearest coin, a half rounding up).
     def coded_unshipped_coins
       seconds = @presenter.project&.window_seconds.to_i
-      units = Coins::Conversion.units(full_seconds: seconds, config: config)
+      units = Coins::Conversion.units_between(0, seconds, first_ship: @presenter.project&.first_ship || false, config: config)
       Coins::Conversion.round_units_to_coins(units * (10_000 + bonus_bps), scale: 10_000)
     end
 

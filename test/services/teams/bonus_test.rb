@@ -71,8 +71,8 @@ class Teams::BonusTest < ActiveSupport::TestCase
     assert_equal 2, three.bonus_coins # 1.5 rounds up to 2
   end
 
-  test "deflated hours past the threshold carry the deflated base" do
-    # 8 hours on one day: 6 at 10 coins + 2 at 8 coins = 76 coins; 5% = 3.8, which rounds to 4
+  test "hours on the gradient carry the eased base" do
+    # 8 hours on one day, a later ship: 5 at 10 coins + the fall hour (9) + 2 at 8 coins = 75 coins; 5% = 3.75, which rounds to 4
     assert_equal 4, bonus({ D[2] => 8 * HOUR }, [ member(D[2] => HOUR) ]).bonus_coins
   end
 
@@ -144,8 +144,8 @@ class Teams::BonusTest < ActiveSupport::TestCase
     by_date = { D[2] => 3 * HOUR, D[3] => 5 * HOUR }
     payout = Coins::ShipPayout.call(approved_seconds: 8 * HOUR, coded_seconds_by_date: by_date)
     result = bonus(by_date, [ member(by_date) ], approved: 8 * HOUR)
-    assert_equal 76, payout.base_coins
-    assert_equal (Rational(payout.base_coins * BPS, 10_000) + Rational(1, 2)).floor, result.bonus_coins # 76 coins x 5% = 3.8 -> 4
+    assert_equal 75, payout.base_coins
+    assert_equal (Rational(payout.base_coins * BPS, 10_000) + Rational(1, 2)).floor, result.bonus_coins # 75 coins x 5% = 3.75 -> 4
   end
 
   test "property: the team bonus is a whole number, the exact share rounded once to the nearest coin" do
@@ -156,7 +156,7 @@ class Teams::BonusTest < ActiveSupport::TestCase
       bps = random.rand(0..10_000)
       payout = Coins::ShipPayout.call(approved_seconds: approved, coded_seconds_by_date: by_date)
       exact = payout.per_date.sum(Rational(0)) do |_, row|
-        Rational((row[:full_rate_seconds] * 1000 + row[:deflated_seconds] * 800) * 10 * bps, Coins::Conversion::UNITS_PER_COIN * 10_000)
+        Coins::Conversion.units_for_span(row[:counted_before_seconds], row[:allocated_seconds]) * bps / (Coins::Conversion::UNITS_PER_COIN * 10_000)
       end
       result = bonus(by_date, [ member(by_date.transform_values { HOUR }) ], approved: approved, bps: bps) # every date matched
       assert_equal by_date.keys, result.matched_dates

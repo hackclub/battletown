@@ -3,7 +3,7 @@ require "test_helper"
 # The next-step slot's cascade (Dashboard::Stage), against a plain stand-in for the presenter. Each rule has its own test; the first match wins.
 class Dashboard::StageTest < ActiveSupport::TestCase
   Today = Struct.new(:seconds, :goal_minutes, :quick_met, :goal_met, keyword_init: true)
-  Project = Struct.new(:name, :can_ship, :readiness, :ship, :window_seconds, keyword_init: true)
+  Project = Struct.new(:name, :can_ship, :readiness, :ship, :window_seconds, :window_text, keyword_init: true)
   Fake = Struct.new(:today, :project, :commit_progress, :link, :manual, keyword_init: true) do
     def hackatime_project_to_link? = link
 
@@ -19,7 +19,7 @@ class Dashboard::StageTest < ActiveSupport::TestCase
     readiness ||= can_ship ? :ready : :no_hours
     readiness = :no_link unless linked
     todays = Today.new(seconds: today * 60, goal_minutes: goal, quick_met: true, goal_met: today >= goal)
-    project = Project.new(name: "Pocket Pets", can_ship: can_ship && linked, readiness: readiness, ship: ship, window_seconds: window * 60)
+    project = Project.new(name: "Pocket Pets", can_ship: can_ship && linked, readiness: readiness, ship: ship, window_seconds: window * 60, window_text: "#{window} minutes")
     progress = Dashboard::CommitProgress.new(enabled: enabled, uncommitted_seconds: Dashboard::CommitProgress.settle(uncommitted * 60))
     Dashboard::Stage.for(Fake.new(today: todays, project: project, commit_progress: progress, link: link, manual: manual))
   end
@@ -100,7 +100,7 @@ class Dashboard::StageTest < ActiveSupport::TestCase
   test "rule 2: over 4.5 hours with nothing uncommitted falls through to Ship, even short of the goal" do
     view = stage(window: 300, uncommitted: 0, today: 10, goal: 120)
     assert_equal :ship, view.cta
-    assert_equal "Ship Pocket Pets", view.cta_label
+    assert_equal "Ship 300 minutes on Pocket Pets", view.cta_label
   end
 
   # --- rule 3: goal met ---
@@ -115,7 +115,7 @@ class Dashboard::StageTest < ActiveSupport::TestCase
     assert_equal "Commit and ship Pocket Pets", stage(today: 60, goal: 60, uncommitted: 45).cta_label
     view = stage(today: 60, goal: 60, uncommitted: 0)
     assert_equal :ship, view.cta
-    assert_equal "Ship Pocket Pets", view.cta_label
+    assert_equal "Ship 90 minutes on Pocket Pets", view.cta_label
   end
 
   # --- rule 4: over an hour uncommitted ---

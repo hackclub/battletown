@@ -251,7 +251,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code(@user, @today - 1, 600)
     get dashboard_path
     assert_select "h2#stage-title", "You have enough coding time to ship Space Farm."
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship 10 minutes on Space Farm"
     assert_select "#stage-reason", 0
     assert_select "#dash-goal", 0, "the progress bar gives way to the Ship button"
   end
@@ -267,37 +267,48 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_select "#dash-goal", 1
   end
 
-  # The lower-rate warning: from an hour before the deflation threshold (5 of 6 hours of unshipped coding), worded by whether the threshold is passed.
+  # The ship prompts for a project's first ship (no earlier ship): a quiet note from 4h, the loud "Ship now!" alert from 5h, and what an hour
+  # earns once the first ship's own fall starts (10h to 11h). The normal-ship wording is in test/services/ships/deflation_notice_test.rb.
   def deflation_dashboard(seconds)
     make_project(@user)
     connect_hackatime(@user)
-    code(@user, @today - 1, seconds)
+    days = seconds.divmod(4 * 3600)
+    days[0].times { |n| code(@user, @today - 1 - n, 4 * 3600) }
+    code(@user, @today - 1 - days[0], days[1]) if days[1].positive?
     get dashboard_path
     assert_response :success
   end
 
-  test "under 5 unshipped hours the dashboard says nothing about the lower rate" do
+  test "under 4 unshipped hours the dashboard says nothing about shipping or the rate" do
     sign_in_as @user
-    deflation_dashboard(4 * 3600 + 3000)
+    deflation_dashboard(4 * 3600 - 60)
     assert_select "#dash-deflation-line", 0
+    assert_select "#dash-ship-warning", 0
   end
 
-  test "from 5 hours the dashboard says to ship before 6 hours, under the Ship step" do
+  test "from 4 hours the warning box says how long is left, under the Ship step" do
+    sign_in_as @user
+    deflation_dashboard(4 * 3600)
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship within 1h more coding to keep reviews quick."
+  end
+
+  test "just under 4 hours there is no warning yet" do
+    sign_in_as @user
+    deflation_dashboard(4 * 3600 - 60)
+    assert_select "#dash-ship-warning", 0
+  end
+
+  test "exactly 5 hours shows the Ship now alert in the site's warning style" do
     sign_in_as @user
     deflation_dashboard(5 * 3600)
-    assert_select ".stage__next #dash-deflation-line", "Ship before 6h: hours past 6 earn 8 coins an hour instead of 10."
+    assert_select ".stage__next p#dash-ship-warning.alert.alert--warning", "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
   end
 
-  test "past 6 hours the dashboard says each hour earns the lower rate" do
+  test "a first ship in its fall says what an hour earns, alongside the alert" do
     sign_in_as @user
-    deflation_dashboard(6 * 3600 + 60)
-    assert_select "#dash-deflation-line", "Past 6h: each hour from here earns 8 coins instead of 10."
-  end
-
-  test "exactly 6 hours is still before the threshold" do
-    sign_in_as @user
-    deflation_dashboard(6 * 3600)
-    assert_select "#dash-deflation-line", /\AShip before 6h/
+    deflation_dashboard(10 * 3600 + 1800)
+    assert_select "#dash-ship-warning", /Ship now! You've coded 10h 30m on this project\. Each extra hour earns fewer coins, down to 8 an hour\./
+    assert_select "#dash-deflation-line", "You're earning about 9 coins an hour now, easing to 8 by 11h."
   end
 
   test "the Slack notice shows as a toast until their account is linked to Slack" do
@@ -454,10 +465,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code(@user, @today - 2, 3600)
     code(@user, @today, 3600) # the day's goal (an hour) is met: the ship waits for it
     dashboard
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(project)}']", "Ship 3 hours on Space Farm"
     assert_select "#{CONNECT_FORM} .next-step__label", "Connect Hackatime"
     labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
-    assert_equal [ "Ship Space Farm", "Connect Hackatime" ], labels, "the ship first, then connecting"
+    assert_equal [ "Ship 3 hours on Space Farm", "Connect Hackatime" ], labels, "the ship first, then connecting"
 
     connect_hackatime(@user)
     get dashboard_path
@@ -1117,7 +1128,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code_at(@today - 1, 1800, at: 2.days.ago)
     code_at(@today, 3600, at: 1.hour.ago)
     with_commits(5.minutes.ago) { dashboard }
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship 1 hour 30 minutes on Space Farm"
     assert_select ".stage button.stage__cta", 0
   end
 
@@ -1135,7 +1146,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     code_at(@today, 3600, at: 2.hours.ago)
     code_at(@today, 600, at: 1.minute.ago)
     with_commits(30.minutes.ago) { dashboard }
-    assert_select ".stage a.stage__cta", "Ship Space Farm"
+    assert_select ".stage a.stage__cta", "Ship 1 hour 40 minutes on Space Farm"
     code_at(@today, 60, at: 30.seconds.ago)
     with_commits(30.minutes.ago) { get dashboard_path }
     assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
@@ -1164,7 +1175,7 @@ class DashboardTest < ActionDispatch::IntegrationTest
     with_commits(status: :not_github) { post committed_commit_path }
     assert_equal [ [ @project.id, "committed" ] ], CommitSkip.where(user: @user).pluck(:project_id, :kind)
     with_commits(status: :not_github) { get dashboard_path }
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship 1 hour 30 minutes on Space Farm"
     code_at(@today, 1200, at: 21.minutes.from_now) # a sync only counts as new coding for the time that has passed since the press
     with_commits(status: :not_github) { get dashboard_path }
     assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
@@ -1177,6 +1188,6 @@ class DashboardTest < ActionDispatch::IntegrationTest
     with_commits(status: :no_connection) { dashboard }
     assert_select ".stage__next button.stage__cta", "Commit and ship Space Farm"
     with_commits(5.minutes.ago) { get dashboard_path }
-    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship Space Farm"
+    assert_select ".stage a.stage__cta[href='#{new_project_ship_path(@project)}']", "Ship 4 hours 45 minutes on Space Farm"
   end
 end

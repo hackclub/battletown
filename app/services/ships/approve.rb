@@ -62,7 +62,7 @@ module Ships
         next result = Result.new(status: :unavailable, ship: ship, unsettled_dates: [], credit: nil, quests: Quests::Bonus::Result.none) unless ship.status_submitted?
 
         credit = Coins::ApproveShip.call(user: ship.user, ship_reference: ship, approved_seconds: seconds, window_dates: ship.window_dates,
-                                         hours_since_previous_ship_before_window: 0, source: SnapshotSource.new(ship), now: now)
+                                         hours_since_previous_ship_before_window: 0, first_ship: ship.first_on_project?, source: SnapshotSource.new(ship), now: now)
         note = payout_note(credit.unsettled_dates)
         ship.update!(status: "approved", approved_seconds: seconds, reviewer: reviewer, reviewed_at: now, payout_note: note,
                      technical_features: technical_features.to_s.squish.presence, approved_hours_reason: stored_reason,

@@ -260,12 +260,76 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select ".ship-line", text: /ship 2 · 2 hours/
   end
 
-  test "the form does not talk about the lower rate past the threshold: the coins line is the one number" do
+  test "the form has no coin-rate rule line, and from 4 hours the warning box says how long is left" do
+    code(@user, D[1], 4 * HOUR)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "li", text: /coins an hour/, count: 0
+    assert_select "#ship-deflation-note.alert.alert--warning", text: "Ship within 1h more coding to keep reviews quick."
+  end
+
+  test "from 5 hours the form shows the Ship now warning in the site's warning style, outside the collapsed rules" do
+    code(@user, D[1], 3 * HOUR)
+    code(@user, D[2], 2 * HOUR)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select ".ship-sheet > p#ship-deflation-note.alert.alert--warning", text: "Ship now! You've coded 5h on this project. Shipping often keeps reviews quick, and from 10h each hour earns less."
+  end
+
+  test "a first ship's form says what an hour earns once its own fall has started" do
+    (1..4).each { |day| code(@user, D[day], 3 * HOUR) } # 12 hours: past the fall (10h to 11h)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_select "#ship-deflation-note", text: /Ship now! You've coded 12h on this project\. Each extra hour earns only 8 coins\./
+    assert_select ".ship-hint", text: "You're at 8 coins an hour now. Ship to reset to 10."
+  end
+
+  # The form's "about N coins" is the payout's own maths (Coins::ShipPayout) at the plain rate, before any streak bonus: it never promises more than the ship pays.
+  def coins_line = css_select(".ship-coins").first.text.squish
+
+  def second_ship_window(hours_by_day)
+    code(@user, D[1], HOUR)
+    first = submit_ship(@project)
+    first.update_columns(status: "approved", approved_seconds: HOUR, reviewed_at: Time.current)
+    hours_by_day.each { |day, hours| code(@user, D[day], hours * HOUR) }
+  end
+
+  test "the form does not talk about the lower rate past the threshold, and its coins line is the one number" do
     (1..3).each { |day| code(@user, D[day], 3 * HOUR) }
     sign_in_as @user
     get new_project_ship_path(@project)
     assert_select "p.ship-rate", 0
     assert_select ".ship-coins", /about \d+ coins/
+  end
+
+  test "coins line: a later ship under 5 hours is the plain rate" do
+    second_ship_window(2 => 4)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_match(/about 40 coins/, coins_line)
+  end
+
+  test "coins line: a later ship past 5 hours counts the gradient, so it is lower than the plain rate" do
+    second_ship_window(2 => 4, 3 => 3) # 7h: 5h at 10, one easing hour averaging 9, one at 8
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_match(/about 67 coins/, coins_line)
+  end
+
+  test "coins line: a project's first ship stays at the plain rate past 5 hours" do
+    code(@user, D[2], 4 * HOUR)
+    code(@user, D[3], 3 * HOUR)
+    sign_in_as @user
+    get new_project_ship_path(@project)
+    assert_match(/about 70 coins/, coins_line)
+  end
+
+  test "coins line: time coded before the gradient's cutoff is never marked down" do
+    second_ship_window(2 => 4, 3 => 3)
+    config = Game::Config.current.with(deflation_from: Time.utc(2026, 12, 1))
+    sign_in_as @user
+    stub_method(Game::Config, :current, ->(*) { config }) { get new_project_ship_path(@project) }
+    assert_match(/about 70 coins/, coins_line)
   end
 
   test "the ship form says review may deflate time and the reviewer decides" do
@@ -274,6 +338,7 @@ class ShipsTest < ActionDispatch::IntegrationTest
     get new_project_ship_path(@project)
     assert_select ".ship-review-note", text: "Review may deflate your time. All final decisions about your project are up to the reviewer."
   end
+
 
   test "an unverified user is told they can ship and that coins unlock after verifying, with the verify link" do
     three_hours

@@ -170,6 +170,13 @@ class Ship < ApplicationRecord
   # The local dates that carried coded time (what the payout is spread over).
   def window_dates = daily_seconds_by_date.keys
 
+  # Whether this is the project's first ship that counts: no EARLIER ship of the project is taken (submitted or approved, or rejected after its boss
+  # was defeated). A rejected or withdrawn ship does not count, the same as for the ship window's "previous ship". The first ship's coin
+  # deflation starts later (Game::Config#first_ship_deflation_start_seconds).
+  def first_on_project?
+    project.ships.window_taken.where.not(id: id).where("window_end_date < ?", window_start_date).none?
+  end
+
   # What approval credited, read from the ledger: { base:, bonus: (streak), quests:, total: } in coins (zeros before approval).
   # Uses the preloaded `coin_transactions` when the list loaded them, so a page of ships is one query, not one each.
   def coin_breakdown
