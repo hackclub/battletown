@@ -207,8 +207,9 @@ module Admin
     def activity
       activity = Ships::RepoActivity.call(@ship)
       # The originality check is computed fresh each time (it reads other programs' rows, which are never cached or stored).
-      lapse = Lapse.timelapses(@ship.user, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
-      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse)
+      # Only the recordings Lapse filed under one of the ship's Hackatime projects (never by title); `lapse_checked` is false when that could not be read.
+      lapse = Lapse.timelapses(@ship.user, projects: @ship.hackatime_projects, from: Time.zone.at(activity[:from].to_f), to: Time.zone.at(activity[:to].to_f))
+      render json: activity.merge(originality: Ships::Originality.call(@ship, info: activity[:info]), lapse: lapse.rows, lapse_checked: lapse.known)
     end
 
     # Fix up the current submission before it is reviewed: description and the two links only (nothing that moves hours, coins or the window). The
