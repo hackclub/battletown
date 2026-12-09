@@ -39,6 +39,17 @@ class CommitsController < ApplicationController
     back
   end
 
+  # The dashboard's background check, once a minute while the tab shows and a commit is due on GitHub (commit-watch controller). It asks GitHub fresh, like "Check
+  # again", but at most once per player per POLL_GAP however many tabs are open: a call inside the gap does nothing at all. The answer is JSON,
+  # `committed` true once the commit step is no longer due (the page then swaps in the fresh step), `checked` false when nothing was asked.
+  POLL_GAP = 55.seconds
+
+  def poll
+    return render(json: { checked: false, committed: false }) unless Rails.cache.write("github-commit-poll/#{current_user.id}", 1, unless_exist: true, expires_in: POLL_GAP)
+
+    render json: { checked: true, committed: Dashboard::Presenter.new(user: current_user, fresh_commits: true).stage.cta != :commit }
+  end
+
   # "Save" on the pick-your-repo step: sets the active project's GitHub link to the chosen repository. Only a repository from the player's own GitHub list
   # is taken (a made-up one is refused), and the project's own check has the last word.
   def repo

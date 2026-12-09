@@ -54,7 +54,14 @@
   <% when :done %>
     <div class="next-step"><p class="next-step__note">Done for the day.</p></div>
   <% when :commit %>
-    <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog" %>
+    <%# While GitHub is being asked for the commit (connected, repo set), commit-watch re-checks once a minute and swaps this section and the pop-up to their committed state. -%>
+    <% if d.commit_watch? %>
+      <div data-controller="commit-watch" data-commit-watch-poll-url-value="<%= poll_commits_path %>" data-commit-watch-page-url-value="<%= dashboard_path(commit: 1) %>">
+        <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog" %>
+      </div>
+    <% else %>
+      <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog" %>
+    <% end %>
   <% when :ship, :continue, :view %>
     <% path = case stage.cta
               when :ship then new_project_ship_path(project.id)

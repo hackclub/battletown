@@ -11,6 +11,8 @@ Rails.application.routes.draw do
   post "dashboard/guide", to: "dashboard#guide", as: :dashboard_guide
   # The commit pop-up's buttons (CommitsController): pick the repository to look in, check GitHub again, and (development only) add a fake commit. Each goes back to the dashboard with the pop-up open.
   post "dashboard/commit/check", to: "commits#check", as: :check_commits
+  # The page's own once-a-minute check while a commit is due (commit-watch controller): asks GitHub again (at most once per player per 55 seconds) and says whether the commit step is still due.
+  get "dashboard/commit/poll", to: "commits#poll", as: :poll_commits
   post "dashboard/commit/fake", to: "commits#fake", as: :fake_commit
   post "dashboard/commit/repo", to: "commits#repo", as: :commit_repo
   # The same pop-up for a player who does not use GitHub: say so, paste the project's git link, press "I've committed".

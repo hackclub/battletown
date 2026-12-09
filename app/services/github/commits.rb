@@ -45,7 +45,7 @@ module Github
         return Result.new(status: :ok, commits: shape(commits), repo: repo)
       end
 
-      key = "github-commits/#{user.id}/#{repo}/#{from.to_i}/#{connection.updated_at.to_i}"
+      key = "github-commits/#{user.id}/#{repo}/#{from.to_i / 60}/#{connection.updated_at.to_i}"
       Rails.cache.delete(key) if fresh
       Rails.cache.fetch(key, expires_in: TTL) { fetch(connection, repo, from, to) }
     rescue StandardError

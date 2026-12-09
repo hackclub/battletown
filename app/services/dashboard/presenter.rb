@@ -45,8 +45,10 @@ module Dashboard
 
     # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard's auto-link asked for it a
     # moment ago and linked nothing), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
-    def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil)
+    # `fresh_commits:` makes the last-commit lookup skip GitHub's one-minute cache (the commit-watch poll, CommitsController#poll).
+    def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil, fresh_commits: false)
       @user = user
+      @fresh_commits = fresh_commits
       @now = now
       @new_coder = new_coder
       @hackatime_options = hackatime_options
@@ -219,6 +221,12 @@ module Dashboard
       return @commit_check if @commit_check && !fresh
 
       @commit_check = Github::Commits.today(user: user, project: user.active_project, date: today_date, fresh: fresh)
+    end
+
+    # True while the dashboard should ask GitHub again by itself (commit-watch): a commit is due, GitHub is connected and the project has a GitHub repository
+    # (not the manual "I've committed" mode, not the connect or pick-a-repo steps).
+    def commit_watch?
+      stage.cta == :commit && Github::Config.enabled? && !manual_commit? && commit_check.status.in?(%i[ok error])
     end
 
     # True when commits cannot be found for the player, so they say "I've committed" instead: they chose "I don't use GitHub", or the active project's
@@ -470,7 +478,7 @@ module Dashboard
       raw = Ships::Window.seconds_after(active, skipped_at)
       return Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: 0) unless raw > Dashboard::CommitProgress::THRESHOLD
 
-      committed_at = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK).commits.first&.dig(:at)
+      committed_at = Github::Commits.since(user: user, project: active, from: now - COMMIT_LOOKBACK, fresh: @fresh_commits).commits.first&.dig(:at)
       since = [ skipped_at, (Time.zone.at(committed_at) if committed_at) ].compact.max
       seconds = since == skipped_at ? raw : Ships::Window.seconds_after(active, since)
       Dashboard::CommitProgress.new(enabled: true, uncommitted_seconds: Dashboard::CommitProgress.settle(seconds))
