@@ -357,6 +357,7 @@ Rails.application.routes.draw do
         patch :draft
         patch :snapshot
         get :activity
+        get :readme
         post :skip
         post :claim
         post :presence

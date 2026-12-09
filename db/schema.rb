@@ -645,10 +645,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
     t.check_constraint "base_coins IS NULL OR base_coins > 0 AND base_coins <= coins", name: "orders_base_coins_check"
     t.check_constraint "char_length(idempotency_key::text) >= 1 AND char_length(idempotency_key::text) <= 100", name: "orders_idempotency_key_check"
     t.check_constraint "char_length(prize_key::text) >= 1 AND char_length(prize_name::text) >= 1", name: "orders_prize_check"
+    t.check_constraint "coins >= 0", name: "orders_coins_check"
     t.check_constraint "cost_cents IS NOT NULL OR cost_region IS NULL AND NOT cost_estimated", name: "orders_cost_pair_check"
     t.check_constraint "cost_cents IS NULL OR cost_cents >= 1 AND cost_cents <= 1000000", name: "orders_cost_cents_check"
-    t.check_constraint "cost_region IS NULL OR (cost_region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text]))", name: "orders_cost_region_check"
-    t.check_constraint "coins >= 0", name: "orders_coins_check"
+    t.check_constraint "cost_region IS NULL OR (cost_region::text = ANY (ARRAY['US'::character varying, 'CA'::character varying, 'UK'::character varying, 'EU'::character varying, 'AU'::character varying, 'IN'::character varying, 'ROW'::character varying]::text[]))", name: "orders_cost_region_check"
     t.check_constraint "kind::text = 'signup_sticker'::text AND coins = 0 OR kind::text = 'purchase'::text AND coins > 0", name: "orders_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['purchase'::character varying::text, 'signup_sticker'::character varying::text])", name: "orders_kind_check"
     t.check_constraint "options_revision >= 0", name: "orders_options_revision_check"
@@ -907,11 +907,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
     t.index ["reviewer_id"], name: "index_ships_on_reviewer_id"
     t.index ["status", "submitted_at"], name: "index_ships_on_status_and_submitted_at"
     t.index ["user_id", "created_at"], name: "index_ships_on_user_id_and_created_at"
-    t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
+    t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying, 'rejected'::character varying, 'changes_needed'::character varying]::text[])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
     t.check_constraint "(status::text = 'approved'::text) = (approved_seconds IS NOT NULL)", name: "ships_approved_seconds_presence_check"
     t.check_constraint "(status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text])) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
     t.check_constraint "NOT boss_counted OR status::text = 'changes_needed'::text", name: "ships_boss_counted_check"
-    t.check_constraint "NOT hours_spent OR (status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text]))", name: "ships_hours_spent_rejected_check"
+    t.check_constraint "NOT hours_spent OR (status::text = ANY (ARRAY['rejected'::character varying, 'changes_needed'::character varying]::text[]))", name: "ships_hours_spent_rejected_check"
     t.check_constraint "approved_seconds IS NULL OR approved_seconds > 0 AND approved_seconds <= coded_seconds", name: "ships_approved_seconds_range_check"
     t.check_constraint "boss_hit_seconds >= 0", name: "ships_boss_hit_seconds_check"
     t.check_constraint "coded_seconds > 0", name: "ships_coded_seconds_check"
@@ -928,8 +928,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
     t.check_constraint "status::text = 'draft'::text OR description IS NOT NULL AND char_length(btrim(description)) >= 1", name: "ships_description_required_check"
     t.check_constraint "status::text = 'draft'::text OR repo_url IS NOT NULL", name: "ships_repo_required_check"
     t.check_constraint "status::text = 'draft'::text OR submitted_at IS NOT NULL", name: "ships_submitted_at_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text, 'withdrawn'::character varying::text])", name: "ships_status_check"
-    t.check_constraint "tutorial_based IS NOT TRUE OR (status::text <> ALL (ARRAY['submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR made_it_own IS NOT NULL AND char_length(btrim(made_it_own)) >= 1", name: "ships_made_it_own_required_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'submitted'::character varying, 'approved'::character varying, 'rejected'::character varying, 'changes_needed'::character varying, 'withdrawn'::character varying]::text[])", name: "ships_status_check"
+    t.check_constraint "tutorial_based IS NOT TRUE OR (status::text <> ALL (ARRAY['submitted'::character varying, 'approved'::character varying, 'rejected'::character varying, 'changes_needed'::character varying]::text[])) OR made_it_own IS NOT NULL AND char_length(btrim(made_it_own)) >= 1", name: "ships_made_it_own_required_check"
     t.check_constraint "tutorial_based IS TRUE OR made_it_own IS NULL AND tutorial_url IS NULL", name: "ships_tutorial_fields_need_yes_check"
     t.check_constraint "tutorial_url IS NULL OR char_length(tutorial_url::text) <= 300 AND tutorial_url::text ~ '^https://[^[:space:]/?\#@]+([/?#][^[:space:]]*)?$'::text", name: "ships_tutorial_url_check"
     t.check_constraint "window_end_date >= window_start_date", name: "ships_window_dates_check"
@@ -945,7 +945,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
     t.datetime "updated_at", null: false
     t.index ["shop_item_id", "region"], name: "index_shop_item_costs_on_shop_item_id_and_region", unique: true
     t.check_constraint "cost_cents >= 1 AND cost_cents <= 1000000", name: "shop_item_costs_cost_check"
-    t.check_constraint "region::text = ANY (ARRAY['US'::character varying::text, 'CA'::character varying::text, 'UK'::character varying::text, 'EU'::character varying::text, 'AU'::character varying::text, 'IN'::character varying::text, 'ROW'::character varying::text])", name: "shop_item_costs_region_check"
+    t.check_constraint "region::text = ANY (ARRAY['US'::character varying, 'CA'::character varying, 'UK'::character varying, 'EU'::character varying, 'AU'::character varying, 'IN'::character varying, 'ROW'::character varying]::text[])", name: "shop_item_costs_region_check"
   end
 
   create_table "shop_items", force: :cascade do |t|
@@ -980,6 +980,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
     t.index ["kind"], name: "index_shop_items_one_free_signup", unique: true, where: "((kind)::text = 'free_signup'::text)"
     t.check_constraint "(image_storage_key IS NULL) = (image_storage_content_type IS NULL) AND (image_storage_key IS NULL OR image_storage_key::text ~ '^images/(ship|boss|shop|avatar)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.webp$'::text AND image_storage_content_type::text = 'image/webp'::text)", name: "shop_items_image_storage_key_check"
     t.check_constraint "\"position\" >= 0", name: "shop_items_position_check"
+    t.check_constraint "blocked_countries IS NULL OR array_to_string(blocked_countries, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_blocked_countries_check"
     t.check_constraint "char_length(btrim(name::text)) >= 1 AND char_length(btrim(name::text)) <= 60", name: "shop_items_name_check"
     t.check_constraint "char_length(description::text) <= 200", name: "shop_items_description_check"
     t.check_constraint "coins >= 0", name: "shop_items_coins_check"
@@ -988,9 +989,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_060000) do
     t.check_constraint "key::text ~ '^[a-z0-9_]{1,60}$'::text", name: "shop_items_key_check"
     t.check_constraint "kind::text = 'free_signup'::text AND coins = 0 OR kind::text = 'regular'::text AND coins > 0", name: "shop_items_kind_coins_check"
     t.check_constraint "kind::text = ANY (ARRAY['regular'::character varying::text, 'free_signup'::character varying::text])", name: "shop_items_kind_check"
-    t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
-    t.check_constraint "blocked_countries IS NULL OR array_to_string(blocked_countries, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_blocked_countries_check"
     t.check_constraint "ships_to IS NULL OR array_to_string(ships_to, ','::text) ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'::text", name: "shop_items_ships_to_check"
+    t.check_constraint "tier::text = ANY (ARRAY['daily'::character varying::text, 'weekly'::character varying::text, 'shop'::character varying::text])", name: "shop_items_tier_check"
     t.check_constraint "was_coins IS NULL OR kind::text = 'regular'::text AND was_coins > coins", name: "shop_items_was_coins_check"
   end
 

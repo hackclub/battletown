@@ -17,7 +17,7 @@ Rails.application.configure do
     policy.default_src :self
     policy.script_src :self
     policy.style_src :self
-    policy.img_src :self, :data
+    policy.img_src :self, :data, :https # a README's pictures on the review page (they live on GitHub's hosts or anywhere the README points)
     policy.font_src :self
     policy.media_src :self, :https # a timelapse's video file from Lapse (the review page plays them inline; the host is Lapse's storage)
     # The live boss stage's websocket (/cable, same origin). `'self'` covers it in current browsers; older Safari needs the ws(s) origin
