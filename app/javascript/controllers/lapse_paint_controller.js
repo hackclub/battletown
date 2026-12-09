@@ -12,6 +12,8 @@ const GAP = 2 // seconds left unpainted or unwatched that do not matter (roundin
 
 // The recording whose keys are live: the last one played or clicked.
 let active = null
+// AFK detection reads a whole video on the server, so the page's recordings are checked one after another, never all at once.
+let afkQueue = Promise.resolve()
 
 export const paintRange = (list, start, end, kind) => {
   const out = []
@@ -132,8 +134,11 @@ export default class extends Controller {
   tick() {
     const t = this.now()
     this.head.style.left = `${(t / this.lengthValue) * 100}%`
+    if (!this.video || (this.video.paused && !this.video.ended)) return
     const last = this.lastT
-    if (last === null || !this.video || this.video.paused && !this.video.ended || t <= last) return
+    // Playing but not yet counting (it just started or was skipped to): count from here.
+    if (last === null) { this.lastT = t; return }
+    if (t <= last) { this.lastT = t; return }
     // A jump this big is a skip, not playing: not watched, not painted.
     if (t - last > this.lengthValue * 0.05 + 5) { this.lastT = t; return }
     this.cover(last, t)
@@ -176,8 +181,8 @@ export default class extends Controller {
   changed() {
     this.draw()
     this.announce()
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.flush(), 800)
+    // At most one save every few seconds while it plays (a timer that restarted on every change would never fire); pausing saves at once.
+    if (!this.timer) this.timer = setTimeout(() => this.flush(), 3000)
   }
 
   announce() {
@@ -208,7 +213,11 @@ export default class extends Controller {
     this.note.textContent = { checking: "Checking for idle (AFK) stretches...", off: "Automatic AFK detection is not available for this recording: paint idle stretches as ineligible yourself.", done: afkTotal > 0 ? `AFK detection marked ${Math.round(afkTotal / 60)} min as ineligible (hatched). Paint over it if it was real work.` : "AFK detection found no idle stretches." }[this.afkState]
   }
 
-  async detectAfk() {
+  detectAfk() {
+    afkQueue = afkQueue.then(() => this.runAfk())
+  }
+
+  async runAfk() {
     try {
       const response = await fetch(this.afkUrlValue, { method: "POST", headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content || "", Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ timelapse_id: this.keyValue, length_seconds: Math.round(this.lengthValue) }) })
       const answer = await response.json()
@@ -228,6 +237,7 @@ export default class extends Controller {
   // One save at a time: a save asked for while another is out goes after it, with everything painted by then.
   async flush() {
     clearTimeout(this.timer)
+    this.timer = null
     if (!this.urlValue) return
     if (this.saving) { this.again = true; return }
     this.saving = true
