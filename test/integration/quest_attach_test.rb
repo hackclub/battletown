@@ -170,6 +170,30 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_select ".ship-result .quest-tier--hard", text: "Hard · +45%"
   end
 
+  test "an approved ship's page says quietly which attached quests were not counted, and never doubles a full stop" do
+    counted = make_quest(title: "Counted one")
+    missed = make_quest(title: "Missed one")
+    also_missed = make_quest(title: "Also missed")
+    ship = submit_ship(@project)
+    [ counted, missed, also_missed ].each { |quest| ShipQuest.create!(ship: ship, quest: quest, user: @user) }
+    Ships::Approve.call(ship: ship, reviewer: users(:new_user), approved_seconds: ship.coded_seconds - 1800, reduction_reason: "Idle time.", confirmed_quest_ids: [ counted.id ], now: NOW)
+    sign_in_as @user
+    get ship_path(ship)
+
+    assert_response :success
+    assert_select ".ship-result p.projects-hint.muted", text: "Not counted: Missed one, Also missed"
+    assert_select ".ship-result p.projects-hint.muted", text: /approved .*: Idle time\.\z/
+    assert_no_match(/Idle time\.\./, response.body)
+
+    ship.update_columns(approved_hours_reason: "Idle time")
+    get ship_path(ship)
+    assert_select ".ship-result p.projects-hint.muted", text: /: Idle time\.\z/
+
+    Flipper.disable(:quests)
+    get ship_path(ship)
+    assert_select ".ship-result", text: /Not counted/, count: 0
+  end
+
   test "the dashboard shows today's quests with the player's own state, and nothing for the flag off" do
     attached_quest = make_quest(title: "Attached one", difficulty: "hard")
     confirmed_quest = make_quest(title: "Confirmed one")

@@ -25,7 +25,12 @@
         <p class="ship-result__line">Plus <strong><%= @ship.team_payout.coins %> <%= "coin".pluralize(@ship.team_payout.coins) %></strong> team bonus, paid separately, for days a teammate coded too.</p>
       <% end %>
       <% if @ship.approved_seconds < @ship.coded_seconds %>
-        <p class="projects-hint muted">You coded <%= ship_hours(@ship.coded_seconds) %>; the reviewer approved <%= ship_hours(@ship.approved_seconds) %><%= ": #{@ship.approved_hours_reason}" if @ship.approved_hours_reason.present? %>.</p>
+        <p class="projects-hint muted">You coded <%= ship_hours(@ship.coded_seconds) %>; the reviewer approved <%= ship_hours(@ship.approved_seconds) %><% reason = @ship.approved_hours_reason.to_s.squish %><%= ": #{reason}" if reason.present? %><%= "." unless reason.match?(/[.!?]\z/) %></p>
+      <% end %>
+      <%# Quests the player attached that the reviewer did not confirm: said once, quietly. -%>
+      <% unconfirmed_quests = feature?(:quests, @ship.user) ? @ship.ship_quests.unconfirmed.includes(:quest).order(:id).map { |row| row.quest.title } : [] %>
+      <% if unconfirmed_quests.any? %>
+        <p class="projects-hint muted">Not counted: <%= unconfirmed_quests.join(", ") %></p>
       <% end %>
       <%= render "ships/unlock_note" %>
     </section>
