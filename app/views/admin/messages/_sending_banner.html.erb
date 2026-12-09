@@ -1,0 +1,13 @@
+<%# Whether anything leaves this server at all (read-only: it is an environment setting, not something to change here). -%>
+<% on = Notifications::Dispatcher.enabled? %>
+<% real = Notifications::Slack.adapter.delivers? %>
+<div class="alert <%= on && real ? 'alert--success' : 'alert--warning' %>" role="status">
+  <p class="alert__title">Sending is <%= on ? "on" : "off" %> on this server</p>
+  <% if on && real %>
+    <p><code>NOTIFICATIONS_ENABLED</code> is <code>true</code> and a Slack token is set, so a message that is on goes out to real people.</p>
+  <% elsif on %>
+    <p><code>NOTIFICATIONS_ENABLED</code> is <code>true</code> but there is no Slack token here, so nothing is delivered.</p>
+  <% else %>
+    <p><code>NOTIFICATIONS_ENABLED</code> is not <code>true</code> here. Messages that are on still queue, but nothing goes out until it is set on the server. It is a server setting, so it cannot be changed from this page. "Send test to me" does not depend on it.</p>
+  <% end %>
+</div>

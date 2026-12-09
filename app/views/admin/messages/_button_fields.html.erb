@@ -1,0 +1,26 @@
+<%# locals: (button:, variant_index:, index:) -%>
+<%# One button of a variant: a label, and where it goes (a link address, with {variables} allowed) or the action it triggers in Slack. -%>
+<% prefix = "message[variants][#{variant_index}][buttons][#{index}]" %>
+<% dom = "button-#{variant_index}-#{index}" %>
+<% kind = button["kind"] == "action" ? "action" : "link" %>
+<div class="dm-button" data-message-variants-target="button">
+  <div class="field">
+    <label for="<%= dom %>-label">Button text</label>
+    <%= text_field_tag "#{prefix}[label]", button["label"], id: "#{dom}-label", class: "input", maxlength: DmVariant::LABEL_MAX, autocomplete: "off", placeholder: "Open the dashboard" %>
+  </div>
+  <div class="field">
+    <label for="<%= dom %>-kind">Does</label>
+    <%= select_tag "#{prefix}[kind]", options_for_select([ [ "Opens a link", "link" ], [ "Runs an action in Slack", "action" ] ], kind), id: "#{dom}-kind", class: "select" %>
+  </div>
+  <div class="field dm-button__target">
+    <label for="<%= dom %>-target">Link address, or action id</label>
+    <%= text_field_tag "#{prefix}[target]", (kind == "action" ? button["action_id"] : button["url_template"]), id: "#{dom}-target", class: "input", autocomplete: "off", spellcheck: false,
+          placeholder: "{dashboard_url}", data: { message_editor_target: "body" } %>
+  </div>
+  <div class="field">
+    <label for="<%= dom %>-style">Look</label>
+    <%= select_tag "#{prefix}[style]", options_for_select([ [ "Plain", "" ], [ "Green (primary)", "primary" ], [ "Red (danger)", "danger" ] ], button["style"].to_s), id: "#{dom}-style", class: "select" %>
+  </div>
+  <%= hidden_field_tag "#{prefix}[value_template]", button["value_template"], id: nil %>
+  <button type="button" class="btn btn--sm btn--ghost dm-button__remove" data-action="message-variants#removeButton" aria-label="Remove this button">Remove</button>
+</div>

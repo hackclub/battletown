@@ -1,0 +1,40 @@
+<%# locals: (variant:, index:) -%>
+<%# One wording of a message. `index` is a number in the page and NEW_VARIANT inside the <template> the "Add a variant" button copies. -%>
+<% prefix = "message[variants][#{index}]" %>
+<% dom = "variant-#{index}" %>
+<fieldset class="dm-variant" data-message-variants-target="variant">
+  <legend class="visually-hidden">Variant <%= variant.label.presence || "(new)" %></legend>
+  <%= hidden_field_tag "#{prefix}[id]", variant.id, id: nil if variant.persisted? %>
+  <%= hidden_field_tag "#{prefix}[_destroy]", "0", id: nil, data: { message_variants_target: "destroy" } %>
+  <div class="dm-variant__head">
+    <div class="field dm-variant__label">
+      <label for="<%= dom %>-label">Label</label>
+      <%= text_field_tag "#{prefix}[label]", variant.label, id: "#{dom}-label", class: "input", maxlength: 60, required: true, autocomplete: "off", placeholder: "default" %>
+    </div>
+    <div class="field dm-variant__weight">
+      <label for="<%= dom %>-weight">Weight</label>
+      <%= number_field_tag "#{prefix}[weight]", variant.weight, id: "#{dom}-weight", class: "input", min: 1, step: 1, required: true %>
+    </div>
+    <div class="field dm-variant__active">
+      <%= hidden_field_tag "#{prefix}[active]", "0", id: nil %>
+      <label class="option"><%= check_box_tag "#{prefix}[active]", "1", variant.active, id: "#{dom}-active" %> Active</label>
+    </div>
+  </div>
+  <div class="field">
+    <label for="<%= dom %>-body">Message text</label>
+    <%= text_area_tag "#{prefix}[body]", variant.body, id: "#{dom}-body", class: "textarea", rows: 4, maxlength: DmVariant::BODY_MAX, required: true, data: { message_editor_target: "body" },
+          placeholder: "Nice work today, {name}!" %>
+  </div>
+  <div class="field">
+    <span class="field__label">Buttons (up to <%= DmVariant::MAX_BUTTONS %>)</span>
+    <div class="stack stack--sm" data-message-variants-target="buttons">
+      <% Array(variant.buttons).each_with_index do |button, button_index| %>
+        <%= render "button_fields", button: button, variant_index: index, index: button_index %>
+      <% end %>
+    </div>
+    <div class="cluster">
+      <button type="button" class="btn btn--sm" data-action="message-variants#addButton" data-variant-index="<%= index %>">Add a button</button>
+      <button type="button" class="btn btn--sm btn--ghost" data-action="message-variants#removeVariant">Remove this variant</button>
+    </div>
+  </div>
+</fieldset>

@@ -415,6 +415,20 @@ Rails.application.routes.draw do
     end
     # Short links (/<slug> redirects with utm_* tags): list, add, edit. Never deleted: switch one off instead (it then 404s).
     resources :short_links, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ }
+    # Engine DMs (Dms): the messages, their variants and A/B test, the preview and "send test to me". Never deleted: switch one off.
+    resources :messages, only: %i[index new create edit update], format: false, constraints: { id: /\d+/ } do
+      collection do
+        post :preview
+        get :players
+      end
+      member do
+        patch :toggle
+        post :start_test
+        patch :pick_winner
+        patch :clear_winner
+        post :send_test
+      end
+    end
     # Personal tokens for the admin MCP server: make one (shown once), see yours, revoke one.
     resources :tokens, only: %i[index create destroy], format: false, constraints: { id: /\d+/ }
     # The admin MCP server (AdminMcp): Streamable HTTP, stateless, so POST only. A bearer token from /admin/tokens, not the session.

@@ -1,0 +1,132 @@
+<%# locals: (message:, variants:, creating:) -%>
+<%# The settings and wording on the left, the live preview and "send test to me" on the right (stacked on a phone). One Stimulus controller ties them together:
+    it refreshes the preview from the form as you type, and finds players for "preview as". -%>
+<% known = Dms::Variables.for_key(message.key) %>
+<% shown = variants.reject(&:marked_for_destruction?) %>
+<% url = creating ? admin_messages_path : admin_message_path(message) %>
+<% if @problems.present? %>
+  <%= render "shared/error_summary", title: "That was not saved", css: "admin-form__errors", items: @problems.map { |text| [ text, nil ] } %>
+<% end %>
+
+<div class="dm-editor" data-controller="message-editor"
+     data-message-editor-preview-url-value="<%= preview_admin_messages_path %>"
+     data-message-editor-players-url-value="<%= players_admin_messages_path %>"
+     data-message-editor-message-id-value="<%= message.id %>">
+  <div class="dm-editor__form stack">
+    <%= form_with url: url, method: (creating ? :post : :patch), scope: :message, class: "admin-form stack", data: { message_editor_target: "form", action: "input->message-editor#refresh change->message-editor#refresh" } do |form| %>
+      <section class="card admin-form-card stack" aria-labelledby="settings-heading">
+        <h2 id="settings-heading" class="card__title">Settings</h2>
+        <div class="field">
+          <%= form.label :name, "Name" %>
+          <%= form.text_field :name, value: message.name, class: "input", maxlength: 120, required: true, autocomplete: "off" %>
+        </div>
+        <div class="field">
+          <% if creating %>
+            <%= form.label :key, "Key" %>
+            <%= form.text_field :key, value: message.key, class: "input", maxlength: 60, required: true, autocomplete: "off", autocapitalize: "none", spellcheck: false, pattern: "[a-z][a-z0-9_]{1,59}", "aria-describedby": "dm-key-hint" %>
+            <span id="dm-key-hint" class="field__hint admin-form__hint">Lowercase letters, digits and underscores, for example <code>cheer</code>. The code that offers the message names it, so it can never be changed.</span>
+          <% else %>
+            <span class="field__label">Key</span>
+            <code><%= message.key %></code>
+          <% end %>
+        </div>
+        <div class="field">
+          <%= form.label :description, "What it is for" %>
+          <%= form.text_area :description, value: message.description, class: "textarea", rows: 2, maxlength: 500 %>
+        </div>
+        <div class="field">
+          <%= form.label :trigger, "Trigger (what offers it)" %>
+          <%= form.select :trigger, Dms::Triggers.options(message.trigger), { selected: message.trigger }, class: "select" %>
+        </div>
+        <div class="field">
+          <%= form.label :audience, "Audience" %>
+          <%= form.select :audience, dm_audience_options, { selected: message.audience }, class: "select", "aria-describedby": "dm-audience-hint" %>
+          <span id="dm-audience-hint" class="field__hint admin-form__hint">Who may be offered it. The engine checks this again at send time.</span>
+        </div>
+        <div class="field">
+          <%= form.label :cooldown_hours, "Cooldown (hours between offers to one player)" %>
+          <%= form.number_field :cooldown_hours, value: message.cooldown_hours, class: "input", min: 0, step: 1, required: true %>
+        </div>
+        <div class="field">
+          <%= form.label :max_sends_per_user, "Most offers per player (blank for no limit)" %>
+          <%= form.number_field :max_sends_per_user, value: message.max_sends_per_user, class: "input", min: 1, step: 1 %>
+        </div>
+        <div class="field">
+          <%= form.label :holdout_percent, "Holdout (% of players who get nothing, to compare against)" %>
+          <%= form.number_field :holdout_percent, value: message.holdout_percent, class: "input", min: 0, max: 100, step: 1, required: true, "aria-describedby": "dm-holdout-hint" %>
+          <span id="dm-holdout-hint" class="field__hint admin-form__hint">Changing it changes who is held out, so start a new test after.</span>
+        </div>
+        <div class="field">
+          <label class="option"><%= form.check_box :counts_toward_caps, checked: message.counts_toward_caps %> Counts toward the daily and weekly caps</label>
+        </div>
+        <div class="field">
+          <label class="option"><%= form.check_box :enabled, checked: message.enabled %> On (offered to players)</label>
+          <span class="field__hint admin-form__hint">It needs at least one active variant. Nothing leaves the server unless NOTIFICATIONS_ENABLED is on there.</span>
+        </div>
+      </section>
+
+      <section class="card admin-form-card stack" aria-labelledby="variants-heading" data-controller="message-variants">
+        <div class="cluster cluster--between">
+          <h2 id="variants-heading" class="card__title">Wording</h2>
+          <button type="button" class="btn btn--sm" data-action="message-variants#addVariant">Add a variant</button>
+        </div>
+        <div class="dm-variables" aria-label="Variables you can use">
+          <p class="field__hint admin-form__hint">Variables for <code><%= message.key.presence || "this message" %></code>. Click one to put it in the box you were typing in:</p>
+          <ul class="dm-variables__list">
+            <% known.each do |definition| %>
+              <li><button type="button" class="btn btn--sm dm-variables__chip" data-action="message-editor#insert" data-variable="<%= definition.name %>" title="<%= definition.description %>">{<%= definition.name %>}</button> <span class="small muted"><%= definition.description %></span></li>
+            <% end %>
+          </ul>
+          <p class="field__hint admin-form__hint">Slack formatting works: <code>*bold*</code>, <code>_italic_</code>, <code>~strike~</code>, <code>`code`</code>, <code>&lt;https://link|label&gt;</code>.</p>
+        </div>
+        <div class="stack" data-message-variants-target="list">
+          <% shown.each_with_index do |variant, index| %>
+            <%= render "variant_fields", variant: variant, index: index %>
+          <% end %>
+        </div>
+        <template data-message-variants-target="variantTemplate">
+          <%= render "variant_fields", variant: DmVariant.new(label: "", body: "", weight: 1, active: true, buttons: []), index: "NEW_VARIANT" %>
+        </template>
+        <template data-message-variants-target="buttonTemplate">
+          <%= render "button_fields", button: {}, variant_index: "NEW_VARIANT", index: "NEW_BUTTON" %>
+        </template>
+      </section>
+
+      <div class="cluster">
+        <%= form.submit (creating ? "Make the message" : "Save the message"), class: "btn btn--primary" %>
+        <%= link_to "Cancel", admin_messages_path, class: "btn btn--ghost" %>
+      </div>
+    <% end %>
+  </div>
+
+  <aside class="dm-editor__preview stack" aria-labelledby="preview-heading">
+    <section class="card stack">
+      <h2 id="preview-heading" class="card__title">Preview</h2>
+      <div class="field">
+        <label for="dm-player-search">Preview as</label>
+        <input id="dm-player-search" type="search" class="input" placeholder="Find a player by display name" autocomplete="off" spellcheck="false" maxlength="100"
+               data-message-editor-target="search" data-action="input->message-editor#findPlayers">
+        <select id="dm-player" class="select" aria-label="Player to preview as" data-message-editor-target="player" data-action="change->message-editor#refresh">
+          <option value="sample">Sample data</option>
+        </select>
+        <span class="field__hint admin-form__hint">Players only, never staff. Their first name, prize and project fill the variables; the rest use sample values.</span>
+      </div>
+      <div class="dm-preview" data-message-editor-target="output" aria-live="polite">
+        <%= render "preview", message: message, variants: shown, values: Dms::Variables.values(message.key), player: nil %>
+      </div>
+    </section>
+
+    <% unless creating %>
+      <%= form_with url: send_test_admin_message_path(message), method: :post, class: "card stack", data: { message_editor_target: "testForm" } do |form| %>
+        <h2 class="card__title">Send test to me</h2>
+        <p class="field__hint admin-form__hint">Sends one saved variant, filled in for the player above, to your own Slack DM. It works even while the message is off, is never counted in the numbers, and cannot go to anyone else. Save your edits first: it sends what is saved.</p>
+        <%= hidden_field_tag :player_id, "sample", id: "dm-test-player", data: { message_editor_target: "testPlayer" } %>
+        <div class="field">
+          <label for="dm-test-variant">Variant</label>
+          <%= select_tag :variant_id, options_for_select(message.variants.map { |variant| [ variant.label, variant.id ] }), id: "dm-test-variant", class: "select", disabled: message.variants.empty? %>
+        </div>
+        <%= form.button "Send test to me", type: :submit, class: "btn btn--primary", disabled: message.variants.empty? %>
+      <% end %>
+    <% end %>
+  </aside>
+</div>

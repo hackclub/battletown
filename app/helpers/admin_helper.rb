@@ -17,6 +17,7 @@ module AdminHelper
     [ { label: "Shop items", path: admin_shop_items_path },
       { label: "Boss chain", path: admin_bosses_path },
       { label: "Quests", path: admin_quests_path },
+      { label: "Messages", path: admin_messages_path },
       { label: "Short links", path: admin_short_links_path },
       { label: "Claude tokens", path: admin_tokens_path },
       ({ label: "Teams", path: admin_teams_path } if feature?(:team)),
