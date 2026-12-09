@@ -1,20 +1,27 @@
 require "zlib"
 
 module Nps
-  # Pushes survey answers to the NPS table of the Unified YSWS Projects DB in Airtable (feature flags `nps` and `nps_airtable`).
+  # Pushes survey entries to the NPS table of the Unified YSWS Projects DB in Airtable (feature flags `nps` and `nps_airtable`).
   #
-  # CREATE ONLY. The base is shared with other programs and is not ours to change, so the only thing ever sent is a new row in the NPS table
-  # (Airtable::Client has no other write; test/services/airtable/create_only_test.rb keeps it that way). No update, upsert, delete or schema
-  # call, and no field is added: the rows use fields that already exist (config/airtable.yml).
+  # ONE ROW PER PERSON PER DAY, CREATED AND THEN ONLY UPDATED. The base is shared with other programs and is not ours to change. A person's entry
+  # for a day (NpsResponse) becomes one new row in the NPS table; when they add to it later that day (more text, a new score), that same row is
+  # updated by its record id, sending only the answer's fields (Airtable::Client::UPDATE_FIELDS: score, the two answers and answered_at). Nothing
+  # else is ever changed: no other row or table, no delete, upsert or schema call, and no field is added: the rows use fields that already exist
+  # (config/airtable.yml). test/services/airtable/create_only_test.rb keeps Airtable::Client that narrow.
   #
-  # How it runs. A submit only leaves an outbox row (NpsAirtablePush; `enqueue`, after the answer is committed) and nudges
-  # Nps::AirtablePushJob; the rake task `nps:push_airtable` (cron, every 5 minutes) is the backstop. A run drains due rows ten at a time, at
-  # most four requests a second, and ends early on anything that says "stop": a rate limit, a bad token, a changed table, a dead network.
+  # How it runs. A submit only leaves an outbox row (NpsAirtablePush; `enqueue`, after the answer is committed, or `entry_changed`, inside the
+  # transaction that merged an answer) and nudges Nps::AirtablePushJob; the rake task `nps:push_airtable` (cron, every 5 minutes) is the
+  # backstop. A run sends due creates first and then due updates, ten at a time, at most four requests a second, and ends early on anything
+  # that says "stop": a rate limit, a bad token, a changed table, a dead network.
   #
   # Never a second row. A create that timed out or got a 5xx may still have landed, so the row keeps `in_flight_at` and is NOT created again
   # blindly: after `settle_seconds` the run looks it up by its marker (a tag written into the row, read back with a read-only filter) and
   # adopts what it finds. If it cannot look (no marker field, the lookup fails, too many attempts) the row becomes `needs_review` and a person
   # settles it. Only a failure that cannot have created anything (refused, no connection, a 4xx) is retried straight away.
+  #
+  # Updates. An update is safe to send twice (it sets the same values), so one that may or may not have landed is simply sent again after a
+  # backoff. A row created before its record id was known (a person settled it by hand) is found by its marker first; when it cannot be found,
+  # a person settles it. An update carries the values at push time, and the request is cleared only if the entry did not change meanwhile.
   #
   # With no token the run does nothing and says so (`health`): rows stay pending. It never raises into a submit.
   class AirtablePush
@@ -25,7 +32,7 @@ module Nps
     HALT_ALERT_EVERY = 1.hour
     NUDGE_DELAY = 10.seconds # lets answers that arrive together share one request
     HALT_CODES = { unauthorized: "unauthorized", not_found: "not_found", no_token: nil }.freeze
-    TALLIES = %i[sent adopted failed needs_review released requests halted skipped].freeze
+    TALLIES = %i[sent adopted updated failed needs_review released requests halted skipped].freeze
 
     Health = Data.define(:reason, :since) # reason: no_token, unauthorized, schema_drift or not_found (symbols)
     Backfill = Data.define(:applied, :to_create, :created, :excluded)
@@ -49,6 +56,29 @@ module Nps
         nil
       end
 
+      # Called inside the transaction that changed an entry (Nps::DayEntry merged an answer into it). Locks the entry's outbox row, so a run that
+      # is claiming it for a create either has its values already (and the row is marked for an update) or waits for this to commit, and marks
+      # the row for an update when Airtable's copy may now be behind (NpsAirtablePush#entry_changed!). Nudges the job after the commit. Never
+      # raises: a savepoint keeps a failure here from touching the answer.
+      def entry_changed(response, now: Time.current)
+        marked = NpsAirtablePush.transaction(requires_new: true) do
+          push = NpsAirtablePush.lock.find_by(nps_response_id: response.id)
+          push&.entry_changed!(now: now)
+          push&.update_requested_at.present?
+        end
+        ActiveRecord.after_all_transactions_commit { nudge } if marked && enabled?
+        nil
+      rescue StandardError => error
+        Rails.logger.warn("nps.airtable entry_changed failed (#{error.class})")
+        nil
+      end
+
+      def nudge
+        Nps::AirtablePushJob.set(wait: NUDGE_DELAY).perform_later
+      rescue StandardError => error
+        Rails.logger.warn("nps.airtable nudge failed (#{error.class})")
+      end
+
       # Outbox rows for answers that have none (answers given before the push existed, or while the flag was off). A dry run unless
       # `apply`: it counts and writes nothing. Safe to repeat (one outbox row per answer).
       def backfill(apply: false, since: nil)
@@ -67,15 +97,21 @@ module Nps
         Backfill.new(applied: true, to_create: to_create, created: created, excluded: excluded)
       end
 
-      # Puts every refused answer back in the queue (a person decided it is worth another go). Returns how many.
+      # Puts every refused entry back in the queue (a person decided it is worth another go): a refused create is created again, a refused
+      # update of a row that exists (it has a record id) is sent again. Returns how many.
       def retry_failed(now: Time.current)
-        NpsAirtablePush.where(status: "failed").update_all(status: "pending", attempts: 0, next_attempt_at: now, in_flight_at: nil,
-                                                           last_error_code: nil, updated_at: now)
+        failed = NpsAirtablePush.where(status: "failed")
+        creates = failed.where(airtable_record_id: nil).update_all(status: "pending", attempts: 0, next_attempt_at: now, in_flight_at: nil,
+                                                                  last_error_code: nil, updated_at: now)
+        creates + failed.where.not(airtable_record_id: nil).update_all(status: "sent", attempts: 0, next_attempt_at: now, in_flight_at: nil,
+                                                                       last_error_code: nil, updated_at: now)
       end
 
-      # Counts by status, plus how many pending rows are maybe-created, for the admin page. No person, no text.
+      # Counts by status, plus how many pending rows are maybe-created and how many created rows wait for an update, for the admin page. No
+      # person, no text.
       def counts
-        NpsAirtablePush.counts.symbolize_keys.merge(in_flight: NpsAirtablePush.in_flight.count)
+        NpsAirtablePush.counts.symbolize_keys.merge(in_flight: NpsAirtablePush.in_flight.count,
+                                                    updates: NpsAirtablePush.where(status: "sent").where.not(update_requested_at: nil).count)
       end
 
       # Why the push is not working right now, or nil when it is (or has nothing to do). The token check is live; the other reasons are the
@@ -172,16 +208,18 @@ module Nps
       end
     end
 
+    # Maybe-created rows are asked about first, then waiting creates go, then waiting updates.
     def drain
       until @stop || @handled >= @config.run_cap
         ambiguous = lookup_candidates
         if ambiguous.any?
           ambiguous.each { |push| break if @stop; resolve(push) }
-        else
-          rows = claim
-          break if rows.empty?
-
+        elsif (rows = claim).any?
           deliver(rows)
+        elsif (rows = update_candidates).any?
+          update(rows)
+        else
+          break
         end
       end
     end
@@ -210,7 +248,10 @@ module Nps
       @tally[:requests] += 1
       ids = client.create_records(rows.map { |push| AirtableRow.fields(push, config: @config) })
       NpsAirtablePush.transaction do
-        rows.zip(ids) { |push, id| push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil) }
+        rows.zip(ids) do |push, id|
+          # A fresh count of attempts: an update asked for while the create was out starts from nothing.
+          push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil, attempts: 0)
+        end
       end
       @tally[:sent] += rows.size
       self.class.clear_halt
@@ -300,7 +341,7 @@ module Nps
       id = client.find_by_marker(push.marker(@config))
       self.class.clear_halt
       if id
-        push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil)
+        push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil, attempts: 0)
         @tally[:adopted] += 1
       else
         push.update!(in_flight_at: nil) # looked and found nothing: the next pass may create it, once
@@ -311,6 +352,108 @@ module Nps
       @stop = true
     rescue Airtable::Error
       review(push, push.attempts, "ambiguous_no_lookup")
+    end
+
+    # Created rows whose entry changed since, whose time has come.
+    def update_candidates
+      NpsAirtablePush.update_due(now).order(:id).limit(room).includes(nps_response: :user).to_a
+    end
+
+    # Rows with no record id (settled by hand) are looked up by their marker first; then everything that has one goes in one update request.
+    def update(rows)
+      @handled += rows.size
+      rows.select { |push| push.airtable_record_id.nil? }.each { |push| break if @stop; find_row(push) }
+      ready = rows.select { |push| push.status == "sent" && push.airtable_record_id.present? && push.next_attempt_at <= now }
+      patch(ready) if ready.any? && !@stop
+    end
+
+    # A read: which row in Airtable is this entry's. Not found, no marker to look with, or a lookup Airtable refuses: a person settles it
+    # (needs_review). Never `failed`: that, with no record id, reads as a refused create, and `retry_failed` would create a second row. A rate
+    # limit or a halt keeps the row as it is; a lookup that may go through next time (a timeout, a 5xx) is tried again (update_later).
+    def find_row(push)
+      return review(push, push.attempts, "update_no_lookup") unless @config.marker?
+
+      @tally[:requests] += 1
+      id = client.find_by_marker(push.marker(@config))
+      self.class.clear_halt
+      id ? push.update!(airtable_record_id: id) : review(push, push.attempts, "update_row_missing")
+    rescue Airtable::Error::InvalidRequest => error
+      error.unknown_field? ? update_refused([ push ], error) : review(push, push.attempts, "update_no_lookup")
+    rescue Airtable::Error => error
+      update_refused([ push ], error)
+    end
+
+    def patch(rows, recount: false)
+      @handled += rows.size if recount
+      changes = rows.to_h { |push| [ push, AirtableRow.update_fields(push, config: @config) ] }
+      empty, sending = changes.partition { |_, fields| fields.empty? }.map(&:to_h)
+      empty.each_key { |push| synced(push) } # nothing mapped to send: Airtable already has all it can
+      return if sending.empty?
+
+      @tally[:requests] += 1
+      client.update_records(sending.to_h { |push, fields| [ push.airtable_record_id, fields ] })
+      sending.each_key { |push| synced(push) }
+      @tally[:updated] += sending.size
+      self.class.clear_halt
+    rescue Airtable::Error => error
+      update_refused(sending.keys, error)
+    end
+
+    # The update carried the entry as it was when the run read it. The request is cleared only if the entry has not changed since (its
+    # update_requested_at is the one read): otherwise it stays, and the next pass sends the newer values.
+    def synced(push)
+      NpsAirtablePush.where(id: push.id).update_all(synced_at: now, attempts: 0, last_error_code: nil, updated_at: now)
+      NpsAirtablePush.where(id: push.id, update_requested_at: push.update_requested_at).update_all(update_requested_at: nil)
+    end
+
+    def update_refused(rows, error)
+      case error
+      when Airtable::Error::RateLimited then slow_down(rows, error)
+      when Airtable::Error::Unauthorized then stop_for(rows, :unauthorized)
+      when Airtable::Error::NotFound then stop_for(rows, :not_found)
+      when Airtable::Error::NoToken then stop_for(rows, :no_token)
+      when Airtable::Error::InvalidRequest then update_invalid(rows, error)
+      else update_later(rows, error)
+      end
+    end
+
+    # Airtable refused the update as a whole and changed nothing. An unknown field means the table changed under us: stop, keep the rows. A row
+    # that is not in the table goes to a person. Anything else may be one bad entry, so the batch is tried one by one to find it. A row with no
+    # record id is never `failed` here (`retry_failed` would create it again): it goes to a person.
+    def update_invalid(rows, error)
+      if error.unknown_field?
+        release(rows, code: "unknown_field")
+        @tally[:released] += rows.size
+        halt!(:schema_drift)
+      elsif rows.size > 1
+        rows.each { |push| break if @stop; patch([ push ]) }
+      elsif error.code == "row_missing"
+        review(rows.first, rows.first.attempts, "row_missing")
+      elsif rows.first.airtable_record_id.nil?
+        review(rows.first, rows.first.attempts, "update_no_lookup")
+      else
+        rows.first.update!(status: "failed", attempts: rows.first.attempts + 1, last_error_code: error.code)
+        @tally[:failed] += 1
+      end
+    end
+
+    # A dead network, a timeout or a 5xx: the update (or the look-up) is safe to send again, so it waits and goes again. After max_attempts an
+    # update is refused for good (failed, kept with its record id, so `retry_failed` sends the update again and never a second create), and a
+    # look-up that never got through goes to a person.
+    def update_later(rows, error)
+      rows.each do |push|
+        attempts = push.attempts + 1
+        if attempts < @config.max_attempts
+          push.update!(attempts: attempts, next_attempt_at: now + backoff(attempts), last_error_code: error.code)
+          @tally[:released] += 1
+        elsif push.airtable_record_id
+          push.update!(status: "failed", attempts: attempts, last_error_code: "exhausted")
+          @tally[:failed] += 1
+        else
+          review(push, attempts, "update_no_lookup")
+        end
+      end
+      @stop = true
     end
 
     def release(rows, code:, next_attempt_at: nil)

@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../support/profiles_helper"
 
 # The site has no header on any page. The way around it is the footer's "Your account" links (Dashboard, Armoury, Your orders once there is
-# an order, Settings, Admin for staff, Sign out) on every page with a footer, and the settings gear menu on the two pages that have none
+# an order, Settings, Give feedback while flag `nps` is on (test/integration/feedback_test.rb), Admin for staff, Sign out) on every page with a footer, and the settings gear menu on the two pages that have none
 # (the dashboard and the Armoury have no footer). The gear's real-browser behaviour is in
 # test/system/account_menu_test.rb.
 class SiteNavTest < ActionDispatch::IntegrationTest

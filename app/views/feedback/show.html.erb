@@ -1,0 +1,63 @@
+<% content_for :title, "Give feedback" %>
+<%# No footer: after sending, the player is taken back to the dashboard. -%>
+<% content_for :hide_footer, true %>
+<%# The feedback page (FeedbackController): the two boxes any time, the 1 to 10 question only while a prompt is due (@ask_score). A plain
+    form: real labels, the error next to its field (and a summary on top that links to it), no JavaScript needed. Words for the questions
+    come from config/nps_copy.yml and Nps::Copy, the same as Orpheus. Styles in nps.css. -%>
+<%# The landing page's hero scene behind the page, blurred a little (CSS only: nps.css). Decoration, so screen readers skip it. -%>
+<div class="feedback-backdrop" aria-hidden="true"></div>
+<div class="container feedback stack stack--lg">
+  <header class="page-header">
+    <h1>Give feedback</h1>
+    <p class="lead">Hi! We'd love to hear about your experience with Battletown! We're looking at the feedback every week and will implement the most requested feedback for the next week.</p>
+    <p class="feedback__signoff">~ amber and armand &lt;3</p>
+  </header>
+
+    <% unless @participant %>
+      <p class="alert alert--warning feedback__note" role="note">You're on a staff or test account, so what you send here is not recorded.</p>
+    <% end %>
+
+    <%= form_with url: feedback_path, method: :post, class: "card feedback__form stack", data: { turbo: false } do %>
+      <% if @errors.any? %>
+        <%# The score's link goes to its first choice: a fieldset cannot take focus, a radio button can. -%>
+        <%= render "shared/error_summary", title: "That wasn't sent", items: @errors.map { |field, message| [ message, { form: nil, score: "feedback_score_1" }.fetch(field, "feedback_#{field}") ] }.uniq(&:first) %>
+      <% end %>
+
+      <% if @ask_score %>
+        <% score_error = @errors[:score] %>
+        <fieldset class="field feedback__score <%= "field--invalid" if score_error %>" id="feedback_score"
+                  aria-describedby="<%= [ ("feedback_score_error" if score_error), "feedback_score_hint" ].compact.join(" ") %>">
+          <legend><%= Nps::Copy::QUESTION %> <span class="feedback__optional">(<%= @copy["optional_label"] %>)</span></legend>
+          <% if score_error %>
+            <p class="field__error" id="feedback_score_error"><%= score_error %></p>
+          <% end %>
+          <div class="feedback__scale">
+            <% NpsResponse::ASKED_SCORES.each do |value| %>
+              <label class="feedback__choice">
+                <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "feedback__radio" %>
+                <span class="feedback__number"><%= value %></span>
+              </label>
+            <% end %>
+          </div>
+          <p class="field__hint" id="feedback_score_hint">1 = <%= @copy["low_label"] %>, 10 = <%= @copy["high_label"] %></p>
+        </fieldset>
+      <% end %>
+
+      <% { doing_well: @copy["doing_well_label"], improve: @copy["improve_label"] }.each do |field, label| %>
+        <% error = @errors[field] %>
+        <div class="field <%= "field--invalid" if error %>">
+          <label for="feedback_<%= field %>"><%= label %></label>
+          <% if error %>
+            <p class="field__error" id="feedback_<%= field %>_error"><%= error %></p>
+          <% end %>
+          <%= text_area_tag "nps[#{field}]", @values[field], id: "feedback_#{field}", class: "textarea", rows: 4, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
+                            aria: { describedby: [ ("feedback_#{field}_error" if error), "feedback_#{field}_hint" ].compact.join(" "), invalid: (true if error) } %>
+          <p class="field__hint" id="feedback_<%= field %>_hint">Up to <%= NpsResponse::TEXT_MAX %> characters.</p>
+        </div>
+      <% end %>
+
+      <div class="feedback__actions">
+        <%= button_tag "Send feedback", type: "submit", class: "btn btn--primary btn--lg" %>
+      </div>
+    <% end %>
+</div>

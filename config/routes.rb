@@ -157,8 +157,14 @@ Rails.application.routes.draw do
     post "merch/weeks/:starts_on/claim", to: "merch_claims#create", as: :merch_claim, constraints: { starts_on: /\d{4}-\d{2}-\d{2}/ }
   end
 
-  # There is no public survey page: the NPS survey is in-app only (the Slack DM and its /feedback/<token> page were removed 2026-12-02,
-  # so an old link is a plain 404).
+  # The feedback page (flag `nps`, and only that: it works while Orpheus, `nps_prompt`, is off). GET /feedback is the form, POST /feedback sends
+  # it; a signed-in, onboarded person can write here any time, and the 1 to 10 question is on it only while a prompt is due for them
+  # (FeedbackController, Nps::Feedback). The Slack DM survey and its /feedback/<token> page were removed 2026-12-02: an old link is still a
+  # plain 404.
+  constraints Features::Constraint.new(:nps) do
+    get "feedback", to: "feedback#show", as: :feedback, format: false
+    post "feedback", to: "feedback#create", format: false
+  end
 
   # The in-app NPS prompt (flag `nps_prompt`: the routes do not exist while it is off; the controller needs `nps` too). Always the signed-in
   # person's own answer; staff and test players get a 404. Orpheus calls both with fetch (JSON), a plain form post works without JavaScript.

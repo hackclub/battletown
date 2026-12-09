@@ -1,16 +1,18 @@
-<%# locals: (verdict:, copy:, script_copy:, window:, avoid: "") -%>
+<%# locals: (verdict:, copy:, script_copy:, window:, avoid: "", brief: false) -%>
 <%# Orpheus: Battletown's mascot, peeking up from the bottom-right corner of a signed-in page to ask the survey question (app/helpers/nps_helper.rb
     decides when; the words are config/nps_copy.yml and Nps::Copy; behaviour is controllers/nps_orpheus_controller.js; styles are nps.css).
     The speech bubble IS the question: ten numbered boxes, 1 to 10. Picking one opens a real modal <dialog> (showModal) for the two optional
     questions; everything before that is non-blocking: the bubble never takes focus on its own, never traps it, and Escape in it does nothing.
     Hidden until the script runs (it needs it to answer). On a phone (40rem and under) it is a compact strip along the bottom with a small
     Orpheus head and the same boxes, and the pop-up is a sheet hanging from the top, edge to edge. Everything that moves is animated through classes (the content
-    security policy has no style attributes). Only art: landing/orpheus.webp. -%>
+    security policy has no style attributes). Only art: landing/orpheus.webp.
+    `brief` (the person wrote feedback in the last few days, NpsHelper): there is no pop-up. Picking a number sends it at once, and the thanks
+    carries a small link to /feedback instead of the two questions; a failed send says so in the bubble. -%>
 <% question = Nps::Copy::QUESTION %>
 <%= tag.div class: class_names("nps-ask", "nps-ask--lifted": avoid.present?), hidden: true,
             data: { controller: "nps-orpheus", nps_orpheus_url_value: nps_responses_path, nps_orpheus_dismiss_url_value: nps_dismiss_path,
                     nps_orpheus_store_value: "battletown-nps-closed:#{verdict.window_date.iso8601}:#{current_user.id}", nps_orpheus_copy_value: script_copy,
-                    nps_orpheus_avoid_value: avoid,
+                    nps_orpheus_avoid_value: avoid, nps_orpheus_window_value: window, nps_orpheus_brief_value: brief,
                     action: "turbo:before-cache@document->nps-orpheus#leave storage@window->nps-orpheus#storage" } do %>
   <div class="nps-orpheus" data-nps-orpheus-target="mascot">
     <section class="nps-bubble" aria-labelledby="nps-question" data-nps-orpheus-target="bubble">
@@ -18,20 +20,25 @@
         <p class="nps-bubble__question" id="nps-question"><%= question %></p>
         <div class="nps-scale" role="group" aria-labelledby="nps-question" aria-describedby="nps-ends">
           <% (1..10).each do |value| %>
-            <button type="button" class="nps-scale__box" value="<%= value %>" aria-label="<%= format(copy["score_name"], score: value) %>" aria-haspopup="dialog"
-                    data-nps-orpheus-target="box" data-action="nps-orpheus#pick"><%= value %></button>
+            <%= tag.button value.to_s, type: "button", class: "nps-scale__box", value: value, "aria-label": format(copy["score_name"], score: value), "aria-haspopup": ("dialog" unless brief),
+                                  data: { nps_orpheus_target: "box", action: "nps-orpheus#pick" } %>
           <% end %>
         </div>
         <div class="nps-bubble__foot">
           <p class="nps-bubble__ends" id="nps-ends"><span>1 = <%= copy["low_label"] %></span><span>10 = <%= copy["high_label"] %></span></p>
           <button type="button" class="nps-bubble__skip" data-nps-orpheus-target="skip" data-action="nps-orpheus#skip"><%= copy["skip_label"] %><span class="visually-hidden"><%= copy["skip_hidden"] %></span></button>
         </div>
+        <%= tag.p class: "nps-bubble__problem", role: "alert", hidden: true, data: { nps_orpheus_target: "problem" } if brief %>
       </div>
       <p class="nps-bubble__thanks" tabindex="-1" data-nps-orpheus-target="thanks" hidden></p>
+      <% if brief %>
+        <p class="nps-bubble__more" data-nps-orpheus-target="more" hidden><%= link_to copy["more_label"], feedback_path, class: "nps-bubble__link" %></p>
+      <% end %>
     </section>
     <span class="nps-orpheus__art" data-nps-orpheus-target="art"><%= image_tag "landing/orpheus.webp", alt: "", class: "nps-orpheus__img", width: 520, height: 437, draggable: false, loading: "lazy", decoding: "async" %></span>
   </div>
 
+  <% unless brief %>
   <%# The pop-up: a real modal. The page behind is inert, focus stays inside, and it goes back to the number that was picked when it closes.
       Same sheet family as the Settings pop-up and the Armoury's item pop-up: a blue header panel with the title, a white card below. "Change" closes
       it WITHOUT sending; closing it any other way (the X, Escape, a click outside) sends the score alone, because picking a number was an answer. -%>
@@ -68,6 +75,7 @@
       <% end %>
     </div>
   </dialog>
+  <% end %>
 
   <canvas class="nps-confetti" aria-hidden="true" data-controller="confetti" data-action="nps-orpheus:thanked@document->confetti#burst"></canvas>
   <p class="visually-hidden" aria-live="polite" data-nps-orpheus-target="live"></p>

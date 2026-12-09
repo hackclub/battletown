@@ -49,8 +49,10 @@
     </div>
   </dl>
   <p class="admin-dashboard__note">
-    Answered on a computer: <%= cadence.answered_by_source.fetch("orpheus") %>, on a phone: <%= cadence.answered_by_source.fetch("strip") %>,
+    Answers with a score. On a computer: <%= cadence.answered_by_source.fetch("orpheus") %>, on a phone: <%= cadence.answered_by_source.fetch("strip") %>,
+    on the feedback page: <%= cadence.answered_by_source.fetch("link") %>,
     through the old Slack link (before it was removed): <%= cadence.answered_by_source.fetch("slack_dm") %>.
-    "Answers per prompt" is not a strict rate: an answer can belong to a prompt shown before the week began.
+    Feedback without a score is not counted here. "Answers per prompt" counts only answers to Orpheus, and is not a strict rate: an answer can
+    belong to a prompt shown before the week began.
   </p>
 </section>

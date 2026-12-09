@@ -254,7 +254,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_equal [ 1, 0, 1 ], [ result[:sent], result[:adopted], @fake.rows.size ]
     assert_equal [ "POST", "GET", "POST" ], @fake.requests.map(&:verb)
     assert_equal [ "sent", 0 ], [ push.reload.status, push.in_flight_at.to_i ]
-    assert_equal 1, push.attempts
+    assert_equal 0, push.attempts, "created: a later update starts a fresh count"
   end
 
   test "the lookup waits for the settle time: a row in flight for under two minutes is not touched" do
@@ -520,12 +520,15 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
     assert_not_includes log, NpsAirtablePush.first.nps_response.user.email
   end
 
-  test "counts and health are what the admin page reads: counts by status and the maybe-created ones, no person" do
+  test "counts and health are what the admin page reads: counts by status, the maybe-created ones and the updates waiting, no person" do
     queued_answer
     queued_answer(in_flight_at: NOW, status: "pending")
     queued_answer(status: "needs_review")
 
-    assert_equal({ pending: 2, sent: 0, failed: 0, needs_review: 1, in_flight: 1 }, Nps::AirtablePush.counts)
+    queued_answer(status: "sent", update_requested_at: NOW)
+    queued_answer(status: "sent")
+
+    assert_equal({ pending: 2, sent: 2, failed: 0, needs_review: 1, in_flight: 1, updates: 1 }, Nps::AirtablePush.counts)
   end
 
   private

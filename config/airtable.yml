@@ -1,9 +1,11 @@
 # Where the NPS survey's answers go in Airtable (app/services/nps/airtable_push.rb). Ids and tunables only: no secrets. The token is the
-# environment variable AIRTABLE_TOKEN (the only name it is read from; it is shared with other uses, and this app only ever creates rows in the NPS table), read at call time and never written anywhere.
+# environment variable AIRTABLE_TOKEN (the only name it is read from; it is shared with other uses, and this app only creates and updates its own rows in the NPS table), read at call time and never written anywhere.
 #
-# THE BASE IS SHARED AND READ-ONLY EXCEPT FOR ONE THING. The Unified YSWS Projects DB belongs to other programs too, so the push only ever
-# CREATES new rows in the NPS table, using fields that already exist. Nothing here adds, renames, edits or deletes a field or a row, and
-# nothing in app/ may send anything but a create or a read-only lookup (test/services/airtable/create_only_test.rb fails if it does).
+# THE BASE IS SHARED AND READ-ONLY EXCEPT FOR ONE THING. The Unified YSWS Projects DB belongs to other programs too, so the push only CREATES
+# one row per person per day in the NPS table, and UPDATES that same row (by its record id: score, the two answers and answered_at only)
+# when the person adds to their entry that day, using fields that already exist. Nothing here adds, renames or deletes a field or a row,
+# or changes any other row or table, and nothing in app/ may send anything but a create, that one update or a read-only lookup
+# (test/services/airtable/create_only_test.rb fails if it does).
 #
 # `fields` maps what we send to the id of an EXISTING field in that table (ids, not names: they survive a rename). A logical name that is
 # missing or null here is simply left out of every row and reported as a gap (Airtable::Config#gaps); we never add the field. Verified
@@ -28,7 +30,7 @@ shared:
       email: fldylKfsw54T6Quvf         # "Email (optional, for prize)" (email)
       doing_well: fldmmrs0b33yjhrCP    # "What are we doing well?" (rich text)
       improve: fldcl0lviiqpaFfGZ       # "How can we improve?" (rich text)
-      answered_at: fldXSYurztepXkeCc   # "Override Created At" (date time): the real answer time, so a late push keeps it
+      answered_at: fldXSYurztepXkeCc   # "Override Created At" (date time): the real time of the latest answer (NpsResponse#last_answer_at), so a late push keeps it
       marker: fldfHBS1zukxXg9oK        # "Tags (Comma Separated)" (single line text): holds `<tag>,<marker_prefix><push key>`
     # The marker's field NAME: a formula can only name a field, and a lookup after an unclear failure needs a formula. Keep in step with `marker`.
     marker_field_name: "Tags (Comma Separated)"

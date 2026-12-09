@@ -19,10 +19,10 @@ class NpsResponsesController < ApplicationController
     answer = params[:nps].is_a?(ActionController::Parameters) ? params[:nps].permit(:score, :doing_well, :improve) : {}
     result = Nps::Submit.call(user: current_user, score: answer[:score], doing_well: answer[:doing_well], improve: answer[:improve],
                               source: CHANNELS.include?(params[:source].to_s) ? params[:source].to_s : "orpheus", window_date: window)
-    return reply_invalid(result.errors.first, result.errors.first == Nps::Submit::TEXT_MESSAGE ? "length" : "score") if result.invalid?
+    return reply_invalid(result.errors.first, result.errors.first == Nps::Submit::SCORE_MESSAGE ? "score" : "length") if result.invalid?
 
-    respond(result.created? ? :created : :ok, result.created? ? "created" : "already",
-            result.created? ? "Thanks! Your answer was sent." : "Thanks, you already answered.")
+    respond(result.saved? ? :created : :ok, result.saved? ? "created" : "already",
+            result.saved? ? "Thanks! Your answer was sent." : "Thanks, you already answered.")
   end
 
   def dismiss

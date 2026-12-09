@@ -13,8 +13,8 @@ class Nps::SurfacesTest < ActiveSupport::TestCase
   def allowed?(controller, action = "index", **options) = Nps::Surfaces.page_allowed?(controller, action, request(**options))
 
   # What must never show Orpheus: onboarding, sign-in and OAuth, the shop confirm page and its address step, orders, the
-  # free sticker form, the ship form and review, the staff area and the dev tools.
-  NEVER = %w[onboardings sessions hackatime_connections landing referrals short_links email_unsubscribes orders shop_addresses sticker_claims ships
+  # free sticker form, the ship form and review, the staff area and the dev tools, and the feedback page (it asks the question itself).
+  NEVER = %w[onboardings sessions hackatime_connections landing referrals short_links email_unsubscribes orders shop_addresses sticker_claims ships feedback
              admin/nps admin/orders admin/dashboard admin/users dev/hours dev/simulator api/privacy].freeze
   # Ordinary signed-in pages.
   NORMAL = %w[dashboard projects settings profiles merch plinko teams settings/notifications hackatime_links link_suggestions].freeze

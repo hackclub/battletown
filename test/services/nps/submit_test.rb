@@ -1,6 +1,7 @@
 require "test_helper"
 
-# One answer, from the in-app prompt: idempotent, race-safe, never double-counted, and always restarts the clock.
+# One answer, from the in-app prompt: idempotent, race-safe, never double-counted, always restarts the clock, and merged into the person's
+# entry for the day when they already wrote one on the /feedback page.
 class Nps::SubmitTest < ActiveSupport::TestCase
   NOW = Time.utc(2026, 11, 12, 12)
 
@@ -65,20 +66,65 @@ class Nps::SubmitTest < ActiveSupport::TestCase
   # --- idempotent (10.2) ---
 
   test "a double click is one row, one clock restart and one analytics event" do
-    assert submit(score: 8).created?
-    second = submit(score: 1, now: NOW + 5.seconds)
+    assert submit(score: 8, improve: "More bosses.").created?
+    second = submit(score: 1, now: NOW + 5.seconds, improve: "More bosses.")
     assert second.already?
-    assert_equal [ 8 ], NpsResponse.pluck(:score)
+    assert_equal [ [ 8, "More bosses." ] ], NpsResponse.pluck(:score, :improve)
     assert_equal 1, AnalyticsEvent.where(name: "nps_answered").count
     assert_equal NOW, state.last_answered_at
   end
 
-  test "a lost race on the unique index is the same already answered" do
-    NpsResponse.create!(user: @user, score: 5, answered_at: NOW - 1.minute, prompt_window_date: @window)
-    result = nil
-    stub_method(NpsResponse, :exists?, ->(*, **) { false }) { result = submit(score: 1) }
-    assert result.already?
+  test "a window that already has a score is already, even on another day" do
+    NpsResponse.create!(user: @user, score: 5, answered_at: NOW - 1.day, prompt_window_date: @window)
+    assert submit(score: 1).already?
     assert_equal [ 5 ], NpsResponse.pluck(:score)
+  end
+
+  test "a lost race on the day index merges into the entry that won, instead of losing the answer" do
+    winner = NpsResponse.create!(user: @user, score: nil, improve: "Faster pages.", source: "link", answered_at: NOW - 1.minute, prompt_window_date: NOW.to_date)
+    result = nil
+    original = NpsResponse.method(:find_by)
+    calls = 0
+    stub_method(NpsResponse, :find_by, ->(*args, **kwargs) { (calls += 1) == 1 ? nil : original.call(*args, **kwargs) }) do # the first look misses it
+      result = submit(score: 6, improve: "More bosses.")
+    end
+    assert result.updated?
+    assert_equal [ 6, "Faster pages. / More bosses.", "orpheus" ], winner.reload.then { |row| [ row.score, row.improve, row.source ] }
+    assert_equal 1, NpsResponse.count
+  end
+
+  # --- one entry per day ---
+
+  test "feedback written on the page earlier today is merged into: the text is added to its box, the score and source come from Orpheus" do
+    Nps::Feedback.call(user: @user, doing_well: "The bosses.", improve: "Faster pages.", now: NOW - 2.hours) # due, but no score given
+    assert_nil state.last_answered_at, "feedback alone does not restart the clock"
+
+    result = submit(score: 9, improve: "More shop items.")
+    assert result.updated?
+    row = NpsResponse.sole
+    assert_equal [ 9, "orpheus", @window, NOW, NOW.to_date, "The bosses.", "Faster pages. / More shop items." ],
+                 [ row.score, row.source, row.prompt_window_date, row.answered_at, row.answered_on, row.doing_well, row.improve ]
+    assert_equal [ NOW, 0 ], [ state.last_answered_at, state.dismissals_in_a_row ]
+    assert_tracked(:nps_answered, score: 9, source: "orpheus", has_comment: true)
+  end
+
+  test "an answer on another local day is a new entry, and the local day follows the person's time zone" do
+    @user.update_columns(time_zone: "Pacific Time (US & Canada)")
+    Nps::Feedback.call(user: @user, improve: "Late night feedback.", now: Time.utc(2026, 11, 12, 7, 30)) # 23:30 on the 11th in California
+    submit(score: 7, now: Time.utc(2026, 11, 12, 8, 30)) # 00:30 on the 12th there
+    assert_equal [ [ Date.new(2026, 11, 11), nil ], [ Date.new(2026, 11, 12), 7 ] ], NpsResponse.order(:answered_on).pluck(:answered_on, :score)
+  end
+
+  test "an Orpheus answer that would overfill a box today is refused with a plain message and saves nothing, not even the score" do
+    NpsResponse.create!(user: @user, score: nil, improve: "x" * 1800, source: "link", answered_at: NOW - 1.hour, prompt_window_date: NOW.to_date)
+    result = submit(score: 8, improve: "y" * 250)
+    assert result.invalid?
+    assert_equal [ Nps::DayEntry::FULL_MESSAGE ], result.errors
+    assert_equal "That box is full for today. Clear it to send the rest.", Nps::DayEntry::FULL_MESSAGE
+    assert_nil NpsResponse.sole.score
+    assert_nil NpsState.find_by(user_id: @user.id)&.last_answered_at
+    assert submit(score: 8, improve: "y" * 197).updated?, "exactly up to the limit is fine"
+    assert_equal 2000, NpsResponse.sole.improve.length
   end
 
   test "an answer in one tab and a dismissal in the other: the first closes the prompt and the loser does nothing" do

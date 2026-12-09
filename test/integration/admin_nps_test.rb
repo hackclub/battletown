@@ -223,6 +223,32 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "an entry from the feedback page with no score is listed as No score, and text added later the same day is marked with its time" do
+    written = Time.utc(2026, 11, 20, 9, 15)
+    Nps::Feedback.call(user: @teen, improve: "faster coins", now: written)
+    NpsState.for_user(@teen).update!(last_answered_at: written) # no prompt due, so the page takes text only
+    added = Time.utc(2026, 11, 20, 14, 5)
+    Nps::Feedback.call(user: @teen, improve: "a dark mode", now: added)
+    once = two_answers(@admin, "the art", nil, at: Time.utc(2026, 11, 19, 8))
+    sign_in_admin
+    get admin_nps_path
+    assert_select ".admin-nps__comment", 2
+    assert_select ".admin-nps__comment:first-child" do
+      assert_select ".admin-nps__text", "faster coins / a dark mode"
+      assert_select ".badge", text: "No score"
+      assert_select ".badge", text: "Text added later"
+      assert_select "time[datetime='#{added.iso8601}']", "at 14:05 UTC"
+    end
+    assert_select ".admin-nps__comment:nth-child(2) .badge", text: "Text added later", count: 0
+    assert_select ".admin-nps__comment:nth-child(2) .badge", text: "Score 8"
+    assert_not_includes response.body, "Zed Writer-Person"
+
+    post admin_nps_reveal_path(NpsResponse.find_by!(user_id: @teen.id))
+    assert_select ".badge", text: "No score"
+    assert_select ".badge", text: "Text added later"
+    assert_nil once.reload.text_added_at
+  end
+
   # --- all answers, or one per person ---
 
   test "the headline can switch to each person's latest answer in the last 30 days" do

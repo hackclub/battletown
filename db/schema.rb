@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -579,9 +579,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
     t.datetime "sent_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "update_requested_at"
+    t.datetime "synced_at"
     t.index ["nps_response_id"], name: "index_nps_airtable_pushes_on_nps_response_id", unique: true
     t.index ["push_key"], name: "index_nps_airtable_pushes_on_push_key", unique: true
     t.index ["status", "next_attempt_at"], name: "index_nps_airtable_pushes_on_status_and_next_attempt_at"
+    t.index ["update_requested_at"], name: "index_nps_airtable_pushes_on_update_requested_at", where: "(update_requested_at IS NOT NULL)"
     t.check_constraint "attempts >= 0 AND attempts <= 10", name: "nps_airtable_pushes_attempts_check"
     t.check_constraint "last_error_code IS NULL OR last_error_code::text ~ '^[a-z0-9_]{1,40}$'::text", name: "nps_airtable_pushes_error_code_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'sent'::character varying::text, 'failed'::character varying::text, 'needs_review'::character varying::text])", name: "nps_airtable_pushes_status_check"
@@ -589,23 +592,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_180000) do
 
   create_table "nps_responses", force: :cascade do |t|
     t.bigint "user_id", null: false
-    t.integer "score", null: false
+    t.integer "score"
     t.string "comment", limit: 300
     t.datetime "answered_at", null: false
     t.date "prompt_window_date", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "source", default: "slack_dm", null: false
-    t.string "doing_well", limit: 300
-    t.string "improve", limit: 300
+    t.string "doing_well", limit: 2000
+    t.string "improve", limit: 2000
+    t.date "answered_on", null: false
+    t.datetime "text_added_at"
+    t.datetime "text_written_at"
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
     t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
-    t.index ["user_id", "prompt_window_date"], name: "index_nps_responses_on_user_id_and_prompt_window_date", unique: true
+    t.index ["user_id", "answered_on"], name: "index_nps_responses_on_user_id_and_answered_on", unique: true
+    t.index ["user_id", "prompt_window_date"], name: "index_nps_responses_on_user_id_and_prompt_window_date"
     t.check_constraint "comment IS NULL OR char_length(comment::text) <= 300", name: "nps_responses_comment_length_check"
-    t.check_constraint "doing_well IS NULL OR char_length(doing_well::text) <= 300", name: "nps_responses_doing_well_length_check"
-    t.check_constraint "improve IS NULL OR char_length(improve::text) <= 300", name: "nps_responses_improve_length_check"
-    t.check_constraint "score >= 0 AND score <= 10", name: "nps_responses_score_check"
-    t.check_constraint "source::text = ANY (ARRAY['slack_dm'::character varying::text, 'orpheus'::character varying::text, 'strip'::character varying::text])", name: "nps_responses_source_check"
+    t.check_constraint "doing_well IS NULL OR char_length(doing_well::text) <= 2000", name: "nps_responses_doing_well_length_check"
+    t.check_constraint "improve IS NULL OR char_length(improve::text) <= 2000", name: "nps_responses_improve_length_check"
+    t.check_constraint "score IS NULL OR score >= 0 AND score <= 10", name: "nps_responses_score_check"
+    t.check_constraint "source::text = ANY (ARRAY['slack_dm'::character varying::text, 'orpheus'::character varying::text, 'strip'::character varying::text, 'link'::character varying::text])", name: "nps_responses_source_check"
   end
 
   create_table "nps_states", force: :cascade do |t|

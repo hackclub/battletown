@@ -273,10 +273,12 @@ class RouteSecurityTest < ActionDispatch::IntegrationTest
 
   # --- (e) there is no public survey page ---
 
-  # The NPS survey is in-app only (Orpheus). The Slack survey link page /feedback/:token that used to be the one public page acting on a
-  # person's row is gone, so an old link is a plain 404, with the flag on or off.
+  # The NPS survey is in-app only (Orpheus, and the signed-in /feedback page). The Slack survey link page /feedback/:token that used to be
+  # the one public page acting on a person's row is gone, so an old link is a plain 404, with the flag on or off.
   test "the old public survey link is gone: no route, a plain 404 either way" do
-    assert_empty app_routes.select { |_verb, path, *| path.start_with?("/feedback") }
+    assert_equal [ %w[GET /feedback feedback], %w[POST /feedback feedback] ],
+                 app_routes.select { |_verb, path, *| path.start_with?("/feedback") }.map { |verb, path, controller, _| [ verb, path, controller ] }.sort,
+                 "only the signed-in feedback page itself, never a path with a token in it"
     get "/feedback/#{'a' * 40}"
     assert_response :not_found
     Flipper.enable(:nps)

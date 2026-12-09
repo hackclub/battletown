@@ -75,4 +75,15 @@ class Nps::StatsTest < ActiveSupport::TestCase
     assert_equal [ 2, 6 ], Nps::Stats.latest_per_person(now: now).sort, "busy counts once, with yesterday's answer; the 31 day old one and staff are out"
     assert_equal 4, Nps::Stats.measured.where(user: [ busy, quiet ]).count, "all answers would count all of busy's"
   end
+
+  test "entries with feedback but no score count nowhere: not in the total, the trend or a person's latest" do
+    now = Time.utc(2026, 11, 12, 12)
+    person = User.create!(hca_uid: "ident!wordsonly")
+    NpsResponse.create!(user: person, score: 9, answered_at: now - 2.days, prompt_window_date: Date.new(2026, 11, 9))
+    NpsResponse.create!(user: person, score: nil, improve: "Faster pages.", source: "link", answered_at: now - 1.hour, prompt_window_date: Date.new(2026, 11, 12))
+
+    assert_equal [ 1, 100 ], Nps::Stats.overall.then { |tally| [ tally.responses, tally.nps ] }
+    assert_equal [ 9 ], Nps::Stats.latest_per_person(now: now), "the newest answer WITH a score, not the newer feedback"
+    assert_equal 1, Nps::Stats.trend(now: now).sum { |day| day.tally.responses }
+  end
 end

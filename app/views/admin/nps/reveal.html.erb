@@ -9,8 +9,9 @@
     <div class="admin-nps__comment">
       <%= render "answer", answer: @answer %>
       <p class="admin-nps__meta">
-        <%= admin_badge("Score #{@answer.score}") %>
+        <%= admin_badge(@answer.score.nil? ? "No score" : "Score #{@answer.score}") %>
         <%= tag.time(@answer.answered_at.utc.strftime("%-d %b %Y"), datetime: @answer.answered_at.utc.iso8601) %>
+        <%= render "added_later", answer: @answer %>
         <strong>Display name: <%= @author %></strong>
       </p>
     </div>

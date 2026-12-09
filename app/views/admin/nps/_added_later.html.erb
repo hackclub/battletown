@@ -1,0 +1,7 @@
+<%# locals: (answer:) -%>
+<%# "Text added later": a later answer the same day added to this entry's text (NpsResponse#text_added_at, set by Nps::DayEntry), with the
+    time, in UTC like the date next to it. Nothing for an entry written once. Words, not colour alone. -%>
+<% if answer.text_added_at %>
+  <%= admin_badge("Text added later", "badge--muted") %>
+  <%= tag.time("at #{answer.text_added_at.utc.strftime('%H:%M UTC')}", datetime: answer.text_added_at.utc.iso8601) %>
+<% end %>

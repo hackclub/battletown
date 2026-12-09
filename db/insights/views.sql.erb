@@ -169,11 +169,12 @@ SELECT people.person_id, notifications.kind, notifications.channel, notification
 FROM public.notifications
 JOIN insights_private.people ON people.user_id = notifications.user_id;
 
--- The score only, never the comment.
+-- The score only, never the comment. Entries with feedback but no score are left out.
 CREATE VIEW insights.nps AS
 SELECT people.person_id, nps_responses.score, nps_responses.answered_at
 FROM public.nps_responses
-JOIN insights_private.people ON people.user_id = nps_responses.user_id;
+JOIN insights_private.people ON people.user_id = nps_responses.user_id
+WHERE nps_responses.score IS NOT NULL;
 
 -- What staff did, per day and action: a count with no actor and no subject (staff are not measured, so there is no one to name).
 CREATE VIEW insights.review_actions_daily AS
