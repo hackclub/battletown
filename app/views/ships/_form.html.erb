@@ -104,9 +104,10 @@
             <% note_error = (@quest_note_errors || []).include?(id) %>
             <%= render "ships/item", key: "quest-#{id}", order: 60 + choices.index(choice), label: choice.quest.title, hidden: !ticked_quests.include?(id), quest_id: id, hint: (choice.held? ? "Held for you: you selected this one earlier." : nil),
                        title: safe_join([ "What did you do for #{choice.quest.title}? ", tag.span("+#{quest_config.percent(choice.quest.difficulty)}%", class: "ship-bonus") ]) do %>
-              <% if note_error %><p class="field__error" id="quest-note-<%= id %>-error" role="alert">Say what you did for this quest, or remove it.</p><% end %>
+              <% if note_error %><p class="field__error" id="quest-note-<%= id %>-error" role="alert">Say what you did for this quest, or remove it with the button below.</p><% end %>
               <%= text_area_tag "quest_notes[#{id}]", note, id: "quest-note-#{id}", class: "textarea", rows: 2, maxlength: ShipQuest::NOTE_MAX, placeholder: "One or two lines is fine.",
                                 "aria-label": "What did you do for #{choice.quest.title}?", data: { quest_note: id }, "aria-invalid": (note_error ? "true" : nil) %>
+              <button type="button" class="btn btn--sm btn--ghost ship-quest-remove" data-action="ship-form#dropQuest" data-id="<%= id %>">Remove this quest</button>
             <% end %>
           <% end %>
         </div>

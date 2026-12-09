@@ -480,7 +480,10 @@ export default class extends Controller {
     this.panelTarget.hidden = !open
     if (this.hasFinalTarget) this.finalTarget.hidden = open
     if (open) {
-      if (!this.edited_) this.noteTarget.value = this.bullets(outcome, failed)
+      if (!this.edited_) {
+        this.noteTarget.value = this.bullets(outcome, failed)
+        this.offered = new Set(failed.map((item) => item.dataset.key))
+      } else if (outcome === "changes") this.mergeTodos(failed)
       if (this.hasNoteHintTarget) this.noteHintTarget.textContent = NOTE_HINTS[outcome]
       this.noteTarget.setAttribute("aria-label", NOTE_HINTS[outcome])
       this.noteTarget.maxLength = this.limitFor(outcome)
@@ -494,6 +497,30 @@ export default class extends Controller {
     this.statusTarget.textContent = failed.length
       ? `${failed.length} of ${this.itemTargets.length} failed`
       : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : "All required checks passed"
+  }
+
+  // After the reviewer has typed in the list, a check newly answered No still adds its to-do (at the end), and a check flipped back off No takes
+  // its line away if the line is still as it was added. Their own rows and wording are kept; a line they deleted is not put back for the same check.
+  mergeTodos(failed) {
+    const norm = (text) => text.replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim().toLowerCase()
+    if (!this.offered) this.offered = new Set(failed.map((item) => item.dataset.key))
+    let lines = this.noteTarget.value.split("\n")
+    const failing = new Set(failed.map((item) => item.dataset.key))
+    this.itemTargets.forEach((item) => {
+      const key = item.dataset.key
+      if (!this.offered.has(key) || failing.has(key) || !item.dataset.fail) return
+      this.offered.delete(key)
+      if (failed.some((other) => other.dataset.fail && norm(other.dataset.fail) === norm(item.dataset.fail))) return // another failed check asks for the same to-do
+      lines = lines.filter((line) => norm(line) !== norm(item.dataset.fail))
+    })
+    failed.forEach((item) => {
+      const key = item.dataset.key
+      if (this.offered.has(key) || !item.dataset.fail) return
+      this.offered.add(key)
+      if (!lines.some((line) => norm(line) === norm(item.dataset.fail))) lines.push(`- ${item.dataset.fail}`)
+    })
+    const text = lines.filter((line, index) => line.trim() !== "" || index < lines.length - 1).join("\n").replace(/^\n+/, "")
+    if (text !== this.noteTarget.value) this.noteTarget.value = text.slice(0, this.limitFor("changes"))
   }
 
   // The longest note for an outcome: a to-do list has room for every failed check; a rejection's reason is shorter.

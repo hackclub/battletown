@@ -82,7 +82,8 @@ class QuestAttachTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal 0, Ship.count
     assert_equal [], attached
-    assert_select "#quest-note-#{b.id}-error", text: /Say what you did for this quest/
+    assert_select "#quest-note-#{b.id}-error", text: "Say what you did for this quest, or remove it with the button below."
+    assert_select "[data-quest-id='#{b.id}'] button[data-action='ship-form#dropQuest'][data-id='#{b.id}']", text: "Remove this quest"
     assert_select "#quest-note-#{a.id}-error", 0
     assert_select "textarea[name='quest_notes[#{a.id}]']", text: "Added a help screen"
     assert_select "textarea[name='quest_notes[#{other.id}]']", text: ""
