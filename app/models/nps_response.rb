@@ -4,10 +4,14 @@
 #
 # One entry per person per local day (`answered_on`, the person's local date of the answer; unique index). A later answer the same day, from
 # Orpheus or the /feedback page, is merged into it by Nps::DayEntry: its text is added to the end of the matching box (joined with
-# TEXT_JOINER), a new score replaces the old one, and `answered_at` becomes the time of the latest answer. An entry with no score is written
-# feedback only: the score maths (Nps::Stats, the insights view) skip it. `prompt_window_date` is the Orpheus prompt window a score answered
-# (Nps::Submit checks it), or the local date for an entry that has no score yet; it is no longer unique. `text_added_at` is when a later answer
-# added text to the entry (nil when the text was all written at once), for /admin/nps.
+# TEXT_JOINER), and a new score replaces the old one. An entry with no score is written feedback only: the score maths (Nps::Stats, the
+# insights view) skip it. `prompt_window_date` is the Orpheus prompt window a score answered (Nps::Submit checks it), or the local date for an
+# entry that has no score yet; it is no longer unique.
+#
+# The times: `answered_at` is when the score was given (the newest one), or when the entry was started while it has none; text added later
+# does not move it, so a score is counted on the day it was given. `text_written_at` is when text was last written into the entry (nil while
+# it has none), for Nps::Feedback.wrote_recently?. `text_added_at` is when a later answer added text (nil when the text was all written at
+# once), for /admin/nps. `last_answer_at` is the latest of them: what Airtable's answered_at gets.
 #
 # The free text comes from a teen, so it can hold personal data: plain text only, at most TEXT_MAX characters per answer and
 # STORED_TEXT_MAX per box for the whole day, shown to staff only and emptied by `bin/rails nps:prune` after `nps.comment_retention_days`.
@@ -36,7 +40,7 @@ class NpsResponse < ApplicationRecord
   after_create_commit { Nps::AirtablePush.enqueue(self) }
 
   before_validation :set_answered_on, on: :create
-  before_create :set_answered_on # also when validations are skipped
+  before_create :set_answered_on, :set_text_written_at # also when validations are skipped
 
   validates :score, inclusion: { in: SCORES }, numericality: { only_integer: true }, allow_nil: true
   validates :source, inclusion: { in: SOURCES }
@@ -64,11 +68,19 @@ class NpsResponse < ApplicationRecord
 
   def scored? = !score.nil?
 
+  # When the person last added to this entry: the score's time or the last text's, whichever is later.
+  def last_answer_at = [ answered_at, text_written_at ].compact.max
+
   private
 
   # The person's local date of the answer (Hours::Days), unless the caller already said which day it is.
   def set_answered_on
     self.answered_on ||= Hours::Days.local_date(answered_at, user) if answered_at && user
+  end
+
+  # Text written with the entry's first answer was written when it was given, unless the caller already said when.
+  def set_text_written_at
+    self.text_written_at ||= answered_at if free_text?
   end
 
   def free_text_is_plain_text

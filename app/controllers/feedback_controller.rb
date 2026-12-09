@@ -66,7 +66,7 @@ class FeedbackController < ApplicationController
       full = Nps::DayEntry.full_columns(current_user, texts, now: Time.current)
       full.any? ? full.index_with { message } : { form: message }
     when Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE then { score: message }
-    when Nps::Feedback::EMPTY_MESSAGE then { doing_well: message }
+    when Nps::Feedback::EMPTY_MESSAGE, Nps::Feedback::SCORE_GIVEN_MESSAGE then { doing_well: message }
     else { form: message }
     end
   end

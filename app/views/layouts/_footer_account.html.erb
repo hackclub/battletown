@@ -1,6 +1,6 @@
 <%# locals: () -%>
 <%# The way around the site now that no page has a top bar, as plain links in the footer: Dashboard, Armoury, "Your orders" once there is
-    an order, Settings, Admin (staff only) and Sign out. The dashboard and the Armoury hide the footer (the Armoury also sets :account_menu_in_page),
+    an order, Settings, "Give feedback" (players, flag `nps`), Admin (staff only) and Sign out. The dashboard and the Armoury hide the footer (the Armoury also sets :account_menu_in_page),
     because both have the gear menu with the same items. Someone still onboarding has no dashboard or settings to open yet, so Sign out is all
     they get. A signed-out visitor gets nothing here, except the development-only Dev login. -%>
 <% if signed_in? && !content_for?(:account_menu_in_page) %>
@@ -12,6 +12,7 @@
     <% links << nav_link("Armoury", shop_path, section: (nav_current?("/shop/orders") ? [] : shop_path)) %>
     <% links << nav_link("Your orders", your_orders_path, section: "/shop/orders") if current_user.orders.exists? %>
     <% links << nav_link("Settings", settings_path) %>
+    <% links << nav_link("Give feedback", feedback_path) if feature?(:nps) && Nps::Eligibility.participant?(current_user) %>
   <% end %>
   <%# Staff keep their Admin link even before they are onboarded (the old header showed it then too). %>
   <% links << admin_tool(:div, label: false) { nav_link("Admin", admin_root_path, section: "/admin") } %>

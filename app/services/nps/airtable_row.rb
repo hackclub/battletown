@@ -22,7 +22,7 @@ module Nps
         email: email(response.user),
         doing_well: text(response.doing_well),
         improve: text(response.improve),
-        answered_at: response.answered_at.utc.iso8601(3),
+        answered_at: response.last_answer_at.utc.iso8601(3), # the latest answer: text added later counts too
         marker: ("#{config.tag},#{push.marker(config)}" if config.marker?)
       }
       row.each_with_object({}) do |(name, value), fields|

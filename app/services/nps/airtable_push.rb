@@ -249,7 +249,8 @@ module Nps
       ids = client.create_records(rows.map { |push| AirtableRow.fields(push, config: @config) })
       NpsAirtablePush.transaction do
         rows.zip(ids) do |push, id|
-          push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil)
+          # A fresh count of attempts: an update asked for while the create was out starts from nothing.
+          push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil, attempts: 0)
         end
       end
       @tally[:sent] += rows.size
@@ -340,7 +341,7 @@ module Nps
       id = client.find_by_marker(push.marker(@config))
       self.class.clear_halt
       if id
-        push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil)
+        push.update!(status: "sent", airtable_record_id: id, sent_at: now, in_flight_at: nil, last_error_code: nil, attempts: 0)
         @tally[:adopted] += 1
       else
         push.update!(in_flight_at: nil) # looked and found nothing: the next pass may create it, once
@@ -366,7 +367,9 @@ module Nps
       patch(ready) if ready.any? && !@stop
     end
 
-    # A read: which row in Airtable is this entry's. Not found, or no marker to look with: a person settles it (needs_review).
+    # A read: which row in Airtable is this entry's. Not found, no marker to look with, or a lookup Airtable refuses: a person settles it
+    # (needs_review). Never `failed`: that, with no record id, reads as a refused create, and `retry_failed` would create a second row. A rate
+    # limit or a halt keeps the row as it is; a lookup that may go through next time (a timeout, a 5xx) is tried again (update_later).
     def find_row(push)
       return review(push, push.attempts, "update_no_lookup") unless @config.marker?
 
@@ -374,6 +377,8 @@ module Nps
       id = client.find_by_marker(push.marker(@config))
       self.class.clear_halt
       id ? push.update!(airtable_record_id: id) : review(push, push.attempts, "update_row_missing")
+    rescue Airtable::Error::InvalidRequest => error
+      error.unknown_field? ? update_refused([ push ], error) : review(push, push.attempts, "update_no_lookup")
     rescue Airtable::Error => error
       update_refused([ push ], error)
     end
@@ -413,7 +418,8 @@ module Nps
     end
 
     # Airtable refused the update as a whole and changed nothing. An unknown field means the table changed under us: stop, keep the rows. A row
-    # that is not in the table goes to a person. Anything else may be one bad entry, so the batch is tried one by one to find it.
+    # that is not in the table goes to a person. Anything else may be one bad entry, so the batch is tried one by one to find it. A row with no
+    # record id is never `failed` here (`retry_failed` would create it again): it goes to a person.
     def update_invalid(rows, error)
       if error.unknown_field?
         release(rows, code: "unknown_field")
@@ -423,6 +429,8 @@ module Nps
         rows.each { |push| break if @stop; patch([ push ]) }
       elsif error.code == "row_missing"
         review(rows.first, rows.first.attempts, "row_missing")
+      elsif rows.first.airtable_record_id.nil?
+        review(rows.first, rows.first.attempts, "update_no_lookup")
       else
         rows.first.update!(status: "failed", attempts: rows.first.attempts + 1, last_error_code: error.code)
         @tally[:failed] += 1

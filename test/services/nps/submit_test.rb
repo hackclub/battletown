@@ -120,7 +120,7 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     result = submit(score: 8, improve: "y" * 250)
     assert result.invalid?
     assert_equal [ Nps::DayEntry::FULL_MESSAGE ], result.errors
-    assert_equal "That box is full for today. Try again tomorrow.", Nps::DayEntry::FULL_MESSAGE
+    assert_equal "That box is full for today. Clear it to send the rest.", Nps::DayEntry::FULL_MESSAGE
     assert_nil NpsResponse.sole.score
     assert_nil NpsState.find_by(user_id: @user.id)&.last_answered_at
     assert submit(score: 8, improve: "y" * 197).updated?, "exactly up to the limit is fine"

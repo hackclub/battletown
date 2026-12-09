@@ -9,8 +9,11 @@ module Nps
   # No entry today: a new one. An entry today: merged into it.
   # - Text is added to the end of its box, after NpsResponse::TEXT_JOINER (the same words twice in a row, a double click, are kept once). A
   #   box that would go over NpsResponse::STORED_TEXT_MAX is refused with FULL_MESSAGE, and nothing of this answer is saved.
-  # - A score replaces the one there (the newest wins), takes `source`, and records `window_date` as the prompt it answered.
-  # - `answered_at` becomes `now`, and `text_added_at` too when this answer added text (so /admin/nps can say a box was written to later).
+  # - A score replaces the one there (the newest wins), takes `source`, records `window_date` as the prompt it answered, and moves
+  #   `answered_at` to `now`: `answered_at` is the score's time, so text added later never moves a score to another day in the stats.
+  # - Text that was added sets `text_written_at` (Nps::Feedback.wrote_recently?) and `text_added_at` (so /admin/nps can say a box was
+  #   written to later) to `now`.
+  # An answer that changes nothing (the same words again, no score) writes nothing.
   #
   # Only a score restarts the 3-day clock and resets the dismissal count (feedback alone does not), and only a score is an `nps_answered`
   # event. A change to an entry whose Airtable row exists (or is on its way) asks for that row to be updated (Nps::AirtablePush).
@@ -26,7 +29,7 @@ module Nps
       def not_recorded? = status == :not_recorded
     end
 
-    FULL_MESSAGE = "That box is full for today. Try again tomorrow.".freeze
+    FULL_MESSAGE = "That box is full for today. Clear it to send the rest.".freeze
 
     module_function
 
@@ -76,11 +79,11 @@ module Nps
       joined = joined_texts(response, texts)
       return invalid(FULL_MESSAGE) unless joined
 
-      changes = joined.merge(answered_at: now)
-      changes[:text_added_at] = now if joined.any? { |column, text| text != response[column] }
-      changes.merge!(score: score, source: source, prompt_window_date: window_date) if score
+      changes = joined
+      changes.merge!(text_written_at: now, text_added_at: now) if joined.any? { |column, text| text != response[column] }
+      changes.merge!(score: score, source: source, prompt_window_date: window_date, answered_at: now) if score
       response.update!(changes)
-      AirtablePush.entry_changed(response, now: now)
+      AirtablePush.entry_changed(response, now: now) if response.saved_changes?
       Result.new(status: :updated, response: response, errors: [])
     end
     private_class_method :merge
@@ -89,7 +92,7 @@ module Nps
     def create(user, day, score, texts, source, window_date, now)
       response = NpsResponse.transaction(requires_new: true) do
         NpsResponse.create!(user: user, score: score, doing_well: texts[:doing_well], improve: texts[:improve], source: source, answered_at: now,
-                            answered_on: day, prompt_window_date: score ? window_date : day)
+                            answered_on: day, prompt_window_date: score ? window_date : day, text_written_at: (now if texts.values.any?))
       end
       Result.new(status: :created, response: response, errors: [])
     rescue ActiveRecord::RecordNotUnique

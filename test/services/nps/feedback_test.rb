@@ -36,7 +36,8 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_equal [ [ nil, "More shop items." ] ], NpsResponse.pluck(:score, :improve)
     assert_equal NOW - 1.day, state.last_answered_at
 
-    assert_equal [ Nps::Feedback::EMPTY_MESSAGE ], feedback(score: "9").errors, "a score alone, not asked for, is nothing to save"
+    assert_equal [ Nps::Feedback::SCORE_GIVEN_MESSAGE ], feedback(score: "9").errors, "a score alone, not asked for, is nothing to save, and says why"
+    assert_equal [ Nps::Feedback::EMPTY_MESSAGE ], feedback.errors, "nothing at all"
     assert_equal [ [ nil, "More shop items." ] ], NpsResponse.pluck(:score, :improve)
   end
 
@@ -87,7 +88,32 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     result = feedback(doing_well: "The music.", improve: "Faster pages.")
     assert result.updated?
     row = NpsResponse.sole
-    assert_equal [ "The bosses. / The music.", "Faster pages.", NOW ], [ row.doing_well, row.improve, row.answered_at ]
+    assert_equal [ "The bosses. / The music.", "Faster pages." ], [ row.doing_well, row.improve ]
+    assert_equal [ NOW - 3.hours, NOW, NOW, NOW ], [ row.answered_at, row.text_written_at, row.text_added_at, row.last_answer_at ],
+                 "text added later moves the text times and the latest answer, not answered_at"
+  end
+
+  test "text added later the same day leaves the score's time alone, so the stats and the clock keep the day it was given" do
+    @user.update_columns(time_zone: "Pacific Time (US & Canada)")
+    scored_at = Time.utc(2026, 11, 12, 23, 30) # 15:30 on the 12th in California
+    assert feedback(score: "9", now: scored_at).created?
+    assert feedback(improve: "Faster pages.", now: scored_at + 1.hour).updated? # 00:30 UTC on the 13th, still the 12th there
+    row = NpsResponse.sole
+    assert_equal [ 9, scored_at, scored_at + 1.hour ], [ row.score, row.answered_at, row.last_answer_at ]
+    assert_equal scored_at, state.last_answered_at
+    assert_equal({ Date.new(2026, 11, 12) => 1 }, NpsResponse.scored.pluck(:answered_at).map { |time| time.utc.to_date }.tally,
+                 "the score stays on the UTC day it was given")
+    assert_equal scored_at, NpsResponse.scored.group(:user_id).maximum(:answered_at)[@user.id], "what Nps::BackfillStates reads"
+  end
+
+  test "a later answer that changes nothing (the same words, no score) writes nothing and asks Airtable for nothing" do
+    answered_recently!
+    feedback(improve: "Faster pages.", now: NOW - 1.hour)
+    push = NpsAirtablePush.create!(nps_response: NpsResponse.sole, status: "sent", airtable_record_id: "recDay", sent_at: NOW - 1.hour)
+    before = NpsResponse.sole.attributes
+    assert feedback(improve: "Faster pages.").updated?
+    assert_equal before, NpsResponse.sole.attributes
+    assert_nil push.reload.update_requested_at
   end
 
   test "after Orpheus took a score today, feedback is added to that entry and keeps its score and source" do
@@ -177,9 +203,18 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_not Nps::Feedback.wrote_recently?(@user, now: NOW), "a score with no words"
     NpsResponse.create!(user: @user, source: "link", answered_at: NOW - 4.days, prompt_window_date: (NOW - 4.days).to_date, doing_well: "Old.")
     assert_not Nps::Feedback.wrote_recently?(@user, now: NOW), "words older than the interval"
-    NpsResponse.where(answered_on: (NOW - 1.day).to_date).update_all(improve: "New.")
+    NpsResponse.where(answered_on: (NOW - 1.day).to_date).update_all(improve: "New.", text_written_at: NOW - 1.day)
     assert Nps::Feedback.wrote_recently?(@user, now: NOW)
     assert_not Nps::Feedback.wrote_recently?(users(:new_user), now: NOW), "only the person's own entries"
+  end
+
+  test "wrote_recently? counts from when the words were written: a score later the same day does not stretch it" do
+    written_at = Time.utc(2026, 11, 12, 8)
+    feedback(improve: "Faster pages.", now: written_at) # a score is due, but none given
+    assert feedback(score: "9", now: written_at + 15.hours).updated?
+    assert_equal written_at + 15.hours, NpsResponse.sole.answered_at
+    assert Nps::Feedback.wrote_recently?(@user, now: written_at + 3.days - 1.minute)
+    assert_not Nps::Feedback.wrote_recently?(@user, now: written_at + 3.days + 14.hours), "3 days after the words, though under 3 after the score"
   end
 
   test "text is cleaned like Orpheus's: control characters become spaces and markup stays text" do

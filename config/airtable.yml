@@ -30,7 +30,7 @@ shared:
       email: fldylKfsw54T6Quvf         # "Email (optional, for prize)" (email)
       doing_well: fldmmrs0b33yjhrCP    # "What are we doing well?" (rich text)
       improve: fldcl0lviiqpaFfGZ       # "How can we improve?" (rich text)
-      answered_at: fldXSYurztepXkeCc   # "Override Created At" (date time): the real answer time, so a late push keeps it
+      answered_at: fldXSYurztepXkeCc   # "Override Created At" (date time): the real time of the latest answer (NpsResponse#last_answer_at), so a late push keeps it
       marker: fldfHBS1zukxXg9oK        # "Tags (Comma Separated)" (single line text): holds `<tag>,<marker_prefix><push key>`
     # The marker's field NAME: a formula can only name a field, and a lookup after an unclear failure needs a formula. Keep in step with `marker`.
     marker_field_name: "Tags (Comma Separated)"

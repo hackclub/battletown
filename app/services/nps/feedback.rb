@@ -11,6 +11,9 @@ module Nps
   # alone does not. Sending again later is fine: the text is added to the day's boxes. The person's nps_states row is locked for the
   # transaction, so a double click queues up behind the first and its text is kept once.
   #
+  # A score alone, sent when none is asked any more (it was given in another tab meanwhile), is refused with SCORE_GIVEN_MESSAGE, so the
+  # person knows why the question is gone; with text, the text is saved as usual.
+  #
   # Staff, simulated players and listed testers (not Nps::Eligibility.participant?) may see the page, but what they send is `:not_recorded`:
   # nothing is written, not even a cadence row.
   module Feedback
@@ -19,6 +22,7 @@ module Nps
     SOURCE = "link".freeze
     EMPTY_MESSAGE = "Write something in one of the boxes first.".freeze
     EMPTY_WITH_SCORE_MESSAGE = "Pick a number or write something first.".freeze
+    SCORE_GIVEN_MESSAGE = "You've already given a score for now. Write something in one of the boxes to send feedback.".freeze
 
     module_function
 
@@ -33,7 +37,7 @@ module Nps
         window = asked_window(user, state, now: now, config: config)
         value = window && score.present? ? Submit.parse_score(score) : nil
         next invalid(Submit::SCORE_MESSAGE) if window && score.present? && value.nil?
-        next invalid(window ? EMPTY_WITH_SCORE_MESSAGE : EMPTY_MESSAGE) if value.nil? && texts.values.all?(&:nil?)
+        next invalid(empty_message(window, score)) if value.nil? && texts.values.all?(&:nil?)
 
         DayEntry.write(user: user, state: state, score: value, texts: texts, source: SOURCE, window_date: window, now: now)
       end
@@ -46,11 +50,21 @@ module Nps
       verdict.window_date if verdict.due? && !NpsResponse.scored.exists?(user_id: user.id, prompt_window_date: verdict.window_date)
     end
 
-    # True when the person wrote in either box in the last nps.interval_days (3 days): then Orpheus, after the score, does not ask the two
-    # questions again, and only offers a link to this page (NpsHelper).
+    # True when the person wrote in either box in the last nps.interval_days (3 days), counted from when the words were written
+    # (`text_written_at`, which a later score does not move): then Orpheus, after the score, does not ask the two questions again, and only
+    # offers a link to this page (NpsHelper).
     def wrote_recently?(user, now: Time.current, config: Config.current)
-      NpsResponse.where(user_id: user.id, answered_at: (now - config.interval)..).where("doing_well IS NOT NULL OR improve IS NOT NULL").exists?
+      NpsResponse.where(user_id: user.id, text_written_at: (now - config.interval)..).where("doing_well IS NOT NULL OR improve IS NOT NULL").exists?
     end
+
+    # Nothing to save: what to tell the person. A score with no window means the question went away since the page was loaded.
+    def empty_message(window, score)
+      if window then EMPTY_WITH_SCORE_MESSAGE
+      elsif score.present? then SCORE_GIVEN_MESSAGE
+      else EMPTY_MESSAGE
+      end
+    end
+    private_class_method :empty_message
 
     def invalid(message) = Result.new(status: :invalid, response: nil, errors: [ message ])
     private_class_method :invalid

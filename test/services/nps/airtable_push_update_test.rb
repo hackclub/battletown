@@ -169,6 +169,66 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
     assert_empty @fake.updates
   end
 
+  # A sent row with no record id must never become `failed`: retry_failed would put it back as a create, and a second row would follow.
+  test "a row settled by hand whose lookup Airtable refuses goes to a person, never to failed, and a retry creates nothing" do
+    push = queued_answer(player)
+    @fake.seed(field(:score) => 9, field(:marker) => "battletown,#{push.marker(@config)}")
+    push.update!(status: "needs_review", last_error_code: "ambiguous_no_lookup")
+    push.resolve_as_sent!(now: NOW)
+    add(push, improve: "Another thing.")
+    @fake.on_get { |_request, _fake| [ 422, { "error" => { "type" => "INVALID_FILTER_BY_FORMULA" } } ] }
+
+    result = push_run(now: NOW + 1.minute)
+
+    assert_equal [ 1, 0, 0 ], result.values_at(:needs_review, :failed, :updated)
+    assert_equal [ "needs_review", "update_no_lookup", nil ], [ push.reload.status, push.last_error_code, push.airtable_record_id ]
+    assert_equal 0, Nps::AirtablePush.retry_failed(now: NOW + 2.minutes), "nothing failed, so nothing goes back as a create"
+    push_run(now: NOW + 3.minutes)
+    assert_empty @fake.creates
+    assert_equal 1, @fake.rows.size, "still one row for the entry"
+  end
+
+  test "a row settled by hand whose lookup times out is looked up again after a backoff, then updated" do
+    push = queued_answer(player)
+    id = @fake.seed(field(:score) => 9, field(:marker) => "battletown,#{push.marker(@config)}")
+    push.update!(status: "needs_review", last_error_code: "ambiguous_no_lookup")
+    push.resolve_as_sent!(now: NOW)
+    add(push, improve: "Another thing.")
+    @fake.on_get { |_request, _fake| [ 503, {} ] }
+
+    assert_equal 1, push_run(now: NOW + 1.minute)[:released]
+    assert_equal [ "sent", 1, "server_error", nil ], [ push.reload.status, push.attempts, push.last_error_code, push.airtable_record_id ]
+
+    assert_equal 1, push_run(now: NOW + 4.minutes)[:updated]
+    assert_equal [ id, nil ], [ push.reload.airtable_record_id, push.update_requested_at ]
+    assert_empty @fake.creates
+  end
+
+  test "an update asked for while the create was out starts with a fresh count of attempts once the create lands" do
+    push = queued_answer(player, score: 9)
+    push.update_columns(attempts: @config.max_attempts - 1) # the create needed many tries
+    @fake.on_post do |request, fake|
+      push.reload.entry_changed!(now: NOW) # the person adds to the entry while the create is out
+      fake.send(:create, request)
+    end
+    @fake.on_patch { |_request, _fake| [ 503, {} ] }
+
+    push_run
+
+    assert_equal %w[POST PATCH], @fake.requests.map(&:verb), "the create, then the update in the same run"
+    assert_equal [ "sent", 1, "server_error", NOW ], [ push.reload.status, push.attempts, push.last_error_code, push.update_requested_at ],
+                 "one timeout is one attempt of the update's own count, not the end of the create's"
+  end
+
+  test "the row's answered_at is the latest answer: text added later moves it there, not the entry's answered_at" do
+    push = sent_answer(score: 9)
+    scored_at = push.nps_response.answered_at
+    add(push, now: NOW + 2.hours, improve: "Later thought.")
+    push_run(now: NOW + 3.hours)
+    assert_equal (NOW + 2.hours).utc.iso8601(3), @fake.updates.sole.records.sole["fields"][field(:answered_at)]
+    assert_equal scored_at, push.nps_response.reload.answered_at, "the score's time stays"
+  end
+
   test "with no marker field a row with no record id cannot be looked up: a person, and no request" do
     push = queued_answer(player)
     push.update!(status: "needs_review", last_error_code: "ambiguous_no_lookup")

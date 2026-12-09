@@ -3,7 +3,7 @@ require_relative "../support/admin_sign_in"
 
 # GET and POST /feedback: the feedback page a player can open any time (flag `nps` only). Every branch of FeedbackController: the flag,
 # signed out (and the way back after signing in), not onboarded, staff and test accounts, the question only while a prompt is due, the
-# errors next to their fields, the thank-you, sending again later the same day, the throttle and the gear menu item.
+# errors next to their fields, the thank-you, sending again later the same day, the throttle and the gear menu and footer items.
 class FeedbackTest < ActionDispatch::IntegrationTest
   include AdminSignIn
 
@@ -161,7 +161,7 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     assert_in_delta Time.current, NpsState.find_by!(user_id: @user.id).last_answered_at, 2
 
     follow_redirect!
-    assert_select "#feedback-thanks", "Thanks! That really helps."
+    assert_select "h2#feedback-thanks[tabindex='-1'][autofocus]", "Thanks! That really helps.", "focus lands on the thanks, so it is read first"
     assert_select ".feedback__thanks a[href='/feedback']", "Write more"
     assert_select "form[action='/feedback']", 0
     assert_select ".flash", 0, "the thank-you is the page, not a toast"
@@ -197,8 +197,23 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     send_feedback(doing_well: "  ", improve: "")
     assert_response :unprocessable_content
-    assert_select ".error-summary[role=alert] a[href='#feedback_score']", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    # The summary links to the first choice: a fieldset cannot take focus.
+    assert_select ".error-summary[role=alert] a[href='#feedback_score_1']", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_select "input#feedback_score_1[type=radio]", 1
     assert_select "fieldset#feedback_score.field--invalid #feedback_score_error", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_equal 0, NpsResponse.count
+  end
+
+  test "a score alone sent after the question went away (answered in another tab) says why, next to the first box" do
+    sign_in_as @user
+    get feedback_path
+    assert_equal 1, score_question.size
+    answered_recently! # Orpheus took a score in another tab meanwhile
+    send_feedback(score: "9")
+    assert_response :unprocessable_content
+    assert_select "#feedback_doing_well_error", Nps::Feedback::SCORE_GIVEN_MESSAGE
+    assert_select ".error-summary a[href='#feedback_doing_well']", Nps::Feedback::SCORE_GIVEN_MESSAGE
+    assert_empty score_question
     assert_equal 0, NpsResponse.count
   end
 
@@ -278,5 +293,20 @@ class FeedbackTest < ActionDispatch::IntegrationTest
     as_admin(@user)
     get dashboard_path
     assert_select ".account-menu a[href='/feedback']", 0
+  end
+
+  test "the footer offers Give feedback too, on the pages with no gear menu, to players only while nps is on" do
+    sign_in_as @user
+    get settings_path
+    assert_select "footer nav[aria-label='Your account'] a[href='/feedback']", "Give feedback"
+
+    without_feature(:nps) do
+      get settings_path
+      assert_select "footer a[href='/feedback']", 0
+    end
+
+    as_admin(@user)
+    get settings_path
+    assert_select "footer a[href='/feedback']", 0
   end
 end

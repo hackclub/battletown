@@ -603,6 +603,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.string "improve", limit: 2000
     t.date "answered_on", null: false
     t.datetime "text_added_at"
+    t.datetime "text_written_at"
     t.index ["answered_at"], name: "index_nps_responses_on_answered_at"
     t.index ["user_id", "answered_at"], name: "index_nps_responses_on_user_id_and_answered_at"
     t.index ["user_id", "answered_on"], name: "index_nps_responses_on_user_id_and_answered_on", unique: true

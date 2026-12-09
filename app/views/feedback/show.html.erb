@@ -10,7 +10,8 @@
 
   <% if @sent %>
     <section class="card feedback__thanks stack" aria-labelledby="feedback-thanks">
-      <h2 id="feedback-thanks"><%= @sent == "recorded" ? "Thanks! That really helps." : "Thanks for trying it out." %></h2>
+      <%# Focus moves here after the redirect, so a screen reader reads the thanks first. -%>
+      <h2 id="feedback-thanks" tabindex="-1" autofocus><%= @sent == "recorded" ? "Thanks! That really helps." : "Thanks for trying it out." %></h2>
       <p role="status"><%= @sent == "recorded" ? "Your feedback was sent to the Hack Club team." : "Nothing was recorded, because this is a staff or test account." %></p>
       <p class="feedback__actions">
         <%= link_to "Write more", feedback_path, class: "btn btn--primary" %>
@@ -24,7 +25,8 @@
 
     <%= form_with url: feedback_path, method: :post, class: "card feedback__form stack", data: { turbo: false } do %>
       <% if @errors.any? %>
-        <%= render "shared/error_summary", title: "That wasn't sent", items: @errors.map { |field, message| [ message, (field == :form ? nil : "feedback_#{field}") ] }.uniq(&:first) %>
+        <%# The score's link goes to its first choice: a fieldset cannot take focus, a radio button can. -%>
+        <%= render "shared/error_summary", title: "That wasn't sent", items: @errors.map { |field, message| [ message, { form: nil, score: "feedback_score_1" }.fetch(field, "feedback_#{field}") ] }.uniq(&:first) %>
       <% end %>
 
       <% if @ask_score %>
