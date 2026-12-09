@@ -75,6 +75,8 @@ SELECT visits.id AS visit_id,
        visits.utm_campaign,
        visits.referrer_kind,
        visits.device_class,
+       visits.browser_family,
+       visits.in_app,
        visits.entry_route
 FROM public.analytics_visits visits
 LEFT JOIN insights_private.people ON people.user_id = visits.user_id

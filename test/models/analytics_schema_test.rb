@@ -10,7 +10,7 @@ class AnalyticsSchemaTest < ActiveSupport::TestCase
   # The exact columns. A new column fails this test until someone has reviewed it against the privacy rules (no IP, user agent, URL, name,
   # email, Slack id, free text or address, ever).
   COLUMNS = {
-    "analytics_visits" => %w[id visit_key user_id started_at referral_slug utm_source utm_medium utm_campaign referrer_kind device_class entry_route],
+    "analytics_visits" => %w[id visit_key user_id started_at referral_slug utm_source utm_medium utm_campaign referrer_kind device_class entry_route browser_family in_app],
     "analytics_events" => %w[id name props occurred_at visit_id user_id dedupe_key],
     "analytics_site_days" => %w[id user_id day],
     "analytics_daily_snapshots" => %w[id day key value],
