@@ -210,6 +210,11 @@ export default class extends Controller {
     if (!box) return
     box.replaceChildren()
     if (!Array.isArray(list) || !list.length) { box.textContent = "No public Lapse recordings found for this window: use the Telescreen link."; return }
+    // Lapse's public API does not say which Hackatime project a recording belongs to, so this list cannot be filtered to the ship's projects.
+    const note = document.createElement("p")
+    note.className = "field__hint"
+    note.textContent = "Every recording they made around this ship's dates, from any project. Lapse doesn't say which project each one is for."
+    box.appendChild(note)
     list.forEach((row) => {
       const item = document.createElement("div")
       item.className = "lapse-item"
