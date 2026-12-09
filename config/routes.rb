@@ -78,6 +78,8 @@ Rails.application.routes.draw do
   get "shop", to: "shop#index"
   patch "shop/goal", to: "shop#goal", as: :shop_goal, format: false
   get "shop/items/:key", to: "shop#show", as: :shop_item, constraints: { key: /[a-z0-9_]{1,60}/ }
+  # A pop-up's "Redeem" with choices: keeps the picks in the session for the item page (ShopController#choose). PATCH, like Set as goal, because both buttons share one form.
+  patch "shop/items/:key/choose", to: "shop#choose", as: :shop_item_choose, format: false, constraints: { key: /[a-z0-9_]{1,60}/ }
   # The address card of a checkout, loaded into a lazy turbo-frame (the frame's content only; no-store, behind sign-in; ShopAddressesController).
   get "shop/addresses", to: "shop_addresses#show", as: :shop_addresses, format: false
   patch "shop/ship_to", to: "ship_to#update", as: :shop_ship_to, format: false # the Armoury's "Ship to": which address the grid shows items for

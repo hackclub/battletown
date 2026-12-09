@@ -1,16 +1,34 @@
-<%# locals: (prize:, total:, goal_key:, swap: false) -%>
+<%# locals: (prize:, total:, goal:, swap: false, picker: nil) -%>
 <%# The one button in an item's pop-up. If you can afford it: "Redeem". A player who can spend and whose item has no choices holds it down to place the order right
     here (shop/_redeem, hold_redeem_controller.js). Anyone else (locked, or an item with choices) gets "Redeem" as a link to the order page (a locked player still opens
-    it; only placing the order is refused there, with the verify note). If not: "Set as goal" (ShopController#goal: it saves the prize and stays on the Armoury), or a quiet "Your goal" when it already is your goal.
-    `swap: true` (the dashboard) is the one button "Swap prize" instead, whatever the state. -%>
+    it; only placing the order is refused there, with the verify note). If not: "Set as goal" (ShopController#goal: it saves the prize and goes to the dashboard), or a quiet "Your goal" when it already is your goal.
+    `swap: true` (the dashboard) is the one button "Swap prize" instead, whatever the state.
+    With the choices in the pop-up (`picker`, see shop/_item_dialog) it is one form for the choices and two buttons: "Set as goal" with the choices picked
+    (on your goal: a quiet "Your goal" that becomes "Update goal" once the picks differ from the goal's), and, once you can afford the item at all, "Redeem",
+    which takes the picks to the order page through the session (ShopController#choose), never its address. -%>
+<% mine = goal&.key == prize.key %>
 <% if swap %>
   <%# The dashboard's pop-up (it shows your goal): its one button goes to the Armoury to pick a different prize. -%>
   <%= link_to "Swap prize", shop_path, class: "btn btn--primary btn--block" %>
+<% elsif picker %>
+  <% redeem = total >= prize.coins %>
+  <%= form_with url: shop_goal_path, method: :patch, id: "shop-item-#{prize.key}-goal", data: { turbo: false }, class: "shop-sheet__goal shop-sheet__goal--choices" do %>
+    <%= hidden_field_tag :prize_key, prize.key, id: nil %>
+    <% if redeem %>
+      <%= button_tag "Redeem", type: "submit", formaction: shop_item_choose_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Redeem: #{prize.name}" %>
+    <% end %>
+    <% if mine %>
+      <button type="button" class="btn btn--block" disabled data-option-picker-target="kept">Your goal</button>
+      <%= button_tag "Update goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !redeem), hidden: true, data: { option_picker_target: "update" } %>
+    <% else %>
+      <%= button_tag "Set as goal", type: "submit", class: class_names("btn btn--block", "btn--primary": !redeem) %>
+    <% end %>
+  <% end %>
 <% elsif total >= prize.coins && current_user&.can_spend_coins? && !prize.options? %>
   <%= render "shop/redeem", prize: prize %>
 <% elsif total >= prize.coins %>
   <%= link_to "Redeem", shop_item_path(prize.key), class: "btn btn--primary btn--block", "aria-label": "Redeem: #{prize.name}" %>
-<% elsif goal_key == prize.key %>
+<% elsif mine %>
   <button type="button" class="btn btn--block" disabled>Your goal</button>
 <% else %>
   <%= form_with url: shop_goal_path, method: :patch, data: { turbo: false }, class: "shop-sheet__goal" do %>

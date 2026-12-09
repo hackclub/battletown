@@ -183,7 +183,7 @@ class OnboardingsController < ApplicationController
   # A saved prize the biggest daily goal cannot earn by the end of the program (it was picked before the picker left such prizes out, or the days
   # ran out since): the pace slider would have nothing to offer, so the person goes back to pick again.
   def prize_cannot_be_earned?
-    prize = (Prize.find(subject.prize_key_in_database) if subject.prize_key_in_database.present?)
+    prize = subject.goal_in_database
     prize.present? && !Onboarding::DailyTime.pickable?(prize.hours)
   end
 

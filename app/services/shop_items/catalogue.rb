@@ -8,8 +8,9 @@ module ShopItems
   # never used after it, however the request state is scoped (the Rails executor, a test, a console). Other server processes
   # simply start their next request from the table.
   #
-  # Option groups (colour, size: plans/shop-options.md) are read the same way but only when something asks, once per request, so landing,
-  # onboarding and the dashboard never pay for them. They are for RENDERING; whatever decides a price or a choice reads fresh rows.
+  # Option groups (colour, size: plans/shop-options.md) are read the same way but only when something asks, once per request, so the landing
+  # page and the onboarding picker never pay for them (a player's goal does: User#goal counts its choices). They are for RENDERING; whatever
+  # decides a price or a choice reads fresh rows.
   # While the `shop_options` flag is off nothing is read and every item has none.
   #
   # Falls back to config/prizes.yml (ShopItems::Seed.rows) when the table does not exist yet or has no rows, so boot,

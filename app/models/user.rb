@@ -54,6 +54,10 @@ class User < ApplicationRecord
   # Every key ever offered stays valid for people who already picked it (archived items included), but a NEW pick must be an
   # item that is still on offer.
   validate :prize_still_offered, if: :prize_key_changed?
+  # The choices a goal aims at (users.prize_options, { group key => option key }): each must be a choice the prize offers right now. Checked only
+  # when they or the prize change, like prize_still_offered, so a choice staff archive later never blocks the person's next save (the goal just
+  # stops counting it: Goal). A required group may stay unpicked: a goal is an aim, not an order.
+  validate :prize_options_offered, if: -> { prize_options_changed? || prize_key_changed? }
   validate :project_kind_still_offered, if: :project_kind_changed?
   validates :project_kind, inclusion: { in: PROJECT_KINDS }, allow_nil: true
   validates :project_idea, length: { maximum: 500 }
@@ -69,6 +73,8 @@ class User < ApplicationRecord
   validates :onboarding_step, numericality: { in: 0..ONBOARDING_STEPS, only_integer: true }
 
   before_validation :drop_unused_coding_times
+  # A new prize saved without choices (the onboarding prize step, a draft, a plain Set as goal) starts with none: the old ones were another item's.
+  before_validation -> { self.prize_options = {} }, if: -> { prize_key_changed? && !prize_options_changed? }
   before_save :set_signed_up_on, if: :signed_up_on_open?
   # Becoming verified / eligible releases the ships the Unified YSWS push is holding back for it (never raises, never touches the save).
   after_commit -> { UnifiedYsws::Push.eligibility_changed(self) }, if: -> { saved_change_to_verification_status? || saved_change_to_ysws_eligible? }
@@ -177,6 +183,13 @@ class User < ApplicationRecord
 
   def prize = Prize.find(prize_key)
 
+  # The goal as the pages show it: the prize with the choices aimed at (Goal), nil without a prize. Built on each call from the per-request
+  # catalogue (no query of its own), so it always follows the prize, the choices and the `shop_options` flag as they are now.
+  def goal = Goal.for(prize, prize_options)
+
+  # The goal as it is saved, so a rejected form can't change what a page shows around it (onboarding's header, the pace pop-up).
+  def goal_in_database = Goal.for(Prize.find(prize_key_in_database), prize_options_in_database)
+
   private
 
   def drop_unused_coding_times
@@ -191,6 +204,20 @@ class User < ApplicationRecord
     return if project_kind.nil? || errors.include?(:project_kind)
 
     errors.add(:project_kind, "isn't offered any more: pick another") unless OFFERED_PROJECT_KINDS.include?(project_kind)
+  end
+
+  def prize_options_offered
+    picks = Shop::Options.parse(prize_options)
+    return if picks.empty?
+
+    groups = Prize.find(prize_key)&.active_option_groups || []
+    offered = picks.all? do |group_key, option_key|
+      group = groups.find { |candidate| candidate.key == group_key }
+      !option_key.empty? && group&.options&.any? { |option| option.key == option_key }
+    end
+    errors.add(:prize_options, "aren't offered on this prize any more: pick again") unless offered
+  rescue Shop::OptionsMalformed
+    errors.add(:prize_options, "aren't choices this prize offers")
   end
 
   def prize_still_offered

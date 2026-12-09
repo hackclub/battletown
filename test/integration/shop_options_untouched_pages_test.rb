@@ -3,8 +3,11 @@ require_relative "../support/shop_helper"
 require_relative "../support/shop_options_helper"
 
 # Owner decision 4: everything that shows or compares a price on an item keeps using the BASE price, however dear its options are (plans/shop-options.md,
-# 6.1 and 11.9). The landing page, the onboarding prize picker and the dashboard prize panel must come out byte for byte the same with a +10 option on
-# the item as without; the shop grid keeps the base price too, and only adds the words "from".
+# 6.1 and 11.9). The landing page and the onboarding prize picker must come out byte for byte the same with a +10 option on the item as without; the
+# shop grid keeps the base price too, and only adds the words "from".
+#
+# Changed on purpose (the owner, 2026-12-09, goals with a choice): the dashboard follows the goal as the player aimed at it (User#goal). It is still byte
+# for byte the same while the goal holds no pick and nothing is required, but a goal that picked the +10 choice shows that price, name and progress.
 class ShopOptionsUntouchedPagesTest < ActionDispatch::IntegrationTest
   include ShopTestHelper
   include ShopOptionsHelper
@@ -51,12 +54,26 @@ class ShopOptionsUntouchedPagesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the dashboard prize panel is identical with an expensive option on the item, with the flag on or off" do
+  test "the dashboard prize panel is identical with an expensive option on the item while the goal picks none, with the flag on or off" do
     sign_in_as @user
     before = page(dashboard_path)
     assert_includes before, "50 coins", "the panel names the base price"
     [ false, true ].each do |flag|
       with_options(flag) { assert_equal before, page(dashboard_path), "the dashboard changed with the shop_options flag #{flag ? 'on' : 'off'}" }
+    end
+  end
+
+  test "the dashboard follows a goal that picked the expensive option, and falls back to the base the moment the flag is off" do
+    sign_in_as @user
+    before = page(dashboard_path)
+    with_options(true) do
+      @user.update!(prize_options: { "size" => "l" })
+      after = page(dashboard_path)
+      assert_not_equal before, after
+      assert_includes after, "8BitDo Pro 2 (L)"
+      assert_select "dialog#shop-item-tshirt-dialog progress[max='60']"
+      Flipper.disable(:shop_options)
+      assert_equal before, page(dashboard_path), "with the flag off the goal is the item as it is"
     end
   end
 

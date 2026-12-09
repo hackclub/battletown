@@ -4,6 +4,7 @@ require_relative "../../support/shop_helper"
 require_relative "../../support/bosses_helper"
 require_relative "../../support/ships_test_support"
 require_relative "../../support/hackatime_helper"
+require_relative "../../support/shop_options_helper"
 
 class Dashboard::PresenterTest < ActiveSupport::TestCase
   include CoinsHelper
@@ -11,6 +12,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
   include BossesHelper
   include ShipsTestSupport
   include HackatimeHelper
+  include ShopOptionsHelper
 
   # A Saturday, midday UTC: the 14th is "today" for a UTC user, the 13th (a Friday) is the day before.
   NOW = Time.utc(2026, 11, 14, 12)
@@ -512,6 +514,19 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal 50, prize.progress_value
     assert prize.reached
     assert_equal "You have enough coins for this prize.", prize.message
+  end
+
+  test "a goal with a choice is measured against the price of that choice, and named with it, and the pace choices follow its hours" do
+    make_options_shop!
+    @user.update_columns(prize_key: "tshirt", prize_options: { "size" => "l" })
+    give_coins(@user, 20)
+    with_feature(:shop_options) do
+      prize = present.prize
+      assert_equal [ "8BitDo Pro 2 (L)", 60, "6 hours", "20 of 60 coins" ], [ prize.name, prize.price_coins, prize.hours_text, prize.progress_text ]
+      assert_equal "40 coins to go, about 4 hours of approved coding.", prize.message
+      assert_equal (Onboarding::DailyTime.offered_paces(Prize.hours_for(60)) + [ @user.pace_minutes ]).compact.uniq.sort, present.pace_choices
+    end
+    assert_equal 50, present.prize.price_coins, "with the flag off the goal is the item as it is"
   end
 
   test "the free signup sticker has no progress to show" do
