@@ -317,7 +317,7 @@ html:has(.modal:modal) { overflow: hidden; scrollbar-gutter: stable; } /* the pa
   text-align: center; text-wrap: balance; transform: rotate(-2deg); }
 /* The body is its own layer above the tails (the tilt makes the ribbon a stacking context, which would paint the tails over its own background). */
 .shop-sale-banner__body { position: relative; z-index: 1; display: block; padding: var(--space-2) var(--space-6) var(--space-3); background: var(--color-primary);
-  color: var(--color-primary-contrast); border: 3px solid var(--color-navy); border-radius: 0.6rem; box-shadow: 0 0.35rem 0 var(--color-navy); }
+  color: var(--color-primary-contrast); border: 3px solid var(--color-navy); border-radius: 0; box-shadow: 0 0.35rem 0 var(--color-navy); }
 .shop-sale-banner::before, .shop-sale-banner::after { content: ""; position: absolute; z-index: 0; inset-block: 0.7rem -0.7rem; inline-size: 2.75rem;
   background: var(--tail); }
 .shop-sale-banner::before { inset-inline-start: -2.2rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%); }
