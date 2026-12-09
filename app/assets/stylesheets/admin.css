@@ -171,7 +171,7 @@
 
 /* One Lapse recording on the review page: its video and the paint bar under it (lapse_paint_controller.js). Same colors as the ship's total bar; ineligible is amber. */
 .lapse-paint { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-off: #d98a1c; display: grid; gap: var(--space-2); max-width: 40rem; margin-top: var(--space-2); }
-.lapse-paint__bar { position: relative; height: 2.25rem; border-radius: 0.6rem; border: 2px solid #a3a9b5; background: #fff; overflow: hidden; cursor: pointer; }
+.lapse-paint__bar { position: relative; flex: none; height: 2.25rem; border-radius: var(--radius-md); touch-action: none; border: 2px solid #a3a9b5; background: #fff; overflow: hidden; cursor: pointer; }
 .lapse-paint__segs { position: absolute; inset: 0; }
 .lapse-paint__seg { position: absolute; top: 0; bottom: 0; }
 .lapse-paint__seg--art { background: color-mix(in srgb, var(--h-art) 45%, #fff); }
@@ -187,6 +187,27 @@
 .lapse-paint__chip--off { background: color-mix(in srgb, var(--h-off) 55%, #fff); }
 .lapse-paint__chip.is-on { border-color: #111; font-weight: 700; }
 .lapse-paint__now { color: #555; }
+/* The player: video, paint bar, controls and legend in one box, the box that goes fullscreen. Flat buttons (.btn), no blurred shadows. */
+.lapse-player { display: grid; gap: var(--space-2); }
+.lapse-player__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.lapse-player__time { flex: 1 1 auto; min-width: 5.5rem; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.9rem; }
+.lapse-player__speeds { display: inline-flex; gap: var(--space-1); }
+.lapse-player__btn { --btn-px: 0.6em; }
+.lapse-player__speed { min-width: 2.75rem; }
+.lapse-player__btn .icon { width: 1.35em; height: 1.35em; }
+/* Fullscreen (the browser's, or the fixed overlay where an element cannot go fullscreen, as on an iPhone): the video takes what is left and the bar, controls and legend stay at the bottom. */
+.lapse-player.is-full, .lapse-player.is-expanded { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: none; height: 100%; padding: var(--space-3) var(--space-3) max(var(--space-3), env(safe-area-inset-bottom)); background: #000; color: #fff; }
+.lapse-player.is-expanded { position: fixed; inset: 0; z-index: 1000; height: 100dvh; }
+.lapse-player.is-full .lapse-item__video, .lapse-player.is-expanded .lapse-item__video { flex: 1 1 0; width: 100%; min-height: 0; height: auto; border-radius: 0; object-fit: contain; }
+.lapse-player.is-full .lapse-paint__chip, .lapse-player.is-expanded .lapse-paint__chip { color: #111; }
+.lapse-player.is-full .lapse-paint__now, .lapse-player.is-expanded .lapse-paint__now { color: #d5d9e2; }
+.lapse-player.is-full .lapse-paint__legend kbd, .lapse-player.is-expanded .lapse-paint__legend kbd { color: #111; }
+@media (max-width: 30rem) {
+  /* A phone: the speeds take their own row so the buttons never wrap one by one. */
+  .lapse-player__speeds { order: 3; flex: 1 0 100%; }
+  .lapse-player__speed { flex: 1 1 0; }
+}
+.lapse-overlay-open, .lapse-overlay-open body { overflow: hidden; }
 .lapse-paint__status { margin: 0; font-weight: 600; }
 .lapse-paint__status[data-state="done"] { color: var(--h-art); }
 .lapse-paint__status[data-state="unwatched"] { color: #b45309; }
@@ -562,7 +583,7 @@
 .lapse-item { display: grid; gap: var(--space-1); }
 .lapse-split__track:has(.lapse-split__value--low) { margin-bottom: 5rem; }
 .lapse-split__range:disabled { pointer-events: none; opacity: 0.55; }
-.lapse-item__video { width: min(100%, 28rem); border-radius: var(--space-2); background: #000; }
+.lapse-item__video { display: block; width: 100%; border-radius: var(--radius-md); background: #000; cursor: pointer; }
 .lapse-split { --h-art: #3d9a4f; --h-blue: #4a66e4; --h-grey: #a3a9b5; --tw: 0.9rem; display: grid; gap: var(--space-2); max-width: 36rem; padding-inline: 2.5rem; }
 .lapse-split__track { position: relative; height: 3rem; margin-bottom: 3.25rem; }
 .lapse-split__value { position: absolute; top: calc(100% + 0.45rem); transform: translateX(-50%); font-size: 0.8rem; font-weight: 600; text-align: center; white-space: nowrap; line-height: 1.25; }

@@ -8,10 +8,27 @@ import { Controller } from "@hotwired/stimulus"
 // Saves go to the server a moment after each change (the review page's autosave), which answers with the ship's new Lapse totals.
 const KEYS = { 1: "art", 2: "code", 3: "off" }
 const LABELS = { art: "Art", code: "Code", off: "Ineligible" }
+const SPEEDS = [1, 2, 4, 8]
+const SEEK_STEP = 5 // seconds of video the arrow keys jump
+// The icons the player's buttons draw: play is the Save Point pack's play.svg, the rest are drawn to match it (the pack has no pause or fullscreen yet). Built here because the controls are made in script.
+const svg = (inner) => `<svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">${inner}</svg>`
+const corners = (d) => svg(`<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`)
+const ICONS = {
+  play: svg('<path fill="currentColor" fill-rule="evenodd" d="M7.575 5.708a62.407 62.407 0 0 0-.302 6.287c0 2.801.17 4.997.302 6.289a62.713 62.713 0 0 0 5.595-2.887 62.704 62.704 0 0 0 5.296-3.401 62.886 62.886 0 0 0-5.295-3.405 62.882 62.882 0 0 0-5.596-2.883M5.67 4.76a1.469 1.469 0 0 1 2.04-1.177c1.062.454 3.442 1.533 6.462 3.276 3.021 1.744 5.146 3.267 6.069 3.958.788.591.79 1.763.001 2.356-.914.687-3.013 2.19-6.07 3.956-3.06 1.766-5.412 2.832-6.464 3.28-.906.387-1.92-.2-2.038-1.177-.138-1.142-.396-3.735-.396-7.237 0-3.5.257-6.092.396-7.235"/>'),
+  pause: svg('<path fill="currentColor" d="M7 4h2.5A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20H7a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 7 4m7.5 0H17a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20h-2.5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 14.5 4"/>'),
+  expand: corners("M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"),
+  shrink: corners("M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4")
+}
+const clock = (seconds) => {
+  const whole = Math.max(0, Math.floor(seconds || 0))
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`
+}
 const GAP = 2 // seconds left unpainted or unwatched that do not matter (rounding, the edge of a frame)
 
 // The recording whose keys are live: the last one played or clicked.
 let active = null
+// The speed picked last: the next recording opens at it, so a reviewer who watches at 4x does not pick it again.
+let speed = 1
 // AFK detection reads a whole video on the server, so the page's recordings are checked one after another, never all at once.
 let afkQueue = Promise.resolve()
 
@@ -70,6 +87,8 @@ export default class extends Controller {
     this.draw()
     this.onKey = (event) => this.key(event)
     document.addEventListener("keydown", this.onKey)
+    this.onFullscreen = () => this.syncFull()
+    ;["fullscreenchange", "webkitfullscreenchange"].forEach((name) => document.addEventListener(name, this.onFullscreen))
     if (!this.afkKnown && this.afkUrlValue && this.playbackValue) this.detectAfk()
     else if (!this.afkKnown) { this.afkState = "off"; this.draw() }
     this.announce()
@@ -77,30 +96,42 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("keydown", this.onKey)
+    ;["fullscreenchange", "webkitfullscreenchange"].forEach((name) => document.removeEventListener(name, this.onFullscreen))
+    if (this.expanded) this.setOverlay(false)
     clearTimeout(this.timer)
     if (active === this) active = null
   }
 
   build() {
     this.video = null
+    // The player is the one box that goes fullscreen: video, paint bar, controls and legend together, so the paint bar and the keys stay in reach.
+    this.player = document.createElement("div")
+    this.player.className = "lapse-player"
     if (this.playbackValue) {
       this.video = document.createElement("video")
-      this.video.controls = true
+      this.video.controls = false
+      this.video.playsInline = true
       this.video.preload = "metadata"
       this.video.src = this.playbackValue
       this.video.className = "lapse-item__video"
+      this.video.defaultPlaybackRate = speed
+      this.video.playbackRate = speed
       ;["play", "pointerdown", "focus"].forEach((name) => this.video.addEventListener(name, () => { active = this }))
-      this.video.addEventListener("play", () => { this.lastT = this.now() })
+      this.video.addEventListener("click", () => this.togglePlay())
+      this.video.addEventListener("play", () => { this.mark(this.now()); this.drawPlay() })
       this.video.addEventListener("timeupdate", () => this.tick())
-      this.video.addEventListener("pause", () => { this.tick(); this.lastT = null; this.flush() })
+      this.video.addEventListener("pause", () => { this.tick(); this.lastT = null; this.drawPlay(); this.flush() })
       this.video.addEventListener("seeking", () => { this.lastT = null })
-      this.video.addEventListener("seeked", () => { this.lastT = this.video.paused ? null : this.now() })
-      this.video.addEventListener("ended", () => this.finish())
-      this.element.appendChild(this.video)
+      this.video.addEventListener("seeked", () => { if (this.video.paused) this.lastT = null; else this.mark(this.now()) })
+      this.video.addEventListener("ended", () => { this.drawPlay(); this.finish() })
+      ;["loadedmetadata", "durationchange"].forEach((name) => this.video.addEventListener(name, () => this.drawTime()))
+      this.player.appendChild(this.video)
     }
     this.bar = document.createElement("div")
     this.bar.className = "lapse-paint__bar"
-    this.bar.addEventListener("pointerdown", (event) => this.seek(event))
+    this.bar.addEventListener("pointerdown", (event) => this.dragStart(event))
+    this.bar.addEventListener("pointermove", (event) => { if (this.dragging) this.seek(event) })
+    ;["pointerup", "pointercancel"].forEach((name) => this.bar.addEventListener(name, () => { this.dragging = false }))
     this.layer = document.createElement("div")
     this.layer.className = "lapse-paint__segs"
     this.head = document.createElement("span")
@@ -108,12 +139,15 @@ export default class extends Controller {
     this.bar.append(this.layer, this.head)
     this.legend = document.createElement("p")
     this.legend.className = "lapse-paint__legend"
+    this.player.append(this.bar)
+    if (this.video) this.player.append(this.buildControls())
+    this.player.append(this.legend)
     this.status = document.createElement("p")
     this.status.className = "lapse-paint__status"
     this.status.setAttribute("aria-live", "polite")
     this.note = document.createElement("p")
     this.note.className = "lapse-paint__note"
-    this.element.append(this.bar, this.legend, this.status, this.note)
+    this.element.append(this.player, this.status, this.note)
     if (!this.video) {
       const button = document.createElement("button")
       button.type = "button"
@@ -123,6 +157,138 @@ export default class extends Controller {
       this.element.append(button)
     }
     this.element.addEventListener("pointerdown", () => { active = this })
+    this.drawPlay()
+    this.drawTime()
+    this.drawFull()
+  }
+
+  // The control row under the paint bar: play or pause, the time, the speed, fullscreen. The site's flat .btn buttons.
+  buildControls() {
+    const button = (label, extra = "") => {
+      const node = document.createElement("button")
+      node.type = "button"
+      node.className = `btn btn--sm lapse-player__btn ${extra}`.trim()
+      node.setAttribute("aria-label", label)
+      node.dataset.iconBox = "" // the icon is centered in the button (the verify skill's icon check reads this)
+      return node
+    }
+    const row = document.createElement("div")
+    row.className = "lapse-player__controls"
+    this.playButton = button("Play")
+    this.playButton.addEventListener("click", () => this.togglePlay())
+    this.time = document.createElement("span")
+    this.time.className = "lapse-player__time"
+    const group = document.createElement("div")
+    group.className = "lapse-player__speeds"
+    group.setAttribute("role", "group")
+    group.setAttribute("aria-label", "Playback speed")
+    this.speedButtons = SPEEDS.map((rate) => {
+      const node = button(`Play at ${rate} times speed`, "lapse-player__speed")
+      node.textContent = `${rate}x`
+      node.addEventListener("click", () => this.setSpeed(rate))
+      group.appendChild(node)
+      return node
+    })
+    this.fullButton = button("Fullscreen")
+    this.fullButton.addEventListener("click", () => { active = this; this.toggleFullscreen() })
+    row.append(this.playButton, this.time, group, this.fullButton)
+    this.drawSpeed()
+    return row
+  }
+
+  drawPlay() {
+    if (!this.playButton) return
+    const playing = this.video && !this.video.paused && !this.video.ended
+    this.playButton.innerHTML = playing ? ICONS.pause : ICONS.play
+    this.playButton.setAttribute("aria-label", playing ? "Pause" : "Play")
+  }
+
+  drawTime() {
+    if (!this.time || !this.video) return
+    const total = Number.isFinite(this.video.duration) ? this.video.duration : 0
+    this.time.textContent = `${clock(this.video.currentTime)} / ${clock(total)}`
+  }
+
+  drawSpeed() {
+    if (!this.speedButtons) return
+    this.speedButtons.forEach((node, index) => {
+      const on = SPEEDS[index] === this.video.playbackRate
+      node.classList.toggle("btn--primary", on)
+      node.setAttribute("aria-pressed", String(on))
+    })
+  }
+
+  drawFull() {
+    if (!this.fullButton) return
+    const full = this.isFull()
+    this.fullButton.innerHTML = full ? ICONS.shrink : ICONS.expand
+    this.fullButton.setAttribute("aria-label", full ? "Exit fullscreen" : "Fullscreen")
+    this.player.classList.toggle("is-full", this.fullElement() === this.player)
+  }
+
+  togglePlay() {
+    if (!this.video) return
+    active = this
+    if (this.video.paused || this.video.ended) {
+      const started = this.video.play()
+      if (started && started.catch) started.catch(() => {})
+    } else this.video.pause()
+  }
+
+  // Any speed counts the same: what was watched is worked out from where the playhead really moved, not from how long it played.
+  setSpeed(rate) {
+    if (!this.video) return
+    speed = rate
+    this.video.defaultPlaybackRate = rate
+    this.video.playbackRate = rate
+    // The clock under the playhead restarts so the change itself is never counted as a jump.
+    if (!this.video.paused) this.mark(this.now())
+    this.drawSpeed()
+  }
+
+  seekBy(seconds) {
+    if (!this.video || !(this.video.duration > 0)) return
+    this.video.currentTime = Math.min(Math.max(this.video.currentTime + seconds, 0), this.video.duration)
+  }
+
+  fullElement() { return document.fullscreenElement || document.webkitFullscreenElement || null }
+
+  isFull() { return this.fullElement() === this.player || this.expanded === true }
+
+  toggleFullscreen() {
+    if (!this.video) return
+    if (this.expanded) { this.setOverlay(false); return }
+    if (this.fullElement() === this.player) {
+      const leave = document.exitFullscreen || document.webkitExitFullscreen
+      if (leave) leave.call(document)
+      return
+    }
+    const enter = this.player.requestFullscreen || this.player.webkitRequestFullscreen
+    // No element fullscreen (an iPhone): the same player fills the viewport instead.
+    if (!enter) { this.setOverlay(true); return }
+    try {
+      const asked = enter.call(this.player)
+      if (asked && asked.catch) asked.catch(() => this.setOverlay(true))
+      // WebKit's prefixed call returns nothing: if it did not take, fall back.
+      setTimeout(() => { if (this.fullElement() !== this.player && !this.expanded) this.setOverlay(true) }, 600)
+    } catch (error) {
+      this.setOverlay(true)
+    }
+  }
+
+  setOverlay(on) {
+    this.expanded = on
+    this.player.classList.toggle("is-expanded", on)
+    document.documentElement.classList.toggle("lapse-overlay-open", on)
+    this.drawFull()
+  }
+
+  syncFull() { this.drawFull() }
+
+  // Starts counting from the playhead: the clock and the real time are kept together, so a speed is never mistaken for a skip.
+  mark(t) {
+    this.lastT = t
+    this.lastAt = performance.now()
   }
 
   // Real seconds into the recording at the playhead.
@@ -134,15 +300,18 @@ export default class extends Controller {
   tick() {
     const t = this.now()
     this.head.style.left = `${(t / this.lengthValue) * 100}%`
+    this.drawTime()
     if (!this.video || (this.video.paused && !this.video.ended)) return
     const last = this.lastT
     // Playing but not yet counting (it just started or was skipped to): count from here.
-    if (last === null) { this.lastT = t; return }
-    if (t <= last) { this.lastT = t; return }
-    // A jump this big is a skip, not playing: not watched, not painted.
-    if (t - last > this.lengthValue * 0.05 + 5) { this.lastT = t; return }
+    if (last === null) { this.mark(t); return }
+    if (t <= last) { this.mark(t); return }
+    // A jump bigger than the playhead can move at this speed in the time that passed is a skip, not playing: not watched, not painted.
+    const ratio = this.video.duration > 0 ? this.lengthValue / this.video.duration : 1
+    const elapsed = (performance.now() - (this.lastAt || performance.now())) / 1000
+    if (t - last > (this.video.playbackRate * elapsed * 2 + 1) * ratio) { this.mark(t); return }
     this.cover(last, t)
-    this.lastT = t
+    this.mark(t)
   }
 
   finish() {
@@ -161,11 +330,35 @@ export default class extends Controller {
     if (active !== this || event.metaKey || event.ctrlKey || event.altKey) return
     const target = event.target
     if (target instanceof HTMLElement && (target.closest("input, textarea, select, [contenteditable='true']"))) return
+    if (event.key === "Escape") {
+      if (this.expanded) { this.setOverlay(false); event.preventDefault() }
+      return
+    }
+    const name = event.key.toLowerCase()
+    if (this.video && (name === " " || name === "f" || name === "arrowleft" || name === "arrowright")) {
+      // A button elsewhere on the page (Approve, say) keeps its own Space.
+      const control = target instanceof HTMLElement && target.closest("button, a, summary, [role='button']")
+      if (control && !this.element.contains(control)) return
+      event.preventDefault()
+      // A focused player button would click on Space's key-up: swallow that, the keys already did the work.
+      if (name === " " && control) window.addEventListener("keyup", (up) => { if (up.key === " ") up.preventDefault() }, { once: true, capture: true })
+      if (event.repeat && (name === " " || name === "f")) return
+      if (name === " ") this.togglePlay()
+      else if (name === "f") this.toggleFullscreen()
+      else this.seekBy(name === "arrowleft" ? -SEEK_STEP : SEEK_STEP)
+      return
+    }
     if (event.key === "0") { this.paint = null } else if (KEYS[event.key]) { this.paint = KEYS[event.key] } else return
     event.preventDefault()
     // Painting starts where the playhead is now.
-    if (this.video && !this.video.paused) this.lastT = this.now()
+    if (this.video && !this.video.paused) this.mark(this.now())
     this.draw()
+  }
+
+  dragStart(event) {
+    this.dragging = true
+    if (this.bar.setPointerCapture) { try { this.bar.setPointerCapture(event.pointerId) } catch (error) { /* a synthetic pointer: no capture */ } }
+    this.seek(event)
   }
 
   seek(event) {
