@@ -9,12 +9,12 @@ module Dms
       def with(user)
         key = Zlib.crc32("dms_pacing:#{user.id}")
         connection = ActiveRecord::Base.connection
-        return nil unless connection.select_value("SELECT pg_try_advisory_lock(#{key})")
+        return nil unless connection.select_value(ActiveRecord::Base.sanitize_sql_array([ "SELECT pg_try_advisory_lock(?)", key ]))
 
         begin
           yield
         ensure
-          connection.execute("SELECT pg_advisory_unlock(#{key})")
+          connection.execute(ActiveRecord::Base.sanitize_sql_array([ "SELECT pg_advisory_unlock(?)", key ]))
         end
       end
     end
