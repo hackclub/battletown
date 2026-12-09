@@ -23,8 +23,7 @@ class ShipImagesController < ApplicationController
   end
 
   # The owner adds screenshots to their ship while it waits for review, into empty slots only (ShipImages::Plan `additions_only`). Only while
-  # a screenshot is required (flag `ship_screenshots`, which this controller already needs). The picture is stamped with Hack Club consent
-  # whatever the push flag says, so it is usable when the Unified YSWS push is turned on later. Anyone else or another state: the plain 404.
+  # a screenshot is required (flag `ship_screenshots`, which this controller already needs). Anyone else or another state: the plain 404.
   def create
     not_found unless @ship.user_id == current_user.id && @ship.status_submitted?
 
