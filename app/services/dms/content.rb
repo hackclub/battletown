@@ -27,11 +27,20 @@ module Dms
       return nil unless text && variant.renderable?(vars)
 
       key = send.dm_message.key
-      buttons = variant.buttons.each_with_index.map { |button, index| element(button, index, send, key, vars) }
+      buttons = variant.buttons.each_with_index.filter_map { |button, index| element(button, index, send, key, vars) unless left_out?(button, vars) }
       blocks = [ { type: "section", text: { type: "mrkdwn", text: text } } ]
       blocks << { type: "actions", elements: buttons } if buttons.any?
       new(text: text, blocks: blocks)
     end
+
+    # An optional button whose label or value cannot be filled in is not shown (the position of the others, counted for tracked links, does not move).
+    def self.left_out?(button, vars)
+      return false unless button["optional"] == true
+
+      field = button["kind"] == "link" ? "url_template" : "value_template"
+      Template.render(button["label"], vars, escape: :none).nil? || (button[field].present? && Template.render(button[field], vars, escape: :none).nil?)
+    end
+    private_class_method :left_out?
 
     def self.element(button, index, send, key, vars)
       label = Template.render(button["label"], vars, escape: :none)

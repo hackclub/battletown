@@ -10,6 +10,7 @@ class HackatimeSyncJob < ApplicationJob
 
     today = Hours::Days.today(user.time_zone)
     Hours::Sync.call(user, source: Hackatime::HttpSource.new, from: today - (Hackatime::SyncNow::DAYS - 1), to: today)
+    Dms::AfterSync.call(user)
   rescue Hackatime::Client::Error => error
     Rails.logger.info("HackatimeSyncJob skipped (#{error.class} #{error.code})")
   rescue StandardError => error
