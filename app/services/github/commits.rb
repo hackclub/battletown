@@ -41,7 +41,7 @@ module Github
       return result(:not_github) unless repo
 
       if DevFake.active?(connection)
-        commits = DevFake.commits(user).select { |commit| commit[:at] >= from.to_f && commit[:at] < to.to_f }
+        commits = DevFake.commits(user).select { |commit| commit[:author].casecmp?(connection.login) && commit[:at] >= from.to_f && commit[:at] < to.to_f }
         return Result.new(status: :ok, commits: shape(commits), repo: repo)
       end
 

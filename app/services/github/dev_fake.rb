@@ -6,6 +6,8 @@ module Github
   # point checks Config.dev_fake?, so in production and test the fake token is just a token GitHub would refuse.
   module DevFake
     TOKEN = "dev-fake-github-token".freeze
+    LOGIN = "dev-user".freeze
+    TEAMMATE = "dev-teammate".freeze
 
     module_function
 
@@ -15,13 +17,13 @@ module Github
       return unless Config.dev_fake?
 
       connection = GithubConnection.find_or_initialize_by(user_id: user.id)
-      connection.update!(github_uid: "88#{user.id}", login: "dev-user", access_token: TOKEN, scopes: GithubConnection::SCOPE, connected_at: Time.current, needs_reconnect: false)
+      connection.update!(github_uid: "88#{user.id}", login: LOGIN, access_token: TOKEN, scopes: GithubConnection::SCOPE, connected_at: Time.current, needs_reconnect: false)
       connection
     end
 
-    # [{ message:, at: epoch seconds }] this player's fake commits, oldest first.
+    # [{ message:, at: epoch seconds, author: login }] this player's fake commits, oldest first. Some are by a teammate: Commits keeps only the connection's login.
     def commits(user)
-      JSON.parse(File.read(path(user))).map { |row| { message: row["message"].to_s, at: row["at"].to_f } }
+      JSON.parse(File.read(path(user))).map { |row| { message: row["message"].to_s, at: row["at"].to_f, author: row["author"].presence || LOGIN } }
     rescue Errno::ENOENT, JSON::ParserError
       []
     end
@@ -31,7 +33,8 @@ module Github
 
     def add_commit!(user, at: Time.current)
       list = commits(user)
-      list << { message: "Fake commit #{list.size + 1}", at: at.to_f }
+      list << { message: "Fake commit by a teammate", at: at.to_f - 60, author: TEAMMATE }
+      list << { message: "Fake commit #{list.size / 2 + 1}", at: at.to_f, author: LOGIN }
       FileUtils.mkdir_p(File.dirname(path(user)))
       File.write(path(user), JSON.generate(list))
     end

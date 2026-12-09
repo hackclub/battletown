@@ -9,6 +9,10 @@ module Ships
   #   repo      "public", "private" (GitHub says no such repository to the public, so private or gone), "unknown" or "other" (the link is to another git host:
   #             GitHub is never asked, the reviewer looks at the code themselves)
   #   commits   [{ sha, message (first line, 120 chars), at (epoch seconds), seconds (coded time since the previous commit, or nil without spans) }]
+  #             For "other" the commits are the player's own "I've committed" presses (CommitSkip, kind "committed") for this project inside the window, the
+  #             same shape as a GitHub commit (no sha), so everything that reads commits treats them alike; `source: "self_reported"` on the result is the only marker.
+  #             Only the player's own commits count (GitHub's `author=<login>` from their GithubConnection, rows re-checked), so a repository shared with
+  #             others shows only theirs. A player with no GitHub connection cannot be picked out: every commit is kept and `all_authors: true` says so.
   #   spans     [[start, end]] epoch seconds of coded time inside the window, or nil when Hackatime cannot say
   #   from, to  the window as epoch seconds (the player's own days)
   module RepoActivity
@@ -22,7 +26,7 @@ module Ships
     module_function
 
     def call(ship, http: method(:fetch), spans_source: -> { spans(ship) })
-      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}", expires_in: TTL) { build(ship, http, spans_source) }
+      Rails.cache.fetch("ship-repo-activity/#{ship.id}/#{ship.updated_at.to_i}/#{ship.user.github_connection&.login}", expires_in: TTL) { build(ship, http, spans_source) }
     end
 
     def build(ship, http, spans_source)
@@ -32,6 +36,7 @@ module Ships
       spans = safely { spans_source.call }
       commits = []
       repo = "unknown"
+      login = ship.user.github_connection&.login.presence
       match = Projects::RepoUrl::PATTERN.match(Projects::RepoUrl.normalize(ship.repo_url).to_s)
       repo = "other" if !match && Projects::RepoUrl.normalize(ship.repo_url)
       if match
@@ -40,12 +45,22 @@ module Ships
         repo = visibility(repo_response)
         info = repo_info(repo_response) if repo == "public"
         readme = readme_size(http.call("#{path}/readme")) if repo == "public"
-        commits = commit_list(http.call("#{path}/commits?per_page=#{MAX_COMMITS}&since=#{from.utc.iso8601}&until=#{to.utc.iso8601}")) if repo == "public"
+        query = { per_page: MAX_COMMITS, since: from.utc.iso8601, until: to.utc.iso8601, author: login }.compact.to_query
+        commits = commit_list(http.call("#{path}/commits?#{query}"), login) if repo == "public"
       end
       commits = with_stats(commits, http, path) if repo == "public"
+      commits = self_reported(ship, from, to) if repo == "other"
       attributed = attribute(commits, spans, from.to_f)
-      { repo: repo, info: info || {}, readme: readme, commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
+      { repo: repo, source: (repo == "other" ? "self_reported" : "github"), info: info || {}, readme: readme, all_authors: (repo == "public" && login.nil?), commits: attributed, spans: spans, from: from.to_f, to: to.to_f,
         uncommitted: spans && overlap(spans, (commits.last&.dig(:at) || from.to_f), to.to_f).round }
+    end
+
+    # A non-GitHub link has no commits to read, so the player's "I've committed" presses in the window stand in for them, oldest first. Old "skip" rows are not
+    # commits and are left out.
+    def self_reported(ship, from, to)
+      CommitSkip.where(user_id: ship.user_id, project_id: ship.project_id, kind: "committed", created_at: from..to).order(:created_at).map do |press|
+        { sha: nil, short: nil, message: "Marked as committed", body: nil, at: press.created_at.to_f }
+      end
     end
 
     def visibility(response)
@@ -79,11 +94,13 @@ module Ships
       nil
     end
 
-    def commit_list(response)
+    def commit_list(response, login = nil)
       code, body = response
       return [] unless code == 200
 
       Array(JSON.parse(body.to_s)).filter_map do |row|
+        next if login && !row.dig("author", "login").to_s.casecmp?(login)
+
         at = Time.zone.parse(row.dig("commit", "committer", "date").to_s)&.to_f
         full = row.dig("commit", "message").to_s
         { sha: row["sha"].to_s, short: row["sha"].to_s.first(7), message: full.lines.first.to_s.strip.first(120), body: full.lines.drop(1).join.strip.first(300), at: at } if at

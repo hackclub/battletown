@@ -61,4 +61,29 @@ class Github::CommitsTest < ActiveSupport::TestCase
     stub_method(Github::Api, :get, ->(*, **) { raise "boom" }) { assert_equal :error, today.status }
     stub_method(Github::Api, :get, ->(*, **) { [ 200, "not json" ] }) { assert_equal :error, today.status }
   end
+
+  test "the uncommitted clock's lookup (since) also drops a teammate's commit" do
+    connect
+    rows = [ commit_row(login: "octo", at: Time.utc(2026, 11, 14, 9)), commit_row(login: "someone-else", at: Time.utc(2026, 11, 14, 11)) ]
+    result = nil
+    stub_method(Github::Api, :get, ->(*, **) { [ 200, JSON.generate(rows) ] }) { result = Github::Commits.since(user: @user.reload, project: @project, from: Time.utc(2026, 11, 14), fresh: true) }
+    assert_equal 1, result.count
+    assert_equal Time.utc(2026, 11, 14, 9).to_f, result.commits.first[:at]
+  end
+
+  test "the development fake keeps the player's commits and drops a teammate's" do
+    user = @user
+    Github::DevFake.reset!(user)
+    GithubConnection.create!(user: user, github_uid: "88#{user.id}", login: Github::DevFake::LOGIN, access_token: Github::DevFake::TOKEN, scopes: "read:user", connected_at: Time.current)
+    previous = Rails.configuration.x.github.dev_fake
+    Rails.configuration.x.github.dev_fake = true
+    Github::DevFake.add_commit!(user, at: Time.utc(2026, 11, 14, 9))
+    assert_equal 2, Github::DevFake.commits(user).size
+    result = Github::Commits.today(user: user.reload, project: @project, date: DATE)
+    assert_equal 1, result.count
+    assert_equal [ "Fake commit 1" ], result.commits.map { |c| c[:message] }
+  ensure
+    Rails.configuration.x.github.dev_fake = previous
+    Github::DevFake.reset!(user)
+  end
 end

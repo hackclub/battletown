@@ -112,9 +112,12 @@ export default class extends Controller {
     const box = this.timelineTarget
     box.replaceChildren()
     const commits = data.commits || []
-    if (data.repo !== "public") { this.evidence("timeline", data.repo === "other" ? "The commit history is only drawn for GitHub: open the link and check it yourself." : "No commit history to show."); return }
+    const selfReported = data.source === "self_reported" && commits.length > 0
+    if (data.repo !== "public" && !selfReported) { this.evidence("timeline", data.repo === "other" ? "The commit history is only drawn for GitHub: open the link and check it yourself." : "No commit history to show."); return }
     const stats = this.cadence(data, commits)
-    this.evidence("timeline", stats.text)
+    const note = selfReported ? "Not on GitHub: these are the times the player pressed \"I've committed\", not real commits. Open the link to check. " : ""
+    const everyone = data.all_authors ? " Shows every commit in the repo: this player hasn't connected GitHub, so their own can't be picked out." : ""
+    this.evidence("timeline", note + stats.text + everyone)
     if (stats.verdict) this.auto("timeline", stats.verdict)
     const known = !!data.spans
     const HOUR = 3600
@@ -167,7 +170,7 @@ export default class extends Controller {
       if (!block.commit) hours.appendChild(make("span", "commit-line__question", `${known ? " " : ""}uncommitted work?`))
       bar.appendChild(hours)
       const commit = block.commit
-      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short}: ${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
+      bar.title = `${new Date(block.from * 1000).toLocaleString()} to ${new Date(block.to * 1000).toLocaleString()}${known ? `, ${fmt(block.seconds)} coded` : ""}${commit ? `\n${commit.short ? `${commit.short}: ` : ""}${commit.message}${typeof commit.additions === "number" ? ` (+${commit.additions} \u2212${commit.deletions})` : ""}` : ""}`
       lapse.filter((item) => item.at >= block.from && item.at < block.to).forEach((item) => {
         const mark = make("a", "commit-line__lapse")
         mark.href = item.url
