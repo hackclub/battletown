@@ -85,6 +85,34 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     assert_no_match(/\{|\}/, verified)
   end
 
+  test "ship_approved says coded versus approved hours with the reason, and the unlock note follows the spend state" do
+    5.times { |i| code(@user, D[7 + i], HOUR) }
+    ship = submit_ship(@project)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: 4 * HOUR, reduction_reason: "The demo was down for an hour", now: NOON)
+    row = queue("ship_approved", ship.id)
+    @user.update_columns(verification_status: "needs_submission")
+    assert_includes text_for(row), "You coded 5 hours and the reviewer approved 4: The demo was down for an hour."
+    email = Notifications::Email::Content.build(row, @user)
+    assert_equal "You coded 5 hours and the reviewer approved 4: The demo was down for an hour.", email[:reduction]
+    assert_includes email[:unlock_note], "verify your identity with Hack Club"
+
+    @user.update_columns(verification_status: "pending")
+    assert_includes Notifications::Email::Content.build(row, @user)[:unlock_note], "finishes checking your identity"
+    @user.update_columns(verification_status: "ineligible")
+    assert_includes Notifications::Email::Content.build(row, @user)[:unlock_note], "can't be verified for this program"
+    @user.update_columns(verification_status: "verified")
+    assert_nil Notifications::Email::Content.build(row, @user)[:unlock_note]
+    assert_equal "", Notifications::Message.reduction_text(approved_ship_for_full_hours)
+  end
+
+  def approved_ship_for_full_hours
+    other = make_project(@user, name: "Other", hackatime: "other-proj")
+    code(@user, D[20], HOUR, hackatime: "other-proj")
+    ship = submit_ship(other)
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds, reduction_reason: "Fewer hours", now: NOON)
+    ship.reload
+  end
+
   test "ship_rejected carries the reason and a link to the ship, and says the project can't be shipped again" do
     code(@user, D[7], HOUR)
     ship = submit_ship(@project)

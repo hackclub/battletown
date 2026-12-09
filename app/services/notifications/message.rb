@@ -88,11 +88,11 @@ module Notifications
       return nil unless ship
 
       # Flag `earning_boosts` off: one total and no breakdown, exactly as before.
-      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], breakdown: "",
+      return { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: ship.coin_breakdown[:total], reduction: reduction_text(ship), breakdown: "",
                unlock_note: unlock_note(user), link: Links.ship(ship) } unless Features.enabled?(:earning_boosts)
 
       breakdown = ship.coin_lines
-      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned],
+      { project: short(ship.project.display_name), hours: hours_text(ship.approved_seconds), coins: breakdown[:earned], reduction: reduction_text(ship),
         breakdown: breakdown_text(ship, user, breakdown), unlock_note: unlock_note(user), link: Links.ship(ship) }
     end
 
@@ -154,13 +154,30 @@ module Notifications
       { boost_days: Game::ReturningBoost.config.boost_days, link: Links.dashboard }
     end
 
-    def unlock_note(user)
+    # " Your coins unlock when ..." for Slack: the sentence below with a space before it, or "" for someone who can spend.
+    def unlock_note(user) = unlock_text(user).then { |text| text ? " #{text}" : "" }
+
+    # What the player is told about spending their approved coins, from their spend state (the same states the ship page's note shows: not verified,
+    # pending, can't be verified, not eligible, needs a recheck). Nil when they can spend. One plain sentence or two.
+    def unlock_text(user)
       case user.spend_state
-      when :ready then ""
-      when :not_eligible then " Your coins are saved, but prizes are only available to people who qualify for Hack Club YSWS programs. #{Eligibility::Config.current.help_line}"
-      when :stale then " #{Shop::NeedsRecheck::TEXT} Your coins are saved and you keep earning."
-      else " Your coins unlock when you verify your identity with Hack Club (#{ShopHelper::VERIFY_URL}). You keep earning in the meantime."
+      when :ready then nil
+      when :not_eligible then "Your coins are saved, but prizes are only available to people who qualify for Hack Club YSWS programs. #{Eligibility::Config.current.help_line}"
+      when :stale then "#{Shop::NeedsRecheck::TEXT} Your coins are saved and you keep earning."
+      else
+        if user.verification_ineligible? then "Your Hack Club account can't be verified for this program right now. Your coins are saved and you keep earning. Ask us in #{Support.where_to_ask} and we'll help."
+        elsif user.verification_pending? then "Your coins unlock when Hack Club finishes checking your identity. You keep earning in the meantime."
+        else "Your coins unlock when you verify your identity with Hack Club (#{ShopHelper::VERIFY_URL}). You keep earning in the meantime."
+        end
       end
+    end
+
+    # " You coded 5 hours and the reviewer approved 4: the reason." when the approved time is less than the coded time, else "". `reason` is shortened
+    # on a word (never a link) for Slack; the email passes it whole.
+    def reduction_text(ship, reason: sentence(ship.approved_hours_reason))
+      return "" unless ship.approved_seconds.to_i < ship.coded_seconds.to_i
+
+      " You coded #{hours_text(ship.coded_seconds)} hours and the reviewer approved #{hours_text(ship.approved_seconds)}#{ship.approved_hours_reason.present? ? ": #{reason}" : "."}"
     end
 
     # 5, 2.5 (never 5.0).
