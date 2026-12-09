@@ -4,32 +4,36 @@
     is ever built from them in the browser. The price is in the choice's own words ("Large, +5 coins") so it is in its accessible name, not just the look.
     `form_id` ties the inputs to a form elsewhere on the page (the order form), so this can sit outside it. `ask_required: false` (the change page) makes
     the browser insist on a pick only in a required group the order already has one in: a group made required after the order was placed is left as it is
-    unless the buyer picks (Orders::ChangeOptions), so it must not stop them saving a change somewhere else. -%>
+    unless the buyer picks (Orders::ChangeOptions), so it must not stop them saving a change somewhere else. A choice with its own picture carries its
+    paths (`data-image`, `data-cutout`) and one on sale its old surcharge (`data-was-delta`), so the picker can swap the picture and the struck old
+    price; every id starts with the group's `id_base`, so an Armoury pop-up's prefixed form never repeats another's. -%>
 <div class="shop-options" data-action="change->option-picker#update keydown->option-picker#holdEnter">
   <% form.groups.each do |group| %>
     <% need = group.required? ? "(required)" : "(optional)" %>
     <% floor = option_group_floor(group) %>
+    <% was_floor = (group.min_was_delta if group.min_was_delta != floor) %>
     <% must_pick = group.required? && (ask_required || group.selected_key.present?) %>
     <% if group.options.size > ShopHelper::OPTION_RADIOS_UP_TO %>
-      <div class="field shop-options__group" data-option-picker-target="group" data-min-delta="<%= floor %>">
-        <label for="shop-option-<%= group.key %>" id="<%= group.legend_id %>"><%= group.label %> <span class="shop-options__need"><%= need %></span></label>
-        <%= tag.select id: "shop-option-#{group.key}", name: group.field_name, class: "select", required: must_pick, form: form_id,
+      <%= tag.div class: "field shop-options__group", data: { option_picker_target: "group", min_delta: floor, min_was_delta: was_floor } do %>
+        <label for="<%= group.id_base %>" id="<%= group.legend_id %>"><%= group.label %> <span class="shop-options__need"><%= need %></span></label>
+        <%= tag.select id: group.id_base, name: group.field_name, class: "select", required: must_pick, form: form_id,
                        data: { option_picker_target: "choice" } do %>
           <option value="" data-delta="0"><%= group.required? ? "Choose" : "No choice" %></option>
           <% group.options.each do |option| %>
-            <option value="<%= option.key %>" data-delta="<%= option.coins_delta %>" <%= "selected" if option.selected? %>>
+            <%= tag.option value: option.key, selected: option.selected?,
+                           data: { delta: option.coins_delta, was_delta: option.was_coins_delta, image: option.image, cutout: option.cutout_image } do %>
               <%= option.label %><%= ", #{option.price_text}" if option.price_text %><%= " (no longer offered)" if option.retired? %>
-            </option>
+            <% end %>
           <% end %>
         <% end %>
-      </div>
+      <% end %>
     <% else %>
-      <fieldset class="field shop-options__group" data-option-picker-target="group" data-min-delta="<%= floor %>">
+      <%= tag.fieldset class: "field shop-options__group", data: { option_picker_target: "group", min_delta: floor, min_was_delta: was_floor } do %>
         <legend id="<%= group.legend_id %>"><%= group.label %> <span class="shop-options__need"><%= need %></span></legend>
         <%# An optional group has a real "No choice" radio, so taking a pick back is an ordinary radio move, never "click it again". -%>
         <% unless group.required? %>
-          <label class="option shop-options__choice" for="shop-option-<%= group.key %>-none">
-            <%= tag.input type: "radio", id: "shop-option-#{group.key}-none", name: group.field_name, value: "", checked: group.selected_key.nil?, form: form_id,
+          <label class="option shop-options__choice" for="<%= group.id_base %>-none">
+            <%= tag.input type: "radio", id: "#{group.id_base}-none", name: group.field_name, value: "", checked: group.selected_key.nil?, form: form_id,
                           data: { option_picker_target: "choice", delta: 0 } %>
             <span>No choice</span>
           </label>
@@ -37,13 +41,14 @@
         <% group.options.each do |option| %>
           <label class="option shop-options__choice" for="<%= option.input_id %>">
             <%= tag.input type: "radio", id: option.input_id, name: group.field_name, value: option.key, checked: option.selected?, required: must_pick, form: form_id,
-                          data: { option_picker_target: "choice", delta: option.coins_delta } %>
+                          data: { option_picker_target: "choice", delta: option.coins_delta, was_delta: option.was_coins_delta, image: option.image,
+                                  cutout: option.cutout_image } %>
             <span class="shop-options__text">
               <%= option.label %><% if option.price_text %><span class="shop-options__price"><span class="visually-hidden">, </span><%= option.price_text %></span><% end %><% if option.retired? %> <span class="shop-options__retired">(no longer offered)</span><% end %>
             </span>
           </label>
         <% end %>
-      </fieldset>
+      <% end %>
     <% end %>
   <% end %>
 </div>

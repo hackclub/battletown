@@ -320,7 +320,7 @@ class AdminShopOptionsTest < ActionDispatch::IntegrationTest
     red = ShopOption.find_by!(key: "red")
     assert_equal [ 5, 4 ], [ red.coins_delta, red.position ]
     row = audit_rows("shop_option_created").sole
-    assert_equal({ "shop_item_key" => "tshirt", "group_key" => "colour", "option_key" => "red", "coins_delta" => 5 }, row.metadata)
+    assert_equal({ "shop_item_key" => "tshirt", "group_key" => "colour", "option_key" => "red", "coins_delta" => 5, "extra_cost_cents" => 0, "picture" => false }, row.metadata)
     with_feature(:shop_options) { assert_equal [ [ "black", 0 ], [ "red", 5 ] ], Prize.find("tshirt").option_groups.first.options.map { |option| [ option.key, option.coins_delta ] } }
     post options_path("colour"), params: { shop_option: { key: "green", label: "Green", coins_delta: "" } }
     assert_equal 0, ShopOption.find_by!(key: "green").coins_delta, "blank means no extra cost"
@@ -381,6 +381,56 @@ class AdminShopOptionsTest < ActionDispatch::IntegrationTest
     assert_not_includes row.metadata.to_json, "Crimson"
     snapshot = order.reload.option_lines.sole
     assert_equal [ "Red", 5 ], [ snapshot.option_label, snapshot.coins_delta ]
+  end
+
+  test "the extra cost in dollars and the extra coins before a sale: shown, saved as cents and coins, audited as numbers, players never see the cost" do
+    shop = make_options_shop!
+    get page
+    assert_select "input#option-colour-red-cost[form=option-colour-red-form][name='shop_option[extra_cost_usd]'][value='0.00']"
+    assert_select "input#option-colour-red-was[form=option-colour-red-form][name='shop_option[was_coins_delta]']"
+    assert_select "label[for=option-colour-red-cost]", text: /Extra cost to Hack Club in US dollars for Red/
+    patch options_path("colour", "red"), params: { shop_option: { extra_cost_usd: "$15.50", was_coins_delta: "9", lock_version: shop.red.lock_version } }
+    assert_redirected_to "#{page}#group-colour"
+    assert_equal [ 1550, 9, 5 ], shop.red.reload.values_at(:extra_cost_cents, :was_coins_delta, :coins_delta)
+    row = audit_rows("shop_option_updated").sole
+    assert_equal({ "shop_item_key" => "tshirt", "group_key" => "colour", "option_key" => "red", "changed" => "extra_cost_cents was_coins_delta",
+                   "extra_cost_cents_before" => 0, "extra_cost_cents_after" => 1550, "was_coins_delta_before" => nil, "was_coins_delta_after" => 9 }, row.metadata)
+    assert_empty AdminAudit::Metadata.problems(row.metadata)
+    get page
+    assert_select "input#option-colour-red-cost[value='15.50']"
+    # clearing "before the sale" ends that choice's sale; a blank or mistyped cost is refused, never read as 0
+    patch options_path("colour", "red"), params: { shop_option: { was_coins_delta: "", lock_version: shop.red.reload.lock_version } }
+    assert_nil shop.red.reload.was_coins_delta
+    [ "", "fifteen", "-1" ].each do |typed|
+      patch options_path("colour", "red"), params: { shop_option: { extra_cost_usd: typed, lock_version: shop.red.reload.lock_version } }
+      assert_response :unprocessable_content
+      assert_select ".error-summary li", text: /Extra cost must be a dollar amount/
+      assert_select "#option-colour-red-cost[value='#{typed}']"
+    end
+    patch options_path("colour", "red"), params: { shop_option: { was_coins_delta: "5", lock_version: shop.red.reload.lock_version } }
+    assert_response :unprocessable_content
+    assert_select ".error-summary li", text: /Extra coins before the sale must be more than the extra coins \(5\)/
+    assert_equal 1550, shop.red.reload.extra_cost_cents
+    with_feature(:shop_options) do
+      sign_in_as @buyer
+      get "/shop/items/tshirt"
+      assert_no_match(/15\.50|1550/, response.body)
+    end
+  end
+
+  test "a new choice can start with an extra cost and on sale; a blank cost is none" do
+    make_options_shop!
+    post options_path("colour"), params: { shop_option: { key: "white", label: "White", coins_delta: "100", extra_cost_usd: "40", was_coins_delta: "150" } }
+    white = ShopOption.find_by!(key: "white")
+    assert_equal [ 4000, 150 ], white.values_at(:extra_cost_cents, :was_coins_delta)
+    assert_equal({ "shop_item_key" => "tshirt", "group_key" => "colour", "option_key" => "white", "coins_delta" => 100, "extra_cost_cents" => 4000, "picture" => false,
+                   "was_coins_delta" => 150 }, audit_rows("shop_option_created").sole.metadata)
+    post options_path("colour"), params: { shop_option: { key: "green", label: "Green", extra_cost_usd: "" } }
+    assert_equal 0, ShopOption.find_by!(key: "green").extra_cost_cents
+    post options_path("colour"), params: { shop_option: { key: "blue", label: "Blue", extra_cost_usd: "a lot" } }
+    assert_response :unprocessable_content
+    assert_select "#new-option-colour-cost[value='a lot']"
+    assert_nil ShopOption.find_by(key: "blue")
   end
 
   test "two admins saving the same choice: the second is told and nothing is overwritten" do
