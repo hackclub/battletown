@@ -178,7 +178,6 @@ class Dms::Pacing::LivingFatigueTest < ActiveSupport::TestCase
     send = decide_at(@user, at(13))
     assert_equal "ship_costing", send.dm_message.key, "critical still goes"
     assert send.vars[Dms::Pacing::Extras::OFFER]
-    assert_includes adapter.calls.last[:text], "Only coin and streak alerts".downcase.sub("only", "only") if false
     assert_equal "quiet", DmDecision.last.level
     assert_includes adapter.calls.last[:blocks].last[:elements].map { |e| e[:text][:text] }, "Only coin and streak alerts"
   end
@@ -222,7 +221,9 @@ class Dms::Pacing::LivingFatigueTest < ActiveSupport::TestCase
     send = card!("ship_costing", at: at(11), vars: { "step" => 3 })
     press(send, "keep_alerts")
     assert_not @user.reload.dms_critical_only?
-    assert_raises(StandardError) { press(send, "critical_only", slack_id: "UOTHER") } rescue nil
-    assert_not @user.reload.dms_critical_only?
+    updates_before = adapter.updates.size
+    assert_raises(SlackInteractions::WrongClicker) { press(send, "critical_only", slack_id: "UOTHER") }
+    assert_not @user.reload.dms_critical_only?, "a press from someone else changes nothing"
+    assert_equal updates_before, adapter.updates.size, "and edits nothing"
   end
 end

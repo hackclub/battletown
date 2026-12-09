@@ -35,6 +35,28 @@ class Dms::Pacing::DeciderTest < ActiveSupport::TestCase
     assert_equal 0, DmDecision.count
   end
 
+  test "the 15-minute tick does nothing, calls nothing and logs nothing while every message is off" do
+    DmMessage.update_all(enabled: false)
+    code_until(at(10), 370)
+    @user.update_columns(slack_id: "U123ABC")
+    stub_method(Hackatime::SyncNow, :later, ->(*) { raise "the tick must not sync while pacing is off" }) do
+      result = Dms::Pacing::Tick.call(now: at(10, 30))
+      assert_equal [ 0, 0, 0 ], [ result.scanned, result.offered, result.swallowed ]
+    end
+    assert_equal 0, DmDecision.count
+    assert_equal 0, DmSend.count
+  end
+
+  test "the tick runs the decider for a player who coded in the last two days, and skips one who did not" do
+    code_until(at(10), 370)
+    quiet_player = pacing_player
+    result = Dms::Pacing::Tick.call(now: at(10, 30))
+    assert_equal 1, result.scanned
+    assert_equal 1, result.offered
+    assert_equal "tick", DmDecision.where(user_id: @user.id).last.trigger
+    assert_equal 0, DmDecision.where(user_id: quiet_player.id).count
+  end
+
   test "an unonboarded player, a player with no Slack id and a muted player are never considered" do
     code_until(at(10), 370)
     @user.update_columns(slack_id: nil)
@@ -57,7 +79,9 @@ class Dms::Pacing::DeciderTest < ActiveSupport::TestCase
     code_until(at(10), 370)
     send = decide_at(@user, at(10, 30))
     assert_equal "ship_costing", send.dm_message.key
-    assert_includes DmDecision.last.suppressed.map { |entry| entry["need"] }, "commit" if DmDecision.last.suppressed.any?
+    assert_equal "critical", DmDecision.last.winner_lane
+    assert_includes DmDecision.last.candidates.map { |c| c["key"] }, "commit_reminder", "the commit message was due too"
+    assert DmDecision.last.suppressed.any? { |entry| entry["key"] == "commit_reminder" }, "and it did not go on its own"
   end
 
   test "ship and commit become one message: the ship step with a Commit button" do

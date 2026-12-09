@@ -272,6 +272,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.check_constraint "source::text = ANY (ARRAY['heartbeats'::character varying::text, 'sync'::character varying::text])", name: "day_marks_source_check"
   end
 
+  create_table "dm_decisions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.datetime "ran_at", null: false
+    t.string "trigger", limit: 12, null: false
+    t.string "level", limit: 16, default: "normal", null: false
+    t.string "winner_key", limit: 60
+    t.string "winner_lane", limit: 10
+    t.bigint "send_id"
+    t.jsonb "candidates", default: [], null: false
+    t.jsonb "suppressed", default: [], null: false
+    t.jsonb "state", default: {}, null: false
+    t.boolean "swallowed_critical", default: false, null: false
+    t.datetime "created_at", null: false
+    t.index ["ran_at"], name: "index_dm_decisions_on_ran_at"
+    t.index ["ran_at"], name: "index_dm_decisions_swallowed", where: "swallowed_critical"
+    t.index ["user_id", "ran_at"], name: "index_dm_decisions_on_user_id_and_ran_at"
+  end
+
   create_table "dm_messages", force: :cascade do |t|
     t.string "key", limit: 60, null: false
     t.string "name", limit: 120, null: false
@@ -288,8 +306,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.bigint "winner_variant_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "lane", limit: 10, default: "comfort", null: false
     t.index ["key"], name: "index_dm_messages_on_key", unique: true
     t.check_constraint "holdout_percent >= 0 AND holdout_percent <= 100", name: "dm_messages_holdout_percent_check"
+    t.check_constraint "lane::text = ANY (ARRAY['critical'::character varying, 'comfort'::character varying, 'delight'::character varying]::text[])", name: "dm_messages_lane_check"
   end
 
   create_table "dm_sends", force: :cascade do |t|
@@ -316,12 +336,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.boolean "test", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "retired_at"
+    t.datetime "last_edited_at"
+    t.bigint "host_send_id"
     t.index ["dm_message_id", "created_at"], name: "index_dm_sends_on_dm_message_id_and_created_at"
     t.index ["dm_variant_id"], name: "index_dm_sends_on_dm_variant_id"
+    t.index ["host_send_id"], name: "index_dm_sends_on_host_send_id", where: "(host_send_id IS NOT NULL)"
     t.index ["notification_id"], name: "index_dm_sends_on_notification_id"
     t.index ["token"], name: "index_dm_sends_on_token", unique: true
     t.index ["user_id", "dm_message_id", "subject_key"], name: "index_dm_sends_one_offer_per_subject", unique: true
     t.index ["user_id", "sent_at"], name: "index_dm_sends_on_user_id_and_sent_at"
+    t.index ["user_id", "slack_ts"], name: "index_dm_sends_live_cards", where: "((slack_ts IS NOT NULL) AND (retired_at IS NULL))"
     t.check_constraint "status::text = ANY (ARRAY['held_out'::character varying, 'queued'::character varying, 'sent'::character varying, 'skipped'::character varying, 'failed'::character varying]::text[])", name: "dm_sends_status_check"
   end
 
@@ -1315,6 +1340,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.datetime "dashboard_tour_seen_at"
     t.jsonb "prize_options", default: {}, null: false
     t.datetime "dm_muted_at"
+    t.datetime "dm_critical_only_at"
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
@@ -1389,6 +1415,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
   add_foreign_key "commit_skips", "users", on_delete: :cascade
   add_foreign_key "daily_results", "users", on_delete: :cascade
   add_foreign_key "day_marks", "users", on_delete: :cascade
+  add_foreign_key "dm_decisions", "users", on_delete: :cascade
   add_foreign_key "dm_messages", "dm_variants", column: "winner_variant_id", on_delete: :nullify
   add_foreign_key "dm_sends", "dm_messages"
   add_foreign_key "dm_sends", "dm_variants", on_delete: :nullify

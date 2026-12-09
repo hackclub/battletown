@@ -27,9 +27,38 @@ class AdminMessagesTest < ActionDispatch::IntegrationTest
     Notifications::Slack.define_singleton_method(:adapter, original)
   end
 
+  test "the index shows each message's lane, the fatigue levels, the held-back table and a swallowed-critical count of zero" do
+    as_admin(@admin)
+    DmDecision.create!(user: @player, ran_at: Time.current, trigger: "sync", level: "quiet", winner_key: nil, candidates: [ { "key" => "x" } ],
+                       suppressed: [ { "key" => "commit_reminder", "lane" => "comfort", "reason" => "budget" } ], state: {})
+    get admin_messages_path
+    assert_response :success
+    assert_select "#swallowed-critical .badge--success", "0"
+    assert_select "td[data-label=Lane]"
+    assert_select "caption", text: "Held back"
+    assert_select "td", text: /commit_reminder: budget/
+  end
+
+  test "a swallowed critical message turns the count red and is marked in the held-back table" do
+    as_admin(@admin)
+    DmDecision.create!(user: @player, ran_at: Time.current, trigger: "tick", level: "normal", winner_key: nil, candidates: [], swallowed_critical: true,
+                       suppressed: [ { "key" => "ship_costing", "lane" => "critical", "reason" => "engine_declined" } ], state: {})
+    get admin_messages_path
+    assert_select "#swallowed-critical .badge--danger", "1"
+    assert_select "td", text: /CRITICAL/
+  end
+
+  test "the editor saves a lane, and refuses one that does not exist" do
+    as_admin(@admin)
+    patch admin_message_path(@message), params: form(lane: "critical")
+    assert_equal "critical", @message.reload.lane
+    patch admin_message_path(@message), params: form(lane: "urgent")
+    assert_response :unprocessable_content
+    assert_equal "critical", @message.reload.lane
+  end
+
   def form(**overrides)
-    { message: { name: "Cheer", description: "d", trigger: "scheduled", audience: "everyone", cooldown_hours: "12", max_sends_per_user: "", counts_toward_caps: "1",
-                 holdout_percent: "10", enabled: "0",
+    { message: { lane: "comfort", name: "Cheer", description: "d", trigger: "scheduled", audience: "everyone", cooldown_hours: "12", max_sends_per_user: "", holdout_percent: "10", enabled: "0",
                  variants: { "1" => { id: @a.id, label: "a", body: "Hi {name}", weight: "1", active: "1" },
                              "2" => { id: @b.id, label: "b", body: "Hey {name}", weight: "2", active: "1", buttons: { "1" => { label: "Open", kind: "link", target: "{dashboard_url}", style: "" } } } } }.deep_merge(overrides) }
   end
