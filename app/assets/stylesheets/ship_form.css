@@ -114,7 +114,9 @@
 .ship-addquest { position: relative; }
 .ship-add { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2.25rem; padding: 0 var(--space-3); border: 2px dashed var(--color-field-border); border-radius: var(--radius-full); font-size: var(--text-base); font-weight: 800; color: var(--color-ink-blue); cursor: pointer; list-style: none; }
 .ship-add::-webkit-details-marker { display: none; }
-.ship-addquest__menu { position: absolute; z-index: 5; left: 0; top: calc(100% + var(--space-2)); display: grid; gap: var(--space-1); min-width: 16rem; margin: 0; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); list-style: none; }
+/* In flow, not floating: .ship-sheet clips overflow, so a floating menu was cut off and could not be scrolled to. It grows the row and scrolls inside itself. */
+.ship-addquest[open] { flex-basis: 100%; }
+.ship-addquest__menu { max-height: min(20rem, 50vh); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--space-1); min-width: min(16rem, 100%); margin: var(--space-2) 0 0; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: 0 4px 0 var(--color-cool-tint-edge); list-style: none; }
 .ship-addquest__menu button { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap-size); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; font-weight: 700; cursor: pointer; }
 .ship-addquest__menu button:hover { background: var(--color-surface-raised); }
 
@@ -169,3 +171,5 @@
 .ship-form .tutorial-field__choices .option:has(input:checked) { border-color: var(--color-ink-blue); }
 .ship-form .tutorial-field__detail { margin-top: var(--space-2); border-top: 0; padding-top: 0; }
 .ship-side .ship-submit { font-size: 1.05rem; padding-inline: var(--space-3); }
+
+.ship-quest-remove { justify-self: start; margin-inline-start: -0.9rem; --btn-fg: var(--color-ink-blue); }
