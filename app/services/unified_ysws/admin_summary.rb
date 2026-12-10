@@ -5,11 +5,10 @@ module UnifiedYsws
   module AdminSummary
     # How many rows the page lists for a person to look at (outbox ids, ship ids, ages and codes only).
     ROWS_SHOWN = 20
-    # Submission fields no row ever fills, and why (the PR and docs/unified-airtable-setup.md say more).
+    # Submission fields no row ever fills, and why (the alternate tracking method is filled only when a ship counted Lapse time) (the PR and docs/unified-airtable-setup.md say more).
     NEVER_FILLED = {
       "GitHub Username" => "Hack Club Auth has no GitHub username, and the repo's owner may be somebody else",
-      "Justification - Specific Technical Features" => "filled from the reviewer's technical features box once its field id is set (never for ships approved before that box existed)",
-      "Justification - Alternate Tracking Method" => "Battletown counts Hackatime time only"
+      "Justification - Specific Technical Features" => "filled from the reviewer's technical features box once its field id is set (never for ships approved before that box existed)"
     }.freeze
 
     Row = Data.define(:id, :ship_id, :age, :error_code, :attempts)

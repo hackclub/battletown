@@ -46,8 +46,8 @@ The field list is a copy of Save Point's base, read (read only) on 2026-12-03: `
 | 24 | `Justification - Lapse Links, comma-separated` | Long text | no |
 | 25 | `Justification - Specific Technical Features` | Long text | yes, optional: the reviewer's "Specific technical features" box on approval (`justification_technical` in `config/airtable.yml`; leave the id blank and it is simply not sent) |
 | 26 | `Justification - Deflation Justification` | Long text | yes, when fewer hours were approved than coded |
-| 27 | `Justification - Alternate Tracking Method` | Long text | no |
-| 28 | `Justification - Additional Justification` | Long text | yes: the approval, and a link to the ship's staff page |
+| 27 | `Justification - Alternate Tracking Method` | Long text | yes, optional, only when Lapse time was counted on the ship: how many hours of Lapse recordings counted as art, as coding, and not at all (`justification_alternate` in `config/airtable.yml`; leave the id blank and it is simply not sent) |
+| 28 | `Justification - Additional Justification` | Long text | yes: who reviewed and when, the checks answered yes, commits in the window, AI, art and Lapse figures, "No deflation was applied." when nothing was cut, and a link to the ship's staff page |
 | 29 | `Optional - Override Duplicate Justification` | Long text | yes, when the code URL is already in Unified or an earlier Battletown ship of it was approved |
 | 30 | `Optional - Override Age Justification` | Long text | no |
 | 31 | `Automation - Submit to Unified YSWS` | Checkbox, icon "check", colour green (bright) | yes: **ticked when the row is created** (every row is complete) |

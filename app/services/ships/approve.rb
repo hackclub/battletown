@@ -50,6 +50,8 @@ module Ships
       end
       # The reason box comes filled with the limits' own sentence (the reviewer may add to or change it), as Savepoint keeps it in deflation_reason.
       stored_reason = ((reduction.presence || limits.reason)&.first(800) if lowered)
+      # Whatever the cut, the Unified YSWS justification must say why: the limits' own sentence counts, a bare rounding-sized cut does not.
+      raise Invalid, "Say why the hours were lowered." if lowered && stored_reason.blank?
       # The blockers are enforced by the review page (Admin::ShipsController, through ApprovalBlockers.check!); here the reasons that lifted them are only kept.
       blockers = ApprovalBlockers.call(ship)
       Game::Settle.call(ship.user, through: now)

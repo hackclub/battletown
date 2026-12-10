@@ -82,7 +82,13 @@ export default class extends Controller {
 
   applyActivity(data) {
     const repoText = { public: "Public (checked on GitHub).", private: "GitHub says this repository is private or does not exist.", unknown: "GitHub did not answer: check it yourself.", other: "This code is not on GitHub: open the link and check it yourself." }
-    if (typeof data.readme === "number") this.inputs = { readme: data.readme }
+    // What the page saw, kept with the draft: the server keeps it with the decision, and the Unified YSWS justification reads it back.
+    this.inputs = {
+      ...(typeof data.readme === "number" ? { readme: data.readme } : {}),
+      ...(Array.isArray(data.commits) ? { commits: data.commits.length, commits_self_reported: data.source === "self_reported" } : {}),
+      ...(data.repo ? { repo: data.repo } : {}),
+      ...(data.originality?.status ? { originality: data.originality.status } : {})
+    }
     const carry = this.carryValue || {}
     if (typeof data.readme === "number" && carry.readme === data.readme) this.carry("readme", "")
     this.evidence("public_repo", repoText[data.repo] || repoText.unknown)
@@ -354,7 +360,7 @@ export default class extends Controller {
     const overrides = {}
     this.element.querySelectorAll("input[id^='override-']").forEach((input) => { overrides[input.id.replace("override-", "")] = input.value })
     const body = {
-      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: this.inputs || {}, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
+      answers: Object.fromEntries([...this.answers].filter(([key]) => !this.autos.has(key) && !this.carried.has(key) && !this.suggested.has(key))), dismissed: [...this.dismissed], inputs: { ...(this.inputs || {}), checks: Object.fromEntries(this.answers) }, outcome: this.manual || "", note: this.edited_ ? this.noteTarget.value : "",
       technical_features: document.getElementById("ship-technical-features")?.value || "", overrides, base: this.baseAt, force: this.force ? "1" : ""
     }
     try {
@@ -416,11 +422,15 @@ export default class extends Controller {
     this.save()
   }
 
-  send() {
+  async send() {
     const outcome = this.outcome()
     if (outcome === "approve") {
       const button = document.getElementById(this.approveValue)
-      if (button && !button.disabled) button.click()
+      if (!button || button.disabled) return
+      // The decision clears the draft, so the final answers are saved first: the server keeps them with the approval.
+      clearTimeout(this.timer)
+      await this.persist()
+      button.click()
       return
     }
     this.problem("")
@@ -464,6 +474,13 @@ export default class extends Controller {
     })
   }
 
+  // The hours were lowered (the slider shows the deflation reason box and makes it required) and the box is empty: the server refuses that, and the
+  // Unified YSWS justification needs the reason, so Approve waits for it.
+  reasonMissing() {
+    const input = document.getElementById("ship-approved-hours-reason")
+    return !!input && input.required && !input.closest("[hidden]") && input.value.trim() === ""
+  }
+
   allPassed() { return this.required().every((item) => this.answers.get(item.dataset.key) === "yes") }
 
   // The outcome the bar is on: the reviewer's pick, else the one the answers point to (Approve until something is answered No).
@@ -504,14 +521,15 @@ export default class extends Controller {
     const left = this.required().filter((item) => !this.answers.has(item.dataset.key)).length
     const outcome = this.outcome()
     const approve = document.getElementById(this.approveValue)
-    if (approve) approve.disabled = !this.allPassed() || !this.blockersLifted()
+    const blocked = !this.allPassed() || !this.blockersLifted() || this.reasonMissing()
+    if (approve) approve.disabled = blocked
 
     this.outcomeTargets.forEach((button) => {
       const on = button.dataset.outcome === outcome
       button.setAttribute("aria-checked", on)
       if (button.dataset.outcome === "approve") {
-        button.disabled = !this.allPassed() || !this.blockersLifted()
-        button.title = button.disabled ? (this.allPassed() ? "Something stands in the way of approving" : `${left} required ${left === 1 ? "check" : "checks"} left`) : ""
+        button.disabled = blocked
+        button.title = button.disabled ? (!this.allPassed() ? `${left} required ${left === 1 ? "check" : "checks"} left` : this.blockersLifted() ? "Write the deflation reason: why the hours were lowered" : "Something stands in the way of approving") : ""
       }
     })
 
@@ -531,11 +549,12 @@ export default class extends Controller {
     }
     this.sendTarget.textContent = SEND[outcome]
     this.sendTarget.closest(".review-split").dataset.sends = outcome
-    this.sendTarget.disabled = outcome === "approve" && (!this.allPassed() || !this.blockersLifted())
+    this.sendTarget.disabled = outcome === "approve" && blocked
+    this.sendTarget.title = outcome === "approve" && this.allPassed() && this.blockersLifted() && this.reasonMissing() ? "Write the deflation reason: why the hours were lowered" : ""
 
     this.statusTarget.textContent = failed.length
       ? `${failed.length} of ${this.itemTargets.length} failed`
-      : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : "All required checks passed"
+      : left > 0 ? `${left} required ${left === 1 ? "check" : "checks"} left` : outcome === "approve" && this.reasonMissing() ? "Write the deflation reason: the hours were lowered" : "All required checks passed"
   }
 
   // After the reviewer has typed in the list, a check newly answered No still adds its to-do (at the end), and a check flipped back off No takes

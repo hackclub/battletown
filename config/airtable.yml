@@ -86,6 +86,7 @@ shared:
       justification_deflation: ""    # "Justification - Deflation Justification" (long text)
       justification_additional: ""   # "Justification - Additional Justification" (long text)
       duplicate_justification: ""    # "Optional - Override Duplicate Justification" (long text)
+      justification_alternate: ""    # "Justification - Alternate Tracking Method" (long text): filled only when Lapse time was counted on the ship; optional
       justification_technical: ""    # "Justification - Specific Technical Features" (long text), from the reviewer's box on approval; optional
       submit_to_unified: ""          # "Automation - Submit to Unified YSWS" (checkbox): ticked when the row is complete
     # false: a row missing anything Save Point's rows have (name, email, birthday, address, screenshot, demo link) is never sent. true would send it

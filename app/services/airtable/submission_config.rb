@@ -10,9 +10,9 @@ module Airtable
     # The fields a row can carry, by logical name, in Save Point's order (hackclub/savepoint AirtableFields.ship), plus our key.
     LOGICAL_FIELDS = %i[ship_id code_url playable_url first_name last_name email screenshot description github_username address_line_1 address_line_2
                         city state country zip birthday hours justification_hackatime justification_hackatime_id justification_deflation
-                        justification_additional duplicate_justification submit_to_unified justification_technical].freeze
+                        justification_additional duplicate_justification submit_to_unified justification_technical justification_alternate].freeze
     # Fields that may stay unmapped without stopping the push (the technical features box is new, and older configs do not list an id for it).
-    OPTIONAL_FIELDS = %i[justification_technical].freeze
+    OPTIONAL_FIELDS = %i[justification_technical justification_alternate].freeze
     # The exact field NAMES of the table (docs/unified-airtable-setup.md and the admin page read them; the push only ever uses ids).
     FIELD_NAMES = {
       ship_id: "Battletown Ship ID", code_url: "Code URL", playable_url: "Playable URL", first_name: "First Name", last_name: "Last Name",
@@ -21,7 +21,8 @@ module Airtable
       hours: "Optional - Override Hours Spent", justification_hackatime: "Justification - Hackatime Project Name(s) + Date Range(s)",
       justification_hackatime_id: "Justification - Submitter Hackatime ID", justification_deflation: "Justification - Deflation Justification",
       justification_additional: "Justification - Additional Justification", duplicate_justification: "Optional - Override Duplicate Justification",
-      submit_to_unified: "Automation - Submit to Unified YSWS", justification_technical: "Justification - Specific Technical Features"
+      submit_to_unified: "Automation - Submit to Unified YSWS", justification_technical: "Justification - Specific Technical Features",
+      justification_alternate: "Justification - Alternate Tracking Method"
     }.freeze
     BASE_ID = /\Aapp[A-Za-z0-9]{14}\z/
     TABLE_ID = /\Atbl[A-Za-z0-9]{14}\z/
