@@ -516,7 +516,7 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
     assert_equal "You have enough coins for this prize.", prize.message
   end
 
-  test "a goal with a choice is measured against the price of that choice, and named with it, and the pace choices follow its hours" do
+  test "a goal with a choice is measured against the price of that choice, and named with it, and the pace choices follow the coins still missing" do
     make_options_shop!
     @user.update_columns(prize_key: "tshirt", prize_options: { "size" => "l" })
     give_coins(@user, 20)
@@ -524,7 +524,8 @@ class Dashboard::PresenterTest < ActiveSupport::TestCase
       prize = present.prize
       assert_equal [ "8BitDo Pro 2 (L)", 60, "6 hours", "20 of 60 coins" ], [ prize.name, prize.price_coins, prize.hours_text, prize.progress_text ]
       assert_equal "40 coins to go, about 4 hours of approved coding.", prize.message
-      assert_equal (Onboarding::DailyTime.offered_paces(Prize.hours_for(60)) + [ @user.pace_minutes ]).compact.uniq.sort, present.pace_choices
+      assert_equal User::PACES, present.pace_choices, "40 coins still to earn: every pace on the grid gets there by the end of the program"
+      assert_equal present.prize_plan.paces, present.pace_choices
     end
     assert_equal 50, present.prize.price_coins, "with the flag off the goal is the item as it is"
   end

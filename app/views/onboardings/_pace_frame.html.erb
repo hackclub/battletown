@@ -7,7 +7,8 @@
     A save draws this again with a "Saved" line that marks the page behind as changed (data-modal-target="changed"), so closing the pop-up brings the goal
     bar and the prize date up to date. -%>
 <% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
-<% offered = onboarding_offered_paces(prize) %>
+<%# An onboarded player's paces are judged on the coins still missing, on the whole grid (OnboardingsHelper#onboarding_pace_plan). -%>
+<% offered = onboarding_offered_paces(prize, plan: onboarding_pace_plan) %>
 <%# The saved pace, never the one a refused save left in memory (a forged 0 or "abc" is not a choice; the error says so above the form). -%>
 <% saved_pace = subject.pace_minutes_in_database %>
 <% choices = (offered + [ saved_pace ]).compact.uniq.sort %>

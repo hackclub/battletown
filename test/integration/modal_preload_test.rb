@@ -16,7 +16,9 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
   ORDERS = PREFETCH.merge("Turbo-Frame" => "orders").freeze
   # A little above today's counts (users, flags, switches, Slack profile, catalogue; users, orders, choices, coins, catalogue), to catch an N+1 or a
   # new per-request read, not to forbid a small addition. Rack::Attack is off in tests, so these are the app's own statements.
-  BOUNDS = { settings: 6, orders: 6 }.freeze
+  # Settings also reads the prize plan (Dashboard::PrizePlan) so the paces it offers are judged on the coins still missing: balance, active project,
+  # daily results, today's hours and the day mark, five more statements, whatever the number of orders or days.
+  BOUNDS = { settings: 11, orders: 6 }.freeze
   CONTROLLER = Rails.root.join("app/javascript/controllers/modal_controller.js")
 
   setup do

@@ -88,6 +88,14 @@ module Dashboard
     def stage = @stage ||= Stage.for(self)
 
 
+    # The prize plan: how much coding is left for the chosen prize, with today's bonus, the daily time it needs by the end of the program and the
+    # day it lands (Dashboard::PrizePlan, Pace::Needed). Nil with no prize or a free one.
+    def prize_plan
+      return @prize_plan if defined?(@prize_plan)
+
+      @prize_plan = PrizePlan.for(self)
+    end
+
     # The prize check: how much coding is left for the chosen prize, with today's bonus, and whether they are on pace
     # (Dashboard::PrizePace).
     def prize_pace
@@ -133,13 +141,10 @@ module Dashboard
 
     def projected_streak_bps(streak_day, date) = projected_bps(streak_day, date)
 
-    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): onboarding's choices for the goal at the price of the
-    # choices it aims at (User#goal, Onboarding::DailyTime.offered_paces) and the player's own pace. Read from the catalogue the page has already loaded.
+    # The paces "Change goal" can offer (the same as its pop-up, onboardings/_pace_frame): every pace on the grid (User::PACES) that gets the
+    # coins still missing for the goal by the end of the program (Dashboard::PrizePlan), the whole grid with nothing to judge, and the player's own pace.
     def pace_choices
-      @pace_choices ||= begin
-        chosen = user.goal
-        (Onboarding::DailyTime.offered_paces(chosen&.hours) + [ user.pace_minutes ]).compact.uniq.sort
-      end
+      @pace_choices ||= ((prize_plan&.paces || User::PACES) + [ user.pace_minutes ]).compact.uniq.sort
     end
 
     # Whether there is anything to change: two paces or more to choose from. With one (theirs) the Change goal link is not shown.

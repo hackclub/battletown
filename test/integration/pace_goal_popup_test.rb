@@ -1,9 +1,12 @@
 require "test_helper"
+require_relative "../support/shop_helper"
 
 # "Change goal" on the dashboard's goal bar: the daily goal is the pace, so the pop-up (dashboard/_pace_dialog, Turbo Frame "pace") loads onboarding's own
 # question ("How long can you code each day?", the pace slider) from the schedule step an onboarded player edits, and saves through the same
 # OnboardingsController#update (same validation, Notifications::Scheduler refresh, analytics). Without the frame nothing changes: the step page and its redirect.
 class PaceGoalPopupTest < ActionDispatch::IntegrationTest
+  include ShopTestHelper
+
   FRAME = { "Turbo-Frame" => "pace" }.freeze
 
   setup do
@@ -80,33 +83,55 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#pace", 0
   end
 
-  # --- however many paces finish the chosen prize in time (Onboarding::DailyTime.offered_paces) ---
+  # --- however many paces finish what is still to earn for the chosen prize (Dashboard::PrizePlan#paces, the whole User::PACES grid) ---
+
+  def plan_on(date, user: @user)
+    Dashboard::Presenter.new(user: user.reload, now: Time.utc(date.year, date.month, date.day, 12)).prize_plan
+  end
 
   # The dearest prize, and a day late enough in the program that exactly `count` paces finish it (found, not hard-coded, so a new catalogue still works).
   def late_day_offering(count)
     prize = Prize.paid.max_by { |item| item.hours.to_f }
+    @user.update_columns(prize_key: prize.key)
     ends_on = Onboarding::DailyTime.ends_on
-    day = (0..120).map { |back| ends_on - back }.find { |date| Onboarding::DailyTime.offered_paces(prize.hours, today: date, ends_on: ends_on).size == count }
+    day = (0..120).map { |back| ends_on - back }.find { |date| plan_on(date).paces.size == count }
     assert day, "no day offers #{count} paces for #{prize.key}"
     [ prize, day ]
   end
 
   def with_offered(count)
     prize, day = late_day_offering(count)
-    @user.update_columns(prize_key: prize.key)
     travel_to(Time.utc(day.year, day.month, day.day, 12)) { yield prize }
   end
 
-  test "six stops: the slider, as the onboarding step shows it" do
+  test "nine stops: the whole pace grid, as the onboarding step shows its slider" do
     sign_in
     get onboarding_step_path("schedule", edit: 1), headers: FRAME
-    assert_select "turbo-frame#pace .slider__stop", 6
+    assert_select "turbo-frame#pace .slider__stop", User::PACES.size
+    assert_select "turbo-frame#pace .slider__stop[data-minutes='45']", 1
     assert_select "turbo-frame#pace .pace-choices", 0
+  end
+
+  test "the stops are judged on the coins still missing, not the full price" do
+    prize = Prize.paid.max_by { |item| item.hours.to_f }
+    @user.update_columns(prize_key: prize.key)
+    day = Onboarding::DailyTime.ends_on - 6 # a week left, today included
+    travel_to(Time.utc(day.year, day.month, day.day, 12)) do
+      assert_not_includes Onboarding::DailyTime.offered_paces(prize.hours), 90, "at the full price a week is far too short for most paces"
+      give_coins(@user, prize.coins - 100 - Dashboard::Presenter.new(user: @user.reload).coins.total) # about 10 hours still to earn
+      assert_equal [ 90, 120, 180, 240, 300 ], plan_on(day).paces
+      sign_in
+      get onboarding_step_path("schedule", edit: 1), headers: FRAME
+      assert_select "turbo-frame#pace .slider__stop", 5
+      assert_select "turbo-frame#pace .slider__stop[data-minutes='60']", 0
+      assert_select "turbo-frame#pace .slider__stop[data-minutes='90']", 1
+      css_select("turbo-frame#pace .slider__stop").each { |stop| assert_match(/\AYou'll get your #{Regexp.escape(prize.name)} by /, stop["data-finish"]) }
+    end
   end
 
   test "one stop: plain choices with a Save button, the player's own pace kept among them, and a save that works" do
     with_offered(1) do |prize|
-      offered = Onboarding::DailyTime.offered_paces(prize.hours)
+      offered = plan_on(Time.zone.today).paces
       assert_equal 1, offered.size
       sign_in
       get onboarding_step_path("schedule", edit: 1), headers: FRAME
