@@ -15,7 +15,7 @@ const NOTE_HINTS = { changes: "What should they fix?", reject: "Why is this bein
 const SEND = { approve: "Confirm approval", changes: "Send: changes needed", reject: "Send: rejected" }
 
 export default class extends Controller {
-  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send"]
+  static targets = ["menu", "timeline", "warning", "saved", "blocker", "final", "item", "status", "panel", "note", "noteHint", "outcome", "send", "problem"]
   static values = { activityUrl: String, readmeUrl: String, approve: String, reject: String, changes: String, note: String, changesNote: String, max: Number, changesMax: Number, draftUrl: String, outcomeField: String, draft: Object, carry: Object, draftAt: String, draftBy: String }
 
   connect() {
@@ -412,6 +412,7 @@ export default class extends Controller {
     // Clearing the box hands it back to the automatic bullets; anything typed is the reviewer's own and is never overwritten.
     this.edited_ = this.noteTarget.value.trim() !== "" || !!document.activeElement?.closest(".todo-list") // typing in a to-do row is the reviewer's own, even when every row is empty
     this.updateCount()
+    this.problem("")
     this.save()
   }
 
@@ -422,13 +423,28 @@ export default class extends Controller {
       if (button && !button.disabled) button.click()
       return
     }
+    this.problem("")
     if (!this.noteTarget.value.trim()) {
+      this.problem(outcome === "changes" ? "Add at least one to-do before sending." : "Write a reason before sending.")
       ;(this.panelTarget.querySelector(".todo-list:not([hidden]) input") || this.noteTarget).focus()
       return
     }
     const changes = outcome === "changes"
-    document.getElementById(changes ? this.changesNoteValue : this.noteValue).value = this.noteTarget.value.trim()
-    document.getElementById(changes ? this.changesValue : this.rejectValue)?.click()
+    const note = document.getElementById(changes ? this.changesNoteValue : this.noteValue)
+    const submit = document.getElementById(changes ? this.changesValue : this.rejectValue)
+    // The real form is out of sight, so a browser check on it would fail without a word: say here what is missing or what would stop it.
+    if (!note || !submit) return this.problem("This page is missing the form that sends this outcome. Reload it, and tell Armand if it happens again.")
+    note.value = this.noteTarget.value.trim()
+    const invalid = [...submit.form.elements].find((field) => field.willValidate && !field.checkValidity())
+    if (invalid) return this.problem(`Can't send: ${invalid.validationMessage || "a field is not valid"}${invalid.labels?.[0] ? ` (${invalid.labels[0].textContent.trim()})` : ""}.`)
+    submit.click()
+  }
+
+  // Why Send did nothing, next to the button; empty text clears it.
+  problem(text) {
+    if (!this.hasProblemTarget) return
+    this.problemTarget.hidden = !text
+    this.problemTarget.textContent = text
   }
 
   focusNext(from) {

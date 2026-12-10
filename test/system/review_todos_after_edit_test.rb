@@ -77,4 +77,28 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     answer("readme", "yes")
     assert_todos [ "Use your real name on Hack Club Auth" ]
   end
+
+  # Armand, 2026-12-10: "Send: changes needed" did nothing on a ship with two failed checks, one to-do very long. The bar was not wired to the changes form.
+  test "Send: changes needed sends the to-dos, including a long one, and moves the ship to changes needed" do
+    visit admin_ship_path(@ship)
+    assert_no_text "Checking GitHub..."
+    assert_no_text "Checking..."
+    all(".review-check[data-state=no]").map { |item| item["data-key"] }.each do |key|
+      find(".review-check[data-key=#{key}] [data-action='review-checklist#change']").click
+      answer(key, "yes")
+    end
+    answer("name", "no")
+    answer("readme", "no")
+    long = "CLI's must be released as either a package on a package host (PyPI, crates.io, npm, etc.), or built and attached to a release. #{"x" * 300}"
+    assert_todos [ NAME_TODO, README_TODO ]
+    find(".todo-list:not([hidden]) [data-todo-list-add]").click
+    all(".todo-list__row input").last.fill_in(with: long)
+    assert_todos [ NAME_TODO, README_TODO, long ]
+    accept_confirm { find("[data-review-checklist-target=send]").click }
+    assert_no_selector "[data-review-checklist-target=problem]:not([hidden])"
+    deadline = Time.now + Capybara.default_max_wait_time
+    sleep 0.1 until @ship.reload.status_changes_needed? || Time.now > deadline
+    assert @ship.status_changes_needed?, "the ship should be waiting on changes"
+    assert_equal [ NAME_TODO, README_TODO, long ], @ship.review_todos
+  end
 end
