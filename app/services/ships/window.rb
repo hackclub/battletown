@@ -73,6 +73,25 @@ module Ships
       [ scope.sum(Arel.sql("LEAST(hour_entries.seconds, #{elapsed})")).to_i, 0 ].max
     end
 
+    # Where in the window each of `times` falls, in coded seconds from the window's start: the window's total minus what `seconds_after` says was coded after that
+    # time (the same cut of each sync's credit, so a commit lands where "since that commit" would have started counting). One read of the ledger rows for all of
+    # them, however many times there are (seconds_after reads once per time). A time before the window's coding is 0, a time after it is the whole window. The
+    # answer is in the order of `times`. `names:` is the linked Hackatime names when the caller already has them (Result#hackatime_projects), which saves a read.
+    def positions(project, times, names: nil, config: Ships::Config.current, simulated: true)
+      times = Array(times)
+      return [] if times.empty?
+
+      names ||= project.hackatime_links.pluck(:hackatime_project)
+      return times.map { 0 } if names.empty?
+
+      rows = entries(project, names, config, simulated).pluck(:recorded_at, :seconds)
+      total = [ rows.sum { |_, seconds| seconds }, 0 ].max
+      times.map do |time|
+        after = rows.sum { |recorded_at, seconds| recorded_at > time ? [ seconds, recorded_at - time ].min : 0 }
+        (total - [ after, 0 ].max).clamp(0, total).to_i
+      end
+    end
+
     # The ledger rows inside the window: each linked name from the day after its last counting ship, never before the first counted date.
     def entries(project, names, config, simulated, ships = nil)
       ships ||= relevant_ships(project)
