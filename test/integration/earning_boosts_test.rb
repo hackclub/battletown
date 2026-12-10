@@ -310,6 +310,21 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "in onboarding, a team whose link has expired still knows where to ask for a fresh one" do
+    with_feature(:team) do
+      user = onboarding_player
+      patch onboarding_step_path("crew"), params: { crew_action: "create" }
+      team = TeamMembership.find_by(user_id: user.id).team
+      team.update!(invite_expires_at: 1.day.ago)
+      get onboarding_step_path("crew", invite: 1)
+      assert_response :success
+      assert_select ".crew-invite[data-controller=team-invite][data-team-invite-link-url-value=?]", link_crew_invites_path
+      post link_crew_invites_path, as: :json
+      assert_response :success
+      assert_match(%r{/team/join/|#{team.reload.invite_token}}, response.parsed_body["url"])
+    end
+  end
+
   test "starting a team in onboarding makes one and stays to invite people: the team's link with Copy, then Continue moves on" do
     with_feature(:team) do
       user = onboarding_player

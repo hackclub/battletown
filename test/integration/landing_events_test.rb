@@ -6,6 +6,18 @@ class LandingEventsTest < ActionDispatch::IntegrationTest
     post landing_events_path, params: params.to_json, headers: headers.merge("Content-Type" => "application/json")
   end
 
+  test "an event posted with no CSRF token (a stale cached page on iPhone Safari) is still recorded" do
+    was = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    get "/", headers: browser_headers
+    post_event({ event: "landing_cta_clicked", cta: "hero" }, headers: browser_headers.merge("X-CSRF-Token" => "stale"))
+
+    assert_response :no_content
+    assert_equal 1, AnalyticsEvent.where(name: "landing_cta_clicked").count
+  ensure
+    ActionController::Base.allow_forgery_protection = was
+  end
+
   test "a press on the hero or final button is recorded with which one it was" do
     get "/", headers: browser_headers
     post_event({ event: "landing_cta_clicked", cta: "hero" })

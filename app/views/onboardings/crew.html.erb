@@ -14,7 +14,7 @@
   <%= render layout: "onboardings/frame", locals: { step: "crew", title: "Invite your team", encouragement: "Send your friends this link. When they open it, they ask to join." } do %>
     <div class="crew-step-invite">
       <%= render "crew_invites/head", members: members, open: [ config.max_size - members.size, 0 ].max %>
-      <div class="crew-invite" data-controller="team-invite" data-team-invite-general-link-value="<%= link %>">
+      <div class="crew-invite" data-controller="team-invite" data-team-invite-link-url-value="<%= link_crew_invites_path %>" data-team-invite-general-link-value="<%= link %>">
         <%= render "crew_invites/share", config: config, link: link %>
       </div>
       <%= form_with url: onboarding_step_path("crew"), method: :patch, data: { turbo: false } do %>
