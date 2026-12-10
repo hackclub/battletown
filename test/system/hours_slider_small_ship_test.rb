@@ -92,7 +92,9 @@ class HoursSliderSmallShipTest < ApplicationSystemTestCase
 
   test "the art handle goes to a figure and back to 0 hours" do
     visit admin_ship_path(@ship)
-    assert_selector ".hours-slider__notches .hours-slider__handle--art", visible: :all
+    # The panel is hidden until every check is answered, and a hidden bar has no width: a drag measured against it would land somewhere else.
+    pass_every_check
+    assert_operator page.evaluate_script("#{CONTROLLER}.notchesTarget.getBoundingClientRect().width"), :>, 100
     page.execute_script("#{CONTROLLER}.setFigures(0, 0.2)")
     assert_in_delta 0.2, page.evaluate_script("#{CONTROLLER}.artHours"), 1e-9
     # A drag that ends at the bar's far left end is zero hours.
