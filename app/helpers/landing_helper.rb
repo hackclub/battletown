@@ -18,6 +18,20 @@ module LandingHelper
     prize.cutout_image.presence || prize.image.presence || PRIZE_ART[prize.key]
   end
 
+  # The sale strip under the hero shows this many discounted prizes, the biggest cuts first.
+  SALE_STRIP_COUNT = 4
+
+  # Percent off, rounded down so "up to N% off" never claims more than a real price cut (was_coins to coins).
+  def sale_percent_off(prize) = ((1 - prize.coins.fdiv(prize.was_coins)) * 100).floor
+
+  # The prizes on sale now (ShopItems::Sale, config/shop_sale.yml) that have a picture, one per product, biggest cut first. Empty when no sale is live.
+  def landing_sale_prizes(prizes)
+    landing_prizes(prizes).select { |prize| prize.on_sale? && prize_art(prize) }.sort_by { |prize| -sale_percent_off(prize) }
+  end
+
+  # The "up to N% off" number: the biggest real cut among all prizes on sale, nil when none is.
+  def landing_sale_percent(prizes) = landing_prizes(prizes).select(&:on_sale?).map { |prize| sale_percent_off(prize) }.max
+
   # A trailing "(black)" / "(white)": parentheses holding only letters. "($25)" or "(8 GB)" hold a digit, so they are different
   # prizes, not versions of one.
   VERSION_SUFFIX = /\s*\([[:alpha:]\s-]+\)\s*\z/

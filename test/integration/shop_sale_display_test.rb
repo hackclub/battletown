@@ -43,10 +43,10 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     tshirt = Prize.find("tshirt")
     assert tshirt.on_sale?
     get "/"
-    assert_select ".prize__hours", text: tshirt.hours_text
-    assert_select ".prize .sale-tag", 0
-    assert_select ".prize s", 0
-    assert_select ".prize .visually-hidden", text: /was/, count: 0
+    assert_select ".lc-prize__hours", text: tshirt.hours_text
+    assert_select ".lc-prize .sale-tag", 0
+    assert_select ".lc-prize s", 0
+    assert_select ".lc-prize .visually-hidden", text: /was/, count: 0
   end
 
   test "after it ends: no tag, no old price, no line, and the price stays where the sale put it" do

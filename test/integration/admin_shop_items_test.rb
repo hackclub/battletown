@@ -586,7 +586,7 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
 
     delete logout_path
     get "/"
-    assert_equal expected, css_select(".prize h3").map(&:text).map { |name| Prize.paid.find { |prize| prize.name == name }.key }
+    assert_equal expected, css_select(".lc-prize h3").map(&:text).map { |name| Prize.paid.find { |prize| prize.name == name }.key }
   end
 
   # --- audit ---

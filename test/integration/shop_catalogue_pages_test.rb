@@ -68,12 +68,12 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
 
   test "an archived item is gone from the landing page for signed-out visitors" do
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
+    assert_select ".lc-prize h3", text: "Logitech G203"
     archive("poster")
     get "/"
     assert_response :success
-    assert_select ".prize h3", text: "Logitech G203", count: 0
-    assert_select ".prize", Prize.paid.size
+    assert_select ".lc-prize h3", text: "Logitech G203", count: 0
+    assert_select ".lc-prize", Prize.paid.size
   end
 
   test "an archived item is gone from the onboarding picker but a stored pick of it still works" do
@@ -109,7 +109,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     archive("poster")
     ShopItem.find_by!(key: "poster").update!(active: true)
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
+    assert_select ".lc-prize h3", text: "Logitech G203"
   end
 
   # --- orders keep working ---
@@ -228,7 +228,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     cutout_path = ShopItem.without_content.find_by!(key: "poster").cutout_image_path
 
     get "/"
-    assert_equal [ cutout_path ], css_select(".prize img").map { |img| img["src"] }.grep(%r{/shop/items/})
+    assert_equal [ cutout_path ], css_select(".lc-prize img").map { |img| img["src"] }.grep(%r{/shop/items/})
     sign_in_as users(:new_user)
     get onboarding_step_path("prize")
     assert_equal [ path ], css_select(".choice__image").map { |img| img["src"] }
@@ -250,7 +250,7 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
     ShopItem.insert_all!(10.times.map { |i| { key: "extra_#{i}", name: "Extra #{i}", description: "", coins: 5 + i, tier: "shop", kind: "regular", position: 100 + i, active: true, created_at: Time.current, updated_at: Time.current } })
     Prize.reload!
     assert_equal 1, catalogue_queries { get "/" }
-    assert_select ".prize", Prize.paid.size
+    assert_select ".lc-prize", Prize.paid.size
   end
 
   test "the catalogue costs the shop page one query" do
@@ -283,10 +283,10 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
 
   test "a catalogue change shows on the very next request" do
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
+    assert_select ".lc-prize h3", text: "Logitech G203"
     ShopItem.find_by!(key: "poster").update!(name: "Big poster")
     get "/"
-    assert_select ".prize h3", text: "Big poster"
-    assert_select ".prize h3", text: "Logitech G203", count: 0
+    assert_select ".lc-prize h3", text: "Big poster"
+    assert_select ".lc-prize h3", text: "Logitech G203", count: 0
   end
 end

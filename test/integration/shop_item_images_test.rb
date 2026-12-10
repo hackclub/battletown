@@ -58,7 +58,7 @@ class ShopItemImagesTest < ActionDispatch::IntegrationTest
 
   test "the landing page uses the cutout for a prize that has a picture" do
     get "/"
-    assert_select ".prize img[src*='#{@item.key}'][src*='cutout=1']" if Prize.paid.any? { |prize| prize.key == @item.key }
+    assert_select ".lc-prize img[src*='#{@item.key}'][src*='cutout=1']" if Prize.paid.any? { |prize| prize.key == @item.key }
   end
 
   test "a repeat request with the ETag gets a 304 and no body" do

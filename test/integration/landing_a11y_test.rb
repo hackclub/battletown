@@ -18,7 +18,7 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
 
   test "the landing FAQ gives a short coding time answer and links to the rules page" do
     get "/"
-    details = css_select(".faq details").find { |node| node.at_css("summary").text.strip == "What counts as coding time?" }
+    details = css_select(".lc-faq details").find { |node| node.at_css("summary").text.strip == "What counts as coding time?" }
     assert details
     assert details.at_css("a[href='#{coding_time_docs_path}']")
   end
@@ -46,10 +46,10 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
 
   test "FAQ answers use no relative dates and state the age range" do
     get "/"
-    faq = css_select(".faq details").map { |node| node.text.squish }.join(" ")
+    faq = css_select(".lc-faq details").map { |node| node.text.squish }.join(" ")
     assert_no_match(/this week|today|tomorrow|next week/i, faq)
-    assert_select ".faq details", text: /Any teen aged 13 to 18/
-    assert_select ".faq details", text: /runs for at least a month/
+    assert_select ".lc-faq details", text: /Any teen aged 13 to 18/
+    assert_select ".lc-faq details", text: /runs for at least a month/
   end
 
   test "the footer and the sign-in link are on the page the stylesheet rules target" do

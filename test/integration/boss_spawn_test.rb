@@ -97,11 +97,12 @@ class BossSpawnTest < ActionDispatch::IntegrationTest
     assert_not json.key?("next_boss_text")
   end
 
-  test "the landing page shows the new boss's HP once it spawns" do
+  test "the landing page's boss data is the new boss's HP once it spawns" do
     BossSetting.current.update!(next_hp: 40)
     kill(@first)
     get "/"
-    assert_select ".fight__label", text: "40/40"
+    assert_response :success
+    assert_equal "40/40", ApplicationController.helpers.landing_boss[:label]
   end
 
   # ---- the boss pictures ----

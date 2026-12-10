@@ -3,9 +3,17 @@
 <% content_for :body_class, "page--landing" %>
 <% boss = landing_boss %>
 
-<%# The page below the hero is one map you scroll down (Armand's design, 2026-11-11; see projects/battletown/design/figma-gaps.md). The landing_map controller draws
-    the path between the places. -%>
-<div class="landing" data-controller="landing-map landing-events" data-landing-events-url-value="<%= landing_events_path %>">
+<%# The page is a few rounded containers over one painting (Armand's wireframe, 2026-12-10): the hero painting at the top, a beta-sale strip and a navy strip of
+    discounted prizes, then "how does it work", the prizes, the FAQ, and the original last-call section. The painting behind the containers is his sky painting,
+    fixed to the window and scaled to cover it (never stretched, mirrored or extended). -%>
+<% prizes = landing_prizes(@prizes) %>
+<% sale_prizes = landing_sale_prizes(@prizes) %>
+<% laptop = prizes.find { |prize| prize.key == "framework_grant" } %>
+<div class="landing landing--lc" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
+  <div class="lc-backdrop" aria-hidden="true">
+    <%= image_tag "landing/world/sky/sky@c.webp", alt: "", width: 3152, height: 1202, decoding: "async",
+          srcset: { "landing/world/sky/sky@a.webp" => "1576w", "landing/world/sky/sky@b.webp" => "2049w", "landing/world/sky/sky@c.webp" => "3152w" }, sizes: "100vw" %>
+  </div>
 
   <section class="hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="hero__stage">
@@ -34,7 +42,7 @@
           <p class="hero__tagline"><%= @program.landing_tagline %> <span>Keep building here.</span></p>
         <% else %>
           <h1 id="landing-title" class="hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
-          <p class="hero__tagline">Build projects, <span>get gear</span></p>
+          <p class="hero__tagline">Make projects, <br>Fight bosses, <br><span>Get loot</span></p>
         <% end %>
         <div class="hero__actions">
           <%# Three of Hack Club's own stickers tucked behind the button, peeking out past its top and right edges. They are
@@ -49,142 +57,100 @@
               <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
               <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
             <% else %>
-              <%= render "landing/cta", label: "Sign up for free stickers", cta: "hero" %>
+              <%= render "landing/cta", label: "Pick your prize", cta: "hero" %>
             <% end %>
           </div>
+          <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div>
       </div>
     </div>
-    <%= image_tag "landing/hero-swoosh-sky.svg", alt: "", class: "hero__swoosh", width: 1440, height: 350 %>
   </section>
 
-  <section class="how" aria-labelledby="how-title" data-landing-section="how">
-    <div class="world world--sky" aria-hidden="true"><%= render "landing/world/sky" %></div>
-    <div class="how__inner">
-      <h2 id="how-title" class="how__title">How it works</h2>
-      <ol class="signpost">
-        <li class="signpost__board signpost__board--1">
-          <div class="signpost__text"><span class="signpost__num" aria-hidden="true">1</span><h3>Build</h3><p>Build your project, and count your hours</p></div>
+  <%# The beta sale: only while one is on (ShopItems::Sale), and "up to" is the biggest real cut among the prizes, rounded down. -%>
+  <% if sale_prizes.any? %>
+    <p class="lc-sale"><span class="lc-sale__tag">Beta sale</span> <span>up to <%= landing_sale_percent(@prizes) %>% off</span></p>
+    <ul class="lc-deals" aria-label="Prizes on sale, in hours of coding">
+      <% sale_prizes.first(LandingHelper::SALE_STRIP_COUNT).each do |prize| %>
+        <li class="lc-deal">
+          <%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-deal__img", emoji_class: "lc-deal__emoji", image_options: { loading: "lazy", decoding: "async" } %>
+          <p class="lc-deal__hours"><span class="visually-hidden"><%= prize.name %>, was </span><s><%= prize.was_hours_text %></s> <span class="lc-deal__arrow" aria-hidden="true">&gt;</span><span class="visually-hidden">, now </span> <strong><%= prize.hours_text %></strong></p>
         </li>
-        <li class="signpost__board signpost__board--2">
-          <div class="signpost__text"><span class="signpost__num" aria-hidden="true">2</span><h3>Ship</h3><p>Ship your project to hit the boss with your hours, and get coins</p></div>
-        </li>
-        <li class="signpost__board signpost__board--3">
-          <div class="signpost__text"><span class="signpost__num" aria-hidden="true">3</span><h3>Get your prize</h3><p>When the boss is defeated, collect your winnings, and claim a prize from the armoury</p></div>
-        </li>
-      </ol>
-    </div>
-  </section>
+      <% end %>
+    </ul>
+  <% end %>
 
-  <section class="blk fight" aria-labelledby="boss-title" data-landing-section="fight">
-    <div class="world world--cliff" aria-hidden="true"><%= render "landing/world/cliff" %></div>
-    <div class="world world--cave" aria-hidden="true"><%= render "landing/world/cave" %></div>
-    <svg class="edge edge--a" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true">
-      <path class="edge__fill" d="M-20,70 C380,36 900,96 1460,196 L1460,241 L-20,241 Z"/>
-    </svg>
-    <div class="slab"><div class="in">
-      <div class="fight__text">
-        <h2 id="boss-title">Fight together</h2>
-        <p>Each boss has a health bar. Every time someone ships a project, its hours hit the boss, so ship together to defeat it. A new boss appears the moment one falls.</p>
-        <span class="fight__post fight__post--l" aria-hidden="true"></span><span class="fight__post fight__post--r" aria-hidden="true"></span>
-      </div>
-      <div class="arena">
-        <svg class="fight__shadow" viewBox="0 0 1000 606" aria-hidden="true"><ellipse cx="520" cy="345" rx="350" ry="105"/></svg>
-        <%# Armand's health bar, driven by the real boss through LandingHelper#landing_boss (aggregate only, cached for a
-            minute). A native progress bar: no inline style is needed for the fill. -%>
-        <div class="fight__health">
-          <progress class="progress__bar fight__bar" max="100" value="<%= boss[:percent] %>" aria-labelledby="landing-boss-health" aria-describedby="landing-boss-label"><%= boss[:text] %></progress>
-          <span class="visually-hidden" id="landing-boss-health"><%= boss[:name] ? "#{boss[:name]}, boss health" : "Boss health" %></span>
-          <p class="fight__label" id="landing-boss-label"><span><%= boss[:label] %></span></p>
-        </div>
-        <%# The standing boss's own picture and alt text (what the stage shows), or the painting's boss while it has none of its own. -%>
-        <% if (art = boss[:art]) %>
-          <%= image_tag art[:path], alt: art[:alt], class: "fight__boss fight__boss--own", width: art[:width], height: art[:height], loading: "lazy", decoding: "async" %>
+  <div class="lc-body">
+    <section class="lc-card lc-how" aria-labelledby="how-title" data-landing-section="how">
+      <h2 id="how-title">How does it work?</h2>
+      <p class="lc-how__line">More time coding = more damage = more prizes</p>
+      <div class="lc-eq" role="img" aria-label="Coding time plus a boss fight equals prizes">
+        <% if laptop && prize_art(laptop) %><%= image_tag prize_art(laptop), alt: "", class: "lc-eq__img", loading: "lazy", decoding: "async" %><% end %>
+        <span class="lc-eq__op" aria-hidden="true">+</span>
+        <%= icon "clock", size: 96, class: "lc-eq__clock" %>
+        <span class="lc-eq__op" aria-hidden="true">=</span>
+        <% if (art = landing_boss[:art]) %>
+          <%= image_tag art[:path], alt: "", class: "lc-eq__img lc-eq__boss", width: art[:width], height: art[:height], loading: "lazy", decoding: "async" %>
         <% else %>
-          <%= image_tag "landing/boss.webp", alt: "A tall armored boss in a white cat-eared helmet, holding a huge spiked blade", class: "fight__boss", width: 1500, height: 1453, loading: "lazy", decoding: "async" %>
+          <%= image_tag "landing/boss.webp", alt: "", class: "lc-eq__img lc-eq__boss", width: 1500, height: 1453, loading: "lazy", decoding: "async" %>
         <% end %>
-        <%# Its name on a plate under its feet, where a long one has room to wrap (the sign board above is sized to its text and sits right over the bar). -%>
-        <% if boss[:name] %><p class="fight__name"><span><%= boss[:name] %></span></p><% end %>
       </div>
-    </div></div>
-  </section>
+    </section>
 
-  <section id="prizes" class="blk prizes" aria-labelledby="prizes-title" data-landing-section="prizes">
-    <div class="world world--floor" aria-hidden="true"><%= render "landing/world/floor" %></div>
-    <svg class="edge edge--hp" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
-      <path class="edge__fill" d="M-30,110 C240,230 560,250 860,215 C1100,186 1300,150 1470,90 L1470,321 L-30,321 Z"/>
-    </svg>
-    <div class="slab"><div class="in">
-      <div class="wrap">
-        <h2 id="prizes-title">Pick a prize <br>to work toward</h2>
-      </div>
-      <%# One podium per active prize in the shop catalogue (Prize, edited at /admin/shop), priced in hours. The art is the prize's own image when it has
-          one, Armand's photo where LandingHelper::PRIZE_ART has a matching one, and the prize's emoji until the lineup's
-          real art lands. TODO: add real social proof (shout-outs) once the program has launched. No made-up numbers. -%>
-      <ul class="shelf">
-        <% landing_prizes(@prizes).each do |prize| %>
-          <% art = prize_art(prize) %>
-          <li class="prize">
-            <%= render "shared/prize_art", image: art, emoji: prize.emoji, image_class: nil, emoji_class: "prize__emoji", image_options: { loading: "lazy", decoding: "async" } %>
-            <%# Only what it takes now: a prize on sale shows its sale hours alone, with no badge or old hours (Amber, 2026-12-09). -%>
-            <div class="prize__label"><h3><%= prize.name %></h3><span class="prize__hours"><%= prize.hours_text %></span></div>
+    <section id="prizes" class="lc-card lc-prizes" aria-labelledby="prizes-title" data-landing-section="prizes">
+      <h2 id="prizes-title">Prizes</h2>
+      <%# One item per active prize in the shop catalogue (Prize, edited at /admin/shop), priced in hours: a prize on sale shows only its sale hours here (Amber, 2026-12-09); the strip above shows the old ones. -%>
+      <ul class="lc-shelf">
+        <% prizes.each do |prize| %>
+          <li class="lc-prize">
+            <%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-prize__img", emoji_class: "lc-prize__emoji", image_options: { loading: "lazy", decoding: "async" } %>
+            <h3><%= prize.name %></h3>
+            <span class="lc-prize__hours"><%= prize.hours_text %></span>
           </li>
         <% end %>
       </ul>
-    </div></div>
-  </section>
+    </section>
+  </div>
 
-  <section class="blk faq" aria-labelledby="faq-title" data-landing-section="faq">
+  <section class="blk lc-faqsec" aria-labelledby="faq-title" data-landing-section="faq">
     <div class="world world--sand" aria-hidden="true"><%= render "landing/world/sand" %></div>
-    <svg class="edge edge--c" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
-      <path class="edge__fill" d="M-20,150 C300,172 600,46 900,62 C1150,76 1300,150 1460,118 L1460,201 L-20,201 Z"/>
-      <path class="bank__face" d="M-20,150 C300,172 600,46 900,62 C1150,76 1300,150 1460,118 L1460,144 C1300,176 1150,102 900,88 C600,72 300,198 -20,176 Z"/>
-      <path class="bank__foam" d="M-20,180 C300,202 600,76 900,92 C1150,106 1300,180 1460,148"/>
-    </svg>
-    <div class="slab"><div class="in">
-      <div class="wrap faq__grid">
-        <div class="faq__head"><h2 id="faq-title">FAQ</h2></div>
-        <div class="faq__list">
-          <span class="hop hop--1" aria-hidden="true"></span><span class="hop hop--2" aria-hidden="true"></span><span class="hop hop--3" aria-hidden="true"></span><span class="hop hop--4" aria-hidden="true"></span><span class="hop hop--5" aria-hidden="true"></span>
+    <div class="lc-body lc-body--faq">
+      <div class="lc-card lc-faq">
+        <h2 id="faq-title">FAQ</h2>
+        <div class="lc-faq__list">
           <details name="landing-faq" open>
-            <summary>Who can join?</summary>
+            <summary><span>Who can join?</span><%= icon "chevron-down", size: 24 %></summary>
             <p>Any teen aged 13 to 18. You sign in with your Hack Club account.</p>
           </details>
           <details name="landing-faq">
-            <summary>What counts as coding time?</summary>
+            <summary><span>What counts as coding time?</span><%= icon "chevron-down", size: 24 %></summary>
             <p>The time Hackatime tracks while you build your project. It has to be real time you spent, and a few limits apply. <%= link_to "Read the full rules", coding_time_docs_path %>.</p>
           </details>
           <details name="landing-faq">
-            <summary>How do I earn prizes?</summary>
+            <summary><span>How do I earn prizes?</span><%= icon "chevron-down", size: 24 %></summary>
             <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the boss. Keeping a daily streak earns you bonuses.</p>
           </details>
           <details name="landing-faq">
-            <summary>Is it free?</summary>
+            <summary><span>Is it free?</span><%= icon "chevron-down", size: 24 %></summary>
             <p>Yes. Battletown is free for teens, run by Hack Club.</p>
           </details>
           <details name="landing-faq">
-            <summary>How long does it run?</summary>
+            <summary><span>How long does it run?</span><%= icon "chevron-down", size: 24 %></summary>
             <p>It runs for at least a month. We may extend it if it goes well.</p>
           </details>
         </div>
       </div>
-    </div></div>
+    </div>
   </section>
 
   <section id="join" class="blk final" aria-labelledby="final-title" data-landing-section="final">
     <div class="world world--final" aria-hidden="true"><%= render "landing/world/final" %></div>
-    <svg class="edge edge--d" viewBox="0 0 1440 180" preserveAspectRatio="none" aria-hidden="true">
-      <path class="bank__foam" d="M-20,50 C250,142 600,142 900,84 C1100,44 1300,36 1460,76"/>
-      <path class="edge__fill" d="M-20,58 C250,150 600,150 900,92 C1100,52 1300,44 1460,84 L1460,181 L-20,181 Z"/>
-    </svg>
     <div class="slab"><div class="in">
       <div class="wrap">
-        <h2 id="final-title">Ready to join <br>the fight?</h2>
-        <%= render "landing/cta", extra_class: "cta--big", cta: "final" %>
+        <h2 id="final-title">Ready to join the fight?</h2>
+        <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
+        <%= render "landing/cta", label: "Join Battletown", extra_class: "cta--big", cta: "final" %>
       </div>
       <%= image_tag "landing/orpheus.webp", alt: "", class: "final__orpheus", width: 1300, height: 1093, loading: "lazy", decoding: "async" %>
     </div></div>
   </section>
-
-  <svg class="trail" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="trail-land"><polygon/></clipPath><clipPath id="trail-far-bank"><polygon/></clipPath></defs><path clip-path="url(#trail-land)"/><path clip-path="url(#trail-far-bank)"/></svg>
 </div>
