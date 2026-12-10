@@ -157,6 +157,22 @@ class Dms::ButtonHandlerTest < ActiveSupport::TestCase
     assert_empty links
   end
 
+  test "answers? is true exactly for the presses that do something, so pasted Block Kit can be checked against it" do
+    assert Dms::ButtonHandler.answers?("project_link", "confirm_2")
+    assert Dms::ButtonHandler.answers?("project_link", "none")
+    assert Dms::ButtonHandler.answers?("intro", "unsubscribe")
+    assert Dms::ButtonHandler.answers?("cheer", "later")
+    assert Dms::ButtonHandler.answers?(nil, "keep_alerts")
+    assert_not Dms::ButtonHandler.answers?("cheer", "confirm_1")
+    assert_not Dms::ButtonHandler.answers?("project_link", "button-action")
+    assert_not Dms::ButtonHandler.answers?("project_link", nil)
+
+    press("dm:project_link:keep_alerts", value: nil)
+    assert_not_equal Dms::ButtonHandler::NOT_ACTIVE, updated[:text]
+    press("dm:project_link:button-action", value: "click_me_123")
+    assert_equal Dms::ButtonHandler::NOT_ACTIVE, updated[:text]
+  end
+
   test "stale: a project that cannot be linked from here points to the dashboard" do
     2.times { |i| @user.projects.create!(name: "P#{i}", kind: "undecided") }
     press

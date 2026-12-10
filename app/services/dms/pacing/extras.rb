@@ -32,6 +32,14 @@ module Dms
         [ vars[LEAD].presence, text, vars[TAIL].presence, (OFFER_LINE if vars[OFFER]) ].compact.join("\n")
       end
 
+      # The same lines around a variant's pasted Block Kit (Dms::BlockKit): the lead as a section above the blocks, the tail and the offer line as one below.
+      def around(blocks, vars)
+        below = [ vars[TAIL].presence, (OFFER_LINE if vars[OFFER]) ].compact.join("\n")
+        [ (section(vars[LEAD]) if vars[LEAD].present?), *blocks, (section(below) if below.present?) ].compact
+      end
+
+      def section(text) = { type: "section", text: { type: "mrkdwn", text: text } }
+
       def names(vars) = Array(vars[BUTTONS]).select { |name| LINKS.key?(name) || ACTIONS.key?(name) }
 
       # Block Kit buttons for what pacing adds. `base` is how many buttons the variant has (a tracked link's position counts on from there).

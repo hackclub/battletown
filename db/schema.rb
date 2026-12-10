@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -360,6 +360,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "blocks"
     t.index ["dm_message_id", "label"], name: "index_dm_variants_on_dm_message_id_and_label", unique: true
     t.index ["dm_message_id"], name: "index_dm_variants_on_dm_message_id"
   end

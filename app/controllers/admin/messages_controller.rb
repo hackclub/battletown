@@ -136,7 +136,8 @@ module Admin
 
     # --- variants, as typed ---
 
-    # The submitted variants (message[variants][<n>][...]) in the order typed, each as `{ id:, label:, body:, weight:, active:, destroy:, buttons: [...] }`.
+    # The submitted variants (message[variants][<n>][...]) in the order typed, each as `{ id:, label:, body:, weight:, active:, destroy:, buttons: [...] }`,
+    # plus the Block Kit box as typed (`blocks_json`, nil when the form had no such box) and what it reads as (`blocks`, or `blocks_error` saying why not).
     def variant_rows
       raw = params.dig(:message, :variants)
       return [] unless raw.respond_to?(:to_unsafe_h)
@@ -144,8 +145,11 @@ module Admin
       raw.to_unsafe_h.sort_by { |index, _| index.to_i }.filter_map do |_, row|
         next unless row.is_a?(Hash)
 
+        blocks_json = row["blocks_json"]&.to_s
+        blocks, blocks_error = Dms::BlockKit.parse(blocks_json)
         { id: row["id"].presence&.to_i, label: row["label"].to_s.strip, body: row["body"].to_s.strip, weight: row["weight"].presence || 1,
-          active: ActiveModel::Type::Boolean.new.cast(row["active"]) || false, destroy: row["_destroy"] == "1", buttons: button_rows(row["buttons"]), gifs: gif_rows(row["gifs"]) }
+          active: ActiveModel::Type::Boolean.new.cast(row["active"]) || false, destroy: row["_destroy"] == "1", buttons: button_rows(row["buttons"]), gifs: gif_rows(row["gifs"]),
+          blocks_json: blocks_json, blocks: blocks, blocks_error: blocks_error }
       end
     end
 
@@ -177,7 +181,9 @@ module Admin
       end
     end
 
-    # The variants of `message` with the typed values applied: existing ones found by id, new ones built, removed ones marked.
+    # The variants of `message` with the typed values applied: existing ones found by id, new ones built, removed ones marked. A variant with Block Kit takes
+    # its notification text from the blocks' first words while the text box is empty or still holds the words taken from its saved blocks, so changing the
+    # blocks changes it too; words typed over it are kept.
     def build_variants(message)
       rows = variant_rows
       kept_ids = rows.filter_map { |row| row[:id] }
@@ -186,7 +192,10 @@ module Admin
         variant = row[:id] ? message.variants.detect { |existing| existing.id == row[:id] } : message.variants.build
         next unless variant
 
-        variant.assign_attributes(label: row[:label], body: row[:body], weight: row[:weight], active: row[:active], buttons: row[:buttons], gifs: row[:gifs])
+        body = row[:body]
+        body = Dms::BlockKit.fallback_text(row[:blocks]) if row[:blocks] && (body.empty? || taken_from_blocks?(variant, body))
+        variant.assign_attributes(label: row[:label], body: body, weight: row[:weight], active: row[:active], buttons: row[:buttons], gifs: row[:gifs])
+        variant.blocks_json = row[:blocks_json] unless row[:blocks_json].nil?
         variant.mark_for_destruction if row[:destroy]
         variant
       end.tap { |built| message.variants.each { |variant| built << variant if variant.marked_for_destruction? && built.exclude?(variant) } }
@@ -249,6 +258,9 @@ module Admin
       scope = scope.where("users.display_name ILIKE ?", "%#{User.sanitize_sql_like(text)}%") if text.present?
       scope.order(:display_name, :id).limit(PLAYER_LIMIT).select(:id, :display_name).to_a
     end
+
+    # The text box holds exactly the words the variant's saved blocks gave (a browser sends a text box's line breaks as \r\n).
+    def taken_from_blocks?(variant, body) = variant.blocks.present? && body.gsub("\r\n", "\n") == Dms::BlockKit.fallback_text(variant.blocks)
 
     # --- the page's lists ---
 

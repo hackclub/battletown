@@ -2,7 +2,8 @@ module Dms
   module Pacing
     # A delight (a cheer, a milestone) never goes out alone when anything else is due: it rides as the first line of that message, if it fits in one line. It is
     # still its own DmSend (its own subject, variant, holdout and conversion), pointing at the message that carries it (`host_send_id`); it is marked sent or dropped
-    # with that message. A delight in its holdout is recorded as held out and adds no line, as when it goes alone.
+    # with that message. A delight in its holdout is recorded as held out and adds no line, as when it goes alone. A variant with pasted Block Kit
+    # (DmVariant#blocks) never rides along: its `body` is only the notification text, and one line of it would drop the card the author made.
     module Folding
       MAX_LINE = 220
 
@@ -10,7 +11,7 @@ module Dms
 
       module_function
 
-      # A Plan, or nil when it cannot ride along (no variant, cannot be filled in, longer than one line).
+      # A Plan, or nil when it cannot ride along (no variant, Block Kit, cannot be filled in, longer than one line).
       def plan(state, candidate)
         message, reason = Dms::Engine.check(user: state.user, key: candidate.key, subject_key: candidate.subject_key, now: state.now)
         return nil if reason
@@ -20,7 +21,7 @@ module Dms
         return Plan.new(candidate: candidate, message: message, variant: nil, text: nil, vars: vars, holdout: true) if assignment.holdout?
 
         variant = assignment.variant
-        return nil unless variant&.renderable?(vars)
+        return nil unless variant&.renderable?(vars) && variant.blocks.blank?
 
         text = Dms::Template.render(variant.body, vars)
         text && fits?(text) ? Plan.new(candidate: candidate, message: message, variant: variant, text: text, vars: vars, holdout: false) : nil
