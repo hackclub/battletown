@@ -390,6 +390,26 @@ class ShipsTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[repo_url]'][value=?]", "https://example.com/not-github"
   end
 
+  test "opening the ship form syncs Hackatime first, so time coded since the last sync is on the page" do
+    HackatimeConnection.create!(user: @user, hackatime_uid: "77", access_token: "t", scopes: "profile read", connected_at: Time.current, last_synced_at: 3.hours.ago)
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    sign_in_as @user
+    synced = []
+    stub_method(Hackatime, :source_name, -> { "http" }) do
+      stub_method(HackatimeSyncJob, :perform_now, ->(id) { synced << id; code(@user, D[9], 2 * HOUR) }) do
+        stub_method(Hackatime::ProjectNames, :for, ->(*, **) { Hackatime::ProjectNames::Result.new(ok: false, names: [], reason: :not_connected) }) do
+          get new_project_ship_path(@project)
+        end
+      end
+    end
+    assert_equal [ @user.id ], synced
+    assert_response :success
+    assert_select ".ship-window", text: /No coded time/, count: 0
+  ensure
+    Rails.cache = original
+  end
+
   test "submitting a project that cannot be shipped is explained, not an error page" do
     sign_in_as @user
     post project_ships_path(@project), params: ship_params
