@@ -13,6 +13,14 @@ module Ships
       @current = nil
     end
 
+    # The step approved hours go in for a ship of this much coded time: the configured step, unless that leaves fewer than 10 positions
+    # (a 0.27 hour ship in 0.25 hour steps has one), then the largest finer step that does (0.1, 0.05 or 0.01 hours). The slider and Ships::Approve both ask this.
+    def step_seconds_for(coded_seconds)
+      steps = ([ 36, 180, 360 ].select { |fine| fine < step_seconds } + [ step_seconds ]).sort
+      room = coded_seconds.to_i / 10
+      steps.reverse.find { |candidate| candidate <= room } || steps.first
+    end
+
     def self.from_hash(raw)
       step = seconds(raw.fetch(:approval_step_hours), "ships.approval_step_hours")
       raise ArgumentError, "game.yml: ships.approval_step_hours must be at least one second" unless step.positive?

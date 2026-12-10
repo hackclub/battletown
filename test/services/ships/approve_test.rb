@@ -94,6 +94,23 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_equal 2700, Ships::Approve.seconds_from_hours(ship, "0.75")
   end
 
+  test "a ship shorter than a few steps is approved in finer steps, so the reviewer can lower it" do
+    code(@user, D[1], 972) # 0.27 hours: one 0.25 hour step would leave nothing to choose
+    ship = submit_ship(@project)
+    assert_equal 36, Ships::Config.current.step_seconds_for(ship.coded_seconds)
+    assert_equal 360, Ships::Approve.seconds_from_hours(ship, "0.1")
+    [ "0.105", "0.2699" ].each { |text| assert_raises(Ships::Approve::Invalid, text) { approve(ship, hours: text) } }
+    approve(ship, hours: "0.1")
+    assert_equal 360, ship.reload.approved_seconds
+  end
+
+  test "the step stays the configured one for ships long enough to have ten of them" do
+    config = Ships::Config.current
+    assert_equal 900, config.step_seconds
+    [ 3, 16, 30 ].each { |hours| assert_equal 900, config.step_seconds_for(hours * HOUR), "#{hours} hours" }
+    assert_equal [ 36, 180, 360, 360 ], [ 0.27, 0.5, 1, 2 ].map { |hours| config.step_seconds_for((hours * HOUR).to_i) }
+  end
+
   test "hours text with an exponent or an absurd length is refused at once, not computed" do
     ship = three_hour_ship
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
