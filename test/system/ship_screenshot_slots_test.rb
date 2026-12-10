@@ -58,6 +58,16 @@ class ShipScreenshotSlotsSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "the local preview of a picked picture is allowed by the content security policy and actually loads" do
+    with_feature(:ship_screenshots) do
+      visit new_project_ship_path(@project)
+      attach_file("ship-image-1-file", @png, make_visible: true)
+      assert_selector ".ship-shot[data-position='1'][data-state='picked'] img.ship-shot__img[src^='blob:']", visible: :all
+      loaded = page.evaluate_script("(function(){ var i = document.querySelector(\".ship-shot[data-position='1'] img.ship-shot__img\"); return i.complete ? i.naturalWidth : 0 })()")
+      assert_operator loaded.to_i, :>, 0, "a blob: picture blocked by img-src would stay at naturalWidth 0"
+    end
+  end
+
   test "a file that is not a picture is refused and not kept" do
     with_feature(:ship_screenshots) do
       visit new_project_ship_path(@project)
