@@ -3,86 +3,96 @@
 <% content_for :body_class, "page--landing" %>
 <% boss = landing_boss %>
 
-<%# The page is a few rounded containers over one painting (Armand's wireframe, 2026-12-10): the hero painting at the top, a beta-sale strip and a navy strip of
-    discounted prizes, then "how does it work", the prizes, the FAQ, and the original last-call section. The painting behind the containers is his sky painting,
-    fixed to the window and scaled to cover it (never stretched, mirrored or extended). -%>
+<%# The page is one painted world with rounded cards floating on it (Armand's mock, 2026-12-10): his sky painting fixed behind everything, a hero (type on the left,
+    his character on the right, fading into the sky), a navy prize card and a yellow sale sticker over the hero's bottom edge, then "how does it work", every prize,
+    the FAQ and the last call, all in one content width with one card style and one gap. Nothing here is full width except the painting. -%>
 <% prizes = landing_prizes(@prizes) %>
 <% sale_prizes = landing_sale_prizes(@prizes) %>
+<% card_prizes = sale_prizes.any? ? sale_prizes.first(LandingHelper::SALE_STRIP_COUNT) : prizes.select { |prize| prize_art(prize) }.first(LandingHelper::SALE_STRIP_COUNT) %>
 <% laptop = prizes.find { |prize| prize.key == "framework_grant" } %>
+<% hrs = ->(text) { text.to_s.sub(/\s+hours?\z/, " hrs") } %>
 <div class="landing landing--lc" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
   <div class="lc-backdrop" aria-hidden="true">
     <%= image_tag "landing/world/sky/sky@c.webp", alt: "", width: 3152, height: 1202, decoding: "async",
           srcset: { "landing/world/sky/sky@a.webp" => "1576w", "landing/world/sky/sky@b.webp" => "2049w", "landing/world/sky/sky@c.webp" => "3152w" }, sizes: "100vw" %>
   </div>
 
-  <section class="hero" aria-labelledby="landing-title" data-landing-section="hero">
-    <div class="hero__stage">
-      <%= image_tag "landing/hero-art-1920.webp",
-            alt: "Painted scene of a colorful town. A large armored warrior in a cat-ear helmet holds a scythe, and a small caped fighter in front of them holds a sword.",
-            class: "hero__art", width: 1920, height: 1236, fetchpriority: "high", decoding: "async",
-            srcset: hero_art_srcset, sizes: "100vw" %>
-      <%= image_tag "landing/hero-wash.svg", alt: "", class: "hero__wash", width: 1440, height: 1024 %>
+  <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
+    <% if @referral && !@program %>
+      <p class="landing-referral" role="status">Welcome from <%= @referral.name %>! Join the fight.</p>
+    <% end %>
 
-      <% if @referral && !@program %>
-        <p class="landing-referral" role="status">Welcome from <%= @referral.name %>! Join the fight.</p>
-      <% end %>
+    <div class="lc-hero__top">
+      <div class="lc-hero__scene">
+        <%= image_tag "landing/hero-art-1920.webp",
+              alt: "Painted scene of a colorful town. A large armored warrior in a cat-ear helmet holds a scythe, and a small caped fighter in front of them holds a sword.",
+              class: "lc-hero__art", width: 1920, height: 1236, fetchpriority: "high", decoding: "async",
+              srcset: hero_art_srcset, sizes: "(min-width: 48rem) 62rem, 100vw" %>
+      </div>
 
-      <div class="hero__content">
+      <div class="lc-wrap lc-hero__copy">
         <% if @program %>
-          <%# /crescent, /terra (YswsLandingsController): our logo, a small "x" and the program's, side by side where the logo normally sits. A program with no logo file is named in words. %>
-          <h1 id="landing-title" class="hero__logo hero__logo--lockup">
-            <%= image_tag "design/logo.svg", alt: "Battletown", class: "hero__lockup-logo", width: 580, height: 341 %>
-            <span class="hero__lockup-x" aria-hidden="true">x</span>
+          <%# /crescent, /terra (YswsLandingsController): our logo, a small "x" and the program's, side by side. A program with no logo file is named in words. %>
+          <h1 id="landing-title" class="lc-hero__logo lc-hero__logo--lockup">
+            <%= image_tag "design/logo.svg", alt: "Battletown", class: "lc-hero__lockup-logo", width: 580, height: 341 %>
+            <span class="lc-hero__lockup-x" aria-hidden="true">x</span>
             <% if (logo = @program.logo) %>
-              <%= image_tag logo, alt: @program.ysws_name, class: "hero__lockup-logo", width: 1024, height: 505 %>
+              <%= image_tag logo, alt: @program.ysws_name, class: "lc-hero__lockup-logo", width: 1024, height: 505 %>
             <% else %>
-              <span class="hero__lockup-name"><%= @program.ysws_name %></span>
+              <span class="lc-hero__lockup-name"><%= @program.ysws_name %></span>
             <% end %>
           </h1>
-          <p class="hero__tagline"><%= @program.landing_tagline %> <span>Keep building here.</span></p>
+          <p class="lc-hero__tagline"><%= @program.landing_tagline %> <span>Keep building here.</span></p>
         <% else %>
-          <h1 id="landing-title" class="hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
-          <p class="hero__tagline">Make projects, <br>Fight bosses, <br><span>Get loot</span></p>
+          <h1 id="landing-title" class="lc-hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
+          <p class="lc-hero__tagline">Make projects, <br>Fight bosses, <br><span>Get loot</span></p>
+          <p class="lc-hero__sub">A free Hack Club program for teens aged 13 to 18.</p>
         <% end %>
-        <div class="hero__actions">
-          <%# Three of Hack Club's own stickers tucked behind the button, peeking out past its top and right edges. They are
-              decoration (the button's words carry the meaning), so their alt is empty and they never take a click. %>
-          <div class="hero__cta">
-            <div class="hero__stickers" aria-hidden="true">
-              <%= image_tag "landing/sticker-hack-macintosh.svg", alt: "", class: "hero__sticker-img hero__sticker-img--mac", width: 335, height: 432 %>
-              <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "hero__sticker-img hero__sticker-img--red", width: 586, height: 311 %>
-              <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "hero__sticker-img hero__sticker-img--black", width: 399, height: 173 %>
-            </div>
-            <% if @program %>
-              <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
-              <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
-            <% else %>
-              <%= render "landing/cta", label: "Pick your prize", cta: "hero" %>
-            <% end %>
-          </div>
+        <div class="lc-hero__actions">
+          <% if @program %>
+            <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
+            <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
+          <% else %>
+            <%= render "landing/cta", label: "Pick your prize", cta: "hero" %>
+          <% end %>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div>
       </div>
     </div>
+
+    <div class="lc-wrap lc-hero__shelf">
+      <%# The beta sale: only while one is on (ShopItems::Sale). The biggest real cut, old hours struck through, then the sale hours. -%>
+      <% if (deal = sale_prizes.first) %>
+        <p class="lc-sticker">
+          <span class="lc-sticker__top"><%= icon "clock", size: 28, class: "lc-sticker__clock" %><span>Beta sale: up to <%= landing_sale_percent(@prizes) %>% off</span></span>
+          <span class="lc-sticker__hours"><span class="visually-hidden"><%= deal.name %>, was </span><s><%= hrs.(deal.was_hours_text) %></s> <%= arrow_icon("lc-arrow") %><span class="visually-hidden">, now </span> <strong><%= hrs.(deal.hours_text) %></strong></span>
+        </p>
+      <% end %>
+      <div class="lc-deals">
+        <div class="lc-deals__label">
+          <p class="lc-deals__title">Prizes</p>
+          <p class="lc-deals__line">Coding hours turn into real gear.</p>
+        </div>
+        <ul class="lc-deals__list" aria-label="<%= sale_prizes.any? ? "Prizes on sale, in hours of coding" : "Some of the prizes, in hours of coding" %>">
+          <% card_prizes.each do |prize| %>
+            <li class="lc-deal">
+              <%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-deal__img", emoji_class: "lc-deal__emoji", image_options: { loading: "lazy", decoding: "async" } %>
+              <p class="lc-deal__name"><%= prize.name %></p>
+              <p class="lc-deal__hours">
+                <% if prize.on_sale? %><span class="visually-hidden">was </span><s><%= hrs.(prize.was_hours_text) %></s> <%= arrow_icon("lc-arrow lc-deal__arrow") %><span class="visually-hidden">, now </span> <strong><%= hrs.(prize.hours_text) %></strong>
+                <% else %><strong><%= hrs.(prize.hours_text) %></strong><% end %>
+              </p>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
   </section>
 
-  <%# The beta sale: only while one is on (ShopItems::Sale), and "up to" is the biggest real cut among the prizes, rounded down. -%>
-  <% if sale_prizes.any? %>
-    <p class="lc-sale"><span class="lc-sale__tag">Beta sale</span> <span>up to <%= landing_sale_percent(@prizes) %>% off</span></p>
-    <ul class="lc-deals" aria-label="Prizes on sale, in hours of coding">
-      <% sale_prizes.first(LandingHelper::SALE_STRIP_COUNT).each do |prize| %>
-        <li class="lc-deal">
-          <%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-deal__img", emoji_class: "lc-deal__emoji", image_options: { loading: "lazy", decoding: "async" } %>
-          <p class="lc-deal__hours"><span class="visually-hidden"><%= prize.name %>, was </span><s><%= prize.was_hours_text %></s> <span class="lc-deal__arrow" aria-hidden="true">&gt;</span><span class="visually-hidden">, now </span> <strong><%= prize.hours_text %></strong></p>
-        </li>
-      <% end %>
-    </ul>
-  <% end %>
-
-  <div class="lc-body">
+  <div class="lc-wrap lc-stack">
     <section class="lc-card lc-how" aria-labelledby="how-title" data-landing-section="how">
       <h2 id="how-title">How does it work?</h2>
-      <p class="lc-how__line">More time coding = more damage = more prizes</p>
+      <p class="lc-how__line">More time <span class="lc-chip lc-chip--blue">coding</span> = more <span class="lc-chip lc-chip--pink">damage</span> = more <span class="lc-chip lc-chip--yellow">prizes</span></p>
       <div class="lc-eq" role="img" aria-label="Coding time plus a boss fight equals prizes">
         <% if laptop && prize_art(laptop) %><%= image_tag prize_art(laptop), alt: "", class: "lc-eq__img", loading: "lazy", decoding: "async" %><% end %>
         <span class="lc-eq__op" aria-hidden="true">+</span>
@@ -98,7 +108,7 @@
 
     <section id="prizes" class="lc-card lc-prizes" aria-labelledby="prizes-title" data-landing-section="prizes">
       <h2 id="prizes-title">Prizes</h2>
-      <%# One item per active prize in the shop catalogue (Prize, edited at /admin/shop), priced in hours: a prize on sale shows only its sale hours here (Amber, 2026-12-09); the strip above shows the old ones. -%>
+      <%# One item per active prize in the shop catalogue (Prize, edited at /admin/shop), priced in hours: a prize on sale shows only its sale hours here (Amber, 2026-12-09); the card above shows the old ones. -%>
       <ul class="lc-shelf">
         <% prizes.each do |prize| %>
           <li class="lc-prize">
@@ -109,48 +119,40 @@
         <% end %>
       </ul>
     </section>
+
+    <section class="lc-card lc-faq" aria-labelledby="faq-title" data-landing-section="faq">
+      <h2 id="faq-title">FAQ</h2>
+      <div class="lc-faq__list">
+        <details name="landing-faq" open>
+          <summary><span>Who can join?</span><%= icon "chevron-down", size: 24 %></summary>
+          <p>Any teen aged 13 to 18. You sign in with your Hack Club account.</p>
+        </details>
+        <details name="landing-faq">
+          <summary><span>What counts as coding time?</span><%= icon "chevron-down", size: 24 %></summary>
+          <p>The time Hackatime tracks while you build your project. It has to be real time you spent, and a few limits apply. <%= link_to "Read the full rules", coding_time_docs_path %>.</p>
+        </details>
+        <details name="landing-faq">
+          <summary><span>How do I earn prizes?</span><%= icon "chevron-down", size: 24 %></summary>
+          <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the boss. Keeping a daily streak earns you bonuses.</p>
+        </details>
+        <details name="landing-faq">
+          <summary><span>Is it free?</span><%= icon "chevron-down", size: 24 %></summary>
+          <p>Yes. Battletown is free for teens, run by Hack Club.</p>
+        </details>
+        <details name="landing-faq">
+          <summary><span>How long does it run?</span><%= icon "chevron-down", size: 24 %></summary>
+          <p>It runs for at least a month. We may extend it if it goes well.</p>
+        </details>
+      </div>
+    </section>
   </div>
 
-  <section class="blk lc-faqsec" aria-labelledby="faq-title" data-landing-section="faq">
-    <div class="world world--sand" aria-hidden="true"><%= render "landing/world/sand" %></div>
-    <div class="lc-body lc-body--faq">
-      <div class="lc-card lc-faq">
-        <h2 id="faq-title">FAQ</h2>
-        <div class="lc-faq__list">
-          <details name="landing-faq" open>
-            <summary><span>Who can join?</span><%= icon "chevron-down", size: 24 %></summary>
-            <p>Any teen aged 13 to 18. You sign in with your Hack Club account.</p>
-          </details>
-          <details name="landing-faq">
-            <summary><span>What counts as coding time?</span><%= icon "chevron-down", size: 24 %></summary>
-            <p>The time Hackatime tracks while you build your project. It has to be real time you spent, and a few limits apply. <%= link_to "Read the full rules", coding_time_docs_path %>.</p>
-          </details>
-          <details name="landing-faq">
-            <summary><span>How do I earn prizes?</span><%= icon "chevron-down", size: 24 %></summary>
-            <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the boss. Keeping a daily streak earns you bonuses.</p>
-          </details>
-          <details name="landing-faq">
-            <summary><span>Is it free?</span><%= icon "chevron-down", size: 24 %></summary>
-            <p>Yes. Battletown is free for teens, run by Hack Club.</p>
-          </details>
-          <details name="landing-faq">
-            <summary><span>How long does it run?</span><%= icon "chevron-down", size: 24 %></summary>
-            <p>It runs for at least a month. We may extend it if it goes well.</p>
-          </details>
-        </div>
-      </div>
+  <section id="join" class="lc-final" aria-labelledby="final-title" data-landing-section="final">
+    <div class="lc-wrap lc-final__copy">
+      <h2 id="final-title">Ready to join the fight?</h2>
+      <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
+      <%= render "landing/cta", label: "Join Battletown", extra_class: "cta--big", cta: "final" %>
     </div>
-  </section>
-
-  <section id="join" class="blk final" aria-labelledby="final-title" data-landing-section="final">
-    <div class="world world--final" aria-hidden="true"><%= render "landing/world/final" %></div>
-    <div class="slab"><div class="in">
-      <div class="wrap">
-        <h2 id="final-title">Ready to join the fight?</h2>
-        <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
-        <%= render "landing/cta", label: "Join Battletown", extra_class: "cta--big", cta: "final" %>
-      </div>
-      <%= image_tag "landing/orpheus.webp", alt: "", class: "final__orpheus", width: 1300, height: 1093, loading: "lazy", decoding: "async" %>
-    </div></div>
+    <%= image_tag "landing/orpheus.webp", alt: "", class: "lc-final__art", width: 1300, height: 1093, loading: "lazy", decoding: "async" %>
   </section>
 </div>

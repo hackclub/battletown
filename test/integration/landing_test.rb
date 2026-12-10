@@ -28,7 +28,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     assert_select "h1 img[alt='Battletown']", 1
-    assert_select ".hero__tagline", /Make projects,\s+Fight bosses,\s+Get loot/
+    assert_select ".lc-hero__tagline", /Make projects,\s+Fight bosses,\s+Get loot/
     assert_select "title", text: "Battletown"
     assert_select "body.page--landing", 1
     assert_select ".landing[data-controller~='landing-events']", 1
@@ -61,7 +61,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
     get "/"
     assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Pick your prize"
-    assert_select ".final a.cta.cta--big[href='#{onboarding_path}']", 1
+    assert_select ".lc-final a.cta.cta--big[href='#{onboarding_path}']", 1
     assert_select ".landing a.cta", 2 # hero and last call
     assert_select "form[action='/auth/hack_club']", 0
   end
@@ -119,11 +119,11 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "every image has an alt attribute and decorative ones are empty" do
     get "/"
     images = css_select("img")
-    assert_operator images.size, :>=, 8
+    assert_operator images.size, :>=, 6
     images.each { |img| assert img.key?("alt"), "img #{img['src']} has no alt attribute" }
-    assert_equal "Battletown", css_select(".hero__logo img").first["alt"]
-    assert css_select(".hero__art").first["alt"].present?, "the hero painting should have a description"
-    [ ".hero__wash", ".final__orpheus", ".lc-prize img" ].each do |selector|
+    assert_equal "Battletown", css_select(".lc-hero__logo img").first["alt"]
+    assert css_select(".lc-hero__art").first["alt"].present?, "the hero painting should have a description"
+    [ ".lc-final__art", ".lc-prize img" ].each do |selector|
       assert_operator css_select(selector).size, :>=, 1, selector
       css_select(selector).each { |img| assert_equal "", img["alt"], "#{selector} is decoration and needs an empty alt" }
     end
@@ -131,20 +131,20 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the hero painting is served in four widths and only the big one is lazy-free" do
     get "/"
-    art = css_select(".hero__art").first
+    art = css_select(".lc-hero__art").first
     assert_equal "high", art["fetchpriority"]
-    assert_equal "100vw", art["sizes"]
+    assert_equal "(min-width: 48rem) 62rem, 100vw", art["sizes"]
     assert_equal 4, art["srcset"].split(",").size
     assert_match(/ 1280w/, art["srcset"])
     assert_match(/ 3840w/, art["srcset"])
-    css_select(".lc-eq__boss, .final__orpheus, .lc-prize img").each { |img| assert_equal "lazy", img["loading"], img["src"] }
+    css_select(".lc-eq__boss, .lc-final__art, .lc-prize img").each { |img| assert_equal "lazy", img["loading"], img["src"] }
   end
 
   test "landing assets resolve to same-origin digested files that are served" do
     get "/"
     assert_select "link[rel=stylesheet][href^='/assets/fonts-']", 1
     sources = css_select("img").map { |img| img["src"] } + css_select("img[srcset]").flat_map { |img| img["srcset"].split(",").map { |s| s.strip.split.first } }
-    assert_operator sources.size, :>=, 8
+    assert_operator sources.size, :>=, 6
     sources.uniq.each do |src|
       assert src.start_with?("/assets/"), "#{src} should be a same-origin asset"
       get src
@@ -160,6 +160,7 @@ class LandingTest < ActionDispatch::IntegrationTest
       relative = Pathname(file).relative_path_from(root).to_s
       stem = relative.sub(/-\d+(?=\.webp)/, "")
       next if relative.start_with?("prizes/") # Armand's photos wait for the final lineup (LandingHelper::PRIZE_ART)
+      next if relative.match?(/\A(sticker-|hero-wash)/) # the earlier hero's decoration, kept in the folder, not on the page now
 
       assert source.include?(relative) || source.include?(stem) || source.include?("landing/#{File.basename(relative, '.*').sub(/-\d+\z/, '')}"), "#{relative} is not referenced"
     end
@@ -240,19 +241,17 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "the landing has no header, so the hero is the top of the page and nothing signed-in shows" do
     get "/"
     assert_select "header.site-header, .site-header", 0
-    assert_select ".hero__logo", 1
+    assert_select ".lc-hero__logo", 1
     assert_select "nav[aria-label='Your account']", 0
     assert_select "form[action='/auth/hack_club']", 0
   end
 
-  test "three decorative stickers sit behind the hero button, for visitors and signed-in people alike" do
+  test "the hero button is one link, for visitors and signed-in people alike, and the old stickers are gone" do
     get "/"
-    assert_select ".hero .hero__cta .hero__stickers[aria-hidden='true'] img.hero__sticker-img[alt='']", 3
-    assert_select ".hero .hero__cta > a.cta", 1
-    assert_select ".hero__notes", 0
+    assert_select ".hero a.cta", 1
+    assert_select ".hero__stickers, .hero__notes", 0
     sign_in_as users(:new_user)
     get "/"
-    assert_select ".hero .hero__cta .hero__stickers img.hero__sticker-img[alt='']", 3
     assert_select ".hero a.cta .cta__label", text: "Continue setup"
   end
 
@@ -265,7 +264,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     add_users_until(User.count + 5) # people who have not finished onboarding do not count
     get "/"
     assert_select ".hero a.cta .cta__label", text: "Pick your prize"
-    assert_select ".final a.cta--big .cta__label", text: "Join Battletown"
+    assert_select ".lc-final a.cta--big .cta__label", text: "Join Battletown"
     assert_select ".lc-pill", 0
     onboard_users_until(51)
     ProcessCache.clear if ProcessCache.respond_to?(:clear)

@@ -16,7 +16,7 @@ class LandingSystemTest < ApplicationSystemTestCase
     visit root_path
 
     assert_selector "h1 img[alt='Battletown']"
-    assert_selector ".hero__tagline", text: /Make projects,\s+Fight bosses,\s+Get loot/
+    assert_selector ".lc-hero__tagline", text: /Make projects,\s+Fight bosses,\s+Get loot/
     assert_selector "h2", text: "How does it work?"
     assert_selector "h2", text: "FAQ"
     # Turbo is imported by app/javascript/application.js through the importmap; if a pin 404s it never loads.
