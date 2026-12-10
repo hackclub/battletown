@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../support/shop_helper"
 
-# What a player sees of the sale: in the Armoury a banner and the old price struck through (and said in words; the landing page also has a "Sale" pill) until the sale ends at 23:59 Eastern on
+# What a player sees of the sale: in the Armoury a banner and the old price struck through (and said in words; the landing page shows only the sale hours) until the sale ends at 23:59 Eastern on
 # December 31 (config/shop_sale.yml), the Armoury's line saying when; after that neither, and the prices stay where the sale put them.
 class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
   include ShopTestHelper
@@ -35,6 +35,18 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     assert_select ".shelf-item .visually-hidden", text: /was/
     get shop_item_path("tshirt")
     assert_select "#confirm-price s.sale-was", text: "50 coins"
+  end
+
+  test "during the sale the landing page shows only the sale hours: no badge, no old hours" do
+    travel_to Time.utc(2026, 12, 20, 12)
+    delete "/logout"
+    tshirt = Prize.find("tshirt")
+    assert tshirt.on_sale?
+    get "/"
+    assert_select ".prize__hours", text: tshirt.hours_text
+    assert_select ".prize .sale-tag", 0
+    assert_select ".prize s", 0
+    assert_select ".prize .visually-hidden", text: /was/, count: 0
   end
 
   test "after it ends: no tag, no old price, no line, and the price stays where the sale put it" do
