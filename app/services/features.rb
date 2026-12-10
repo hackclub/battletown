@@ -23,6 +23,9 @@ module Features
     # The dashboard tour: coach marks that start once on a player's first dashboard visit after onboarding, and a "Tour" item in the gear menu that replays it.
     # Off: no tour markup, no menu item (the seen-endpoint only ever sets a timestamp).
     dashboard_tour: "Dashboard tour (coach marks)",
+    # The redesigned dashboard (app/views/dashboard/v2): the day strip and prize cell on top, the project's progress bar with its marks, the ship pop-up and the
+    # calendar panel. Off: the dashboard is exactly as before (DashboardController renders dashboard/show, and nothing v2 is queried or drawn).
+    dashboard_v2: "New dashboard (redesign)",
     email: "Email notifications",
     nps: "NPS survey",
     # Orpheus, the in-app NPS prompt (needs `nps`). The survey is in-app only: there is no Slack message.

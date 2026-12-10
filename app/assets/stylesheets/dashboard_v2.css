@@ -1,0 +1,4 @@
+/* The redesigned dashboard (flag `dashboard_v2`, app/views/dashboard/v2). Tokens only (tokens.css). Every rule sits under .stage--v2 or .dashboard--v2:
+   `stylesheet_link_tag :app` loads this file on every page, so nothing here may touch a page that has neither. It loads after dashboard.css, which still
+   draws the boss bar, the arena, the fighters and the gear; this file only adds to them. The next slices fill it: the day strip, the progress bar and its
+   marks, the ship pop-up, the calendar panel and the phone layout. */

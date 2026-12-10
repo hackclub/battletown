@@ -2,7 +2,7 @@ require "test_helper"
 
 class FeaturesTest < ActiveSupport::TestCase
   test "every known flag is off until switched on" do
-    assert_equal %i[team quests returning plinko ship_screenshots merch_track earning_boosts email nps nps_prompt nps_airtable unified_airtable eligibility_gate analytics_paused live_updates_paused shop_options r2_storage dashboard_tour].sort, Features::NAMES.sort
+    assert_equal %i[team quests returning plinko ship_screenshots merch_track earning_boosts email nps nps_prompt nps_airtable unified_airtable eligibility_gate analytics_paused live_updates_paused shop_options r2_storage dashboard_tour dashboard_v2].sort, Features::NAMES.sort
     Features::NAMES.each { |name| assert_not Features.enabled?(name), "#{name} must ship off" }
   end
 
