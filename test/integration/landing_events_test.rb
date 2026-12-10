@@ -61,6 +61,6 @@ class LandingEventsTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-landing-cta=hero]", 1
     assert_select "[data-landing-cta=final]", 1
-    assert_select "[data-landing-section]", %w[hero how prizes faq final].size
+    assert_select "[data-landing-section]", %w[hero how faq final].size # the "prizes" section (more loot) shows only when the catalogue has those prizes
   end
 end

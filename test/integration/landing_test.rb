@@ -1,7 +1,7 @@
 require "test_helper"
 require_relative "../support/bosses_helper"
 
-# The landing page is Armand's containers layout (hero, sale strip, how does it work, prizes, FAQ, last call) with the product behaviours kept.
+# The landing page is Armand's own mock (hero with the prizes as stickers, three step cards, a small more-loot row, FAQ, last call) with the product behaviours kept.
 class LandingTest < ActionDispatch::IntegrationTest
   include BossesHelper
 
@@ -18,6 +18,15 @@ class LandingTest < ActionDispatch::IntegrationTest
     (User.count...total).each { |i| User.create!(hca_uid: "ident!fighter#{i}", display_name: "Fighter #{i}") }
   end
 
+  # The test catalogue is the default seed (other keys), so the mock's real prizes are added here with a picture each.
+  def seed_loot(on_sale: true)
+    bytes = File.binread(Rails.root.join("app/assets/images/landing/backdrop/hill-a-1920.webp")) # any small real WebP will do as a prize picture
+    (LandingHelper::HERO_LOOT_KEYS + LandingHelper::MORE_LOOT_KEYS).each_with_index do |key, i|
+      ShopItem.create!(key: key, name: "Loot #{key}", description: "", coins: 100 + i, was_coins: (on_sale ? 200 + i : nil), tier: "shop", kind: "regular", position: 900 + i,
+                       image_content: bytes, image_byte_size: bytes.bytesize, image_width: 1920, image_height: 1235, image_sha256: Digest::SHA256.hexdigest(bytes))
+    end
+  end
+
   def sign_in_as(user)
     OmniAuth.config.mock_auth[:hack_club] = OmniAuth::AuthHash.new(provider: "hack_club", uid: user.hca_uid, extra: { raw_info: {} })
     post "/auth/hack_club"
@@ -28,39 +37,43 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     assert_select "h1 img[alt='Battletown']", 1
-    assert_select ".lc-hero__tagline", /Make projects,\s+Fight bosses,\s+Get loot/
+    assert_select ".lc-hero__tagline", /Make projects\s+Fight bosses\s+Get loot/
     assert_select "title", text: "Battletown"
     assert_select "body.page--landing", 1
     assert_select ".landing[data-controller~='landing-events']", 1
   end
 
   test "headings run h1, then h2 sections with h3 items, never skipping a level" do
+    seed_loot
     get "/"
     levels = css_select("h1, h2, h3, h4").map { |h| h.name[1].to_i }
     assert_equal 1, levels.first
     assert_equal 1, levels.count(1)
     levels.each_cons(2) { |a, b| assert_operator b - a, :<=, 1, "heading levels jump from h#{a} to h#{b}" }
-    [ "How does it work?", "Prizes", "FAQ" ].each { |text| assert_select "h2", text: text }
-    assert_select "h2#prizes-title", text: "Prizes"
+    [ "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
     assert_select "h2#final-title", text: /Ready to join\s+the fight\?/
   end
 
   test "sections run in the wireframe's order" do
+    seed_loot
     get "/"
-    assert_equal %w[landing-title how-title prizes-title faq-title final-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
+    assert_equal %w[landing-title how-title more-title faq-title final-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
   end
 
-  test "how does it work says more coding time is more damage is more prizes, with the equation" do
+  test "the three steps are code a project, deal damage, get prizes, linked by hand-drawn arrows, and the banner closes the loop" do
     get "/"
-    assert_select "#how-title", text: "How does it work?"
-    assert_select ".lc-how__line", text: "More time coding = more damage = more prizes"
-    assert_select ".lc-eq .lc-eq__boss", 1
-    assert_select ".lc-eq .icon--clock", 1
+    assert_select ".lc-step", 3
+    assert_select ".lc-step--1 .lc-chip--blue", text: "code"
+    assert_select ".lc-step--2 .lc-chip--pink", text: "damage"
+    assert_select ".lc-step--3 .lc-chip--yellow", text: "prizes"
+    assert_select ".lc-step__body", text: "Ship it, and every hour you coded hits the boss."
+    assert_select ".lc-scribble-cell[aria-hidden='true'] svg path", minimum: 20
+    assert_select ".lc-banner", text: "Code. Fight. Loot. Repeat."
   end
 
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
     get "/"
-    assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Pick your prize"
+    assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up 4 Free sticker"
     assert_select ".lc-final a.cta.cta--big[href='#{onboarding_path}']", 1
     assert_select ".landing a.cta", 2 # hero and last call
     assert_select "form[action='/auth/hack_club']", 0
@@ -72,15 +85,6 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select "form[action='/auth/hack_club']", 0
     assert_select ".hero a.cta", 1
     assert_no_match(/Already have an account/, response.body)
-  end
-
-  test "the boss in the equation is the standing boss's own picture, or the painting's boss while it has none" do
-    get "/"
-    assert_select ".lc-eq img.lc-eq__boss[src*='landing/boss']", 1
-    make_boss(hp: 100, name: "Gary the Garbage Collector", boss_image: make_boss_image(alt: "A garbage truck in a crown", width: 60, height: 30))
-    Rails.cache.clear
-    get "/"
-    assert_select ".lc-eq img.lc-eq__boss[width='60'][height='30'][src^='/bosses/']", 1
   end
 
   test "the landing shows nothing about people from the boss data" do
@@ -109,35 +113,38 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_no_match(/locked in/, response.body)
   end
 
-  test "the hero button says Sign up for free stickers and the old free-sticker caption is gone" do
+  test "the hero button says Sign up 4 Free sticker and the old free-sticker caption is gone" do
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Pick your prize"
+    assert_select ".hero a.cta .cta__label", text: "Sign up 4 Free sticker"
     assert_select ".hero__sticker", 0
     assert_no_match(/free sticker!/, response.body)
   end
 
   test "every image has an alt attribute and decorative ones are empty" do
+    seed_loot
     get "/"
     images = css_select("img")
-    assert_operator images.size, :>=, 6
+    assert_operator images.size, :>=, 4
     images.each { |img| assert img.key?("alt"), "img #{img['src']} has no alt attribute" }
     assert_equal "Battletown", css_select(".lc-hero__logo img").first["alt"]
-    assert css_select(".lc-hero__art").first["alt"].present?, "the hero painting should have a description"
-    [ ".lc-final__art", ".lc-prize img" ].each do |selector|
-      assert_operator css_select(selector).size, :>=, 1, selector
-      css_select(selector).each { |img| assert_equal "", img["alt"], "#{selector} is decoration and needs an empty alt" }
-    end
+    assert_equal "", css_select(".lc-backdrop img").first["alt"], "the painting is decoration"
+    css_select(".lc-final__art, .lc-more .lc-sticker__img").each { |img| assert_equal "", img["alt"], "#{img['src']} is decoration and needs an empty alt" }
+    css_select(".lc-loot .lc-sticker__img").each { |img| assert img["alt"].present?, "a hero prize is named by its alt text" }
   end
 
-  test "the hero painting is served in four widths and only the big one is lazy-free" do
+  test "the hero painting is his art without characters, in two widths, with a hill color picked by ?hill=" do
     get "/"
-    art = css_select(".lc-hero__art").first
+    art = css_select(".lc-backdrop img").first
     assert_equal "high", art["fetchpriority"]
-    assert_equal "(min-width: 48rem) 62rem, 100vw", art["sizes"]
-    assert_equal 4, art["srcset"].split(",").size
-    assert_match(/ 1280w/, art["srcset"])
-    assert_match(/ 3840w/, art["srcset"])
-    css_select(".lc-eq__boss, .lc-final__art, .lc-prize img").each { |img| assert_equal "lazy", img["loading"], img["src"] }
+    assert_equal "100vw", art["sizes"]
+    assert_match(/hill-a-1920.*1920w.*hill-a-3840.*3840w/m, art["srcset"])
+    LandingController::HILLS.each do |hill|
+      get "/", params: { hill: hill }
+      assert_match(/hill-#{hill}-1920/, css_select(".lc-backdrop img").first["src"])
+    end
+    get "/", params: { hill: "nope" }
+    assert_match(/hill-#{LandingController::DEFAULT_HILL}-1920/, css_select(".lc-backdrop img").first["src"])
+    css_select(".lc-final__art").each { |img| assert_equal "lazy", img["loading"], img["src"] }
   end
 
   test "landing assets resolve to same-origin digested files that are served" do
@@ -160,44 +167,48 @@ class LandingTest < ActionDispatch::IntegrationTest
       relative = Pathname(file).relative_path_from(root).to_s
       stem = relative.sub(/-\d+(?=\.webp)/, "")
       next if relative.start_with?("prizes/") # Armand's photos wait for the final lineup (LandingHelper::PRIZE_ART)
-      next if relative.match?(/\A(sticker-|hero-wash)/) # the earlier hero's decoration, kept in the folder, not on the page now
+      next if relative.match?(/\A(sticker-|hero-wash|hero-art)/) # the earlier hero's art, kept in the folder, not on the page now
+      next if relative.start_with?("backdrop/") # picked by hill letter: LandingController::HILLS, checked below
 
       assert source.include?(relative) || source.include?(stem) || source.include?("landing/#{File.basename(relative, '.*').sub(/-\d+\z/, '')}"), "#{relative} is not referenced"
     end
+    LandingController::HILLS.product([ 1920, 3840 ]).each { |hill, width| assert root.join("backdrop/hill-#{hill}-#{width}.webp").exist?, "hill #{hill} at #{width}" }
     LandingHelper::PRIZE_ART.each_value { |path| assert Rails.root.join("app/assets/images", path).exist?, path }
   end
 
-  test "every prize is listed, however many prizes there are" do
-    # The stylesheet has nine stones that repeat (9n+k), so the tenth prize and every one after it also has one.
-    css = Rails.root.join("app/assets/stylesheets/landing.css").read
-    (1..9).each { |k| assert_match(/\.landing \.prize:nth-child\(9n\+#{k}\) \{[^}]*--stone:/, css, "no stone for every 9n+#{k}th prize") }
-    assert_no_match(/\.landing \.prize:nth-child\(\d+\) \{/, css, "a stone tied to one position would leave later prizes bare")
-    12.times { |i| ShopItem.create!(key: "extra_#{i}", name: "Extra #{i}", description: "d", coins: 10, tier: "shop", kind: "regular", position: 100 + i) }
+  test "the hero shows exactly the five real prizes as stickers in the painting's order, and more loot shows other real ones; no link to a prizes page" do
+    seed_loot
     get "/"
-    assert_operator css_select(".lc-shelf > li.lc-prize").size, :>=, 12
+    assert_equal LandingHelper::HERO_LOOT_KEYS.size, css_select(".lc-loot > li.lc-loot__item").size
+    assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-more__item").size
+    assert_select ".lc-shelf, .lc-prize, .lc-deals", 0
+    hero = css_select(".lc-loot .lc-sticker__img").map { |img| img["alt"] }
+    assert_equal LandingHelper::HERO_LOOT_KEYS.map { |key| "Loot #{key}" }, hero
+    css_select(".lc-more__name").each { |node| hero.each { |name| assert_no_match(/#{Regexp.escape(name)}/, node.text) } }
+    assert_select ".lc-more a", 0
   end
 
-  test "lists every catalogue prize priced in hours" do
+  test "a prize on sale has a tag with its real old hours struck through then its sale hours; a prize not on sale has none" do
+    seed_loot
     get "/"
-    assert_select ".lc-prize", Prize.paid.size
-    assert_select ".lc-prize__hours", text: "2 hours"
-    assert_select ".lc-prize h3", text: "8BitDo Pro 2"
-    assert_select ".lc-prize h3", text: Prize.free_signup.name, count: 0
-    Prize.paid.each { |prize| assert_select ".lc-prize .lc-prize__hours", text: prize.hours_text, minimum: 1 }
-    assert_select ".lc-prize img[src*='keychron-k2']", 1 # the one photo that matches a catalogue prize (the keyboard)
-  end
-
-  test "versions of one product collapse into one landing prize, other values stay" do
-    base = Prize.paid.first
-    [ [ "mouse_black", "Logitech G PRO X SUPERLIGHT 2 (black)" ], [ "mouse_white", "Logitech G PRO X SUPERLIGHT 2 (white)" ],
-      [ "steam_25", "Steam gift card ($25)" ], [ "steam_50", "Steam gift card ($50)" ], [ "steam_100", "Steam gift card ($100)" ] ].each_with_index do |(key, name), i|
-      ShopItem.create!(key: key, name: name, description: "", coins: 100, tier: "shop", kind: "regular", position: 900 + i)
+    tags = css_select(".lc-tag")
+    assert_equal LandingHelper::HERO_LOOT_KEYS.size + LandingHelper::MORE_LOOT_KEYS.size, tags.size
+    tags.each do |tag|
+      assert_equal 1, tag.css("s").size
+      assert_match(/\A[\d.]+ hrs\z/, tag.css("strong").text)
+      assert_match(/\A[\d.]+\z/, tag.css("s").text)
     end
+    ShopItem.where(key: LandingHelper::HERO_LOOT_KEYS).update_all(was_coins: nil)
+    Rails.cache.clear
     get "/"
-    assert_select ".lc-prize h3", text: "Logitech G PRO X SUPERLIGHT 2", count: 1
-    assert_select ".lc-prize h3", text: /\(black\)|\(white\)/, count: 0
-    assert_select ".lc-prize h3", text: /Steam gift card/, count: 3
-    assert_select ".lc-prize", Prize.paid.size - 1
+    assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-tag").size
+  end
+
+  test "no loot, no tags and no more-loot section when the catalogue has none of those prizes" do
+    get "/"
+    assert_select ".lc-loot li", 0
+    assert_select ".lc-more", 0
+    assert_select ".lc-tag", 0
   end
 
   test "the stylesheet and controller carry the motion and focus rules" do
@@ -263,7 +274,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     onboard_users_until(50)
     add_users_until(User.count + 5) # people who have not finished onboarding do not count
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Pick your prize"
+    assert_select ".hero a.cta .cta__label", text: "Sign up 4 Free sticker"
     assert_select ".lc-final a.cta--big .cta__label", text: "Join Battletown"
     assert_select ".lc-pill", 0
     onboard_users_until(51)

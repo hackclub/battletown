@@ -37,16 +37,18 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     assert_select "#confirm-price s.sale-was", text: "50 coins"
   end
 
-  test "during the sale the landing page shows only the sale hours: no badge, no old hours" do
+  test "during the sale each hero prize's tag shows its old hours struck through and its sale hours, and no prize grid is left" do
     travel_to Time.utc(2026, 12, 20, 12)
     delete "/logout"
-    tshirt = Prize.find("tshirt")
-    assert tshirt.on_sale?
+    bytes = File.binread(Rails.root.join("app/assets/images/landing/backdrop/hill-a-1920.webp"))
+    ShopItem.create!(key: "bambu_a1_mini", name: "Printer", description: "", coins: 50, was_coins: 120, tier: "shop", kind: "regular", position: 990, image_content: bytes,
+                     image_byte_size: bytes.bytesize, image_width: 1920, image_height: 1235, image_sha256: Digest::SHA256.hexdigest(bytes))
+    prize = Prize.find("bambu_a1_mini")
+    assert prize.on_sale?
     get "/"
-    assert_select ".lc-prize__hours", text: tshirt.hours_text
-    assert_select ".lc-prize .sale-tag", 0
-    assert_select ".lc-prize s", 0
-    assert_select ".lc-prize .visually-hidden", text: /was/, count: 0
+    assert_select ".lc-loot .lc-tag strong", text: prize.hours_text.sub(/\s+hours?\z/, " hrs")
+    assert_select ".lc-loot .lc-tag s", text: prize.was_hours_text.sub(/\s+hours?\z/, "")
+    assert_select ".lc-prize, .lc-shelf, .lc-deals", 0
   end
 
   test "after it ends: no tag, no old price, no line, and the price stays where the sale put it" do
