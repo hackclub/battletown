@@ -189,8 +189,14 @@ module Nps
       @tally
     end
 
+    # Orchard sorts log lines into levels by their words, and a line holding "failed=0" lands in its ERROR list although it is logged at
+    # info. So a clean run prints only the counts above zero (no "failed=0"), at info; a run with failures keeps the word, at warn.
     def log_run
-      Rails.logger.info("nps.airtable run #{@tally.map { |name, count| "#{name}=#{count}" }.join(' ')}") if @tally.values.any?(&:positive?)
+      if @tally.values.any?(&:positive?)
+        failed = @tally[:failed].to_i.positive?
+        shown = failed ? @tally : @tally.select { |_name, count| count.positive? }
+        Rails.logger.public_send(failed ? :warn : :info, "nps.airtable run #{shown.map { |name, count| "#{name}=#{count}" }.join(' ')}")
+      end
       Rails.logger.info("nps.airtable mapping_gap=#{@config.gaps.join(',')}") if @config.gaps.any?
     end
 
