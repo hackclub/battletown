@@ -13,6 +13,9 @@ class DmSend < ApplicationRecord
   belongs_to :dm_message
   belongs_to :dm_variant, optional: true
 
+  # The delights (a cheer, a milestone) that rode as the first line of this message (Dms::Pacing::Folding): their own sends, pointing at the one that carried them.
+  def folded = DmSend.where(host_send_id: id)
+
   before_validation :set_token, on: :create
 
   validates :status, inclusion: { in: STATUSES }

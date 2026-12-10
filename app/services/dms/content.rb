@@ -45,7 +45,9 @@ module Dms
       return nil unless text && variant.renderable?(vars)
 
       key = send.dm_message.key
+      text = Pacing::Extras.wrap(text, vars)
       buttons = variant.buttons.each_with_index.filter_map { |button, index| element(button, index, send, key, vars) unless left_out?(button, vars) }
+      buttons.concat(Pacing::Extras.elements(send, key, variant.buttons.size))
       blocks = [ { type: "section", text: { type: "mrkdwn", text: text } } ]
       image = Gifs.block_for(send)
       blocks << image if image
@@ -78,6 +80,9 @@ module Dms
     # The address a link button redirects to, with the person's values filled in, or nil when `position` is not a link button of this send's variant or the
     # address is not a plain http(s) one.
     def self.link_target(send, position)
+      own = send.dm_variant&.buttons&.size.to_i
+      return Pacing::Extras.link_target(send, position - own) if position.is_a?(Integer) && position >= own
+
       button = send.dm_variant&.buttons&.at(position) if position.is_a?(Integer) && position >= 0
       return nil unless button.is_a?(Hash) && button["kind"] == "link"
 

@@ -1,0 +1,76 @@
+# Tunables for the DM pacing system (Dms::Pacing, docs/dm-pacing-proposal-2026-12-09.md). Read through Dms::Pacing::Config. Quiet hours themselves
+# (22:00 to 07:00) stay in config/notifications.yml; only the weekend end is here. Nothing here sends: every message is still switched on one by one in
+# /admin/messages, and nothing leaves the server unless NOTIFICATIONS_ENABLED is on.
+shared:
+  # --- the ship ladder (hours since the last ship) ---
+  # Step one, the heads-up, at this many hours. The coin line itself comes from game.yml (coins.deflation_start_hours, or the first-ship one), never from here.
+  heads_up_hours: 4.5
+  # Step two, the last call: when the time left at the full rate is at most the player's typical session, kept between these two lengths.
+  last_call_min_minutes: 30
+  last_call_max_minutes: 60
+  # The last call is never earlier than this long after the heads-up point, so the ladder stays in order when the line is close to 4.5 hours.
+  last_call_after_heads_up_minutes: 15
+  # Messages per ship cycle (three steps plus one return), then the dashboard alone.
+  ship_cycle_cap: 4
+  # "I'll ship later" returns once, this long after.
+  snooze_hours: 2
+  # A commit button joins the ship message when this much coding is uncommitted and GitHub is not tracking commits.
+  commit_with_ship_minutes: 30
+
+  # --- spacing ---
+  gap_minutes: 45               # any two DMs
+  comfort_gap_hours: 3          # a comfort message, after any DM except the intro
+  comfort_per_day: 2            # comfort and delight share this, per local day
+  quiet_comfort_per_week: 3     # the same budget at the Quiet level
+  first_activity_minutes: 10    # no helpful message this soon after the first coding of the day
+  dashboard_visit_minutes: 15   # no commit message while the dashboard has their attention
+  edit_throttle_minutes: 10     # a live card is edited in place at most this often
+
+  # --- helpful messages ---
+  commit_minutes: 60            # uncommitted coding before the commit message
+  commit_minutes_tracked: 150   # the same when GitHub finds their commits itself
+  link_bump_hours: 16           # the link question's second message (next morning), after the first
+  link_final_days: 3            # and the last one
+  plugin_bump_days: 3
+
+  # --- quiet hours ---
+  weekend_quiet_end: "08:30"    # Saturday and Sunday mornings
+  night_owl_hours: 5            # after activity inside quiet hours, nothing for this long
+  pre_quiet_slot: "21:45"       # the last slot before quiet hours (the pre-quiet catch)
+  pre_quiet_min_sessions: 5
+
+  # --- sessions (the hours ledger holds hourly slices) ---
+  active_minutes: 5             # new coding in the latest sync that makes a player active
+  active_window_minutes: 75     # how recent that sync is
+  away_hours: 2                 # nothing new for this long: away
+  session_gap_minutes: 90       # slices closer than this are one session
+  default_session_minutes: 45
+
+  # --- the streak saver ---
+  streak_min_days: 3
+  streak_freeze_min_days: 7     # with a freeze ready, only streaks this long are reminded
+  streak_from_hour: 18
+  streak_until_hour: 21
+  streak_default_time: "19:30"
+  streak_after_mark_hours: 3
+  streak_night_owl_share: 0.4
+  streak_last_call_time: "21:15"
+
+  # --- cheers only for notable days ---
+  cheer_streak_milestones: [3, 7, 14, 21]
+  cheer_streak_every: 7
+  cheer_comeback_days: 7
+
+  # --- fatigue ---
+  quiet_after_ignored_in_row: 5
+  quiet_after_ignored_of_ten: 7
+  critical_only_after_more_ignored: 8
+  # How long a message is given before it counts as ignored, by message key (hours); `default` for the rest.
+  ignore_after_hours: { commit_reminder: 2, project_link: 24, plugin_setup: 72, default: 6 }
+  # Three ignored critical messages and two late ships: the ship plan collapses to one message.
+  critical_tired_ignored: 3
+  critical_tired_late_ships: 2
+
+  # --- housekeeping ---
+  decisions_keep_days: 30
+  live_card_days: 14

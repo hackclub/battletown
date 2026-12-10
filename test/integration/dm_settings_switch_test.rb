@@ -44,3 +44,37 @@ class DmSettingsSwitchTest < ActionDispatch::IntegrationTest
     assert_select "input[name='preferences[dm]']", count: 0
   end
 end
+
+# The "Only coin and streak alerts" switch next to it (users.dm_critical_only_at): the decider's Critical-only level.
+class DmCriticalOnlySwitchTest < ActionDispatch::IntegrationTest
+  include AdminSignIn
+
+  setup do
+    @user = users(:onboarded)
+    sign_in_as(@user)
+  end
+
+  test "the section shows the switch, off by default, with its own words" do
+    get settings_path
+    assert_select "input[type=checkbox][name=dms_critical_only]"
+    assert_select "input[type=checkbox][name=dms_critical_only][checked]", count: 0
+    assert_select "label[for=dms_critical_only] .notification-settings__title", "Only coin and streak alerts"
+  end
+
+  test "switching it on sets the level to critical-only, off clears it, a stray value changes nothing" do
+    patch settings_notifications_path, params: { dms_critical_only: "1" }
+    assert @user.reload.dms_critical_only?
+    assert_equal :critical_only, Dms::Pacing::Fatigue.level(@user, now: Time.current)
+    patch settings_notifications_path, params: { dms_critical_only: "maybe" }
+    assert @user.reload.dms_critical_only?
+    patch settings_notifications_path, params: { dms_critical_only: "0" }
+    assert_not @user.reload.dms_critical_only?
+  end
+
+  test "it is independent of the Battletown DMs switch" do
+    patch settings_notifications_path, params: { dms_enabled: "0", dms_critical_only: "1" }
+    @user.reload
+    assert @user.dms_muted?
+    assert @user.dms_critical_only?
+  end
+end

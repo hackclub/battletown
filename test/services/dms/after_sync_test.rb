@@ -16,8 +16,8 @@ class Dms::AfterSyncTest < ActiveSupport::TestCase
     @now = Time.utc(2026, 12, 9, 12, 0)
   end
 
-  test "the steps are an ordered list: conversions, the project-link nudge, commit and ship, plugin setup, milestones, then the cheer" do
-    assert_equal [ Dms::Conversions, Dms::LinkNudge, Dms::CommitShipReminder, Dms::PluginSetup, Dms::Milestones, Dms::Cheer ], Dms::AfterSync::STEPS
+  test "the steps are an ordered list: conversions first, then the decider that picks at most one message" do
+    assert_equal [ Dms::Conversions, Dms::Pacing::Decider ], Dms::AfterSync::STEPS
   end
 
   test "each step runs in order with the player and the time" do

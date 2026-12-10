@@ -14,6 +14,16 @@ module DmsHelper
     Dms::Engine.offer(user: user, key: key, vars: vars, subject_key: subject_key, **rest)
   end
 
+  # Offers what a message's own module says is due for the player right now, as the decider would (without the pacing rules): the module's candidate, then the engine.
+  # nil when the module has nothing due. `method` is :candidate (or :commit_candidate for the commit message).
+  def pacing_offer(mod, user, now: Time.current, method: :candidate)
+    state = Dms::Pacing::State.new(user, now: now)
+    candidate = mod.public_send(method, state)
+    return nil unless candidate
+
+    Dms::Engine.offer(user: user, key: candidate.key, subject_key: candidate.subject_key, vars: candidate.vars, buttons_vars: candidate.buttons_vars, now: now)
+  end
+
   # Runs the block with `user` on the admin allowlist (ADMIN_HCA_UIDS).
   def make_admin(user)
     with_env("ADMIN_HCA_UIDS" => user.hca_uid) { yield }

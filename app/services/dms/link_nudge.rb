@@ -3,12 +3,13 @@ module Dms
   # Hackatime projects they have actually been coding on, each a button. A project must be the player's real Battletown project, so nothing is ever linked
   # until they tap it (Dms::ButtonHandler).
   #
-  # Run after a Hackatime sync (Dms::AfterSync). Reads the hours ledger only: no HTTP.
+  # A comfort-lane candidate for the decider (Dms::Pacing), at the first idle run after the project is seen. Reads the hours ledger only: no HTTP.
   #
   # Eligible: onboarded, a Hackatime connection that does not need reconnecting, no real Hackatime link, at most one project (so there is never a choice of
   # which project), and Hackatime hours in the last 3 local days. The candidates are their 3 Hackatime projects with the most time over the last 7 local
   # days, among those with hours in the last 3 days, leaving out any they answered "None of these" about. The offer goes through Dms::Engine.offer, so the
-  # message's switch, cooldown, cap on sends and the intro gate all apply; the subject is the local week, so at most one offer a week.
+  # message's switch, cap on sends and the intro gate all apply. A question has up to three messages: the first, one the next morning (16 hours or more later, on another
+  # local day) and a last one 3 days after the first. A tap on a button, or a click, ends it; so does linking a project. A new set of unlinked projects starts it again.
   module LinkNudge
     KEY = "project_link".freeze
     CANDIDATES = 3
@@ -17,18 +18,40 @@ module Dms
 
     module_function
 
-    # The DmSend (or nil, as Engine.offer does).
-    def call(user, now: Time.current)
+    # A Dms::Pacing::Candidate (or nil). `state` is a Dms::Pacing::State.
+    def candidate(state)
+      user = state.user
       return nil unless user&.onboarded?
 
-      names = candidates(user, now: now)
+      names = candidates(user, now: state.now)
       return nil if names.empty?
 
-      today = Hours::Days.today(user.time_zone, now: now)
-      Engine.offer(user: user, key: KEY, subject_key: "#{KEY}:#{user.id}:#{today.cwyear}-W#{today.cweek}", vars: vars(user, names), now: now)
+      episode = Digest::SHA256.hexdigest(names.map { |entry| entry["name"] }.sort.join("|"))[0, 8]
+      stage = next_stage(state, episode)
+      return nil unless stage
+
+      subject = "#{KEY}:#{episode}:b#{stage}"
+      return nil if Engine.check(user: user, key: KEY, subject_key: subject, now: state.now).last
+
+      Pacing::Candidate.build(key: KEY, lane: "comfort", need: :link, subject_key: subject, vars: vars(user, names), idle_only: true, bump: stage.positive?)
     end
 
-    # [{ "name" =>, "seconds" => }, ...] best first; empty when the player is not eligible.
+    # 0 for the first message of this set of projects, 1 and 2 for the bumps, nil when it is not time (or it is over).
+    def next_stage(state, episode)
+      sends = DmSend.counted.where(user_id: state.user.id, dm_message_id: DmMessage.where(key: KEY).select(:id))
+                    .where("subject_key LIKE ?", "#{KEY}:#{episode}:b%").order(:id).to_a
+      return 0 if sends.empty?
+      return nil if sends.size >= 3 || sends.any? { |send| Pacing::Fatigue.responded?(send) }
+
+      first = sends.first
+      at = first.sent_at || first.created_at
+      local = ->(time) { time.in_time_zone(state.zone).to_date }
+      case sends.size
+      when 1 then 1 if state.now - at >= state.config.link_bump && local.call(state.now) > local.call(at)
+      when 2 then 2 if state.now - at >= state.config.link_final
+      end
+    end
+
     def candidates(user, now: Time.current)
       return [] unless eligible?(user)
 

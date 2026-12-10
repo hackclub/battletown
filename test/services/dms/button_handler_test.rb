@@ -20,7 +20,7 @@ class Dms::ButtonHandlerTest < ActiveSupport::TestCase
       HourEntry.create!(user: @user, source: "hackatime", hackatime_project: name, seconds: seconds, local_date: Date.new(2026, 12, 9),
                         idempotency_key: SecureRandom.hex(8), note: "n")
     end
-    @send = Dms::LinkNudge.call(@user, now: Time.current)
+    @send = pacing_offer(Dms::LinkNudge, @user)
     @adapter = FakeAdapter.new
   end
 

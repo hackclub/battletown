@@ -14,7 +14,7 @@ class Dms::PluginSetupTest < ActiveSupport::TestCase
 
   teardown { travel_back }
 
-  def step(user = @user, now: Time.current) = Dms::PluginSetup.call(user, now: now)
+  def step(user = @user, now: Time.current) = pacing_offer(Dms::PluginSetup, user, now: now)
 
   test "the seeded message is off with 2 sends and a 72 hour gap, and its button opens the editor guides" do
     seed_ported

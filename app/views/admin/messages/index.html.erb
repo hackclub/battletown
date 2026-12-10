@@ -8,6 +8,12 @@
 
     <%= render "sending_banner" %>
 
+    <p class="admin-dashboard__note" id="swallowed-critical">
+      Swallowed critical messages, last 7 days:
+      <%= @swallowed_week.zero? ? admin_badge("0", "badge--success") : admin_badge(@swallowed_week.to_s, "badge--danger") %>
+      <small>A critical need (ship step, streak saver) left unsent for a reason other than quiet hours, the player's own choice or a cap. It should always be zero.</small>
+    </p>
+
     <p><%= link_to "New message", new_admin_message_path, class: "btn btn--primary" %></p>
 
     <% if @messages.empty? %>
@@ -19,6 +25,7 @@
           <thead>
             <tr>
               <th scope="col">Message</th>
+              <th scope="col">Lane</th>
               <th scope="col">Trigger</th>
               <th scope="col">State</th>
               <th scope="col">Cooldown</th>
@@ -37,6 +44,7 @@
                   <%= link_to message.name, edit_admin_message_path(message) %>
                   <small class="admin-table__row-action"><code><%= message.key %></code><% if message.holdout_percent.positive? %> &middot; <%= message.holdout_percent %>% held out<% end %><% if message.winner_variant %> &middot; winner picked<% end %></small>
                 </th>
+                <td data-label="Lane"><%= message.lane.humanize %></td>
                 <td data-label="Trigger"><span title="<%= dm_trigger(message) %>"><%= dm_trigger_short(message) %></span></td>
                 <td data-label="State">
                   <span class="dm-state">
@@ -62,7 +70,13 @@
     <section aria-labelledby="recent-sends">
       <h2 id="recent-sends">Recent sends</h2>
       <p class="admin-dashboard__note">The last <%= Admin::MessagesController::SENDS_LIMIT %> offers across every message, newest first, tests you sent yourself included (marked Test). Names only: no Slack ids or emails.</p>
-      <%= render "sends", sends: @sends, show_message: true %>
+      <%= render "sends", sends: @sends, show_message: true, levels: @levels %>
+    </section>
+
+    <section aria-labelledby="held-back">
+      <h2 id="held-back">Held back</h2>
+      <p class="admin-dashboard__note">The last <%= Admin::MessagesController::DECISIONS_LIMIT %> decider runs that held something back, with the reason for each. Nothing here was sent.</p>
+      <%= render "held_back", decisions: @held_back %>
     </section>
   <% end %>
 </div>

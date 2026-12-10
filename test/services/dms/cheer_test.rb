@@ -13,14 +13,20 @@ class Dms::CheerTest < ActiveSupport::TestCase
 
   teardown { travel_back }
 
-  def cheer(user = @user, now: Time.current) = Dms::Cheer.call(user, now: now)
+  def cheer(user = @user, now: Time.current) = pacing_offer(Dms::Cheer, user, now: now)
 
-  test "the seeded cheer is off, keeps out of the global caps, has no cooldown and a 50% holdout, with a progress and a streak wording" do
+  # Day 3 of a streak: a notable day (the player's streak milestone), the way a cheer is earned.
+  def milestone_day!(user = @user)
+    streak_of(user, 2)
+    code(user, TODAY, 20)
+  end
+
+  test "the seeded cheer is off, in the delight lane, has no cooldown and a 50% holdout, with a progress and a streak wording" do
     seed_ported
     seeded = dm_row("cheer")
 
     assert_not seeded.enabled?
-    assert_not seeded.counts_toward_caps?
+    assert_equal "delight", seeded.lane
     assert_equal [ 50, 0, "after_sync" ], [ seeded.holdout_percent, seeded.cooldown_hours, seeded.trigger ]
     assert_equal %w[progress streak], seeded.variants.map(&:label)
   end
@@ -31,8 +37,20 @@ class Dms::CheerTest < ActiveSupport::TestCase
     assert_empty DmSend.all
   end
 
-  test "the sync that sees the day count offers the cheer, once, with the day and minutes kept" do
+  test "a routine goal day gets no cheer: only notable days do" do
+    streak_of(@user, 4) # day 5: not a milestone
     code(@user, TODAY, 20)
+    assert_nil cheer
+    assert_empty DmSend.all
+  end
+
+  test "the streak milestones are 3, 7, 14 and 21 days, then every 7" do
+    config = Dms::Pacing::Config.current
+    assert_equal [ 3, 7, 14, 21, 28, 35 ], (1..40).select { |days| Dms::Cheer.milestone?(days, config) }
+  end
+
+  test "a streak milestone offers the cheer, once, with the day and minutes kept" do
+    milestone_day!
 
     send = cheer
     assert_equal "queued", send.status
@@ -43,8 +61,19 @@ class Dms::CheerTest < ActiveSupport::TestCase
     assert_equal 1, DmSend.count
   end
 
+  test "the first day the daily goal is met is notable, and so is coming back after 7 days away" do
+    code(@user, TODAY, 120)
+    assert_equal "queued", cheer.status
+
+    away = player
+    code(away, TODAY - 10, 20)
+    Game::Settle.call(away, through: NOON)
+    code(away, TODAY, 20)
+    assert_equal :comeback, Dms::Cheer.notable(Dms::Pacing::State.new(away, now: NOON), TODAY)
+  end
+
   test "a day blocked by the streak cooldown (coding after the last counted mark is not enough yet) gets no cheer" do
-    streak_of(@user, 1)
+    streak_of(@user, 2)
     code(@user, TODAY, 20)
     DayMark.create!(user: @user, local_date: TODAY, reached_at: nil, source: "heartbeats")
 
@@ -52,27 +81,17 @@ class Dms::CheerTest < ActiveSupport::TestCase
     assert_empty DmSend.all
   end
 
-  test "a cheer is not held back by the global caps or a recent DM" do
+  test "a cheer is not held back by a recent DM: the decider spaces messages, not the engine" do
     other = create_dm(key: "other", trigger: "after_sync")
     DmSend.create!(user: @user, dm_message: other, dm_variant: other.variants.first, subject_key: "x", status: "sent", sent_at: NOON - 5.minutes)
-    code(@user, TODAY, 20)
+    milestone_day!
 
     assert_equal "queued", cheer.status
   end
 
-  test "the next local day is a new cheer, even a few hours after the last one" do
-    code(@user, TODAY - 1, 20)
-    first = cheer(now: NOON - 1.day)
-    assert_equal "cheer:2026-12-08", first.subject_key
-
-    code(@user, TODAY, 20)
-    second = cheer
-    assert_equal "cheer:2026-12-09", second.subject_key
-  end
-
   test "a player in the holdout is recorded with no DM, and the cheer is judged by the same rules" do
     dm_row("cheer").update!(holdout_percent: 100)
-    code(@user, TODAY, 20)
+    milestone_day!
 
     send = cheer
     assert_equal [ "held_out", true, "2026-12-09" ], [ send.status, send.holdout, send.vars["date"] ]
@@ -82,14 +101,14 @@ class Dms::CheerTest < ActiveSupport::TestCase
 
   test "nothing happens while the cheer is switched off, and no row is written" do
     dm_row("cheer").update!(enabled: false)
-    code(@user, TODAY, 20)
+    milestone_day!
     assert_nil cheer
     assert_empty DmSend.all
   end
 
   test "on a first counted day the first-day milestone speaks instead when it is on, and the cheer stays quiet" do
     dm_row("milestone_first_session").update!(enabled: true)
-    code(@user, TODAY, 20)
+    code(@user, TODAY, 120)
     assert_nil cheer
     assert_empty DmSend.all
 
@@ -98,9 +117,8 @@ class Dms::CheerTest < ActiveSupport::TestCase
   end
 
   test "a veteran's counted day is not a first day, so the cheer is offered even with the milestone on" do
-    streak_of(@user, 3)
     dm_row("milestone_first_session").update!(enabled: true)
-    code(@user, TODAY, 20)
+    milestone_day!
 
     assert_equal "queued", cheer.status
   end

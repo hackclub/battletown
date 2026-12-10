@@ -39,10 +39,27 @@ module Dms
       when [ LinkNudge::KEY, "confirm" ] then confirm(send, action, value)
       when [ LinkNudge::KEY, "none" ] then none(send, action)
       when [ Intro::KEY, "unsubscribe" ] then unsubscribe(send, action)
-      else update(action, text: NOT_ACTIVE)
+      else pacing_action(send, action, kind.sub(/_\d+\z/, ""))
       end
     end
     private_class_method :dispatch
+
+    # The buttons pacing adds to a message (Dms::Pacing::Extras): snooze or stop a ship cycle's reminders, and the critical-only offer.
+    def pacing_action(send, action, kind)
+      case kind
+      when Pacing::ShipLadder::LATER
+        update(action, text: "Got it, I'll check back in #{Pacing::Config.current.snooze.in_hours.to_i} hours.", buttons: [ dashboard_button ])
+      when Pacing::ShipLadder::STOP
+        update(action, text: "Okay, no more reminders about this ship.", buttons: [ dashboard_button ])
+      when "critical_only"
+        send.user.update_columns(dm_critical_only_at: Time.current)
+        update(action, text: "Done. I'll only message you about coins and streaks. Change this any time in Settings.", buttons: [ { label: "Settings", url: Notifications::Links.settings } ])
+      when "keep_alerts"
+        update(action, text: "Okay, keeping things as they are.", buttons: [ dashboard_button ])
+      else update(action, text: NOT_ACTIVE)
+      end
+    end
+    private_class_method :pacing_action
 
     def confirm(send, action, index)
       user = send.user

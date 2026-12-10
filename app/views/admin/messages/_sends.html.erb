@@ -1,4 +1,4 @@
-<%# locals: (sends:, show_message: false) -%>
+<%# locals: (sends:, show_message: false, levels: {}) -%>
 <% if sends.empty? %>
   <p class="alert">Nothing has been offered yet.</p>
 <% else %>
@@ -10,6 +10,8 @@
           <th scope="col">When</th>
           <% if show_message %><th scope="col">Message</th><% end %>
           <th scope="col">Player</th>
+          <th scope="col">Lane</th>
+          <th scope="col">Level</th>
           <th scope="col">Variant</th>
           <th scope="col">Status</th>
           <th scope="col">GIF</th>
@@ -23,6 +25,8 @@
             <th scope="row"><%= dm_time(send.sent_at || send.created_at) %></th>
             <% if show_message %><td data-label="Message"><%= link_to send.dm_message.name, edit_admin_message_path(send.dm_message) %></td><% end %>
             <td data-label="Player"><%= link_to (send.user.display_name.presence || "Player #{send.user_id}"), admin_user_path(send.user) %></td>
+            <td data-label="Lane"><%= send.dm_message.lane.humanize %><%= " (folded in)" if send.host_send_id %></td>
+            <td data-label="Level"><%= (levels[send.user] || Dms::Pacing::Fatigue.level(send.user, now: Time.current)).to_s.humanize %></td>
             <td data-label="Variant"><%= send.holdout ? "Held out (no message)" : (send.dm_variant&.label || "Deleted variant") %></td>
             <td data-label="Status" class="admin-table__wrap"><%= dm_send_status(send) %></td>
             <td data-label="GIF"><%= send.gif_url.present? ? tag.img(src: send.gif_url, alt: "The GIF sent", class: "dm-thumb", loading: "lazy", referrerpolicy: "no-referrer") : "—" %></td>

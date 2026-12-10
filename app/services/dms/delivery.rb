@@ -13,8 +13,14 @@ module Dms
       return unless send
 
       case status
-      when :sent then send.update!(status: "sent", sent_at: now, slack_channel: detail&.channel, slack_ts: detail&.ts, skip_reason: nil)
-      else send.update!(status: status.to_s, skip_reason: detail.to_s.match?(CODE_FORMAT) ? detail.to_s : "unknown_error")
+      when :sent
+        send.update!(status: "sent", sent_at: now, slack_channel: detail&.channel, slack_ts: detail&.ts, skip_reason: nil)
+        send.folded.where(status: "queued").update_all(status: "sent", sent_at: now, updated_at: now) # a delight that rode along was seen with it
+        Pacing::Living.supersede(send.user, except: send, now: now) # the newest message is the one with live buttons
+      else
+        reason = detail.to_s.match?(CODE_FORMAT) ? detail.to_s : "unknown_error"
+        send.update!(status: status.to_s, skip_reason: reason)
+        send.folded.where(status: "queued").update_all(status: status.to_s, skip_reason: reason, updated_at: now)
       end
     end
   end

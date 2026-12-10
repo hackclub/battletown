@@ -12,8 +12,8 @@ module Dms
   # The "intro" message (Dms::Intro) goes first: while it is enabled, any other message is held back until the person has been sent it.
   #
   # Nothing is offered when: the message is missing or off; the person has no Slack id, is not onboarded, muted engine DMs, is an admin, is outside the
-  # message's audience, switched off its `preference_kind`; the subject was offered already; the message's cooldown or max_sends_per_user is not met; or (for a
-  # message that counts toward them) a global cap in Dms::Caps is reached. Otherwise the person is assigned (Dms::Assigner): the holdout is recorded and
+  # message's audience, switched off its `preference_kind`; the subject was offered already; the message's cooldown or max_sends_per_user is not met. How OFTEN a person is messaged is not decided here but by the decider (Dms::Pacing::Decider; the old global caps
+  # are gone). Otherwise the person is assigned (Dms::Assigner): the holdout is recorded and
   # nothing is sent; everyone else gets a queued DmSend and a Notification of kind "dm", and from there the existing Dispatcher takes over: quiet hours,
   # retries, the NOTIFICATIONS_ENABLED switch and the lateness cutoff all apply as for every other message.
   module Engine
@@ -66,7 +66,7 @@ module Dms
       return :cooldown if message.cooldown_hours.positive? && history.where("#{DmSend::STAMP} > ?", now - message.cooldown_hours.hours).exists?
       return :max_sends if message.max_sends_per_user && history.count >= message.max_sends_per_user
 
-      message.counts_toward_caps ? Caps.blocked_by(user, now: now) : nil
+      nil
     end
     private_class_method :reason_to_skip
 

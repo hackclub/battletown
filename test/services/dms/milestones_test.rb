@@ -13,7 +13,7 @@ class Dms::MilestonesTest < ActiveSupport::TestCase
 
   teardown { travel_back }
 
-  def run_step(user = @user) = Dms::Milestones.call(user, now: Time.current)
+  def run_step(user = @user) = pacing_offer(Dms::Milestones, user)
 
   test "the seeded milestones are off, take part in the caps, and are offered once each" do
     seed_ported

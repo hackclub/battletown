@@ -140,6 +140,10 @@ class User < ApplicationRecord
 
   def dms_muted? = dm_muted_at.present?
 
+  # "Only coin and streak alerts" (Dms::Pacing): the player chose to hear from Battletown only about coins and streaks. Set by the Settings switch and by the button
+  # a tired player is offered; the decider's level is then Critical-only (Dms::Pacing::Fatigue).
+  def dms_critical_only? = dm_critical_only_at.present?
+
   # The daily pace in minutes: the chosen one, else the default.
   def pace = pace_minutes || PACE_DEFAULT
 
