@@ -11,12 +11,13 @@ module UnifiedYsws
   #   Optional - Override Hours Spent       the ship's approved hours, to two decimals (each Battletown ship covers only the time since the last one)
   #   Justification - Hackatime ...         "name M/D/YYYY-M/D/YYYY, ..." and the Hackatime id, as the template asks
   #   Justification - Specific Technical Features   the reviewer's box on approval (the field id is optional in airtable.yml)
-  #   Justification - Deflation ...         only when fewer hours were approved than coded
-  #   Justification - Additional ...        the approval and a link to the ship's staff page
+  #   Justification - Deflation ...         only when fewer hours were approved than coded: from how many to how many, and the reviewer's reason
+  #   Justification - Alternate Tracking ...  only when Lapse time was counted (optional field id)
+  #   Justification - Additional ...        who reviewed and when, the checks answered yes, commits, AI, art and Lapse figures, a link to the ship's staff page
   #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
   #   Automation - Submit to Unified YSWS   true when the row is complete (always, unless `allow_incomplete` lets an incomplete one through unticked)
   # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else) and
-  # "Justification - Alternate Tracking Method" (Battletown counts Hackatime only), and "Optional - Override Hours Spent
+  # "Justification - Lapse Links" (Battletown keeps Lapse totals per ship, not each recording's link), and "Optional - Override Hours Spent
   # Justification" (left empty, as Save Point leaves it, so the template's formula joins the Justification fields). Never sent anywhere: the
   # phone number, the Slack id, the display name, the time zone, an order address.
   module Row
@@ -47,6 +48,7 @@ module UnifiedYsws
         justification_hackatime_id: ship.user.hackatime_connection&.hackatime_uid,
         justification_deflation: deflation(ship),
         justification_technical: ship.technical_features.presence,
+        justification_alternate: alternate_tracking(ship),
         justification_additional: additional(ship, app_url),
         duplicate_justification: duplicate_justification(ship, lookup)
       }
@@ -105,29 +107,12 @@ module UnifiedYsws
       names.map { |name| "#{name} #{date_range(ship)}" }.join(", ").presence
     end
 
-    def deflation(ship)
-      approved = hours(ship)
-      coded = (ship.coded_seconds.to_i / 3600.0).round(2)
-      return unless approved < coded
+    # The three justification texts are UnifiedYsws::Justification (the handbook's standard for the hours justification).
+    def deflation(ship) = Justification.deflation(ship)
 
-      base = "Deflated from #{format('%g', coded)} to #{hours_text(approved)} by the Battletown reviewer."
-      if ship.approved_hours_reason.present?
-        "#{base} Reason: #{ship.approved_hours_reason}"
-      else
-        "#{base} Battletown's review form records the approved hours, not a reason for the cut."
-      end
-    end
+    def additional(ship, app_url) = Justification.additional(ship, app_url)
 
-    def additional(ship, app_url)
-      approved = hours(ship)
-      coded = (ship.coded_seconds.to_i / 3600.0).round(2)
-      parts = [ "Approved in Battletown on #{us_date(ship.reviewed_at.utc.to_date)}: #{hours_text(approved)} of the #{hours_text(coded)} Hackatime counted " \
-                "on this project from #{us_date(ship.window_start_date)} to #{us_date(ship.window_end_date)}. Each Battletown ship claims only the time " \
-                "since the project's previous ship." ]
-      link = review_link(ship, app_url)
-      parts << "Review in Battletown: #{link}" if link
-      parts.join(" ")
-    end
+    def alternate_tracking(ship) = Justification.alternate(ship)
 
     # Filled when the code URL is already on a record, as Save Point does (D-003, D-156): in the Unified YSWS DB from another program, an earlier
     # approved Battletown ship of the same project, or a Battletown row of another person on the same repo (a teammate, never named).

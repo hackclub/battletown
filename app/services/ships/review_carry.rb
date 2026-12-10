@@ -18,7 +18,28 @@ module Ships
       draft = ship.review_draft || {}
       answers = (draft["answers"] || {}).select { |key, answer| CARRYABLE.include?(key) && answer == "yes" }
       readme = draft.dig("inputs", "readme")
-      { "answers" => answers, "inputs" => inputs(ship).merge(readme.nil? ? {} : { "readme" => readme }) }
+      { "answers" => answers, "inputs" => inputs(ship).merge(readme.nil? ? {} : { "readme" => readme }), "facts" => facts(draft) }
+    end
+
+    # The checks a reviewer's page showed when the ship was decided, as the Unified YSWS justification reads them (UnifiedYsws::Justification): every
+    # check's final answer, the commit count in the window, what GitHub said about the repository and what the originality check found. The review page
+    # sends them in the draft's `inputs` (the draft itself is cleared on a decision), so they are the reviewer's screen as it was, whitelisted here.
+    FACT_CHECKS = %w[name screenshot new_shot readme hackatime lapse demo demo_updated time ai public_repo timeline original].freeze
+    FACT_REPO = %w[public private unknown other].freeze
+    FACT_ORIGINALITY = %w[clear flagged].freeze
+
+    def facts(draft)
+      inputs = draft["inputs"].is_a?(Hash) ? draft["inputs"] : {}
+      checks = inputs["checks"].is_a?(Hash) ? inputs["checks"] : {}
+      checks = checks.select { |key, answer| (FACT_CHECKS.include?(key) || key.match?(/\Aasked_\d{1,2}\z/)) && ReviewDraft::ANSWERS.include?(answer) }
+      commits = Integer(inputs["commits"], exception: false)
+      {
+        "checks" => checks,
+        "commits" => (commits if commits && commits.between?(0, 100_000)),
+        "commits_self_reported" => (true if inputs["commits_self_reported"] == true),
+        "repo" => (inputs["repo"] if FACT_REPO.include?(inputs["repo"])),
+        "originality" => (inputs["originality"] if FACT_ORIGINALITY.include?(inputs["originality"]))
+      }.compact
     end
 
     # { from: ship number, answers: { key => note }, readme: size | nil } from the latest earlier ship of this project with a record, or nil.

@@ -84,6 +84,15 @@ class Ships::ApproveTest < ActiveSupport::TestCase
     assert_nil ship.reload.approved_hours_reason
   end
 
+  test "a cut as small as a rounding still needs a reason, since the Unified YSWS justification states one" do
+    code(@user, D[1], 972) # 0.27 hours, approved in steps of 36 seconds
+    ship = submit_ship(@project)
+    assert_raises(Ships::Approve::Invalid) { Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds - 36, now: NOW) }
+    assert_equal "submitted", ship.reload.status
+    Ships::Approve.call(ship: ship, reviewer: @reviewer, approved_seconds: ship.coded_seconds - 36, reduction_reason: "Eleven minutes were idle.", now: NOW)
+    assert_equal "Eleven minutes were idle.", ship.reload.approved_hours_reason
+  end
+
   test "approved hours are bounded: above zero, a step multiple, and never above the coded time" do
     ship = three_hour_ship
     [ "0", "-1", "3.25", "3.0001", "1.1", "0.1", "abc", "1,5" ].each do |text|

@@ -46,10 +46,10 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_in_delta 4.5, fields[F[:hours]]
     assert_equal "space-farm 11/20/2026-11/24/2026", fields[F[:justification_hackatime]]
     assert_equal "4242", fields[F[:justification_hackatime_id]]
-    assert_equal "Deflated from 5 to 4.5 hours by the Battletown reviewer. Battletown's review form records the approved hours, not a reason for the cut.",
-                 fields[F[:justification_deflation]]
-    assert_equal "Approved in Battletown on 12/2/2026: 4.5 hours of the 5 hours Hackatime counted on this project from 11/20/2026 to 11/24/2026. " \
-                 "Each Battletown ship claims only the time since the project's previous ship. Review in Battletown: https://battletown.example.org/admin/ships/#{ship.id}",
+    assert_equal "Deflated from 5 hours to 4.5 hours. No reason was recorded when it was approved.", fields[F[:justification_deflation]]
+    assert_equal "Reviewed in Battletown by #{ship.reviewer.display_name} on 12/2/2026. Approved 4.5 hours of the 5 hours of Hackatime time coded on this project from " \
+                 "11/20/2026 to 11/24/2026. Each Battletown ship counts only the time since the project's previous ship.\n" \
+                 "Review in Battletown: https://battletown.example.org/admin/ships/#{ship.id}",
                  fields[F[:justification_additional]]
     assert_equal true, fields[F[:submit_to_unified]]
     assert_not fields.key?(F[:duplicate_justification]), "nothing to justify"
@@ -162,5 +162,94 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_not_equal UnifiedYsws::CodeUrl.key("https://git.sr.ht/~octo/space-farm"), UnifiedYsws::CodeUrl.key("https://git.sr.ht/~other/space-farm")
     assert_match Airtable::Client::CODE_KEY, "git.sr.ht/~octo/space-farm"
     assert_equal "github.com/octo/space-farm", UnifiedYsws::CodeUrl.key("https://github.com/octo/space-farm/tree/main/src")
+  end
+
+  # The reviewer's screen as it was at approval (Ships::ReviewCarry.facts), the way the review page saves it.
+  def review_facts(ship, checks: {}, **inputs)
+    ship.review_draft = { "answers" => {}, "inputs" => inputs.stringify_keys.merge("checks" => checks) }
+    ship.update_columns(review_record: Ships::ReviewCarry.record(ship))
+  end
+
+  test "a cut carries the reviewer's reason, and the hours it went from and to" do
+    ship = approved_ship(coded: 7 * 3600, approved: 4 * 3600)
+    ship.update_columns(approved_hours_reason: "Only 3 commits with code changes were made.")
+
+    assert_equal "Deflated from 7 hours to 4 hours. Reason: Only 3 commits with code changes were made.", row(ship)[F[:justification_deflation]]
+  end
+
+  test "an old cut with no stored reason falls back to the limits' own sentence, and never to the review form" do
+    ship = approved_ship(coded: 5 * 3600, approved: 4 * 3600)
+    ship.update_columns(ai_coding_seconds: 3 * 3600 / 2)
+
+    text = row(ship)[F[:justification_deflation]]
+    assert_includes text, "Hackatime has 1.5 h of AI coding on this project, which counts at a third"
+    assert_not_includes text, "review form"
+  end
+
+  test "the additional justification names the reviewer, the checks answered yes, commits per hour, AI and art, and says when nothing was cut" do
+    ship = approved_ship(coded: 4 * 3600, approved: 4 * 3600)
+    ship.update_columns(ai_coding_seconds: 3600, art_seconds: 1800)
+    review_facts(ship, checks: { "name" => "yes", "readme" => "yes", "demo" => "yes", "public_repo" => "yes", "original" => "yes", "time" => "no", "asked_0" => "yes" },
+                       commits: 14, repo: "public", originality: "clear")
+
+    text = row(ship)[F[:justification_additional]]
+
+    assert_includes text, "Reviewed in Battletown by #{ship.reviewer.display_name} on 12/2/2026. Approved 4 hours of the 4 hours of Hackatime time coded"
+    assert_includes text, "Checks the reviewer answered yes: the player's name is a first and last name; the README describes the project and how to run it; " \
+                          "opened the playable link and it runs; the repository is public; original (not a fork, a template, a copy or already shipped elsewhere); " \
+                          "the changes asked for on the previous ship were made."
+    assert_not_includes text, "the hours fit", "a No is not listed"
+    assert_includes text, "14 commits by the player in the window (3.5 per approved hour)."
+    assert_includes text, "AI coding time is 1 hour of the coded time (25%), counted at a third."
+    assert_includes text, "Art time (designing and Lapse) is 0.5 hours of the coded time, counted up to 30% of the approved hours."
+    assert_includes text, "No deflation was applied."
+    assert_match %r{\nReview in Battletown: https://battletown\.example\.org/admin/ships/#{ship.id}\z}, text
+  end
+
+  test "an older approval keeps only the answers it carried, and says nothing it did not store" do
+    ship = approved_ship
+    ship.update_columns(review_record: { "answers" => { "name" => "yes", "demo" => "yes" }, "inputs" => {} })
+
+    text = row(ship)[F[:justification_additional]]
+
+    assert_includes text, "Checks the reviewer answered yes: the player's name is a first and last name; opened the playable link and it runs."
+    assert_not_includes text, "commits by the player"
+    assert_not_includes text, "AI coding"
+    assert_not_includes text, "No deflation was applied.", "this ship was cut"
+  end
+
+  test "a ship that counted Lapse time lists the figures in the additional justification and in the alternate tracking method" do
+    ship = approved_ship(coded: 6 * 3600, approved: 5.5 * 3600)
+    ship.update_columns(art_seconds: 3 * 3600, lapse_seconds: 2 * 3600, reviewer_lapse_hours: 1.5, reviewer_lapse_coding_hours: 0.5)
+
+    fields = row(ship)
+
+    assert_includes fields[F[:justification_additional]], "Lapse: 2 hours of Lapse recordings in the coded time, of which 1 hour counted as art, 0.5 hours counted as coding, 0.5 hours not counted"
+    assert_includes fields[F[:justification_alternate]], "Hackatime for coding time, plus Lapse recordings: 2 hours of Lapse recordings in the coded time, of which 1 hour counted as art"
+  end
+
+  test "without Lapse time the alternate tracking method is not sent, and neither when its field id is not set" do
+    ship = approved_ship
+    assert_not row(ship).key?(F[:justification_alternate])
+
+    ship.update_columns(art_seconds: 3600, lapse_seconds: 3600)
+    unmapped = @config.with(fields: UnifiedAirtableHelper::SUBMISSION_FIELDS.except(:justification_alternate))
+    assert row(ship).key?(F[:justification_alternate])
+    assert_not row(ship, config: unmapped).values.any? { |value| value.to_s.start_with?("Hackatime for coding time") }
+    assert unmapped.configured?
+  end
+
+  test "a ship approved over a flagged check says why" do
+    ship = approved_ship
+    ship.update_columns(approval_overrides: { "duplicate_code" => "Same team, same repo." })
+
+    assert_includes row(ship)[F[:justification_additional]], "Approved although a check had flagged it: duplicate code (Same team, same repo.)."
+  end
+
+  test "what the review page saves is whitelisted before it is kept with the approval" do
+    ship = approved_ship
+    ship.review_draft = { "inputs" => { "checks" => { "name" => "yes", "evil" => "yes", "demo" => "maybe", "asked_1" => "yes" }, "commits" => "7", "repo" => "<b>", "originality" => "clear" } }
+
+    assert_equal({ "checks" => { "name" => "yes", "asked_1" => "yes" }, "commits" => 7, "originality" => "clear" }, Ships::ReviewCarry.record(ship)["facts"])
   end
 end
