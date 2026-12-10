@@ -297,7 +297,7 @@ class Rack::Attack
         body = { error: "rate_limited", message: "Too many requests. Please wait #{wait_words(wait)} and try again.", retry_after: wait }.to_json
         [ 429, HEADERS.merge("content-type" => "application/json; charset=utf-8", "retry-after" => wait.to_s), [ body ] ]
       elsif request.env["rack.attack.matched"] == "address_load/user"
-        [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ address_card(wait) ] ]
+        [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ address_card(wait, request) ] ]
       else
         [ 429, HEADERS.merge("content-type" => "text/html; charset=utf-8", "retry-after" => wait.to_s), [ page ] ]
       end
@@ -305,8 +305,14 @@ class Rack::Attack
 
     # The address card loads into a turbo-frame, which only shows a response that holds a frame of the same id (else it says "Content
     # missing"): so the limit on GET /shop/addresses answers with that frame and one line, not the full page.
-    def self.address_card(wait)
-      %(<turbo-frame id="address-card" class="address-step__card"><p id="address-throttled">Too many tries. Please wait #{wait_words(wait)} and try again.</p></turbo-frame>)
+    # The Armoury's "Ship to" (purpose=browse) loads into its own frame, "ship-to-card": answering it with the other frame's id is the same
+    # "Content missing". Its line is the card's own small text, with a Try again link that reloads the frame.
+    def self.address_card(wait, request = nil)
+      if request&.params&.[]("purpose") == "browse"
+        %(<turbo-frame id="ship-to-card" class="ship-to__card"><p class="small" id="ship-to-throttled">Too many tries. Please wait #{wait_words(wait)} and <a href="/shop/addresses?purpose=browse" data-turbo-prefetch="false">try again</a>.</p></turbo-frame>)
+      else
+        %(<turbo-frame id="address-card" class="address-step__card"><p id="address-throttled">Too many tries. Please wait #{wait_words(wait)} and try again.</p></turbo-frame>)
+      end
     end
 
     def self.retry_after(request)
