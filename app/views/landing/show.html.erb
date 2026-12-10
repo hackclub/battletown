@@ -7,7 +7,7 @@
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc lc-end--<%= @end_style %>" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
@@ -40,7 +40,7 @@
           <span class="lc-line lc-line--loot">Get loot</span>
         </p>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
-        <div class="lc-hero__actions">
+        <div class="lc-hero__actions"><div class="lc-combo">
           <% if @program %>
             <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
             <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
@@ -48,7 +48,7 @@
             <%= render "landing/cta", label: "Sign up 4 Free sticker", cta: "hero" %>
           <% end %>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
-        </div>
+        </div></div>
       </div>
 
       <%# The beta sale: only while one is on (ShopItems::Sale). Each tag shows the real old hours struck through, then the sale hours; a prize not on sale has no tag. -%>
@@ -56,11 +56,7 @@
         <% hero_loot.each do |prize| %>
           <li class="lc-loot__item">
             <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: prize.name, loading: "eager", decoding: "async" } %></span>
-            <% if prize.on_sale? %>
-              <span class="lc-tag"><span class="visually-hidden">Was </span><s><%= hours_number(prize.was_hours_text) %></s><span class="visually-hidden"> hours, now </span><%= arrow_icon("lc-tag__arrow") %><strong><%= hours_short(prize.hours_text) %></strong></span>
-            <% else %>
-              <span class="visually-hidden"><%= hours_short(prize.hours_text) %></span>
-            <% end %>
+            <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: true %>
           </li>
         <% end %>
       </ul>
@@ -91,7 +87,6 @@
       <%= render "landing/scribbles", kind: "bc" %>
       <%= render "landing/scribbles", kind: "ca" %>
     </ol>
-    <p class="lc-banner">Code. Fight. Loot. Repeat.</p>
   </section>
 
   <% if more_loot.any? %>
@@ -102,11 +97,9 @@
           <li class="lc-more__item">
             <span class="lc-more__stage">
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: "", loading: "eager", decoding: "async" } %></span>
-              <% if prize.on_sale? %>
-                <span class="lc-tag lc-tag--small"><span class="visually-hidden">Was </span><s><%= hours_number(prize.was_hours_text) %></s><span class="visually-hidden"> hours, now </span><%= arrow_icon("lc-tag__arrow") %><strong><%= hours_short(prize.hours_text) %></strong></span>
-              <% end %>
+              <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: false %>
             </span>
-            <p class="lc-more__name"><%= prize.name %> <span><%= hours_short(prize.hours_text) %></span></p>
+            <p class="lc-more__name"><%= prize.name %><% unless sale_tag_shows_hours?(prize, @tag_style) %> <span><%= hours_short(prize.hours_text) %></span><% end %></p>
           </li>
         <% end %>
       </ul>
@@ -141,13 +134,24 @@
     </section>
   </div>
 
-  <section id="join" class="lc-final" aria-labelledby="final-title" data-landing-section="final">
+  <section id="join" class="lc-final lc-final--<%= @end_style %>" aria-labelledby="final-title" data-landing-section="final">
+    <% if @end_style == "b" %>
+      <%# The hero's painting again, a lower crop of it (hill and town below, open sky above) scaled to cover, never stretched, mirrored or tiled. %>
+      <div class="lc-final__paint" aria-hidden="true">
+        <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, loading: "lazy", decoding: "async",
+              srcset: { "landing/backdrop/hill-#{@hill}-1920.webp" => "1920w", "landing/backdrop/hill-#{@hill}-3840.webp" => "3840w" }, sizes: "100vw" %>
+      </div>
+    <% end %>
     <div class="lc-wrap lc-final__copy">
-      <h2 id="final-title">Ready to join the fight?</h2>
-      <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
-      <%= render "landing/cta", label: "Join Battletown", extra_class: "cta--big", cta: "final" %>
+      <div class="lc-final__card">
+        <% if @end_style == "a" %><%= image_tag "landing/orpheus.webp", alt: "", class: "lc-final__art", width: 1300, height: 1093, loading: "lazy", decoding: "async" %><% end %>
+        <h2 id="final-title">Ready to join the fight?</h2>
+        <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
+        <div class="lc-combo">
+          <%= render "landing/cta", label: "Join Battletown", extra_class: "cta--big", cta: "final" %>
+          <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
+        </div>
+      </div>
     </div>
-    <%= image_tag "landing/orpheus.webp", alt: "", class: "lc-final__art", width: 1300, height: 1093, loading: "lazy", decoding: "async" %>
-    <div class="lc-final__ground" aria-hidden="true"><%= image_tag "landing/world/sand/sand@c.webp", alt: "", width: 3152, height: 1600, loading: "lazy", decoding: "async" %></div>
   </section>
 </div>

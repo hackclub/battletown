@@ -40,6 +40,10 @@ module LandingHelper
 
   def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }
 
+  # Whether the sale tag in the chosen style (LandingController::TAG_STYLES) already shows the prize's hours, so "more loot" must not write them again under the name.
+  # Styles 1 to 3 show them; the burst (4) shows only the percent, and a prize not on sale has no tag.
+  def sale_tag_shows_hours?(prize, style) = prize.on_sale? && %w[1 2 3].include?(style)
+
   # "110.2 hours" to "110.2" (the old price on a sale tag) and "46.3 hours" to "46.3 hrs".
   def hours_number(text) = text.to_s.sub(/\s+hours?\z/, "")
   def hours_short(text) = text.to_s.sub(/\s+hours?\z/, " hrs")

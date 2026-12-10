@@ -67,8 +67,9 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-step--2 .lc-chip--pink", text: "damage"
     assert_select ".lc-step--3 .lc-chip--yellow", text: "prizes"
     assert_select ".lc-step__body", text: "Ship it, and every hour you coded hits the boss."
-    assert_select ".lc-scribble-cell[aria-hidden='true'] svg path", minimum: 20
-    assert_select ".lc-banner", text: "Code. Fight. Loot. Repeat."
+    assert_select ".lc-scribble-cell[aria-hidden='true'] svg path", minimum: 12
+    assert_select ".lc-scribble path[opacity]", 0 # one navy stroke, no lighter second stroke
+    assert_select ".lc-banner", 0
   end
 
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
@@ -151,7 +152,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select "link[rel=stylesheet][href^='/assets/fonts-']", 1
     sources = css_select("img").map { |img| img["src"] } + css_select("img[srcset]").flat_map { |img| img["srcset"].split(",").map { |s| s.strip.split.first } }
-    assert_operator sources.size, :>=, 6
+    assert_operator sources.size, :>=, 5
     sources.uniq.each do |src|
       assert src.start_with?("/assets/"), "#{src} should be a same-origin asset"
       get src
@@ -188,20 +189,43 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-more a", 0
   end
 
-  test "a prize on sale has a tag with its real old hours struck through then its sale hours; a prize not on sale has none" do
+  test "a prize on sale has a tag with its real sale data; a prize not on sale has none" do
     seed_loot
     get "/"
     tags = css_select(".lc-tag")
     assert_equal LandingHelper::HERO_LOOT_KEYS.size + LandingHelper::MORE_LOOT_KEYS.size, tags.size
     tags.each do |tag|
-      assert_equal 1, tag.css("s").size
-      assert_match(/\A[\d.]+ hrs\z/, tag.css("strong").text)
-      assert_match(/\A[\d.]+\z/, tag.css("s").text)
+      assert_match(/On sale, \d+% off: was [\d.]+ hours, now [\d.]+ hrs/, tag.css(".visually-hidden").text)
+      assert_match(/\A−\d+%\z/, tag.css(".lc-tag__badge").text) # style 1, the default: a round percent badge ...
+      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__pill").text.strip) # ... and the sale hours in one pill
     end
     ShopItem.where(key: LandingHelper::HERO_LOOT_KEYS).update_all(was_coins: nil)
     Rails.cache.clear
     get "/"
     assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-tag").size
+  end
+
+  test "the four sale tag styles (?tag=1..4) each show the right parts and the hours exactly once per more-loot item" do
+    seed_loot
+    get "/", params: { tag: "2" }
+    css_select(".lc-tag").each do |tag|
+      assert_equal 1, tag.css(".lc-tag__paper s").size
+      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__paper strong").text)
+    end
+    css_select(".lc-more__name span").each { |span| flunk "hang tag shows the hours, so the name line must not: #{span.text}" }
+    get "/", params: { tag: "3" }
+    css_select(".lc-tag").each do |tag|
+      assert_match(/\A[\d.]+\z/, tag.css(".lc-tag__pill s").text)
+      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__pill strong").text)
+    end
+    assert_select ".lc-more__name span", 0
+    get "/", params: { tag: "4" }
+    assert_select ".lc-tag__burst-shape", text: /\A−\d+%\z/
+    assert_select ".lc-tag__pill", 0
+    assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-more__name span").size # the burst has no hours, so the line under the name stays
+    get "/", params: { tag: "nope" }
+    assert_select ".lc-tag--1", minimum: 1
+    assert_select ".lc-more__name span", 0
   end
 
   test "no loot, no tags and no more-loot section when the catalogue has none of those prizes" do
@@ -280,8 +304,19 @@ class LandingTest < ActionDispatch::IntegrationTest
     onboard_users_until(51)
     ProcessCache.clear if ProcessCache.respond_to?(:clear)
     get "/"
-    assert_select ".lc-pill", text: "Join 51 others"
+    assert_select ".lc-hero .lc-combo .lc-pill", text: "Join 51 others"
+    assert_select ".lc-final .lc-combo .lc-pill", text: "Join 51 others"
     assert_select ".hero a.cta[href='/onboarding']", 1
+  end
+
+  test "the two endings (?end=a|b): a is a white card with the button and tab, b the painting again as a band" do
+    get "/"
+    assert_select ".lc-final--a .lc-final__card .lc-final__art", 1
+    assert_select ".lc-final__ground, .lc-final__paint", 0
+    get "/", params: { end: "b" }
+    assert_select ".lc-final--b .lc-final__paint img", 1
+    assert_select ".lc-final__art", 0
+    assert_select ".lc-final h2", text: "Ready to join the fight?"
   end
 
   test "onboarded users are redirected to the dashboard" do

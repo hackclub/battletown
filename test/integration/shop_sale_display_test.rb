@@ -37,7 +37,7 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     assert_select "#confirm-price s.sale-was", text: "50 coins"
   end
 
-  test "during the sale each hero prize's tag shows its old hours struck through and its sale hours, and no prize grid is left" do
+  test "during the sale each hero prize's tag carries its percent off, sale hours and old hours, and no prize grid is left" do
     travel_to Time.utc(2026, 12, 20, 12)
     delete "/logout"
     bytes = File.binread(Rails.root.join("app/assets/images/landing/backdrop/hill-a-1920.webp"))
@@ -46,8 +46,8 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     prize = Prize.find("bambu_a1_mini")
     assert prize.on_sale?
     get "/"
-    assert_select ".lc-loot .lc-tag strong", text: prize.hours_text.sub(/\s+hours?\z/, " hrs")
-    assert_select ".lc-loot .lc-tag s", text: prize.was_hours_text.sub(/\s+hours?\z/, "")
+    assert_select ".lc-loot .lc-tag .lc-tag__pill strong", text: prize.hours_text.sub(/\s+hours?\z/, " hrs")
+    assert_select ".lc-loot .lc-tag .visually-hidden", text: /was #{Regexp.escape(prize.was_hours_text.sub(/\s+hours?\z/, ''))} hours/
     assert_select ".lc-prize, .lc-shelf, .lc-deals", 0
   end
 
