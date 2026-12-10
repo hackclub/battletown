@@ -182,4 +182,61 @@ class Dashboard::StageTest < ActiveSupport::TestCase
     assert_equal 100.0, view.ticks.first.percent
     assert_equal 12.5, view.streak_tick.percent
   end
+
+  # --- v2 (flag `dashboard_v2`): NextStep's v2 cascade, no commit step, no ticks, a headline that counts to the ship mark ---
+
+  V2Bar = Struct.new(:connect_step)
+  V2Fake = Struct.new(:today, :project, :bar, keyword_init: true) do
+    def hackatime_project_to_link? = false
+
+    def manual_commit? = false
+
+    def ship_bar = bar
+
+    def commit_progress = raise("v2 never asks for the uncommitted time")
+  end
+
+  def v2_stage(window: 90, today: 60, goal: 60, readiness: nil, ship: nil, connect: nil)
+    readiness ||= window.positive? ? :ready : :no_hours
+    todays = Today.new(seconds: today * 60, goal_minutes: goal, quick_met: true, goal_met: today >= goal)
+    project = Project.new(name: "Pocket Pets", can_ship: window.positive?, readiness: readiness, ship: ship, window_seconds: window * 60, window_text: "#{window} minutes")
+    Dashboard::Stage.for(V2Fake.new(today: todays, project: project, bar: V2Bar.new(connect)), v2: true)
+  end
+
+  test "v2: no button and a count to the ship mark until the window reaches it, even with the goal met" do
+    view = v2_stage(window: 90, today: 600, goal: 60)
+    assert_equal :wait, view.cta
+    assert_equal "About 3 hours of coding until you can ship Pocket Pets.", view.headline
+    assert_empty view.ticks
+    assert_nil view.streak_tick
+  end
+
+  test "v2: the ship step comes at the mark, with the usual label" do
+    view = v2_stage(window: 270, today: 0, goal: 60)
+    assert_equal :ship, view.cta
+    assert_equal "Ship 270 minutes on Pocket Pets", view.cta_label
+    assert_equal "You have enough coding time to ship Pocket Pets.", view.headline
+    assert_equal :wait, v2_stage(window: 269).cta
+  end
+
+  test "v2: the non-ship steps are the same, and there is no commit and no done" do
+    assert_equal :fix, v2_stage(readiness: :ready, ship: sent_back, window: 400).cta
+    assert_equal :rejected, v2_stage(ship: rejected, window: 400).cta
+    assert_equal :view, v2_stage(readiness: :ship_open, ship: sent, window: 400).cta
+    assert_equal :continue, v2_stage(readiness: :ship_open, ship: draft, window: 400).cta
+  end
+
+  test "v2: with nothing else due and no commits to see, the step is to connect GitHub or pick the repository" do
+    view = v2_stage(connect: :connect_github)
+    assert_equal [ :connect_github, "Connect GitHub" ], [ view.cta, view.cta_label ]
+    assert_equal "Connect GitHub so your commits show on the bar.", view.headline
+    pick = v2_stage(connect: :pick_repo)
+    assert_equal [ :connect_github, "Pick your repository" ], [ pick.cta, pick.cta_label ]
+    assert_equal :ship, v2_stage(window: 280, connect: :connect_github).cta, "the ship step wins"
+    assert_equal :fix, v2_stage(ship: sent_back, readiness: :ready, connect: :connect_github).cta
+  end
+
+  test "the default stage never reads the v2 things: the same stand-in without a bar works" do
+    assert_equal :wait, stage(today: 10, goal: 120).cta
+  end
 end
