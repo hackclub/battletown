@@ -16,8 +16,8 @@
   <% unless turbo_frame_request? %>
     <%= render "dashboard/streak_dialog", d: @dashboard %>
   <% end %>
-  <%# The commit pop-up is not part of the v2 stage (commits are found by themselves) but stays available for /dashboard?commit=1, which Connect GitHub and Check again return to. -%>
-  <% if @dashboard.commit_progress.enabled && !turbo_frame_request? && (@dashboard.stage.cta == :commit || params[:commit] == "1") %>
+  <%# The commit pop-up is not part of the v2 stage (commits are found by themselves) but stays available: for the Connect GitHub step (the pop-up's own Connect GitHub and Pick your repo steps) and for /dashboard?commit=1, which Connect GitHub and Check again return to. -%>
+  <% if Github::Config.enabled? && !turbo_frame_request? && (@dashboard.stage.cta == :connect_github || params[:commit] == "1") %>
     <%= render "dashboard/commit_dialog", d: @dashboard, open: params[:commit] == "1" %>
   <% end %>
   <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>

@@ -153,6 +153,39 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     end
   end
 
+  test "with commits unseen the step is Connect GitHub, and its pop-up is the commit pop-up's own Connect GitHub step; ahead of nothing else" do
+    Rails.configuration.x.github.client_id = "test-client"
+    make_project(@user)
+    connect_hackatime(@user)
+    Flipper.enable(:dashboard_v2)
+    sign_in_as @user
+    { no_connection: "Connect GitHub.", no_repo: "Pick your repo." }.each do |status, heading|
+      result = Github::Result.new(status: status, commits: [], repo: nil)
+      stub_method(Github::Commits, :since, ->(**) { result }) do
+        stub_method(Github::Commits, :today, ->(**) { result }) do
+          get dashboard_path
+          assert_response :success
+          assert_select "dialog#commit-dialog", 1
+          assert_select "dialog#commit-dialog[data-modal-auto-open-value=true]", 0
+          assert_select "dialog#commit-dialog .boosts__big", text: heading
+        end
+      end
+    end
+  end
+
+  test "with GitHub answering there is no connect step and no commit pop-up" do
+    Rails.configuration.x.github.client_id = "test-client"
+    make_project(@user)
+    connect_hackatime(@user)
+    Flipper.enable(:dashboard_v2)
+    sign_in_as @user
+    result = Github::Result.new(status: :ok, commits: [], repo: "octo/cat")
+    stub_method(Github::Commits, :since, ->(**) { result }) do
+      get dashboard_path
+      assert_select "dialog#commit-dialog", 0
+    end
+  end
+
   # --- the page ---
 
   test "no inline styles and no inline scripts (the CSP has none)" do
@@ -178,5 +211,73 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     ids = css_select("[id]").map { |node| node["id"] }
     assert_equal [], ids.tally.select { |_id, count| count > 1 }.keys, "duplicate ids"
     assert_select "[style]", 0
+  end
+
+  # --- the query budget (the old page's QUERY_BOUND holds with the flag on) ---
+
+  QUERY_BOUND = 33 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
+
+  def count_queries
+    count = 0
+    counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:sql].match?(/\A\s*(BEGIN|COMMIT|SAVEPOINT|RELEASE)/i) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+    count
+  end
+
+  # Everything the redesign's read-models answer (the calendar's weeks and strip, the chip, the bar, the ship prompt, the stage), asked of a presenter.
+  def ask_every_read_model_on(presenter)
+    presenter.calendar.weeks
+    presenter.week_strip
+    presenter.streak_chip
+    presenter.ship_bar
+    presenter.ship_prompt
+    presenter.stage
+    presenter.prize_plan&.chart
+    presenter
+  end
+
+  # The queries the read-models add to a page that has the shared parts loaded.
+  def read_model_queries(user)
+    presenter = Dashboard::Presenter.new(user: user.reload)
+    [ :today, :project, :coins, :prize_plan, :quick_streak, :boss, :dashboard_v2? ].each { |shared| presenter.public_send(shared) }
+    count_queries { ask_every_read_model_on(presenter) }
+  end
+
+  test "flag on: the page stays within the old page's query bound, and the read-models add a bounded few on top of it" do
+    fill_in_everything
+    Flipper.enable(:dashboard_v2)
+    sign_in_as @user
+    get dashboard_path # warm anything lazy
+    page = count_queries { get dashboard_path }
+    assert_response :success
+    assert_operator page, :<=, QUERY_BOUND, "the v2 page ran #{page} queries"
+    models = read_model_queries(@user)
+    assert_operator page + models, :<=, QUERY_BOUND, "page #{page} plus read-models #{models}"
+  end
+
+  test "flag on: the read-models do not grow with days or ships" do
+    fill_in_everything
+    Flipper.enable(:dashboard_v2)
+    baseline = read_model_queries(@user)
+    (4..40).each { |back| add_hours(@user, @today - back, 900) }
+    project = @user.active_project
+    code(@user, @today, 1800)
+    submit_ship(project)
+    2.times { build_user(created_on: @today - 30).tap { |other| code(other, @today, 1800); submit_ship(make_project(other)) } }
+    code(@user, @today, 3600)
+    more = read_model_queries(@user)
+    assert_operator more, :<=, baseline, "baseline #{baseline}, with more days and ships #{more}"
+  end
+
+  test "flag off: the old page asks for none of the new read-models" do
+    fill_in_everything
+    assert_not Features.enabled?(:dashboard_v2, @user)
+    presenter = Dashboard::Presenter.new(user: @user)
+    assert_nil presenter.calendar
+    assert_nil presenter.week_strip
+    assert_nil presenter.streak_chip
+    assert_nil presenter.ship_bar
+    assert_nil presenter.ship_prompt
+    assert_not presenter.stage.cta == :connect_github
   end
 end

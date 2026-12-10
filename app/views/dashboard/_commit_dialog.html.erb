@@ -10,7 +10,8 @@
 <% stage = d.stage %>
 <% check = d.commit_check %>
 <% project = d.project %>
-<% due = stage.cta == :commit %>
+<%# In the redesign (flag `dashboard_v2`) the step is :connect_github while commits cannot be seen: the pop-up's own Connect GitHub and Pick your repo steps. -%>
+<% due = stage.cta.in?(%i[commit connect_github]) %>
 <% zone = Hours::Days.zone(current_user.time_zone) %>
 <% title = due ? stage.cta_label : "Commit" %>
 <% manual = due && d.manual_commit? %>
