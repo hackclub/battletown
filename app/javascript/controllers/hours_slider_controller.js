@@ -5,7 +5,7 @@ import { Controller } from "@hotwired/stimulus"
 // puts the most. Three handles: the blue one is the approved hours; the orange one is the AI time and only drags up from Hackatime's figure (a text box then
 // asks what looked AI-generated); the green one is the art time and drags both ways. The orange and green figures are saved as they are let go and the server
 // answers with the cap and the deflation reason (Ships::Limits, the Savepoint rules); while dragging, the same rules are worked out here.
-// The blue handle counts steps (0.25 h) from one up to the most allowed; the hidden field is what the form sends (empty = all the hours allowed).
+// The blue handle counts steps (0.25 h, or finer on a short ship: Ships::Config#step_seconds_for) from one up to the most allowed; the hidden field is what the form sends (empty = all the hours allowed).
 export default class extends Controller {
   static targets = ["range", "notches", "field", "output", "reason", "reasonInput", "note", "aiReason", "aiReasonInput"]
   static values = { claimed: Number, top: Number, ai: Number, art: Number, artAllowed: Number, step: Number, capLabel: String, hackatimeAi: Number, hackatimeArt: Number, lapseRecorded: Number, lapseCut: Number, lapseCoding: Number, url: String, editable: Boolean }
@@ -110,7 +110,14 @@ export default class extends Controller {
   spread() {
     const rank = (b) => { const c = b.parentElement.className; return c.includes("--end") ? 0 : c.includes("--notch") ? 1 : c.includes("--cap") ? 2 : c.includes("handle--ai") ? 3 : c.includes("handle--art") ? 4 : 5 }
     const labels = [...this.notchesTarget.querySelectorAll("b")].sort((a, b) => rank(a) - rank(b))
-    labels.forEach((b) => { b.style.top = "" })
+    labels.forEach((b) => { b.style.top = ""; b.style.left = "" })
+    // Every label stays inside the bar's box: one that would stick out at either end is shifted in.
+    const box = this.notchesTarget.getBoundingClientRect()
+    labels.forEach((b) => {
+      const r = b.getBoundingClientRect()
+      const shift = r.left < box.left ? box.left - r.left : r.right > box.right ? box.right - r.right : 0
+      if (shift) b.style.left = `calc(50% + ${shift}px)`
+    })
     const placed = []
     labels.forEach((b) => {
       for (let tries = 0; tries < 8; tries++) {
@@ -157,14 +164,17 @@ export default class extends Controller {
     if (this.dragging === "blue") return this.dragBlue(event)
     const box = this.notchesTarget.getBoundingClientRect()
     const width = box.width - this.trackHandleWidth()
-    const raw = this.hoursAt((event.clientX - box.left - this.trackHandleWidth() / 2) / width)
-    let hours = Math.round(raw * 20) / 20
+    const fraction = (event.clientX - box.left - this.trackHandleWidth() / 2) / width
+    // The bar starts at one step, so its far left end is zero hours. Figures go in 0.05 h, or in the step itself where that is finer (a short ship).
+    const perHour = Math.max(20, Math.round(1 / this.stepValue))
+    const tolerance = Math.min(0.04, this.stepValue * 2)
+    let hours = fraction <= 0 ? 0 : Math.round(this.hoursAt(fraction) * perHour) / perHour
     if (this.dragging === "ai") {
-      if (Math.abs(hours - this.hackatimeAiValue) < 0.04) hours = this.hackatimeAiValue
+      if (Math.abs(hours - this.hackatimeAiValue) < tolerance) hours = this.hackatimeAiValue
       this.setFigures(hours, this.artHours)
     } else {
       let art = hours - this.aiHours
-      if (Math.abs(art - this.hackatimeArtValue) < 0.04) art = this.hackatimeArtValue
+      if (Math.abs(art - this.hackatimeArtValue) < tolerance) art = this.hackatimeArtValue
       this.setFigures(this.aiHours, art)
     }
   }
