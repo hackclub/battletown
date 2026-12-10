@@ -27,8 +27,10 @@ module Dashboard
 
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
+    # `window_start` is the first local date with coding in the window (nil when empty), `last_ship_id` the project's newest ship that took a window (nil when there is none,
+    # so what "since your last ship" means), `hackatime_names` the linked Hackatime names the window was read from.
     ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :readiness,
-                               :reason, :can_ship, :ship, :details_needed, :first_ship)
+                               :reason, :can_ship, :ship, :details_needed, :first_ship, :window_start, :last_ship_id, :hackatime_names)
 
     HackatimePanel = Data.define(:state, :title, :message)
 
@@ -85,7 +87,52 @@ module Dashboard
 
     # --- the top of the page: what to do next, its one bar and the ship button (Dashboard::Stage) ---
 
-    def stage = @stage ||= Stage.for(self)
+    def stage = @stage ||= Stage.for(self, v2: dashboard_v2?)
+
+    # --- the redesign (flag `dashboard_v2`): read-models, each lazy and memoised, nil (and never computed) with the flag off ---
+
+    # Whether the redesigned dashboard is on for this player (DashboardController#show picks the page by the same flag).
+    def dashboard_v2?
+      return @dashboard_v2 if defined?(@dashboard_v2)
+
+      @dashboard_v2 = Features.enabled?(:dashboard_v2, user)
+    end
+
+    # The Monday-first calendar from this week through the prize week, and the strip on the stage (Dashboard::Calendar): `week_strip` is its three days back, today,
+    # three days ahead and the prize cell.
+    def calendar
+      return unless dashboard_v2?
+
+      @calendar ||= Calendar.new(self)
+    end
+
+    def week_strip = calendar&.strip
+
+    # "×1.07, 4 days, next ×1.08": the chip that opens the streak pop-up (Dashboard::StreakChip).
+    def streak_chip
+      return unless dashboard_v2?
+
+      @streak_chip ||= StreakChip.for(self)
+    end
+
+    # The active project's ship bar: the coding since its last ship against the ship mark, with the streak, commit and ship marks (Dashboard::ShipBar). Nil with no project.
+    def ship_bar
+      return unless dashboard_v2?
+      return @ship_bar if defined?(@ship_bar)
+
+      @ship_bar = project && ShipBar.for(self)
+    end
+
+    # What the ship pop-up says (Dashboard::ShipPrompt): nil unless the ship step is the next one.
+    def ship_prompt
+      return unless dashboard_v2?
+      return @ship_prompt if defined?(@ship_prompt)
+
+      @ship_prompt = stage.cta == :ship ? ShipPrompt.for(self) : nil
+    end
+
+    # Whether the commit lookup skips GitHub's one-minute cache (the commit-watch poll).
+    def fresh_commits? = @fresh_commits
 
 
     # The prize plan: how much coding is left for the chosen prize, with today's bonus, the daily time it needs by the end of the program and the
@@ -477,6 +524,7 @@ module Dashboard
 
     # The player's active project, read once for the whole dashboard.
     def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
+    public :active_project
 
     def build_project
       active = active_project
@@ -497,8 +545,12 @@ module Dashboard
                        window_seconds: window.seconds, window_text: window.empty? ? "0 minutes" : duration_text(window.seconds),
                        readiness: readiness, reason: readiness_reason(readiness),
                        can_ship: readiness == :ready, ship: shown && ship_summary(shown),
-                       details_needed: active.repo_url.blank?, first_ship: window.first_ship)
+                       details_needed: active.repo_url.blank?, first_ship: window.first_ship, window_start: window.start_date,
+                       last_ship_id: recent.find { |ship| window_taken?(ship) }&.id, hackatime_names: links)
     end
+
+    # The same rule as Ship.window_taken: the ship's window is spoken for (submitted, approved or rejected, or its hours spent).
+    def window_taken?(ship) = Ship::WINDOW_STATUSES.include?(ship.status) || ship.status == "rejected" || ship.hours_spent
 
     # A waiting ship does not stop the next one: while the hours for another ship are there, the step is to ship them. With nothing to ship yet it stays the
     # waiting ship's step (view it). A draft already started, or two ships waiting, leaves nothing to ship.
