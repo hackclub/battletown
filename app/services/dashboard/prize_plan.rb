@@ -28,15 +28,8 @@ module Dashboard
       new(presenter, prize) unless prize.nil? || prize.free
     end
 
-    # The coins the time coded since the last ship turns into once approved at today's bonus: whole coins, by the same rule and the same sum as
-    # Coins::ShipPayout for that time on one day: the exact units of Coins::Conversion.units_between, gradient included, rounded to the nearest
-    # coin (a half rounding up), plus the exact bonus rounded down.
-    def self.coded_unshipped_coins(presenter)
-      config = Game::Config.current
-      seconds = presenter.project&.window_seconds.to_i
-      units = Coins::Conversion.units_between(0, seconds, first_ship: presenter.project&.first_ship || false, config: config)
-      Coins::Conversion.round_units_to_coins(units) + Coins::Conversion.floor_units_to_coins(units * presenter.active_bonus_bps, scale: 10_000)
-    end
+    # The coins the time coded since the last ship turns into once approved at today's bonus (Dashboard::ShipEstimate, which the ship pop-up shows too).
+    def self.coded_unshipped_coins(presenter) = Dashboard::ShipEstimate.coins(presenter)
 
     attr_reader :needed, :seconds_to_go, :plan_seconds, :to_go_coins, :price_coins
 
