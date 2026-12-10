@@ -70,6 +70,18 @@ class HoursSliderSmallShipTest < ApplicationSystemTestCase
     assert_selector ".hours-slider__tick--end"
   end
 
+  test "no label sticks out of the bar's box at either end" do
+    visit admin_ship_path(@ship)
+    pass_every_check
+    outside = page.evaluate_script(<<~JS)
+      (() => {
+        const box = document.querySelector(".hours-slider__notches").getBoundingClientRect()
+        return [...document.querySelectorAll(".hours-slider__notches b")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && (r.left < box.left - 0.5 || r.right > box.right + 0.5) }).length
+      })()
+    JS
+    assert_equal 0, outside
+  end
+
   test "pressing the middle of the bar moves the blue handle there" do
     visit admin_ship_path(@ship)
     pass_every_check

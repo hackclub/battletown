@@ -110,7 +110,14 @@ export default class extends Controller {
   spread() {
     const rank = (b) => { const c = b.parentElement.className; return c.includes("--end") ? 0 : c.includes("--notch") ? 1 : c.includes("--cap") ? 2 : c.includes("handle--ai") ? 3 : c.includes("handle--art") ? 4 : 5 }
     const labels = [...this.notchesTarget.querySelectorAll("b")].sort((a, b) => rank(a) - rank(b))
-    labels.forEach((b) => { b.style.top = "" })
+    labels.forEach((b) => { b.style.top = ""; b.style.left = "" })
+    // Every label stays inside the bar's box: one that would stick out at either end is shifted in.
+    const box = this.notchesTarget.getBoundingClientRect()
+    labels.forEach((b) => {
+      const r = b.getBoundingClientRect()
+      const shift = r.left < box.left ? box.left - r.left : r.right > box.right ? box.right - r.right : 0
+      if (shift) b.style.left = `calc(50% + ${shift}px)`
+    })
     const placed = []
     labels.forEach((b) => {
       for (let tries = 0; tries < 8; tries++) {
