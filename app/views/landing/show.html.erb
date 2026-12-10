@@ -126,8 +126,8 @@
           <% art = prize_art(prize) %>
           <li class="prize">
             <%= render "shared/prize_art", image: art, emoji: prize.emoji, image_class: nil, emoji_class: "prize__emoji", image_options: { loading: "lazy", decoding: "async" } %>
-            <%# On sale: the Sale badge and the old hours struck through ("was 4 hours, now 2.5 hours" to a screen reader), from the same coins-to-hours rule. -%>
-            <div class="prize__label"><h3><%= prize.name %></h3><span class="prize__hours"><%= sale_was(prize.was_hours_text) if prize.on_sale? %><%= prize.hours_text %></span></div>
+            <%# Only what it takes now: a prize on sale shows its sale hours alone, with no badge or old hours (Amber, 2026-12-09). -%>
+            <div class="prize__label"><h3><%= prize.name %></h3><span class="prize__hours"><%= prize.hours_text %></span></div>
           </li>
         <% end %>
       </ul>

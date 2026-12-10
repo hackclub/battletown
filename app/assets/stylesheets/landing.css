@@ -240,7 +240,6 @@ body:has(.landing) .site-footer :focus-visible { outline-color: var(--color-navy
 .landing .prize__label { order: 3; margin-top: 0.6rem; padding-inline: 0.25rem; }
 .landing .prize h3 { color: var(--stone-text); font: 400 1.25rem/1.15 var(--font-display); letter-spacing: -0.03em; overflow-wrap: anywhere; } /* a long name wraps inside its card at large text sizes */
 .landing .prize__hours { display: block; margin-top: 0.15rem; color: var(--stone-text); font-size: 0.875rem; line-height: 1.2; overflow-wrap: anywhere; }
-.landing .prize__hours .sale-tag { margin-inline-end: 0.15rem; font-size: 0.75rem; line-height: 1.4; } /* a prize on sale: the Sale badge and the old hours struck through, before the new hours */
 @media (max-width: 39.99rem) { .landing .prizes .slab > .in { padding-bottom: calc(var(--next, 0px) * 0.55 + 2.5rem); } .landing .shelf { --u: calc(var(--wu) * 1.15); --lw: 10rem; gap: calc(var(--u) * 20) calc(var(--u) * 14); } }
 @media (min-width: 75rem) { .landing .shelf { padding-inline: min(var(--side), max(1rem, calc(100% - var(--wu) * 1050) / 2))); } } /* five stones then four: the row is never wide enough for a sixth */
 @media (min-width: 40rem) {
