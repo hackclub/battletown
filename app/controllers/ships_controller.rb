@@ -345,6 +345,7 @@ class ShipsController < ApplicationController
 
   # What the form says: how much can be shipped and, if nothing can yet, why.
   def load_window
+    Hackatime::SyncNow.now(current_user) # the ledger only holds what was synced; refresh it so time coded since the last sync is on this page
     @window = Ships::Window.call(@project)
     @readiness = readiness
     @previous_ship = @project.ships.window_taken.where.not(id: @ship&.id).order(:window_end_date).last

@@ -21,6 +21,19 @@ module Hackatime
       nil
     end
 
+    # The same sync, run now instead of queued: for the ship form, where a player who just coded needs the new time on the page they are looking at
+    # (not on the next visit). Same throttle and same job (HackatimeSyncJob never raises), so a page waits at most one small Hackatime request pair.
+    def now(user)
+      return unless due?(user)
+      return unless Rails.cache.write("hackatime_sync_now:#{user.id}", true, expires_in: MIN_INTERVAL, unless_exist: true)
+
+      HackatimeSyncJob.perform_now(user.id)
+      nil
+    rescue StandardError => error
+      Rails.logger.warn("Hackatime::SyncNow: could not sync now (#{error.class})")
+      nil
+    end
+
     def due?(user)
       return false unless user && Hackatime.source_name == "http"
 
