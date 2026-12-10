@@ -532,12 +532,18 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
   end
 
   test "a clean run logs its counts without the word failed (Orchard files that as an error); a run with failures keeps it" do
-    clean = Nps::AirtablePush.allocate.tap { |push| push.instance_variable_set(:@config, Struct.new(:gaps).new([])).instance_variable_set(:@tally, Nps::AirtablePush::TALLIES.index_with(0).merge(sent: 1)) }
-    log = capture_log { clean.send(:log_run) }
+    tally = ->(extra) { Nps::AirtablePush::TALLIES.index_with(0).merge(extra) }
+    build = lambda do |counts|
+      Nps::AirtablePush.allocate.tap do |push|
+        push.instance_variable_set(:@config, Struct.new(:gaps).new([]))
+        push.instance_variable_set(:@tally, tally.call(counts))
+      end
+    end
+    log = capture_log { build.call(sent: 1).send(:log_run) }
     assert_includes log, "nps.airtable run sent=1"
     assert_no_match(/failed/, log)
 
-    bad = Nps::AirtablePush.allocate.tap { |push| push.instance_variable_set(:@config, Struct.new(:gaps).new([])).instance_variable_set(:@tally, Nps::AirtablePush::TALLIES.index_with(0).merge(sent: 1, failed: 2)) }
+    bad = build.call(sent: 1, failed: 2)
     assert_includes capture_log { bad.send(:log_run) }, "failed=2"
   end
 
