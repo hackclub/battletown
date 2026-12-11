@@ -43,7 +43,7 @@
   </figure>
   <figure class="admin-chart">
     <figcaption><span class="admin-chart__name">Hours coded</span><strong><%= admin_hours(days.last.seconds) %></strong><small>today so far</small></figcaption>
-    <%= admin_columns(dates, [ { name: "Hours coded", values: days.map { |day| (day.seconds / 3600.0).round(1) }, tone: 2 } ], label: "Hours coded per day", unit: "h", on_bar: ->(amount) { "#{admin_compact_number(amount)} h" }) %>
+    <%= admin_columns(dates, [ { name: "Hours coded", values: days.map { |day| (day.seconds / 3600.0).round(1) }, tone: 2 } ], label: "Hours coded per day", unit: "h") %>
     <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span>peak <%= admin_hours(days.map(&:seconds).max) %></span><span>today</span></p>
   </figure>
   <figure class="admin-chart">
