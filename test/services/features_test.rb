@@ -34,6 +34,24 @@ class FeaturesTest < ActiveSupport::TestCase
     ENV.delete("ADMIN_HCA_UIDS")
   end
 
+  test "register_known! turns dashboard_v2 on for admins the first time only, so switching it off sticks" do
+    admin = users(:onboarded)
+    teen = users(:new_user)
+    ENV["ADMIN_HCA_UIDS"] = admin.hca_uid
+
+    Features.register_known!
+    assert Features.enabled?(:dashboard_v2, admin)
+    assert_not Features.enabled?(:dashboard_v2, teen)
+    assert_not Features.enabled?(:dashboard_v2)
+    assert_not Features.enabled?(:quests, admin), "only the flags in ON_FOR_ADMINS start on for staff"
+
+    Flipper.disable(:dashboard_v2)
+    Features.register_known!
+    assert_not Features.enabled?(:dashboard_v2, admin)
+  ensure
+    ENV.delete("ADMIN_HCA_UIDS")
+  end
+
   test "a percentage gate is fine and an actor gives User a flipper_id" do
     assert_equal "User;#{users(:onboarded).id}", users(:onboarded).flipper_id
     Flipper.enable_percentage_of_actors(:quests, 100)
