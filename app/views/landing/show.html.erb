@@ -74,7 +74,7 @@
           <% hero_loot.each do |prize| %>
             <li class="lc-loot__item">
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: prize.name, loading: "eager", decoding: "async" } %></span>
-              <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: true %>
+              <%= render "landing/sale_tag", prize: prize, hero: true %>
             </li>
           <% end %>
         </ul>
@@ -117,9 +117,9 @@
           <li class="lc-more__item">
             <span class="lc-more__stage">
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: "", loading: "eager", decoding: "async" } %></span>
-              <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: false %>
+              <%= render "landing/sale_tag", prize: prize, hero: false %>
             </span>
-            <p class="lc-more__name"><%= prize.name %><% unless sale_tag_shows_hours?(prize, @tag_style) %> <span><%= hours_short(prize.hours_text) %></span><% end %></p>
+            <p class="lc-more__name"><%= prize.name %><% unless prize.on_sale? %> <span><%= hours_short(prize.hours_text) %></span><% end %></p>
           </li>
         <% end %>
       </ul>

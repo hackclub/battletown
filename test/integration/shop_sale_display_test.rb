@@ -48,6 +48,7 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select ".lc-loot .lc-tag .lc-tag__pill strong", text: prize.hours_text.sub(/\s+hours?\z/, " hrs")
     assert_select ".lc-loot .lc-tag .visually-hidden", text: /was #{Regexp.escape(prize.was_hours_text.sub(/\s+hours?\z/, ''))} hours/
+    assert_select ".lc-loot .lc-tag .lc-tag__pill s", text: prize.was_hours_text.sub(/\s+hours?\z/, " hrs")
     assert_select ".lc-prize, .lc-shelf, .lc-deals", 0
   end
 

@@ -7,10 +7,6 @@ class LandingController < ApplicationController
   HILLS = %w[a b c d].freeze
   DEFAULT_HILL = "a".freeze
 
-  # Sale-tag styles on the prizes (?tag=1..4, 1 the default), for comparing: 1 a round badge with the percent off, 2 a hang tag,
-  # 3 a white pill with old and new hours, 4 a pink burst.
-  TAG_STYLES = %w[1 2 3 4].freeze
-
   # Page backgrounds under the hero (?bg=1..4, 1 the default), for comparing: 1 sky gradient, 2 sparkle pattern, 3 wave bands, 4 clouds.
   BG_STYLES = %w[1 2 3 4].freeze
 
@@ -22,7 +18,6 @@ class LandingController < ApplicationController
     @prizes = Prize.paid
     @hill = HILLS.include?(params[:hill]) ? params[:hill] : DEFAULT_HILL
     @bg = BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
-    @tag_style = TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN
   end

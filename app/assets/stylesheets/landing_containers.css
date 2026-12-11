@@ -101,45 +101,17 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
     drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow));
 }
 .landing--lc .lc-sticker__emoji { display: grid; place-items: center; font-size: 5rem; line-height: 1.2; }
-/* Sale tags (?tag=1..4): the wrapper has no box of its own, its parts are placed against the prize (the nearest positioned ancestor). Real data only; the words for
-   screen readers are in .visually-hidden. 1 round badge + one white pill, 2 hang tag, 3 white pill, 4 pink burst. */
+/* Sale tag: the wrapper has no box of its own; its one white pill (old hours struck through, then the sale hours) is placed against the prize (the nearest positioned
+   ancestor). Real data only; the words for screen readers are in .visually-hidden. */
 .landing--lc .lc-tag { display: contents; --tag-fs: clamp(0.95rem, 1.6cqw, 1.45rem); }
 .landing--lc .lc-more .lc-tag { --tag-fs: 0.9rem; }
 .landing--lc .lc-tag__pill {
-  position: absolute; z-index: 2; left: 50%; top: 100%; translate: -50% -58%; display: inline-flex; align-items: baseline; gap: 0.35em; padding: 0.18em 0.8em 0.26em;
+  position: absolute; z-index: 2; left: 50%; top: 100%; translate: -50% -58%; display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.18em 0.8em 0.26em;
   border-radius: var(--radius-full); background: #fff; color: var(--lc-ink); font: 400 var(--tag-fs)/1.2 var(--font-display); letter-spacing: -0.01em; white-space: nowrap;
   box-shadow: 0 0.16em 0 var(--lc-card-edge);
 }
 .landing--lc .lc-tag__pill strong { font-weight: 400; }
-.landing--lc .lc-tag__pill s { color: #6b7399; font-size: 0.85em; text-decoration-thickness: 0.09em; }
-.landing--lc .lc-tag--1 .lc-tag__badge {
-  --d: clamp(3.1rem, 4.6cqw, 4.5rem); position: absolute; z-index: 3; right: -0.7rem; top: -0.9rem; display: grid; place-items: center; width: var(--d); aspect-ratio: 1; border: 0.2rem solid #fff; border-radius: 50%;
-  background: var(--lc-ink); color: #fff; font: 400 calc(var(--d) * 0.3)/1 var(--font-display); letter-spacing: -0.02em; box-shadow: 0.14rem 0.2rem 0 var(--lc-shadow); rotate: 8deg;
-}
-.landing--lc .lc-more .lc-tag--1 .lc-tag__badge { --d: 3.5rem; right: -0.5rem; top: -0.6rem; }
-.landing--lc .lc-loot__item:nth-child(3) .lc-tag__badge, .landing--lc .lc-loot__item:nth-child(3) .lc-tag__hang, .landing--lc .lc-loot__item:nth-child(3) .lc-tag__burst { right: auto; left: -0.7rem; }
-
-.landing--lc .lc-tag__hang { position: absolute; z-index: 3; right: -0.6rem; top: -0.9rem; rotate: 7deg; filter: drop-shadow(0.1rem 0.16rem 0 var(--lc-shadow)); font-size: var(--tag-fs); }
-.landing--lc .lc-tag__paper {
-  display: flex; flex-direction: column; align-items: flex-end; padding: 0.32em 0.65em 0.38em 1.8em; background: #fff; color: var(--lc-ink); font-family: var(--font-display); line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap;
-  clip-path: polygon(0.8em 0, 100% 0, 100% 100%, 0.8em 100%, 0 50%);
-  -webkit-mask: radial-gradient(circle 0.2em at 1.05em 50%, transparent 98%, #000 100%); mask: radial-gradient(circle 0.2em at 1.05em 50%, transparent 98%, #000 100%);
-}
-.landing--lc .lc-tag__paper s { color: #6b7399; font-size: 0.7em; text-decoration-thickness: 0.1em; }
-.landing--lc .lc-tag__paper strong { font-weight: 400; }
-.landing--lc .lc-tag__string { position: absolute; z-index: -1; left: 1.05em; top: 50%; width: 3.4em; height: 0; border-top: 0.1em solid var(--lc-ink); transform-origin: 0 0; rotate: 152deg; }
-.landing--lc .lc-loot__item:nth-child(3) .lc-tag__hang { rotate: -7deg; }
-
-.landing--lc .lc-tag--4 .lc-tag__burst {
-  --d: clamp(4.5rem, 5.6cqw, 5.5rem); position: absolute; z-index: 3; right: -0.9rem; top: -1.1rem; width: var(--d); aspect-ratio: 1; rotate: -10deg; filter: drop-shadow(0.12rem 0.18rem 0 var(--lc-shadow));
-  font: 400 calc(var(--d) * 0.27)/1 var(--font-display); letter-spacing: -0.02em;
-}
-.landing--lc .lc-tag__burst-shape {
-  display: grid; place-items: center; width: 100%; height: 100%; background: var(--color-pink); color: #fff;
-  clip-path: polygon(50.0% 0.0%, 59.1% 10.0%, 71.7% 5.0%, 75.6% 17.9%, 89.1% 18.8%, 86.9% 32.2%, 98.7% 38.9%, 91.0% 50.0%, 98.7% 61.1%, 86.9% 67.8%, 89.1% 81.2%, 75.6% 82.1%, 71.7% 95.0%, 59.1% 90.0%, 50.0% 100.0%, 40.9% 90.0%, 28.3% 95.0%, 24.4% 82.1%, 10.9% 81.2%, 13.1% 67.8%, 1.3% 61.1%, 9.0% 50.0%, 1.3% 38.9%, 13.1% 32.2%, 10.9% 18.8%, 24.4% 17.9%, 28.3% 5.0%, 40.9% 10.0%);
-}
-.landing--lc .lc-tag__burst-shape span { translate: 0 0.04em; }
-.landing--lc .lc-more .lc-tag--4 .lc-tag__burst { --d: 4rem; right: -0.6rem; top: -0.7rem; }
+.landing--lc .lc-tag__pill s { color: #6b7399; font-size: 0.82em; text-decoration-line: line-through; text-decoration-thickness: 0.1em; text-decoration-color: var(--lc-ink); }
 
 /* The boss guards the prizes. On a phone: the four prizes in a two by two group, the boss standing below them. From 48rem up: the boss stands in front on the left of
    the hill and the prizes sit as a group behind it on the right, each clear of its body (no pillars, no plinths). The boss has no white die-cut outline, so it never reads as one more prize. */
@@ -149,7 +121,7 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
 .landing--lc .lc-loot { list-style: none; margin: 0; padding: 0; }
 .landing--lc .lc-loot__item { position: absolute; width: 30%; rotate: var(--r, 0deg); pointer-events: auto; }
 .landing--lc .lc-loot__item:nth-child(1) { --r: -4deg; z-index: 1; left: 0%; bottom: 40%; width: 34%; }
-.landing--lc .lc-loot__item:nth-child(2) { --r: 5deg; z-index: 1; left: 62%; bottom: 55%; width: 35%; }
+.landing--lc .lc-loot__item:nth-child(2) { --r: 5deg; z-index: 3; left: 62%; bottom: 55%; width: 35%; }
 .landing--lc .lc-loot__item:nth-child(3) { --r: -5deg; z-index: 3; left: 0%; bottom: 7%; width: 26%; }
 .landing--lc .lc-loot__item:nth-child(4) { --r: 4deg; z-index: 3; left: 79%; bottom: 8%; width: 19%; }
 @media (prefers-reduced-motion: no-preference) {

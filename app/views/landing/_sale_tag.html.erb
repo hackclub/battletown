@@ -1,26 +1,12 @@
-<%# locals: (prize:, style:, hero:) -%>
-<%# The beta sale (ShopItems::Sale) on one prize, in one of four calm styles (?tag=1..4, LandingController::TAG_STYLES), always from the prize's real data: percent off
-    (sale_percent_off), old hours (was_hours_text) and sale hours (hours_text). A prize not on sale has no tag, and in the hero its hours are for screen readers only. -%>
+<%# locals: (prize:, hero:) -%>
+<%# The beta sale (ShopItems::Sale) on one prize: ONE white pill with the old hours struck through, then the sale hours, from the prize's real data (was_hours_text,
+    hours_text). A prize not on sale has no tag, and in the hero its hours are for screen readers only. -%>
 <% if prize.on_sale? %>
   <% was = hours_number(prize.was_hours_text) %>
   <% now = hours_short(prize.hours_text) %>
-  <% percent = sale_percent_off(prize) %>
-  <span class="lc-tag lc-tag--<%= style %>">
-    <span class="visually-hidden">On sale, <%= percent %>% off: was <%= was %> hours, now <%= now %></span>
-    <% case style %>
-    <% when "2" %>
-      <span class="lc-tag__hang" aria-hidden="true">
-        <span class="lc-tag__string"></span>
-        <span class="lc-tag__paper"><s><%= was %></s><strong><%= now %></strong></span>
-      </span>
-    <% when "3" %>
-      <span class="lc-tag__pill" aria-hidden="true"><s><%= was %></s> <strong><%= now %></strong></span>
-    <% when "4" %>
-      <span class="lc-tag__burst" aria-hidden="true"><span class="lc-tag__burst-shape"><span>&minus;<%= percent %>%</span></span></span>
-    <% else %>
-      <span class="lc-tag__badge" aria-hidden="true">&minus;<%= percent %>%</span>
-      <span class="lc-tag__pill" aria-hidden="true"><strong><%= now %></strong></span>
-    <% end %>
+  <span class="lc-tag">
+    <span class="visually-hidden">On sale: was <%= was %> hours, now <%= hours_number(prize.hours_text) %> hours</span>
+    <span class="lc-tag__pill" aria-hidden="true"><s><%= was %> hrs</s> <strong><%= now %></strong></span>
   </span>
 <% elsif hero %>
   <span class="visually-hidden"><%= hours_short(prize.hours_text) %></span>

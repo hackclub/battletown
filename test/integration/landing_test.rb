@@ -194,9 +194,10 @@ class LandingTest < ActionDispatch::IntegrationTest
     tags = css_select(".lc-tag")
     assert_equal LandingHelper::HERO_LOOT_KEYS.size + LandingHelper::MORE_LOOT_KEYS.size, tags.size
     tags.each do |tag|
-      assert_match(/On sale, \d+% off: was [\d.]+ hours, now [\d.]+ hrs/, tag.css(".visually-hidden").text)
-      assert_match(/\A−\d+%\z/, tag.css(".lc-tag__badge").text) # style 1, the default: a round percent badge ...
-      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__pill").text.strip) # ... and the sale hours in one pill
+      assert_match(/On sale: was [\d.]+ hours, now [\d.]+ hours/, tag.css(".visually-hidden").text)
+      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__pill s").text) # the old hours, struck through ...
+      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__pill strong").text) # ... then the sale hours, in one pill
+      assert_equal 0, tag.css(".lc-tag__badge").size # no percent badge
     end
     ShopItem.where(key: LandingHelper::HERO_LOOT_KEYS).update_all(was_coins: nil)
     Rails.cache.clear
@@ -204,27 +205,13 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-tag").size
   end
 
-  test "the four sale tag styles (?tag=1..4) each show the right parts and the hours exactly once per more-loot item" do
+  test "the hours appear once per prize: more-loot sale items carry them in the pill, not under the name" do
     seed_loot
-    get "/", params: { tag: "2" }
-    css_select(".lc-tag").each do |tag|
-      assert_equal 1, tag.css(".lc-tag__paper s").size
-      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__paper strong").text)
-    end
-    css_select(".lc-more__name span").each { |span| flunk "hang tag shows the hours, so the name line must not: #{span.text}" }
-    get "/", params: { tag: "3" }
-    css_select(".lc-tag").each do |tag|
-      assert_match(/\A[\d.]+\z/, tag.css(".lc-tag__pill s").text)
-      assert_match(/\A[\d.]+ hrs\z/, tag.css(".lc-tag__pill strong").text)
-    end
+    get "/"
     assert_select ".lc-more__name span", 0
-    get "/", params: { tag: "4" }
-    assert_select ".lc-tag__burst-shape", text: /\A−\d+%\z/
-    assert_select ".lc-tag__pill", 0
-    assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-more__name span").size # the burst has no hours, so the line under the name stays
-    get "/", params: { tag: "nope" }
-    assert_select ".lc-tag--1", minimum: 1
-    assert_select ".lc-more__name span", 0
+    get "/", params: { tag: "4" } # the old ?tag switch is gone
+    assert_select ".lc-tag__burst", 0
+    assert_select ".lc-tag__pill s", minimum: 1
   end
 
   test "no loot, no tags and no more-loot section when the catalogue has none of those prizes" do
