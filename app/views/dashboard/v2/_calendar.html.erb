@@ -27,7 +27,22 @@
         </button>
       </header>
       <div class="cal__body<%= " cal__body--solo" unless chart %>">
-        <p class="cal__lead"><%= lead %><% if lead_more %> <span><%= lead_more %></span><% end %></p>
+        <% if plan && prize && !prize.free && !plan.reached? %>
+          <%# Where the prize stands, as a picture rather than a sentence: its art and name, the coins so far on a bar, and the hours still to go. -%>
+          <div class="cal__lead cal-prize">
+            <span class="cal-prize__art" aria-hidden="true"><%= render "shared/prize_art", image: (prize_record&.cutout_image.presence || prize.image), emoji: prize.emoji, image_class: "cal-prize__image", emoji_class: "cal-prize__emoji" %></span>
+            <div class="cal-prize__body">
+              <p class="cal-prize__name"><%= prize.name %></p>
+              <label class="visually-hidden" for="cal-prize-bar">Coins towards the <%= prize.name %></label>
+              <progress id="cal-prize-bar" class="cal-prize__bar" max="<%= prize.price_coins %>" value="<%= prize.progress_value %>" aria-describedby="cal-prize-coins"><%= prize.progress_text %></progress>
+              <p class="cal-prize__coins" id="cal-prize-coins"><%= prize.progress_text %></p>
+            </div>
+            <p class="cal-prize__togo"><span>About</span> <b><%= plan.hours_to_go %> <%= "hour".pluralize(plan.hours_to_go) %></b> <span>to go</span></p>
+            <% if lead_more %><p class="cal-prize__note"><%= lead_more %></p><% end %>
+          </div>
+        <% else %>
+          <p class="cal__lead"><%= lead %><% if lead_more %> <span><%= lead_more %></span><% end %></p>
+        <% end %>
         <%= render "dashboard/v2/calendar_grid", d: d, prize_record: prize_record %>
         <%= render "dashboard/v2/pace_chart", chart: chart, prize: prize if chart %>
         <ul class="cal-legend" aria-label="What the days mean">

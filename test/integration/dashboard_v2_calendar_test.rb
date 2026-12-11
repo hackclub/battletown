@@ -76,7 +76,10 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
   test "the lead is plain words with soft numbers: about, around, and the pace they chose" do
     dashboard
     lead = css_select(".cal__lead").first.text.squish
-    assert_match(/\AAbout 5 hours to go for the .+\.\z/, lead, "short: the badge says on track and the goal slider has the day")
+    assert_match(/About 5 hours to go\z/, lead, "short: the badge says on track and the goal slider has the day")
+    assert_select ".cal-prize .cal-prize__name", text: @user.goal.prize.name
+    assert_select ".cal-prize progress#cal-prize-bar[max='50'][value]", 1
+    assert_select ".cal-prize label[for=cal-prize-bar]", 1
     assert_no_match(/\$/, lead)
   end
 
@@ -207,7 +210,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 30, 12)
     get dashboard_path
     assert_select ".cal-cell--prize-day", 0
-    assert_match(/\AAbout \d+ hours to go for the .+\. Even 5 hours a day lands after the program ends on 31 Dec\./, css_select(".cal__lead").first.text.squish)
+    assert_match(/About \d+ hours to go Even 5 hours a day lands after the program ends on 31 Dec\./, css_select(".cal__lead").first.text.squish)
     assert_includes cell(Date.new(2027, 1, 1))["class"], "cal-cell--off-program"
     assert_nil cell(Date.new(2027, 1, 1)).at_css(".cal-cell__value")
     assert_match(/after the program/, words(cell(Date.new(2027, 1, 1))))
