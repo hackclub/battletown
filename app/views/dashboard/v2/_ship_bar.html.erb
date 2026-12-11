@@ -1,0 +1,27 @@
+<%# locals: (bar:) -%>
+<%# The bar of the v2 band (Dashboard::ShipBar): the coding on the active project since its last ship, against the ship mark (4h 30m), with marks along it: the streak's
+    (gold once today counts), a commit mark at 1h, 2h and 3h (gold when a commit was found in that hour, pink "due" when the hour has passed with none, neutral while commits
+    cannot be seen), and the ship mark at the end (pink once reached). One native <progress> carries the number (label, text and a description in words, so it works
+    with no script); the marks are drawn on it, placed by the goal-mark controller (a custom property, no style attribute), and "now" says the time. Styles: dashboard_v2.css. -%>
+<div class="ship-bar">
+  <div class="progress progress--ship ship-bar__meter">
+    <label for="ship-progress" class="visually-hidden">Coding on <%= bar.project_name %> since your last ship</label>
+    <div class="ship-bar__track">
+      <progress id="ship-progress" class="progress__bar" max="<%= bar.ship_at_seconds %>" value="<%= [ bar.seconds, bar.ship_at_seconds ].min %>" aria-describedby="ship-marks-words"><%= bar.now_text %> coded on <%= bar.project_name %> since your last ship, of <%= Dashboard::ShipBar.duration_text(bar.ship_at_seconds) %> to ship</progress>
+      <ol class="ship-marks" aria-hidden="true">
+        <% bar.marks.each do |mark| %>
+          <li class="<%= class_names("ship-mark", "ship-mark--#{mark.key}", "is-done": mark.state == :done, "is-due": mark.state == :due) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= mark.percent %>">
+            <span class="ship-mark__label">
+              <% if mark.key == :streak %><%= render "shared/flame", filled: mark.state == :done, css: "ship-mark__flame" %><% end %>
+              <b><%= mark.label %><% if mark.key == :commit && mark.state == :due %><span class="ship-mark__due">due</span><% end %></b>
+              <small><%= mark.sub %></small>
+            </span>
+          </li>
+        <% end %>
+      </ol>
+      <span class="ship-now" aria-hidden="true" data-controller="goal-mark" data-goal-mark-percent-value="<%= bar.fill_percent %>"><%= bar.now_text %></span>
+    </div>
+  </div>
+  <%# The marks in words, for assistive tech (the bar's description). -%>
+  <p id="ship-marks-words" class="visually-hidden"><%= bar.marks.map { |mark| ship_mark_words(mark) }.join(" ") %></p>
+</div>

@@ -1,0 +1,75 @@
+<%# locals: (d:) -%>
+<%# The v2 band along the bottom (the stone under the hill, as before: it keeps the class stage__next and the data-step the hackatime-watch controller and Orpheus's lift look for).
+    Top to bottom: the project's name, the bar with its marks (dashboard/v2/_ship_bar), and the one spot for a button. Exactly one of these stands in that spot, and none
+    before the ship mark (Dashboard::Stage, v2 mode):
+      * no project linked: the project picker (Hackatime has seen one) or the connect / start-coding step (it has not);
+      * the ship mark reached: the Ship button (the ship pop-up and its parked button come with it, dashboard/v2/_ship_modal);
+      * a draft or a ship sent: its step; a ship that needs changes: the changes to do, then the step; a rejected ship: the next project;
+      * nothing else due and the commits cannot be seen: Connect GitHub or Pick your repository (the commit pop-up's own steps);
+      * keeping on: nothing, the bar is the band.
+    Hackatime not connected (or to reconnect) takes the bar's place with its own step (nothing is syncing), and stands under a Ship, draft or sent step. -%>
+<% stage = d.stage %>
+<% project = d.project %>
+<% bar = d.ship_bar %>
+<% connect = d.hackatime_connect_step %>
+<% connect_step = capture do %>
+  <%= render "dashboard/next_step", label: (connect == :reconnect ? "Reconnect Hackatime" : "Connect Hackatime"), url: "/auth/hackatime", post: true,
+                                    note: (connect == :reconnect ? "Your time isn't syncing right now." : "It counts the time you spend coding.") %>
+<% end %>
+<section class="stage__next stage__next--v2" aria-label="Your ship" data-step="<%= stage.cta %><%= "-#{d.hackatime_first_step}" if stage.cta == :guide %>">
+  <%= render "ysws_imports/offer", program: ysws_offer if ysws_offer %>
+
+  <%# The band's top line: the active project's name and what the bar counts. It opens the project's edit page; saving there comes back here (from=dashboard). -%>
+  <% if project %>
+    <%= link_to edit_project_path(project.id, from: "dashboard"), class: "stage__edit", aria: { label: "Edit #{project.name}" } do %>
+      <span class="stage__edit-name"><%= project.name %></span>
+      <span class="stage__edit-note" aria-hidden="true">this ship</span>
+      <svg class="next-step__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <% end %>
+  <% end %>
+
+  <% fix_ship = current_user.ships.find(project.ship.id) if stage.cta == :fix %>
+  <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
+
+  <%# The bar: only while something is syncing (Hackatime connected) and the project can still be shipped (a rejected one cannot). -%>
+  <%= render "dashboard/v2/ship_bar", bar: bar if bar && connect.nil? && stage.cta != :rejected %>
+
+  <%# The one spot for a button, under the bar. -%>
+  <% case stage.cta %>
+  <% when :link %>
+    <% options = d.hackatime_options %>
+    <%= form_with url: (project ? link_project_path(project.id) : link_projects_path), method: :patch, class: "card next-step next-step--open stage__link stack" do %>
+      <p class="next-step__title">Pick your project</p>
+      <%= render "projects/hackatime_picker", options: options.recent_names, options_ok: options.ok?, options_reason: options.reason, chosen: [], managed: false, inline: true,
+                                              retry_path: dashboard_path, hide_rules: true %>
+      <%= button_tag "Link it", type: "submit", class: "btn btn--primary" %>
+    <% end %>
+  <% when :guide %>
+    <%# Not connected: connect it; connected but nothing seen: a plain line (the page asks again by itself, hackatime-watch, and swaps this section when a project shows). -%>
+    <div class="stage__start" <%= "hidden" if d.guide_offer? %> data-controller="hackatime-watch">
+      <% if d.hackatime_first_step == :connect %>
+        <%= connect_step %>
+      <% else %>
+        <div class="next-step"><p class="next-step__note">Hackatime is linked. Start coding to connect your projects.</p></div>
+      <% end %>
+    </div>
+  <% when :fix %>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: new_project_ship_path(project.id, from: project.ship.id),
+                                      note: (Ships::ReviewerNotes.for(fix_ship).todos.any? ? nil : (project.ship.reason.present? ? truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…") : "A reviewer sent it back for changes.")) %>
+  <% when :rejected %>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: link_projects_path,
+                                      note: safe_join([ (project.ship.reason.present? ? "A reviewer said: #{truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…")} " : "A reviewer rejected #{project.name}. "), link_to("See the rejected ship", ship_path(project.ship.id)) ]) %>
+  <% when :ship %>
+    <%= render "dashboard/next_step", label: "Ship #{project.name}", url: new_project_ship_path(project.id) %>
+  <% when :continue, :view %>
+    <%= render "dashboard/next_step", label: stage.cta_label, url: (stage.cta == :continue ? edit_ship_path(project.ship.id) : ship_path(project.ship.id)) %>
+  <% when :connect_github %>
+    <%# Nothing else is due and the commits cannot be seen: the commit pop-up's own Connect GitHub / Pick your repository step (v2/show renders it for this step). -%>
+    <%= render "dashboard/next_step", label: stage.cta_label, dialog: "commit-dialog", note: "Your commits then show on the bar." if Github::Config.enabled? %>
+  <% end %>
+  <%= connect_step if connect && stage.cta != :guide %>
+  <%# The lower-rate warning and notes about the coin rate, under the button (or the bar). -%>
+  <%= render "dashboard/deflation_note", d: d if project %>
+  <%# The Slack notice stands last in the band, after the cards, so it scrolls with them and never covers or crowds them. -%>
+  <%= render "dashboard/slack_toast", d: d %>
+</section>

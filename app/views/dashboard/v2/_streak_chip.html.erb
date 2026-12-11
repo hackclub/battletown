@@ -1,0 +1,12 @@
+<%# locals: (d:, chip:) -%>
+<%# The streak chip beside the gear: the multiplier and the days ("×1.07", "4 days · next ×1.08") on a yellow chip, a button that opens the streak pop-up (dashboard/_streak_dialog,
+    rendered in v2/show whatever the earning-boosts flag says). With no streak running it says so plainly and still opens the pop-up, which explains it. The flame is lit once
+    today has counted. The button's name says all of it in words; the two visible lines repeat it and are hidden from assistive tech. -%>
+<% label = chip.multiplier_text ? "Streak: #{chip.multiplier_text}, #{chip.days_text}#{", next #{chip.next_multiplier_text}" if chip.next_multiplier_text}." : "Streak: #{chip.note}." %>
+<button type="button" class="streak-chip" aria-haspopup="dialog" aria-label="<%= label %> Open the streak details." data-testid="streak-chip" data-action="shop-item#open" data-shop-item-dialog-param="streak-dialog">
+  <span class="streak-chip__disc" aria-hidden="true"><%= render "shared/flame", filled: d.today.quick_met, css: "streak-chip__flame" %></span>
+  <span class="streak-chip__text" aria-hidden="true">
+    <b class="streak-chip__mult"><%= chip.multiplier_text || "Streak" %></b>
+    <small class="streak-chip__sub"><%= chip.note %></small>
+  </span>
+</button>

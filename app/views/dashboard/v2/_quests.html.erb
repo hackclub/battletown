@@ -1,0 +1,31 @@
+<%# locals: (items:) -%>
+<%# The Quests card of the v2 stage (flag `quests`, rows only for the player's own state): the same rows as dashboard/_quests (dashboard/_quest_row, the quest-sheet and
+    quest-active controllers, the same class names), with a visible "Quests" heading over them. From 64rem the rows stand in the right-hand column; narrower, one "Quests"
+    button opens the same rows in a sheet. Styles: quests.css and dashboard_v2.css. -%>
+<% config = Quests::Config.current %>
+<% if items.any? %>
+  <% active_count = items.count(&:active?) %>
+  <div class="stage__quests" data-controller="quest-sheet">
+    <section class="stage__quest-rows" aria-labelledby="stage-quests-title">
+      <h2 id="stage-quests-title" class="stage__quests-title">Quests</h2>
+      <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+    </section>
+    <button type="button" class="stage__quests-open" data-action="quest-sheet#open" aria-haspopup="dialog">
+      Quests<span class="stage__quests-count" data-quest-count <%= "hidden" if active_count.zero? %>><%= active_count %></span>
+    </button>
+    <dialog class="modal modal--goal modal--quests on-light" aria-labelledby="quest-sheet-title" closedby="any" data-quest-sheet-target="dialog" data-action="click->quest-sheet#backdrop">
+      <div class="settings-sheet">
+        <header class="settings-sheet__head">
+          <h2 class="settings-sheet__title" id="quest-sheet-title">Quests</h2>
+          <button type="button" class="btn btn--ghost shop-sheet__close settings-sheet__close" aria-label="Close quests" data-action="quest-sheet#close">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </header>
+        <div class="settings-sheet__body">
+          <p class="quest-sheet__lead">Set one of each difficulty active. They stay yours until you ship them or unselect them, they are ticked for you on your next ship, and a reviewer confirms each one you really did: <%= quest_percents_text(config) %> more coins on your first <%= config.bonus_hours_cap %> approved hours.</p>
+          <ul class="quest-list"><% items.each do |item| %><%= render "dashboard/quest_row", item: item, config: config %><% end %></ul>
+        </div>
+      </div>
+    </dialog>
+  </div>
+<% end %>

@@ -29,6 +29,41 @@ module DashboardHelper
     "#{seconds / 60}m"
   end
 
+  # --- the redesigned stage (flag `dashboard_v2`, app/views/dashboard/v2) ---
+
+  # "Wed 9": the short date on a day of the strip.
+  def week_day_label(date) = date.strftime("%a %-d")
+
+  # The classes of a day of the strip (`today` is the player's own date): its state, whether the goal was met, and how soon a narrowing strip drops it (the days three away first, then two away; yesterday, today and tomorrow stay).
+  def week_day_classes(day, today)
+    class_names("week-day", "week-day--#{day.state}", "week-day--met": day.counted && day.goal_met && day.state != :future, "week-day--blank": !day.counted,
+                "week-day--near": (day.date - today).abs <= 1, "week-day--mid": (day.date - today).abs == 2, "week-day--far": (day.date - today).abs > 2)
+  end
+
+  # What a day of the strip says in words for assistive tech (the visible date and time are aria-hidden duplicates): never colour alone.
+  def week_day_words(day)
+    date = day.date.strftime("%A %-d %B")
+    case day.state
+    when :today
+      "Today, #{date}: #{day.seconds.positive? ? "#{Dashboard::Duration.human(day.seconds)} worked so far" : "nothing worked yet"}, goal #{day.goal_met ? "met" : "not met yet"}."
+    when :future
+      day.needed_minutes ? "#{date}: about #{Dashboard::Duration.human(day.needed_minutes * 60)} needed." : "#{date}: nothing needed."
+    else
+      return "#{date}: before you joined." unless day.counted
+
+      "#{date}: #{day.seconds >= 60 ? "#{Dashboard::Duration.human(day.seconds)} worked" : "nothing worked"}, goal #{day.goal_met ? "met" : "not met"}."
+    end
+  end
+
+  # What a mark on the ship bar says in words (never colour alone): the streak's and the commits' states, and the ship mark.
+  def ship_mark_words(mark)
+    case mark.key
+    when :streak then mark.state == :done ? "Streak mark, #{mark.sub.split(' · ').first}: reached." : "Streak mark, #{mark.sub.split(' · ').first}: not yet."
+    when :commit then "Commit mark, #{mark.sub}: #{{ done: "commit found", due: "due, no commit found yet", pending: "not yet" }.fetch(mark.state)}."
+    else "Ship mark, #{mark.sub}: #{mark.state == :due ? "reached, time to ship" : "not yet"}."
+    end
+  end
+
   # "Follow a guide" goes to Hack Club Jams, the app's one guide destination (Jams::URL; the app has no guide pages of its own).
   GUIDES_URL = Jams::URL
   # Hack Club's Slack sign-up page.

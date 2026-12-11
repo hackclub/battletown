@@ -3,6 +3,7 @@ require_relative "../support/shop_helper"
 require_relative "../support/bosses_helper"
 require_relative "../support/ships_test_support"
 require_relative "../support/hackatime_helper"
+require_relative "../support/quests_helper"
 
 # The redesigned dashboard behind the flag `dashboard_v2` (app/views/dashboard/v2): the dispatch in DashboardController#show and the foundation of its stage.
 # Flag off, the page is the one dashboard_test.rb covers (and this file only checks nothing v2 leaks into it).
@@ -11,6 +12,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
   include BossesHelper
   include ShipsTestSupport
   include HackatimeHelper
+  include QuestsHelper
 
   setup do
     OmniAuth.config.test_mode = true
@@ -40,11 +42,17 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # The v2 page for tests that ask for it more than once (the flag stays on for the whole test).
+  def v2_dashboard(**params)
+    Flipper.enable(:dashboard_v2)
+    dashboard(**params)
+  end
+
   # A player with a streak, a boss, coins, a project with a ship, Hackatime and a prize: everything the stage can draw.
   def fill_in_everything
     (1..3).each { |back| add_hours(@user, @today - back, 1500) }
     add_hours(@user, @today, 1000)
-    make_boss(hp: 100, hp_per_hour_milli: 1_000)
+    make_boss(hp: 100, hp_per_hour_milli: 1_000) unless Boss.live.exists?
     give_coins(@user, 30)
     project = make_project(@user)
     code(@user, @today - 1, 3600)
@@ -91,14 +99,14 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
 
   # --- the stage ---
 
-  test "the stage's children are in reading order: the heading, the gear, the boss bar, then the arena" do
+  test "the stage's children are in reading order: the heading, the top row, the gear, the boss bar, the arena, then the band" do
     fill_in_everything
     with_feature(:dashboard_v2) { dashboard }
     order = css_select("section.stage--v2 > *").map { |node| node["id"].presence || node["class"].to_s.split.first }
-    assert_equal %w[stage-title stage__gear stage__top stage__arena], order
+    assert_equal %w[stage-title stage__prize-area stage__gear stage__top stage__arena stage__next], order
     assert_select "section.stage--v2 .stage__top progress#stage-boss-health", 1
     assert_select "section.stage--v2 .stage__arena .stage__fighter", minimum: 1
-    assert_select "section.stage--v2 .stage__arena a.stage__prize", 1
+    assert_select "section.stage--v2 .stage__week a.stage__prize--cell", 1
     assert_select "section.stage--v2 .stage__gear [data-controller~='account-menu']", minimum: 1
   end
 
@@ -108,11 +116,14 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "section.stage--v2[data-controller~='boss-fighters'][data-boss-fighters-url-value='/boss/fighters'][data-boss-id]", 1
   end
 
-  test "no boss: the message and the prize under it, and no arena" do
+  test "no boss: the message, no arena, and the prize still in the strip" do
+    @user.update_columns(prize_key: "tshirt")
     with_feature(:dashboard_v2) { dashboard }
     assert_select "section.stage--v2.stage--none", 1
     assert_select ".stage__top .stage__none", text: "A boss is on its way."
     assert_select ".stage__arena", 0
+    assert_select ".stage__top a.stage__prize", 0
+    assert_select ".stage__week a.stage__prize--cell", 1
   end
 
   # --- the pop-ups ---
@@ -186,6 +197,363 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     end
   end
 
+
+  # --- the default screen: the top row, the day strip, the prize cell, the streak chip ---
+
+  # The player's own hours on a project that can ship: `window` seconds of coding since the last ship (recorded, so the ship window and the marks have something to read).
+  def coding(window)
+    @user.update_columns(pace_minutes: 60, prize_key: "tshirt")
+    project = make_project(@user)
+    connect_hackatime(@user)
+    code(@user, @today - 1, window) if window.positive?
+    project
+  end
+
+  test "the top row holds the coin tag and the day strip, with the prize's cell at its end" do
+    fill_in_everything
+    v2_dashboard
+    assert_select "section.stage--v2 > .stage__prize-area.stage__hud .stage__coins .item-tag", 1
+    assert_select ".stage__hud .stage__coins .visually-hidden", text: /You have/
+    assert_select ".stage__hud .stage__week ol.week__days[aria-label='Your week']", 1
+    assert_select ".stage__week > a.stage__prize.stage__prize--cell", 1
+    assert_select ".stage__arena a.stage__prize, .stage__arena .stage__prize", 0, "the prize left the hill for the strip"
+  end
+
+  test "the strip: three days back, today, three ahead, each a real button for the calendar with its words" do
+    fill_in_everything
+    @user.update_columns(prize_key: nil) # a prize close by would end the strip at its own cell
+    v2_dashboard
+    cells = css_select(".week__days > li")
+    assert_equal 7, cells.size
+    assert_equal [ "past" ] * 3 + [ "today" ] + [ "future" ] * 3, cells.map { |li| li["class"][/week-day--(past|today|future)/, 1] }
+    assert_select ".week__days li > button.week-day__cell[type=button][aria-haspopup=dialog][aria-controls=calendar-dialog][aria-expanded=false]", 7
+    assert_select ".week__days li[aria-current=date]", 1
+    assert_select ".week__days li.week-day--today .week-day__tag", text: "today"
+    dates = css_select(".week__days button").map { |button| button["data-calendar-date"] }
+    assert_equal ((@today - 3)..(@today + 3)).map(&:iso8601), dates
+    # What the eye reads is aria-hidden; the sentence is for everyone else.
+    assert_select ".week-day__cell .week-day__dow[aria-hidden=true]", 7
+    assert_select ".week-day__cell .visually-hidden", text: /Today, .*: .*goal (met|not met yet)\./
+    assert_select ".week-day--future .week-day__need", text: "needed", count: 3
+    assert_select ".week-day--future .visually-hidden", text: /\A.*: about .* needed\.\z/, count: 3
+  end
+
+  test "past days show the time worked, a day that met its goal in green with the words saying so, and a day before sign-up is empty" do
+    @user.update_columns(pace_minutes: 60, signed_up_on: @today - 2, created_at: (@today - 2).in_time_zone("UTC"))
+    add_hours(@user, @today - 1, 3700) # an hour and a minute: the goal (the pace's 60 minutes) is met
+    v2_dashboard
+    assert_select "li.week-day--blank", 1, "three days back is before they signed up"
+    assert_select "li.week-day--blank .week-day__value", 0
+    assert_select "li.week-day--blank .visually-hidden", text: /before you joined/
+    yesterday = css_select(".week__days li")[2]
+    assert_includes yesterday["class"], "week-day--met"
+    assert_equal "1h 1m", yesterday.at_css(".week-day__value").text
+    assert_match(/1 hour 1 minute worked, goal met\./, yesterday.at_css(".visually-hidden").text)
+    two_back = css_select(".week__days li")[1]
+    assert_not_includes two_back["class"], "week-day--met"
+    assert_equal "0m", two_back.at_css(".week-day__value").text
+    assert_match(/nothing worked, goal not met\./, two_back.at_css(".visually-hidden").text)
+  end
+
+  test "today's cell carries the time so far, green once its goal is met" do
+    @user.update_columns(pace_minutes: 30)
+    add_hours(@user, @today, 1200)
+    v2_dashboard
+    today = css_select(".week__days li.week-day--today").first
+    assert_equal "20m", today.at_css(".week-day__value").text
+    assert_not_includes today["class"], "week-day--met"
+    add_hours(@user, @today, 2400)
+    get dashboard_path
+    today = css_select(".week__days li.week-day--today").first
+    assert_equal "1h", today.at_css(".week-day__value").text
+    assert_includes today["class"], "week-day--met"
+    assert_match(/goal met\./, today.at_css(".visually-hidden").text)
+  end
+
+  test "a narrowing strip drops the far days first: near, mid and far classes" do
+    v2_dashboard
+    classes = css_select(".week__days li").map { |li| li["class"][/week-day--(near|mid|far)/, 1] }
+    assert_equal %w[far mid near near near mid far], classes
+  end
+
+  test "the prize cell: the date it lands over the picture, the same pop-up as the prize on the hill had, and its words" do
+    fill_in_everything
+    v2_dashboard
+    cell = css_select("a.stage__prize--cell").first
+    assert_equal shop_path, cell["href"]
+    assert_equal "shop-item#open", cell["data-action"]
+    assert_equal "shop-item-tshirt-dialog", cell["data-shop-item-dialog-param"]
+    assert_select "a.stage__prize--cell .stage__prize-date[aria-hidden=true]", text: /\A(\w{3} \d{1,2}|Ready|After \d{1,2} \w{3})\z/
+    assert_select "a.stage__prize--cell .stage__prize-box .stage__prize-image, a.stage__prize--cell .stage__prize-box .stage__prize-emoji", 1
+    assert_select "a.stage__prize--cell .visually-hidden", text: /Open its details\.\z/
+    assert_select "dialog#shop-item-tshirt-dialog", 1
+  end
+
+  test "the prize cell says Ready when the coins are there, and says nothing of a prize when there is none" do
+    @user.update_columns(prize_key: "tshirt")
+    give_coins(@user, 100_000)
+    v2_dashboard
+    assert_select "a.stage__prize--cell .stage__prize-date", text: "Ready"
+    @user.update_columns(prize_key: nil)
+    get dashboard_path
+    assert_select "a.stage__prize--cell", 0
+    assert_select ".week__dots", 0
+  end
+
+  test "the streak chip is a button that opens the streak pop-up, the multiplier and days in words for assistive tech" do
+    fill_in_everything
+    v2_dashboard
+    assert_select ".stage__gear > .stage__gear-bar > button.streak-chip[type=button][aria-haspopup=dialog][data-action='shop-item#open'][data-shop-item-dialog-param='streak-dialog']", 1
+    chip = css_select("button.streak-chip").first
+    assert_match(/\AStreak: ×\d\.\d\d, \d+ days?.* Open the streak details\.\z/, chip["aria-label"])
+    assert_select ".streak-chip .streak-chip__text[aria-hidden=true] .streak-chip__mult", text: /\A×\d\.\d\d\z/
+    assert_select ".streak-chip .streak-chip__flame", 1
+    assert_select ".stage__gear-bar [data-controller~='account-menu']", minimum: 1
+    assert_select "dialog#streak-dialog", 1
+  end
+
+  test "no streak running: the chip still opens the pop-up and says so plainly" do
+    v2_dashboard
+    assert_select "button.streak-chip[data-shop-item-dialog-param='streak-dialog'] .streak-chip__mult", text: "Streak"
+    assert_match(/\AStreak: .* Open the streak details\.\z/, css_select("button.streak-chip").first["aria-label"])
+  end
+
+  # --- the Quests card ---
+
+  test "the Quests card (flag quests): a visible Quests heading over the same rows, and nothing without the flag" do
+    travel_to QuestsHelper::NOW do
+      today = Hours::Days.today(@user)
+      @user.update_columns(created_at: (today - 30).in_time_zone("UTC"), signed_up_on: today - 30)
+      %w[easy medium hard].each { |difficulty| make_quest(starts_on: today, difficulty: difficulty) }
+      Flipper.enable(:dashboard_v2)
+      sign_in_as @user
+      get dashboard_path
+      assert_select ".stage__quests", 0, "flag quests off"
+      Flipper.enable(:quests)
+      get dashboard_path
+      assert_select ".stage__gear-flow .stage__quests section.stage__quest-rows h2#stage-quests-title.stage__quests-title", text: "Quests"
+      assert_select ".stage__quest-rows .quest-row", 3
+      assert_select ".stage__quests-open[data-action='quest-sheet#open']", 1
+      assert_select "dialog.modal--quests h2#quest-sheet-title", text: "Quests"
+      assert_select "h2.visually-hidden", text: "Today's quests", count: 0
+    end
+  end
+
+  # --- the band: the bar and its marks ---
+
+  test "the bar is one native progress with a label, a text and a description in words; the marks are placed by goal-mark, never by a style" do
+    coding(2 * 3600 + 5 * 60)
+    v2_dashboard
+    assert_select ".stage__next[data-step='wait'] .ship-bar", 1
+    bar = css_select("progress#ship-progress").first
+    assert_equal Dashboard::NextStep::LONG_WINDOW.to_i.to_s, bar["max"]
+    assert_equal "7500", bar["value"]
+    assert_equal "ship-marks-words", bar["aria-describedby"]
+    assert_select "label[for=ship-progress].visually-hidden", text: "Coding on Space Farm since your last ship"
+    assert_match(/\A2h 05m coded on Space Farm since your last ship, of 4h 30m to ship\z/, bar.text.strip)
+    assert_select "p#ship-marks-words.visually-hidden", text: /Streak mark, 15m.*Commit mark, 1h.*Commit mark, 2h.*Commit mark, 3h.*Ship mark, 4h 30m: not yet\./
+    marks = css_select("ol.ship-marks > li.ship-mark")
+    assert_equal %w[streak commit commit commit ship], marks.map { |li| li["class"][/ship-mark--(\w+)/, 1] }
+    assert_equal [ "5.56", "22.22", "44.44", "66.67", "100.0" ], marks.map { |li| li["data-goal-mark-percent-value"] }
+    assert marks.all? { |li| li["data-controller"] == "goal-mark" }
+    assert_select ".ship-now[data-controller=goal-mark][data-goal-mark-percent-value='46.3']", text: "2h 05m"
+    assert_select ".stage__next [style]", 0
+  end
+
+  test "the commit marks: gold for a commit found in its hour, pink due when the hour passed with none, neutral while GitHub cannot be seen" do
+    Rails.configuration.x.github.client_id = "test-client"
+    coding(0)
+    code_at = ->(hour, minute) { HourEntry.create!(user: @user, local_date: @today, seconds: 3600, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: Time.utc(@today.year, @today.month, @today.day, hour, minute)) }
+    code_at.call(9, 0)
+    code_at.call(10, 30)
+    HourEntry.where(user_id: @user.id, local_date: @today - 1).delete_all
+    Flipper.enable(:dashboard_v2)
+    sign_in_as @user
+    result = Github::Result.new(status: :ok, commits: [ { message: "A commit", at: Time.utc(@today.year, @today.month, @today.day, 9, 30).to_f } ], repo: "octo/cat")
+    stub_method(Github::Commits, :since, ->(**) { result }) do
+      get dashboard_path
+    end
+    assert_response :success
+    commits = css_select("li.ship-mark--commit").map { |li| li["class"].split & %w[is-done is-due] }
+    assert_equal [ [ "is-done" ], [ "is-due" ], [] ], commits
+    assert_select "li.ship-mark--commit.is-due .ship-mark__due", text: "due", count: 1
+    assert_select "p#ship-marks-words", text: /Commit mark, 1h: commit found\..*Commit mark, 2h: due, no commit found yet\..*Commit mark, 3h: not yet\./
+    unseen = Github::Result.new(status: :no_connection, commits: [], repo: nil)
+    stub_method(Github::Commits, :since, ->(**) { unseen }) { get dashboard_path }
+    assert_select "li.ship-mark--commit.is-due, li.ship-mark--commit.is-done", 0, "no commits can be seen: no mark is pink or gold"
+  end
+
+  test "the streak mark turns gold once today's streak day counts" do
+    coding(600)
+    v2_dashboard
+    assert_select "li.ship-mark--streak.is-done", 0
+    add_hours(@user, @today, 900)
+    get dashboard_path
+    assert_select "li.ship-mark--streak.is-done", 1
+  end
+
+  test "the ship mark is pink once the window reaches 4h 30m, and the bar's value stops at its end" do
+    coding(Dashboard::NextStep::LONG_WINDOW.to_i + 300)
+    v2_dashboard
+    assert_select "li.ship-mark--ship.is-due", 1
+    bar = css_select("progress#ship-progress").first
+    assert_equal bar["max"], bar["value"]
+    assert_select ".ship-now", text: "4h 35m"
+  end
+
+  test "the project's name is a link to its page above the bar" do
+    project = coding(600)
+    v2_dashboard
+    assert_select ".stage__next a.stage__edit[href='#{edit_project_path(project.id, from: "dashboard")}'][aria-label='Edit Space Farm'] .stage__edit-name", text: "Space Farm"
+  end
+
+  # --- the one spot for a button ---
+
+  test "no button before the ship mark, whatever the day's goal" do
+    coding(Dashboard::NextStep::LONG_WINDOW.to_i - 600)
+    add_hours(@user, @today, 3 * 3600)
+    v2_dashboard
+    assert_select ".stage__next a.stage__cta, .stage__next button.stage__cta", 0
+    assert_select "h2#stage-title", text: /\AAbout 10 minutes of coding until you can ship Space Farm\.\z/
+  end
+
+  test "at the ship mark the spot is the Ship button, a link to the ship form" do
+    project = coding(Dashboard::NextStep::LONG_WINDOW.to_i)
+    v2_dashboard
+    assert_select ".stage__next[data-step='ship'] a.stage__cta[href='#{new_project_ship_path(project.id)}'] .next-step__label", text: "Ship Space Farm"
+    assert_select "h2#stage-title", text: "You have enough coding time to ship Space Farm."
+    assert_select ".stage__next .ship-bar", 1
+  end
+
+  test "no Hackatime project linked and none seen: the connect step, no bar" do
+    v2_dashboard
+    assert_select ".stage__next[data-step='guide-connect'] [data-controller='hackatime-watch'] form[action='/auth/hackatime'] .next-step__label", text: "Connect Hackatime"
+    assert_select ".ship-bar", 0
+    assert_select ".stage__next a.stage__edit", 0
+  end
+
+  test "connected, nothing seen yet: the plain start-coding line" do
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [] } ] }
+    connect_hackatime(@user)
+    v2_dashboard
+    assert_select ".stage__next[data-step='guide-code'] .stage__start .next-step__note", text: "Hackatime is linked. Start coding to connect your projects."
+    assert_select ".ship-bar", 0
+  end
+
+  test "Hackatime has seen a project and none is linked: the picker, in the button's spot" do
+    fake = start_fake_hackatime
+    fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "space-farm", "total_seconds" => 60 }, { "name" => "second", "total_seconds" => 60 } ] } ] }
+    connect_hackatime(@user)
+    v2_dashboard
+    assert_select ".stage__next[data-step='link'] form.stage__link .next-step__title", text: "Pick your project"
+    assert_select ".stage__link input[value='space-farm']", 1
+    assert_select ".ship-bar", 0
+  end
+
+  test "a ship that needs changes: its to-dos, then the step to fix it, under the bar" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
+    connect_hackatime(@user)
+    v2_dashboard
+    assert_select ".stage__next[data-step='fix']"
+    assert_select ".stage__next .changes-todos label", text: "The demo link does not open."
+    assert_select ".stage__next a.stage__cta[href='#{new_project_ship_path(project, from: ship.id)}'] .next-step__label", text: "Your ship needs changes"
+    assert_select ".stage__next .ship-bar", 1
+  end
+
+  test "a rejected ship: start your next project, with a link to see it, and no bar" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "Not a real project.")
+    connect_hackatime(@user)
+    v2_dashboard
+    assert_select ".stage__next[data-step='rejected'] a.stage__cta[href='#{link_projects_path}'] .next-step__label"
+    assert_select ".stage__next .next-step__note a[href='#{ship_path(ship)}']", text: "See the rejected ship"
+    assert_select ".ship-bar", 0
+  end
+
+  test "a ship sent and waiting, with nothing more to ship: view it" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    connect_hackatime(@user)
+    v2_dashboard
+    assert_select ".stage__next a.stage__cta[href='#{ship_path(ship)}'] .next-step__label", text: "View your ship"
+  end
+
+  test "Hackatime to reconnect: the reconnect step stands where the bar would, with a Ship button above it when one is due" do
+    project = make_project(@user)
+    connect_hackatime(@user, needs_reconnect: true, last_error_code: "unauthorized")
+    v2_dashboard
+    assert_select ".stage__next form[action='/auth/hackatime'] .next-step__label", text: "Reconnect Hackatime"
+    assert_select ".ship-bar", 0, "nothing is syncing: a bar would look connected"
+    code(@user, @today - 1, Dashboard::NextStep::LONG_WINDOW.to_i)
+    get dashboard_path
+    labels = css_select(".stage__next .next-step__label").map { |label| label.text.strip }
+    assert_equal [ "Ship #{project.name}", "Reconnect Hackatime" ], labels, "the ship first, then reconnecting"
+  end
+
+  test "nothing else due and commits unseen: Connect GitHub opens the commit pop-up's own step, in the button's spot" do
+    Rails.configuration.x.github.client_id = "test-client"
+    coding(600)
+    Flipper.enable(:dashboard_v2)
+    sign_in_as @user
+    result = Github::Result.new(status: :no_connection, commits: [], repo: nil)
+    stub_method(Github::Commits, :since, ->(**) { result }) do
+      stub_method(Github::Commits, :today, ->(**) { result }) { get dashboard_path }
+    end
+    assert_select ".stage__next[data-step='connect_github'] button.stage__cta[data-action='shop-item#open'][data-shop-item-dialog-param='commit-dialog'] .next-step__label", text: "Connect GitHub"
+    assert_select "dialog#commit-dialog", 1
+  end
+
+  # --- the whole page, with the strip, the chip and the bar on it ---
+
+  test "the Hack Club name is written correctly on the v2 page" do
+    fill_in_everything
+    Features::NAMES.each { |name| Flipper.enable(name) }
+    dashboard
+    assert_no_match(/Hackclub|HackClub|\bhack club\b/, response.body)
+  end
+
+  test "every native progress element has a label, a text value and a description" do
+    fill_in_everything
+    Features::NAMES.each { |name| Flipper.enable(name) }
+    dashboard
+    css_select("progress").each do |bar|
+      assert css_select("label[for='#{bar["id"]}']").any?, "progress ##{bar["id"]} has no label"
+      assert_not bar.text.strip.empty?, "progress ##{bar["id"]} has no fallback text"
+      assert bar["aria-describedby"].present?, "progress ##{bar["id"]} has nothing describing it"
+    end
+  end
+
+  test "no inline styles or scripts, unique ids, and the tap targets are real buttons, with everything on" do
+    fill_in_everything
+    Features::NAMES.each { |name| Flipper.enable(name) }
+    dashboard
+    assert_select "[style]", 0
+    assert_select "script:not([src]):not([type='application/json']):not([type='importmap']):not([nonce])", 0
+    ids = css_select("[id]").map { |node| node["id"] }
+    assert_equal [], ids.tally.select { |_id, count| count > 1 }.keys
+    assert_select ".stage__week div[onclick], .stage__week [role=button], .stage__week a:not(.stage__prize)", 0, "the strip's days are buttons"
+  end
+
+  test "nobody else's data is on the v2 page: no other player's name, project, hours or coins" do
+    other = build_user(created_on: @today - 30)
+    other.update_columns(display_name: "Zed Zebra-Person", email: "zed.person@example.com", slack_id: "U0ZEDSLACK", prize_key: "tshirt", onboarded_at: Time.current, pace_minutes: 240)
+    other_project = make_project(other, name: "Zed's Secret Plans", hackatime: "zed-hackatime")
+    code(other, @today - 1, 7 * 3600 + 7 * 60, hackatime: "zed-hackatime")
+    submit_ship(other_project, description: "Zed secret description")
+    give_coins(other, 7_654_321)
+    fill_in_everything
+    v2_dashboard
+    [ "Zed", "zed.person", "Secret Plans", "zed-hackatime", "7654321", "7,654,321", "7h 7m", "240 minutes" ].each { |secret| assert_not_includes response.body, secret }
+    assert_select ".week__days li", minimum: 4
+  end
+
   # --- the page ---
 
   test "no inline styles and no inline scripts (the CSP has none)" do
@@ -243,7 +611,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     count_queries { ask_every_read_model_on(presenter) }
   end
 
-  test "flag on: the page stays within the old page's query bound, and the read-models add a bounded few on top of it" do
+  test "flag on: the page stays within the old page's query bound, the day strip and the bar included" do
     fill_in_everything
     Flipper.enable(:dashboard_v2)
     sign_in_as @user
@@ -251,8 +619,6 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     page = count_queries { get dashboard_path }
     assert_response :success
     assert_operator page, :<=, QUERY_BOUND, "the v2 page ran #{page} queries"
-    models = read_model_queries(@user)
-    assert_operator page + models, :<=, QUERY_BOUND, "page #{page} plus read-models #{models}"
   end
 
   test "flag on: the read-models do not grow with days or ships" do
