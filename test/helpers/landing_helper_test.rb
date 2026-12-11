@@ -105,4 +105,17 @@ class LandingHelperTest < ActionView::TestCase
     assert_equal "x.webp", prize_art(prize.with(image: "x.webp"))
     assert_nil prize_art(Prize.find("sticker_pack"))
   end
+
+  test "the landing page shows whole hours: .5 and more rounds up, less than .5 rounds down, never banker's rounding" do
+    {
+      "110.2 hours" => "110", "46.3 hours" => "46", "2.5 hours" => "3", "2.8 hours" => "3", "4.4 hours" => "4",
+      "12.5 hours" => "13", "3.5 hours" => "4", "0.5 hours" => "1", "2.49 hours" => "2", "12.49 hours" => "12", "2.51 hours" => "3",
+      "7 hours" => "7", "1 hour" => "1", "1,234.5 hours" => "1235"
+    }.each do |text, whole|
+      assert_equal whole, hours_number(text), text
+      assert_equal "#{whole} hrs", hours_short(text), text
+    end
+    assert_equal "13", hours_number(BigDecimal("12.5")), "a decimal value rounds half up too"
+    assert_equal "", hours_number(nil)
+  end
 end

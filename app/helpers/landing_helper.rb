@@ -69,9 +69,15 @@ module LandingHelper
     tag.figure(image_tag("landing/hackclub/#{file}", alt: alt, loading: "lazy", decoding: "async"), class: [ "lc-snap", extra ])
   end
 
-  # "110.2 hours" to "110.2" (the old price on a sale tag) and "46.3 hours" to "46.3 hrs".
-  def hours_number(text) = text.to_s.sub(/\s+hours?\z/, "")
-  def hours_short(text) = text.to_s.sub(/\s+hours?\z/, " hrs")
+  # "110.2 hours" to "110" (the old price on a sale tag) and "46.3 hours" to "46 hrs".
+  # The landing page shows whole hours only (Armand, 2026-12-11: "don't have decimals here"): rounded to the nearest, halves up (2.5 is 3). The Armoury keeps its decimals.
+  def hours_number(text)
+    raw = text.to_s.sub(/\s+hours?\z/, "")
+    number = raw.delete(",")
+    number.match?(/\A\d+(\.\d+)?\z/) ? (BigDecimal(number).round(0, :half_up).to_i).to_s : raw
+  end
+
+  def hours_short(text) = "#{hours_number(text)} hrs"
 
   # A trailing "(black)" / "(white)": parentheses holding only letters. "($25)" or "(8 GB)" hold a digit, so they are different
   # prizes, not versions of one.
