@@ -59,11 +59,11 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal %w[landing-title how-title proof-title more-title faq-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
   end
 
-  test "the Hack Club proof section has its copy, stats and six photos in every layout (?proof=1..3)" do
+  test "the Hack Club proof section has its copy, stats and photos (six, or three in the split) in every layout (?proof=1..3)" do
     %w[1 2 3 nope].each do |v|
       get "/", params: { proof: v }
       assert_select "section[aria-labelledby=proof-title] h2", text: "What's Hack Club?"
-      assert_select ".lc-proof .lc-snap img", 6
+      assert_select ".lc-proof .lc-snap img", (v == "3" ? 3 : 6)
       assert_select ".lc-proof", text: /501\(c\)\(3\) nonprofit/
       assert_select ".lc-proof", text: /Battletown is one of its You Ship, We Ship programs/
       assert_select ".lc-stat", 2
