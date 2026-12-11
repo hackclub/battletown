@@ -515,17 +515,22 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
    smaller but never tiny at 1024), and the group sits in the vertical middle of the hero. Everything inside is in em of --u. */
 @media (min-width: 48rem) {
   .landing--lc[data-hero="voyage"] .lc-stage { display: flex; flex-direction: column; justify-content: center; padding-top: clamp(2rem, 4vw, 4rem); padding-bottom: clamp(7rem, 11vw, 10rem); }
-  .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.8rem, 1vw, 1.15rem); font-size: var(--u); gap: 1.1em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.8rem, 1vw, 1.15rem); font-size: var(--u); gap: var(--gap, 1.1em); --logo-w: 25em; --tag-fs: 4.4em; --bar-w: 33.3em; --bar-fs: 1.28em; --cap-fs: 1.25em; --fan-fs: 1.15em; }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { margin-left: -0.4em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: 25em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: 4.4em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 33.3em; margin-top: 2.6em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: var(--logo-w); }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: var(--tag-fs); }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: var(--bar-w); margin-top: var(--actions-mt, 2.6em); }
   .landing--lc[data-hero="voyage"] .lc-bar { --bar-pad: calc(0.56 * var(--u)); --bar-r: calc(0.9 * var(--u)); gap: var(--bar-pad); }
-  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.28em; padding: 0.65em 0.8em; }
-  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.28em; }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: var(--bar-fs); padding: 0.65em 0.8em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: var(--bar-fs); }
   .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-inline: 1em 0.9em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.28em; }
-  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.15em; right: 8.3em; }
-  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.25em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: var(--bar-fs); }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: var(--fan-fs); right: 8.3em; }
+  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: var(--cap-fs); }
   .landing--lc[data-hero="voyage"] .lc-pill { margin-top: 0.8em; }
+
+  /* ?scale=1|2|3: three type systems for the same group, to choose from. 1 logo-led, 2 tagline-led, 3 one even column. */
+  .landing--lc[data-scale="1"] .lc-hero__copy { --logo-w: 29.2em; --tag-fs: 3.05em; --bar-w: 30.6em; --bar-fs: 1.2em; --cap-fs: 1.2em; --fan-fs: 1.06em; --gap: 1em; }
+  .landing--lc[data-scale="2"] .lc-hero__copy { --logo-w: 18em; --tag-fs: 5.28em; --bar-w: 34.2em; --bar-fs: 1.28em; --cap-fs: 1.22em; --fan-fs: 1.18em; --gap: 1em; }
+  .landing--lc[data-scale="3"] .lc-hero__copy { --logo-w: 31.9em; --tag-fs: 4.92em; --bar-w: 31.9em; --bar-fs: 1.22em; --cap-fs: 1.2em; --fan-fs: 1.1em; --gap: 1.4em; --actions-mt: 1.3em; }
 }

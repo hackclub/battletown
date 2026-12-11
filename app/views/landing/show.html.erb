@@ -10,7 +10,7 @@
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
 <%# ?hero=flat|soft: a calm hero with no prizes; the four hero prizes join More loot, first. -%>
 <% more_loot = hero_loot + more_loot if @hero %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero }) if @hero %> data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero, scale: (@scale if @hero == "voyage") }) if @hero %> data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <% if @hero == "flat" %>
