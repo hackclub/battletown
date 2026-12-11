@@ -159,12 +159,13 @@
 
 
   <%# The closing section: the FAQ card sits in the pale sky of his hills drawing (footer-hills.svg, split in two so the sky between the wave and the hills can grow with the card: the wave band
-      on top, the hills with the footer links at the bottom). The page's call to action is the dock (landing/dock) while the hero's button is out of view. The layout's own footer is left out on this page
+      on top, the hills with the flag and the footer links at the bottom). The page's call to action is the dock (landing/dock) while the hero's button is out of view. The layout's own footer is left out on this page
       (content_for :hide_footer) and rendered in here. -%>
   <div id="join" class="lc-final" data-landing-section="final">
     <span class="lc-final__sky" aria-hidden="true"></span>
     <span class="lc-final__wave" aria-hidden="true"></span>
     <span class="lc-final__hills" aria-hidden="true"></span>
+    <%= image_tag "landing/footer-flag.svg", alt: "", class: "lc-final__flag", width: 410, height: 260, loading: "lazy", decoding: "async" %>
     <div class="lc-wrap lc-final__copy">
       <section class="lc-card lc-faq" aria-labelledby="faq-title" data-landing-section="faq">
         <h2 id="faq-title">FAQ</h2>

@@ -259,6 +259,7 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
   .landing--lc .lc-final__wave { aspect-ratio: 1440 / 340; background-position: 0 32.164%; } /* 220 / (1024 - 340) of the free height: the art's row 220 at the top */
   .landing--lc .lc-final__hills { aspect-ratio: 1440 / 350; background-position: left bottom; }
 }
+.landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
 .landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s)); }
 .landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding-bottom: 0.5rem; }
@@ -272,11 +273,13 @@ body.page--landing:has(.landing--lc) .lc-final .site-footer__credit a { min-heig
 body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { outline-color: #fff; }
 /* The laptop's hours pill sits to the right of its bottom edge, where the boss's weapon does not cover it. */
 .landing--lc .lc-loot__item:nth-child(2) .lc-tag__pill { left: auto; right: 0; translate: 0 -58%; }
-/* On a phone the footer's rows are tall, so the hills get a little more height. */
+/* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
 @media (max-width: 47.99rem) {
+  /* the footer's rows are tall here and the cloth must stay above them, so the flag keeps its full size and the hills a little more height than on a desktop */
   .landing--lc .lc-final__hills { height: calc(384 * 50rem / 1024); }
-    .landing--lc .lc-final__copy { padding-bottom: calc(318 * var(--s)); }
-  body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { padding: 0 0.5rem 0.25rem; }
+  .landing--lc .lc-final__flag { bottom: calc(74 * var(--s)); width: calc(366 * var(--s)); }
+  .landing--lc .lc-final__copy { padding-bottom: calc(318 * var(--s)); }
+  body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { padding: 0 0.5rem 0.25rem 3.75rem; }
   body.page--landing:has(.landing--lc) .lc-final .site-footer a { min-height: 2rem; }
 }
 
