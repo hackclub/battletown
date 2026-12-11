@@ -101,7 +101,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     dashboard
     assert_match(/You have enough coins for the .+\./, css_select(".cal__lead").first.text)
     assert_select ".pace-chart", 0
-    assert_select ".pace-card", 0
+    assert_select ".cal-goal", 0
     assert_select ".cal-badge", text: /Enough for it/
     assert_select ".cal__body--solo", 1
     assert_select ".cal-grid", 1
@@ -234,11 +234,12 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select "svg text", text: /coins at today's start/
   end
 
-  test "a pace too slow is a dashed red line in the picture and a sentence about not making it" do
+  test "a pace too slow is never drawn: no dashed red line, no sentence about not making it" do
     travel_to Time.utc(2026, 12, 29, 12)
     dashboard
-    assert_select "svg path.pace-chart__line--slow", 1
-    assert_select "ul.pace-chart__words li", text: /would not get it by 31 Dec/
+    assert_select "svg path.pace-chart__line--slow", 0
+    assert_select "ul.pace-chart__words li", text: /would not get it/, count: 0
+    assert_select "svg path.pace-chart__line--goal", 1
   end
 
   test "no chart when nothing is left to earn" do
@@ -247,33 +248,49 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select ".pace-chart", 0
   end
 
-  # --- the pace choices and Change goal ---
+  # --- the goal slider ---
 
-  test "the pace choices: the chosen pace, the lowest that reaches, one too slow, each with its day or its 'won't make it'" do
+  test "the goal is a slider with a stop for each pace that gets the prize, and no pace that cannot is offered" do
     travel_to Time.utc(2026, 12, 25, 12) # seven days left: 45 minutes a day is the lowest that gets five hours
     dashboard
-    cards = css_select(".cal-paces__list .pace-card")
-    assert_equal [ "30 minutes a day", "45 minutes a day", "1 hour a day" ], cards.map { |card| card.at_css("b").text }
-    assert_equal [ "won't make it by 31 Dec", "around 31 Dec · the least that gets it", "around 29 Dec · your goal" ], cards.map { |card| card.at_css("span").text }
-    assert_equal [ "pace-card pace-card--short", "pace-card", "pace-card pace-card--needed" ], cards.map { |card| card["class"] }
-    assert_select ".cal-paces ul[aria-label='Daily pace choices']", 1
-    assert_select ".cal-paces a.cal-change[href='/onboarding/schedule?edit=1'][data-turbo-frame=pace]", text: "Change goal"
+    stops = css_select(".cal-goal .slider__stop").map { |stop| stop["data-minutes"].to_i }
+    assert_equal [ 45, 60, 90, 120, 180, 240, 300 ], stops
+    assert_select ".cal-goal input[type=range]#cal_pace_minutes[min='0'][max='6'][value='1']", 1, "it starts on their own pace (an hour)"
+    assert_select ".cal-goal form[action='/onboarding/schedule'][method=post] input[name=_method][value=patch]", 1
+    assert_select ".cal-goal input[name='user[pace_minutes]'][value='60']", 1
+    assert_select ".cal-goal button", text: "Save goal"
   end
 
-  test "the Change goal pop-up is the existing one, here to return focus to the panel's link" do
+  test "a pace that does not get the prize is not the slider's start: it starts on the lowest that does" do
+    travel_to Time.utc(2026, 12, 25, 12)
+    @user.update_columns(pace_minutes: 15)
     dashboard
-    assert_select "#pace-dialog[data-modal-return-focus-value='.cal-change']", 1
-    assert_select "#pace-dialog turbo-frame#pace", 1
-    assert_select ".dashboard--v2 > .stage--v2 + #pace-dialog", 1, "right after the stage, so the modal controller finds the link among its earlier siblings"
+    assert_select ".cal-goal input[type=range][value='0']", 1
+    assert_select ".cal-goal input[name='user[pace_minutes]'][value='45']", 1
+  end
+
+  test "there is no Change goal link or pop-up on the new dashboard, and no pace card" do
+    dashboard
+    assert_select ".cal-change, .pace-card, .cal-paces, #pace-dialog", 0
+    assert_select "a", text: "Change goal", count: 0
     ids = css_select("[id]").map { |node| node["id"] }
     assert_equal [], ids.tally.select { |_id, count| count > 1 }.keys
+  end
+
+  test "no slider when only one pace gets the prize, or when nothing is left to earn" do
+    travel_to Time.utc(2026, 12, 31, 12)
+    dashboard
+    assert_select ".cal-goal", 0
+    travel_back
+    give_coins(@user, 60)
+    dashboard
+    assert_select ".cal-goal", 0
   end
 
   test "flag off: the old page's Change goal pop-up is untouched and there is no panel" do
     Flipper.disable(:dashboard_v2)
     dashboard
-    assert_select ".cal, #calendar-dialog, .cal-grid", 0
-    assert_select ".cal-change", 0
+    assert_select ".cal, #calendar-dialog, .cal-grid, .cal-goal", 0
   end
 
   # --- CSP, privacy and the query budget ---

@@ -61,22 +61,20 @@ module Dashboard
       @options ||= Pace::Needed.options(seconds_left: plan_seconds, chosen_minutes: user.pace, today: today, ends_on: ends_on)
     end
 
-    # The few options the calendar shows (Pace::Needed::Option, slowest first): the player's own pace, the lowest pace that gets the prize, and one pace just too slow
-    # to make it (the player's own when that is the one that does not make it; with nothing that makes it, the biggest pace there is). Empty when nothing is left to earn.
+    # The paces the calendar's chart draws (Pace::Needed::Option, slowest first): the player's own pace when it gets the prize, and the lowest pace that does. A pace that
+    # cannot get the prize in time is never shown. Empty when nothing is left to earn, or nothing gets it.
     def cards
       @cards ||= begin
-        chosen = options.find(&:chosen)
+        chosen = options.find { |option| option.chosen && option.reaches }
         lowest = options.select(&:reaches).min_by(&:minutes)
-        too_slow = options.reject(&:reaches).select { |option| lowest.nil? || option.minutes < lowest.minutes }.max_by(&:minutes)
-        too_slow = nil if chosen && !chosen.reaches && lowest
-        [ chosen, lowest, too_slow ].compact.uniq(&:minutes).sort_by(&:minutes)
+        [ chosen, lowest ].compact.uniq(&:minutes).sort_by(&:minutes)
       end
     end
 
     # The coins-to-prize picture: a start, the price, the days to the end and a line for each option. Nil when there is nothing left to
     # earn or no program length to draw it against.
     def chart
-      return if reached? || needed.days_left.nil? || !needed.days_left.positive?
+      return if reached? || cards.empty? || needed.days_left.nil? || !needed.days_left.positive?
 
       @chart ||= Chart.new(start_coins: [ price_coins - plan_seconds * rate_milli / 3_600_000r, 0 ].max.floor, price_coins: price_coins,
                            days_to_end: needed.days_left - 1, lines: options.map { |option| line_for(option) })

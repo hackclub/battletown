@@ -126,13 +126,9 @@ module DashboardHelper
     end
   end
 
-  # What a pace card says under its pace (Pace::Needed::Option): the day it lands, and where it stands for the player.
-  def calendar_card_words(card, ends_on)
-    if card.reaches
-      "around #{calendar_date_text(card.eta_date)} · #{card.chosen && card.effective ? 'your goal' : (card.chosen ? 'your pick' : 'the least that gets it')}"
-    else
-      [ "won't make it#{" by #{calendar_date_text(ends_on)}" if ends_on}", ("your pick" if card.chosen) ].compact.join(" · ")
-    end
+  # What the goal slider says under a pace: the day the prize lands at it (the pace step's own words), judged on the coins still missing (PrizePlan).
+  def goal_slider_finish(prize, plan, minutes)
+    "You'll get your #{prize.name} by #{Onboarding::Story.date_text(plan.eta(minutes))}" if plan.reaches?(minutes)
   end
 
   # "Follow a guide" goes to Hack Club Jams, the app's one guide destination (Jams::URL; the app has no guide pages of its own).
