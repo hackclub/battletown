@@ -1,0 +1,3 @@
+<%# locals: (prize:, height: nil) -%>
+<%# One real prize as a die-cut sticker (its own picture, never a stand-in), for the ?loot options. -%>
+<span class="lc-sticker lcl-art<%= " lcl-h-#{height.to_s.delete(".").delete("rem")}" if height %>"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: "", loading: "eager", decoding: "async" } %></span>

@@ -1,0 +1,100 @@
+<%# locals: (n:) -%>
+<%# ?loot=1..10: ten replacements for the "More loot" grid (Stardance's "Earn prizes" and "For example" ideas): a few big pieces, not a price list. Only real Armoury prizes with their real
+    pictures and real hours (the page's own sale hours); 10 coins per shipped hour, as the steps say. Where an example is shown it is plain math, never an invented project. -%>
+<% pz = ->(key) { loot_prize(@prizes, key) } %>
+<% bambu, aula, mx, pinecil, pinetime, ugee, steam, gpro, bit, domain = %w[bambu_a1_mini aula_f75 logitech_mx_master_4 pinecil pinetime ugee_drawing_tablet steam_gift_card_50 logitech_g_pro_x_superlight_2_black 8bitdo_ultimate_2 free_domain].map(&pz) %>
+<% hrs = ->(prize) { hours_short(prize.hours_text) } %>
+<% if [bambu, aula, mx, pinecil, pinetime, ugee, steam, gpro, bit, domain].all? %>
+<section class="lc-more lcl lcl--<%= n %>" aria-labelledby="more-title" data-landing-section="prizes">
+  <% case n %>
+  <% when 1 %>
+    <h2 id="more-title">Earn prizes!</h2>
+    <p class="lcl-sentence">Every hour you ship earns 10 coins. Spend them on real gear.</p>
+    <div class="lcl-scatter">
+      <% [[bambu, "3D printer", "a"], [aula, "keyboard", "b"], [pinecil, "soldering iron", "c"], [mx, "mouse", "d"], [bit, "controller", "e"]].each do |prize, label, pos| %>
+        <figure class="lcl-s lcl-s--<%= pos %>">
+          <%= render "landing/loot_art", prize: prize %>
+          <figcaption class="lcl-label"><%= label %> <span><%= hrs.(prize) %></span></figcaption>
+        </figure>
+      <% end %>
+    </div>
+  <% when 2 %>
+    <h2 id="more-title">For example</h2>
+    <div class="lcl-eq">
+      <div class="lcl-card lcl-eq__from"><b>26</b> hours shipped<span class="lcl-sub">= 260 coins</span></div>
+      <span class="lcl-arrow" aria-hidden="true"><%= render "landing/scribbles", kind: "down2" %></span>
+      <% [pinecil, pinetime].each do |prize| %>
+        <div class="lcl-eq__prize"><div class="lcl-card"><%= render "landing/loot_art", prize: prize, height: "7rem" %><p class="lcl-name"><%= prize.name %></p></div><span class="lcl-hrs"><%= hrs.(prize) %></span></div>
+      <% end %>
+    </div>
+  <% when 3 %>
+    <h2 id="more-title">Pick your loot</h2>
+    <ul class="lcl-three">
+      <% [aula, bambu, mx].each do |prize| %>
+        <li><%= render "landing/loot_art", prize: prize, height: "12rem" %><p class="lcl-name"><%= prize.name %></p><span class="lcl-hrs"><%= hrs.(prize) %></span></li>
+      <% end %>
+    </ul>
+    <p class="lcl-sentence">and more in the Armoury</p>
+  <% when 4 %>
+    <h2 id="more-title">Hours into gear</h2>
+    <ol class="lcl-ladder">
+      <% [domain, pinecil, mx, bambu].each_with_index do |prize, i| %>
+        <li class="lcl-i<%= i %>"><div class="lcl-card"><b><%= hrs.(prize) %></b><%= render "landing/loot_art", prize: prize, height: "5.5rem" %><p class="lcl-name"><%= prize.name %></p></div></li>
+      <% end %>
+    </ol>
+  <% when 5 %>
+    <h2 id="more-title">The big one</h2>
+    <div class="lcl-spot">
+      <%= render "landing/loot_art", prize: bambu, height: "17rem" %>
+      <p class="lcl-name lcl-name--big"><%= bambu.name %></p><span class="lcl-hrs"><%= hrs.(bambu) %></span>
+    </div>
+    <ul class="lcl-small">
+      <% [pinecil, aula, pinetime].each do |prize| %>
+        <li><%= render "landing/loot_art", prize: prize, height: "6rem" %><p class="lcl-name"><%= prize.name %></p><span class="lcl-hrs"><%= hrs.(prize) %></span></li>
+      <% end %>
+    </ul>
+  <% when 6 %>
+    <h2 id="more-title">Real gear, yours to keep</h2>
+    <div class="lcl-collage">
+      <% [aula, pinetime, bambu, ugee, pinecil, mx].each_with_index do |prize, i| %>
+        <span class="lcl-c lcl-c--<%= i + 1 %>"><%= render "landing/loot_art", prize: prize, height: i == 2 ? "11rem" : "8rem" %></span>
+      <% end %>
+    </div>
+    <p class="lcl-sentence">Every hour you ship is 10 coins.</p>
+  <% when 7 %>
+    <h2 id="more-title">What an hour gets you</h2>
+    <div class="lcl-ticket"><div class="lcl-ticket__in">
+      <p class="lcl-ticket__row"><span>Ship</span><b>12.1 hours</b></p>
+      <p class="lcl-ticket__row"><span>Earn</span><b>121 coins</b></p>
+      <p class="lcl-ticket__tear" aria-hidden="true"></p>
+      <div class="lcl-ticket__get"><%= render "landing/loot_art", prize: pinecil, height: "7rem" %><p class="lcl-name"><%= pinecil.name %></p></div>
+    </div></div>
+  <% when 8 %>
+    <h2 id="more-title">Ship, then spend</h2>
+    <ul class="lcl-strip">
+      <% [pinecil, pinetime, aula, mx, gpro, bambu].each do |prize| %>
+        <li><%= render "landing/loot_art", prize: prize, height: "5.5rem" %><span class="lcl-hrs"><%= hrs.(prize) %></span></li>
+      <% end %>
+    </ul>
+  <% when 9 %>
+    <h2 id="more-title">Beat the boss, pick your loot</h2>
+    <ul class="lcl-pedestals">
+      <% [[aula, 2], [bambu, 1], [mx, 3]].each do |prize, place| %>
+        <li class="lcl-ped lcl-ped--<%= place %>"><%= render "landing/loot_art", prize: prize, height: "9rem" %><div class="lcl-ped__base"><p class="lcl-name"><%= prize.name %></p><span class="lcl-hrs"><%= hrs.(prize) %></span></div></li>
+      <% end %>
+    </ul>
+  <% when 10 %>
+    <div class="lcl-split">
+      <div class="lcl-split__copy">
+        <h2 id="more-title">Every shipped hour is 10 coins</h2>
+        <p class="lcl-sentence">Ship a project, get it approved, and spend the coins in the Armoury.</p>
+      </div>
+      <div class="lcl-fan">
+        <% [[pinecil, "l"], [aula, "m"], [bambu, "r"]].each do |prize, turn| %>
+          <div class="lcl-card lcl-fan__card lcl-fan__card--<%= turn %>"><%= render "landing/loot_art", prize: prize, height: "7rem" %><p class="lcl-name"><%= prize.name %></p><span class="lcl-hrs"><%= hrs.(prize) %></span></div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</section>
+<% end %>

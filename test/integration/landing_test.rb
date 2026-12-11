@@ -430,4 +430,14 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/?hero=haven"
     assert_select "h2#how-title.visually-hidden", 0
   end
+
+  test "?loot=1..10 renders an option built from real prizes (nothing when the prizes are missing) and never breaks the page" do
+    (1..10).each do |n|
+      get "/?loot=#{n}"
+      assert_response :success
+      assert_select ".lc-more__row", 0
+    end
+    get "/?loot=11"
+    assert_response :success
+  end
 end
