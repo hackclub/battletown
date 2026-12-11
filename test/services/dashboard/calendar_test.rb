@@ -99,11 +99,28 @@ class Dashboard::CalendarTest < ActiveSupport::TestCase
     assert cells[day].quick_met
   end
 
-  test "today's goal-met is against what the prize needs, and its streak flag is the presenter's" do
+  test "today's goal-met is against their own goal, with what the prize needs beside it, and its streak flag is the presenter's" do
     add_hours(@user, TODAY, 61 * 60)
     today = cells(calendar.weeks)[TODAY]
     assert today.goal_met
     assert_equal 60, today.needed_minutes
+  end
+
+  test "when the prize needs more than their goal, today still turns green at their goal, as it will once it closes" do
+    now = Time.utc(2026, 12, 29, 12) # three days left: five hours needs well over an hour a day
+    add_hours(@user, Date.new(2026, 12, 29), 65 * 60)
+    today = cells(Dashboard::Presenter.new(user: @user.reload, now: now).calendar.weeks)[Date.new(2026, 12, 29)]
+    assert_operator today.needed_minutes, :>, 60
+    assert today.goal_met, "65 minutes against their own 60"
+  end
+
+  test "the strip has no cells after the program's last day" do
+    @user.update_columns(prize_key: nil)
+    now = Time.utc(2026, 12, 30, 12)
+    strip = Dashboard::Presenter.new(user: @user.reload, now: now).week_strip
+    assert_equal Date.new(2026, 12, 31), strip.days.last.date
+    assert_not_includes strip.days.map(&:state), :off_program
+    assert_equal Date.new(2026, 12, 27), strip.days.first.date
   end
 
   test "the strip is three days back, today, three ahead and then the prize cell" do

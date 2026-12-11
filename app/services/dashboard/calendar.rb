@@ -16,8 +16,8 @@ module Dashboard
   #   * Worked time is the counted ledger (Hours::Totals.seconds_by_date), read once for the range from the earliest strip day to today.
   #   * `goal_met` is that time against the day's own goal. A settled day (a DailyResult row, read once for the same range) uses the goal it was settled with,
   #     `personal_goal_minutes`, else the game's goal for a row from before they were stored. A closed day not settled yet (the settling grace) uses the goal the settling
-  #     will use (User#daily_goal_minutes), so the cell never flips when it settles. Today's goal, and every future day's `needed_minutes`, is what the prize needs
-  #     (Dashboard::PrizePlan, Pace::Needed); without a prize, their own goal.
+  #     will use (User#daily_goal_minutes), so the cell never flips when it settles. Today is judged the same way, against their own goal (Presenter#today); every future day's
+  #     `needed_minutes` (and today's, as a hint) is what the prize needs (Dashboard::PrizePlan, Pace::Needed); without a prize, their own goal.
   #   * `quick_met` is the streak day: the settled row's, else the time against the streak's mark; today's is the presenter's (the cooldown included).
   #
   # One query in all, whatever the number of days (the ledger's seconds and the settled rows, joined). Nothing here is stored.
@@ -62,6 +62,7 @@ module Dashboard
       @strip ||= begin
         dates = ((today - STRIP_BACK)..(today + STRIP_AHEAD)).to_a
         dates = dates.select { |date| date <= today || date < prize_date } if prize_date
+        dates = dates.select { |date| date <= today || date <= ends_on } if ends_on # no cells for days after the program's last day
         Strip.new(days: dates.map { |date| day(date) }, prize: (day(prize_date, prize: true) if prize_date))
       end
     end
@@ -127,10 +128,11 @@ module Dashboard
               quick_met: quick, today: false, counted: true)
     end
 
+    # Today is judged against the player's own goal, the one it will be settled with at midnight (Game::Settle reads pace_minutes), so the cell never turns green or grey when the
+    # day closes. `needed_minutes` is what the prize needs today, which can be more than their goal: a hint, never the verdict.
     def today_day
       seconds = presenter.today.seconds
-      goal = today_goal_minutes
-      Day.new(date: today, state: :today, seconds: seconds, minutes_text: minutes_text(seconds), needed_minutes: goal, goal_met: seconds >= goal * 60,
+      Day.new(date: today, state: :today, seconds: seconds, minutes_text: minutes_text(seconds), needed_minutes: today_goal_minutes, goal_met: seconds >= presenter.today.goal_minutes * 60,
               quick_met: presenter.today.quick_met, today: true, counted: true)
     end
 

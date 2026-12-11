@@ -120,7 +120,7 @@ module DashboardHelper
       [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.", "You chose #{calendar_pace_words(needed.chosen_minutes)}, and that gets you there in time." ]
     when :raised
       [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.",
-        "You chose #{calendar_pace_words(needed.chosen_minutes)}, which would not make it by #{ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
+        "You chose #{calendar_pace_words(needed.chosen_minutes)}, which would not make it#{" by #{ends}" if ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
     else
       [ "#{about}.", "Even #{calendar_pace_words(needed.minutes)} would land around #{calendar_date_text(needed.eta_date)}, after the program ends#{" on #{ends}" if ends}." ]
     end
