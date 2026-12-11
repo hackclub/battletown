@@ -1,0 +1,656 @@
+/*
+ * Landing page, Armand's own mock (2026-12-10, tmp/landing-refs/7.webp).
+ *
+ * One page on flat light blue: his painting (town on the left, hill on the right, no characters) across the top and fading into the blue; the logo, three big
+ * outlined lines and the pink button on the left; five prizes stuck on the hill as stickers (a thick white die-cut outline that follows the product, plus a hard
+ * shadow) with a small sale tag each (four styles, ?tag=1..4); three white step cards linked by hand-drawn arrows; "more loot"; the FAQ; the last call.
+ * Hard shadows only, white text on pink. The painting is scaled to cover, never stretched, mirrored or tiled. Everything is under .landing--lc.
+ */
+.landing--lc {
+  --lc-w: 72rem;
+  --lc-col: 46rem; /* the one center column every section below the hero shares */
+  --lc-r: 2.25rem;
+  --lc-pad: 1.5rem; /* card padding, 24px */
+  --lc-body: 1.0625rem; /* the one body size, 17px (16px on a phone) */
+  --lc-small: 0.9375rem; /* captions, 15px */
+  --lc-card-title: 1.5rem; /* 24px */
+  --lc-section: 4rem; /* the gap between sections */
+  --lc-inner: max(0.625rem, calc(var(--lc-r) - var(--lc-pad)));
+  --lc-gap: 1.5rem;
+  --lc-edge: clamp(1rem, 4vw, 2rem);
+  --lc-card: #fff;
+  --lc-card-edge: #b4c1ee;
+  --lc-row: #e5e7fb;
+  --lc-sky: #b1ddfd; /* the flat light blue under the painting, sampled from his mock */
+  --lc-h2: 2.5rem; /* section headings, 40px (32px on a phone) */
+  --lc-ink: var(--color-navy);
+  --lc-shadow: rgb(120 158 205 / 0.5); /* the hard shadow under stickers and photos: a blue-gray tint of the sky, never navy */
+  color: var(--lc-ink);
+  background: none;
+}
+@media (max-width: 47.99rem) { .landing--lc { --lc-body: 1rem; --lc-h2: 2rem; --lc-pad: 1.25rem; --lc-section: 3rem; } }
+body.page--landing:has(.landing--lc) { background: #b1ddfd; }
+.landing--lc .lc-wrap { width: 100%; max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin-inline: auto; padding-inline: var(--lc-edge); }
+
+/* White text on the site's pink, everywhere. */
+.landing--lc .cta { --slab-fg: #fff; }
+
+/* ---- Hero: the painting, fading into the blue ---- */
+.landing--lc .lc-hero { position: relative; z-index: 0; overflow: clip; }
+.landing--lc .lc-backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--lc-sky); }
+.landing--lc .lc-backdrop img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 62% 0; }
+/* The town side washes toward the sky so the words read on it; the bottom melts into the flat blue the page sits on. */
+.landing--lc .lc-backdrop::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(to bottom, transparent 62%, var(--lc-sky) 96%),
+    linear-gradient(to right, rgb(177 221 253 / 0.92), rgb(177 221 253 / 0.78) 24%, rgb(177 221 253 / 0.3) 40%, transparent 52%);
+}
+.landing--lc .lc-stage { container-type: inline-size; position: relative; max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.5rem) var(--lc-edge) 0; }
+@media (min-width: 48rem) { .landing--lc .lc-stage { padding-top: clamp(2rem, 5.5cqw, 6.5rem); } }
+
+.landing--lc .lc-hero__copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(0.75rem, 1.6vw, 1.5rem); }
+.landing--lc .lc-hero__logo { width: clamp(11rem, 28cqw, 26rem); line-height: 0; margin-left: -0.5rem; }
+.landing--lc .lc-hero__logo img { display: block; width: 100%; height: auto; }
+.landing--lc .lc-hero__logo--lockup { display: flex; align-items: center; gap: 0.75rem; width: auto; max-width: 100%; line-height: 1; }
+.landing--lc .lc-hero__lockup-logo { width: auto; height: clamp(3.5rem, 8vw, 6rem); max-width: 42vw; object-fit: contain; }
+.landing--lc .lc-hero__lockup-x { font: 400 2rem/1 var(--font-display); }
+.landing--lc .lc-hero__lockup-name { font: 400 clamp(1.75rem, 4vw, 2.75rem)/1 var(--font-display); letter-spacing: -0.03em; }
+.landing--lc .lc-hero__program { max-width: 24rem; font: 700 clamp(1.05rem, 1.4vw, 1.3rem)/1.3 var(--font-body); }
+.landing--lc .lc-hero__program span { color: var(--color-blue); }
+
+/* The three lines: chunky, each in its color with a white outline painted behind the fill. */
+.landing--lc .lc-hero__tagline { display: grid; gap: 0.04em; font: 400 clamp(2.4rem, 8.6vw, 4.5rem)/1.02 var(--font-display); letter-spacing: -0.01em; }
+@media (min-width: 48rem) { .landing--lc .lc-hero__tagline { font-size: clamp(2.5rem, 4.1cqw, 4.75rem); } }
+.landing--lc .lc-line { display: block; width: fit-content; paint-order: stroke fill; -webkit-text-stroke: 0.26em #fff; text-shadow: 0 0.07em 0 rgb(120 158 205 / 0.5); }
+.landing--lc .lc-line--make { color: var(--color-blue); }
+.landing--lc .lc-line--fight { color: var(--color-pink); }
+.landing--lc .lc-line--loot { color: var(--color-yellow); }
+
+.landing--lc .lc-hero__actions { display: flex; flex-direction: column; align-items: flex-start; margin-top: 0.25rem; }
+.landing--lc .lc-hero__actions .cta, .landing--lc .lc-final .cta { font-size: clamp(1.3rem, 2.3vw, 2.25rem); }
+.landing--lc .lc-hero__actions .cta .slab-btn__face, .landing--lc .lc-final .cta .slab-btn__face { padding-inline: 1em 0.9em; }
+/* The button with a tab hanging under it: the tab is centered under the button, white with navy text, square at the top and rounded at the bottom, butted flush
+   against the button's bottom edge so the two read as one object. */
+.landing--lc .lc-combo { display: inline-flex; flex-direction: column; align-items: center; max-width: 100%; }
+.landing--lc .lc-pill {
+  position: relative; z-index: 1; display: block; width: fit-content; max-width: 86%; margin: 0; padding: 0.25rem 1.2rem 0.4rem; border-radius: 0 0 1rem 1rem; background: #fff; color: var(--lc-ink);
+  font: 700 clamp(1rem, 1.6vw, 1.4rem)/1.3 var(--font-body); text-align: center; white-space: nowrap; box-shadow: 0 0.2rem 0 var(--lc-card-edge);
+}
+.landing--lc .lc-pill strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+.landing--lc .lc-hero__eligibility { margin: 0.25rem 0 0; color: var(--lc-ink); font: 800 clamp(1.05rem, 1.55vw, 1.4rem)/1.3 var(--font-body); }
+
+/* The three Hack Club stickers open sideways to the right of the button, like a hand of cards fanned from one pivot behind its right end (the zero-size .lc-fan): one angled up,
+   one straight out, one angled down, so they stay in the empty space beside the button and never reach the words. The button is above all. Decorative. */
+.landing--lc .lc-btn { position: relative; isolation: isolate; display: inline-flex; max-width: 100%; }
+.landing--lc .lc-btn > .cta, .landing--lc .lc-btn > form { position: relative; z-index: 1; }
+.landing--lc .lc-fan { position: absolute; z-index: 0; right: 0.5em; top: 50%; width: 0; height: 0; pointer-events: none; font-size: clamp(0.8rem, 1.6vw, 1.4rem); }
+.landing--lc .lc-fan__card {
+  position: absolute; left: var(--x, 0); top: 0; display: block; max-width: none; width: var(--w); height: auto; translate: 0 -50%;
+  transform-origin: 0 50%; rotate: var(--turn); filter: drop-shadow(0.1em 0.14em 0 var(--lc-shadow));
+}
+.landing--lc .lc-fan__card--1 { --turn: -36deg; --w: 5.2em; --x: 0; z-index: 1; }
+.landing--lc .lc-fan__card--2 { --turn: 0deg; --w: 3.5em; --x: 1.6em; z-index: 3; }
+.landing--lc .lc-fan__card--3 { --turn: 36deg; --w: 5.2em; --x: 0; z-index: 2; }
+
+/* ---- Prizes as stickers: the product's own silhouette gets a thick white die-cut border (stacked zero-blur drop shadows in eight directions, which render the
+   same in Safari, Chrome and Firefox), then one hard shadow under all of it. The sale tag is a small tilted yellow label stuck on a corner. ---- */
+.landing--lc .lc-sticker {
+  --o: max(2px, 0.2cqw); display: block; width: 100%; line-height: 0;
+}
+.landing--lc .lc-sticker__img {
+  display: block; width: 100%; height: auto; max-width: none;
+  filter:
+    drop-shadow(var(--o) 0 0 #fff) drop-shadow(calc(var(--o) * -1) 0 0 #fff) drop-shadow(0 var(--o) 0 #fff) drop-shadow(0 calc(var(--o) * -1) 0 #fff)
+    drop-shadow(calc(var(--o) * 0.75) calc(var(--o) * 0.75) 0 #fff) drop-shadow(calc(var(--o) * -0.75) calc(var(--o) * 0.75) 0 #fff)
+    drop-shadow(calc(var(--o) * 0.75) calc(var(--o) * -0.75) 0 #fff) drop-shadow(calc(var(--o) * -0.75) calc(var(--o) * -0.75) 0 #fff)
+    drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow));
+}
+.landing--lc .lc-sticker__emoji { display: grid; place-items: center; font-size: 5rem; line-height: 1.2; }
+/* Sale tag: the wrapper has no box of its own; its one white pill (old hours struck through, then the sale hours) is placed against the prize (the nearest positioned
+   ancestor). Real data only; the words for screen readers are in .visually-hidden. */
+.landing--lc .lc-tag { display: contents; --tag-fs: clamp(0.95rem, 1.6cqw, 1.45rem); }
+.landing--lc .lc-more .lc-tag { --tag-fs: 0.9rem; }
+.landing--lc .lc-tag__pill {
+  position: absolute; z-index: 2; left: 50%; top: 100%; translate: -50% -58%; display: inline-flex; align-items: baseline; gap: 0.4em; padding: 0.18em 0.8em 0.26em;
+  border-radius: var(--radius-full); background: #fff; color: var(--lc-ink); font: 400 var(--tag-fs)/1.2 var(--font-display); letter-spacing: -0.01em; white-space: nowrap;
+  box-shadow: 0 0.16em 0 var(--lc-card-edge);
+}
+.landing--lc .lc-tag__pill strong { font-weight: 400; }
+/* 2: two tiers on a rounded white tag, the old hours small above the bold new ones. */
+.landing--lc .lc-tag--2 .lc-tag__pill { flex-direction: column; align-items: center; gap: 0; padding: 0.2em 0.85em 0.28em; border-radius: 0.8em; line-height: 1.05; }
+.landing--lc .lc-tag--2 .lc-tag__pill s { font-size: 0.78em; }
+.landing--lc .lc-tag--2 .lc-tag__pill strong { font-size: 1.1em; }
+/* 3: marked down by hand: the new hours in the pill, the old ones written above it, struck with a scribble (inline SVG, like the page's hand-drawn arrows). */
+.landing--lc .lc-tag--3 .lc-tag__pill { position: absolute; }
+.landing--lc .lc-tag__old { position: absolute; left: 50%; bottom: 100%; translate: -50% 0.05em; rotate: -5deg; padding: 0.05em 0.2em; font-size: 0.95em; line-height: 1.1; color: var(--lc-ink); -webkit-text-stroke: 0.22em #fff; paint-order: stroke fill; text-stroke: 0.22em #fff; }
+.landing--lc .lc-tag__scribble { position: absolute; left: -6%; top: 10%; width: 112%; height: 80%; overflow: visible; fill: none; stroke: var(--color-pink); stroke-width: 3; stroke-linecap: round; paint-order: normal; }
+.landing--lc .lc-tag__pill s { color: #6b7399; font-size: 0.82em; text-decoration-line: line-through; text-decoration-thickness: 0.1em; text-decoration-color: var(--lc-ink); }
+
+/* The boss guards the prizes. On a phone: the four prizes in a two by two group, the boss standing below them. From 48rem up: the boss stands in front on the left of
+   the hill and the prizes sit as a group behind it on the right, each clear of its body (no pillars, no plinths). The boss has no white die-cut outline, so it never reads as one more prize. */
+.landing--lc .lc-guard { position: relative; z-index: 1; height: 118cqw; margin-block: clamp(0.5rem, 3vw, 1.5rem) 1.5rem; pointer-events: none; }
+.landing--lc .lc-guard::before { content: ""; position: absolute; left: -2%; bottom: 0.5%; width: 104%; height: 17%; border-radius: 50%; background: rgb(120 158 205 / 0.3); }
+.landing--lc .lc-boss { position: absolute; z-index: 2; left: 20%; bottom: 1%; display: block; width: 70%; height: auto; margin: 0; filter: drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow)); }
+.landing--lc .lc-loot { list-style: none; margin: 0; padding: 0; }
+.landing--lc .lc-loot__item { position: absolute; width: 30%; rotate: var(--r, 0deg); pointer-events: auto; }
+.landing--lc .lc-loot__item:nth-child(1) { --r: -4deg; z-index: 1; left: 0%; bottom: 40%; width: 34%; }
+.landing--lc .lc-loot__item:nth-child(2) { --r: 5deg; z-index: 3; left: 62%; bottom: 55%; width: 35%; }
+.landing--lc .lc-loot__item:nth-child(3) { --r: -5deg; z-index: 3; left: 0%; bottom: 7%; width: 26%; }
+.landing--lc .lc-loot__item:nth-child(4) { --r: 4deg; z-index: 3; left: 79%; bottom: 8%; width: 19%; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing--lc .lc-loot__item, .landing--lc .lc-more__item { transition: translate 140ms ease, rotate 140ms ease; }
+}
+.landing--lc .lc-loot__item:hover, .landing--lc .lc-more__item:hover { translate: 0 -0.4rem; rotate: 0deg; }
+
+@media (min-width: 48rem) {
+  .landing--lc .lc-stage { min-height: clamp(40rem, 54vw, 56rem); }
+  .landing--lc .lc-steps { margin-top: 1rem; }
+  .landing--lc .lc-hero__copy { width: 40%; padding-bottom: 8rem; }
+  .landing--lc .lc-guard { position: absolute; inset: 0; height: auto; margin: 0; }
+  /* One scene on the hill: a flat ground shadow under the loot pile and the boss, the printer and laptop at the back, the boss standing in front of them (feet lowest, biggest thing),
+     the keyboard and mouse at his feet on either side so every prize, its hours and its percent badge stay in view. */
+  .landing--lc .lc-guard::before { content: ""; position: absolute; left: 45.5%; bottom: 1%; width: 53%; height: 17%; border-radius: 50%; background: rgb(120 158 205 / 0.3); }
+  .landing--lc .lc-boss { position: absolute; z-index: 2; left: 60.5%; bottom: 2%; width: clamp(15rem, 31cqw, 38rem); margin: 0; }
+  .landing--lc .lc-loot__item:nth-child(1) { z-index: 1; left: 47.5%; bottom: 18%; width: clamp(8rem, 14.5cqw, 18rem); }
+  .landing--lc .lc-loot__item:nth-child(2) { z-index: 1; left: 81%; bottom: 30%; width: clamp(9rem, 15cqw, 19rem); }
+  .landing--lc .lc-loot__item:nth-child(3) { z-index: 3; left: 49%; bottom: 7%; width: clamp(7rem, 11cqw, 14rem); }
+  .landing--lc .lc-loot__item:nth-child(4) { z-index: 3; left: 87%; bottom: 7%; width: clamp(5.5rem, 8.5cqw, 11rem); }
+}
+
+/* ---- Steps: three white cards in a zigzag, hand-drawn arrows making it a loop ---- */
+.landing--lc .lc-steps { position: relative; z-index: 1; max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: 1.5rem auto 0; padding: 0 var(--lc-edge); display: grid; gap: 0.25rem; justify-items: center; }
+.landing--lc .lc-steps__title { color: var(--lc-ink); font: 400 var(--lc-h2)/1.1 var(--font-display); letter-spacing: -0.02em; text-align: center; margin-bottom: 0.75rem; }
+.landing--lc .lc-steps__grid { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 0; width: 100%; max-width: 34rem; }
+.landing--lc .lc-step {
+  position: relative; padding: var(--lc-pad); border-radius: 1.75rem; background: #fff; color: var(--lc-ink);
+  box-shadow: 0 0.3rem 0 var(--lc-card-edge);
+  width: min(100%, 23rem); justify-self: center; /* stacked: each card sizes to its content; the desktop loop makes all three the same height */
+}
+.landing--lc .lc-step__title { font: 400 var(--lc-card-title)/1.3 var(--font-display); letter-spacing: -0.01em; padding-right: 3rem; }
+.landing--lc .lc-step__title .lc-chip { font-size: 1em; }
+.landing--lc .lc-step__body { margin-top: 0.35rem; max-width: 30rem; font: 500 var(--lc-body)/1.5 var(--font-body); }
+.landing--lc .lc-step__n { position: absolute; top: 0.5rem; right: 1.25rem; color: #dccfc9; font: 400 3rem/1 var(--font-display); }
+.landing--lc .lc-chip { display: inline-block; padding: 0.02em 0.55em 0.08em; border-radius: var(--radius-full); line-height: 1.3; }
+.landing--lc .lc-chip--blue { background: var(--color-blue); color: #fff; }
+.landing--lc .lc-chip--pink { background: var(--color-pink); color: #fff; }
+.landing--lc .lc-chip--yellow { background: var(--color-yellow); color: var(--lc-ink); }
+.landing--lc .lc-scribble-cell { display: none; list-style: none; color: #6f98cf; } /* the hand-drawn arrows: a mid sky blue, not navy */
+.landing--lc .lc-scribble { display: block; overflow: visible; width: 100%; height: auto; }
+/* phone and tablet: card, wobbly arrow down, card, arrow down, card */
+.landing--lc .lc-scribble-cell--down1, .landing--lc .lc-scribble-cell--down2 { display: block; width: 2.6rem; justify-self: center; margin-block: -0.15rem; }
+.landing--lc .lc-scribble-cell--down2 { rotate: 4deg; }
+
+@media (min-width: 64rem) {
+  .landing--lc .lc-steps { margin-top: 1rem; padding-bottom: 1rem; max-width: calc(49rem + var(--lc-edge) * 2); }
+  /* five columns (13 + 10 + 3 + 10 + 13 rem): card 1 spans the middle three, centered over the 3rem gap that cards 2 and 3 leave between them */
+  .landing--lc .lc-steps__grid { grid-template-columns: 13rem 10rem 3rem 10rem 13rem; grid-template-rows: auto 2.5rem auto; max-width: 49rem; margin-inline: auto; gap: 0; }
+  .landing--lc .lc-step { width: 23rem; min-height: 10.75rem; }
+  .landing--lc .lc-step--1 { grid-column: 2 / 5; grid-row: 1; }
+  .landing--lc .lc-step--2 { grid-column: 1 / 3; grid-row: 3; }
+  .landing--lc .lc-step--3 { grid-column: 4 / 6; grid-row: 3; }
+  .landing--lc .lc-scribble-cell--down1, .landing--lc .lc-scribble-cell--bc { display: none; }
+  .landing--lc .lc-scribble-cell--down2 { display: block; grid-column: 3; grid-row: 3; align-self: center; justify-self: center; width: 2.1rem; margin: 0; rotate: -78deg; z-index: 1; }
+  .landing--lc .lc-scribble-cell--ab, .landing--lc .lc-scribble-cell--ca { display: block; margin: 0; grid-row: 1 / 3; align-self: end; }
+  .landing--lc .lc-scribble-cell--ca { grid-column: 5; justify-self: start; width: 3.5rem; margin: 0 0 0.25rem 1rem; scale: -1 1; }
+  .landing--lc .lc-scribble-cell--ab { grid-column: 1; justify-self: end; width: 3.5rem; margin: 0 1rem 0.25rem 0; scale: -1 1; }
+}
+
+/* ---- More loot ---- */
+.landing--lc .lc-more { max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: var(--lc-section) auto 0; padding: 0 var(--lc-edge); }
+.landing--lc .lc-more h2 { color: var(--lc-ink); font: 400 var(--lc-h2)/1 var(--font-display); letter-spacing: -0.04em; text-align: center; }
+.landing--lc .lc-more__row { list-style: none; margin: 2rem auto 0; padding: 0.75rem 0 1rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.75rem 1rem; max-width: var(--lc-col); }
+.landing--lc .lc-more__item { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; min-width: 0; rotate: var(--r, 0deg); }
+.landing--lc .lc-more__item:nth-child(1) { --r: -4deg; }
+.landing--lc .lc-more__item:nth-child(2) { --r: 3deg; }
+.landing--lc .lc-more__item:nth-child(3) { --r: -2deg; }
+.landing--lc .lc-more__item:nth-child(4) { --r: 5deg; }
+.landing--lc .lc-more__item:nth-child(5) { --r: -5deg; }
+.landing--lc .lc-more__item:nth-child(6) { --r: 3deg; }
+.landing--lc .lc-more__item:nth-child(7) { --r: -3deg; }
+.landing--lc .lc-more__item:nth-child(8) { --r: 4deg; }
+.landing--lc .lc-more__stage { position: relative; display: grid; place-items: center; width: 100%; height: 8.5rem; padding: 0.4rem; --o: 2.5px; }
+.landing--lc .lc-more__stage .lc-sticker { width: 100%; display: grid; place-items: center; }
+.landing--lc .lc-more__stage .lc-sticker__img { width: auto; max-width: 100%; max-height: 8rem; }
+.landing--lc .lc-more__name { text-align: center; font: 700 var(--lc-small)/1.3rem var(--font-body); text-wrap: balance; }
+.landing--lc .lc-more__name span { display: block; color: var(--color-blue); font-weight: 800; }
+@media (min-width: 64rem) {
+  .landing--lc .lc-more__row { grid-template-columns: repeat(4, 1fr); gap: 2.25rem 1.5rem; }
+  .landing--lc .lc-more__stage { height: 10rem; }
+  .landing--lc .lc-more__stage .lc-sticker__img { max-height: 9.5rem; }
+}
+
+/* ---- The FAQ card, on the same blue ---- */
+.landing--lc .lc-stack { display: grid; gap: var(--lc-gap); padding-top: var(--lc-section); padding-bottom: var(--lc-gap); }
+.landing--lc .lc-card {
+  position: relative; padding: var(--lc-pad); border-radius: var(--lc-r); background: var(--lc-card); color: var(--lc-ink);
+  box-shadow: 0 0.4rem 0 var(--lc-card-edge);
+}
+.landing--lc .lc-card h2 { color: var(--lc-ink); font: 400 var(--lc-h2)/1 var(--font-display); letter-spacing: -0.04em; text-align: center; }
+
+/* FAQ: lavender rows inside the card; a row's corners follow the card's (radius minus padding) */
+.landing--lc .lc-faq h2 { text-align: left; padding: 0.25rem 0.5rem 0; }
+.landing--lc .lc-faq__list { display: grid; gap: 0.625rem; margin-top: clamp(0.75rem, 2vw, 1.25rem); }
+.landing--lc .lc-faq details { border-radius: var(--lc-inner); background: var(--lc-row); }
+.landing--lc .lc-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: 0.5rem 1.5rem; cursor: pointer; list-style: none; font: 400 1.25rem/1.2 var(--font-display); letter-spacing: -0.02em; }
+.landing--lc .lc-faq summary::-webkit-details-marker { display: none; }
+.landing--lc .lc-faq summary:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; border-radius: inherit; }
+.landing--lc .lc-faq summary .icon { flex: none; width: 1.5rem; height: 1.5rem; }
+.landing--lc .lc-faq details[open] summary .icon { rotate: 180deg; }
+.landing--lc .lc-faq details p { max-width: 42rem; padding: 0 1.5rem 1.25rem; font: 600 var(--lc-body)/1.5 var(--font-body); }
+.landing--lc .lc-faq details a { color: inherit; text-decoration-color: currentColor; }
+
+/* ---- Last section: the FAQ card in the pale sky of his hills drawing (footer-hills.svg, 1440x1024), then the hills with the flag and the footer links. The drawing is cut in two so the sky
+   between the wave and the hills can grow with the card without stretching the art: the wave band (art rows 220 to 560) is pinned to the top, the hills (rows 640 to 1024) to the bottom,
+   both at the art's own scale, and the sky colour (#CEEEFD, what the drawing is below its wave) fills between them. One unit of the drawing is --s on screen: 100cqw / 1440 on a desktop, a fixed
+   50rem / 1024 on a phone (the art is left-aligned there). The sky runs from the wave's lowest point (row 362) to the hills' highest (row 704). ---- */
+.landing--lc .lc-final {
+  --s: calc(50rem / 1024); position: relative; container-type: inline-size;
+}
+@media (min-width: 48rem) {
+  .landing--lc .lc-final > * { --s: calc(100cqw / 1440); } /* cqw reads the section, so it is set on its children */
+}
+.landing--lc .lc-final > * { --art: calc(1440 * var(--s)) calc(1024 * var(--s)); }
+.landing--lc .lc-final__sky { position: absolute; z-index: 0; inset: calc(300 * var(--s)) 0 0; background: #CEEEFD; pointer-events: none; }
+/* The two bands are sized in percent of their own width (the art's own aspect ratio, so never stretched) and the width is the section's full width, so they run edge to edge at any window size.
+   On a phone the art is a fixed 50rem wide and left-aligned, cropped on the right. */
+.landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: 50rem auto; pointer-events: none; }
+.landing--lc .lc-final__wave { top: 0; height: calc(340 * 50rem / 1024); background-position: left calc(-220 * 50rem / 1024); }
+/* The hills are cropped to their own height from the bottom (the empty sky rows at the top of the drawing are cut away, nothing is stretched), so they start just under the resting dock. */
+.landing--lc .lc-final__hills { bottom: var(--band); height: calc(350 * 50rem / 1024); background-position: left bottom; }
+@media (min-width: 48rem) {
+  .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { background-size: 100% auto; height: auto; }
+  .landing--lc .lc-final__wave { aspect-ratio: 1440 / 340; background-position: 0 32.164%; } /* 220 / (1024 - 340) of the free height: the art's row 220 at the top */
+  .landing--lc .lc-final__hills { aspect-ratio: 1440 / 350; background-position: left bottom; }
+}
+.landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s) + var(--band)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
+.landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s) + var(--band)); }
+.landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
+/* The footer is a flat band of the art's own bottom green (sampled from the drawing: #1FA46B at the left edge, #21A26C elsewhere) that continues straight down from the hills, so there is no seam.
+   The hills sit on top of it with the flag, untouched; the footer's three columns stand in the band on one top line, in white. */
+/* the band's color, read from the rendered bottom row of the art: #1FA46B on the left hill, #21A26C on the right one, the two meeting where the light-green swoosh tail ends (about 49% of the width) */
+.landing--lc .lc-final { --band: 9.5rem; --band-bg: linear-gradient(to right, #1FA46B 0 44%, #21A26C 54%); }
+/* the art is cut at its own bottom edge (his artboard), which ends the swoosh tail abruptly; the last 2.5rem of the hills fade into the band so it reads as one ground. The art file is untouched. */
+.landing--lc .lc-final__hills::after { content: ""; position: absolute; inset: auto 0 0 0; height: 2.5rem; background: var(--band-bg); mask-image: linear-gradient(to bottom, transparent, #000); }
+body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--band); padding: 1.75rem 1.25rem 0; background: var(--band-bg); border: 0; color: #fff; }
+body.page--landing:has(.landing--lc) .lc-final .site-footer a, body.page--landing:has(.landing--lc) .lc-final .site-footer__credit { color: #fff; }
+body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { outline-color: #fff; }
+.landing--lc .lc-foot { text-align: left; }
+/* one short row, all blocks top-aligned: the logo with the credit beside it, the links in two columns of two, then the Hack Club paragraph */
+.landing--lc .lc-foot__cols { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 1.25rem 3rem; max-width: 72rem; margin-inline: auto; font: 600 1rem/1.5 var(--font-body); }
+.landing--lc .lc-foot__brand { display: flex; align-items: flex-start; gap: 1rem; }
+.landing--lc .lc-foot__logo { display: block; height: 4.75rem; width: auto; flex: none; margin: 0; }
+.landing--lc .lc-foot__made { margin: 0; font-weight: 800; white-space: nowrap; }
+.landing--lc .lc-foot .site-footer__credit { margin: 0.25rem 0 0; justify-content: flex-start; }
+.landing--lc .lc-foot__links { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); column-gap: 1rem; align-content: start; }
+.landing--lc .lc-foot__links a { min-height: 1.75rem; text-decoration-thickness: 0.08em; text-underline-offset: 0.15em; }
+.landing--lc .lc-foot__about { margin: 0; max-width: 22rem; font-size: 0.9375rem; line-height: 1.5; }
+.landing--lc .lc-foot .site-footer__inner, .landing--lc .lc-foot nav[aria-label="Your account"] { max-width: 60rem; margin-inline: auto; padding-inline: 0; }
+/* the development-only Dev login stays inside the band, bottom right, clear of the columns */
+.landing--lc .lc-foot > .dev-only, .landing--lc .lc-foot .dev-only { position: absolute; right: 1.25rem; bottom: 0.5rem; margin: 0; }
+/* The laptop's hours pill sits to the right of its bottom edge, where the boss's weapon does not cover it. */
+.landing--lc .lc-loot__item:nth-child(2) .lc-tag__pill { left: auto; right: 0; translate: 0 -58%; }
+/* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
+@media (max-width: 47.99rem) {
+  /* the footer's rows are tall here and the cloth must stay above them, so the flag keeps its full size and the hills a little more height than on a desktop */
+  .landing--lc .lc-final { --band: 20rem; --band-bg: #1FA46B; }
+  .landing--lc .lc-final__hills { height: calc(384 * 50rem / 1024); }
+  .landing--lc .lc-final__flag { bottom: calc(74 * var(--s) + var(--band)); width: calc(366 * var(--s)); }
+  .landing--lc .lc-final__copy { padding-bottom: calc(280 * var(--s) + var(--band)); }
+  body.page--landing:has(.landing--lc) .lc-final .site-footer { padding: 1.5rem 1.25rem 0; }
+  .landing--lc .lc-foot__cols { flex-direction: column; align-items: stretch; gap: 0.75rem; font-size: 0.9375rem; line-height: 1.4; }
+  .landing--lc .lc-foot__logo { height: 4rem; }
+  .landing--lc .lc-foot__made { white-space: normal; }
+  .landing--lc .lc-foot__links { grid-template-columns: 1fr 1fr; }
+  .landing--lc .lc-foot__links a { min-height: 1.6rem; }
+  .landing--lc .lc-foot__about { max-width: none; }
+}
+}
+
+/* ---- Page backgrounds under the hero (?bg=1..4, 1 the default), for comparing. All of them end on the closing section's own sky. ---- */
+.landing--lc { overflow-x: clip; }
+/* 1: sky gradient: the hero's blue at the top, deeper mid-page, then lighter toward his footer sky. */
+body.page--landing:has(.landing--lc[data-bg="1"]) { background: linear-gradient(to bottom, #b1ddfd 0, #b1ddfd 14%, #9fd3f8 52%, #bfe3fd 100%); }
+/* 2: sparkle pattern: the four-point star from his backdrop, three sizes, scattered in one 1200px tile, white at 16%. */
+body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200' viewBox='0 0 1200 1200'%3E%3Cg fill='%23fff' fill-opacity='0.16'%3E%3Cpath transform='translate%28403 209%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28121 640%29 scale%2830%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28693 1059%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28966 179%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28746 693%29 scale%2818%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%2892 1001%29 scale%2830%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28509 646%29 scale%2830%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28362 1138%29 scale%2818%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%281098 571%29 scale%2818%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%281029 958%29 scale%2830%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28723 397%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28727 119%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28330 816%29 scale%2830%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%2871 278%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%2868 44%29 scale%2848%29 rotate%2812%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%28284 453%29 scale%2818%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%281143 339%29 scale%2848%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3Cpath transform='translate%281160 45%29 scale%2830%29 rotate%280%29' d='M0,-1Q0.1,-0.1,1,0Q0.1,0.1,0,1Q-0.1,0.1,-1,0Q-0.1,-0.1,0,-1Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 1200px 1200px repeat, #b1ddfd; }
+/* 3: wave bands: two sky tints, each band topped by the exact wave curve of his footer drawing (its top path, cropped to the curve). */
+.landing--lc[data-bg="3"] { --band-h: 9vw; --tint-1: #b1ddfd; --tint-2: #c6e5fd; }
+.landing--lc[data-bg="3"] .lc-steps { padding-bottom: var(--band-h); }
+.landing--lc[data-bg="3"] .lc-more { margin-top: 0; padding-block: 2.5rem var(--band-h); }
+.landing--lc[data-bg="3"] .lc-more::after { background: #b1ddfd; }
+.landing--lc[data-bg="3"] .lc-more::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E"); }
+.landing--lc[data-bg="3"] .lc-stack { margin-top: 0; padding-block: 2.5rem var(--band-h); }
+.landing--lc[data-bg="3"] .lc-stack::after { background: #c6e5fd; }
+.landing--lc[data-bg="3"] .lc-stack::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23c6e5fd' fill-opacity='1'/%3E%3C/svg%3E"); }
+/* 4: clouds: the pale wave of his footer drawing, as soft white cloud banks coming in from the left and right edges between sections (its left and right halves, each from its own side, not mirrored). */
+.landing--lc[data-bg="4"] .lc-more::before { right: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='720 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
+.landing--lc[data-bg="4"] .lc-stack::before { left: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
+.landing--lc[data-bg="3"] .lc-stack { padding-bottom: 0; }
+/* Clouds: the wave's cut edges are feathered away with masks so each bank fades out toward the page, leaving only the soft curve of his wave at the screen edge. */
+  -webkit-mask-image: linear-gradient(to var(--fade, right), #000 40%, transparent 98%), linear-gradient(to bottom, #000 40%, transparent 96%);
+  mask-image: linear-gradient(to var(--fade, right), #000 40%, transparent 98%), linear-gradient(to bottom, #000 40%, transparent 96%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.landing--lc[data-bg="4"] .lc-more::before { --fade: left; }
+
+/* ---- The dock: a navy pill bar at the bottom of the screen with a real fact on the left and the pink button on the right (landing/_dock, landing_dock_controller.js). It slides up when the hero's
+   button has left the screen and away again when that button or the footer is on screen. Hard shadow only. ---- */
+.landing--lc .lc-dock {
+  position: fixed; z-index: 30; left: 0; right: 0; bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; padding-inline: 0.75rem; pointer-events: none;
+}
+.landing--lc .lc-dock-slot { position: relative; height: 4.25rem; margin-top: 0.5rem; }
+.landing--lc .lc-dock.is-anchored { position: absolute; left: 0; right: 0; bottom: 0.5rem; padding-inline: 0; }
+.landing--lc .lc-dock.is-away { translate: 0 calc(100% + 1.5rem); opacity: 0; visibility: hidden; }
+.landing--lc .lc-dock__bar {
+  pointer-events: auto; display: flex; align-items: center; gap: 1rem; max-width: 100%; padding: 0.5rem 0.5rem 0.5rem 1.25rem; border-radius: 1.25rem;
+  background: var(--lc-ink); color: #fff; box-shadow: 0 0.3rem 0 rgb(120 158 205 / 0.5);
+}
+.landing--lc .lc-dock__bar:not(:has(.lc-dock__label)) { padding-left: 0.5rem; }
+.landing--lc .lc-dock__label { margin: 0; min-width: 0; font: 700 0.95rem/1.2 var(--font-body); }
+.landing--lc .lc-dock__label strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+.landing--lc .lc-dock .cta, .landing--lc .lc-dock form { font-size: 1.1rem; margin: 0; flex: none; }
+.landing--lc .lc-dock .cta .slab-btn__face { padding-inline: 0.9em 0.8em; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing--lc .lc-dock { transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease, visibility 0s linear 0s; }
+  .landing--lc .lc-dock.is-away { transition: translate 220ms ease-in, opacity 180ms ease, visibility 0s linear 220ms; }
+}
+@media (max-width: 30rem) {
+  .landing--lc .lc-dock__bar { gap: 0.6rem; padding-left: 0.85rem; }
+  .landing--lc .lc-dock__label { font-size: 0.8rem; }
+  .landing--lc .lc-dock__label strong { display: block; font-size: 1.15rem; line-height: 1; }
+  .landing--lc .lc-dock .cta, .landing--lc .lc-dock form { font-size: 0.95rem; }
+}
+
+/* ---- What's Hack Club? (?proof=1..3): real event photos as white-bordered stickers with the same hard shadow as the prizes; tilts are classes (no inline styles). ---- */
+.landing--lc .lc-proof { max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: var(--lc-section) auto 0; padding: 0 var(--lc-edge); }
+.landing--lc .lc-snap { margin: 0; border: 0.4rem solid #fff; border-radius: 0.6rem; background: #fff; box-shadow: 0.2rem 0.3rem 0 var(--lc-shadow); line-height: 0; overflow: hidden; }
+.landing--lc .lc-snap img { display: block; width: 100%; height: auto; max-width: none; }
+.landing--lc .lc-tilt-1 { rotate: -4deg; } .landing--lc .lc-tilt-2 { rotate: 3deg; } .landing--lc .lc-tilt-3 { rotate: -2deg; }
+.landing--lc .lc-tilt-4 { rotate: 4deg; } .landing--lc .lc-tilt-5 { rotate: -5deg; } .landing--lc .lc-tilt-6 { rotate: 2.5deg; }
+.landing--lc .lc-proof ul { list-style: none; margin: 0; padding: 0; }
+.landing--lc .lc-proof__card h2 { text-align: left; }
+.landing--lc .lc-proof__text { margin-top: 1rem; display: grid; gap: 0.8rem; font: 600 var(--lc-body)/1.5 var(--font-body); } /* the same body type as the FAQ answers */
+.landing--lc .lc-proof__text p { margin: 0; }
+.landing--lc .lc-proof__text a { color: var(--lc-ink); text-decoration-thickness: 0.1em; text-underline-offset: 0.15em; }
+.landing--lc .lc-proof__stats { display: flex; flex-wrap: wrap; gap: 0.6rem 1.75rem; margin-top: 0.4rem !important; }
+.landing--lc .lc-stat { display: inline-flex; align-items: baseline; gap: 0.3rem; color: #6b7399; font: 600 0.95rem/1.3 var(--font-body); } /* the numbers are a quiet muted line, not a feature */
+.landing--lc .lc-stat b { font-weight: 800; }
+/* 1: the card, then a three-across photo grid on a phone; the card between a column of photos each side from 62rem. */
+.landing--lc .lc-proof--1 .lc-proof__layout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.75rem; align-items: start; }
+.landing--lc .lc-proof--1 .lc-proof__card { grid-column: 1 / -1; }
+.landing--lc .lc-proof--1 .lc-proof__side { display: contents; }
+/* below 700px (phones only) the photos sit in two rows under the card: they lean (3-5 degrees, alternating) and the top row tucks about 20px under the card's bottom edge */
+@media (max-width: 43.7rem) {
+  .landing--lc .lc-proof--1 .lc-proof__card { position: relative; z-index: 1; }
+  .landing--lc .lc-proof--1 .lc-proof__side .lc-snap { rotate: 0deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(1) { rotate: -5deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(2) { rotate: 3deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(3) { rotate: -4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(1) { rotate: 4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { rotate: -4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(3) { rotate: 5deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li { margin-top: -1.25rem; }
+}
+/* from 700px up (the photos scale to the gutters and bleed off the page edge as it narrows, never wrap under the card) the card is exactly the center column and the photos stand in the gutters beside it, three a side, stacked tight and bleeding off the page edge; they never count toward the card's width. */
+@media (min-width: 43.75rem) {
+  .landing--lc .lc-proof--1 .lc-proof__layout { --snap-w: clamp(7rem, calc((100vw - var(--lc-col)) / 2 + 4rem), 20.6rem); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: calc(var(--snap-w) * 2.2); gap: 0; }
+  .landing--lc .lc-proof--1 .lc-proof__card { grid-column: 1; grid-row: 1; width: 100%; }
+  .landing--lc .lc-proof--1 .lc-proof__side { position: absolute; top: 50%; translate: 0 -50%; width: var(--snap-w); display: flex; flex-direction: column; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l { right: calc(100% - 1.25rem); }
+  .landing--lc .lc-proof--1 .lc-proof__side--r { left: calc(100% - 1.25rem); }
+  /* the photos lean into the card and tuck about 20px behind its edge (card above), so they read as attached to it */
+  .landing--lc .lc-proof--1 .lc-proof__card { position: relative; z-index: 1; }
+  .landing--lc .lc-proof--1 .lc-proof__side .lc-snap { rotate: 0deg; } /* the photos' own tilt classes would cancel the lean (6 + -4 = 2) */
+  /* a radial fan: each photo's axis points at the card's center, so the top ones lean down toward it, the middle is straight, the bottom ones lean up toward it */
+  /* small differences on purpose, so the fan is not mirrored: each photo has its own lean, a few px of offset and a slightly different tuck behind the card */
+  .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(1) { rotate: 5deg; translate: 6px -4px; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(2) { rotate: -1.5deg; translate: -5px 7px; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(3) { rotate: -7deg; translate: 9px 3px; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(1) { rotate: -6.5deg; translate: -4px 8px; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { rotate: 2deg; translate: 7px -5px; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(3) { rotate: 4.5deg; translate: -8px -3px; }
+  .landing--lc .lc-proof--1 .lc-proof__side li + li { margin-top: -1.1rem; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(2) { margin-inline: 1.25rem -1.25rem; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { margin-inline: -1.25rem 1.25rem; }
+}
+}
+/* 2: a wall of overlapping tilted photos over a wide text block. */
+.landing--lc .lc-proof--2 .lc-proof__wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.75rem; }
+.landing--lc .lc-proof--2 .lc-proof__card { padding: clamp(1.25rem, 3vw, 2.25rem); }
+@media (min-width: 48rem) {
+  .landing--lc .lc-proof--2 .lc-proof__wall { display: flex; justify-content: center; margin-bottom: -1.25rem; position: relative; z-index: 1; }
+  .landing--lc .lc-proof--2 .lc-proof__wall li { flex: 0 1 15rem; min-width: 0; margin-left: -1.25rem; }
+  .landing--lc .lc-proof--2 .lc-proof__wall li:nth-child(even) { margin-top: 1.5rem; }
+  .landing--lc .lc-proof--2 .lc-proof__wall li:first-child { margin-left: 0; }
+  .landing--lc .lc-proof--2 .lc-proof__card { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 1rem 2.5rem; align-items: start; padding-top: 2.5rem; }
+  .landing--lc .lc-proof--2 .lc-proof__text { margin-top: 0; }
+}
+/* 3: one big group photo with two small ones over its corners, beside the text; the photo comes first on a phone. */
+.landing--lc .lc-proof--3 { display: grid; gap: 2.5rem; align-items: center; }
+.landing--lc .lc-proof--3 .lc-proof__cluster { position: relative; padding: 0 0 2.5rem; }
+.landing--lc .lc-snap--sm { position: absolute; width: 38%; bottom: 0; }
+.landing--lc .lc-snap--a { left: -2%; }
+.landing--lc .lc-snap--b { right: -2%; }
+@media (min-width: 48rem) {
+  .landing--lc .lc-proof--3 { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 3.5rem; }
+}
+
+
+/* ---- Calm heroes (?hero=flat, soft, voyage, haven; voyage is the default, ?hero=current the busy one): no prizes in the hero (they join More loot).
+   Sizes taken from the drawings are in percent of the box's own width (the art's aspect ratio, never stretched), so every band runs edge to edge in any browser; --hs is only a length for padding. ---- */
+.landing--lc[data-hero] { --hs: calc(50rem / 1024); }
+@media (min-width: 48rem) { .landing--lc[data-hero] { --hs: calc(100vw / 1440); } }
+.landing--lc[data-hero] .lc-hero { container-type: inline-size; }
+.landing--lc[data-hero] .lc-hero__logo { width: clamp(6.5rem, 17cqw, 15.5rem); }
+.landing--lc[data-hero] .lc-hero__logo--lockup { width: auto; }
+.landing--lc[data-hero] .lc-hero__copy { gap: clamp(1rem, 2vw, 1.75rem); }
+.landing--lc[data-hero] .lc-hero__eligibility { margin-top: 0.5rem; }
+.landing--lc[data-hero] .lc-guard::before { content: none; }
+.landing--lc[data-hero] .lc-guard { height: 100cqw; margin-block: 0; }
+.landing--lc[data-hero] .lc-boss { left: 14%; bottom: calc(26 * var(--hs)); width: 72%; filter: drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow)); }
+
+/* flat: the pale sky of the footer, his hills along the bottom (the same cut as the footer's hills): full width, the art's own ratio, anchored to the bottom. */
+.landing--lc[data-hero="flat"] .lc-backdrop { background: #CEEEFD; }
+.landing--lc[data-hero="flat"] .lc-backdrop::after { content: none; }
+.landing--lc[data-hero="flat"] .lc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(350 * 50rem / 1024); background: url("landing/footer-hills.svg") left bottom / 50rem auto no-repeat; }
+@media (min-width: 48rem) { .landing--lc[data-hero="flat"] .lc-ground { height: auto; aspect-ratio: 1440 / 350; background-size: 100% auto; } }
+/* soft: the painting at a fraction of its strength over the sky, no wash needed, and the bottom still melts into the page blue. */
+.landing--lc[data-hero="soft"] .lc-backdrop img { opacity: 0.13; }
+.landing--lc[data-hero="soft"] .lc-backdrop::after { background: linear-gradient(to bottom, transparent 70%, var(--lc-sky) 98%); }
+
+@media (min-width: 48rem) {
+  .landing--lc[data-hero] .lc-stage { min-height: clamp(38rem, 57cqw, 60rem); padding-top: clamp(2rem, 5cqw, 5rem); }
+  .landing--lc[data-hero] .lc-hero__copy { width: 44%; padding-bottom: calc(110 * var(--hs)); }
+  .landing--lc[data-hero] .lc-guard { position: absolute; inset: 0; height: auto; }
+  .landing--lc[data-hero] .lc-boss { left: auto; right: 2%; bottom: calc(26 * var(--hs)); width: clamp(17rem, 42cqw, 42rem); }
+  .landing--lc[data-hero="soft"] .lc-boss { bottom: calc(40 * var(--hs)); }
+}
+.landing--lc .lc-more__item:nth-child(9) { --r: -3deg; }
+.landing--lc .lc-more__item:nth-child(10) { --r: 4deg; }
+.landing--lc .lc-more__item:nth-child(11) { --r: -4deg; }
+.landing--lc .lc-more__item:nth-child(12) { --r: 3deg; }
+
+/* ---- Shared by voyage and haven: the painting keeps its full strength and is darkened with a deep blue multiply tint, deepest behind the words, never washed toward the sky. White text, no dark strokes. ---- */
+.landing--lc[data-hero="haven"] .lc-hero__tagline { color: #fff; font-family: var(--font-display); letter-spacing: -0.01em; text-shadow: none; }
+.landing--lc[data-hero="voyage"] .lc-hero__eligibility, .landing--lc[data-hero="haven"] .lc-hero__eligibility { color: #fff; }
+.landing--lc[data-hero="haven"] .lc-backdrop::after { background: linear-gradient(to right, #33498f, #4a68b4 55%, #6a8ad0); mix-blend-mode: multiply; }
+.landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(9rem, 52cqw, 16rem); }
+.landing--lc[data-hero="haven"] .lc-hero__tagline { font-size: clamp(1.25rem, 6.2cqw, 2rem); line-height: 1.15; }
+.landing--lc[data-hero="haven"] .lc-hero__tagline span { display: block; white-space: nowrap; }
+
+/* ---- voyage (voyage.hackclub.com's layout, his original hero painting with the fighter and the boss): logo, one big line, a compact card with the button. ---- */
+/* the new, more saturated painting fills the whole hero at full height (cover, anchored right so the boss and the fighter stay in view) and is dimmed with a navy tint: even over all of it, a bit deeper behind the words */
+.landing--lc[data-hero="voyage"] .lc-backdrop { background: #1c2a66; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; }
+/* The darkening (his pick, version A, as at 5f88f0a1): a flat navy tint, deeper behind the words, no filters. --p* are the phone's top, middle and bottom tint, --d* the desktop's left, middle and right. */
+.landing--lc[data-hero="voyage"] { --dim-filter: none; --pa: 0.62; --pb: 0.44; --pc: 0.36; --da: 0.6; --db: 0.4; --dc: 0.32; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { filter: var(--dim-filter); }
+.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / var(--pa)), rgb(10 22 64 / var(--pb)) 45%, rgb(10 22 64 / var(--pc))); mix-blend-mode: normal; }
+.landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
+.landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(6rem, 32cqw, 8.5rem); }
+/* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines; together about as tall as the logo */
+.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2rem, 12.5cqw, 3rem); }
+.landing--lc[data-hero="voyage"] .lc-line--make { color: #fff; -webkit-text-stroke-color: var(--color-blue); }
+.landing--lc[data-hero="voyage"] .lc-line { text-shadow: none; }
+.landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.4rem); }
+/* the call to action: one white bar like the step cards (lavender bottom edge) holding the email box and the pink button. The yellow note is tucked over its top-left edge; the three stickers
+   stand up from behind its top edge, inside its width, and the "Join" line sits under it in white. */
+.landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; align-items: stretch; width: min(100%, 40rem); margin-top: 2.2rem; }
+.landing--lc[data-hero="voyage"] .lc-bar { position: relative; z-index: 2; display: flex; flex-direction: column; --bar-pad: 0.5rem; --bar-r: 0.8rem; gap: 0.5rem; padding: var(--bar-pad); border-radius: calc(var(--bar-r) + var(--bar-pad)); background: var(--lc-card); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
+.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.75rem 0.9rem; border: 0; border-radius: var(--bar-r); background: var(--lc-row); color: var(--lc-ink); font: 600 1.2rem/1.3 var(--font-body); min-height: 0; box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); } /* recessed: a shadow along the top edge only; resets the base input's raised cream bottom edge */
+.landing--lc[data-hero="voyage"] .lc-bar__input::placeholder { color: #6b7399; }
+.landing--lc[data-hero="voyage"] .lc-bar__input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; display: flex; }
+.landing--lc[data-hero="voyage"] .lc-btn .cta { flex: 1 1 auto; display: flex; }
+.landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { flex: 1 1 auto; justify-content: center; }
+.landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.3rem; }
+.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.15rem/1.1 var(--font-display); }
+/* the two captions under the bar are one style: same size, weight and color */
+.landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { display: block; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 800 1.06rem/1.3 var(--font-body); text-align: left; white-space: nowrap; }
+.landing--lc[data-hero="voyage"] .lc-pill { margin: 0.7rem 0 0; }
+.landing--lc[data-hero="voyage"] .lc-pill strong { font-weight: 800; }
+.landing--lc[data-hero="voyage"] .lc-hero__eligibility { margin: 0.1rem 0 0; }
+/* the stickers: a fan from one pivot just above the bar's top-right, inside the bar's width, lower parts hidden by the bar */
+.landing--lc[data-hero="voyage"] .lc-fan { right: 6rem; top: 0; z-index: 0; font-size: 0.72rem; }
+.landing--lc[data-hero="voyage"] .lc-fan__card { left: var(--x); transform-origin: 50% 100%; translate: -50% -72%; filter: drop-shadow(0.07em 0 0 #fff) drop-shadow(-0.07em 0 0 #fff) drop-shadow(0 0.07em 0 #fff) drop-shadow(0 -0.07em 0 #fff) drop-shadow(0.1em 0.16em 0 var(--lc-shadow)); }
+.landing--lc[data-hero="voyage"] .lc-fan__card--1 { --turn: -16deg; --w: 6em; --x: -3.4em; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 4deg; --w: 3.8em; --x: 0.1em; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: 15deg; --w: 6em; --x: 3.6em; }
+/* the wave: his footer wave at the art's own ratio, always the section's full width (on a phone a fixed 50rem, cropped on the right), with solid page blue under it */
+/* a gentle, shallow divider (a simple curve about 35px crest to trough at 1440), always the section's full width, with page blue under it */
+.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 70; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'%3E%3Cpath d='M0 46C300 10 640 10 880 40S1250 64 1440 28V70H0Z' fill='%23b1ddfd'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
+
+/* ---- haven (haven.hackclub.com's layout): the darkened painting framed by a thin light line, words left, the boss as the feature with a hand-lettered label and arrow, "more info" at the bottom. ---- */
+.landing--lc[data-hero="haven"] .lc-hero::after { content: ""; position: absolute; z-index: 1; inset: 0.75rem; border: 2px solid rgb(255 255 255 / 0.5); border-radius: 1rem; pointer-events: none; }
+.landing--lc[data-hero="haven"] .lc-stage { padding-top: clamp(2.5rem, 6cqw, 5rem); padding-bottom: 5rem; }
+.landing--lc[data-hero="haven"] .lc-guard { height: auto; margin: 1.5rem 0 0; display: flex; flex-direction: column; align-items: center; }
+.landing--lc[data-hero="haven"] .lc-boss { position: static; width: 72%; max-width: 22rem; }
+.landing--lc .lc-boss-label { position: relative; align-self: flex-start; margin: 0 0 0.25rem; padding-right: 3.5rem; rotate: -3deg; color: #fff; font: 400 clamp(1.1rem, 4.4cqw, 1.5rem)/1.15 var(--font-display); max-width: 19rem; }
+.landing--lc .lc-boss-label__arrow { position: absolute; left: 100%; top: 40%; width: 3.2rem; height: auto; margin-left: -3.4rem; rotate: 8deg; }
+.landing--lc .lc-hero__more { position: absolute; z-index: 2; left: 50%; bottom: 1.6rem; translate: -50% 0; display: grid; justify-items: center; color: #fff; font: 700 1rem/1.2 var(--font-body); text-decoration: none; }
+.landing--lc .lc-hero__more:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 0.5rem; }
+
+@media (min-width: 48rem) {
+  /* an even dim over everything, deeper behind the words on the left */
+  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, rgb(10 22 64 / var(--da)), rgb(10 22 64 / var(--db)) 40%, rgb(10 22 64 / var(--dc))); }
+  .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(38rem, 100svh, 64rem); padding-top: clamp(3.5rem, 7cqw, 6rem); padding-bottom: calc(110 * var(--hs)); }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
+  .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2.5rem, 4.2cqw, 4.75rem); }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 21rem; max-width: 100%; }
+  .landing--lc[data-hero="voyage"] .lc-bar { flex-direction: row; align-items: stretch; gap: 0.5rem; --bar-pad: 0.5rem; }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { flex: 1 1 auto; padding-block: 0.8rem; }
+  .landing--lc[data-hero="voyage"] .lc-btn { flex: none; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: none; }
+  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.15rem; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 0.72rem; right: 6rem; }
+  .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 76% 40%; }
+  .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(11rem, 26cqw, 24rem); }
+  .landing--lc[data-hero="haven"] .lc-stage { min-height: clamp(38rem, 53cqw, 56rem); }
+  .landing--lc[data-hero="haven"] .lc-hero__copy { width: 46%; padding-bottom: 0; }
+  .landing--lc[data-hero="haven"] .lc-hero__tagline { font-size: clamp(1.8rem, 3cqw, 3.1rem); }
+  .landing--lc[data-hero="haven"] .lc-guard { position: absolute; inset: auto var(--lc-edge) 5.5rem 50%; top: clamp(2rem, 5cqw, 5rem); margin: 0; justify-content: flex-end; }
+  .landing--lc[data-hero="haven"] .lc-boss { width: clamp(16rem, 36cqw, 36rem); max-width: none; }
+  .landing--lc[data-hero="haven"] .lc-boss-label { margin-left: 4%; }
+  .landing--lc .lc-hero__more { bottom: 2.4rem; }
+}
+
+/* voyage: like the live site, the first step card peeks up over the bottom of the hero (over the wave and the art's lower edge), so the first screen shows there is more below. */
+.landing--lc[data-hero="voyage"] .lc-steps { margin-top: -3.4rem; z-index: 2; }
+
+
+/* voyage hero hierarchy (from the design review): the tagline and the sign-up bar are the loudest things on screen, the logo is smaller. On desktop the whole left group scales as one unit
+   from --u (14.4px at 1440, a little bigger at 1920, never tiny at 1024), everything inside is in em of it, and the group sits in the vertical middle, moved in from the edge
+   (13% of the width) so it balances the boss and the fighter. */
+@media (min-width: 48rem) {
+  .landing--lc[data-hero="voyage"] .lc-stage { display: flex; flex-direction: column; justify-content: center; max-width: none; padding-inline: 13vw 0; padding-top: clamp(2rem, 4vw, 4rem); padding-bottom: clamp(7rem, 11vw, 10rem); }
+  .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.9rem, 1vw, 1rem); font-size: var(--u); gap: 1em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: 16.7em; margin-left: -0.3em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: 3.6em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 30.5em; margin-top: 2em; }
+  .landing--lc[data-hero="voyage"] .lc-bar { --bar-pad: calc(0.56 * var(--u)); --bar-r: calc(0.9 * var(--u)); gap: var(--bar-pad); }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.25em; padding: 0.68em 0.8em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.25em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; padding-inline: 1em 0.9em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.1em; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.05em; right: 8.4em; }
+  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.04em; }
+  .landing--lc[data-hero="voyage"] .lc-pill { margin-top: 0.8em; }
+}
+
+
+/* ---- ?loot=11..13: three ideas to replace the "More loot" grid, a real project as the example and a few huge real prizes, no price list (the default grid above stays until one is picked) ---- */
+.landing--lc .lcl { text-align: center; max-width: none; padding-inline: var(--lc-edge); }
+.landing--lc .lcl h2 { text-wrap: balance; }
+.landing--lc .lcl .lc-tag { --tag-fs: 1.35rem; }
+.landing--lc .lcl-art { display: grid; place-items: center; width: auto; --o: 4px; }
+.landing--lc .lcl-h-8 { --h: 8rem; } .landing--lc .lcl-h-14 { --h: 14rem; } .landing--lc .lcl-h-16 { --h: 16rem; } .landing--lc .lcl-h-17 { --h: 17rem; } .landing--lc .lcl-h-20 { --h: 20rem; } .landing--lc .lcl-h-24 { --h: 24rem; } .landing--lc .lcl-h-30 { --h: 30rem; } .landing--lc .lcl-h-34 { --h: 34rem; }
+.landing--lc .lcl-art .lc-sticker__img { width: auto; max-width: 100%; max-height: calc(var(--h, 8rem) * 0.62); }
+@media (min-width: 48rem) { .landing--lc .lcl-art .lc-sticker__img { max-height: var(--h, 8rem); } }
+.landing--lc .lcl-sentence { margin: 1.25rem 0 0; font: 600 var(--lc-body)/1.5 var(--font-body); text-wrap: balance; }
+.landing--lc .lcl-label { display: inline-block; position: relative; margin-top: -0.9rem; padding: 0.15rem 0.8rem 0.25rem; border-radius: 0.6rem; background: var(--color-pink); color: #fff; font: 400 1.25rem/1.2 var(--font-display); rotate: -3deg; box-shadow: 0.12rem 0.18rem 0 var(--lc-shadow); }
+/* the real project card: its screenshot, name and hours */
+.landing--lc .lcl-proj { margin: 0; padding: 0.75rem 0.75rem 1rem; border-radius: 1.75rem; background: #fff; color: var(--lc-ink); box-shadow: 0 0.3rem 0 var(--lc-card-edge); text-align: left; }
+.landing--lc .lcl-proj__shot { display: block; width: 100%; height: auto; border-radius: 1.1rem; }
+.landing--lc .lcl-proj figcaption { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.85rem 0.5rem 0; }
+.landing--lc .lcl-proj b { font: 400 1.5rem/1.1 var(--font-display); }
+.landing--lc .lcl-proj span { color: var(--color-blue); font: 400 1.25rem/1.2 var(--font-display); }
+/* the one sale touch beside a prize: a big pink SALE sticker, hard shadow */
+.landing--lc .lcl-sale { position: absolute; z-index: 3; display: grid; place-items: center; width: 6.5rem; height: 6.5rem; border-radius: 50%; background: var(--color-pink); color: #fff; rotate: 12deg; box-shadow: 0.2rem 0.3rem 0 var(--lc-shadow); }
+.landing--lc .lcl-sale b { font: 400 2rem/1 var(--font-display); letter-spacing: -0.01em; }
+.landing--lc .lcl-arrow { position: relative; display: block; width: 4rem; color: #fff; filter: drop-shadow(0 0.12rem 0 var(--lc-shadow)); }
+.landing--lc .lcl-arrow .lc-scribble-cell { display: block; }
+.landing--lc .lcl-coins { position: absolute; left: 50%; top: 100%; translate: -50% 0.25rem; white-space: nowrap; color: var(--color-blue); font: 400 1.25rem/1.2 var(--font-display); filter: none; text-shadow: none; }
+/* 11: the real project card big on the left, an arrow, two huge prizes */
+.landing--lc .lcl--11 { max-width: 75rem; margin-inline: auto; }
+.landing--lc .lcl-ex { display: grid; justify-items: center; gap: 2.25rem; margin-top: 2rem; }
+.landing--lc .lcl-ex .lcl-proj { width: min(100%, 24rem); }
+.landing--lc .lcl-arrow { margin-bottom: 1.5rem; }
+.landing--lc .lcl-ex__prizes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
+.landing--lc .lcl-big { position: relative; display: grid; justify-items: center; margin: 0; }
+.landing--lc .lcl-big .lc-tag__pill { top: 2%; left: auto; right: 0; translate: 0 0; }
+.landing--lc .lcl-big--a { rotate: -4deg; } .landing--lc .lcl-big--b { rotate: 4deg; }
+@media (min-width: 48rem) {
+  .landing--lc .lcl-ex { grid-template-columns: 28rem 4rem 1fr; align-items: center; gap: 2rem; }
+  .landing--lc .lcl-ex .lcl-proj { width: 28rem; }
+  .landing--lc .lcl-arrow { margin-bottom: 0; } .landing--lc .lcl-arrow .lc-scribble-cell { rotate: -78deg; }
+  .landing--lc .lcl-ex__prizes { gap: 2rem; }
+}
+/* 12: scatter, huge tilted prizes bleeding off both page edges, the project card in the middle */
+.landing--lc .lcl--12 { padding-inline: 0; }
+.landing--lc .lcl-field { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 0; }
+.landing--lc .lcl-f { position: relative; margin: 0; }
+.landing--lc .lcl-f--a { rotate: -8deg; margin-left: -4rem; } .landing--lc .lcl-f--b { rotate: 6deg; margin-right: -4rem; }
+.landing--lc .lcl-f--card { grid-column: 1 / -1; order: 3; width: min(100%, 22rem); margin-inline: auto; rotate: -2deg; padding-inline: var(--lc-edge); }
+.landing--lc .lcl-f--c { order: 4; rotate: -5deg; margin-left: -3rem; } .landing--lc .lcl-f--d { order: 5; rotate: 7deg; margin-right: -4rem; }
+.landing--lc .lcl-f .lcl-sale { right: 4%; top: 6%; width: 5.25rem; height: 5.25rem; } .landing--lc .lcl-f .lcl-sale b { font-size: 1.6rem; }
+@media (min-width: 64rem) {
+  .landing--lc .lcl--12 { position: relative; }
+  .landing--lc .lcl-field { display: block; position: relative; height: 43rem; }
+  .landing--lc .lcl-f { position: absolute; }
+  .landing--lc .lcl-f--a { left: -3%; top: 0; margin: 0; rotate: -8deg; } .landing--lc .lcl-f--b { right: -6%; top: 1rem; margin: 0; rotate: 6deg; }
+  .landing--lc .lcl-f--c { left: 14%; bottom: 0; top: auto; margin: 0; rotate: -6deg; } .landing--lc .lcl-f--d { right: 9%; bottom: 0; margin: 0; rotate: 7deg; }
+  .landing--lc .lcl-f--card { left: 50%; top: 50%; translate: -50% -50%; width: 26rem; padding: 0; order: 0; rotate: -2deg; }
+  .landing--lc .lcl-f .lcl-sale { right: 2%; top: 3%; width: 7rem; height: 7rem; } .landing--lc .lcl-f .lcl-sale b { font-size: 2.1rem; }
+}
+/* 13: a full-width band, the project on one side, a huge prize overlapping the band's edges */
+.landing--lc .lcl--13 { padding-inline: 0; }
+.landing--lc .lcl-band { background: var(--lc-card-edge); }
+.landing--lc .lcl-band__in { display: grid; gap: 1.5rem; max-width: 75rem; margin-inline: auto; padding: 2.5rem var(--lc-edge); }
+.landing--lc .lcl-band__copy { display: grid; justify-items: center; }
+.landing--lc .lcl-band__copy .lcl-proj { width: min(100%, 24rem); }
+.landing--lc .lcl-hero { position: relative; display: grid; justify-items: center; margin: 0 0 -5rem; rotate: 4deg; }
+.landing--lc .lcl-band { margin-bottom: 5rem; }
+.landing--lc .lcl-band .lcl-sentence { font-size: 1.25rem; }
+.landing--lc .lcl-hero .lcl-sale { right: 12%; top: 4%; }
+@media (min-width: 48rem) {
+  .landing--lc .lcl-band__in { grid-template-columns: 1fr 1fr; align-items: center; min-height: 22rem; }
+  .landing--lc .lcl-band__copy { justify-items: start; text-align: left; }
+  .landing--lc .lcl-hero { margin: -6rem 0; }
+  .landing--lc .lcl-band { margin-block: 6rem 4rem; }
+}
+
+/* the sale line above the prize section's heading: a pink pill, white text (between the heading and body sizes), hard tinted shadow, centered */
+.landing--lc .lc-salehead { width: fit-content; max-width: 100%; margin: 0 auto 0.5rem; padding: 0.3em 1em 0.4em; border-radius: 1.5rem; background: var(--color-pink); color: #fff; box-shadow: 0.15rem 0.25rem 0 var(--lc-shadow); font: 400 1.5rem/1.2 var(--font-display); text-align: center; text-wrap: balance; rotate: -1.5deg; }
+@media (min-width: 48rem) { .landing--lc .lc-salehead { font-size: 1.75rem; } }

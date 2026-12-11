@@ -49,6 +49,9 @@ module Privacy
         # They have no foreign key (the subject is a type and an id), so the cascade cannot do it. Rows made BY the person (a
         # staff member) stay with no actor, and rows about their orders and projects stay (see RETENTION_RULES).
         AdminAudit::Retained.about_person(user_ids).delete_all
+        # Addresses typed into the landing sign-up box: the cascade takes the row linked to the account; this also takes a row for the same
+        # address that never got linked (typed again, or typed in another case), so no lead for the person is left.
+        SignupLead.where(email: lead_emails(user_ids)).delete_all
         stored_objects = queue_stored_objects(user_ids)
         removed = User.where(id: user_ids).delete_all
         Team.sweep_empty! # a team whose last member was just deleted goes too (memberships cascaded)
@@ -64,6 +67,10 @@ module Privacy
     end
 
     private
+
+    def lead_emails(user_ids)
+      (User.where(id: user_ids).pluck(:email) + @subject.emails).compact.map { |e| e.to_s.strip.downcase }.uniq
+    end
 
     # A cascade deletes rows, never the objects they point at, so every R2 key of the person's rows goes to the outbox here, in this transaction,
     # BEFORE the users row (and with it the rows) is deleted. The rows are locked first (the users row too: a child insert takes a share lock on

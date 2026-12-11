@@ -1,0 +1,39 @@
+<%# locals: (variant:) -%>
+<%# "What's Hack Club?": social proof with real event photos, in three layouts for comparing (?proof=1..3, LandingController::PROOF_STYLES). The copy, photos and stats are the same in all three. -%>
+<% copy = capture do %>
+  <h2 id="proof-title">What's Hack Club?</h2>
+  <div class="lc-proof__text">
+    <p><a href="https://hackclub.com/">Hack Club</a> is a <b>501(c)(3) nonprofit</b> that runs programs and events to get more teenagers building and shipping real projects.</p>
+    <p>It's a community of <b>100,000+ high schoolers in 119 countries</b> who learn by making things: games, apps, hardware, art. Nobody needs experience to start.</p>
+    <p>Battletown is one of its <b>You Ship, We Ship</b> programs. You build something, and Hack Club ships you a prize.</p>
+    <p class="lc-proof__stats"><span class="lc-stat"><b>100k+</b> members</span> <span class="lc-stat"><b>119</b> countries</span></p>
+  </div>
+<% end %>
+<section class="lc-proof lc-proof--<%= variant %>" aria-labelledby="proof-title">
+  <% case variant %>
+  <% when "2" %>
+    <ul class="lc-proof__wall" aria-label="Photos from Hack Club events">
+      <% %i[midnight gadget tables hilltop campfire breadboard].each_with_index do |key, i| %>
+        <li><%= hackclub_snap(key, "lc-tilt-#{i + 1}") %></li>
+      <% end %>
+    </ul>
+    <div class="lc-card lc-proof__card"><%= copy %></div>
+  <% when "3" %>
+    <div class="lc-proof__cluster" aria-label="Photos from Hack Club events">
+      <%= hackclub_snap(:midnight, "lc-snap--big lc-tilt-2") %>
+      <%= hackclub_snap(:gadget, "lc-snap--sm lc-snap--a lc-tilt-5") %>
+      <%= hackclub_snap(:breadboard, "lc-snap--sm lc-snap--b lc-tilt-3") %>
+    </div>
+    <div class="lc-card lc-proof__card"><%= copy %></div>
+  <% else %>
+    <div class="lc-proof__layout">
+      <div class="lc-card lc-proof__card"><%= copy %></div>
+      <ul class="lc-proof__side lc-proof__side--l" aria-label="Photos from Hack Club events">
+        <% %i[midnight tables campfire].each_with_index do |key, i| %><li><%= hackclub_snap(key, "lc-tilt-#{[ 1, 3, 5 ][i]}") %></li><% end %>
+      </ul>
+      <ul class="lc-proof__side lc-proof__side--r" aria-label="More photos from Hack Club events">
+        <% %i[gadget hilltop breadboard].each_with_index do |key, i| %><li><%= hackclub_snap(key, "lc-tilt-#{[ 2, 4, 6 ][i]}") %></li><% end %>
+      </ul>
+    </div>
+  <% end %>
+</section>

@@ -41,7 +41,7 @@ shared:
     # Visitor and account
     landing_viewed: {}
     landing_cta_clicked:
-      cta: { enum: [ hero, hero_sign_in, final ] }
+      cta: { enum: [ hero, hero_sign_in, dock ] }
     landing_scrolled_to:
       section: { enum: [ hero, how, fight, prizes, faq, final ] }
     referral_link_hit:

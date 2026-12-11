@@ -25,6 +25,7 @@ Rails.application.routes.draw do
   post "dashboard/tour", to: "dashboard#tour", as: :dashboard_tour
   # The live boss stage (signed in and onboarded): the fighters, the boss's health and the sentences, as JSON for boss_fighters_controller.js.
   get "boss/fighters", to: "boss_fighters#show", as: :boss_fighters, format: false
+  post "signup_leads", to: "signup_leads#create", format: false
   get "onboarding", to: "onboardings#show", format: false
   # People coming from another Hack Club YSWS (YswsImport::PROGRAMS: Crescent, Terra) keep building here: /<program> is the announcement link and its
   # landing page; the rest is the choice they make after signing in (YswsImportsController, the program in the path). The routes of each program

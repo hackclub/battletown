@@ -67,13 +67,14 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "an archived item is gone from the landing page for signed-out visitors" do
+    landing_prize!(name: "Landing pinetime")
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
-    archive("poster")
+    assert_select ".lc-more__name", text: /\ALanding pinetime/
+    archive(LandingHelper::MORE_LOOT_KEYS.first)
     get "/"
     assert_response :success
-    assert_select ".prize h3", text: "Logitech G203", count: 0
-    assert_select ".prize", Prize.paid.size
+    assert_select ".lc-more__name", text: /\ALanding pinetime/, count: 0
+    assert_select ".lc-more__item", 0
   end
 
   test "an archived item is gone from the onboarding picker but a stored pick of it still works" do
@@ -106,10 +107,12 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "a prize that was archived and then restored comes back everywhere" do
-    archive("poster")
-    ShopItem.find_by!(key: "poster").update!(active: true)
+    landing_prize!(name: "Landing pinetime")
+    key = LandingHelper::MORE_LOOT_KEYS.first
+    archive(key)
+    ShopItem.find_by!(key: key).update!(active: true)
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
+    assert_select ".lc-more__name", text: /\ALanding pinetime/
   end
 
   # --- orders keep working ---
@@ -223,12 +226,13 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
 
   test "an item's picture appears on the shop, the landing page and the onboarding picker, from this site only" do
     processed = ShipImages::Processor.call(upload_file(png_bytes(80, 40)), config: ShopItems::Config.current)
-    ShopItem.find_by!(key: "poster").tap { |item| item.attach_image(processed) }.save!
-    path = ShopItem.without_content.find_by!(key: "poster").image_path
-    cutout_path = ShopItem.without_content.find_by!(key: "poster").cutout_image_path
+    key = LandingHelper::MORE_LOOT_KEYS.first
+    landing_prize!(key).tap { |item| item.attach_image(processed) }.save!
+    path = ShopItem.without_content.find_by!(key: key).image_path
+    cutout_path = ShopItem.without_content.find_by!(key: key).cutout_image_path
 
     get "/"
-    assert_equal [ cutout_path ], css_select(".prize img").map { |img| img["src"] }.grep(%r{/shop/items/})
+    assert_equal [ cutout_path ], css_select(".lc-more__item img").map { |img| img["src"] }.grep(%r{/shop/items/})
     sign_in_as users(:new_user)
     get onboarding_step_path("prize")
     assert_equal [ path ], css_select(".choice__image").map { |img| img["src"] }
@@ -246,11 +250,12 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   # --- no extra queries ---
 
   test "the catalogue costs the landing page one query however many prizes there are" do
+    (LandingHelper::HERO_LOOT_KEYS + LandingHelper::MORE_LOOT_KEYS).each { |key| landing_prize!(key) }
     assert_equal 1, catalogue_queries { get "/" }
     ShopItem.insert_all!(10.times.map { |i| { key: "extra_#{i}", name: "Extra #{i}", description: "", coins: 5 + i, tier: "shop", kind: "regular", position: 100 + i, active: true, created_at: Time.current, updated_at: Time.current } })
     Prize.reload!
     assert_equal 1, catalogue_queries { get "/" }
-    assert_select ".prize", Prize.paid.size
+    assert_select ".lc-more__item", LandingHelper::HERO_LOOT_KEYS.size + LandingHelper::MORE_LOOT_KEYS.size # the landing page shows its fixed set, not every prize
   end
 
   test "the catalogue costs the shop page one query" do
@@ -282,11 +287,12 @@ class ShopCataloguePagesTest < ActionDispatch::IntegrationTest
   end
 
   test "a catalogue change shows on the very next request" do
+    landing_prize!(name: "Landing pinetime")
     get "/"
-    assert_select ".prize h3", text: "Logitech G203"
-    ShopItem.find_by!(key: "poster").update!(name: "Big poster")
+    assert_select ".lc-more__name", text: /\ALanding pinetime/
+    ShopItem.find_by!(key: LandingHelper::MORE_LOOT_KEYS.first).update!(name: "Big pinetime")
     get "/"
-    assert_select ".prize h3", text: "Big poster"
-    assert_select ".prize h3", text: "Logitech G203", count: 0
+    assert_select ".lc-more__name", text: /\ABig pinetime/
+    assert_select ".lc-more__name", text: /\ALanding pinetime/, count: 0
   end
 end

@@ -577,16 +577,13 @@ class AdminShopItemsTest < ActionDispatch::IntegrationTest
     assert_select rows[1], "button[disabled]", 0
   end
 
-  test "order on the shop, the landing page and the onboarding picker follows the positions staff set" do
+  test "the catalogue order the shop and the onboarding picker use follows the positions staff set" do
     admin!
     first = Prize.paid.first.key
     patch "/admin/shop/#{first}/move", params: { direction: "down" }
     expected = Prize.paid.map(&:key)
     assert_equal first, expected[1]
-
-    delete logout_path
-    get "/"
-    assert_equal expected, css_select(".prize h3").map(&:text).map { |name| Prize.paid.find { |prize| prize.name == name }.key }
+    # The landing page is not in this test: it shows a fixed set of prizes in its own order (LandingHelper), so the staff order does not reach it.
   end
 
   # --- audit ---

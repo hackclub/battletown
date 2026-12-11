@@ -6,6 +6,11 @@ module LandingHelper
     HERO_ART_WIDTHS.to_h { |w| [ "landing/hero-art-#{w}.webp", "#{w}w" ] }
   end
 
+  # The voyage hero's painting, his more saturated version, at the same four widths (landing/hero-art-v4-*.webp).
+  def hero_art_v4_srcset
+    HERO_ART_WIDTHS.to_h { |w| [ "landing/hero-art-v4-#{w}.webp", "#{w}w" ] }
+  end
+
   # Armand's product photos for the podiums (app/assets/images/landing/prizes/). They were made for another program's
   # lineup (8BitDo, Keychron ... from Savepoint), so only a photo that honestly shows a catalogue prize is wired up, by
   # its key in config/prizes.yml. The rest of the photos wait in that folder for the final lineup: give a prize an
@@ -17,6 +22,56 @@ module LandingHelper
   def prize_art(prize)
     prize.cutout_image.presence || prize.image.presence || PRIZE_ART[prize.key]
   end
+
+  # The sale strip under the hero shows this many discounted prizes, the biggest cuts first.
+  SALE_STRIP_COUNT = 4
+
+  # Percent off, rounded down so "up to N% off" never claims more than a real price cut (was_coins to coins).
+  def sale_percent_off(prize) = ((1 - prize.coins.fdiv(prize.was_coins)) * 100).floor
+
+  # The prizes on sale now (ShopItems::Sale, config/shop_sale.yml) that have a picture, one per product, biggest cut first. Empty when no sale is live.
+  def landing_sale_prizes(prizes)
+    landing_prizes(prizes).select { |prize| prize.on_sale? && prize_art(prize) }.sort_by { |prize| -sale_percent_off(prize) }
+  end
+
+  # The "up to N% off" number: the biggest real cut among all prizes on sale, nil when none is.
+  def landing_sale_percent(prizes) = landing_prizes(prizes).select(&:on_sale?).map { |prize| sale_percent_off(prize) }.max
+
+  # The hero's loot, which the boss guards: printer, laptop, keyboard, mouse. Prizes missing from the catalogue (or with no picture) are skipped.
+  HERO_LOOT_KEYS = %w[bambu_a1_mini framework_grant aula_f75 logitech_mx_master_4].freeze
+  # "More loot" below the steps: eight other real prizes with a picture, four columns by two rows.
+  MORE_LOOT_KEYS = %w[ugee_drawing_tablet pinetime pinecil steam_gift_card_50 logitech_g_pro_x_superlight_2_black 8bitdo_ultimate_2 credits_3d_printing free_domain].freeze
+
+  # DEV PLACEHOLDER for the ?loot=11..13 options: a real approved ship goes here only after Armand picks one and handles consent. The numbers are plain math
+  # (10 coins per shipped hour); the screenshot is a labeled stand-in image, never a real person's work.
+  LOOT_EXAMPLE = { name: "Example project", hours: 13, coins: 130 }.freeze
+
+  # One real prize by key, for the ?loot=11..13 options.
+  def loot_prize(prizes, key) = landing_prizes(prizes).find { |prize| prize.key == key && prize_art(prize) }
+
+  def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }
+
+  # Real photos from Hack Club events (the same six Save Point uses), in app/assets/images/landing/hackclub/: [file, alt].
+  HACKCLUB_PHOTOS = {
+    midnight: [ "midnight.jpg", "About a hundred teenagers in a group photo under a big screen at Hack Club's Midnight event" ],
+    gadget: [ "gadget.jpg", "Three teenagers smiling at a gadget one of them built" ],
+    tables: [ "tables.jpg", "Teenagers coding side by side at long tables during a Hack Club event" ],
+    hilltop: [ "hilltop.jpg", "A big group of Hack Clubbers waving on a hilltop at sunset" ],
+    campfire: [ "campfire.jpg", "Teenagers around a campfire by the water at night" ],
+    breadboard: [ "breadboard.jpg", "Two teenagers laughing over a breadboard and a laptop" ]
+  }.freeze
+
+  def hackclub_photo(key) = HACKCLUB_PHOTOS.fetch(key)
+
+  # One event photo as a white-bordered sticker (landing_containers.css, .lc-snap); extra is its tilt and size classes.
+  def hackclub_snap(key, extra = nil)
+    file, alt = hackclub_photo(key)
+    tag.figure(image_tag("landing/hackclub/#{file}", alt: alt, loading: "lazy", decoding: "async"), class: [ "lc-snap", extra ])
+  end
+
+  # "110.2 hours" to "110.2" (the old price on a sale tag) and "46.3 hours" to "46.3 hrs".
+  def hours_number(text) = text.to_s.sub(/\s+hours?\z/, "")
+  def hours_short(text) = text.to_s.sub(/\s+hours?\z/, " hrs")
 
   # A trailing "(black)" / "(white)": parentheses holding only letters. "($25)" or "(8 GB)" hold a digit, so they are different
   # prizes, not versions of one.

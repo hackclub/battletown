@@ -201,3 +201,11 @@ holdout_percent: "staff: a message's holdout setting"
 max_sends_per_user: "staff: a message's per-player limit"
 trigger: "enum: one of the triggers the code lists (Dms::Triggers)"
 audience: "enum: one of the audiences the code lists (Dms::Audiences)"
+
+# --- Landing page design previews (LandingController, development and test only: production ignores them)
+hill: "enum: landing hill preview, a fixed list (dev and test only)"
+bg: "enum: landing background preview, a fixed list (dev and test only)"
+tag: "enum: landing sale-tag style preview, a fixed list (dev and test only)"
+hero: "enum: landing hero layout preview, a fixed list (dev and test only)"
+proof: "enum: landing proof-line preview, a fixed list (dev and test only)"
+loot: "enum: landing prize-grid preview, 11 to 13 (dev and test only)"

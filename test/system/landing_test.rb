@@ -16,8 +16,8 @@ class LandingSystemTest < ApplicationSystemTestCase
     visit root_path
 
     assert_selector "h1 img[alt='Battletown']"
-    assert_selector ".hero__tagline", text: /Build projects,\s+get gear/
-    assert_selector "h2", text: "How it works"
+    assert_selector ".lc-hero__tagline", text: /Make projects\s+Fight bosses\s+Get loot/
+    assert_selector "h2", text: "How Battletown works", visible: :all
     assert_selector "h2", text: "FAQ"
     # Turbo is imported by app/javascript/application.js through the importmap; if a pin 404s it never loads.
     assert_equal "object", page.evaluate_script("typeof window.Turbo")
@@ -30,7 +30,8 @@ class LandingSystemTest < ApplicationSystemTestCase
 
     visit root_path
     assert_no_selector ".hero button.hero__signin" # the hero has no sign-in line any more
-    first(".hero a.cta").click
+    fill_in "email", with: "system.test@example.com" # the hero's email box: stored as a lead, then the normal sign-up opens
+    first(".hero button.cta").click
 
     assert_current_path "/onboarding/age"
     skip_welcome
