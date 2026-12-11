@@ -10,7 +10,7 @@
 #
 # The times: `answered_at` is when the score was given (the newest one), or when the entry was started while it has none; text added later
 # does not move it, so a score is counted on the day it was given. `text_written_at` is when text was last written into the entry (nil while
-# it has none), for Nps::Feedback.wrote_recently?. `text_added_at` is when a later answer added text (nil when the text was all written at
+# it has none; a later score does not move it). `text_added_at` is when a later answer added text (nil when the text was all written at
 # once), for /admin/nps. `last_answer_at` is the latest of them: what Airtable's answered_at gets.
 #
 # The free text comes from a teen, so it can hold personal data: plain text only, at most TEXT_MAX characters per answer and

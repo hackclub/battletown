@@ -11,7 +11,7 @@ module Nps
   #   box that would go over NpsResponse::STORED_TEXT_MAX is refused with FULL_MESSAGE, and nothing of this answer is saved.
   # - A score replaces the one there (the newest wins), takes `source`, records `window_date` as the prompt it answered, and moves
   #   `answered_at` to `now`: `answered_at` is the score's time, so text added later never moves a score to another day in the stats.
-  # - Text that was added sets `text_written_at` (Nps::Feedback.wrote_recently?) and `text_added_at` (so /admin/nps can say a box was
+  # - Text that was added sets `text_written_at` and `text_added_at` (so /admin/nps can say a box was
   #   written to later) to `now`.
   # An answer that changes nothing (the same words again, no score) writes nothing.
   #

@@ -197,24 +197,12 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_empty Nps::DayEntry.full_columns(@user, texts, now: NOW + 1.day), "tomorrow is a new entry"
   end
 
-  test "wrote_recently? is true for words in either box in the last 3 days, and not for a score alone or older words" do
-    assert_not Nps::Feedback.wrote_recently?(@user, now: NOW)
-    NpsResponse.create!(user: @user, source: "orpheus", score: 9, answered_at: NOW - 1.day, prompt_window_date: (NOW - 1.day).to_date)
-    assert_not Nps::Feedback.wrote_recently?(@user, now: NOW), "a score with no words"
-    NpsResponse.create!(user: @user, source: "link", answered_at: NOW - 4.days, prompt_window_date: (NOW - 4.days).to_date, doing_well: "Old.")
-    assert_not Nps::Feedback.wrote_recently?(@user, now: NOW), "words older than the interval"
-    NpsResponse.where(answered_on: (NOW - 1.day).to_date).update_all(improve: "New.", text_written_at: NOW - 1.day)
-    assert Nps::Feedback.wrote_recently?(@user, now: NOW)
-    assert_not Nps::Feedback.wrote_recently?(users(:new_user), now: NOW), "only the person's own entries"
-  end
-
-  test "wrote_recently? counts from when the words were written: a score later the same day does not stretch it" do
+  test "a score later the same day does not move when the words were written" do
     written_at = Time.utc(2026, 11, 12, 8)
     feedback(improve: "Faster pages.", now: written_at) # a score is due, but none given
     assert feedback(score: "9", now: written_at + 15.hours).updated?
     assert_equal written_at + 15.hours, NpsResponse.sole.answered_at
-    assert Nps::Feedback.wrote_recently?(@user, now: written_at + 3.days - 1.minute)
-    assert_not Nps::Feedback.wrote_recently?(@user, now: written_at + 3.days + 14.hours), "3 days after the words, though under 3 after the score"
+    assert_equal written_at, NpsResponse.sole.text_written_at
   end
 
   test "text is cleaned like Orpheus's: control characters become spaces and markup stays text" do

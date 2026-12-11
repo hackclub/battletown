@@ -269,50 +269,30 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_equal Nps::Copy::QUESTION, css_select("#nps-question").first.text.strip
   end
 
-  # --- the brief Orpheus: feedback written in the last few days ---
+  # --- after feedback written in the last few days: still the pop-up ---
 
   # Written on the feedback page `ago` before now, with no score: the prompt is still due.
   def wrote_feedback!(ago)
     NpsResponse.create!(user: @user, source: "link", answered_at: ago.ago, prompt_window_date: ago.ago.to_date, improve: "Faster pages.")
   end
 
-  test "someone who wrote feedback in the last 3 days gets no pop-up of questions: the thanks carries a small link to /feedback instead" do
+  test "someone who wrote feedback two days ago still gets the pop-up with both boxes after picking a number, not a link to /feedback" do
     wrote_feedback!(2.days)
     sign_in_as @user
     get dashboard_path
-    assert_select ".nps-ask[data-nps-orpheus-brief-value=true]", 1
-    assert_select ".nps-ask dialog", 0, "no pop-up: picking a number sends it"
-    assert_select ".nps-ask textarea", 0, "the two questions are not asked again"
-    assert_select ".nps-scale button[aria-haspopup]", 0, "a number opens nothing"
-    assert_select ".nps-scale button[data-action='nps-orpheus#pick']", 10
-    assert_select ".nps-bubble .nps-bubble__more[hidden][data-nps-orpheus-target=more] a[href='/feedback']", "Want to give feedback too?"
-    assert_select ".nps-bubble__problem[role=alert][hidden][data-nps-orpheus-target=problem]", 1
-    token = css_select(".nps-ask").first["data-nps-orpheus-window-value"]
-    assert_equal Nps::Cadence.verdict(@user, state: nil).window_date, Nps::WindowToken.parse(@user, token)
-    css_select(".nps-ask, .nps-ask *").each do |node|
-      assert_nil node["style"], "<#{node.name}> has a style attribute"
-      node.attributes.each_key { |name| assert_no_match(/\Aon/i, name, "<#{node.name}> has #{name}") }
-    end
-    assert_empty css_select(".nps-ask script")
-  end
-
-  test "feedback older than the interval, or a score with no words, leaves Orpheus as it was: the pop-up with both questions" do
-    wrote_feedback!(4.days)
-    NpsResponse.create!(user: @user, source: "orpheus", score: 8, answered_at: 5.days.ago, prompt_window_date: 5.days.ago.to_date)
-    sign_in_as @user
-    get dashboard_path
-    assert_select ".nps-ask[data-nps-orpheus-brief-value=false]", 1
+    assert_select ".nps-ask", 1
+    assert_select ".nps-ask[data-nps-orpheus-brief-value]", 0
+    assert_select ".nps-scale button[aria-haspopup=dialog][data-action='nps-orpheus#pick']", 10
     assert_select ".nps-ask dialog.nps-sheet textarea", 2
-    assert_select ".nps-bubble__more", 0
-    assert_select ".nps-scale button[aria-haspopup=dialog]", 10
+    assert_select ".nps-sheet__close[data-action='nps-orpheus#close']", 1, "it can be closed"
+    assert_select ".nps-ask a[href='/feedback']", 0
   end
 
-  test "the brief Orpheus sends the number at once, and its words are set as text, never markup" do
+  test "every number opens the pop-up, and closing it sends the score alone" do
     js = File.read(Rails.root.join("app/javascript/controllers/nps_orpheus_controller.js"))
-    assert_match(/if \(this\.briefValue\) return this\.sendAlone\(\)/, js)
-    assert_match(/this\.moreTarget\.hidden = false/, js)
-    assert_match(/this\.problemTarget\.textContent = message/, js)
-    assert_equal "Want to give feedback too?", Nps::Copy["more_label"]
+    assert_no_match(/briefValue|moreTarget|problemTarget/, js)
+    assert_match(/this\.dialogTarget\.showModal\(\)/, js[js.index("  pick(event)")..])
+    assert_not Nps::Copy.current.key?("more_label")
   end
 
   # --- what it tells the analytics ---
