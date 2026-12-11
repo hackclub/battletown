@@ -2,7 +2,7 @@ require "test_helper"
 require_relative "../../support/bosses_helper"
 require_relative "../../support/ships_test_support"
 
-# The Monday-first days of the strip and the calendar (Dashboard::Calendar): states, goal-met against each day's own goal, two queries whatever the number of days.
+# The Monday-first days of the strip and the calendar (Dashboard::Calendar): states, goal-met against each day's own goal, one query whatever the number of days.
 class Dashboard::CalendarTest < ActiveSupport::TestCase
   include BossesHelper
   include ShipsTestSupport
@@ -132,7 +132,7 @@ class Dashboard::CalendarTest < ActiveSupport::TestCase
     assert_equal :off_program, cells(calendar.weeks)[Date.new(2027, 1, 1)].state
   end
 
-  test "two queries however many days: the ledger once, the settled days once" do
+  test "one query however many days: the ledger and the settled days read together" do
     presenter = Dashboard::Presenter.new(user: @user.reload, now: NOW)
     presenter.prize_plan
     presenter.today
@@ -144,6 +144,6 @@ class Dashboard::CalendarTest < ActiveSupport::TestCase
       calendar.weeks
       calendar.strip
     end
-    assert_equal 2, queries.size, queries.inspect
+    assert_equal 1, queries.size, queries.inspect
   end
 end

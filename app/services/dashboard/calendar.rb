@@ -20,7 +20,7 @@ module Dashboard
   #     (Dashboard::PrizePlan, Pace::Needed); without a prize, their own goal.
   #   * `quick_met` is the streak day: the settled row's, else the time against the streak's mark; today's is the presenter's (the cooldown included).
   #
-  # Two queries in all, whatever the number of days. Nothing here is stored.
+  # One query in all, whatever the number of days (the ledger's seconds and the settled rows, joined). Nothing here is stored.
   class Calendar
     Day = Data.define(:date, :state, :seconds, :minutes_text, :needed_minutes, :goal_met, :quick_met, :today, :counted)
 
@@ -157,13 +157,26 @@ module Dashboard
     # The range every read covers: from the earliest day the strip or the first week shows, to today (nothing past it is worked yet).
     def read_range = [ week_start, today - STRIP_BACK ].min..today
 
-    # { date => seconds } for the range: one grouped query on the ledger.
-    def seconds_by_date = @seconds_by_date ||= Hours::Totals.seconds_by_date(user, read_range)
+    # { date => seconds } for the range, from the ledger (Hours::Totals' rules: counted days only, never below zero, zero days absent).
+    def seconds_by_date = ledger.fetch(:seconds)
 
-    # { date => { goal:, quick: } } for the settled days of the range: one query.
-    def results
-      @results ||= DailyResult.where(user_id: user.id, local_date: read_range).pluck(:local_date, :personal_goal_minutes, :quick_met)
-                              .to_h { |date, goal, quick| [ date, { goal: goal, quick: quick } ] }
+    # { date => { goal:, quick: } } for the settled days of the range.
+    def results = ledger.fetch(:results)
+
+    # Both reads for the range in ONE query (the page's query budget is tight, dashboard_v2_test): the ledger's seconds, summed for each day, and the settled rows
+    # (daily_results), joined on the day. The ledger's own scope (Hours::Totals.counted_for) is what is summed, so what counts as worked time stays one rule.
+    def ledger
+      @ledger ||= begin
+        hours = Hours::Totals.counted_for(user, read_range).group(:local_date).select("hour_entries.local_date AS local_date", "SUM(hour_entries.seconds) AS seconds")
+        settled = DailyResult.where(user_id: user.id, local_date: read_range).select(:local_date, :personal_goal_minutes, :quick_met)
+        rows = ApplicationRecord.connection.select_all(<<~SQL.squish).cast_values
+          SELECT COALESCE(hours.local_date, settled.local_date) AS local_date, hours.seconds, settled.local_date IS NOT NULL AS is_settled, settled.personal_goal_minutes, settled.quick_met
+          FROM (#{hours.to_sql}) AS hours FULL OUTER JOIN (#{settled.to_sql}) AS settled ON settled.local_date = hours.local_date
+        SQL
+        seconds = rows.to_h { |date, total, *| [ date, [ total.to_i, 0 ].max ] }.select { |_date, total| total.positive? }
+        results = rows.select { |_date, _total, is_settled, *| is_settled }.to_h { |date, _total, _settled, goal, quick| [ date, { goal: goal, quick: quick } ] }
+        { seconds: seconds, results: results }
+      end
     end
   end
 end
