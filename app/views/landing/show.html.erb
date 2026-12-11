@@ -8,11 +8,17 @@
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
+<%# ?hero=flat|soft: a calm hero with no prizes; the four hero prizes join More loot, first. -%>
+<% more_loot = hero_loot + more_loot if @hero %>
+<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero }) if @hero %> data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
-      <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
-            srcset: { "landing/backdrop/hill-#{@hill}-1920.webp" => "1920w", "landing/backdrop/hill-#{@hill}-3840.webp" => "3840w" }, sizes: "100vw" %>
+      <% if @hero == "flat" %>
+        <span class="lc-ground"></span>
+      <% else %>
+        <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
+              srcset: { "landing/backdrop/hill-#{@hill}-1920.webp" => "1920w", "landing/backdrop/hill-#{@hill}-3840.webp" => "3840w" }, sizes: "100vw" %>
+      <% end %>
     </div>
 
     <div class="lc-stage">
@@ -20,6 +26,7 @@
         <p class="landing-referral" role="status">Welcome from <%= @referral.name %>! Join the fight.</p>
       <% end %>
 
+      <% if @hero == "voyage" %><%= image_tag "landing/footer-flag.svg", alt: "", class: "lc-hero__badge", width: 410, height: 260, decoding: "async" %><% end %>
       <div class="lc-hero__copy">
         <% if @program %>
           <%# /crescent, /terra (YswsLandingsController): our logo, a small "x" and the program's, side by side. A program with no logo file is named in words. %>
@@ -35,13 +42,19 @@
         <% else %>
           <h1 id="landing-title" class="lc-hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
         <% end %>
+        <% if @hero == "voyage" %>
+          <p class="lc-hero__tagline lc-hero__tagline--one">Make projects, fight bosses, get loot!</p>
+        <% elsif @hero == "haven" %>
+          <p class="lc-hero__tagline lc-hero__tagline--two"><span>Make projects, fight bosses,</span> <span>get loot!</span></p>
+        <% else %>
         <p class="lc-hero__tagline">
           <span class="lc-line lc-line--make">Make projects</span>
           <span class="lc-line lc-line--fight">Fight bosses</span>
           <span class="lc-line lc-line--loot">Get loot</span>
         </p>
+        <% end %>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
-        <div class="lc-hero__actions"><div class="lc-combo">
+        <div class="lc-hero__actions"><% if @hero == "voyage" %><span class="lc-hero__note" aria-hidden="true">Free stickers!</span><% end %><div class="lc-combo">
           <%# The three Hack Club stickers fan out from behind the button's right end, from one pivot (decorative: aria-hidden, no clicks). -%>
           <div class="lc-btn" data-landing-dock-target="watch">
             <% if @program %>
@@ -64,12 +77,23 @@
       <%# The boss guards the prizes: it stands in front on the left of the hill, its own live art (the fallback is the painting's boss), and the prizes sit in a group behind
           it on the right, never under its body. Only while a sale is on does a prize carry a tag (ShopItems::Sale); the real old and new hours, shown once. -%>
       <% boss = landing_boss %>
+      <% unless @hero == "voyage" %>
       <div class="lc-guard">
+        <% if @hero == "haven" %>
+          <p class="lc-boss-label"><%= boss[:name].present? ? "#{boss[:name]}, #{boss[:text]} HP left" : "The boss you're all fighting" %>
+            <svg class="lc-boss-label__arrow" viewBox="0 0 150 150" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path stroke-width="7" d="M8 24 C46 10 96 16 118 58 C128 80 121 104 121 124"/>
+              <path stroke-width="7" d="M101 102 C109 108 118 116 122 128"/>
+              <path stroke-width="7" d="M143 99 C136 110 129 119 122 128"/>
+            </svg>
+          </p>
+        <% end %>
         <% if boss[:art] %>
           <%= image_tag boss[:art][:path], alt: boss[:art][:alt].to_s, class: "lc-boss", width: boss[:art][:width], height: boss[:art][:height], loading: "eager", decoding: "async" %>
         <% else %>
           <%= image_tag "landing/boss.webp", alt: boss[:name].to_s, class: "lc-boss", width: 1500, height: 1453, loading: "eager", decoding: "async" %>
         <% end %>
+        <% unless @hero %>
         <ul class="lc-loot" aria-label="Prizes you can get with coding hours">
           <% hero_loot.each do |prize| %>
             <li class="lc-loot__item">
@@ -78,8 +102,12 @@
             </li>
           <% end %>
         </ul>
+        <% end %>
       </div>
+      <% end %>
     </div>
+    <% if @hero == "voyage" %><span class="lc-hero__edge" aria-hidden="true"></span><% end %>
+    <% if @hero == "haven" %><a class="lc-hero__more" href="#how-title">More info <%= icon "chevron-down", size: 24 %></a><% end %>
   </section>
 
   <section class="lc-steps" aria-labelledby="how-title" data-landing-section="how">

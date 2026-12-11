@@ -346,4 +346,54 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-final .lc-dock-slot[data-landing-dock-target=slot] .lc-dock", 1 # the dock rests in a slot under the FAQ card
   end
 
+  # ?hero=flat|soft|voyage|haven: calm heroes with no prizes; the four hero prizes lead More loot.
+  LandingController::HERO_STYLES.each do |style|
+    test "?hero=#{style} has one entry point, no prizes in the hero, and the hero prizes first in more loot" do
+      seed_loot
+      onboard_users_until(51)
+      get "/?hero=#{style}"
+      assert_response :success
+      assert_select ".landing[data-hero='#{style}']", 1
+      assert_select ".lc-loot, .lc-loot__item", 0
+      assert_select ".lc-hero .lc-sticker, .lc-hero .lc-tag", 0
+      assert_select ".lc-hero [data-landing-dock-target=watch]", 1 # the dock still watches the hero's button
+      assert_select ".lc-hero .cta", 1
+      assert_select ".lc-hero .lc-pill", 1
+      assert_select ".lc-hero .lc-fan__card", 3
+      assert_select ".lc-hero__eligibility", text: "A Hack Club program for teens 13 to 18"
+      assert_select "h1 img[alt='Battletown']", 1
+      names = css_select(".lc-more__stage .lc-sticker__img, .lc-more__name").size
+      assert_operator names, :>, 0
+      all = LandingHelper::HERO_LOOT_KEYS + LandingHelper::MORE_LOOT_KEYS
+      assert_equal all.size, css_select(".lc-more__item").size
+      assert_equal LandingHelper::HERO_LOOT_KEYS.map { |key| "Loot #{key}" }, css_select(".lc-more__name").first(4).map { |n| n.text.sub(/\s+[\d.]+ hrs\z/, "").strip }
+    end
+  end
+
+  test "the default hero is unchanged and a bad ?hero is ignored" do
+    seed_loot
+    get "/?hero=bogus"
+    assert_select ".landing[data-hero]", 0
+    assert_equal LandingHelper::HERO_LOOT_KEYS.size, css_select(".lc-loot > li.lc-loot__item").size
+  end
+
+  test "?hero=flat uses his hills as the ground; soft keeps the painting; voyage and haven keep it and add their own pieces" do
+    get "/?hero=flat"
+    assert_select ".lc-backdrop .lc-ground", 1
+    assert_select ".lc-backdrop img", 0
+    get "/?hero=soft"
+    assert_select ".lc-backdrop img", 1
+    get "/?hero=voyage"
+    assert_select ".lc-backdrop img", 1
+    assert_select ".lc-hero__badge", 1
+    assert_select ".lc-hero__note", text: "Free stickers!"
+    assert_select ".lc-hero__edge", 1
+    assert_select ".lc-hero__tagline", text: "Make projects, fight bosses, get loot!"
+    assert_select ".lc-boss", 0
+    get "/?hero=haven"
+    assert_select ".lc-backdrop img", 1
+    assert_select ".lc-boss", 1
+    assert_select ".lc-boss-label", 1
+    assert_select ".lc-hero__more[href='#how-title']", 1
+  end
 end
