@@ -8,7 +8,7 @@
   <%= render "landing/sale_head" %>
   <% case n %>
   <% when 11 %>
-    <h2 id="more-title">For example</h2>
+    <h2 id="more-title" class="visually-hidden">Prizes</h2>
     <div class="lcl-ex">
       <%= render "landing/loot_project", example: example %>
       <span class="lcl-arrow" aria-hidden="true"><%= render "landing/scribbles", kind: "down2" %><span class="lcl-coins"><%= example[:coins] %> coins</span></span>
@@ -25,7 +25,7 @@
       </div>
     </div>
   <% when 12 %>
-    <h2 id="more-title" class="visually-hidden">Earn prizes</h2>
+    <h2 id="more-title" class="visually-hidden">Prizes</h2>
     <div class="lcl-field">
       <figure class="lcl-f lcl-f--a"><%= render "landing/loot_art", prize: bambu, height: "30rem" %><figcaption class="lcl-label">3D printer</figcaption><span class="lcl-sale" aria-hidden="true"><b>SALE</b></span><span class="visually-hidden">On sale</span></figure>
       <figure class="lcl-f lcl-f--b"><%= render "landing/loot_art", prize: aula, height: "16rem" %><figcaption class="lcl-label">keyboard</figcaption></figure>

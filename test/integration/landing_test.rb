@@ -53,7 +53,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal 1, levels.first
     assert_equal 1, levels.count(1)
     levels.each_cons(2) { |a, b| assert_operator b - a, :<=, 1, "heading levels jump from h#{a} to h#{b}" }
-    [ "How Battletown works", "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
+    [ "How Battletown works", "Prizes", "FAQ" ].each { |text| assert_select "h2", text: text }
+    assert_select "h2#more-title.visually-hidden", text: "Prizes" # the prize section has no visible heading: the sale line (when live) heads it
   end
 
   test "sections run in the wireframe's order" do
@@ -83,8 +84,9 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-step--1 .lc-chip--blue", text: "code"
     assert_select ".lc-step--2 .lc-chip--pink", text: "damage"
     assert_select ".lc-step--3 .lc-chip--yellow", text: "prizes"
-    assert_select ".lc-step--2 .lc-step__body", text: "Ship your project so other people can experience it to deal damage. More damage = more prizes"
-    assert_select ".lc-step--3 .lc-step__body", 0 # step 3 is its title only
+    assert_select ".lc-step--1 .lc-step__body", text: "Make something cool! Could be a game, website, CLI or something else."
+    assert_select ".lc-step--2 .lc-step__body", text: "Ship your project so other people can experience it to deal damage to the boss. More damage = more prizes"
+    assert_select ".lc-step--3 .lc-step__body", text: "Watch the boss's health bar, get coins for your work. Use coins to redeem prizes!"
     assert_select ".lc-scribble-cell[aria-hidden='true'] svg path", minimum: 12
     assert_select ".lc-scribble path[opacity]", 0 # one navy stroke, no lighter second stroke
     assert_select ".lc-banner", 0

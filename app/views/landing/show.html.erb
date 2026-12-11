@@ -145,18 +145,19 @@
     <ol class="lc-steps__grid">
       <li class="lc-step lc-step--1">
         <p class="lc-step__title"><span class="lc-chip lc-chip--blue">code</span> a project</p>
-        <p class="lc-step__body">Make something cool! Could be a game, website, CLI or something else. Hackatime, our free coding timer, counts your hours.</p>
+        <p class="lc-step__body">Make something cool! Could be a game, website, CLI or something else.</p>
         <span class="lc-step__n" aria-hidden="true">1</span>
       </li>
       <%= render "landing/scribbles", kind: "down1" %>
       <li class="lc-step lc-step--2">
         <p class="lc-step__title">deal <span class="lc-chip lc-chip--pink">damage</span></p>
-        <p class="lc-step__body">Ship your project so other people can experience it to deal damage. More damage = more prizes</p>
+        <p class="lc-step__body">Ship your project so other people can experience it to deal damage to the boss. More damage = more prizes</p>
         <span class="lc-step__n" aria-hidden="true">2</span>
       </li>
       <%= render "landing/scribbles", kind: "down2" %>
       <li class="lc-step lc-step--3">
         <p class="lc-step__title">get <span class="lc-chip lc-chip--yellow">prizes</span></p>
+        <p class="lc-step__body">Watch the boss's health bar, get coins for your work. Use coins to redeem prizes!</p>
         <span class="lc-step__n" aria-hidden="true">3</span>
       </li>
       <%= render "landing/scribbles", kind: "ab" %>
@@ -172,7 +173,7 @@
   <% elsif more_loot.any? %>
     <section class="lc-more" aria-labelledby="more-title" data-landing-section="prizes">
       <%= render "landing/sale_head" %>
-      <h2 id="more-title">More loot</h2>
+      <h2 id="more-title" class="visually-hidden">Prizes</h2>
       <ul class="lc-more__row">
         <% more_loot.each do |prize| %>
           <li class="lc-more__item">
