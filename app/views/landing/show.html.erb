@@ -41,52 +41,79 @@
         </p>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
         <div class="lc-hero__actions"><div class="lc-combo">
-          <% if @program %>
-            <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
-            <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
-          <% else %>
-            <%= render "landing/cta", label: "Sign up 4 Free sticker", cta: "hero" %>
-          <% end %>
+          <%# The three Hack Club stickers fan out from behind the button's right end, from one pivot (decorative: aria-hidden, no clicks). -%>
+          <div class="lc-btn">
+            <% if @program %>
+              <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
+              <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
+            <% else %>
+              <%= render "landing/cta", label: "Sign up for free stickers", cta: "hero" %>
+            <% end %>
+            <span class="lc-fan" aria-hidden="true">
+              <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "lc-fan__card lc-fan__card--1", width: 586, height: 311 %>
+              <%= image_tag "landing/sticker-hack-macintosh.svg", alt: "", class: "lc-fan__card lc-fan__card--2", width: 335, height: 432 %>
+              <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 399, height: 173 %>
+            </span>
+          </div>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div></div>
+        <p class="lc-hero__eligibility">A Hack Club program for teens 13 to 18</p>
       </div>
 
-      <%# The beta sale: only while one is on (ShopItems::Sale). Each tag shows the real old hours struck through, then the sale hours; a prize not on sale has no tag. -%>
-      <ul class="lc-loot" aria-label="Prizes you can get with coding hours">
-        <% hero_loot.each do |prize| %>
-          <li class="lc-loot__item">
-            <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: prize.name, loading: "eager", decoding: "async" } %></span>
-            <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: true %>
-          </li>
+      <%# The boss guards the prizes: it stands in front on the left of the hill, its own live art (the fallback is the painting's boss), and the prizes sit in a group behind
+          it on the right, never under its body. Only while a sale is on does a prize carry a tag (ShopItems::Sale); the real old and new hours, shown once. -%>
+      <% boss = landing_boss %>
+      <div class="lc-guard">
+        <% if boss[:art] %>
+          <%= image_tag boss[:art][:path], alt: boss[:art][:alt].to_s, class: "lc-boss", width: boss[:art][:width], height: boss[:art][:height], loading: "eager", decoding: "async" %>
+        <% else %>
+          <%= image_tag "landing/boss.webp", alt: boss[:name].to_s, class: "lc-boss", width: 1500, height: 1453, loading: "eager", decoding: "async" %>
         <% end %>
-      </ul>
+        <ul class="lc-loot" aria-label="Prizes you can get with coding hours">
+          <% hero_loot.each do |prize| %>
+            <li class="lc-loot__item">
+              <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: prize.name, loading: "eager", decoding: "async" } %></span>
+              <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: true %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
     </div>
   </section>
 
   <section class="lc-steps" aria-labelledby="how-title" data-landing-section="how">
-    <h2 id="how-title" class="visually-hidden">How it works</h2>
+    <h2 id="how-title" class="lc-steps__title">How Battletown works</h2>
     <ol class="lc-steps__grid">
       <li class="lc-step lc-step--1">
         <p class="lc-step__title"><span class="lc-chip lc-chip--blue">code</span> a project</p>
-        <p class="lc-step__body">Make something cool! Could be a game, website, CLI or something else.</p>
+        <p class="lc-step__body">Make something cool! Could be a game, website, CLI or something else. Hackatime, our free coding timer, counts your hours.</p>
         <span class="lc-step__n" aria-hidden="true">1</span>
       </li>
       <%= render "landing/scribbles", kind: "down1" %>
       <li class="lc-step lc-step--2">
         <p class="lc-step__title">deal <span class="lc-chip lc-chip--pink">damage</span></p>
-        <p class="lc-step__body">Ship it, and every hour you coded hits the boss.</p>
+        <p class="lc-step__body">Ship your project, which means submit it for review. Once it is approved, every hour you coded hits the boss and earns you 10 coins.</p>
         <span class="lc-step__n" aria-hidden="true">2</span>
       </li>
       <%= render "landing/scribbles", kind: "down2" %>
       <li class="lc-step lc-step--3">
         <p class="lc-step__title">get <span class="lc-chip lc-chip--yellow">prizes</span></p>
-        <p class="lc-step__body">Spend your coins on gear in the armoury.</p>
+        <p class="lc-step__body">Spend your coins on gear in the Armoury, our prize shop. Prizes come from approved ships, so keep shipping.</p>
         <span class="lc-step__n" aria-hidden="true">3</span>
       </li>
       <%= render "landing/scribbles", kind: "ab" %>
       <%= render "landing/scribbles", kind: "bc" %>
       <%= render "landing/scribbles", kind: "ca" %>
     </ol>
+  </section>
+
+  <%# "What is Battletown?": a centered text box in the manner of Stardance's, three thin concentric rounded frames in this page's navy on light blue, between the steps and More loot. -%>
+  <section class="lc-what" aria-labelledby="what-title">
+    <div class="lc-what__frame lc-what__frame--1"><div class="lc-what__frame lc-what__frame--2"><div class="lc-what__frame lc-what__frame--3">
+      <h2 id="what-title">What is Battletown?</h2>
+      <p>Battletown is a <strong>free Hack Club program</strong> for teens 13 to 18. Build any project you want, like a game, a website or an app. Hackatime, our free coding timer, counts your hours.</p>
+      <p>Ship your project and every hour you coded hits the boss the whole community is fighting. You earn coins along the way and spend them on real prizes in the Armoury. It runs until December 31.</p>
+    </div></div></div>
   </section>
 
   <% if more_loot.any? %>
@@ -148,7 +175,7 @@
         <h2 id="final-title">Ready to join the fight?</h2>
         <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
         <div class="lc-combo">
-          <%= render "landing/cta", label: "Join Battletown", extra_class: "cta--big", cta: "final" %>
+          <%= render "landing/cta", label: "Sign up for free stickers", extra_class: "cta--big", cta: "final" %>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div>
       </div>

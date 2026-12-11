@@ -50,14 +50,14 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal 1, levels.first
     assert_equal 1, levels.count(1)
     levels.each_cons(2) { |a, b| assert_operator b - a, :<=, 1, "heading levels jump from h#{a} to h#{b}" }
-    [ "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
+    [ "How Battletown works", "What is Battletown?", "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
     assert_select "h2#final-title", text: /Ready to join\s+the fight\?/
   end
 
   test "sections run in the wireframe's order" do
     seed_loot
     get "/"
-    assert_equal %w[landing-title how-title more-title faq-title final-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
+    assert_equal %w[landing-title how-title what-title more-title faq-title final-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
   end
 
   test "the three steps are code a project, deal damage, get prizes, linked by hand-drawn arrows, and the banner closes the loop" do
@@ -66,7 +66,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-step--1 .lc-chip--blue", text: "code"
     assert_select ".lc-step--2 .lc-chip--pink", text: "damage"
     assert_select ".lc-step--3 .lc-chip--yellow", text: "prizes"
-    assert_select ".lc-step__body", text: "Ship it, and every hour you coded hits the boss."
+    assert_select ".lc-step__body", text: /every hour you coded hits the boss and earns you 10 coins/
     assert_select ".lc-scribble-cell[aria-hidden='true'] svg path", minimum: 12
     assert_select ".lc-scribble path[opacity]", 0 # one navy stroke, no lighter second stroke
     assert_select ".lc-banner", 0
@@ -74,7 +74,7 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
     get "/"
-    assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up 4 Free sticker"
+    assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
     assert_select ".lc-final a.cta.cta--big[href='#{onboarding_path}']", 1
     assert_select ".landing a.cta", 2 # hero and last call
     assert_select "form[action='/auth/hack_club']", 0
@@ -114,9 +114,9 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_no_match(/locked in/, response.body)
   end
 
-  test "the hero button says Sign up 4 Free sticker and the old free-sticker caption is gone" do
+  test "the hero button says Sign up for free stickers and the old free-sticker caption is gone" do
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Sign up 4 Free sticker"
+    assert_select ".hero a.cta .cta__label", text: "Sign up for free stickers"
     assert_select ".hero__sticker", 0
     assert_no_match(/free sticker!/, response.body)
   end
@@ -298,8 +298,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     onboard_users_until(50)
     add_users_until(User.count + 5) # people who have not finished onboarding do not count
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Sign up 4 Free sticker"
-    assert_select ".lc-final a.cta--big .cta__label", text: "Join Battletown"
+    assert_select ".hero a.cta .cta__label", text: "Sign up for free stickers"
+    assert_select ".lc-final a.cta--big .cta__label", text: "Sign up for free stickers"
     assert_select ".lc-pill", 0
     onboard_users_until(51)
     ProcessCache.clear if ProcessCache.respond_to?(:clear)

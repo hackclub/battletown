@@ -32,11 +32,10 @@ module LandingHelper
   # The "up to N% off" number: the biggest real cut among all prizes on sale, nil when none is.
   def landing_sale_percent(prizes) = landing_prizes(prizes).select(&:on_sale?).map { |prize| sale_percent_off(prize) }.max
 
-  # The hero's loot, in the order of the stickers in the painting (printer, laptop, keyboard, mouse, plush). The catalogue has no plush, so the
-  # fifth is the 8BitDo controller. Prizes missing from the catalogue (or with no picture) are skipped.
-  HERO_LOOT_KEYS = %w[bambu_a1_mini framework_grant aula_f75 logitech_mx_master_4 8bitdo_ultimate_2].freeze
-  # "More loot" below the steps: other real prizes with a picture, one row.
-  MORE_LOOT_KEYS = %w[ugee_drawing_tablet pinetime pinecil steam_gift_card_50 logitech_g_pro_x_superlight_2_black].freeze
+  # The hero's loot, which the boss guards: printer, laptop, keyboard, mouse. Prizes missing from the catalogue (or with no picture) are skipped.
+  HERO_LOOT_KEYS = %w[bambu_a1_mini framework_grant aula_f75 logitech_mx_master_4].freeze
+  # "More loot" below the steps: eight other real prizes with a picture, four columns by two rows.
+  MORE_LOOT_KEYS = %w[ugee_drawing_tablet pinetime pinecil steam_gift_card_50 logitech_g_pro_x_superlight_2_black 8bitdo_ultimate_2 credits_3d_printing free_domain].freeze
 
   def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }
 
