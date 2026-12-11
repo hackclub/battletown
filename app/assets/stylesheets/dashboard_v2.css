@@ -165,7 +165,7 @@
 .stage--v2 .ship-mark.is-done .ship-mark__label small { opacity: 1; }
 .stage--v2 .ship-mark--streak .ship-mark__label { translate: -25% 0; justify-items: start; text-align: start; } /* the first label never runs off the bar's left end */
 .stage--v2 .ship-mark--ship .ship-mark__label { translate: -100% 0; justify-items: end; text-align: end; margin-inline-start: 0.125rem; } /* and the last one ends with the bar */
-.stage--v2 .ship-mark__flame { inline-size: 0.875rem; block-size: 0.875rem; margin-inline-end: 0.1875rem; vertical-align: -0.125rem; }
+.stage--v2 .ship-mark__flame { flex: none; min-inline-size: 0.875rem; inline-size: 0.875rem; block-size: 0.875rem; margin-inline-end: 0.1875rem; vertical-align: -0.125rem; }
 .stage--v2 .ship-mark__flame--on { color: var(--flame); }
 .stage--v2 .ship-mark__flame--off { color: var(--flame-off); }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.1875rem; justify-items: start; }
@@ -174,10 +174,12 @@
   display: inline-block; margin-inline-start: 0.3125rem; padding: 0 0.4375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 2px 0 var(--color-pink-edge);
   color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
 }
-/* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. */
-.stage--v2 .ship-spot { display: grid; justify-items: center; }
-.stage--v2 .ship-spot .next-step { justify-items: center; }
-.stage--v2 .ship-spot .next-step__row { inline-size: auto; min-inline-size: 14.25rem; justify-content: center; justify-self: center; }
+/* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
+@media (min-width: 48rem) {
+  .stage--v2 .ship-spot { display: grid; justify-items: center; }
+  .stage--v2 .ship-spot .next-step { justify-items: center; }
+  .stage--v2 .ship-spot .next-step__row { inline-size: auto; min-inline-size: 14.25rem; justify-content: center; justify-self: center; }
+}
 .stage--v2 .ship-now {
   position: absolute; inset-block-start: calc(100% + 0.4375rem); inset-inline-start: clamp(2.5rem, calc(var(--mark, 0) * 1%), calc(100% - 2.875rem)); translate: -50% 0;
   padding: 0.0625rem 0.625rem 0.125rem; border-radius: var(--radius-full); background: var(--color-navy); color: var(--color-bg); font: 700 var(--text-xs)/1.5 var(--font-body); white-space: nowrap;
@@ -252,6 +254,7 @@
   .stage--v2 .progress--ship { --progress-height: 1.375rem; }
   .stage--v2 .ship-mark__label b { font-size: 0.78125rem; }
   .stage--v2 .ship-mark__label small { font-size: 0.6875rem; }
+  .stage--v2 .ship-mark--streak .ship-mark__label { translate: -50% 0; } /* centred on its mark, as in the frame: pulled left by a quarter, the flame and "Streak" ran into the 1h Commit label */
   .stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long { display: none; } /* "due" stays in the mark's colour and in the words for assistive tech */
   .stage--v2 .ship-now { font-size: 0.6875rem; }
   /* The one button: the band's width, a column with its note under it. */
