@@ -13,11 +13,11 @@ module Admin
 
     def funnel = redirect_to(admin_root_path(anchor: "pipeline"), status: :moved_permanently)
 
-    SECTIONS = { "people" => "people", "pipeline" => "pipeline", "program" => "program" }.freeze
+    SECTIONS = { "hours" => "hours", "people" => "people", "pipeline" => "pipeline", "program" => "program" }.freeze
 
     # One section of numbers, as the frame's content (a bare frame for Turbo, the page around it when opened on its own).
     def section
-      @section = SECTIONS.fetch(params[:section]) # the route allows only these three; a lookup keeps the partial name out of user input
+      @section = SECTIONS.fetch(params[:section]) # the route allows only these four; a lookup keeps the partial name out of user input
       today = AdminClock.today
       week = (OnboardingFunnel.week_for(params[:week], today: today)&.starts_on&.iso8601 if @section == "pipeline")
       entry = AdminCache.fetch(:"overview_#{@section}", today: today.iso8601, week: week)

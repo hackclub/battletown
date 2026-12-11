@@ -97,12 +97,15 @@ module AdminChartHelper
 
   # A stacked bar of `parts` ([{ label:, count: }], any order): the biggest few, then the rest as one grey part. Returns [svg, rows] where each row
   # is { label:, count:, percent:, tone: } for the legend beside it. A split of nobody is an empty bar and no rows.
-  def admin_split(parts, label:)
+  # A part may name its own `tone:` and `by_size: false` keeps the parts in the order given (stages, which have a fixed color and a fixed order);
+  # by default the biggest part comes first and the tones run 1, 2, 3 in that order.
+  def admin_split(parts, label:, by_size: true)
     total = parts.sum { |part| part[:count] }
-    ordered = parts.select { |part| part[:count].positive? }.sort_by { |part| -part[:count] }
+    ordered = parts.select { |part| part[:count].positive? }
+    ordered = ordered.sort_by { |part| -part[:count] } if by_size
     shown = ordered.first(SPLIT_PARTS)
     rest = ordered.drop(SPLIT_PARTS)
-    rows = shown.each_with_index.map { |part, index| part.merge(tone: index + 1) }
+    rows = shown.each_with_index.map { |part, index| part.merge(tone: part[:tone] || index + 1) }
     rows << { label: "Other (#{rest.size})", count: rest.sum { |part| part[:count] }, tone: 0 } if rest.any?
     rows.each { |row| row[:percent] = total.zero? ? 0 : (row[:count] * 100.0 / total) }
     offset = 0.0

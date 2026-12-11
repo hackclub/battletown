@@ -266,7 +266,7 @@ Rails.application.routes.draw do
   namespace :admin do
     root "dashboard#show"
     # The sections of the dashboard that load as lazy Turbo Frames (and open on their own without JavaScript).
-    get "overview/:section", to: "dashboard#section", as: :overview, constraints: { section: /people|pipeline|program/ }, format: false
+    get "overview/:section", to: "dashboard#section", as: :overview, constraints: { section: /hours|people|pipeline|program/ }, format: false
     # The old metrics and funnel pages are sections of the dashboard now.
     # (Through the controller, so a visitor who is not staff still gets the same 404 as any other admin path.)
     get "metrics", to: "dashboard#metrics", as: :metrics, format: false

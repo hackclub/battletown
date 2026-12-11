@@ -51,6 +51,7 @@
 .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-3) var(--space-4); margin: 0; }
 .admin-stats > div { display: grid; gap: 2px; align-content: start; padding-inline-start: var(--space-3); border-inline-start: 3px solid var(--color-admin); }
 .admin-stats dt { font-size: var(--text-sm); font-weight: 700; }
+.admin-stats dt:has(.admin-split__swatch) { display: flex; align-items: center; gap: var(--space-2); }
 .admin-stats dd { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); line-height: var(--leading-tight); }
 .admin-stats dd.admin-stats__note { font-family: var(--font-body); font-size: var(--text-sm); color: var(--color-text-muted); }
 .admin-dashboard abbr[title] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
@@ -168,3 +169,6 @@
 .admin-boss label { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
 .admin-boss__meter { flex: 1 1 12rem; block-size: 1rem; }
 .admin-boss__nudge { font-size: var(--text-sm); color: var(--color-warning-ink); }
+
+/* The line of small grey print under a split: what is not in it. */
+.admin-split__note { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }

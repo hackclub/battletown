@@ -29,7 +29,8 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_select "ul.admin-tiles li a.admin-tile[href]", minimum: 5
     assert_select "a.admin-tile[href=?]", admin_orders_path(status: "requested")
     assert_select "a.admin-tile--hot, a.admin-tile--alert", 0 if Ship.waiting.none? && Order.none?
-    assert_select "turbo-frame[loading=lazy]", 3
+    assert_select "turbo-frame[loading=lazy]", 4
+    assert_select "turbo-frame[loading=lazy]:first-of-type#admin-hours"
   end
 
   test "the strip is never cached: a new waiting order shows on the next load" do
@@ -54,9 +55,25 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
     assert_no_match(/Secret Name|secret@example/, response.body)
   end
 
+  test "the hours section: one figure and one share a stage, the split bar in the same colors, and the cut under it" do
+    as_admin(@admin)
+    get admin_overview_path(:hours)
+    assert_response :success
+    assert_select ".admin-section__head h2", "Hours"
+    assert_select "dl.admin-stats dt", text: /Approved/
+    assert_select "dl.admin-stats dt", text: /Pending/
+    assert_select "dl.admin-stats dt", text: /Unshipped/
+    assert_select "dl.admin-stats dt", text: /Total counted/
+    assert_select "dl.admin-stats dt .admin-split__swatch.admin-tone-4"
+    assert_select "dl.admin-stats dt .admin-split__swatch.admin-tone-2"
+    assert_select "dl.admin-stats dt .admin-split__swatch.admin-tone-3"
+    assert_select "figure.admin-split svg.admin-split__svg"
+    assert_no_match(/NaN|Infinity/, response.body)
+  end
+
   test "with nobody about every section still renders" do
     as_admin(@admin)
-    %i[people pipeline program].each do |section|
+    %i[hours people pipeline program].each do |section|
       get admin_overview_path(section)
       assert_response :success, section.to_s
       assert_no_match(/NaN|Infinity/, response.body, section.to_s)
