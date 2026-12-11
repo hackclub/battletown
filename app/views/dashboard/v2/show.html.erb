@@ -27,7 +27,7 @@
   <% end %>
 </div>
 <%= render "crew_invites/dialog" if Features.enabled?(:team) && !turbo_frame_request? %>
-<%= render "dashboard/tour", d: @dashboard, quest_items: quest_items, auto: current_user.dashboard_tour_seen_at.nil? if tour_on %>
+<%= render "dashboard/tour", d: @dashboard, quest_items: quest_items, auto: current_user.dashboard_tour_seen_at.nil?, v2: true if tour_on %>
 <%= render "dashboard/guide_modal", d: @dashboard if @dashboard.guide_offer? && !@orders_requested %>
 <%= render "dashboard/sticker_modal", sticker: @sticker, spend_state: current_user.spend_state if @sticker && !turbo_frame_request? %>
 <%# The ship pop-up (at the ship mark): it opens by itself once any pop-up that is already open has closed (ship_prompt_controller.js); the Ship button in the band is there

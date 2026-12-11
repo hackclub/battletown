@@ -1,4 +1,4 @@
-<%# locals: (d:, quest_items: nil, auto: false) -%>
+<%# locals: (d:, quest_items: nil, auto: false, v2: false) -%>
 <%# The dashboard tour (flag `dashboard_tour`): coach marks. One small bubble points at one part of the stage at a time, with Skip and Next (Done on the last stop),
     and a ring around that part; the dashboard stays fully visible. It starts by itself once (`auto`, while dashboard_tour_seen_at is empty), after any pop-up
     that opens by itself (the guide question, the sticker offer) has closed, and the gear menu's "Tour" item replays it (data-tour-replay, see layouts/_account_menu).
@@ -9,7 +9,12 @@
   <ol class="tour__steps" hidden>
     <%# The goal bar when there is one. A new player has no bar yet (d.goal_bar? is false until they code on a linked project): the band shows their next
         step instead, so this stop points at it and says the bar comes later (Armand, 2026-12-08: "this won't show a bar when you're first signed up?"). -%>
-    <% if d.goal_bar? %>
+    <%# The redesign (flag `dashboard_v2`, v2: true): commits are found by themselves and the Ship button only comes at the end of the bar, so it never says to commit or ship at the daily goal. -%>
+    <% if v2 && d.goal_bar? %>
+      <li data-tour-target="step" data-tour-selector=".stage__next">Code to fill the bar. The marks along it are your streak, your commits (found by themselves) and the ship. The Ship button shows at the end of the bar.</li>
+    <% elsif v2 %>
+      <li data-tour-target="step" data-tour-selector=".stage__next">Your next step is always here. Once you code on your project, a bar fills here, and the Ship button shows at the end of it.</li>
+    <% elsif d.goal_bar? %>
       <li data-tour-target="step" data-tour-selector="#dash-goal|.stage__next">Code to fill today's bar. At each commit mark, commit; repeat until your daily goal, then commit and ship.</li>
     <% else %>
       <li data-tour-target="step" data-tour-selector=".stage__next">Your next step is always here. Once you code on your project, a bar fills here: commit at each mark, then ship when you reach your daily goal.</li>

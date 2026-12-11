@@ -623,6 +623,18 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "[style]", 0
   end
 
+  test "the tour's first stop on the v2 page talks about the bar's marks, never about committing or shipping at the daily goal" do
+    coding(600)
+    Flipper.enable(:dashboard_tour)
+    v2_dashboard
+    stops = css_select(".tour [data-tour-target='step']")
+    first = stops.first.text.squish
+    assert_includes first, "Ship button shows at the end of the bar"
+    assert_not_includes first, "daily goal"
+    assert_not_includes first, "commit and ship"
+    assert_equal ".stage__next", stops.first["data-tour-selector"]
+  end
+
   # --- the ship pop-up and the parked Ship button ---
 
   def ship_presenter = Dashboard::Presenter.new(user: @user.reload)
