@@ -371,6 +371,17 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lc-proof--1 .lc-proof__layout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.75rem; align-items: start; }
 .landing--lc .lc-proof--1 .lc-proof__card { grid-column: 1 / -1; }
 .landing--lc .lc-proof--1 .lc-proof__side { display: contents; }
+/* below 75rem the photos sit in two rows under the card: they lean (3-5 degrees, alternating) and the top row tucks about 20px under the card's bottom edge */
+@media (max-width: 74.99rem) {
+  .landing--lc .lc-proof--1 .lc-proof__card { position: relative; z-index: 1; }
+  .landing--lc .lc-proof--1 .lc-proof__side .lc-snap { rotate: 0deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(1) { rotate: -5deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(2) { rotate: 3deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(3) { rotate: -4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(1) { rotate: 4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { rotate: -4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(3) { rotate: 5deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li { margin-top: -1.25rem; }
 /* from 75rem the card is exactly the center column and the photos stand in the gutters beside it, three a side, stacked tight and bleeding off the page edge; they never count toward the card's width. */
 @media (min-width: 75rem) {
   .landing--lc .lc-proof--1 .lc-proof__layout { --snap-w: clamp(12rem, calc((100vw - var(--lc-col)) / 2 + 4rem), 20.6rem); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: calc(var(--snap-w) * 2.2); gap: 0; }
