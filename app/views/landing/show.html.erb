@@ -165,6 +165,7 @@
   <%# The closing section is his own hills drawing (footer-hills.svg, white backdrop removed so the page's light blue shows above its wave): the words and button
       over the sky, the footer links on the hills at the bottom. The layout's own footer is left out on this page (content_for :hide_footer) and rendered in here. -%>
   <section id="join" class="lc-final" aria-labelledby="final-title" data-landing-section="final">
+    <%= image_tag "landing/footer-flag.svg", alt: "", class: "lc-final__flag", width: 410, height: 260, loading: "lazy", decoding: "async" %>
     <div class="lc-wrap lc-final__copy">
       <h2 id="final-title">Ready to join the fight?</h2>
       <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
