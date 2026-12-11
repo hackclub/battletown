@@ -552,6 +552,48 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "dialog#commit-dialog", 1
   end
 
+  # Counts the asks of GitHub's commit lookups for the block's page loads.
+  def github_asks
+    Rails.configuration.x.github.client_id = "test-client"
+    result = Github::Result.new(status: :ok, commits: [], repo: "octo/cat")
+    asked = 0
+    ask = ->(**) { asked += 1; result }
+    stub_method(Github::Commits, :since, ask) { stub_method(Github::Commits, :today, ask) { yield } }
+    asked
+  end
+
+  test "GitHub is not asked for its commits while Hackatime is not syncing (no bar is drawn)" do
+    make_project(@user)
+    code(@user, @today - 3, 3600)
+    connect_hackatime(@user, needs_reconnect: true, last_error_code: "unauthorized")
+    asked = github_asks { v2_dashboard }
+    assert_select ".ship-bar", 0
+    assert_equal 0, asked
+  end
+
+  test "GitHub is not asked for its commits for a ship that needs changes, and the bar's marks stay neutral" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
+    connect_hackatime(@user)
+    asked = github_asks { v2_dashboard }
+    assert_select ".stage__next[data-step='fix'] .ship-bar", 1
+    assert_select ".ship-mark.is-due", 0
+    assert_equal 0, asked
+  end
+
+  test "GitHub is not asked for its commits for a rejected ship (no bar is drawn)" do
+    project = make_project(@user)
+    code(@user, @today - 3, 3600)
+    ship = submit_ship(project)
+    Ships::Reject.call(ship: ship, reviewer: users(:new_user), reason: "Not a real project.")
+    connect_hackatime(@user)
+    asked = github_asks { v2_dashboard }
+    assert_select ".ship-bar", 0
+    assert_equal 0, asked
+  end
+
   # --- the whole page, with the strip, the chip and the bar on it ---
 
   test "the Hack Club name is written correctly on the v2 page" do

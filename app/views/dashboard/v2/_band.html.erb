@@ -10,7 +10,6 @@
     Hackatime not connected (or to reconnect) takes the bar's place with its own step (nothing is syncing), and stands under a Ship, draft or sent step. -%>
 <% stage = d.stage %>
 <% project = d.project %>
-<% bar = d.ship_bar %>
 <% connect = d.hackatime_connect_step %>
 <% connect_step = capture do %>
   <%= render "dashboard/next_step", label: (connect == :reconnect ? "Reconnect Hackatime" : "Connect Hackatime"), url: "/auth/hackatime", post: true,
@@ -32,7 +31,9 @@
   <%= render "dashboard/changes_todos", ship: fix_ship if fix_ship %>
 
   <%# The bar: only while something is syncing (Hackatime connected) and the project can still be shipped (a rejected one cannot). -%>
-  <%= render "dashboard/v2/ship_bar", bar: bar if bar && connect.nil? && stage.cta != :rejected %>
+  <%# Read here and only here, so a page that draws no bar never asks GitHub for its commits. -%>
+  <% bar = d.ship_bar if connect.nil? && stage.cta != :rejected %>
+  <%= render "dashboard/v2/ship_bar", bar: bar if bar %>
 
   <%# The one spot for a button, under the bar. -%>
   <% case stage.cta %>

@@ -186,8 +186,10 @@ class Dashboard::StageTest < ActiveSupport::TestCase
   # --- v2 (flag `dashboard_v2`): NextStep's v2 cascade, no commit step, no ticks, a headline that counts to the ship mark ---
 
   V2Bar = Struct.new(:connect_step)
-  V2Fake = Struct.new(:today, :project, :bar, keyword_init: true) do
+  V2Fake = Struct.new(:today, :project, :bar, :hackatime, keyword_init: true) do
     def hackatime_project_to_link? = false
+
+    def hackatime_connect_step = hackatime
 
     def manual_commit? = false
 
@@ -196,11 +198,11 @@ class Dashboard::StageTest < ActiveSupport::TestCase
     def commit_progress = raise("v2 never asks for the uncommitted time")
   end
 
-  def v2_stage(window: 90, today: 60, goal: 60, readiness: nil, ship: nil, connect: nil)
+  def v2_stage(window: 90, today: 60, goal: 60, readiness: nil, ship: nil, connect: nil, hackatime: nil)
     readiness ||= window.positive? ? :ready : :no_hours
     todays = Today.new(seconds: today * 60, goal_minutes: goal, quick_met: true, goal_met: today >= goal)
     project = Project.new(name: "Pocket Pets", can_ship: window.positive?, readiness: readiness, ship: ship, window_seconds: window * 60, window_text: "#{window} minutes")
-    Dashboard::Stage.for(V2Fake.new(today: todays, project: project, bar: V2Bar.new(connect)), v2: true)
+    Dashboard::Stage.for(V2Fake.new(today: todays, project: project, bar: V2Bar.new(connect), hackatime: hackatime), v2: true)
   end
 
   test "v2: no button and a count to the ship mark until the window reaches it, even with the goal met" do
@@ -234,6 +236,7 @@ class Dashboard::StageTest < ActiveSupport::TestCase
     assert_equal [ :connect_github, "Pick your repository" ], [ pick.cta, pick.cta_label ]
     assert_equal :ship, v2_stage(window: 280, connect: :connect_github).cta, "the ship step wins"
     assert_equal :fix, v2_stage(ship: sent_back, readiness: :ready, connect: :connect_github).cta
+    assert_equal :wait, v2_stage(connect: :connect_github, hackatime: :connect).cta, "no bar is drawn while Hackatime is not syncing, so the commits have nothing to show on"
   end
 
   test "the default stage never reads the v2 things: the same stand-in without a bar works" do

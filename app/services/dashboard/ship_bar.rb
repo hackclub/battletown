@@ -9,7 +9,7 @@ module Dashboard
   #   * The commit marks sit at 1h, 2h and 3h. Commits are found by themselves (Github::Commits), never pressed. Mark k owns the hour (k-1)h to kh of the window: it is :done
   #     (gold) when a commit landed in that hour, even while the hour is still running; :due when the window has gone past kh with no commit in it; else :pending. A commit's
   #     place in the window is worked out from the ledger (Ships::Window.positions), which only knows when each sync credited time, so a mark can turn gold a sync late.
-  #   * The marks are all :pending, never :due, while the commits cannot be seen (`commits_state` is :unknown: no GitHub app, not connected, no repository, another git host,
+  #   * The marks are all :pending, never :due, while the commits cannot be seen (`commits_state` is :unknown: the ship needs changes (GitHub is not asked), no GitHub app, not connected, no repository, another git host,
   #     "I don't use GitHub", GitHub 404 or not answering). `connect_step` then says what would let them be seen: :connect_github (not connected) or :pick_repo (connected, no repository).
   #   * The ship mark is :due once the window has reached it.
   #
@@ -49,6 +49,8 @@ module Dashboard
 
     # [status, commits] as Github::Commits sees them, or a status of our own when nothing is asked: :opted_out ("I don't use GitHub") and :manual (a link to another git host).
     def self.commits_for(presenter, project)
+      # GitHub is not asked for a ship that needs changes (NextStep), and the marks stay neutral. (Read from the project: the stage is built from this bar.)
+      return [ :skipped, [] ] if project.readiness != :no_link && project.ship&.status == "changes_needed"
       return [ :opted_out, [] ] if presenter.user.github_opted_out?
       return [ :manual, [] ] if presenter.manual_commit?
 

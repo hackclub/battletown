@@ -85,8 +85,9 @@ module Dashboard
     # The redesigned dashboard (flag `dashboard_v2`): the shorter cascade, see the top of the file.
     def v2? = @v2
 
-    # v2: nothing else is due, and the commits cannot be seen because GitHub is not connected (or the project has no repository chosen).
-    def connect_github? = v2? && presenter.ship_bar&.connect_step.present?
+    # v2: nothing else is due, and the commits cannot be seen because GitHub is not connected (or the project has no repository chosen). Not asked while Hackatime is not
+    # syncing: the band draws no bar then (the Hackatime step takes its place), so there is nothing for the commits to show on and GitHub is not asked.
+    def connect_github? = v2? && presenter.hackatime_connect_step.nil? && presenter.ship_bar&.connect_step.present?
 
     def step = next_step.step
 
