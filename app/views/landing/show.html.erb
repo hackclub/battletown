@@ -8,7 +8,7 @@
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
