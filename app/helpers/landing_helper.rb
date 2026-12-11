@@ -39,6 +39,24 @@ module LandingHelper
 
   def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }
 
+  # Real photos from Hack Club events (the same six Save Point uses), in app/assets/images/landing/hackclub/: [file, alt].
+  HACKCLUB_PHOTOS = {
+    midnight: [ "midnight.jpg", "About a hundred teenagers in a group photo under a big screen at Hack Club's Midnight event" ],
+    gadget: [ "gadget.jpg", "Three teenagers smiling at a gadget one of them built" ],
+    tables: [ "tables.jpg", "Teenagers coding side by side at long tables during a Hack Club event" ],
+    hilltop: [ "hilltop.jpg", "A big group of Hack Clubbers waving on a hilltop at sunset" ],
+    campfire: [ "campfire.jpg", "Teenagers around a campfire by the water at night" ],
+    breadboard: [ "breadboard.jpg", "Two teenagers laughing over a breadboard and a laptop" ]
+  }.freeze
+
+  def hackclub_photo(key) = HACKCLUB_PHOTOS.fetch(key)
+
+  # One event photo as a white-bordered sticker (landing_containers.css, .lc-snap); extra is its tilt and size classes.
+  def hackclub_snap(key, extra = nil)
+    file, alt = hackclub_photo(key)
+    tag.figure(image_tag("landing/hackclub/#{file}", alt: alt, loading: "lazy", decoding: "async"), class: [ "lc-snap", extra ])
+  end
+
   # "110.2 hours" to "110.2" (the old price on a sale tag) and "46.3 hours" to "46.3 hrs".
   def hours_number(text) = text.to_s.sub(/\s+hours?\z/, "")
   def hours_short(text) = text.to_s.sub(/\s+hours?\z/, " hrs")
