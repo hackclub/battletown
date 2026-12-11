@@ -411,5 +411,9 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-boss", 1
     assert_select ".lc-boss-label", 1
     assert_select ".lc-hero__more[href='#how-title']", 1
+    get "/?hero=voyage"
+    assert_select "h2#how-title.visually-hidden", text: "How Battletown works" # the first card peeks over the hero and labels itself
+    get "/?hero=haven"
+    assert_select "h2#how-title.visually-hidden", 0
   end
 end

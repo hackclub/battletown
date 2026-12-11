@@ -111,7 +111,8 @@
   </section>
 
   <section class="lc-steps" aria-labelledby="how-title" data-landing-section="how">
-    <h2 id="how-title" class="lc-steps__title">How Battletown works</h2>
+    <%# voyage: the first card peeks up over the hero's bottom edge and labels itself, so the heading stays for screen readers only %>
+    <h2 id="how-title" class="lc-steps__title<%= " visually-hidden" if @hero == "voyage" %>">How Battletown works</h2>
     <ol class="lc-steps__grid">
       <li class="lc-step lc-step--1">
         <p class="lc-step__title"><span class="lc-chip lc-chip--blue">code</span> a project</p>

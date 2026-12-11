@@ -485,3 +485,6 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="haven"] .lc-boss-label { margin-left: 4%; }
   .landing--lc .lc-hero__more { bottom: 2.4rem; }
 }
+
+/* voyage: like the live site, the first step card peeks up over the bottom of the hero (over the wave and the art's lower edge), so the first screen shows there is more below. */
+.landing--lc[data-hero="voyage"] .lc-steps { margin-top: -3.4rem; z-index: 2; }
