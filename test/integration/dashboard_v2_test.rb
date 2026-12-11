@@ -184,6 +184,35 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the commit DM's /dashboard?commit=1 never says the commit is in for a player whose commits cannot be seen" do
+    Rails.configuration.x.github.client_id = "test-client"
+    @user.update_columns(github_opt_out_at: Time.current)
+    coding(7200)
+    result = Github::Result.new(status: :no_connection, commits: [], repo: nil)
+    stub_method(Github::Commits, :since, ->(**) { result }) do
+      stub_method(Github::Commits, :today, ->(**) { result }) do
+        v2_dashboard(commit: 1)
+        assert_select "dialog#commit-dialog .boosts__big", text: "Paste your git link."
+        assert_select "dialog#commit-dialog", text: /Your commit is in/, count: 0
+        assert_select "dialog#commit-dialog form[action=?]", commit_link_path
+        assert_select "dialog#commit-dialog form[action=?]", committed_commit_path, 0
+      end
+    end
+  end
+
+  test "?commit=1 shows Connect GitHub to a player who is not connected, even at the ship mark" do
+    Rails.configuration.x.github.client_id = "test-client"
+    coding(Dashboard::NextStep::LONG_WINDOW.to_i)
+    result = Github::Result.new(status: :no_connection, commits: [], repo: nil)
+    stub_method(Github::Commits, :since, ->(**) { result }) do
+      stub_method(Github::Commits, :today, ->(**) { result }) do
+        v2_dashboard(commit: 1)
+        assert_select "dialog#commit-dialog .boosts__big", text: "Connect GitHub."
+        assert_select "dialog#commit-dialog", text: /Your commit is in/, count: 0
+      end
+    end
+  end
+
   test "with GitHub answering there is no connect step and no commit pop-up" do
     Rails.configuration.x.github.client_id = "test-client"
     make_project(@user)

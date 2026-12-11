@@ -62,6 +62,19 @@ class Dms::CommitShipReminderTest < ActiveSupport::TestCase
     assert_nil remind(result(:commit, uncommitted: 2 * H))
   end
 
+  test "a player on the redesigned dashboard whose commits cannot be found gets no commit reminder, since that page has no I've committed button" do
+    assert_equal "commit_reminder", key_of(remind(result(:commit, uncommitted: 2 * H)))
+    DmSend.delete_all
+    Flipper.enable(:dashboard_v2)
+    @user.update_columns(github_opt_out_at: Time.current)
+    assert_nil remind(result(:commit, uncommitted: 3 * H))
+    @user.update_columns(github_opt_out_at: nil)
+    @project.update_columns(repo_url: "https://gitlab.com/o/r")
+    assert_nil remind(result(:commit, uncommitted: 3 * H))
+    @project.update_columns(repo_url: nil)
+    assert_equal "commit_reminder", key_of(remind(result(:commit, uncommitted: 3 * H)))
+  end
+
   test "the copy is filled in from the numbers, with the project and prize" do
     commit = remind(result(:commit, uncommitted: H + 20 * 60))
     text = Dms::Content.for_send(commit).text
