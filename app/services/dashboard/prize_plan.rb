@@ -63,6 +63,18 @@ module Dashboard
       @options ||= Pace::Needed.options(seconds_left: plan_seconds, chosen_minutes: user.pace, today: today, ends_on: ends_on)
     end
 
+    # The few options the calendar shows (Pace::Needed::Option, slowest first): the player's own pace, the lowest pace that gets the prize, and one pace just too slow
+    # to make it (the player's own when that is the one that does not make it; with nothing that makes it, the biggest pace there is). Empty when nothing is left to earn.
+    def cards
+      @cards ||= begin
+        chosen = options.find(&:chosen)
+        lowest = options.select(&:reaches).min_by(&:minutes)
+        too_slow = options.reject(&:reaches).select { |option| lowest.nil? || option.minutes < lowest.minutes }.max_by(&:minutes)
+        too_slow = nil if chosen && !chosen.reaches && lowest
+        [ chosen, lowest, too_slow ].compact.uniq(&:minutes).sort_by(&:minutes)
+      end
+    end
+
     # The coins-to-prize picture: a start, the price, the days to the end and a line for each option. Nil when there is nothing left to
     # earn or no program length to draw it against.
     def chart

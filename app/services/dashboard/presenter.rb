@@ -108,6 +108,14 @@ module Dashboard
 
     def week_strip = calendar&.strip
 
+    # The calendar's pace chart, worked out for an inline SVG (Dashboard::PaceChart): nil without a plan, or with nothing left to earn.
+    def pace_chart
+      return unless dashboard_v2?
+      return @pace_chart if defined?(@pace_chart)
+
+      @pace_chart = prize_plan && PaceChart.for(prize_plan, prize.name)
+    end
+
     # "×1.07, 4 days, next ×1.08": the chip that opens the streak pop-up (Dashboard::StreakChip).
     def streak_chip
       return unless dashboard_v2?

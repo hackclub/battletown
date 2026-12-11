@@ -96,6 +96,33 @@ class Dashboard::PrizePlanTest < ActiveSupport::TestCase
     assert_equal [ 15, 30, 45 ], result.options.map(&:minutes).first(3)
   end
 
+  test "the calendar's cards: the player's pace, the lowest that gets it, and one too slow" do
+    now = Time.utc(2026, 12, 25, 12) # 7 days left: 5 hours needs 45 a day
+    result = plan(now: now)
+    assert_equal [ 30, 45, 60 ], result.cards.map(&:minutes)
+    assert_equal [ false, true, true ], result.cards.map(&:reaches)
+    assert_equal [ 60 ], result.cards.select(&:chosen).map(&:minutes)
+    assert_equal [ 60 ], result.cards.select(&:effective).map(&:minutes)
+
+    @user.update_columns(pace_minutes: 15) # too slow: it is the one that does not make it, then the lowest that does
+    assert_equal [ 15, 45 ], plan(now: now).cards.map(&:minutes)
+
+    @user.update_columns(pace_minutes: 45) # the lowest itself: it, and the one just under it
+    assert_equal [ 30, 45 ], plan(now: now).cards.map(&:minutes)
+
+    @user.update_columns(pace_minutes: 60) # plenty of time: nothing is too slow
+    assert_equal [ 15, 60 ], plan.cards.map(&:minutes)
+  end
+
+  test "no card when nothing is left to earn" do
+    give_coins(@user, 50)
+    assert_empty plan.cards
+  end
+
+  test "with nothing that makes it the cards are theirs and the biggest pace" do
+    assert_equal [ 60, 300 ], plan(now: Time.utc(2027, 1, 2, 12)).cards.map(&:minutes)
+  end
+
   test "after the program ends nothing reaches, and a stand-in length is used with no end date" do
     over = plan(now: Time.utc(2027, 1, 2, 12))
     assert_equal :out_of_reach, over.needed.state
