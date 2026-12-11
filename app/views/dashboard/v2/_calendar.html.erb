@@ -37,7 +37,7 @@
           <li><%= render "shared/flame", filled: true, css: "cal-legend__flame" %>streak day (<%= Game::Config.current.quick_seconds / 60 %>m or more)</li>
         </ul>
         <%= render "dashboard/v2/goal_slider", d: d, plan: plan, prize: prize, paces: paces if paces.size > 1 %>
-        <p class="cal__foot">Hours are approved coding at today's rate, so they move as reviewers approve your ships.</p>
+        <p class="cal__foot">Dates are estimates. They can shift as your ships get approved.</p>
       </div>
     </div>
   </section>
