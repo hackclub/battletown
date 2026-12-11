@@ -60,7 +60,8 @@
     <%= render "dashboard/next_step", label: stage.cta_label, url: link_projects_path,
                                       note: safe_join([ (project.ship.reason.present? ? "A reviewer said: #{truncate(project.ship.reason.squish, length: 140, separator: " ", omission: "…")} " : "A reviewer rejected #{project.name}. "), link_to("See the rejected ship", ship_path(project.ship.id)) ]) %>
   <% when :ship %>
-    <%= render "dashboard/next_step", label: "Ship #{project.name}", url: new_project_ship_path(project.id) %>
+    <%# The Ship button, here whether or not the ship pop-up was put away ("Not now" parks it here, ship_prompt_controller.js gives this button focus). -%>
+    <div id="ship-spot" class="ship-spot"><%= render "dashboard/next_step", label: "Ship #{project.name}", url: new_project_ship_path(project.id) %></div>
   <% when :continue, :view %>
     <%= render "dashboard/next_step", label: stage.cta_label, url: (stage.cta == :continue ? edit_ship_path(project.ship.id) : ship_path(project.ship.id)) %>
   <% when :connect_github %>

@@ -59,6 +59,21 @@ class Dashboard::ShipPromptTest < ActiveSupport::TestCase
     assert_not result.first_ship
   end
 
+  test "a window with time that already hit a fallen boss leaves the HP card out (the boss would not be hit twice), and the coins stay" do
+    make_boss(hp: 100, hp_per_hour_milli: 10_000)
+    code(@user, TODAY, 5 * 3600)
+    assert_equal 50, prompt.hp
+    other = make_project(@user, name: "Old Name", hackatime: "other-name")
+    code(@user, TODAY - 9, 3600, hackatime: "other-name")
+    ship = submit_ship(other)
+    other.update_columns(status: "archived")
+    Ships::RequestChanges.call(ship: ship, reviewer: users(:new_user), todos: [ "The demo link does not open." ])
+    ship.reload.update_columns(boss_counted: true, hackatime_projects: [ "space-farm" ])
+    result = prompt
+    assert_nil result.hp
+    assert_operator result.coins, :>, 0
+  end
+
   test "no boss: no HP" do
     code(@user, TODAY, 5 * 3600)
     assert_nil prompt.hp

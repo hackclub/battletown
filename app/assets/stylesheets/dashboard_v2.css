@@ -2,7 +2,7 @@
    `stylesheet_link_tag :app` loads this file on every page, so nothing here may touch a page that has neither. It loads after dashboard.css, which still
    draws the boss bar, the arena, the fighters and the gear; this file re-maps the stage's grid and adds the top row (coin tag, day strip, prize cell, streak chip),
    the Quests heading and the band's bar with its marks. Sizes are rem or follow the window (clamp); nothing is a pixel or an inline style (the CSP has none).
-   The ship pop-up, the calendar panel and the phone layout's finishing touches come in the next slices. */
+   The ship pop-up is at the end of this file; the calendar panel and the phone layout's finishing touches come in the next slices. */
 
 /* ---- The stage: the top row, the boss bar under it, the arena, the band ---- */
 .stage.stage--v2 {
@@ -199,4 +199,48 @@
   .stage--v2 .streak-chip__mult { font-size: 1.3125rem; }
   .stage--v2 .streak-chip__sub { display: none; }
   .stage--v2 .stage__edit-note { display: none; }
+}
+
+/* ---- The ship pop-up (dashboard/v2/_ship_modal): the Change goal sheet's shell (.modal--goal: a sheet from the top on a phone, centred from 40rem), with two reward
+   cards and the Ship button. It stands outside .stage--v2 (a dialog in the top layer), so every rule here hangs on .modal--ship. ---- */
+/* The backdrop: dark, with a sunburst behind the sheet. Literal colours (the same values as .modal--goal::backdrop and --color-yellow): a ::backdrop does not
+   reliably inherit custom properties. The rays stand still: nothing here moves, so there is nothing for reduced motion to turn off. */
+.modal--ship::backdrop {
+  background:
+    radial-gradient(circle at 50% 46%, transparent 0, transparent 14%, rgb(6 16 46 / 0.78) 62%),
+    repeating-conic-gradient(from 0deg at 50% 46%, rgb(255 208 0 / 0.2) 0 6deg, transparent 6deg 12deg),
+    rgb(6 16 46 / 0.78);
+}
+.modal.modal--goal.modal--ship { color: var(--color-navy); }
+.modal--ship .settings-sheet__body { display: grid; gap: var(--space-3); }
+.ship-modal p { margin: 0; }
+.ship-modal__big { font: 700 var(--text-lg)/1.3 var(--font-body); color: var(--color-navy); }
+.ship-modal__sub { font: 500 var(--text-base)/1.5 var(--font-body); color: var(--color-text-muted); }
+.ship-modal__sub b { color: var(--color-navy); }
+.ship-rewards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-1) 0 var(--space-3); padding: 0; list-style: none; }
+.ship-rewards--one { grid-template-columns: 1fr; }
+.ship-reward { display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; padding: 0.625rem 0.875rem 0.75rem 0.625rem; border-radius: var(--radius-lg); background: var(--color-bg); box-shadow: 0 0.3125rem 0 var(--color-cream-edge); color: var(--color-navy); }
+.ship-reward b { display: block; font: 400 2.125rem/1 var(--font-display); letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.ship-reward__about { font: 700 var(--text-sm)/1 var(--font-body); letter-spacing: 0; color: var(--color-text-muted); }
+.ship-reward small { display: block; margin-block-start: 0.1875rem; font: 700 var(--text-xs)/1.2 var(--font-body); color: var(--color-text-muted); }
+.ship-reward--hp b { color: var(--color-pink-edge); }
+.ship-reward__coin { flex: none; inline-size: 2.875rem; block-size: auto; }
+.ship-reward__face { display: grid; place-items: center; flex: none; inline-size: 2.375rem; block-size: 2.375rem; border: 2px solid var(--color-pink); border-radius: 50%; background: var(--color-bg); color: var(--color-pink); }
+.ship-reward__face svg { inline-size: 1.25rem; block-size: 1.25rem; }
+/* The Ship button: the shared slab, full width, in pink with cream type and a round arrow. */
+.ship-cta { --slab-face: var(--color-pink); --slab-base: var(--color-pink-edge); --slab-fg: var(--color-bg); --slab-radius: 1.375rem; display: flex; inline-size: 100%; font-size: 1.5625rem; text-decoration: none; }
+.ship-cta .slab-btn__face { flex: 1; justify-content: center; gap: 0.5em; min-block-size: 2.25em; padding-inline: 0.64em; color: var(--slab-fg); font-family: var(--font-display); line-height: 1.2; text-shadow: 0 0.08em 0 rgb(134 13 65 / 0.35); }
+.ship-cta__label { overflow-wrap: anywhere; }
+.ship-cta__arrow { display: grid; place-items: center; flex: none; inline-size: 1.36em; block-size: 1.36em; border-radius: 50%; background: var(--color-bg); color: var(--color-pink); text-shadow: none; }
+.ship-cta__arrow svg { inline-size: 0.88em; block-size: 0.88em; }
+.ship-modal__later { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-3); font: 700 var(--text-sm)/1.2 var(--font-body); color: var(--color-text-muted); }
+.ship-modal__not-now { min-block-size: var(--tap-size); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-md); background: none; color: var(--color-navy); font: inherit; text-decoration: underline; text-underline-offset: 0.1875rem; cursor: pointer; }
+.ship-modal__not-now:hover { text-decoration-thickness: 2px; }
+.ship-modal__not-now:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+@media (min-width: 40.01rem) {
+  .modal.modal--goal.modal--ship { inline-size: min(33.75rem, calc(100vw - var(--space-8))); }
+}
+@media (max-width: 30rem) {
+  .ship-rewards { grid-template-columns: 1fr; }
+  .ship-cta { font-size: 1.375rem; }
 }

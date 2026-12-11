@@ -581,6 +581,103 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "[style]", 0
   end
 
+  # --- the ship pop-up and the parked Ship button ---
+
+  def ship_presenter = Dashboard::Presenter.new(user: @user.reload)
+
+  test "at the ship mark the pop-up is on the page, open by itself: the title, the project, the real warning, the two reward cards, the Ship link and Not now" do
+    make_boss(hp: 100, hp_per_hour_milli: 10_000)
+    project = coding(16_500) # 4h 35m
+    v2_dashboard
+    presenter = ship_presenter
+    assert_select "dialog#ship-dialog.modal--ship[aria-labelledby='ship-dialog-title'][closedby=any]", 1
+    assert_select "dialog#ship-dialog[data-controller='modal ship-prompt'][data-ship-prompt-key-value='ship-parked:#{project.id}:0']", 1
+    assert_select "#ship-dialog h2#ship-dialog-title", text: "Time to ship"
+    assert_select "#ship-dialog .ship-modal__big", text: "Send Space Farm to a reviewer."
+    assert_select "#ship-dialog .ship-modal__sub b", text: "4 hours 35 minutes"
+    assert_equal "Ship within 25m more coding to keep reviews quick.", presenter.ship_warning
+    assert_select "#ship-dialog p#ship-dialog-warning", text: presenter.ship_warning
+    coins = Dashboard::ShipEstimate.coins(presenter)
+    assert_operator coins, :>, 30
+    assert_select "#ship-dialog .ship-rewards li", 2
+    assert_select "#ship-dialog li.ship-reward--coins b", text: "about #{coins}"
+    assert_select "#ship-dialog li.ship-reward--coins small", text: "coins once approved"
+    assert_select "#ship-dialog li.ship-reward--hp b", text: "about 45 HP" # 4.58 hours at 10 HP an hour, floored
+    assert_select "#ship-dialog li.ship-reward--hp small", text: "off the boss when you ship"
+    assert_select "#ship-dialog a.ship-cta[href='#{new_project_ship_path(project.id)}'][autofocus]", text: /Ship Space Farm/
+    assert_select "#ship-dialog button.ship-modal__not-now[data-action='modal#close']", text: "Not now"
+    assert_select "#ship-dialog button[aria-label='Close Time to ship'][data-action='modal#close']", 1
+    assert_select "#ship-dialog [style]", 0
+  end
+
+  test "the coins are whole numbers and no dollar sign is anywhere in the pop-up" do
+    coding(16_500)
+    v2_dashboard
+    dialog = css_select("#ship-dialog").first.text
+    assert_no_match(/\$|\d\.\d/, dialog)
+    assert_match(/about \d+/, dialog)
+  end
+
+  test "no pop-up below the ship mark" do
+    coding(Dashboard::NextStep::LONG_WINDOW.to_i - 60)
+    v2_dashboard
+    assert_select "dialog#ship-dialog", 0
+    assert_select ".ship-rewards", 0
+    assert_select "[data-controller~='ship-prompt']", 0
+    assert_select "#ship-spot", 0
+  end
+
+  test "the Ship button stands by the bar next to the pop-up (the parked state is the same button), and the pop-up waits its turn when the orders pop-up is asked for" do
+    project = coding(16_500)
+    v2_dashboard
+    assert_select ".stage__next #ship-spot a.stage__cta[href='#{new_project_ship_path(project.id)}'] .next-step__label", text: "Ship Space Farm"
+    assert_select "dialog#ship-dialog", 1
+    get dashboard_path(orders: "1")
+    assert_select "dialog#ship-dialog", 0
+    assert_select "#ship-spot a.stage__cta", 1
+  end
+
+  test "a first ship says so: on this project, and the first ship's own warning" do
+    coding(16_500)
+    v2_dashboard
+    assert_select "#ship-dialog .ship-modal__sub", text: "You have 4 hours 35 minutes of coding on this project."
+    assert_select "#ship-dialog #ship-dialog-warning", text: "Ship within 25m more coding to keep reviews quick."
+  end
+
+  test "a later ship says since your last ship, with the full-rate warning, and the key follows the last ship" do
+    project = make_project(@user)
+    connect_hackatime(@user)
+    @user.update_columns(pace_minutes: 60, prize_key: "tshirt")
+    code(@user, @today - 6, 3600)
+    ship = submit_ship(project)
+    code(@user, @today - 1, 16_500)
+    v2_dashboard
+    assert_select "#ship-dialog .ship-modal__sub", text: "You have 4 hours 35 minutes of coding since your last ship."
+    assert_select "#ship-dialog #ship-dialog-warning", text: /\AShip within 25m more coding to keep the full \d+ coins an hour\. Hours past \d+h earn less\.\z/
+    assert_select "dialog#ship-dialog[data-ship-prompt-key-value='ship-parked:#{project.id}:#{ship.id}']", 1
+  end
+
+  test "past the warning hour the pop-up carries the loud warning" do
+    coding(5 * 3600 + 600)
+    v2_dashboard
+    assert_select "#ship-dialog #ship-dialog-warning", text: /\AShip now! You've coded 5h 10m on this project\./
+  end
+
+  test "with no boss there is one reward card, the coins" do
+    coding(16_500)
+    v2_dashboard
+    assert_select "#ship-dialog .ship-rewards.ship-rewards--one li", 1
+    assert_select "#ship-dialog li.ship-reward--coins", 1
+    assert_select "#ship-dialog li.ship-reward--hp", 0
+  end
+
+  test "the pop-up and the button stay off the page for a signed-in player with the flag off" do
+    coding(16_500)
+    dashboard
+    assert_select "dialog#ship-dialog", 0
+    assert_select "#ship-spot", 0
+  end
+
   # --- the query budget (the old page's QUERY_BOUND holds with the flag on) ---
 
   QUERY_BOUND = 33 # the same bound as dashboard_test.rb: the v2 page gets no more than the page it replaces
