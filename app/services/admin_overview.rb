@@ -1,5 +1,5 @@
-# The numbers on /admin besides the live waiting counts (AdminWaiting), in three sections that load on their own and are cached on their own
-# (AdminCache): `people` (who is coding, signing up and coming back), `pipeline` (the one onboarding funnel and who is stuck on each step) and
+# The numbers on /admin besides the live waiting counts (AdminWaiting), in four sections that load on their own and are cached on their own
+# (AdminCache): `hours` (every counted hour by stage: approved, pending, unshipped), `people` (who is coding, signing up and coming back), `pipeline` (the one onboarding funnel and who is stuck on each step) and
 # `program` (ship reviews, approved hours and the pace to the end date, the shop, the survey).
 #
 # ONE set of definitions, so the page never disagrees with itself:
@@ -18,6 +18,8 @@ module AdminOverview
   # day: the sign-up date (their own local date); signed_up and coded are people.
   DayOne = Data.define(:date, :signed_up, :coded)
   Splits = Data.define(:verification, :referrals, :prizes, :kinds)
+
+  HoursByStage = Data.define(:today, :stages)
 
   Pipeline = Data.define(:today, :funnel, :stuck)
   Stuck = Data.define(:key, :label, :total, :people)
@@ -48,6 +50,9 @@ module AdminOverview
       returning: (ReturningMetrics.call(today: today) if Features.enabled?(:returning))
     )
   end
+
+  # Counted hours by stage (Hours::Stages). Not a figure per day, so `today` only names the cache entry.
+  def hours(today: AdminClock.today) = HoursByStage.new(today: today, stages: ::Hours::Stages.call)
 
   def pipeline(today: AdminClock.today, week: nil)
     cohort = OnboardingFunnel.week_for(week, today: today)

@@ -39,6 +39,15 @@ module Bosses
     # Where the "measured people only" condition goes (after the binds, so a uid is never read as a bind name; same trick as AdminMetrics).
     MEASURED = "/*measured*/".freeze
 
+    # Where the "a project with a ship waiting, or one sent back after its boss fell, is left out" conditions go. The boss bar leaves those projects
+    # out (a ship is already on its way, or no damage would follow); Hours::Stages, which wants every hour that is on no ship, takes them out of
+    # the query (`blocked: false`), so a waiting ship's later hours still count there.
+    BLOCKERS_MARK = "/*blockers*/".freeze
+    BLOCKERS = <<~SQL.squish.freeze
+      AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
+      AND NOT EXISTS (SELECT 1 FROM ships counted WHERE counted.project_id = projects.id AND counted.status = 'changes_needed' AND counted.boss_counted)
+    SQL
+
     # `links` is every Hackatime name of an active project that could take a ship, with its owner's first counted date. `covered` is the last
     # date of a counting ship per name, with `cut`, when the latest of those ships was submitted: that date's rows recorded after it are free again (Ships::Window). `daily` is the net seconds per project and date after those cutoffs, positive days only (as Window
     # sums them). `per_project` keeps the projects with any net time. A staff member's simulated time (HourEntry.staff_simulation) is
@@ -50,9 +59,7 @@ module Bosses
         FROM hackatime_links
         JOIN projects ON projects.id = hackatime_links.project_id AND projects.status = 'active'
         JOIN users ON users.id = projects.user_id
-        WHERE #{MEASURED}
-          AND NOT EXISTS (SELECT 1 FROM ships open_ships WHERE open_ships.project_id = projects.id AND open_ships.status = 'submitted')
-          AND NOT EXISTS (SELECT 1 FROM ships counted WHERE counted.project_id = projects.id AND counted.status = 'changes_needed' AND counted.boss_counted)
+        WHERE #{MEASURED}#{BLOCKERS_MARK}
       ),
       covered_end AS (
         SELECT links.project_id, links.name, MAX(ships.window_end_date) AS until_date
@@ -165,10 +172,11 @@ module Bosses
       [ row.fetch("total_seconds").to_i, row.fetch("players").to_i ]
     end
 
-    def sql_for(ships_config, hours_config)
+    # The aggregate as SQL text; public so Hours::Stages can run the same query (`blocked: false`, see BLOCKERS).
+    def sql_for(ships_config, hours_config, blocked: true)
       bound = ApplicationRecord.sanitize_sql_array([ SQL, { days_before: hours_config.days_before_signup_counted, project_time_from: ships_config.project_time_from,
                                                             staff_simulation: HourEntry::STAFF_SIMULATION_LIKE } ])
-      bound.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
+      bound.sub(BLOCKERS_MARK) { blocked ? " #{BLOCKERS}" : "" }.sub(MEASURED) { Analytics::Exclusion.included_sql("users") }
     end
 
     # The unshipped hours as damage: times the multiplier, floored, then capped at the health left. The percent is the difference of two floors,
@@ -183,6 +191,6 @@ module Bosses
       percent = BossMath.percent(damage + capped, boss.hp_seconds) - BossMath.percent(damage, boss.hp_seconds)
       Result.new(hp_seconds: capped, percent: percent, projects: projects, would_defeat: would_defeat)
     end
-    private_class_method :result, :sql_for, :real_totals, :simulated_totals
+    private_class_method :result, :real_totals, :simulated_totals
   end
 end

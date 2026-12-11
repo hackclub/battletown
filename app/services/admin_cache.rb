@@ -25,6 +25,7 @@ module AdminCache
 
   # name => callable taking the params as keywords.
   COMPUTATIONS = {
+    overview_hours: ->(today:) { AdminOverview.hours(today: Date.iso8601(today)) },
     overview_people: ->(today:) { AdminOverview.people(today: Date.iso8601(today)) },
     overview_pipeline: ->(today:, week: nil) { AdminOverview.pipeline(today: Date.iso8601(today), week: week) },
     overview_program: ->(today:) { AdminOverview.program(today: Date.iso8601(today)) }

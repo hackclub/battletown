@@ -37,7 +37,7 @@
     <% end %>
   </ul>
 
-  <% { people: "People", pipeline: "Onboarding", program: "Program" }.each do |key, title| %>
+  <% { hours: "Hours", people: "People", pipeline: "Onboarding", program: "Program" }.each do |key, title| %>
     <section class="admin-section" id="<%= key %>" aria-labelledby="admin-<%= key %>-title">
       <%= turbo_frame_tag "admin-#{key}", src: admin_overview_path(key), loading: :lazy do %>
         <div class="admin-section__loading" aria-busy="true">

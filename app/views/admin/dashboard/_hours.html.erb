@@ -1,0 +1,35 @@
+<%# Every counted hour by stage: approved, pending (on a ship waiting for review) and unshipped (coded, on no ship yet), as figures with a color key and
+    as one bar in the same colors. What a review cut is the muted line under them. locals: data, computed_at %>
+<% stages = data.stages %>
+<% total = stages.total.to_f %>
+<% share = ->(seconds) { total.zero? ? "–" : "#{number_with_precision(seconds * 100.0 / total, precision: 0)}%" } %>
+<% rows = [
+     { label: "Approved", seconds: stages.approved, tone: 4, hint: "reviewed and approved" },
+     { label: "Pending", seconds: stages.pending, tone: 2, hint: "on a ship waiting for review" },
+     { label: "Unshipped", seconds: stages.unshipped, tone: 3, hint: "#{pluralize(number_with_delimiter(stages.projects), 'project')} ready to ship" }
+   ] %>
+<%= render "admin/dashboard/heading", key: "hours", title: "Hours", computed_at: computed_at %>
+
+<dl class="admin-stats">
+  <% rows.each do |row| %>
+    <div>
+      <dt><i class="admin-split__swatch admin-tone-<%= row[:tone] %>" aria-hidden="true"></i><%= row[:label] %></dt>
+      <dd><%= admin_hours(row[:seconds]) %></dd>
+      <dd class="admin-stats__note"><%= share.call(row[:seconds]) %> · <%= row[:hint] %></dd>
+    </div>
+  <% end %>
+  <div>
+    <dt>Total counted</dt>
+    <dd><%= admin_hours(stages.total) %></dd>
+    <dd class="admin-stats__note">on linked projects</dd>
+  </div>
+</dl>
+
+<% svg, = admin_split(rows.map { |row| { label: row[:label], count: row[:seconds], tone: row[:tone] } }, label: "Hours by stage", by_size: false) %>
+<figure class="admin-split admin-split--chart">
+  <figcaption><span class="admin-chart__name">Hours by stage</span><strong><%= admin_hours(stages.total) %></strong><small>counted</small></figcaption>
+  <%= svg %>
+  <% if stages.cut.positive? %>
+    <p class="admin-split__note">cut in review: <%= admin_hours(stages.cut) %> · <%= admin_hours(stages.deflated) %> deflated, <%= admin_hours(stages.rejected) %> in rejected ships</p>
+  <% end %>
+</figure>
