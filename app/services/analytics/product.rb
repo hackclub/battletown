@@ -182,7 +182,10 @@ module Analytics
         Analytics.track(:first_hours_credited, user: user, once: "first") if entry.source == "hackatime" && !AnalyticsEvent.exists?(user_id: user.id, dedupe_key: "first", name: "first_hours_credited")
         next if entry.local_date < Hours::Days.first_counted_date(user)
 
-        after = HourEntry.where(user_id: user.id, local_date: entry.local_date).sum(:seconds)
+        # Only linked time (or staff credits) crosses the thresholds, so unlinked Hackatime rows never fire these.
+        next unless HourEntry.counted_toward_play.exists?(id: entry.id)
+
+        after = HourEntry.counted_toward_play.where(user_id: user.id, local_date: entry.local_date).sum(:seconds)
         before = after - entry.seconds
         quick = Game::Config.current.quick_seconds
         Analytics.track(:quick_day_reached, user: user, once: "quick:#{entry.local_date.iso8601}") if before < quick && after >= quick

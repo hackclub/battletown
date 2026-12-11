@@ -25,7 +25,7 @@ module Analytics
   #                           to a live Battletown project (before this definition it was the either-way rule, so the stored history steps down once);
   #                           people.visited is the people who used the platform that day (a day of presence, onboarded only);
   #                           people.active_either is the older rule: visited OR any real coding (a minute) on a linked project;
-  #                           people.site_day is every person with a day of presence (no onboarding test); hours.coded_seconds is every project
+  #                           people.site_day is every person with a day of presence (no onboarding test); hours.coded_seconds is linked projects only
   #   ships.<status>, ships.pending_review, ships.oldest_wait_hours, orders.<status>
   #   coins.issued.<kind>, coins.spent.<kind>               coins over the day
   #   boss.damage_seconds                                   RAW shipped seconds on the boss(es) live today (two on the day one fell and the next

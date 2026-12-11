@@ -21,7 +21,6 @@
   <div>
     <dt>Hours coded yesterday</dt>
     <dd><%= admin_hours(yesterday.seconds) %></dd>
-    <dd class="admin-stats__note"><abbr title="Everyone's net Hackatime time that day, on every project, including ones not linked to Battletown.">all projects</abbr></dd>
   </div>
   <div>
     <dt>Sign-ups yesterday</dt>
@@ -58,7 +57,7 @@
       <small><%= number_with_delimiter(day_one_coded) %> of <%= number_with_delimiter(day_one_signed) %></small>
     </figcaption>
     <%= admin_columns(dates, [ { name: "Coded on sign-up day", values: day_one.map { |day| day.signed_up.zero? ? 0 : (day.coded * 100.0 / day.signed_up).round }, tone: 4 } ], label: "Share of each day's sign-ups who coded that day", unit: "%", format: ->(amount) { amount.to_s }, on_bar: ->(amount) { "#{amount}%" }) %>
-    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span><abbr title="Of the people who signed up that day, the share with 15 minutes of coding on any project the same day.">what is this?</abbr></span><span>today</span></p>
+    <p class="admin-chart__axis"><span><%= dates.first.strftime("%-d %b") %></span><span><abbr title="Of the people who signed up that day, the share with 15 minutes of coding on a linked project the same day.">what is this?</abbr></span><span>today</span></p>
   </figure>
   <figure class="admin-chart">
     <% last = weeks.last %>

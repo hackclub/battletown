@@ -5,7 +5,7 @@
 # ONE set of definitions, so the page never disagrees with itself:
 #   * days are Eastern dates (AdminClock), midnight to midnight, "today" still filling in;
 #   * ACTIVE is the AdminMetrics headline: 15 minutes of Hackatime time on a project linked to a live Battletown project that day;
-#   * CODED (the funnel's "First coded day", the day-one figure, who is stuck) is the streak rule: 15 minutes on any project, from the sign-up
+#   * CODED (the funnel's "First coded day", the day-one figure, who is stuck) is the streak rule: 15 minutes on linked projects, from the sign-up
 #     day (AdminMetrics explains why the two differ);
 #   * the funnel is OnboardingFunnel only.
 # Counts, names for the "stuck" list (staff only, linked to the person's admin page) and nothing else about a person. Staff, simulated players
@@ -73,7 +73,7 @@ module AdminOverview
   # Of the people who signed up on each of the last DAYS dates (their own date), how many coded the streak minimum that same day.
   def day_one(today)
     first = today - (DAYS - 1)
-    coded = "EXISTS (SELECT 1 FROM hour_entries WHERE hour_entries.user_id = users.id AND hour_entries.local_date = users.signed_up_on HAVING SUM(hour_entries.seconds) >= #{quick_seconds.to_i})"
+    coded = "EXISTS (SELECT 1 FROM hour_entries WHERE hour_entries.user_id = users.id AND hour_entries.local_date = users.signed_up_on AND #{HourEntry.counted_toward_play_sql} HAVING SUM(hour_entries.seconds) >= #{quick_seconds.to_i})"
     rows = User.analytics_included.where(signed_up_on: first..today).group(:signed_up_on)
                .pluck(:signed_up_on, Arel.sql("COUNT(*)"), Arel.sql("COUNT(*) FILTER (WHERE #{coded})")).to_h { |date, signed, done| [ date, [ signed, done ] ] }
     (first..today).map { |date| DayOne.new(date: date, signed_up: rows.fetch(date, [ 0, 0 ]).first, coded: rows.fetch(date, [ 0, 0 ]).last) }
@@ -81,11 +81,11 @@ module AdminOverview
 
   # ---- pipeline ----
 
-  # A day with the streak minimum of time on any project, from the sign-up day (the funnel's "First coded day").
+  # A day with the streak minimum of time on linked projects, from the sign-up day (the funnel's "First coded day").
   def coded_day_sql
     days_before = Hours::Config.current.days_before_signup_counted.to_i
     "SELECT 1 FROM hour_entries WHERE hour_entries.user_id = users.id AND hour_entries.local_date >= users.signed_up_on - #{days_before} " \
-      "GROUP BY hour_entries.local_date HAVING SUM(hour_entries.seconds) >= #{quick_seconds.to_i}"
+      "AND #{HourEntry.counted_toward_play_sql} GROUP BY hour_entries.local_date HAVING SUM(hour_entries.seconds) >= #{quick_seconds.to_i}"
   end
 
   # People who stopped at each step, newest first (the nearest to coming back). Someone who signed up today or yesterday is not stuck yet.
