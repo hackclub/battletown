@@ -11,7 +11,7 @@
 <% live = boss.boss? && Bosses::Live.enabled? %>
 <% controllers = [ ("boss-fighters" if boss.boss?), ("boss-live" if live), "calendar-panel" ].compact.join(" ") %>
 <% actions = [ ("turbo:before-cache@document->boss-fighters#stop" if boss.boss?), ("turbo:before-cache@document->boss-live#disconnect" if live),
-               "keydown@document->calendar-panel#keydown click@document->calendar-panel#clickOutside turbo:before-cache@document->calendar-panel#reset" ].compact.join(" ") %>
+               "keydown@document->calendar-panel#keydown click@document->calendar-panel#clickOutside focusin@document->calendar-panel#focusOutside turbo:before-cache@document->calendar-panel#reset" ].compact.join(" ") %>
 <section class="stage stage--v2 on-map stage--<%= boss.state.to_s.dasherize %>" aria-labelledby="stage-title" data-controller="<%= controllers %>" data-action="<%= actions %>"
          <% if boss.boss? %>data-boss-fighters-url-value="<%= boss_fighters_path %>" data-boss-id="<%= boss.boss_id %>" data-damage-text="<%= boss.contributed_text %>" data-boss-live-own-key-value="<%= boss.own_key %>"<% if crew_on %> <%= tag.attributes(data: { boss_fighters_crew_url_value: new_crew_invite_path, boss_fighters_crew_keys_value: crew_keys.to_json }) %><% end %><% end %>>
   <%# What the page is about, said once in words for assistive tech (the section is named by it). -%>

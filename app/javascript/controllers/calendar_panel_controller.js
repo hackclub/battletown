@@ -6,7 +6,8 @@ import { Controller } from "@hotwired/stimulus"
 //   - Each day button carries aria-controls (the panel's id) and aria-expanded, true only on the day that opened it. Clicking that day again closes the panel;
 //     clicking another day while it is open moves the tail there and keeps it open.
 //   - Opening moves focus to the panel (it is named by its title). Escape, the close button, or a click outside it (on the veil or anywhere else that is not a pop-up
-//     of its own) closes it, and when focus was inside the panel it goes back to the day that opened it.
+//     of its own) closes it, and when focus was inside the panel it goes back to the day that opened it. Tabbing on past the panel (focus lands on anything that is not the
+//     panel, a day or a pop-up) closes it too, so focus is never on a control that sits dimmed under the veil with the panel still open.
 //   - Where the panel hangs, and where its tail points, are measured and written as two custom properties on the root (--cal-top, --cal-tail) through the CSSOM:
 //     the CSP has no inline style attributes, and the properties are all the stylesheet needs. They are measured again when the window is resized.
 //   - While a pop-up is open on top (the Change goal pop-up opens from inside the panel), Escape and clicks belong to that pop-up and leave the panel alone.
@@ -62,6 +63,18 @@ export default class extends Controller {
     const target = event.target
     if (!(target instanceof Element)) return
     // Inside the panel, on a day (toggle's job), or in a pop-up of its own (the Change goal pop-up opened from here): not outside.
+    if (this.panelTarget.contains(target) || target.closest("[data-calendar-panel-target~='day']") || target.closest("dialog")) return
+
+    this.hide({ refocus: false })
+  }
+
+  // Focus moved to something else (Tab went on past the panel, to the gear or the fighters sitting under the veil): the panel closes, and focus stays where it went. The days (toggle's
+  // job) and a pop-up of their own (the Change goal pop-up) are not "something else".
+  focusOutside(event) {
+    if (!this.isOpen) return
+
+    const target = event.target
+    if (!(target instanceof Element)) return
     if (this.panelTarget.contains(target) || target.closest("[data-calendar-panel-target~='day']") || target.closest("dialog")) return
 
     this.hide({ refocus: false })
