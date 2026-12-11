@@ -373,6 +373,13 @@ class LandingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "no flag anywhere on the landing page" do
+    [ "/", "/?hero=current", "/?hero=haven" ].each do |path|
+      get path
+      assert_select ".lc-final__flag, img[src*=flag]", 0
+    end
+  end
+
   test "voyage is the default hero (a bad ?hero too) and ?hero=current keeps the busy one with the prizes" do
     seed_loot
     [ "/", "/?hero=bogus" ].each do |path|
@@ -401,7 +408,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-backdrop img", 1
     get "/?hero=voyage"
     assert_select ".lc-backdrop img", 1
-    assert_select ".lc-hero__badge, .lc-hero img[src*=footer-flag]", 0 # the flag lives only in the footer
+    assert_select ".lc-hero__badge, .lc-hero img[src*=footer-flag], .lc-final__flag, img[src*=footer-flag]", 0 # no flag anywhere on the page
     assert_select ".lc-hero__note", text: "Free stickers!"
     assert_select ".lc-hero__edge", 1
     assert_select ".lc-hero__tagline .lc-line", 3
