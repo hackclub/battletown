@@ -432,9 +432,13 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* the new, more saturated painting fills the whole hero at full height (cover, anchored right so the boss and the fighter stay in view) and is dimmed with a navy tint: even over all of it, a bit deeper behind the words */
 .landing--lc[data-hero="voyage"] .lc-backdrop { background: #1c2a66; }
 /* darkened by the image itself (brightness down, saturation up), so the sky and the star get deeper instead of greying out under a flat overlay */
-.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; filter: brightness(0.56) saturate(1.45) contrast(1.1); }
-/* only a deep navy multiply, strongest behind the words (multiply keeps contrast and color; a see-through overlay would milk it) */
-.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, #5a6aa8, #8d9ccc 45%, #fff 75%); mix-blend-mode: multiply; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; filter: var(--dim-filter); }
+/* ?dim=1 light, 2 medium (default), 3 dark. The darkening is a saturated indigo multiply (shadows go vivid blue-violet, never grey), deepest behind the words; the image only gets a saturation lift. */
+.landing--lc[data-hero="voyage"] { --dim-filter: saturate(1.3) contrast(1.05); --dim-1: #5b5ce6; --dim-2: #8c8cf2; --dim-3: #dcdcff; }
+.landing--lc[data-hero="voyage"][data-dim="1"] { --dim-filter: saturate(1.2) contrast(1.03); --dim-1: #7f86f0; --dim-2: #adb2f7; --dim-3: #f0f0ff; }
+.landing--lc[data-hero="voyage"][data-dim="3"] { --dim-filter: saturate(1.4) contrast(1.08) brightness(0.9); --dim-1: #3f3fc4; --dim-2: #6a6ee0; --dim-3: #c4c4f4; }
+/* the indigo multiply, strongest behind the words (multiply keeps contrast and color; a see-through overlay would milk it) */
+.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, var(--dim-1), var(--dim-2) 45%, var(--dim-3) 75%); mix-blend-mode: multiply; }
 .landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
 /* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines, each with its soft light drop glow; together about as tall as the logo */
@@ -470,7 +474,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 
 @media (min-width: 48rem) {
   /* an even dim over everything, deeper behind the words on the left */
-  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, #4f5f9e, #7f8fc4 42%, #fff 72%); mix-blend-mode: multiply; }
+  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, var(--dim-1), var(--dim-2) 42%, var(--dim-3) 72%); mix-blend-mode: multiply; }
   .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(38rem, 100svh, 64rem); padding-top: clamp(3.5rem, 7cqw, 6rem); padding-bottom: calc(110 * var(--hs)); }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
