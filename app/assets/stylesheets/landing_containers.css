@@ -431,33 +431,38 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* ---- voyage (voyage.hackclub.com's layout, his original hero painting with the fighter and the boss): logo, one big line, a compact card with the button. ---- */
 /* the new, more saturated painting fills the whole hero at full height (cover, anchored right so the boss and the fighter stay in view) and is dimmed with a navy tint: even over all of it, a bit deeper behind the words */
 .landing--lc[data-hero="voyage"] .lc-backdrop { background: #1c2a66; }
-/* darkened by the image itself (brightness down, saturation up), so the sky and the star get deeper instead of greying out under a flat overlay */
-.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; filter: var(--dim-filter); }
-/* ?dim=1 light, 2 medium (default), 3 dark. The darkening is a saturated indigo multiply (shadows go vivid blue-violet, never grey), deepest behind the words; the image only gets a saturation lift. */
-.landing--lc[data-hero="voyage"] { --dim-filter: saturate(1.3) contrast(1.05); --dim-1: #5b5ce6; --dim-2: #8c8cf2; --dim-3: #dcdcff; }
-.landing--lc[data-hero="voyage"][data-dim="1"] { --dim-filter: saturate(1.2) contrast(1.03); --dim-1: #7f86f0; --dim-2: #adb2f7; --dim-3: #f0f0ff; }
-.landing--lc[data-hero="voyage"][data-dim="3"] { --dim-filter: saturate(1.4) contrast(1.08) brightness(0.9); --dim-1: #3f3fc4; --dim-2: #6a6ee0; --dim-3: #c4c4f4; }
-/* the indigo multiply, strongest behind the words (multiply keeps contrast and color; a see-through overlay would milk it) */
-.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, var(--dim-1), var(--dim-2) 45%, var(--dim-3) 75%); mix-blend-mode: multiply; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; }
+/* The darkening (his pick, formerly ?dim=2): a navy tint, deeper behind the words, over the painting with a little contrast and no saturation boost. --p* are the phone's top, middle and bottom tint, --d* the desktop's left, middle and right. */
+.landing--lc[data-hero="voyage"] { --dim-filter: contrast(1.1) saturate(0.97); --pa: 0.56; --pb: 0.3; --pc: 0.2; --da: 0.56; --db: 0.28; --dc: 0.16; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { filter: var(--dim-filter); }
+.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / var(--pa)), rgb(10 22 64 / var(--pb)) 45%, rgb(10 22 64 / var(--pc))); mix-blend-mode: normal; }
 .landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
-/* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines, each with its soft light drop glow; together about as tall as the logo */
+/* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines; together about as tall as the logo */
 .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2rem, 9.4cqw, 2.75rem); }
 .landing--lc[data-hero="voyage"] .lc-line--make { color: #fff; -webkit-text-stroke-color: var(--color-blue); }
+.landing--lc[data-hero="voyage"] .lc-line { text-shadow: none; }
 .landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.4rem); }
-.landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; margin-top: 2.6rem; padding: 0.9rem 1.1rem 0; }
-.landing--lc[data-hero="voyage"] .lc-hero__actions::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 1.5rem; background: rgb(255 255 255 / 0.95); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
-.landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; }
-.landing--lc[data-hero="voyage"] .lc-btn > .cta, .landing--lc[data-hero="voyage"] .lc-btn > form { z-index: 2; }
-.landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.15rem, 5.2cqw, 1.5rem); }
-.landing--lc[data-hero="voyage"] .lc-pill { background: var(--lc-row); box-shadow: none; z-index: 2; }
-.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 0; left: 1.1rem; top: 0; translate: 0 -78%; rotate: -4deg; padding: 0.3rem 0.9rem 0.45rem; border-radius: 0.75rem 0.75rem 0 0; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.1rem/1.1 var(--font-display); }
-/* the three stickers stand up behind the card's top-right edge, their lower part hidden by the card (z-index 0 under the card's 1) */
-.landing--lc[data-hero="voyage"] .lc-fan { right: 1.7rem; top: 0.7em; z-index: 0; font-size: clamp(0.8rem, 3.1cqw, 1.1rem); }
-.landing--lc[data-hero="voyage"] .lc-fan__card { left: var(--x); transform-origin: 50% 100%; translate: -50% -74%; }
-.landing--lc[data-hero="voyage"] .lc-fan__card--1 { --turn: -14deg; --w: 6.4em; --x: -3.8em; }
-.landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 5deg; --w: 4em; --x: 0.2em; }
-.landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: 16deg; --w: 6.4em; --x: 4.2em; }
+/* the call to action: one white bar like the step cards (lavender bottom edge) holding the email box and the pink button. The yellow note is tucked over its top-left edge; the three stickers
+   stand up from behind its top edge, inside its width, and the "Join" line sits under it in white. */
+.landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; align-items: stretch; width: min(100%, 40rem); margin-top: 2.2rem; }
+.landing--lc[data-hero="voyage"] .lc-bar { position: relative; z-index: 2; display: flex; flex-direction: column; --bar-pad: 0.5rem; --bar-r: 0.8rem; gap: 0.5rem; padding: var(--bar-pad); border-radius: calc(var(--bar-r) + var(--bar-pad)); background: var(--lc-card); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
+.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.7rem 0.9rem; border: 0; border-radius: var(--bar-r); background: var(--lc-row); color: var(--lc-ink); font: 600 1rem/1.3 var(--font-body); }
+.landing--lc[data-hero="voyage"] .lc-bar__input::placeholder { color: #6b7399; }
+.landing--lc[data-hero="voyage"] .lc-bar__input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; display: flex; }
+.landing--lc[data-hero="voyage"] .lc-btn .cta { flex: 1 1 auto; }
+.landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { flex: 1 1 auto; justify-content: center; }
+.landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.15rem; }
+.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.1rem/1.1 var(--font-display); }
+.landing--lc[data-hero="voyage"] .lc-pill { display: block; margin: 0.7rem 0 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 clamp(1rem, 1.4vw, 1.25rem)/1.3 var(--font-body); text-align: left; white-space: normal; }
+.landing--lc[data-hero="voyage"] .lc-hero__eligibility { margin: 0.1rem 0 0; font-size: 0.95rem; white-space: nowrap; }
+/* the stickers: a fan from one pivot just above the bar's top-right, inside the bar's width, lower parts hidden by the bar */
+.landing--lc[data-hero="voyage"] .lc-fan { right: 4.6rem; top: 0; z-index: 0; font-size: 0.8rem; }
+.landing--lc[data-hero="voyage"] .lc-fan__card { left: var(--x); transform-origin: 50% 100%; translate: -50% -72%; filter: drop-shadow(0.07em 0 0 #fff) drop-shadow(-0.07em 0 0 #fff) drop-shadow(0 0.07em 0 #fff) drop-shadow(0 -0.07em 0 #fff) drop-shadow(0.1em 0.16em 0 var(--lc-shadow)); }
+.landing--lc[data-hero="voyage"] .lc-fan__card--1 { --turn: -16deg; --w: 6em; --x: -3.4em; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 4deg; --w: 3.8em; --x: 0.1em; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: 15deg; --w: 6em; --x: 3.6em; }
 /* the wave: his footer wave at the art's own ratio, always the section's full width (on a phone a fixed 50rem, cropped on the right), with solid page blue under it */
 /* a gentle, shallow divider (a simple curve about 35px crest to trough at 1440), always the section's full width, with page blue under it */
 .landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 70; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'%3E%3Cpath d='M0 46C300 10 640 10 880 40S1250 64 1440 28V70H0Z' fill='%23b1ddfd'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
@@ -474,13 +479,18 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 
 @media (min-width: 48rem) {
   /* an even dim over everything, deeper behind the words on the left */
-  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, var(--dim-1), var(--dim-2) 42%, var(--dim-3) 72%); mix-blend-mode: multiply; }
+  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, rgb(10 22 64 / var(--da)), rgb(10 22 64 / var(--db)) 40%, rgb(10 22 64 / var(--dc))); }
   .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(38rem, 100svh, 64rem); padding-top: clamp(3.5rem, 7cqw, 6rem); padding-bottom: calc(110 * var(--hs)); }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
   .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2.5rem, 4.2cqw, 4.75rem); }
-  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.2rem, 2cqw, 1.9rem); }
-  .landing--lc[data-hero="voyage"] .lc-fan { font-size: clamp(0.9rem, 1.6cqw, 1.5rem); right: 2.4rem; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 21rem; max-width: 100%; }
+  .landing--lc[data-hero="voyage"] .lc-bar { flex-direction: row; align-items: center; gap: 0.5rem; --bar-pad: 0.5rem; }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { flex: 1 1 auto; font-size: 1rem; padding-block: 0.8rem; }
+  .landing--lc[data-hero="voyage"] .lc-btn { flex: none; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: none; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.15rem; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 0.8rem; right: 2.6rem; }
   .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 76% 40%; }
   .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(11rem, 26cqw, 24rem); }
   .landing--lc[data-hero="haven"] .lc-stage { min-height: clamp(38rem, 53cqw, 56rem); }

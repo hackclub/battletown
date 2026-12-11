@@ -10,14 +10,14 @@
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
 <%# ?hero=flat|soft: a calm hero with no prizes; the four hero prizes join More loot, first. -%>
 <% more_loot = hero_loot + more_loot if @hero %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero, dim: (@dim if @hero == "voyage") }) if @hero %> data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero }) if @hero %> data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <% if @hero == "flat" %>
         <span class="lc-ground"></span>
       <% elsif @hero == "voyage" %>
         <%# his original hero painting with the boss and the fighter in it; darkened by CSS, never washed out %>
-        <%= image_tag "landing/hero-art-v3-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async", srcset: hero_art_v3_srcset, sizes: "100vw" %>
+        <%= image_tag "landing/hero-art-v2-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async", srcset: hero_art_v2_srcset, sizes: "100vw" %>
       <% else %>
         <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
               srcset: { "landing/backdrop/hill-#{@hill}-1920.webp" => "1920w", "landing/backdrop/hill-#{@hill}-3840.webp" => "3840w" }, sizes: "100vw" %>
@@ -54,7 +54,35 @@
         </p>
         <% end %>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
-        <div class="lc-hero__actions"><% if @hero == "voyage" %><span class="lc-hero__note" aria-hidden="true">Free stickers!</span><% end %><div class="lc-combo">
+        <% if @hero == "voyage" %>
+        <%# One cream bar: an email box and the pink button. Signing in goes through Hack Club Auth, which asks for the email itself, so the box is a first step only: it is checked
+            (type=email, required) but never sent anywhere or stored, and the button opens the normal sign-up start. Signed-in people and program landings get just the button. -%>
+        <% email_bar = !@program && !signed_in? %>
+        <div class="lc-hero__actions">
+          <span class="lc-hero__note" aria-hidden="true">Free stickers!</span>
+          <span class="lc-fan" aria-hidden="true">
+            <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "lc-fan__card lc-fan__card--1", width: 586, height: 311 %>
+            <%= image_tag "landing/sticker-boba.png", alt: "", class: "lc-fan__card lc-fan__card--2", width: 492, height: 616 %>
+            <%= image_tag "landing/sticker-hack-to-the-future.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 661, height: 376 %>
+          </span>
+          <%= content_tag(email_bar ? :form : :div, class: "lc-bar", **(email_bar ? { action: onboarding_path, method: "get" } : {})) do %>
+            <% if email_bar %><input class="lc-bar__input" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Your email address"><% end %>
+            <div class="lc-btn" data-landing-dock-target="watch">
+              <% if email_bar %>
+                <button type="submit" class="slab-btn cta" data-landing-cta="hero"><%= render "landing/cta_face", label: "Sign up" %></button>
+              <% elsif @program %>
+                <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
+                <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
+              <% else %>
+                <%= render "landing/cta", label: "Sign up for free stickers", cta: "hero" %>
+              <% end %>
+            </div>
+          <% end %>
+          <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
+          <p class="lc-hero__eligibility">A Hack Club program for teens 13 to 18</p>
+        </div>
+        <% else %>
+        <div class="lc-hero__actions"><div class="lc-combo">
           <%# The three Hack Club stickers fan out from behind the button's right end, from one pivot (decorative: aria-hidden, no clicks). -%>
           <div class="lc-btn" data-landing-dock-target="watch">
             <% if @program %>
@@ -71,7 +99,8 @@
           </div>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div></div>
-        <p class="lc-hero__eligibility">A Hack Club program for teens 13 to 18</p>
+        <% end %>
+        <% unless @hero == "voyage" %><p class="lc-hero__eligibility">A Hack Club program for teens 13 to 18</p><% end %>
       </div>
 
       <%# The boss guards the prizes: it stands in front on the left of the hill, its own live art (the fallback is the painting's boss), and the prizes sit in a group behind

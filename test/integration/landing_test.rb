@@ -91,10 +91,10 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
     get "/"
-    assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
+    assert_select ".hero form[action='#{onboarding_path}'] .cta .cta__label", text: "Sign up"
     assert_select ".lc-dock a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
     assert_select ".lc-final .lc-faq a.cta", 0 # no closing button: the dock (resting in the sky under the FAQ) carries the call to action
-    assert_select ".landing a.cta", 2 # hero and dock
+    assert_select ".landing .cta", 2 # hero and dock
     assert_select "form[action='/auth/hack_club']", 0
   end
 
@@ -102,7 +102,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select ".hero__signin-form, button.hero__signin", 0
     assert_select "form[action='/auth/hack_club']", 0
-    assert_select ".hero a.cta", 1
+    assert_select ".hero .cta", 1
     assert_no_match(/Already have an account/, response.body)
   end
 
@@ -132,9 +132,9 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_no_match(/locked in/, response.body)
   end
 
-  test "the hero button says Sign up for free stickers and the old free-sticker caption is gone" do
+  test "the hero button says Sign up (the yellow tag carries the stickers) and the old free-sticker caption is gone" do
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Sign up for free stickers"
+    assert_select ".hero .cta .cta__label", text: "Sign up"
     assert_select ".hero__sticker", 0
     assert_no_match(/free sticker!/, response.body)
   end
@@ -240,8 +240,8 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the three Hack Club stickers fan out behind the hero button, decorative only" do
     get "/"
-    assert_select ".lc-hero .lc-btn a.cta", 1
-    assert_select ".lc-hero .lc-btn .lc-fan[aria-hidden=true] img.lc-fan__card", 3
+    assert_select ".lc-hero .lc-btn .cta", 1
+    assert_select ".lc-hero .lc-fan[aria-hidden=true] img.lc-fan__card", 3
   end
 
   test "no loot, no tags and no more-loot section when the catalogue has none of those prizes" do
@@ -299,11 +299,11 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the hero button is one link, for visitors and signed-in people alike, and the old stickers are gone" do
     get "/"
-    assert_select ".hero a.cta", 1
+    assert_select ".hero .cta", 1
     assert_select ".hero__stickers, .hero__notes", 0
     sign_in_as users(:new_user)
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Continue setup"
+    assert_select ".hero .cta .cta__label", text: "Continue setup"
   end
 
   def onboard_users_until(total)
@@ -314,14 +314,14 @@ class LandingTest < ActionDispatch::IntegrationTest
     onboard_users_until(50)
     add_users_until(User.count + 5) # people who have not finished onboarding do not count
     get "/"
-    assert_select ".hero a.cta .cta__label", text: "Sign up for free stickers"
+    assert_select ".hero .cta .cta__label", text: "Sign up"
     assert_select ".lc-pill", 0
     onboard_users_until(51)
     ProcessCache.clear if ProcessCache.respond_to?(:clear)
     get "/"
-    assert_select ".lc-hero .lc-combo .lc-pill", text: "Join 51 others"
+    assert_select ".lc-hero .lc-pill", text: "Join 51 others"
     assert_select ".lc-dock .lc-dock__label", text: "51 others joined"
-    assert_select ".hero a.cta[href='/onboarding']", 1
+    assert_select ".hero form[action='/onboarding'] .cta", 1
   end
 
   test "the closing section is his hills drawing with the FAQ in its sky and the footer links on it, and no closing button" do
@@ -373,6 +373,20 @@ class LandingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the voyage hero's call to action is one cream bar with a required email box and the sign-up button, and the email goes nowhere" do
+    get "/"
+    assert_select ".lc-hero form.lc-bar[action='/onboarding'][method=get]", 1 do
+      assert_select "input[type=email][required]", 1
+      assert_select "input[name]", 0 # unnamed, so the address never reaches the URL or the server
+      assert_select ".lc-btn[data-landing-dock-target=watch] button.cta[type=submit][data-landing-cta=hero]", 1
+    end
+    assert_select ".lc-hero .lc-fan .lc-fan__card", 3
+    sign_in_as users(:new_user)
+    get "/"
+    assert_select ".lc-hero input[type=email]", 0
+    assert_select ".lc-hero a.cta[href='/onboarding'] .cta__label", text: "Continue setup"
+  end
+
   test "voyage is the default hero (a bad ?hero too) and ?hero=current keeps the busy one with the prizes" do
     seed_loot
     [ "/", "/?hero=bogus" ].each do |path|
@@ -387,7 +401,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "voyage uses his original hero painting (with the boss and the fighter) at four widths, and no separate boss picture" do
     get "/?hero=voyage"
     art = css_select(".lc-backdrop img").first
-    assert_match(%r{hero-art-v3-1920}, art["src"])
+    assert_match(%r{hero-art-v2-1920}, art["src"])
     %w[1280w 1920w 2880w 3840w].each { |w| assert_match(/#{w}/, art["srcset"]) }
     assert_equal "100vw", art["sizes"]
     assert_select ".lc-boss", 0

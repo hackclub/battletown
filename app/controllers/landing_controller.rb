@@ -21,10 +21,6 @@ class LandingController < ApplicationController
   HERO_STYLES = %w[flat soft voyage haven].freeze
   DEFAULT_HERO = "voyage".freeze # ?hero=current keeps the earlier busy hero with the prizes
 
-  # How much the voyage hero's painting is dimmed (?dim=1 light, 2 medium, 3 dark; 2 the default), for comparing.
-  DIM_LEVELS = %w[1 2 3].freeze
-  DEFAULT_DIM = "2".freeze
-
   def show
     return redirect_to dashboard_path if signed_in? && current_user.onboarded?
 
@@ -35,7 +31,6 @@ class LandingController < ApplicationController
     @bg = BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
     @tag_style = TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
     @hero = if params[:hero] == "current" then nil else HERO_STYLES.include?(params[:hero]) ? params[:hero] : DEFAULT_HERO end
-    @dim = DIM_LEVELS.include?(params[:dim]) ? params[:dim] : DEFAULT_DIM
     @proof = PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN
