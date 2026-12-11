@@ -7,8 +7,9 @@ module Dashboard
   #     when the ship is approved), valued at today's rate. So the bonus shortens the time left, never the price. The rate is held at
   #     today's bonus: it does not assume the streak keeps climbing.
   #   * `seconds_to_go` is what is missing now, up to the next whole minute (never promised sooner than it can happen).
-  #   * The need is worked out from the start of the day: `seconds_to_go` PLUS today's coded seconds (clamped to the price), so it does not
-  #     shrink while someone codes. Without that, 55 minutes coded against a need of 60 could drop the need to 45 and read as met at once.
+  #   * The need is worked out from the start of the day: `seconds_to_go` PLUS today's coded seconds that are in the unshipped window (clamped to the price), so it
+  #     does not shrink while someone codes. Today's time on another project, or already on a ship (its coins only land when it is approved), was never taken off
+  #     `seconds_to_go`, so it is not added back (it would count twice). Without that, 55 minutes coded against a need of 60 could drop the need to 45 and read as met at once.
   #   * `needed.minutes` is the pace the player chose when it gets the prize by the end of the program, else the lowest on the grid that
   #     does (Pace::Needed); `eta_date` is the day the prize lands at that pace, every day counting, today as day one (see Pace::Needed).
   #
@@ -41,7 +42,7 @@ module Dashboard
       progress_coins = prize.balance + self.class.coded_unshipped_coins(presenter)
       @to_go_coins = [ prize.price_coins - progress_coins, 0 ].max
       @seconds_to_go = seconds_for(@to_go_coins)
-      @plan_seconds = @to_go_coins.zero? ? 0 : [ @seconds_to_go + presenter.today.seconds, seconds_for(prize.price_coins) ].min
+      @plan_seconds = @to_go_coins.zero? ? 0 : [ @seconds_to_go + window_today_seconds, seconds_for(prize.price_coins) ].min
       @needed = Pace::Needed.call(seconds_left: @plan_seconds, chosen_minutes: user.pace, today: today, ends_on: ends_on)
     end
 
@@ -87,6 +88,9 @@ module Dashboard
     private
 
     def user = @presenter.user
+
+    # Today's coded time that is in the active project's unshipped window: the part of `seconds_to_go` that coding today took off.
+    def window_today_seconds = @presenter.project&.window_today_seconds.to_i
 
     def today = @presenter.today_date
 

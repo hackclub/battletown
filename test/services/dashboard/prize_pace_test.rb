@@ -27,7 +27,7 @@ class Dashboard::PrizePaceTest < ActiveSupport::TestCase
   def presenter_at(now, seconds)
     presenter = Dashboard::Presenter.new(user: @user.reload, now: now)
     presenter.define_singleton_method(:active_bonus_bps) { 0 }
-    presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship).new(seconds, false) }
+    presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship, :window_today_seconds).new(seconds, false, seconds) }
     presenter.define_singleton_method(:today) { Struct.new(:seconds).new(seconds) }
     presenter
   end
@@ -159,7 +159,7 @@ class Dashboard::PrizePaceTest < ActiveSupport::TestCase
     unshipped = lambda do |seconds, bps|
       presenter = Dashboard::Presenter.new(user: @user, now: NOW)
       presenter.define_singleton_method(:active_bonus_bps) { bps }
-      presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship).new(seconds, false) }
+      presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship, :window_today_seconds).new(seconds, false, seconds) }
       Dashboard::PrizePace.new(presenter).send(:coded_unshipped_coins)
     end
     paid = lambda do |seconds, bps|

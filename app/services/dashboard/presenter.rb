@@ -28,9 +28,10 @@ module Dashboard
     ShipSummary = Data.define(:id, :status, :label, :message, :reason, :open)
 
     # `window_start` is the first local date with coding in the window (nil when empty), `last_ship_id` the project's newest ship that took a window (nil when there is none,
-    # so what "since your last ship" means), `hackatime_names` the linked Hackatime names the window was read from.
+    # so what "since your last ship" means), `hackatime_names` the linked Hackatime names the window was read from, `window_today_seconds` the part of the window coded
+    # on today's local date (what the prize plan adds back so the day's need holds still: time on another project, or already on a ship, is not in the window).
     ProjectPanel = Data.define(:id, :name, :linked_count, :linked_text, :window_seconds, :window_text, :readiness,
-                               :reason, :can_ship, :ship, :details_needed, :first_ship, :window_start, :last_ship_id, :hackatime_names)
+                               :reason, :can_ship, :ship, :details_needed, :first_ship, :window_start, :last_ship_id, :hackatime_names, :window_today_seconds)
 
     HackatimePanel = Data.define(:state, :title, :message)
 
@@ -554,7 +555,8 @@ module Dashboard
                        readiness: readiness, reason: readiness_reason(readiness),
                        can_ship: readiness == :ready, ship: shown && ship_summary(shown),
                        details_needed: active.repo_url.blank?, first_ship: window.first_ship, window_start: window.start_date,
-                       last_ship_id: recent.find { |ship| window_taken?(ship) }&.id, hackatime_names: links)
+                       last_ship_id: recent.find { |ship| window_taken?(ship) }&.id, hackatime_names: links,
+                       window_today_seconds: window.seconds_by_date[today_date].to_i)
     end
 
     # The same rule as Ship.window_taken: the ship's window is spoken for (submitted, approved or rejected, or its hours spent).

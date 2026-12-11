@@ -15,10 +15,10 @@ class Dashboard::PrizePlanTest < ActiveSupport::TestCase
   end
 
   # `coded_today` stands in for the unshipped time on the project, all of it coded today (so it is also in today's total).
-  def plan(bonus_bps: 0, now: NOW, coded_today: 0, window: coded_today)
+  def plan(bonus_bps: 0, now: NOW, coded_today: 0, window: coded_today, window_today: [ coded_today, window ].min)
     presenter = Dashboard::Presenter.new(user: @user.reload, now: now)
     presenter.define_singleton_method(:active_bonus_bps) { bonus_bps }
-    presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship).new(window, false) }
+    presenter.define_singleton_method(:project) { Struct.new(:window_seconds, :first_ship, :window_today_seconds).new(window, false, window_today) }
     presenter.define_singleton_method(:today) { Struct.new(:seconds).new(coded_today) }
     presenter.prize_plan
   end
@@ -73,6 +73,17 @@ class Dashboard::PrizePlanTest < ActiveSupport::TestCase
     assert_equal [ :raised, 45 ], [ coded.needed.state, coded.needed.minutes ]
     assert_equal start.eta_date, coded.eta_date
     assert_equal start.options.map(&:eta_date), coded.options.map(&:eta_date)
+  end
+
+  test "today's time that is not in the unshipped window is not added back: a ship sent today, or another project, never moves the need" do
+    @user.update_columns(pace_minutes: 15)
+    now = Time.utc(2026, 12, 25, 12)
+    sent = plan(now: now, coded_today: 2 * 3600, window: 0) # two hours coded today and already on a ship that is waiting: the window is empty
+    assert_equal sent.seconds_to_go, sent.plan_seconds
+    elsewhere = plan(now: now, coded_today: 2 * 3600, window: 0, window_today: 0) # the same two hours on a project that is not the active one
+    assert_equal elsewhere.seconds_to_go, elsewhere.plan_seconds
+    older = plan(now: now, coded_today: 3600, window: 2 * 3600, window_today: 0) # the window is yesterday's time; today's hour is elsewhere
+    assert_equal older.seconds_to_go, older.plan_seconds
   end
 
   test "what was added back never goes past the price" do
