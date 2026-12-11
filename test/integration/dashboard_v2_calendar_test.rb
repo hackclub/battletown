@@ -259,6 +259,10 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select ".cal-goal form[action='/onboarding/schedule'][method=post] input[name=_method][value=patch]", 1
     assert_select ".cal-goal input[name='user[pace_minutes]'][value='60']", 1
     assert_select ".cal-goal button", text: "Save goal"
+    assert_select ".cal-goal .slider__stop[data-minutes='45'] .slider__label", text: "45m"
+    assert_select ".cal-goal .slider__stop[data-minutes='90'] .slider__label", text: "1h 30m", count: 1
+    assert_select ".cal-goal .slider__finish", text: "Tuesday 29 December", count: 1, message: "the readout starts on their own pace's day"
+    assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thursday 31 December']", 1
   end
 
   test "a pace that does not get the prize is not the slider's start: it starts on the lowest that does" do

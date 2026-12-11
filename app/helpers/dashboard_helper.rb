@@ -126,9 +126,9 @@ module DashboardHelper
     end
   end
 
-  # What the goal slider says under a pace: the day the prize lands at it (the pace step's own words), judged on the coins still missing (PrizePlan).
-  def goal_slider_finish(prize, plan, minutes)
-    "You'll get your #{prize.name} by #{Onboarding::Story.date_text(plan.eta(minutes))}" if plan.reaches?(minutes)
+  # The day the prize lands at a pace, written out in full ("Wednesday 30 December") for the goal slider, judged on the coins still missing (PrizePlan).
+  def goal_slider_date(plan, minutes)
+    plan.eta(minutes).strftime("%A %-d %B") if plan.reaches?(minutes)
   end
 
   # "Follow a guide" goes to Hack Club Jams, the app's one guide destination (Jams::URL; the app has no guide pages of its own).

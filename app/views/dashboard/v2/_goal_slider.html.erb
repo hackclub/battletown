@@ -3,7 +3,8 @@
     time (PrizePlan#paces), so a goal that cannot make it is never offered. It is the onboarding pace step's own slider (the pace-slider controller and its markup,
     onboardings/_pace_slider) on the same save: PATCH /onboarding/schedule with the days, time and time zone the player already has, which answers an onboarded
     player with a redirect back to the dashboard, so the page comes back with the new goal. The player's own pace is the stop it starts on; when theirs does not get
-    the prize it starts on the lowest that does. Styles: dashboard.css (.slider), dashboard_v2.css (.cal-goal). -%>
+    the prize it starts on the lowest that does. Every stop can be picked, but only the first and last are labelled (the readout says the rest). The readout's date is written in full.
+    Styles: dashboard.css (.slider), dashboard_v2.css (.cal-goal). -%>
 <% user = d.user %>
 <% current = paces.include?(user.pace_minutes) ? user.pace_minutes : paces.first %>
 <% index = paces.index(current) %>
@@ -18,7 +19,7 @@
       <div class="slider__body" hidden data-pace-slider-target="body">
         <p class="slider__readout" aria-live="polite" data-pace-slider-target="readout">
           <strong class="slider__pace" data-pace-slider-target="pace"><%= pace_text(paces[index]) %> a day</strong>
-          <span class="slider__finish" data-pace-slider-target="finish"><%= goal_slider_finish(prize, plan, paces[index]) %></span>
+          <span class="slider__lands">Your <%= prize.name %> lands on <b class="slider__finish cal-goal__date" data-pace-slider-target="finish"><%= goal_slider_date(plan, paces[index]) %></b></span>
         </p>
         <div class="slider__track" data-pace-slider-target="track">
           <span class="slider__fill" aria-hidden="true"></span>
@@ -28,8 +29,8 @@
         </div>
         <ol class="slider__stops" aria-hidden="true">
           <% paces.each do |minutes| %>
-            <li class="slider__stop" data-pace-slider-target="stop" data-minutes="<%= minutes %>" data-pace="<%= pace_text(minutes) %> a day" data-finish="<%= goal_slider_finish(prize, plan, minutes) %>">
-              <span class="slider__mark"></span><span class="slider__label"><%= pace_text(minutes) %></span>
+            <li class="slider__stop" data-pace-slider-target="stop" data-minutes="<%= minutes %>" data-pace="<%= pace_text(minutes) %> a day" data-finish="<%= goal_slider_date(plan, minutes) %>">
+              <span class="slider__mark"></span><span class="slider__label"><%= Dashboard::Duration.compact(minutes * 60) %></span>
             </li>
           <% end %>
         </ol>
