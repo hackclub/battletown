@@ -98,13 +98,6 @@
 .nps-bubble__question { margin: 0; font-family: var(--font-display); font-size: var(--text-base); line-height: 1.25; letter-spacing: var(--tracking-heading); color: var(--color-ink-blue); }
 .nps-bubble__thanks { margin: 0; padding-block: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.2; text-align: center; color: var(--color-ink-blue); }
 .nps-bubble__thanks:focus { outline: none; } /* focused by the script only, so a screen reader reads it; it is not a control */
-/* The brief Orpheus (no pop-up): the small link under its thanks, and the line that says a send failed. */
-.nps-bubble__more { margin: 0 0 var(--space-2); font-size: var(--text-sm); text-align: center; }
-.nps-bubble__link { color: var(--color-ink-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
-.nps-bubble__link:hover { color: var(--color-link-hover); }
-.nps-bubble__link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-.nps-bubble__problem { margin: var(--space-2) 0 0; font-size: var(--text-sm); font-weight: 700; color: var(--color-danger-ink); }
-.nps-bubble__more[hidden], .nps-bubble__problem[hidden] { display: none; }
 
 /* The ten boxes: one row, blue, with a pink hover. They are plain buttons (a click is an answer), so the display font and a raised edge show they press. */
 .nps-scale { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.25rem; margin-block: var(--space-3) var(--space-2); }

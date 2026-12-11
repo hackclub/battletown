@@ -16,8 +16,6 @@ default: &default
   # After the score is sent, in the bubble (and read out).
   thanks: "Thanks! That really helps."
   sent: "Thanks! Your answer was sent."
-  # Under the thanks, instead of the pop-up's two questions, for someone who wrote feedback in the last few days: a link to /feedback.
-  more_label: "Want to give feedback too?"
   # Said when something went wrong (the prompt stays, nothing the person typed is lost).
   score: "Pick a number from 1 to 10."
   dismiss_failed: "That didn't work. Try again."

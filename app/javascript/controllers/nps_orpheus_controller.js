@@ -15,21 +15,16 @@ import { Controller } from "@hotwired/stimulus"
 // says thanks in the bubble (with confetti) and leaves after a few seconds. "Not now" is one server write that lets the clock run for the
 // next round. Closing the tab or leaving the page is not a dismissal and stores nothing.
 //
-// The brief Orpheus (data-nps-orpheus-brief-value, set by the server for someone who wrote feedback in the last few days) has no pop-up:
-// picking a number sends it at once, and the thanks shows a small "Want to give feedback too?" link to /feedback instead of the two
-// questions. It stays a little longer, and not while that link is pointed at or focused. A failed send says so in the bubble.
-//
 // The server decides on every page whether Orpheus is there at all, so nothing here survives a visit except a localStorage note that lets
 // another open tab hide it at once. Motion is skipped for prefers-reduced-motion (the CSS transitions are zeroed there too, so the waits
 // below are zero as well). The content security policy has no inline styles: everything moves through classes and custom properties.
 const THANKS_FOR = 3200 // ms the thanks stays in the bubble
 const GONE_FOR = 1750 // ms "Aww. Next round, then." stays before Orpheus leaves
-const THANKS_WITH_LINK_FOR = 8000 // ms the brief Orpheus's thanks and its link stay
 const PHONE = "(max-width: 40rem)"
 
 export default class extends Controller {
-  static targets = ["mascot", "bubble", "ask", "thanks", "box", "skip", "dialog", "title", "form", "chip", "change", "error", "send", "count", "text", "live", "more", "problem"]
-  static values = { url: String, dismissUrl: String, store: String, copy: Object, avoid: String, window: String, brief: Boolean }
+  static targets = ["mascot", "bubble", "ask", "thanks", "box", "skip", "dialog", "title", "form", "chip", "change", "error", "send", "count", "text", "live"]
+  static values = { url: String, dismissUrl: String, store: String, copy: Object, avoid: String, window: String }
 
   connect() {
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -145,7 +140,6 @@ export default class extends Controller {
     this.opener = event.currentTarget
     this.score = event.currentTarget.value
     this.source = matchMedia(PHONE).matches ? "strip" : "orpheus"
-    if (this.briefValue) return this.sendAlone() // no pop-up: the number is the whole answer
 
     this.chipTarget.textContent = this.score
     this.clearError()
@@ -268,19 +262,13 @@ export default class extends Controller {
   }
 
   setSending(on) {
-    const controls = this.hasSendTarget ? [this.sendTarget, this.changeTarget, ...this.boxTargets] : this.boxTargets
+    const controls = [this.sendTarget, this.changeTarget, ...this.boxTargets]
     controls.forEach((control) => { control.disabled = on })
-    if (this.hasFormTarget) this.formTarget.toggleAttribute("aria-busy", on)
+    this.formTarget.toggleAttribute("aria-busy", on)
   }
 
   // The send did not go: the pop-up stays (or comes back) with the message and everything typed, and Send tries again.
   fail(message) {
-    if (this.briefValue) { // no pop-up to come back to: the message goes in the bubble, and another number tries again
-      this.problemTarget.textContent = message
-      this.problemTarget.hidden = false
-      return
-    }
-
     this.errorTarget.textContent = message
     this.errorTarget.hidden = false
     if (!this.dialogTarget.open) {
@@ -290,33 +278,21 @@ export default class extends Controller {
   }
 
   clearError() {
-    ;[this.hasErrorTarget && this.errorTarget, this.hasProblemTarget && this.problemTarget].filter(Boolean).forEach((target) => {
-      target.hidden = true
-      target.textContent = ""
-    })
+    this.errorTarget.hidden = true
+    this.errorTarget.textContent = ""
   }
 
   thank() {
     this.finished = true
     this.remember()
     this.shut()
-    if (this.hasFormTarget) this.formTarget.reset()
+    this.formTarget.reset()
     this.announce(this.copyValue.sent)
     this.say(this.copyValue.thanks)
     this.element.classList.add("nps-ask--thanks")
     this.dispatch("thanked")
     this.thanksTarget.focus({ preventScroll: true }) // the number that had focus has just gone
-    if (!this.hasMoreTarget) return this.later(() => this.leaveForNow(), this.wait(THANKS_FOR))
-
-    this.moreTarget.hidden = false
-    this.later(() => this.leaveWhenIdle(), THANKS_WITH_LINK_FOR) // not shortened for reduced motion: it is reading time
-  }
-
-  // The brief Orpheus leaves once its link is neither pointed at nor focused (a person about to follow it is not hurried away).
-  leaveWhenIdle() {
-    if (this.moreTarget.matches(":hover") || this.moreTarget.contains(document.activeElement)) return this.later(() => this.leaveWhenIdle(), 1000)
-
-    this.leaveForNow()
+    this.later(() => this.leaveForNow(), this.wait(THANKS_FOR))
   }
 
   // ---- sending Orpheus away ----

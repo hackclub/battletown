@@ -50,13 +50,6 @@ module Nps
       verdict.window_date if verdict.due? && !NpsResponse.scored.exists?(user_id: user.id, prompt_window_date: verdict.window_date)
     end
 
-    # True when the person wrote in either box in the last nps.interval_days (3 days), counted from when the words were written
-    # (`text_written_at`, which a later score does not move): then Orpheus, after the score, does not ask the two questions again, and only
-    # offers a link to this page (NpsHelper).
-    def wrote_recently?(user, now: Time.current, config: Config.current)
-      NpsResponse.where(user_id: user.id, text_written_at: (now - config.interval)..).where("doing_well IS NOT NULL OR improve IS NOT NULL").exists?
-    end
-
     # Nothing to save: what to tell the person. A score with no window means the question went away since the page was loaded.
     def empty_message(window, score)
       if window then EMPTY_WITH_SCORE_MESSAGE
