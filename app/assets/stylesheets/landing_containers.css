@@ -510,3 +510,22 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* voyage: like the live site, the first step card peeks up over the bottom of the hero (over the wave and the art's lower edge), so the first screen shows there is more below. */
 .landing--lc[data-hero="voyage"] .lc-steps { margin-top: -3.4rem; z-index: 2; }
 
+
+/* voyage on desktop: the whole left group (logo, tagline, bar, stickers, captions) scales as one unit from --u, which follows the window (14.4px at 1440, a little bigger at 1920,
+   smaller but never tiny at 1024), and the group sits in the vertical middle of the hero. Everything inside is in em of --u. */
+@media (min-width: 48rem) {
+  .landing--lc[data-hero="voyage"] .lc-stage { display: flex; flex-direction: column; justify-content: center; padding-top: clamp(2rem, 4vw, 4rem); padding-bottom: clamp(7rem, 11vw, 10rem); }
+  .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.8rem, 1vw, 1.15rem); font-size: var(--u); gap: 1.1em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { margin-left: -0.4em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: 25em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: 4.4em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 33.3em; margin-top: 2.6em; }
+  .landing--lc[data-hero="voyage"] .lc-bar { --bar-pad: calc(0.56 * var(--u)); --bar-r: calc(0.9 * var(--u)); gap: var(--bar-pad); }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.28em; padding: 0.65em 0.8em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.28em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-inline: 1em 0.9em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.28em; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.15em; right: 8.3em; }
+  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.25em; }
+  .landing--lc[data-hero="voyage"] .lc-pill { margin-top: 0.8em; }
+}
