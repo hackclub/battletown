@@ -547,14 +547,14 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="voyage"] .lc-stage { display: flex; flex-direction: column; justify-content: center; max-width: none; padding-inline: 13vw 0; padding-top: clamp(2rem, 4vw, 4rem); padding-bottom: clamp(7rem, 11vw, 10rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.8rem, 1vw, 1.15rem); font-size: var(--u); gap: 1em; }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: 16.7em; margin-left: -0.3em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: 5em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 36.1em; margin-top: 2.2em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: 3.6em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 30.5em; margin-top: 2em; }
   .landing--lc[data-hero="voyage"] .lc-bar { --bar-pad: calc(0.56 * var(--u)); --bar-r: calc(0.9 * var(--u)); gap: var(--bar-pad); }
-  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.53em; padding: 0.7em 0.8em; }
-  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.53em; }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.25em; padding: 0.68em 0.8em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.25em; }
   .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; padding-inline: 1em 0.9em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.3em; }
-  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.25em; right: 8.3em; }
-  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.18em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.1em; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.05em; right: 8.4em; }
+  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.04em; }
   .landing--lc[data-hero="voyage"] .lc-pill { margin-top: 0.8em; }
 }
