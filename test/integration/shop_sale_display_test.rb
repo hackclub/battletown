@@ -6,6 +6,9 @@ require_relative "../support/shop_helper"
 class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
   include ShopTestHelper
 
+  def helper_hours_short(text) = ApplicationController.helpers.hours_short(text)
+  def helper_hours_number(text) = ApplicationController.helpers.hours_number(text)
+
   setup do
     OmniAuth.config.test_mode = true
     @user = eligible!(users(:onboarded))
@@ -46,9 +49,9 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     prize = Prize.find("bambu_a1_mini")
     assert prize.on_sale?
     get "/?hero=current"
-    assert_select ".lc-loot .lc-tag .lc-tag__pill strong", text: prize.hours_text.sub(/\s+hours?\z/, " hrs")
-    assert_select ".lc-loot .lc-tag .visually-hidden", text: /was #{Regexp.escape(prize.was_hours_text.sub(/\s+hours?\z/, ''))} hours/
-    assert_select ".lc-loot .lc-tag .lc-tag__pill s", text: prize.was_hours_text.sub(/\s+hours?\z/, " hrs")
+    assert_select ".lc-loot .lc-tag .lc-tag__pill strong", text: helper_hours_short(prize.hours_text)
+    assert_select ".lc-loot .lc-tag .visually-hidden", text: /was #{Regexp.escape(helper_hours_number(prize.was_hours_text))} hours/
+    assert_select ".lc-loot .lc-tag .lc-tag__pill s", text: helper_hours_short(prize.was_hours_text)
     assert_select ".lc-prize, .lc-shelf, .lc-deals", 0
   end
 
