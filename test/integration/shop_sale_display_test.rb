@@ -45,7 +45,7 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
                      image_byte_size: bytes.bytesize, image_width: 1920, image_height: 1235, image_sha256: Digest::SHA256.hexdigest(bytes))
     prize = Prize.find("bambu_a1_mini")
     assert prize.on_sale?
-    get "/"
+    get "/?hero=current"
     assert_select ".lc-loot .lc-tag .lc-tag__pill strong", text: prize.hours_text.sub(/\s+hours?\z/, " hrs")
     assert_select ".lc-loot .lc-tag .visually-hidden", text: /was #{Regexp.escape(prize.was_hours_text.sub(/\s+hours?\z/, ''))} hours/
     assert_select ".lc-loot .lc-tag .lc-tag__pill s", text: prize.was_hours_text.sub(/\s+hours?\z/, " hrs")

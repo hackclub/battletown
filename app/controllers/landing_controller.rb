@@ -19,6 +19,7 @@ class LandingController < ApplicationController
   # Calm hero versions for comparing (?hero=flat, soft, voyage or haven; no param keeps the busy hero): both hold only the logo, the three lines, the button, the stickers, the
   # eligibility line and the boss, and move the four hero prizes into More loot. flat: flat sky and his hills as the ground. soft: his painting washed far back. voyage and haven keep the painting at full strength, darkened (the layouts of voyage.hackclub.com and haven.hackclub.com).
   HERO_STYLES = %w[flat soft voyage haven].freeze
+  DEFAULT_HERO = "voyage".freeze # ?hero=current keeps the earlier busy hero with the prizes
 
   def show
     return redirect_to dashboard_path if signed_in? && current_user.onboarded?
@@ -29,7 +30,7 @@ class LandingController < ApplicationController
     @hill = HILLS.include?(params[:hill]) ? params[:hill] : DEFAULT_HILL
     @bg = BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
     @tag_style = TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
-    @hero = HERO_STYLES.include?(params[:hero]) ? params[:hero] : nil
+    @hero = if params[:hero] == "current" then nil else HERO_STYLES.include?(params[:hero]) ? params[:hero] : DEFAULT_HERO end
     @proof = PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN

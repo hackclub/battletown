@@ -37,6 +37,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     assert_select "h1 img[alt='Battletown']", 1
+    assert_select ".lc-hero__tagline", text: "Make projects, fight bosses, get loot!"
+    get "/?hero=current"
     assert_select ".lc-hero__tagline", /Make projects\s+Fight bosses\s+Get loot/
     assert_select "title", text: "Battletown"
     assert_select "body.page--landing", 1
@@ -149,16 +151,16 @@ class LandingTest < ActionDispatch::IntegrationTest
   end
 
   test "the hero painting is his art without characters, in two widths, with a hill color picked by ?hill=" do
-    get "/"
+    get "/?hero=current"
     art = css_select(".lc-backdrop img").first
     assert_equal "high", art["fetchpriority"]
     assert_equal "100vw", art["sizes"]
     assert_match(/hill-a-1920.*1920w.*hill-a-3840.*3840w/m, art["srcset"])
     LandingController::HILLS.each do |hill|
-      get "/", params: { hill: hill }
+      get "/", params: { hill: hill, hero: "current" }
       assert_match(/hill-#{hill}-1920/, css_select(".lc-backdrop img").first["src"])
     end
-    get "/", params: { hill: "nope" }
+    get "/", params: { hill: "nope", hero: "current" }
     assert_match(/hill-#{LandingController::DEFAULT_HILL}-1920/, css_select(".lc-backdrop img").first["src"])
   end
 
@@ -193,7 +195,7 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the hero shows exactly the five real prizes as stickers in the painting's order, and more loot shows other real ones; no link to a prizes page" do
     seed_loot
-    get "/"
+    get "/?hero=current"
     assert_equal LandingHelper::HERO_LOOT_KEYS.size, css_select(".lc-loot > li.lc-loot__item").size
     assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-more__item").size
     assert_select ".lc-shelf, .lc-prize, .lc-deals", 0
@@ -370,11 +372,24 @@ class LandingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the default hero is unchanged and a bad ?hero is ignored" do
+  test "voyage is the default hero (a bad ?hero too) and ?hero=current keeps the busy one with the prizes" do
     seed_loot
-    get "/?hero=bogus"
+    [ "/", "/?hero=bogus" ].each do |path|
+      get path
+      assert_select ".landing[data-hero='voyage']", 1
+    end
+    get "/?hero=current"
     assert_select ".landing[data-hero]", 0
     assert_equal LandingHelper::HERO_LOOT_KEYS.size, css_select(".lc-loot > li.lc-loot__item").size
+  end
+
+  test "voyage uses his original hero painting (with the boss and the fighter) at four widths, and no separate boss picture" do
+    get "/?hero=voyage"
+    art = css_select(".lc-backdrop img").first
+    assert_match(%r{hero-art-1920}, art["src"])
+    %w[1280w 1920w 2880w 3840w].each { |w| assert_match(/#{w}/, art["srcset"]) }
+    assert_equal "100vw", art["sizes"]
+    assert_select ".lc-boss", 0
   end
 
   test "?hero=flat uses his hills as the ground; soft keeps the painting; voyage and haven keep it and add their own pieces" do

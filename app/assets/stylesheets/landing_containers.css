@@ -248,10 +248,17 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 }
 .landing--lc .lc-final > * { --art: calc(1440 * var(--s)) calc(1024 * var(--s)); }
 .landing--lc .lc-final__sky { position: absolute; z-index: 0; inset: calc(300 * var(--s)) 0 0; background: #CEEEFD; pointer-events: none; }
-.landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: var(--art); pointer-events: none; }
-.landing--lc .lc-final__wave { top: 0; height: calc(340 * var(--s)); background-position: left calc(-220 * var(--s)); }
+/* The two bands are sized in percent of their own width (the art's own aspect ratio, so never stretched) and the width is the section's full width, so they run edge to edge at any window size.
+   On a phone the art is a fixed 50rem wide and left-aligned, cropped on the right. */
+.landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: 50rem auto; pointer-events: none; }
+.landing--lc .lc-final__wave { top: 0; height: calc(340 * 50rem / 1024); background-position: left calc(-220 * 50rem / 1024); }
 /* The hills are cropped to their own height from the bottom (the empty sky rows at the top of the drawing are cut away, nothing is stretched), so they start just under the resting dock. */
-.landing--lc .lc-final__hills { bottom: 0; height: calc(350 * var(--s)); background-position: left bottom; }
+.landing--lc .lc-final__hills { bottom: 0; height: calc(350 * 50rem / 1024); background-position: left bottom; }
+@media (min-width: 48rem) {
+  .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { background-size: 100% auto; height: auto; }
+  .landing--lc .lc-final__wave { aspect-ratio: 1440 / 340; background-position: 0 32.164%; } /* 220 / (1024 - 340) of the free height: the art's row 220 at the top */
+  .landing--lc .lc-final__hills { aspect-ratio: 1440 / 350; background-position: left bottom; }
+}
 .landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
 .landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s)); }
 .landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
@@ -269,7 +276,7 @@ body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { out
 /* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
 @media (max-width: 47.99rem) {
   /* the footer's rows are tall here and the cloth must stay above them, so the flag keeps its full size and the hills a little more height than on a desktop */
-  .landing--lc .lc-final__hills { height: calc(384 * var(--s)); }
+  .landing--lc .lc-final__hills { height: calc(384 * 50rem / 1024); }
   .landing--lc .lc-final__flag { bottom: calc(74 * var(--s)); width: calc(366 * var(--s)); }
   .landing--lc .lc-final__copy { padding-bottom: calc(318 * var(--s)); }
   body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { padding: 0 0.5rem 0.25rem 3.75rem; }
@@ -379,73 +386,75 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 }
 
 
-/* ---- Calm heroes (?hero=flat, ?hero=soft): only the logo, the three lines, the button with its stickers, the eligibility line and the boss. No prizes in the hero (they join More loot).
-   Text on the left, the boss on the right, both standing on one ground. flat: a flat sky and his hills (footer-hills.svg) as the ground, at the art's own scale, bottom-anchored, never stretched
-   or mirrored (the same cut as the footer's hills, no flag here). soft: his painting kept but washed far back into the sky, so only the words, button, stickers and boss are crisp. ---- */
-/* --s is one unit of the drawing on screen; registered as a length so cqw resolves on the hero (the container), not on the stage inside it. */
-@property --s { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.landing--lc[data-hero] .lc-hero { container-type: inline-size; --s: calc(50rem / 1024); }
-@media (min-width: 48rem) { .landing--lc[data-hero] .lc-hero { --s: calc(100cqw / 1440); } }
+/* ---- Calm heroes (?hero=flat, soft, voyage, haven; voyage is the default, ?hero=current the busy one): no prizes in the hero (they join More loot).
+   Sizes taken from the drawings are in percent of the box's own width (the art's aspect ratio, never stretched), so every band runs edge to edge in any browser; --hs is only a length for padding. ---- */
+.landing--lc[data-hero] { --hs: calc(50rem / 1024); }
+@media (min-width: 48rem) { .landing--lc[data-hero] { --hs: calc(100vw / 1440); } }
+.landing--lc[data-hero] .lc-hero { container-type: inline-size; }
 .landing--lc[data-hero] .lc-hero__logo { width: clamp(6.5rem, 17cqw, 15.5rem); }
 .landing--lc[data-hero] .lc-hero__logo--lockup { width: auto; }
 .landing--lc[data-hero] .lc-hero__copy { gap: clamp(1rem, 2vw, 1.75rem); }
 .landing--lc[data-hero] .lc-hero__eligibility { margin-top: 0.5rem; }
 .landing--lc[data-hero] .lc-guard::before { content: none; }
 .landing--lc[data-hero] .lc-guard { height: 100cqw; margin-block: 0; }
-.landing--lc[data-hero] .lc-boss { left: 14%; bottom: calc(26 * var(--s)); width: 72%; filter: drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow)); }
+.landing--lc[data-hero] .lc-boss { left: 14%; bottom: calc(26 * var(--hs)); width: 72%; filter: drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow)); }
 
-/* flat: the pale sky of the footer, his hills along the bottom (rows 674 to 1024 of the drawing, the same cut as the footer's hills). */
+/* flat: the pale sky of the footer, his hills along the bottom (the same cut as the footer's hills): full width, the art's own ratio, anchored to the bottom. */
 .landing--lc[data-hero="flat"] .lc-backdrop { background: #CEEEFD; }
 .landing--lc[data-hero="flat"] .lc-backdrop::after { content: none; }
-.landing--lc[data-hero="flat"] .lc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(350 * var(--s)); background: url("landing/footer-hills.svg") left bottom / calc(1440 * var(--s)) calc(1024 * var(--s)) no-repeat; }
+.landing--lc[data-hero="flat"] .lc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: calc(350 * 50rem / 1024); background: url("landing/footer-hills.svg") left bottom / 50rem auto no-repeat; }
+@media (min-width: 48rem) { .landing--lc[data-hero="flat"] .lc-ground { height: auto; aspect-ratio: 1440 / 350; background-size: 100% auto; } }
 /* soft: the painting at a fraction of its strength over the sky, no wash needed, and the bottom still melts into the page blue. */
 .landing--lc[data-hero="soft"] .lc-backdrop img { opacity: 0.13; }
 .landing--lc[data-hero="soft"] .lc-backdrop::after { background: linear-gradient(to bottom, transparent 70%, var(--lc-sky) 98%); }
 
 @media (min-width: 48rem) {
   .landing--lc[data-hero] .lc-stage { min-height: clamp(38rem, 57cqw, 60rem); padding-top: clamp(2rem, 5cqw, 5rem); }
-  .landing--lc[data-hero] .lc-hero__copy { width: 44%; padding-bottom: calc(110 * var(--s)); }
+  .landing--lc[data-hero] .lc-hero__copy { width: 44%; padding-bottom: calc(110 * var(--hs)); }
   .landing--lc[data-hero] .lc-guard { position: absolute; inset: 0; height: auto; }
-  .landing--lc[data-hero] .lc-boss { left: auto; right: 2%; bottom: calc(26 * var(--s)); width: clamp(17rem, 42cqw, 42rem); }
-  .landing--lc[data-hero="soft"] .lc-boss { bottom: calc(40 * var(--s)); }
+  .landing--lc[data-hero] .lc-boss { left: auto; right: 2%; bottom: calc(26 * var(--hs)); width: clamp(17rem, 42cqw, 42rem); }
+  .landing--lc[data-hero="soft"] .lc-boss { bottom: calc(40 * var(--hs)); }
 }
 .landing--lc .lc-more__item:nth-child(9) { --r: -3deg; }
 .landing--lc .lc-more__item:nth-child(10) { --r: 4deg; }
 .landing--lc .lc-more__item:nth-child(11) { --r: -4deg; }
 .landing--lc .lc-more__item:nth-child(12) { --r: 3deg; }
 
-/* ---- voyage and haven (?hero=voyage, ?hero=haven): the layouts of voyage.hackclub.com and haven.hackclub.com with his painting, his logo and our words and numbers. The painting keeps its full
-   strength and is darkened with a deep blue tint (stronger behind the words), not washed toward the sky; the text on it is white; no dark strokes or borders. No prizes in the hero. ---- */
-.landing--lc[data-hero="voyage"] .lc-backdrop::after, .landing--lc[data-hero="haven"] .lc-backdrop::after {
-  /* multiplied, so the colors stay rich and only get deeper: a deep blue, deepest behind the words */
-  background: linear-gradient(to right, #33498f, #4a68b4 55%, #6a8ad0); mix-blend-mode: multiply;
-}
+/* ---- Shared by voyage and haven: the painting keeps its full strength and is darkened with a deep blue multiply tint, deepest behind the words, never washed toward the sky. White text, no dark strokes. ---- */
 .landing--lc[data-hero="voyage"] .lc-hero__tagline, .landing--lc[data-hero="haven"] .lc-hero__tagline { color: #fff; font-family: var(--font-display); letter-spacing: -0.01em; text-shadow: none; }
 .landing--lc[data-hero="voyage"] .lc-hero__eligibility, .landing--lc[data-hero="haven"] .lc-hero__eligibility { color: #fff; }
-.landing--lc[data-hero="voyage"] .lc-hero__logo, .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(9rem, 52cqw, 16rem); }
-.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.5rem, 6.4cqw, 2.1rem); line-height: 1.15; max-width: 22rem; }
+.landing--lc[data-hero="haven"] .lc-backdrop::after { background: linear-gradient(to right, #33498f, #4a68b4 55%, #6a8ad0); mix-blend-mode: multiply; }
+.landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(9rem, 52cqw, 16rem); }
 .landing--lc[data-hero="haven"] .lc-hero__tagline { font-size: clamp(1.25rem, 6.2cqw, 2rem); line-height: 1.15; }
 .landing--lc[data-hero="haven"] .lc-hero__tagline span { display: block; white-space: nowrap; }
 
-/* voyage: the badge top left, the logo as the main shape, one line, then the light card holding the button. */
+/* ---- voyage (voyage.hackclub.com's layout, his original hero painting with the fighter and the boss): badge top left, logo, one big line, a compact card with the button. ---- */
 .landing--lc .lc-hero__badge { position: absolute; z-index: 2; top: clamp(1rem, 2.4cqw, 2rem); left: var(--lc-edge); width: clamp(3.5rem, 15cqw, 6rem); height: auto; }
-.landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(4.5rem, 20cqw, 8rem); padding-bottom: calc(150 * var(--s)); }
-.landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.5rem); }
-.landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: stretch; align-items: stretch; margin-top: 0.5rem; padding: 1.1rem 1.1rem 0; }
-.landing--lc[data-hero="voyage"] .lc-hero__actions::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 1.75rem; background: rgb(255 255 255 / 0.94); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
-.landing--lc[data-hero="voyage"] .lc-combo { width: 100%; }
-.landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; width: 100%; }
-.landing--lc[data-hero="voyage"] .lc-btn > .cta, .landing--lc[data-hero="voyage"] .lc-btn > form { z-index: 2; width: 100%; }
-.landing--lc[data-hero="voyage"] .lc-btn .cta { width: 100%; justify-content: center; font-size: clamp(1.15rem, 4.6cqw, 1.7rem); }
+/* phone: deep blue at the top where the words are; the painting is a band along the bottom, fading in from the blue, so the fighter and the boss stand clear below the card */
+.landing--lc[data-hero="voyage"] .lc-backdrop { background: #4a68b4; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { position: absolute; left: 0; bottom: 0; height: 80%; object-position: 80% 100%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%); mask-image: linear-gradient(to bottom, transparent, #000 22%); }
+.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, #4a62b0 0%, #4a62b0 36%, #b7c6ec 56%, #fff 70%); mix-blend-mode: multiply; }
+.landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(4.5rem, 20cqw, 6.5rem); padding-bottom: clamp(15rem, 84cqw, 23rem); }
+.landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
+.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.6rem, 7.6cqw, 2.2rem); line-height: 1.12; max-width: 24rem; }
+.landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.4rem); }
+.landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; margin-top: 2.6rem; padding: 0.9rem 1.1rem 0; }
+.landing--lc[data-hero="voyage"] .lc-hero__actions::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 1.5rem; background: rgb(255 255 255 / 0.95); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
+.landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; }
+.landing--lc[data-hero="voyage"] .lc-btn > .cta, .landing--lc[data-hero="voyage"] .lc-btn > form { z-index: 2; }
+.landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.15rem, 5.2cqw, 1.5rem); }
 .landing--lc[data-hero="voyage"] .lc-pill { background: var(--lc-row); box-shadow: none; z-index: 2; }
-.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 0; left: 1.25rem; top: 0; translate: 0 -78%; rotate: -4deg; padding: 0.3rem 0.9rem 0.45rem; border-radius: 0.75rem 0.75rem 0 0; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.1rem/1.1 var(--font-display); }
-.landing--lc[data-hero="voyage"] .lc-fan { right: 1.75rem; top: 0.9rem; z-index: 0; font-size: 1rem; }
-.landing--lc[data-hero="voyage"] .lc-fan__card--1 { --turn: -66deg; --w: 3.8em; }
-.landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: -90deg; --w: 2.8em; --x: 0; }
-.landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: -114deg; --w: 3.8em; }
-.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; right: 0; bottom: -1px; height: calc(140 * var(--s)); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E") left top / calc(1440 * var(--s)) calc(140 * var(--s)) no-repeat; pointer-events: none; }
+.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 0; left: 1.1rem; top: 0; translate: 0 -78%; rotate: -4deg; padding: 0.3rem 0.9rem 0.45rem; border-radius: 0.75rem 0.75rem 0 0; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.1rem/1.1 var(--font-display); }
+/* the three stickers stand up behind the card's top-right edge, their lower part hidden by the card (z-index 0 under the card's 1) */
+.landing--lc[data-hero="voyage"] .lc-fan { right: 1.7rem; top: 0.7em; z-index: 0; font-size: clamp(0.8rem, 3.1cqw, 1.1rem); }
+.landing--lc[data-hero="voyage"] .lc-fan__card { left: var(--x); transform-origin: 50% 100%; translate: -50% -74%; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--1 { --turn: -14deg; --w: 6.4em; --x: -3.8em; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 5deg; --w: 4em; --x: 0.2em; }
+.landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: 16deg; --w: 6.4em; --x: 4.2em; }
+/* the wave: his footer wave at the art's own ratio, always the section's full width (on a phone a fixed 50rem, cropped on the right), with solid page blue under it */
+.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 180; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 180' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
 
-/* haven: the painting framed by a thin light line, words on the left, the boss as the feature on the right with a hand-lettered label and arrow, "more info" at the bottom. */
+/* ---- haven (haven.hackclub.com's layout): the darkened painting framed by a thin light line, words left, the boss as the feature with a hand-lettered label and arrow, "more info" at the bottom. ---- */
 .landing--lc[data-hero="haven"] .lc-hero::after { content: ""; position: absolute; z-index: 1; inset: 0.75rem; border: 2px solid rgb(255 255 255 / 0.5); border-radius: 1rem; pointer-events: none; }
 .landing--lc[data-hero="haven"] .lc-stage { padding-top: clamp(2.5rem, 6cqw, 5rem); padding-bottom: 5rem; }
 .landing--lc[data-hero="haven"] .lc-guard { height: auto; margin: 1.5rem 0 0; display: flex; flex-direction: column; align-items: center; }
@@ -456,13 +465,16 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lc-hero__more:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 0.5rem; }
 
 @media (min-width: 48rem) {
-  .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(12rem, 31cqw, 28rem); }
+  /* strong behind the words on the left, light over the boss and the fighter on the right */
+  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, #26397f 0%, #3a56a8 30%, #8ea3d8 48%, #fff 64%); }
+  .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(36rem, 54cqw, 54rem); padding-top: clamp(4.5rem, 9cqw, 7rem); padding-bottom: calc(110 * var(--hs)); }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
+  .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.7rem, 3.2cqw, 3.2rem); max-width: none; white-space: nowrap; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.2rem, 2cqw, 1.9rem); }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: clamp(0.9rem, 1.6cqw, 1.5rem); right: 2.4rem; }
+  .landing--lc[data-hero="voyage"] .lc-backdrop img { inset: 0; height: 100%; -webkit-mask-image: none; mask-image: none; object-position: 78% 45%; }
   .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(11rem, 26cqw, 24rem); }
-  .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(36rem, 50cqw, 52rem); }
-  .landing--lc[data-hero="voyage"] .lc-hero__copy { width: 46%; }
-  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.5rem, 2.3cqw, 2.4rem); max-width: none; }
-  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.2rem, 2cqw, 2rem); }
-  .landing--lc[data-hero="voyage"] .lc-fan { font-size: clamp(0.9rem, 1.4cqw, 1.4rem); right: 1.5rem; }
   .landing--lc[data-hero="haven"] .lc-stage { min-height: clamp(38rem, 53cqw, 56rem); }
   .landing--lc[data-hero="haven"] .lc-hero__copy { width: 46%; padding-bottom: 0; }
   .landing--lc[data-hero="haven"] .lc-hero__tagline { font-size: clamp(1.8rem, 3cqw, 3.1rem); }

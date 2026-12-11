@@ -15,6 +15,9 @@
     <div class="lc-backdrop" aria-hidden="true">
       <% if @hero == "flat" %>
         <span class="lc-ground"></span>
+      <% elsif @hero == "voyage" %>
+        <%# his original hero painting with the boss and the fighter in it; darkened by CSS, never washed out %>
+        <%= image_tag "landing/hero-art-1920.webp", alt: "", width: 1920, height: 1236, fetchpriority: "high", decoding: "async", srcset: hero_art_srcset, sizes: "100vw" %>
       <% else %>
         <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
               srcset: { "landing/backdrop/hill-#{@hill}-1920.webp" => "1920w", "landing/backdrop/hill-#{@hill}-3840.webp" => "3840w" }, sizes: "100vw" %>
