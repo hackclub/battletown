@@ -387,15 +387,6 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-hero a.cta[href='/onboarding'] .cta__label", text: "Continue setup"
   end
 
-  test "?scale=1|2|3 sets the voyage hero's type system, and anything else leaves it unset" do
-    %w[1 2 3].each do |n|
-      get "/?scale=#{n}"
-      assert_select ".landing[data-scale='#{n}']", 1
-    end
-    get "/?scale=9"
-    assert_select ".landing[data-scale]", 0
-  end
-
   test "voyage is the default hero (a bad ?hero too) and ?hero=current keeps the busy one with the prizes" do
     seed_loot
     [ "/", "/?hero=bogus" ].each do |path|

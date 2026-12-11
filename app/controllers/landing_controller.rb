@@ -31,7 +31,6 @@ class LandingController < ApplicationController
     @bg = BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
     @tag_style = TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
     @hero = if params[:hero] == "current" then nil else HERO_STYLES.include?(params[:hero]) ? params[:hero] : DEFAULT_HERO end
-    @scale = params[:scale] if %w[1 2 3].include?(params[:scale])
     @proof = PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN

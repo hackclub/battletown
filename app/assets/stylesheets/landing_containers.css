@@ -263,25 +263,42 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
 .landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s)); }
 .landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
-body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding-bottom: 0.5rem; }
-/* The footer is on the dark green hills now, so its links are white (the page-wide navy would be about 2:1 there). */
-body.page--landing:has(.landing--lc) .lc-final .site-footer, body.page--landing:has(.landing--lc) .lc-final .site-footer a { color: #fff; }
-body.page--landing:has(.landing--lc) .lc-final .site-footer__credit { color: #fff; }
-/* The links row and the credit sit close together (about 0.45rem apart), at the bottom of the hills; this footer only, the shared one is unchanged. */
-body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { gap: 0.2rem; padding-block: 0 0.25rem; }
-body.page--landing:has(.landing--lc) .lc-final .site-footer a { min-height: 1.75rem; }
-body.page--landing:has(.landing--lc) .lc-final .site-footer__credit a { min-height: 1.5rem; }
+/* The footer block stands on the hills, clear of the flag on the left: three columns on a desktop (logo and credit, the links, a short Hack Club paragraph), stacked on a phone. White on the green. */
+body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0 0 0.75rem; background: none; border: 0; color: #fff; }
+body.page--landing:has(.landing--lc) .lc-final .site-footer a, body.page--landing:has(.landing--lc) .lc-final .site-footer__credit { color: #fff; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { outline-color: #fff; }
+.landing--lc .lc-foot { text-shadow: 0 0.08em 0.2em rgb(8 96 84 / 0.7); }
+.landing--lc .lc-foot__cols { display: grid; gap: 1.25rem; padding-inline: 1.25rem; font: 600 1rem/1.5 var(--font-body); }
+.landing--lc .lc-foot__logo { display: block; width: 8rem; height: auto; margin-bottom: 0.5rem; }
+.landing--lc .lc-foot__made { margin: 0; font-weight: 800; }
+.landing--lc .lc-foot .site-footer__credit { margin: 0; }
+.landing--lc .lc-foot__links { display: grid; gap: 0.1rem; align-content: start; }
+.landing--lc .lc-foot__links a { min-height: 1.75rem; text-decoration-thickness: 0.08em; text-underline-offset: 0.15em; }
+.landing--lc .lc-foot__about { margin: 0; max-width: 26rem; }
+.landing--lc .lc-foot .site-footer__inner, .landing--lc .lc-foot nav[aria-label="Your account"] { padding-inline: 1.25rem; }
+@media (min-width: 48rem) {
+  body.page--landing:has(.landing--lc) .lc-final .site-footer { left: calc(430 * var(--s)); right: auto; width: min(60rem, calc(100% - 430 * var(--s) - 3rem)); }
+  .landing--lc .lc-foot__cols { grid-template-columns: 1.15fr 0.8fr 1.4fr; gap: 2rem; padding-inline: 0; }
+  .landing--lc .lc-foot__logo { width: 10rem; }
+}
 /* The laptop's hours pill sits to the right of its bottom edge, where the boss's weapon does not cover it. */
 .landing--lc .lc-loot__item:nth-child(2) .lc-tag__pill { left: auto; right: 0; translate: 0 -58%; }
 /* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
 @media (max-width: 47.99rem) {
   /* the footer's rows are tall here and the cloth must stay above them, so the flag keeps its full size and the hills a little more height than on a desktop */
   .landing--lc .lc-final__hills { height: calc(384 * 50rem / 1024); }
-  .landing--lc .lc-final__flag { bottom: calc(74 * var(--s)); width: calc(366 * var(--s)); }
+  .landing--lc .lc-final__flag { bottom: calc(100 * var(--s)); width: calc(366 * var(--s)); }
   .landing--lc .lc-final__copy { padding-bottom: calc(318 * var(--s)); }
-  body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { padding: 0 0.5rem 0.25rem 3.75rem; }
-  body.page--landing:has(.landing--lc) .lc-final .site-footer a { min-height: 2rem; }
+  body.page--landing:has(.landing--lc) .lc-final .site-footer { padding-left: 3.75rem; padding-bottom: 0.25rem; }
+  .landing--lc .lc-foot__cols { grid-template-columns: 1fr 0.8fr; gap: 0.5rem 0.75rem; padding-inline: 0.25rem 1rem; font-size: 0.9rem; line-height: 1.35; }
+  .landing--lc .lc-foot__logo { display: none; }
+  .landing--lc .lc-foot__links { grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
+  .landing--lc .lc-foot__cols { grid-template-columns: 1fr; }
+  .landing--lc .lc-foot__made { font-size: 0.8rem; white-space: nowrap; }
+  .landing--lc .lc-foot__links a { min-height: 1.4rem; font-size: 0.9rem; }
+  .landing--lc .lc-foot__cols { gap: 0.15rem; font-size: 0.85rem; }
+  .landing--lc .lc-foot__about { display: none; }
+  .landing--lc .lc-foot__links a { min-height: 1.6rem; }
 }
 
 /* ---- Page backgrounds under the hero (?bg=1..4, 1 the default), for comparing. All of them end on the closing section's own sky. ---- */
@@ -361,8 +378,16 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc .lc-proof--1 .lc-proof__layout { --snap-w: clamp(12rem, calc((100vw - var(--lc-col)) / 2 + 4rem), 20.6rem); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: calc(var(--snap-w) * 2.2); gap: 0; }
   .landing--lc .lc-proof--1 .lc-proof__card { grid-column: 1; grid-row: 1; width: 100%; }
   .landing--lc .lc-proof--1 .lc-proof__side { position: absolute; top: 50%; translate: 0 -50%; width: var(--snap-w); display: flex; flex-direction: column; }
-  .landing--lc .lc-proof--1 .lc-proof__side--l { right: calc(100% + 1rem); }
-  .landing--lc .lc-proof--1 .lc-proof__side--r { left: calc(100% + 1rem); }
+  .landing--lc .lc-proof--1 .lc-proof__side--l { right: calc(100% - 1.25rem); }
+  .landing--lc .lc-proof--1 .lc-proof__side--r { left: calc(100% - 1.25rem); }
+  /* the photos lean into the card and tuck about 20px behind its edge (card above), so they read as attached to it */
+  .landing--lc .lc-proof--1 .lc-proof__card { position: relative; z-index: 1; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li { rotate: 4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(2) { rotate: 3deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(3) { rotate: 5deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li { rotate: -4deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { rotate: -3deg; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(3) { rotate: -5deg; }
   .landing--lc .lc-proof--1 .lc-proof__side li + li { margin-top: -1.1rem; }
   .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(2) { margin-inline: 1.25rem -1.25rem; }
   .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { margin-inline: -1.25rem 1.25rem; }
@@ -441,9 +466,9 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-backdrop img { filter: var(--dim-filter); }
 .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / var(--pa)), rgb(10 22 64 / var(--pb)) 45%, rgb(10 22 64 / var(--pc))); mix-blend-mode: normal; }
 .landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
-.landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
+.landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(6rem, 32cqw, 8.5rem); }
 /* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines; together about as tall as the logo */
-.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2rem, 9.4cqw, 2.75rem); }
+.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2rem, 12.5cqw, 3rem); }
 .landing--lc[data-hero="voyage"] .lc-line--make { color: #fff; -webkit-text-stroke-color: var(--color-blue); }
 .landing--lc[data-hero="voyage"] .lc-line { text-shadow: none; }
 .landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.4rem); }
@@ -451,16 +476,16 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
    stand up from behind its top edge, inside its width, and the "Join" line sits under it in white. */
 .landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; align-items: stretch; width: min(100%, 40rem); margin-top: 2.2rem; }
 .landing--lc[data-hero="voyage"] .lc-bar { position: relative; z-index: 2; display: flex; flex-direction: column; --bar-pad: 0.5rem; --bar-r: 0.8rem; gap: 0.5rem; padding: var(--bar-pad); border-radius: calc(var(--bar-r) + var(--bar-pad)); background: var(--lc-card); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
-.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.7rem 0.9rem; border: 0; border-radius: var(--bar-r); background: var(--lc-row); color: var(--lc-ink); font: 600 1.15rem/1.3 var(--font-body); min-height: 0; box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); } /* recessed: a shadow along the top edge only; resets the base input's raised cream bottom edge */
+.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.75rem 0.9rem; border: 0; border-radius: var(--bar-r); background: var(--lc-row); color: var(--lc-ink); font: 600 1.2rem/1.3 var(--font-body); min-height: 0; box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); } /* recessed: a shadow along the top edge only; resets the base input's raised cream bottom edge */
 .landing--lc[data-hero="voyage"] .lc-bar__input::placeholder { color: #6b7399; }
 .landing--lc[data-hero="voyage"] .lc-bar__input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: 1 1 auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { flex: 1 1 auto; justify-content: center; }
-.landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.15rem; }
+.landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.3rem; }
 .landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.15rem/1.1 var(--font-display); }
 /* the two captions under the bar are one style: same size, weight and color */
-.landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { display: block; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 800 0.95rem/1.3 var(--font-body); text-align: left; white-space: nowrap; }
+.landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { display: block; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 800 1.06rem/1.3 var(--font-body); text-align: left; white-space: nowrap; }
 .landing--lc[data-hero="voyage"] .lc-pill { margin: 0.7rem 0 0; }
 .landing--lc[data-hero="voyage"] .lc-pill strong { font-weight: 800; }
 .landing--lc[data-hero="voyage"] .lc-hero__eligibility { margin: 0.1rem 0 0; }
@@ -514,26 +539,21 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-steps { margin-top: -3.4rem; z-index: 2; }
 
 
-/* voyage on desktop: the whole left group (logo, tagline, bar, stickers, captions) scales as one unit from --u, which follows the window (14.4px at 1440, a little bigger at 1920,
-   smaller but never tiny at 1024), and the group sits in the vertical middle of the hero. Everything inside is in em of --u. */
+/* voyage hero hierarchy (from the design review): the tagline and the sign-up bar are the loudest things on screen, the logo is smaller. On desktop the whole left group scales as one unit
+   from --u (14.4px at 1440, a little bigger at 1920, never tiny at 1024), everything inside is in em of it, and the group sits in the vertical middle, moved in from the edge
+   (13% of the width) so it balances the boss and the fighter. */
 @media (min-width: 48rem) {
-  .landing--lc[data-hero="voyage"] .lc-stage { display: flex; flex-direction: column; justify-content: center; padding-top: clamp(2rem, 4vw, 4rem); padding-bottom: clamp(7rem, 11vw, 10rem); }
-  .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.8rem, 1vw, 1.15rem); font-size: var(--u); gap: var(--gap, 1.1em); --logo-w: 25em; --tag-fs: 4.4em; --bar-w: 33.3em; --bar-fs: 1.28em; --cap-fs: 1.25em; --fan-fs: 1.15em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__logo { margin-left: -0.4em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: var(--logo-w); }
-  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: var(--tag-fs); }
-  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: var(--bar-w); margin-top: var(--actions-mt, 2.6em); }
+  .landing--lc[data-hero="voyage"] .lc-stage { display: flex; flex-direction: column; justify-content: center; max-width: none; padding-inline: 13vw 0; padding-top: clamp(2rem, 4vw, 4rem); padding-bottom: clamp(7rem, 11vw, 10rem); }
+  .landing--lc[data-hero="voyage"] .lc-hero__copy { --u: clamp(0.8rem, 1vw, 1.15rem); font-size: var(--u); gap: 1em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__logo { font-size: var(--u); width: 16.7em; margin-left: -0.3em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: 5em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 36.1em; margin-top: 2.2em; }
   .landing--lc[data-hero="voyage"] .lc-bar { --bar-pad: calc(0.56 * var(--u)); --bar-r: calc(0.9 * var(--u)); gap: var(--bar-pad); }
-  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: var(--bar-fs); padding: 0.65em 0.8em; }
-  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: var(--bar-fs); }
-  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-inline: 1em 0.9em; }
-  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: var(--bar-fs); }
-  .landing--lc[data-hero="voyage"] .lc-fan { font-size: var(--fan-fs); right: 8.3em; }
-  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: var(--cap-fs); }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { font-size: 1.53em; padding: 0.7em 0.8em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.53em; }
+  .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; padding-inline: 1em 0.9em; }
+  .landing--lc[data-hero="voyage"] .lc-hero__note { font-size: 1.3em; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 1.25em; right: 8.3em; }
+  .landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { font-size: 1.18em; }
   .landing--lc[data-hero="voyage"] .lc-pill { margin-top: 0.8em; }
-
-  /* ?scale=1|2|3: three type systems for the same group, to choose from. 1 logo-led, 2 tagline-led, 3 one even column. */
-  .landing--lc[data-scale="1"] .lc-hero__copy { --logo-w: 29.2em; --tag-fs: 3.05em; --bar-w: 30.6em; --bar-fs: 1.2em; --cap-fs: 1.2em; --fan-fs: 1.06em; --gap: 1em; }
-  .landing--lc[data-scale="2"] .lc-hero__copy { --logo-w: 18em; --tag-fs: 5.28em; --bar-w: 34.2em; --bar-fs: 1.28em; --cap-fs: 1.22em; --fan-fs: 1.18em; --gap: 1em; }
-  .landing--lc[data-scale="3"] .lc-hero__copy { --logo-w: 31.9em; --tag-fs: 4.92em; --bar-w: 31.9em; --bar-fs: 1.22em; --cap-fs: 1.2em; --fan-fs: 1.1em; --gap: 1.4em; --actions-mt: 1.3em; }
 }
