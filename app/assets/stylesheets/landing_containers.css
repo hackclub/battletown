@@ -383,6 +383,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc .lc-proof--1 .lc-proof__side--r { left: calc(100% - 1.25rem); }
   /* the photos lean into the card and tuck about 20px behind its edge (card above), so they read as attached to it */
   .landing--lc .lc-proof--1 .lc-proof__card { position: relative; z-index: 1; }
+  .landing--lc .lc-proof--1 .lc-proof__side .lc-snap { rotate: 0deg; } /* the photos' own tilt classes would cancel the lean (6 + -4 = 2) */
   .landing--lc .lc-proof--1 .lc-proof__side--l li { rotate: 6deg; }
   .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(2) { rotate: 4deg; }
   .landing--lc .lc-proof--1 .lc-proof__side--l li:nth-child(3) { rotate: 7deg; }
