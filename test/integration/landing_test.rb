@@ -37,7 +37,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     assert_select "h1 img[alt='Battletown']", 1
-    assert_select ".lc-hero__tagline", text: "Make projects, fight bosses, get loot!"
+    assert_select ".lc-hero__tagline", /Make projects\s+Fight bosses\s+Get loot/
+    assert_select ".lc-hero__tagline .lc-line", 3
     get "/?hero=current"
     assert_select ".lc-hero__tagline", /Make projects\s+Fight bosses\s+Get loot/
     assert_select "title", text: "Battletown"
@@ -403,7 +404,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-hero__badge, .lc-hero img[src*=footer-flag]", 0 # the flag lives only in the footer
     assert_select ".lc-hero__note", text: "Free stickers!"
     assert_select ".lc-hero__edge", 1
-    assert_select ".lc-hero__tagline", text: "Make projects, fight bosses, get loot!"
+    assert_select ".lc-hero__tagline .lc-line", 3
     assert_select ".lc-boss", 0
     get "/?hero=haven"
     assert_select ".lc-backdrop img", 1

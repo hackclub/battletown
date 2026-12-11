@@ -44,9 +44,7 @@
         <% else %>
           <h1 id="landing-title" class="lc-hero__logo"><%= image_tag "design/logo.svg", alt: "Battletown", width: 580, height: 341 %></h1>
         <% end %>
-        <% if @hero == "voyage" %>
-          <p class="lc-hero__tagline lc-hero__tagline--one">Make projects, fight bosses, get loot!</p>
-        <% elsif @hero == "haven" %>
+        <% if @hero == "haven" %>
           <p class="lc-hero__tagline lc-hero__tagline--two"><span>Make projects, fight bosses,</span> <span>get loot!</span></p>
         <% else %>
         <p class="lc-hero__tagline">

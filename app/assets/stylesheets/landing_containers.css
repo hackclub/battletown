@@ -421,7 +421,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lc-more__item:nth-child(12) { --r: 3deg; }
 
 /* ---- Shared by voyage and haven: the painting keeps its full strength and is darkened with a deep blue multiply tint, deepest behind the words, never washed toward the sky. White text, no dark strokes. ---- */
-.landing--lc[data-hero="voyage"] .lc-hero__tagline, .landing--lc[data-hero="haven"] .lc-hero__tagline { color: #fff; font-family: var(--font-display); letter-spacing: -0.01em; text-shadow: none; }
+.landing--lc[data-hero="haven"] .lc-hero__tagline { color: #fff; font-family: var(--font-display); letter-spacing: -0.01em; text-shadow: none; }
 .landing--lc[data-hero="voyage"] .lc-hero__eligibility, .landing--lc[data-hero="haven"] .lc-hero__eligibility { color: #fff; }
 .landing--lc[data-hero="haven"] .lc-backdrop::after { background: linear-gradient(to right, #33498f, #4a68b4 55%, #6a8ad0); mix-blend-mode: multiply; }
 .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(9rem, 52cqw, 16rem); }
@@ -435,7 +435,9 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / 0.62), rgb(10 22 64 / 0.44) 45%, rgb(10 22 64 / 0.36)); }
 .landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
-.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.6rem, 7.6cqw, 2.2rem); line-height: 1.12; max-width: 24rem; }
+/* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines, each with its soft light drop glow; together about as tall as the logo */
+.landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2rem, 9.4cqw, 2.75rem); }
+.landing--lc[data-hero="voyage"] .lc-line--make { color: #fff; -webkit-text-stroke-color: var(--color-blue); }
 .landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.4rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; margin-top: 2.6rem; padding: 0.9rem 1.1rem 0; }
 .landing--lc[data-hero="voyage"] .lc-hero__actions::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 1.5rem; background: rgb(255 255 255 / 0.95); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
@@ -470,7 +472,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(38rem, 100svh, 64rem); padding-top: clamp(3.5rem, 7cqw, 6rem); padding-bottom: calc(110 * var(--hs)); }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
-  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.7rem, 3.2cqw, 3.2rem); max-width: none; white-space: nowrap; }
+  .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2.5rem, 4.2cqw, 4.75rem); }
   .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.2rem, 2cqw, 1.9rem); }
   .landing--lc[data-hero="voyage"] .lc-fan { font-size: clamp(0.9rem, 1.6cqw, 1.5rem); right: 2.4rem; }
   .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 76% 40%; }
