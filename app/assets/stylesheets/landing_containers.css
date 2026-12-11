@@ -40,7 +40,7 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
     linear-gradient(to bottom, transparent 62%, var(--lc-sky) 96%),
     linear-gradient(to right, rgb(172 199 242 / 0.92), rgb(172 199 242 / 0.78) 24%, rgb(172 199 242 / 0.3) 40%, transparent 52%);
 }
-.landing--lc .lc-stage { container-type: inline-size; position: relative; max-width: 120rem; margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.5rem) var(--lc-edge) 0; }
+.landing--lc .lc-stage { container-type: inline-size; position: relative; max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.5rem) var(--lc-edge) 0; }
 @media (min-width: 48rem) { .landing--lc .lc-stage { padding-top: clamp(2rem, 5.5cqw, 6.5rem); } }
 
 .landing--lc .lc-hero__copy { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(0.75rem, 1.6vw, 1.5rem); }
@@ -77,11 +77,11 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
 /* The three Hack Club stickers come out of the button's right end like a hand of cards fanned from one pivot: each card's left-center is the pivot (inside the button, near
    its right end), turned a little more than the one before (-20, 0, +20 degrees), the button on top so they are partly hidden and clearly emerge from it. Decorative. */
 .landing--lc .lc-btn { position: relative; isolation: isolate; display: inline-flex; max-width: 100%; }
-.landing--lc .lc-fan { position: absolute; z-index: -1; right: 2.4em; top: 50%; width: 0; height: 0; pointer-events: none; font-size: clamp(0.8rem, 1.5vw, 1.2rem); }
+.landing--lc .lc-fan { position: absolute; z-index: -1; right: 3.6em; top: 50%; width: 0; height: 0; pointer-events: none; font-size: clamp(0.8rem, 1.9vw, 1.5rem); }
 .landing--lc .lc-fan__card { position: absolute; left: 0; top: 0; display: block; max-width: none; height: auto; transform-origin: 0 50%; translate: 0 -50%; filter: drop-shadow(0.1em 0.14em 0 var(--lc-shadow)); }
-.landing--lc .lc-fan__card--1 { width: 7em; rotate: -20deg; z-index: 1; }
-.landing--lc .lc-fan__card--2 { width: 3.8em; rotate: 0deg; z-index: 3; }
-.landing--lc .lc-fan__card--3 { width: 6.4em; rotate: 20deg; z-index: 2; }
+.landing--lc .lc-fan__card--1 { width: 7.4em; rotate: -24deg; z-index: 1; }
+.landing--lc .lc-fan__card--2 { width: 5.2em; rotate: 0deg; z-index: 3; }
+.landing--lc .lc-fan__card--3 { width: 7.4em; rotate: 24deg; z-index: 2; }
 
 
 /* ---- Prizes as stickers: the product's own silhouette gets a thick white die-cut border (stacked zero-blur drop shadows in eight directions, which render the
@@ -154,17 +154,17 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
 .landing--lc .lc-loot__item:hover, .landing--lc .lc-more__item:hover { translate: 0 -0.4rem; rotate: 0deg; }
 
 @media (min-width: 48rem) {
-  .landing--lc .lc-stage { min-height: clamp(42rem, 66cqw, 80rem); }
-  .landing--lc .lc-steps { margin-top: -3rem; }
+  .landing--lc .lc-stage { min-height: clamp(40rem, 54vw, 56rem); }
+  .landing--lc .lc-steps { margin-top: 1rem; }
   .landing--lc .lc-hero__copy { width: 40%; padding-bottom: 8rem; }
   .landing--lc .lc-guard { position: absolute; inset: 0; display: block; margin: 0; pointer-events: none; }
-  .landing--lc .lc-boss { position: absolute; left: 40%; bottom: 14%; width: clamp(13rem, 25cqw, 33rem); margin: 0; }
+  .landing--lc .lc-boss { position: absolute; left: 46%; bottom: 2%; width: clamp(13rem, 28cqw, 32rem); margin: 0; }
   .landing--lc .lc-loot { display: block; padding: 0; }
   .landing--lc .lc-loot__item { position: absolute; margin: 0; max-width: none; align-self: auto; justify-self: auto; pointer-events: auto; }
-  .landing--lc .lc-loot__item:nth-child(1) { left: 62%; top: 17%; width: clamp(8rem, 13cqw, 17rem); }
-  .landing--lc .lc-loot__item:nth-child(2) { left: 78%; top: 26%; width: clamp(9rem, 14cqw, 18rem); }
-  .landing--lc .lc-loot__item:nth-child(3) { left: 67%; top: 56%; width: clamp(9rem, 14cqw, 18rem); }
-  .landing--lc .lc-loot__item:nth-child(4) { left: 85%; top: 53%; width: clamp(7rem, 10cqw, 13rem); }
+  .landing--lc .lc-loot__item:nth-child(1) { left: 56%; top: 10%; width: clamp(8rem, 14cqw, 17rem); }
+  .landing--lc .lc-loot__item:nth-child(2) { left: 75%; top: 14%; width: clamp(9rem, 17cqw, 19rem); }
+  .landing--lc .lc-loot__item:nth-child(3) { left: 75%; top: 47%; width: clamp(9rem, 12.5cqw, 18rem); }
+  .landing--lc .lc-loot__item:nth-child(4) { left: 88%; top: 40%; width: clamp(7rem, 10.5cqw, 13rem); }
 }
 
 /* ---- Steps: three white cards in a zigzag, hand-drawn arrows making it a loop ---- */
@@ -190,7 +190,7 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
 .landing--lc .lc-scribble-cell--down2 { rotate: 4deg; }
 
 @media (min-width: 64rem) {
-  .landing--lc .lc-steps { margin-top: -4.5rem; padding-bottom: 1rem; }
+  .landing--lc .lc-steps { margin-top: 1rem; padding-bottom: 1rem; }
   .landing--lc .lc-steps__grid { grid-template-columns: repeat(12, 1fr); grid-template-rows: auto clamp(2.5rem, 4vw, 3.5rem) auto auto; max-width: var(--lc-w); margin-inline: auto; gap: 0; }
   .landing--lc .lc-step--1 { grid-column: 4 / 10; grid-row: 1; }
   .landing--lc .lc-step--2 { grid-column: 7 / 13; grid-row: 3; margin-left: 0.5rem; }
