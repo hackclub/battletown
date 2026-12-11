@@ -129,7 +129,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     images.each { |img| assert img.key?("alt"), "img #{img['src']} has no alt attribute" }
     assert_equal "Battletown", css_select(".lc-hero__logo img").first["alt"]
     assert_equal "", css_select(".lc-backdrop img").first["alt"], "the painting is decoration"
-    css_select(".lc-final__art, .lc-more .lc-sticker__img").each { |img| assert_equal "", img["alt"], "#{img['src']} is decoration and needs an empty alt" }
+    css_select(".lc-more .lc-sticker__img").each { |img| assert_equal "", img["alt"], "#{img['src']} is decoration and needs an empty alt" }
     css_select(".lc-loot .lc-sticker__img").each { |img| assert img["alt"].present?, "a hero prize is named by its alt text" }
   end
 
@@ -145,7 +145,6 @@ class LandingTest < ActionDispatch::IntegrationTest
     end
     get "/", params: { hill: "nope" }
     assert_match(/hill-#{LandingController::DEFAULT_HILL}-1920/, css_select(".lc-backdrop img").first["src"])
-    css_select(".lc-final__art").each { |img| assert_equal "lazy", img["loading"], img["src"] }
   end
 
   test "landing assets resolve to same-origin digested files that are served" do
@@ -162,13 +161,13 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "every landing image file is used by the page or the helper" do
     root = Rails.root.join("app/assets/images/landing")
-    source = [ "app/views/landing", "app/helpers/landing_helper.rb", "app/assets/stylesheets/landing.css" ].flat_map { |path| Dir[Rails.root.join(path, "**/*").to_s] + [ Rails.root.join(path).to_s ] }
+    source = [ "app/views/landing", "app/helpers/landing_helper.rb", "app/assets/stylesheets/landing.css", "app/assets/stylesheets/landing_containers.css" ].flat_map { |path| Dir[Rails.root.join(path, "**/*").to_s] + [ Rails.root.join(path).to_s ] }
                 .select { |path| File.file?(path) }.map { |path| File.read(path) }.join("\n")
     Dir[root.join("**/*.{svg,webp}").to_s].each do |file|
       relative = Pathname(file).relative_path_from(root).to_s
       stem = relative.sub(/-\d+(?=\.webp)/, "")
       next if relative.start_with?("prizes/") # Armand's photos wait for the final lineup (LandingHelper::PRIZE_ART)
-      next if relative.match?(/\A(sticker-|hero-wash|hero-art)/) # the earlier hero's art, kept in the folder, not on the page now
+      next if relative.match?(/\A(sticker-|hero-wash|hero-art|orpheus)/) # the earlier hero's art, kept in the folder, not on the page now
       next if relative.start_with?("backdrop/") # picked by hill letter: LandingController::HILLS, checked below
 
       assert source.include?(relative) || source.include?(stem) || source.include?("landing/#{File.basename(relative, '.*').sub(/-\d+\z/, '')}"), "#{relative} is not referenced"
@@ -309,14 +308,14 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".hero a.cta[href='/onboarding']", 1
   end
 
-  test "the two endings (?end=a|b): a is a white card with the button and tab, b the painting again as a band" do
+  test "the closing section is his hills drawing with the words, the button and tab, and the footer links on it" do
     get "/"
-    assert_select ".lc-final--a .lc-final__card .lc-final__art", 1
-    assert_select ".lc-final__ground, .lc-final__paint", 0
-    get "/", params: { end: "b" }
-    assert_select ".lc-final--b .lc-final__paint img", 1
-    assert_select ".lc-final__art", 0
     assert_select ".lc-final h2", text: "Ready to join the fight?"
+    assert_select ".lc-final .lc-combo a.cta--big", 1
+    assert_select ".lc-final .site-footer a[href='https://security.hackclub.com']", 1
+    assert_select "body > footer.site-footer", 0
+    get "/", params: { end: "b" }
+    assert_select ".lc-final .site-footer", 1
   end
 
   test "onboarded users are redirected to the dashboard" do

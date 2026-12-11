@@ -143,14 +143,15 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
 
 /* The boss guards the prizes. On a phone: the four prizes in a two by two group, the boss standing below them. From 48rem up: the boss stands in front on the left of
    the hill and the prizes sit as a group behind it on the right, each clear of its body (no pillars, no plinths). The boss has no white die-cut outline, so it never reads as one more prize. */
-.landing--lc .lc-guard { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; margin-top: clamp(1.5rem, 5vw, 2.5rem); }
-.landing--lc .lc-boss { display: block; width: min(62%, 17rem); height: auto; margin: -0.5rem auto 0; filter: drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow)); }
-.landing--lc .lc-loot { list-style: none; margin: 0; padding: 0 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 1rem; }
-.landing--lc .lc-loot__item { position: relative; justify-self: center; align-self: start; width: 100%; max-width: 8.5rem; rotate: var(--r, 0deg); }
-.landing--lc .lc-loot__item:nth-child(1) { --r: -4deg; }
-.landing--lc .lc-loot__item:nth-child(2) { --r: 5deg; }
-.landing--lc .lc-loot__item:nth-child(3) { --r: -5deg; }
-.landing--lc .lc-loot__item:nth-child(4) { --r: 4deg; }
+.landing--lc .lc-guard { position: relative; z-index: 1; height: 118cqw; margin-block: clamp(0.5rem, 3vw, 1.5rem) 1.5rem; pointer-events: none; }
+.landing--lc .lc-guard::before { content: ""; position: absolute; left: -2%; bottom: 0.5%; width: 104%; height: 17%; border-radius: 50%; background: rgb(27 42 110 / 0.2); }
+.landing--lc .lc-boss { position: absolute; z-index: 2; left: 20%; bottom: 1%; display: block; width: 70%; height: auto; margin: 0; filter: drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow)); }
+.landing--lc .lc-loot { list-style: none; margin: 0; padding: 0; }
+.landing--lc .lc-loot__item { position: absolute; width: 30%; rotate: var(--r, 0deg); pointer-events: auto; }
+.landing--lc .lc-loot__item:nth-child(1) { --r: -4deg; z-index: 1; left: 0%; bottom: 40%; width: 34%; }
+.landing--lc .lc-loot__item:nth-child(2) { --r: 5deg; z-index: 1; left: 62%; bottom: 55%; width: 35%; }
+.landing--lc .lc-loot__item:nth-child(3) { --r: -5deg; z-index: 3; left: 0%; bottom: 7%; width: 26%; }
+.landing--lc .lc-loot__item:nth-child(4) { --r: 4deg; z-index: 3; left: 79%; bottom: 8%; width: 19%; }
 @media (prefers-reduced-motion: no-preference) {
   .landing--lc .lc-loot__item, .landing--lc .lc-more__item { transition: translate 140ms ease, rotate 140ms ease; }
 }
@@ -160,14 +161,16 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
   .landing--lc .lc-stage { min-height: clamp(40rem, 54vw, 56rem); }
   .landing--lc .lc-steps { margin-top: 1rem; }
   .landing--lc .lc-hero__copy { width: 40%; padding-bottom: 8rem; }
-  .landing--lc .lc-guard { position: absolute; inset: 0; display: block; margin: 0; pointer-events: none; }
-  .landing--lc .lc-boss { position: absolute; left: 46%; bottom: 2%; width: clamp(13rem, 28cqw, 32rem); margin: 0; }
-  .landing--lc .lc-loot { display: block; padding: 0; }
-  .landing--lc .lc-loot__item { position: absolute; margin: 0; max-width: none; align-self: auto; justify-self: auto; pointer-events: auto; }
-  .landing--lc .lc-loot__item:nth-child(1) { left: 56%; top: 10%; width: clamp(8rem, 14cqw, 17rem); }
-  .landing--lc .lc-loot__item:nth-child(2) { left: 75%; top: 14%; width: clamp(9rem, 17cqw, 19rem); }
-  .landing--lc .lc-loot__item:nth-child(3) { left: 75%; top: 47%; width: clamp(9rem, 12.5cqw, 18rem); }
-  .landing--lc .lc-loot__item:nth-child(4) { left: 88%; top: 40%; width: clamp(7rem, 10.5cqw, 13rem); }
+  .landing--lc .lc-guard { position: absolute; inset: 0; height: auto; margin: 0; }
+  /* One scene on the hill: a flat ground shadow under the loot pile and the boss, the printer and laptop at the back, the boss standing in front of them (feet lowest, biggest thing),
+     the keyboard and mouse at his feet on either side so every prize, its hours and its percent badge stay in view. */
+  .landing--lc .lc-guard::before { content: ""; position: absolute; left: 43%; bottom: 1%; width: 55%; height: 17%; border-radius: 50%; background: rgb(27 42 110 / 0.2); }
+  .landing--lc .lc-boss { position: absolute; z-index: 2; left: 58%; bottom: 2%; width: clamp(15rem, 31cqw, 38rem); margin: 0; }
+  .landing--lc .lc-loot__item:nth-child(1) { z-index: 1; left: 45%; bottom: 18%; width: clamp(8rem, 14.5cqw, 18rem); }
+  .landing--lc .lc-loot__item:nth-child(2) { z-index: 1; left: 80%; bottom: 30%; width: clamp(9rem, 15cqw, 19rem); }
+  .landing--lc .lc-loot__item:nth-child(3) { z-index: 3; left: 46.5%; bottom: 7%; width: clamp(7rem, 11cqw, 14rem); }
+  .landing--lc .lc-loot__item:nth-child(4) { z-index: 3; left: 85.5%; bottom: 7%; width: clamp(5.5rem, 8.5cqw, 11rem); }
+}
 }
 
 /* ---- Steps: three white cards in a zigzag, hand-drawn arrows making it a loop ---- */
@@ -278,3 +281,11 @@ body.page--landing:has(.landing--lc) .lc-final .site-footer { position: relative
 body.page--landing:has(.landing--lc) .lc-final .site-footer, body.page--landing:has(.landing--lc) .lc-final .site-footer a { color: #fff; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer__credit { color: #fff; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { outline-color: #fff; }
+/* The laptop's hours pill sits to the right of its bottom edge, where the boss's weapon does not cover it. */
+.landing--lc .lc-loot__item:nth-child(2) .lc-tag__pill { left: auto; right: 0; translate: 0 -58%; }
+/* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
+@media (max-width: 47.99rem) {
+  .landing--lc .lc-final { min-height: 50rem; }
+  body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { padding: 0 0.5rem 0.25rem 3.75rem; }
+  body.page--landing:has(.landing--lc) .lc-final .site-footer a { min-height: 2rem; }
+}
