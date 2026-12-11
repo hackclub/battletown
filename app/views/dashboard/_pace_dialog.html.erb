@@ -1,3 +1,4 @@
+<%# locals: (return_focus: ".goal-card__change, .goal-card__focus") -%>
 <%# The "Change goal" pop-up of the daily goal bar (dashboard/_goal). The daily goal is the pace, so this is onboarding's own question, "How long can you
     code each day?": the pace slider (onboardings/_pace_slider, its pace-slider controller and "You'll get your <prize> by <date>") on the onboarding
     schedule step's form, saved by the same OnboardingsController#update an onboarded player's plan edit uses (Notifications::Scheduler refresh, analytics).
@@ -9,7 +10,7 @@
     link is gone (.goal-card__focus, focusable only then). A save answered after the pop-up was closed is handled like the orders
     pop-up's late cancel (turbo:frame-load->modal#loaded). Styles: dashboard.css (.modal--goal). -%>
 <dialog id="pace-dialog" class="modal modal--goal on-light" aria-labelledby="pace-dialog-title" closedby="any"
-        data-controller="modal" data-modal-frame-value="pace" data-modal-return-focus-value=".goal-card__change, .goal-card__focus"
+        data-controller="modal" data-modal-frame-value="pace" data-modal-return-focus-value="<%= return_focus %>"
         data-action="click@document->modal#open click->modal#backdrop cancel->modal#cancel close->modal#closed turbo:before-cache@document->modal#reset turbo:frame-missing->modal#visit turbo:frame-load->modal#loaded">
   <div class="settings-sheet">
     <header class="settings-sheet__head">

@@ -64,6 +64,77 @@ module DashboardHelper
     end
   end
 
+  # --- the calendar panel (dashboard/v2/_calendar) ---
+
+  # "1 hour a day", "30 minutes a day": a pace in words.
+  def calendar_pace_words(minutes) = "#{Dashboard::Duration.human(minutes * 60)} a day"
+
+  # "28 Dec".
+  def calendar_date_text(date) = date.strftime("%-d %b")
+
+  # The classes of a cell of the grid: its state, and whether the day's goal was met (green hours, never a badge or a bar).
+  def calendar_cell_classes(day)
+    class_names("cal-cell", "cal-cell--#{day.state.to_s.dasherize}", "cal-cell--blank": !day.counted, "cal-cell--met": day.counted && day.goal_met && day.state.in?(%i[past today]))
+  end
+
+  # What a cell says in words (the visible date and time sit next to it): never colour alone.
+  def calendar_cell_words(day)
+    case day.state
+    when :past
+      return "before you joined" unless day.counted
+
+      [ day.seconds >= 60 ? "#{Dashboard::Duration.human(day.seconds)} worked" : "nothing worked", (day.goal_met ? "goal met" : "under goal"), ("streak day" if day.quick_met) ].compact.join(", ")
+    when :today
+      [ "today", (day.seconds >= 60 ? "#{Dashboard::Duration.human(day.seconds)} worked so far" : "nothing worked yet"), (day.goal_met ? "goal met" : "goal not met yet"),
+        ("streak day" if day.quick_met) ].compact.join(", ")
+    when :future then day.needed_minutes ? "about #{Dashboard::Duration.human(day.needed_minutes * 60)} needed" : "nothing needed"
+    when :prize_day then "your prize lands around this day"
+    when :after then "done, nothing more needed"
+    else "after the program"
+    end
+  end
+
+  # The badge in the panel's title: how the pace they chose stands against the prize (nil with no prize to judge).
+  def calendar_badge(plan)
+    return unless plan
+
+    case plan.needed.state
+    when :reached then [ "Enough for it", :ok ]
+    when :on_chosen then [ "On track", :ok ]
+    else [ "Behind", :behind ]
+    end
+  end
+
+  # The lead of the panel in plain words: [what is to go and by when, a second sentence about the pace they chose or nil].
+  def calendar_lead(plan, prize)
+    return [ "Pick a prize in the Armoury and this shows how long it needs.", nil ] unless plan && prize
+
+    needed = plan.needed
+    return [ "You have enough coins for the #{prize.name}.", nil ] if plan.reached?
+
+    hours = plan.hours_to_go
+    ends = needed.ends_on&.then { |date| calendar_date_text(date) }
+    about = "About #{hours} #{'hour'.pluralize(hours)} of coding to go for the #{prize.name}"
+    case needed.state
+    when :on_chosen
+      [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.", "You chose #{calendar_pace_words(needed.chosen_minutes)}, and that gets you there in time." ]
+    when :raised
+      [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.",
+        "You chose #{calendar_pace_words(needed.chosen_minutes)}, which would not make it by #{ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
+    else
+      [ "#{about}.", "Even #{calendar_pace_words(needed.minutes)} would land around #{calendar_date_text(needed.eta_date)}, after the program ends#{" on #{ends}" if ends}." ]
+    end
+  end
+
+  # What a pace card says under its pace (Pace::Needed::Option): the day it lands, and where it stands for the player.
+  def calendar_card_words(card, ends_on)
+    if card.reaches
+      "around #{calendar_date_text(card.eta_date)} · #{card.chosen && card.effective ? 'your goal' : (card.chosen ? 'your pick' : 'the least that gets it')}"
+    else
+      [ "won't make it#{" by #{calendar_date_text(ends_on)}" if ends_on}", ("your pick" if card.chosen) ].compact.join(" · ")
+    end
+  end
+
   # "Follow a guide" goes to Hack Club Jams, the app's one guide destination (Jams::URL; the app has no guide pages of its own).
   GUIDES_URL = Jams::URL
   # Hack Club's Slack sign-up page.

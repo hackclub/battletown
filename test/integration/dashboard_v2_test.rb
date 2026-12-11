@@ -99,11 +99,11 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
 
   # --- the stage ---
 
-  test "the stage's children are in reading order: the heading, the top row, the gear, the boss bar, the arena, then the band" do
+  test "the stage's children are in reading order: the heading, the top row, the calendar panel, the gear, the boss bar, the arena, then the band" do
     fill_in_everything
     with_feature(:dashboard_v2) { dashboard }
     order = css_select("section.stage--v2 > *").map { |node| node["id"].presence || node["class"].to_s.split.first }
-    assert_equal %w[stage-title stage__prize-area stage__gear stage__top stage__arena stage__next], order
+    assert_equal %w[stage-title stage__prize-area cal stage__gear stage__top stage__arena stage__next], order
     assert_select "section.stage--v2 .stage__top progress#stage-boss-health", 1
     assert_select "section.stage--v2 .stage__arena .stage__fighter", minimum: 1
     assert_select "section.stage--v2 .stage__week a.stage__prize--cell", 1
@@ -698,6 +698,8 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     presenter.ship_prompt
     presenter.stage
     presenter.prize_plan&.chart
+    presenter.prize_plan&.cards
+    presenter.pace_chart&.lines
     presenter
   end
 

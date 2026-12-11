@@ -244,3 +244,137 @@
   .ship-rewards { grid-template-columns: 1fr; }
   .ship-cta { font-size: 1.375rem; }
 }
+
+/* ---- The calendar panel (dashboard/v2/_calendar): hangs under the strip, a tail pointing at the day that was clicked. Not a modal: the strip stays lit above a soft veil.
+   calendar_panel_controller.js sets two custom properties on .cal (through the CSSOM, which the CSP allows): --cal-top, where the strip ends, and --cal-tail, the day's middle. ---- */
+.stage--v2 .cal { display: contents; }
+.stage--v2 .cal[hidden] { display: none; }
+.stage--v2 .cal__veil { position: absolute; inset: 0; z-index: 20; background: color-mix(in srgb, var(--color-ink-blue) 50%, transparent); }
+/* The strip (and the row it stands in) stays above the veil while the panel is open. */
+.stage--v2.stage--calendar-open .stage__hud, .stage--v2.stage--calendar-open .stage__week { z-index: 21; }
+.stage--v2 .cal__panel {
+  --tail: 1.5rem;
+  position: absolute; z-index: 22; inset-block-start: var(--cal-top, 9rem); inset-inline: var(--space-4); inline-size: min(63rem, calc(100% - 2 * var(--space-4))); margin-inline: auto;
+  color: var(--color-navy); font-family: var(--font-body);
+}
+.stage--v2 .cal__tail {
+  position: absolute; z-index: 1; inset-block-start: calc(var(--tail) / -2 + 0.0625rem); inset-inline-start: var(--cal-tail, 50%); inline-size: var(--tail); block-size: var(--tail);
+  margin-inline-start: calc(var(--tail) / -2); background: var(--color-shelf-panel); border-start-start-radius: 0.375rem; rotate: 45deg; pointer-events: none;
+}
+.stage--v2 .cal__sheet {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); max-block-size: calc(100dvh - var(--cal-top, 9rem) - var(--space-4)); overflow: hidden; border-radius: var(--radius-lg);
+  border-block-end: var(--border-chunky) solid var(--color-sky-soft); background: var(--color-sky); box-shadow: 0 1rem 2.5rem color-mix(in srgb, var(--color-ink-blue) 35%, transparent);
+}
+.stage--v2 .cal__head { min-block-size: 3.75rem; padding-block: var(--space-2); }
+.stage--v2 .cal__head .settings-sheet__title { font-size: 1.625rem; }
+.stage--v2 .cal__body {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) 1.375rem; align-content: start; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4) var(--space-3);
+}
+.stage--v2 .cal__lead { grid-column: 1 / -1; margin: 0; font: 700 var(--text-base)/1.45 var(--font-body); color: var(--color-navy); }
+.stage--v2 .cal__lead span { font-weight: 500; color: var(--color-text-muted); }
+.stage--v2 .cal__foot { grid-column: 1 / -1; margin: 0; font: 500 var(--text-xs)/1.4 var(--font-body); color: var(--color-text-muted); }
+@media (min-width: 64rem) {
+  .stage--v2 .cal__body { grid-template-columns: minmax(0, 1fr) 20.625rem; padding-inline: 1.75rem; }
+  .stage--v2 .cal__body--solo { grid-template-columns: minmax(0, 1fr); }
+  .stage--v2 .cal-grid { grid-column: 1; grid-row: 2; }
+  .stage--v2 .cal-legend { grid-column: 1; grid-row: 3; }
+  .stage--v2 .pace-chart { grid-column: 2; grid-row: 2 / span 2; align-self: start; }
+  .stage--v2 .cal__head { padding-inline-start: 1.75rem; }
+}
+/* The badge by the title: how the pace they chose stands. Words as well as the colour. */
+.stage--v2 .cal-badge {
+  display: inline-flex; align-items: center; gap: 0.375rem; margin-inline-start: 0.875rem; padding: 0.0625rem 0.75rem 0.125rem; border: 2px solid var(--color-success); border-radius: var(--radius-full);
+  background: var(--color-success-bg); color: var(--color-success-ink); font: 700 0.8125rem/1.6 var(--font-body); letter-spacing: 0; text-shadow: none;
+}
+.stage--v2 .cal-badge--behind { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger-ink); }
+
+/* The weeks: a table, Monday first. Cells are cream tiles; a day to come is dashed, the days after the prize dotted. */
+.stage--v2 .cal-grid { inline-size: 100%; border-collapse: separate; border-spacing: 0.3125rem; table-layout: fixed; }
+.stage--v2 .cal-grid thead th { padding: 0 0 0.125rem; font: 700 var(--text-xs)/1 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.stage--v2 .cal-grid__week { inline-size: 4.5rem; text-align: start; font: 700 var(--text-xs)/1.15 var(--font-body); color: var(--color-text-muted); white-space: nowrap; }
+.stage--v2 .cal-grid__week b { display: block; font: 400 0.9375rem/1 var(--font-display); color: var(--color-navy); }
+.stage--v2 .cal-cell {
+  position: relative; block-size: 3.25rem; box-sizing: border-box; padding: 0.6875rem 0.5rem 0; border-radius: 0.75rem; background: var(--color-bg); box-shadow: 0 0.1875rem 0 var(--color-cream-edge);
+  color: var(--color-navy); overflow: hidden; text-align: start; vertical-align: top;
+}
+.stage--v2 .cal-cell__date { display: block; font: 700 var(--text-xs)/1 var(--font-body); color: var(--color-text-muted); white-space: nowrap; }
+.stage--v2 .cal-cell__value { display: block; margin-block-start: 0.25rem; font: 400 1rem/1 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; }
+.stage--v2 .cal-cell--met .cal-cell__value { color: var(--color-success); } /* a goal-met day: green hours (and the words say so), no bar and no badge */
+.stage--v2 .cal-cell__flame { position: absolute; inset-block-start: 0.375rem; inset-inline-end: 0.4375rem; inline-size: 0.8125rem; block-size: 0.8125rem; color: var(--flame); }
+.stage--v2 .cal-cell--future, .stage--v2 .cal-cell--prize-day {
+  padding: 0.25rem 0.375rem 0; border: 2px dashed color-mix(in srgb, var(--color-navy) 45%, transparent); background: color-mix(in srgb, var(--color-bg) 45%, transparent); box-shadow: none;
+}
+.stage--v2 .cal-cell--today { overflow: visible; padding: 0.625rem 0.3125rem 0; border: 3px solid var(--color-pink); box-shadow: 0 0.25rem 0 var(--color-pink-edge); }
+.stage--v2 .cal-cell__tag {
+  position: absolute; inset-block-start: -0.625rem; inset-inline-end: 0.375rem; padding: 0 0.375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink);
+  color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.4 var(--font-body);
+}
+.stage--v2 .cal-cell__prize { display: block; inline-size: 2.5rem; max-block-size: 2.25rem; margin-block-start: 0.1875rem; object-fit: contain; }
+.stage--v2 .cal-cell__emoji { display: block; margin-block-start: 0.1875rem; font-size: 1.5rem; line-height: 1; }
+.stage--v2 .cal-cell--after { border: 2px dotted color-mix(in srgb, var(--color-navy) 30%, transparent); background: transparent; box-shadow: none; color: var(--color-text-muted); padding: 0.25rem 0.375rem 0; }
+.stage--v2 .cal-cell--after .cal-cell__value { color: var(--color-text-muted); font-size: 0.875rem; }
+/* A day before they joined, or after the program: an empty tile. */
+.stage--v2 .cal-cell--blank, .stage--v2 .cal-cell--off-program { background: color-mix(in srgb, var(--color-bg) 35%, transparent); box-shadow: none; }
+
+/* The legend under the weeks. */
+.stage--v2 .cal-legend { display: flex; flex-wrap: wrap; gap: 0.375rem 1.125rem; margin: 0; padding: 0; list-style: none; font: 700 var(--text-xs)/1 var(--font-body); color: var(--color-text-muted); }
+.stage--v2 .cal-legend li { display: inline-flex; align-items: center; gap: 0.375rem; }
+.stage--v2 .cal-legend__hours { font: 400 0.875rem/1 var(--font-display); color: var(--color-navy); }
+.stage--v2 .cal-legend__hours--met { color: var(--color-success); }
+.stage--v2 .cal-legend__swatch { display: inline-block; inline-size: 0.875rem; block-size: 0.875rem; box-sizing: border-box; border: 2px dashed color-mix(in srgb, var(--color-navy) 45%, transparent); border-radius: 0.3125rem; background: color-mix(in srgb, var(--color-bg) 45%, transparent); }
+.stage--v2 .cal-legend__flame { inline-size: 0.8125rem; block-size: 0.8125rem; color: var(--flame); }
+
+/* The pace chart: a cream card with the drawing. Its colours and dashes are classes (the SVG has attributes only). */
+.stage--v2 .pace-chart { position: relative; margin: 0; padding: 0.875rem 1rem 0.75rem; border-radius: 1.125rem; background: var(--color-bg); box-shadow: 0 0.3125rem 0 var(--color-cream-edge); color: var(--color-navy); }
+.stage--v2 .pace-chart__title { margin: 0 0 0.125rem; font: 400 1.0625rem/1.2 var(--font-display); letter-spacing: -0.02em; }
+.stage--v2 .pace-chart__note { margin: 0 0 0.375rem; font: 500 var(--text-xs)/1.35 var(--font-body); color: var(--color-text-muted); }
+.stage--v2 .pace-chart__svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+.stage--v2 .pace-chart :is(.pace-chart__goal, .pace-chart__base, .pace-chart__end, .pace-chart__line) { fill: none; stroke-linecap: round; }
+.stage--v2 .pace-chart__goal { stroke: var(--color-pink); stroke-width: 2; stroke-dasharray: 6 5; }
+.stage--v2 .pace-chart__base { stroke: var(--color-text-muted); stroke-width: 2; }
+.stage--v2 .pace-chart__end { stroke: var(--color-text-muted); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.stage--v2 .pace-chart__line--goal { stroke: var(--color-success); stroke-width: 4; }
+.stage--v2 .pace-chart__line--fast { stroke: var(--color-blue); stroke-width: 3; }
+.stage--v2 .pace-chart__line--slow { stroke: var(--color-danger); stroke-width: 3; stroke-dasharray: 3 5; }
+.stage--v2 .pace-chart__dot { stroke: var(--color-bg); stroke-width: 2; }
+.stage--v2 .pace-chart__dot--goal { fill: var(--color-yellow); stroke: var(--color-success); stroke-width: 3; }
+.stage--v2 .pace-chart__dot--fast { fill: var(--color-blue); }
+.stage--v2 .pace-chart__now { fill: var(--color-pink); stroke: var(--color-bg); stroke-width: 2.5; }
+.stage--v2 .pace-chart__text { font: 700 11px/1 var(--font-body); fill: var(--color-text-muted); }
+.stage--v2 .pace-chart__text--frame { fill: var(--color-pink-deep); }
+.stage--v2 .pace-chart__text--goal { fill: var(--color-success-ink); }
+.stage--v2 .pace-chart__text--fast { fill: var(--color-blue-edge); }
+.stage--v2 .pace-chart__text--slow { fill: var(--color-danger); }
+
+/* The pace choices, and Change goal after them. */
+.stage--v2 .cal-paces { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) 0.625rem; }
+.stage--v2 .cal-paces__list { flex: 1 1 24rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.stage--v2 .pace-card { display: grid; gap: 0.1875rem; align-content: start; padding: 0.5625rem 0.875rem 0.625rem; border: 2px solid var(--color-border); border-radius: 0.75rem; background: var(--color-surface); color: var(--color-navy); }
+.stage--v2 .pace-card b { font: 400 1.125rem/1 var(--font-display); letter-spacing: -0.02em; }
+.stage--v2 .pace-card span { font: 700 var(--text-xs)/1.25 var(--font-body); color: var(--color-text-muted); }
+.stage--v2 .pace-card--needed { border-color: var(--color-pink); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-pink) 35%, transparent); }
+.stage--v2 .pace-card--short b { color: var(--color-danger-ink); }
+.stage--v2 .cal-change {
+  display: inline-flex; align-items: center; min-block-size: var(--tap-size); padding-inline: var(--space-2); color: var(--color-navy); font: 700 var(--text-sm)/1.2 var(--font-body);
+  text-decoration: underline; text-underline-offset: 0.1875rem; white-space: nowrap;
+}
+.stage--v2 .cal-change:hover { text-decoration-thickness: 2px; }
+.stage--v2 .cal-change:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* A narrow window: the chart under the weeks, the weeks smaller (the phone layout's finishing touches come with its own slice). */
+@media (max-width: 63.99rem) {
+  .stage--v2 .pace-chart { max-inline-size: 26rem; justify-self: center; inline-size: 100%; }
+}
+@media (max-width: 47.99rem) {
+  .stage--v2 .cal__panel { inset-inline: var(--space-2); inline-size: auto; }
+  .stage--v2 .cal__head .settings-sheet__title { font-size: 1.375rem; }
+  .stage--v2 .cal-grid { border-spacing: 0.1875rem; }
+  .stage--v2 .cal-grid__week { inline-size: 3.25rem; white-space: normal; }
+  .stage--v2 .cal-cell { block-size: 3rem; padding: 0.4375rem 0.1875rem 0; border-radius: 0.5rem; }
+  .stage--v2 .cal-cell--future, .stage--v2 .cal-cell--prize-day, .stage--v2 .cal-cell--after { padding: 0.1875rem 0.125rem 0; }
+  .stage--v2 .cal-cell--today { padding: 0.4375rem 0.125rem 0; }
+  .stage--v2 .cal-cell__month, .stage--v2 .cal-cell__flame { display: none; }
+  .stage--v2 .cal-cell__value { margin-block-start: 0.125rem; font-size: 0.75rem; white-space: normal; line-height: 1.05; }
+  .stage--v2 .cal-cell__prize { inline-size: 1.75rem; }
+}

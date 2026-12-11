@@ -12,6 +12,8 @@
 <div class="dashboard dashboard--v2" data-controller="shop-item">
   <h1 class="visually-hidden">Dashboard</h1>
   <%= render "dashboard/v2/stage", d: @dashboard, prize_record: prize_record, sticker_unlock: @sticker_unlock, quest_items: quest_items, tour: tour_on %>
+  <%# The Change goal pop-up of the calendar panel (its pace choices' link): right after the stage, so closing it finds the link again (data-modal-return-focus-value looks in earlier siblings). -%>
+  <%= render "dashboard/pace_dialog", return_focus: ".cal-change" if @dashboard.pace_changeable? && !turbo_frame_request? %>
   <%# The streak pop-up, opened by the streak chip: here whether or not the earning-boosts flag is on (it is the v2 stage's own streak, not the boost card's). -%>
   <% unless turbo_frame_request? %>
     <%= render "dashboard/streak_dialog", d: @dashboard %>

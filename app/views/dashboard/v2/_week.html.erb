@@ -1,6 +1,6 @@
 <%# locals: (d:, strip:, prize_cell: nil) -%>
 <%# The day strip: the days around today (three back, today, three ahead), then three dots for the days in between and the prize's own cell (dashboard/v2/_prize_cell).
-    Each day is a real button for the calendar (the panel itself is added with it: `aria-controls` names it already). Past days show the time worked (green once that
+    Each day is a real button for the calendar panel (dashboard/v2/_calendar, `aria-controls` names it; calendar_panel_controller.js opens it from any day and points its tail at that one). Past days show the time worked (green once that
     day's goal was met), today carries the pink "today" tag, a future day shows the time it needs. The visible date and time are aria-hidden duplicates of the sentence in
     each button, so colour is never all there is. A narrow strip drops every day but yesterday, today and tomorrow (a container query on .stage__hud). No mini bars, no badges.
     Everything is the player's own: their days and their goal. Styles: dashboard_v2.css. -%>
@@ -10,7 +10,7 @@
   <ol class="week__days" aria-label="Your week">
     <% days.each do |day| %>
       <li class="<%= week_day_classes(day, d.today_date) %>"<%= tag.attributes(aria: { current: "date" }) if day.today %>>
-        <button type="button" class="week-day__cell" aria-haspopup="dialog" aria-controls="calendar-dialog" aria-expanded="false" data-calendar-date="<%= day.date.iso8601 %>">
+        <button type="button" class="week-day__cell" aria-haspopup="dialog" aria-controls="calendar-dialog" aria-expanded="false" data-calendar-date="<%= day.date.iso8601 %>" data-calendar-panel-target="day" data-action="calendar-panel#toggle">
           <% if day.today %><span class="week-day__tag" aria-hidden="true">today</span><% end %>
           <span class="week-day__dow" aria-hidden="true"><%= week_day_label(day.date) %></span>
           <% if day.state == :future %>
