@@ -50,7 +50,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal 1, levels.first
     assert_equal 1, levels.count(1)
     levels.each_cons(2) { |a, b| assert_operator b - a, :<=, 1, "heading levels jump from h#{a} to h#{b}" }
-    [ "How Battletown works", "What is Battletown?", "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
+    [ "How Battletown works", "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
   end
 
   test "sections run in the wireframe's order" do

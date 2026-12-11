@@ -210,15 +210,6 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
   .landing--lc .lc-steps__grid { row-gap: 0; }
 }
 
-/* ---- What is Battletown?: a centered text box after Stardance's, three thin concentric rounded frames (navy lines, fainter outward) around a white box on the light blue ---- */
-.landing--lc .lc-what { max-width: 52rem; margin: clamp(3rem, 7vw, 5.5rem) auto 0; padding: 0 var(--lc-edge); }
-.landing--lc .lc-what__frame { border: 1.5px solid rgb(27 42 110 / 0.28); border-radius: 2.25rem; padding: clamp(0.35rem, 1vw, 0.6rem); }
-.landing--lc .lc-what__frame--2 { border-color: rgb(27 42 110 / 0.5); border-radius: 1.85rem; }
-.landing--lc .lc-what__frame--3 { border: 2px solid var(--lc-ink); border-radius: 1.45rem; background: #fff; padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 3rem) clamp(1.75rem, 4vw, 3rem); text-align: center; }
-.landing--lc .lc-what h2 { color: var(--lc-ink); font: 400 var(--lc-h2)/1.05 var(--font-display); letter-spacing: -0.04em; }
-.landing--lc .lc-what p { max-width: 38rem; margin: 1.1rem auto 0; font: 500 clamp(1.05rem, 1.5vw, 1.2rem)/1.6 var(--font-body); text-wrap: pretty; }
-.landing--lc .lc-what p + p { margin-top: 1rem; }
-.landing--lc .lc-what strong { font-weight: 800; }
 
 /* ---- More loot ---- */
 .landing--lc .lc-more { max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin: clamp(2.5rem, 6vw, 4.5rem) auto 0; padding: 0 var(--lc-edge); }
@@ -305,12 +296,6 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* 3: wave bands: two sky tints, each band topped by the exact wave curve of his footer drawing (its top path, cropped to the curve). */
 .landing--lc[data-bg="3"] { --band-h: 9vw; --tint-1: #acc7f2; --tint-2: #c3d8f8; }
 .landing--lc[data-bg="3"] .lc-steps { padding-bottom: var(--band-h); }
-.landing--lc[data-bg="3"] :is(.lc-what, .lc-more, .lc-stack) { position: relative; isolation: auto; }
-.landing--lc[data-bg="3"] :is(.lc-what, .lc-more, .lc-stack)::after { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; translate: -50% 0; }
-.landing--lc[data-bg="3"] :is(.lc-what, .lc-more, .lc-stack)::before { content: ""; position: absolute; z-index: -1; bottom: calc(100% - 1px); left: 50%; width: 100vw; height: var(--band-h); translate: -50% 0; background-size: 100% 100%; background-repeat: no-repeat; }
-.landing--lc[data-bg="3"] .lc-what { margin-top: 0; padding-block: 3rem var(--band-h); }
-.landing--lc[data-bg="3"] .lc-what::after { background: #c3d8f8; }
-.landing--lc[data-bg="3"] .lc-what::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23c3d8f8' fill-opacity='1'/%3E%3C/svg%3E"); }
 .landing--lc[data-bg="3"] .lc-more { margin-top: 0; padding-block: 2.5rem var(--band-h); }
 .landing--lc[data-bg="3"] .lc-more::after { background: #acc7f2; }
 .landing--lc[data-bg="3"] .lc-more::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23acc7f2' fill-opacity='1'/%3E%3C/svg%3E"); }
@@ -318,14 +303,10 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-bg="3"] .lc-stack::after { background: #c3d8f8; }
 .landing--lc[data-bg="3"] .lc-stack::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 140' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23c3d8f8' fill-opacity='1'/%3E%3C/svg%3E"); }
 /* 4: clouds: the pale wave of his footer drawing, as soft white cloud banks coming in from the left and right edges between sections (its left and right halves, each from its own side, not mirrored). */
-.landing--lc[data-bg="4"] :is(.lc-what, .lc-more, .lc-stack) { position: relative; }
-.landing--lc[data-bg="4"] :is(.lc-what, .lc-more, .lc-stack)::before { content: ""; position: absolute; z-index: -1; bottom: calc(100% + 1rem); width: min(52vw, 52rem); aspect-ratio: 720 / 150; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
-.landing--lc[data-bg="4"] .lc-what::before { left: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
 .landing--lc[data-bg="4"] .lc-more::before { right: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='720 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
 .landing--lc[data-bg="4"] .lc-stack::before { left: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
 .landing--lc[data-bg="3"] .lc-stack { padding-bottom: 0; }
 /* Clouds: the wave's cut edges are feathered away with masks so each bank fades out toward the page, leaving only the soft curve of his wave at the screen edge. */
-.landing--lc[data-bg="4"] :is(.lc-what, .lc-more, .lc-stack)::before {
   -webkit-mask-image: linear-gradient(to var(--fade, right), #000 40%, transparent 98%), linear-gradient(to bottom, #000 40%, transparent 96%);
   mask-image: linear-gradient(to var(--fade, right), #000 40%, transparent 98%), linear-gradient(to bottom, #000 40%, transparent 96%);
   -webkit-mask-composite: source-in; mask-composite: intersect;
