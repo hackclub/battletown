@@ -1,6 +1,7 @@
 require "test_helper"
 require_relative "../support/profiles_helper"
 require_relative "../support/hackatime_helper"
+require_relative "../support/ships_test_support"
 
 # The Settings and "Your orders" pop-ups open at once because their frames are fetched in the background after the page has loaded (modal_controller.js,
 # data-modal-preload-value). What that may cost and what it must never do: the two frame endpoints stay cheap (statement budgets that do not grow with
@@ -10,6 +11,7 @@ require_relative "../support/hackatime_helper"
 class ModalPreloadTest < ActionDispatch::IntegrationTest
   include ProfilesHelper
   include HackatimeHelper
+  include ShipsTestSupport
 
   PREFETCH = { "X-Sec-Purpose" => "prefetch" }.freeze
   SETTINGS = PREFETCH.merge("Turbo-Frame" => "settings").freeze
@@ -18,7 +20,9 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
   # new per-request read, not to forbid a small addition. Rack::Attack is off in tests, so these are the app's own statements.
   # Settings also reads the prize plan (Dashboard::PrizePlan) so the paces it offers are judged on the coins still missing: balance, active project,
   # daily results, today's hours and the day mark, five more statements, whatever the number of orders or days.
-  BOUNDS = { settings: 11, orders: 6 }.freeze
+  # A player with a prize, an active project and a ship pays for the whole plan (the project's panel with its window and the last ship, the ship review time, the day
+  # results and streak, today's hours and the day mark): measured at 16 statements, none per order or per day.
+  BOUNDS = { settings: 11, settings_with_project: 17, orders: 6 }.freeze
   CONTROLLER = Rails.root.join("app/javascript/controllers/modal_controller.js")
 
   setup do
@@ -111,6 +115,17 @@ class ModalPreloadTest < ActionDispatch::IntegrationTest
     assert_operator statements.size, :<=, BOUNDS[:settings], statements.join("\n")
     assert_empty statements.grep(/\A\s*(INSERT|UPDATE|DELETE)/i), "a preload must not write"
     assert_equal 1, statements.grep(/FROM "notification_preferences"/).size, "both channels (#{statements.join("; ")})' switches in one read"
+  end
+
+  test "the preloaded settings frame for a player with a prize, a project and a ship stays within its budget" do
+    @user.update_columns(prize_key: "tshirt")
+    project = make_project(@user)
+    code(@user, Hours::Days.today(@user) - 1, 3600)
+    submit_ship(project)
+    sign_in_as @user
+    one = statements_for(settings_path, SETTINGS)
+    assert_operator one.size, :<=, BOUNDS[:settings_with_project], one.join("\n")
+    assert_empty one.grep(/\A\s*(INSERT|UPDATE|DELETE)/i), "a preload must not write"
   end
 
   test "the preloaded orders frame is private, uncached, within its budget whatever the number of orders, and writes nothing" do
