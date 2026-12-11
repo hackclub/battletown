@@ -120,8 +120,8 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
 
   test "the weeks are a table, Monday first, a row for each week from this one to the prize's" do
     dashboard
+    assert_select "table.cal-grid caption.visually-hidden", text: /Monday to Sunday/
     assert_equal %w[Week Mon Tue Wed Thu Fri Sat Sun], css_select(".cal-grid thead th[scope=col]").map { |th| th.text.strip }
-    assert_equal %w[Mon Tue Wed Thu Fri Sat Sun], css_select(".cal-grid thead th[scope=col]").map(&:text)
     rows = css_select(".cal-grid tbody tr")
     assert_equal 2, rows.size, "this week and the one the prize lands in (Mon 14 Dec)"
     rows.each do |row|
