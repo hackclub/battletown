@@ -455,8 +455,8 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 5deg; --w: 4em; --x: 0.2em; }
 .landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: 16deg; --w: 6.4em; --x: 4.2em; }
 /* the wave: his footer wave at the art's own ratio, always the section's full width (on a phone a fixed 50rem, cropped on the right), with solid page blue under it */
-/* shallow: only the crest and trough of his wave, at its own ratio, so just the bottom strip of the hero is page blue */
-.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 150; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
+/* a gentle, shallow divider (a simple curve about 35px crest to trough at 1440), always the section's full width, with page blue under it */
+.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 70; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'%3E%3Cpath d='M0 46C300 10 640 10 880 40S1250 64 1440 28V70H0Z' fill='%23b1ddfd'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
 
 /* ---- haven (haven.hackclub.com's layout): the darkened painting framed by a thin light line, words left, the boss as the feature with a hand-lettered label and arrow, "more info" at the bottom. ---- */
 .landing--lc[data-hero="haven"] .lc-hero::after { content: ""; position: absolute; z-index: 1; inset: 0.75rem; border: 2px solid rgb(255 255 255 / 0.5); border-radius: 1rem; pointer-events: none; }
