@@ -70,12 +70,21 @@ module Dms
         edit(card, text: content.text, blocks: content.blocks) if content
       end
 
-      # Replaces the card's words with `text` (the card keeps its own words when nil) and removes its buttons and picture.
+      # Replaces the card's words with `text` and removes its buttons and picture. With no text the card keeps its own words and look (Content#still: a
+      # card made of pasted Block Kit stays that Block Kit), only without anything to press.
       def retire(card, text:, now:)
-        words = text || Content.for_send(card)&.text
-        return unless words
+        if text
+          words = text
+          blocks = [ { type: "section", text: { type: "mrkdwn", text: text } } ]
+        else
+          content = Content.for_send(card)
+          return unless content
 
-        result = edit(card, text: words, blocks: [ { type: "section", text: { type: "mrkdwn", text: words } } ])
+          words = content.text
+          blocks = content.still
+        end
+
+        result = edit(card, text: words, blocks: blocks)
         card.update!(retired_at: now) if result&.ok?
         result
       end

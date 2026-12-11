@@ -126,6 +126,15 @@ module Bosses
     # (Bosses::Multiplier). A display string, never a float, so it is exactly what staff set and the formula gave.
     def hp_per_hour = (self.class.rate_text(multiplier_milli) if boss)
 
+    # About how many whole HP `seconds` of coding would deal if it were shipped now: the same floor-then-floor as the ship's damage (the seconds times the boss's
+    # activity multiplier, then to HP), never more than the HP left. nil with no boss. An estimate (the ship pop-up says "about"): a window holding time that already hit
+    # a fallen boss deals less, and a reviewer may approve fewer seconds.
+    def hp_for(seconds)
+      return unless boss
+
+      [ BossMath.to_hp([ seconds.to_i, 0 ].max * multiplier_milli / 1000), hp_left ].min
+    end
+
     # For a boss that took over within the last day: who fell and who came, in words a player who missed it can read. nil for every other boss.
     # (The page also says this live, when it happens in front of you: boss_fighters_controller.js.) Only a boss that was defeated is named as
     # having fallen: a boss that was handed over at the start of the chain ended without a defeat.

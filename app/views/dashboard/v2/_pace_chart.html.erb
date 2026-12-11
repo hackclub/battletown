@@ -1,0 +1,30 @@
+<%# locals: (chart:, prize:) -%>
+<%# The pace chart: coins against days, a line for each pace on offer, drawn on the server from plain numbers (Dashboard::PaceChart): the SVG has only attributes (the CSP allows
+    no style), its colours and dashes come from classes, and it is hidden from assistive tech because the same picture is in words next to it (the visually hidden list: where they
+    are, the price, and every line with its pace and its day). Dates assume today's streak bonus holds, which the line under the title says. -%>
+<figure class="pace-chart">
+  <figcaption class="pace-chart__title">Coins to your prize</figcaption>
+  <p class="pace-chart__note">Dates assume today's streak bonus holds.</p>
+  <svg class="pace-chart__svg" viewBox="<%= chart.view_box %>" aria-hidden="true" focusable="false">
+    <line class="pace-chart__goal" x1="<%= chart.start_x %>" y1="<%= chart.price_y %>" x2="<%= chart.end_x %>" y2="<%= chart.price_y %>"/>
+    <line class="pace-chart__base" x1="<%= chart.start_x %>" y1="<%= chart.base_y %>" x2="<%= chart.end_x %>" y2="<%= chart.base_y %>"/>
+    <line class="pace-chart__end" x1="<%= chart.end_x %>" y1="<%= chart.base_y %>" x2="<%= chart.end_x %>" y2="<%= chart.price_y %>"/>
+    <% chart.lines.each do |line| %>
+      <path class="pace-chart__line pace-chart__line--<%= line.kind %>" d="<%= line.path %>"/>
+    <% end %>
+    <% chart.lines.each do |line| %>
+      <% next if line.kind == :slow %>
+      <circle class="pace-chart__dot pace-chart__dot--<%= line.kind %>" cx="<%= line.end_x %>" cy="<%= line.end_y %>" r="<%= line.kind == :goal ? 8 : 5 %>"/>
+    <% end %>
+    <circle class="pace-chart__now" cx="<%= chart.start_x %>" cy="<%= chart.start_y.round(1) %>" r="6"/>
+    <% chart.labels.each do |label| %>
+      <text class="pace-chart__text pace-chart__text--frame" x="<%= label.x %>" y="<%= label.y %>" text-anchor="<%= label.anchor %>"><%= label.text %></text>
+    <% end %>
+    <% chart.lines.each do |line| %>
+      <text class="pace-chart__text pace-chart__text--<%= line.kind %>" x="<%= line.label_x %>" y="<%= line.label_y %>" text-anchor="<%= line.anchor %>"><%= line.label %></text>
+    <% end %>
+  </svg>
+  <ul class="visually-hidden pace-chart__words" aria-label="Coins to your prize, in words">
+    <% chart.description.each do |sentence| %><li><%= sentence %></li><% end %>
+  </ul>
+</figure>

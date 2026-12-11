@@ -107,9 +107,11 @@ class ButtonPressStylesheetTest < ActiveSupport::TestCase
     assert_empty KNOWN_FACE_PAINTS - paints, "fixed: remove it from KNOWN_FACE_PAINTS"
   end
 
-  test "raised is sparing: only the landing buttons and the hold-to-sign use the slab" do
+  test "raised is sparing: only the landing buttons, the hold-to-sign and the v2 ship pop-up use the slab" do
     users = Dir[Rails.root.join("app/views/**/*.erb")].select { |f| File.read(f).match?(/slab-btn(?!__)/) }.map { |f| f.sub("#{Rails.root}/", "") }
     allowed = %w[app/views/dev/styleguide/show.html.erb app/views/onboardings/signup.html.erb app/views/onboardings/_pledge_hold.html.erb app/views/landing/_cta.html.erb app/views/landing/show.html.erb]
+    # A deliberate addition: the redesigned dashboard's ship pop-up (flag `dashboard_v2`) has the mockup's one raised pink button, the moment a player ships (dashboard_v2.css .ship-cta).
+    allowed << "app/views/dashboard/v2/_ship_modal.html.erb"
     assert_empty users - allowed
   end
 end

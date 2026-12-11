@@ -73,7 +73,7 @@ class FighterRingTest < ActiveSupport::TestCase
   end
 
   test "the ring is the box the places are measured from: the markup has it around the picture and the circles" do
-    view = Rails.root.join("app/views/dashboard/_stage.html.erb").read
+    view = Rails.root.join("app/views/dashboard/_arena.html.erb").read # the arena is shared by the v1 and v2 stages
     assert_match(/<div class="stage__ring.*?<ul class="stage__crowd".*?<%= image_tag art_path.*?stage__art.*?<\/div>/m, view)
   end
 end

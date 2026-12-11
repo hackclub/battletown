@@ -13,6 +13,10 @@ module Dashboard
   #   :done            goal met, nothing uncommitted, nothing to ship
   #   :commit          uncommitted time is over an hour
   #   :keep_working    otherwise
+  #
+  # The redesigned dashboard (flag `dashboard_v2`) asks for `mode: :v2`, a shorter cascade with no commit step (commits are found by themselves and shown as marks on the
+  # bar) and no goal-met ship: link / guide, rejected, fix, open_ship as above, then :ship only once the window has reached LONG_WINDOW (at it, not over it), else
+  # :keep_working. Nothing in v2 asks for the uncommitted time, so it never asks GitHub. The default mode is the one above, which the background jobs read.
   module NextStep
     HOUR = 3600
 
@@ -40,10 +44,14 @@ module Dashboard
     # about ("rejected", "changes_needed", "draft", ...), or nil. `linkable` says whether Hackatime has a project they could link: a true/false, or a callable that is
     # only called when nothing is linked (so a caller can leave an expensive answer unasked). `uncommitted_seconds` may be a callable too, asked only when the cascade
     # reaches a rule that needs it (the dashboard's GitHub question is not made for a player whose ship needs changes); the result then holds 0 for a step that never asked.
-    def call(readiness:, ship_status:, window_seconds:, uncommitted_seconds:, goal_seconds:, today_seconds:, linkable: false, commit_known: true)
+    def call(readiness:, ship_status:, window_seconds:, uncommitted_seconds:, goal_seconds:, today_seconds:, linkable: false, commit_known: true, mode: :v1)
       asked = nil
       uncommitted = -> { asked ||= (uncommitted_seconds.respond_to?(:call) ? uncommitted_seconds.call : uncommitted_seconds) }
-      step = decide(readiness, ship_status, window_seconds.to_f, uncommitted, goal_seconds, today_seconds, linkable)
+      step = if mode == :v2
+        decide_v2(readiness, ship_status, window_seconds.to_f, linkable)
+      else
+        decide(readiness, ship_status, window_seconds.to_f, uncommitted, goal_seconds, today_seconds, linkable)
+      end
       Result.new(step: step, window_seconds: window_seconds, uncommitted_seconds: asked || 0, goal_seconds: goal_seconds, today_seconds: today_seconds, commit_known: commit_known)
     end
 
@@ -59,12 +67,19 @@ module Dashboard
            uncommitted_seconds: progress.uncommitted_seconds, goal_seconds: today.goal_minutes * 60, today_seconds: today.seconds, commit_known: progress.known)
     end
 
-    def decide(readiness, ship_status, window, uncommitted_of, goal, today, linkable)
-      goal_met = today >= goal
+    # The first four rules, shared by both cascades (a change to them is made once): link / guide, rejected, fix, open_ship. nil when none applies.
+    def blocker(readiness, ship_status, linkable)
       if readiness.nil? || readiness == :no_link then (linkable.respond_to?(:call) ? linkable.call : linkable) ? :link : :guide
       elsif ship_status == "rejected" then :rejected
       elsif ship_status == "changes_needed" then :fix
       elsif readiness == :ship_open then :open_ship
+      end
+    end
+    private_class_method :blocker
+
+    def decide(readiness, ship_status, window, uncommitted_of, goal, today, linkable)
+      goal_met = today >= goal
+      if (step = blocker(readiness, ship_status, linkable)) then step
       elsif window > LONG_WINDOW then (uncommitted_of.call.positive? ? :commit_and_ship : :ship)
       elsif goal_met && window.positive? then (uncommitted_of.call.positive? ? :commit_and_ship : :ship)
       elsif goal_met && uncommitted_of.call.zero? then :done
@@ -73,5 +88,14 @@ module Dashboard
       end
     end
     private_class_method :decide
+
+    # The v2 cascade (see the top of the file): the same first four rules, then the ship at the mark, else keep working. `commit_known` stays true: no step here rests on a guess.
+    def decide_v2(readiness, ship_status, window, linkable)
+      if (step = blocker(readiness, ship_status, linkable)) then step
+      elsif window >= LONG_WINDOW then :ship
+      else :keep_working
+      end
+    end
+    private_class_method :decide_v2
   end
 end

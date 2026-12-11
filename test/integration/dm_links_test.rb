@@ -60,6 +60,24 @@ class DmLinksTest < ActionDispatch::IntegrationTest
     assert_redirected_to Notifications::Links.dashboard
   end
 
+  test "?k= is the n-th url button of the variant's pasted Block Kit: counted and redirected; a bad k goes to the dashboard" do
+    button = ->(url) { { "type" => "button", "text" => { "type" => "plain_text", "text" => "Go" }, "url" => url } }
+    @message.variants.first.update_columns(blocks: [ { "type" => "section", "text" => { "type" => "mrkdwn", "text" => "Hi" }, "accessory" => button.call("https://a.example/{name}") },
+                                                     { "type" => "actions", "elements" => [ button.call("https://b.example/x?p={project_id}"), button.call("javascript:alert(1)") ] } ])
+    get "/m/#{@token}?k=0"
+    assert_redirected_to "https://a.example/Sam"
+    get "/m/#{@token}?k=1"
+    assert_redirected_to "https://b.example/x?p=a+b%2F7"
+    assert_equal 2, @send.reload.clicks
+    assert @send.clicked_at
+    [ "2", "3", "-1", "x" ].each do |k|
+      get "/m/#{@token}", params: { k: k }
+      assert_redirected_to Notifications::Links.dashboard, k
+    end
+    get "/m/#{@token}?k=0&b=0"
+    assert_redirected_to "https://a.example/Sam", "k wins over b"
+  end
+
   test "there is no stop page any more: /m/:token/stop is not a route" do
     get "/m/#{@token}/stop"
     assert_response :not_found

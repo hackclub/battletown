@@ -1,0 +1,45 @@
+<%# locals: (d:, prize_record: nil) -%>
+<%# The weeks of the calendar, Monday first (Dashboard::Calendar#weeks; not Game::Weeks, which runs Friday to Thursday): a real table, because every cell has a weekday above
+    it and a week beside it. A past day shows the time worked (green once the day's goal was met, with the words saying so; a flame for a streak day), today the time so far
+    under its tag, a day to come the time it needs, the prize's day the prize, a day after it "done", and a day before the player joined (or after the program) is empty.
+    No mini bars and no badges. The cells are not controls: nothing here takes a tab stop. -%>
+<% calendar = d.calendar %>
+<% prize = d.prize %>
+<table class="cal-grid">
+  <caption class="visually-hidden">Your coding days, Monday to Sunday, from this week to the end of the program</caption>
+  <thead>
+    <tr>
+      <th scope="col"><span class="visually-hidden">Week</span></th>
+      <% %w[Mon Tue Wed Thu Fri Sat Sun].each do |name| %><th scope="col"><%= name %></th><% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% calendar.weeks.each do |week| %>
+      <tr>
+        <th scope="row" class="cal-grid__week">
+          <% range = safe_join(week.range_text.split(" – ").map { |part| tag.span(part, class: "cal-grid__range") }, " – ") %>
+          <% if week.label %><b class="cal-grid__label"><%= week.label %></b> <%= range %><% else %><b><%= range %></b><% end %>
+        </th>
+        <% week.days.each do |day| %>
+          <td class="<%= calendar_cell_classes(day) %>"<%= tag.attributes(aria: { current: "date" }) if day.today %> data-date="<%= day.date.iso8601 %>">
+            <% if day.today %><span class="cal-cell__tag" aria-hidden="true">today</span><% end %>
+            <% unless day.state == :off_program || !day.counted %>
+              <small class="cal-cell__date" aria-hidden="true"><span class="cal-cell__month"><%= day.date.strftime("%b") %> </span><%= day.date.day %></small>
+            <% end %>
+            <% if day.state.in?(%i[past today]) && day.counted %>
+              <b class="cal-cell__value" aria-hidden="true"><%= day.minutes_text %></b>
+              <%= render "shared/flame", filled: true, css: "cal-cell__flame" if day.quick_met %>
+            <% elsif day.state == :future %>
+              <b class="cal-cell__value" aria-hidden="true"><%= day.minutes_text %></b>
+            <% elsif day.state == :prize_day && prize %>
+              <%= render "shared/prize_art", image: (prize_record&.cutout_image.presence || prize.image), emoji: prize.emoji, image_class: "cal-cell__prize", emoji_class: "cal-cell__emoji" %>
+            <% elsif day.state == :after %>
+              <b class="cal-cell__value" aria-hidden="true">done</b>
+            <% end %>
+            <span class="visually-hidden"><%= day.date.strftime("%A %-d %B") %>: <%= calendar_cell_words(day) %>.</span>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

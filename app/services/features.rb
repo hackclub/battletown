@@ -23,6 +23,9 @@ module Features
     # The dashboard tour: coach marks that start once on a player's first dashboard visit after onboarding, and a "Tour" item in the gear menu that replays it.
     # Off: no tour markup, no menu item (the seen-endpoint only ever sets a timestamp).
     dashboard_tour: "Dashboard tour (coach marks)",
+    # The redesigned dashboard (app/views/dashboard/v2): the day strip and prize cell on top, the project's progress bar with its marks, the ship pop-up and the
+    # calendar panel. Off: the dashboard is exactly as before (DashboardController renders dashboard/show, and nothing v2 is queried or drawn).
+    dashboard_v2: "New dashboard (redesign)",
     email: "Email notifications",
     nps: "NPS survey",
     # Orpheus, the in-app NPS prompt (needs `nps`). The survey is in-app only: there is no Slack message.
@@ -46,6 +49,9 @@ module Features
     r2_storage: "Store new images in R2 (Cloudflare) instead of Postgres"
   }.freeze
   NAMES = KNOWN.keys.freeze
+  # Flags that start on for staff (the `admins` group) the first time they are registered, so staff see the feature without a trip to /admin/flipper.
+  # Everyone else still gets it off. It happens once: after the flag exists, switching it off (or changing its gates) at /admin/flipper sticks.
+  ON_FOR_ADMINS = %i[dashboard_v2].freeze
 
   class << self
     def enabled?(name, actor = nil)
@@ -74,12 +80,18 @@ module Features
       key
     end
 
-    # Makes every known flag appear in the Flipper UI (a feature with no gates is off). Idempotent, and a no-op when
-    # the flag tables do not exist yet (db:prepare, schema load, assets:precompile) or the database is unreachable.
+    # Makes every known flag appear in the Flipper UI (a feature with no gates is off) and, for the flags in ON_FOR_ADMINS, switches them on for
+    # the `admins` group the first time they are added. Idempotent, and a no-op when the flag tables do not exist yet (db:prepare, schema load,
+    # assets:precompile) or the database is unreachable.
     def register_known!
       return unless ActiveRecord::Base.connection.data_source_exists?("flipper_features")
 
-      NAMES.each { |name| Flipper.add(name) }
+      stored = Flipper.adapter.features
+      NAMES.each do |name|
+        fresh = stored.exclude?(name.to_s)
+        Flipper.add(name)
+        Flipper.enable_group(name, :admins) if fresh && ON_FOR_ADMINS.include?(name)
+      end
     rescue ActiveRecord::ActiveRecordError => error
       Rails.logger.warn("Features: flags not registered: #{error.class}")
     end

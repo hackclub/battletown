@@ -360,6 +360,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_170000) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "blocks"
     t.index ["dm_message_id", "label"], name: "index_dm_variants_on_dm_message_id_and_label", unique: true
     t.index ["dm_message_id"], name: "index_dm_variants_on_dm_message_id"
   end

@@ -32,48 +32,8 @@
   <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/quests", items: quest_items if quest_items %></div><% end %>
   <div class="stage__gear"><%= render "layouts/account_menu", name: account_menu_name, admin: true, tour: tour %><%= flow %></div>
 
-  <div class="stage__top">
-    <% if boss.state == :none %>
-      <p class="stage__none">A boss is on its way.</p>
-      <div class="stage__prize-flow"><%= prize_link %></div>
-    <% else %>
-      <div class="progress progress--boss stage__health">
-        <label for="stage-boss-health" class="visually-hidden" data-boss-fighters-target="bossLabel"><%= boss.boss_name %>, boss, health</label>
-        <%# The bar and what sits on it, and nothing else: the plates are positioned over this box, so they can never land on the note below it. -%>
-        <div class="stage__bar-wrap">
-          <progress id="stage-boss-health" class="progress__bar stage__bar" max="100" value="<%= boss.health_percent %>" aria-describedby="stage-boss-summary" data-boss-fighters-target="bar"><%= boss.health_text %></progress>
-          <%# The lighter segment at the right end of the health left: what everybody's unshipped hours would deal if they were all shipped now
-              (Bosses::Preview). Decoration for the eyes only (the same fact is in words in the summary below), shown while it has a value. Its place
-              and width are custom properties that boss_fighters_controller.js sets from these two data attributes (the CSP has no style attributes). -%>
-          <% preview = boss.preview %>
-          <span class="stage__preview-lane" aria-hidden="true">
-            <span class="stage__preview" data-boss-fighters-target="preview" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>></span>
-          </span>
-          <%# The same segment as something to point at: a button over it (focusable, so a tap on a phone and the keyboard open it as well as the pointer) with
-              a card that says in words what it is and how much (Bosses::Presenter#preview_tip, one short line, kept current by boss_fighters_controller.js). The segment itself
-              is clipped to the bar's shape, so the card cannot live inside it. Hidden with the segment. Its place is the segment's (--left, --preview, set by the controller). -%>
-          <div class="stage__preview-tip-lane" data-boss-fighters-target="previewHit" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>>
-            <button type="button" class="stage__preview-hit" aria-label="<%= boss.preview_text || "Coded but not shipped yet" %>" aria-describedby="stage-preview-tip"></button>
-            <span class="stage__tip stage__preview-tip" id="stage-preview-tip" role="tooltip">
-              <span data-boss-fighters-target="previewTip"><%= boss.preview_tip %></span>
-            </span>
-          </div>
-          <%# The boss's name and what is left (as on a fighting game's health bar). Said once for assistive tech, in the label and the summary. On a wide
-              screen both sit on the bar (a long name is cut short with an ellipsis, its whole text in the tooltip); on a phone the name takes its own
-              lines above the bar, so even a 60-letter name is read in full, and only the short "HP left" stays on the bar. -%>
-          <div class="stage__plates" aria-hidden="true">
-            <span class="stage__plate stage__plate--name"><span class="stage__plate-text" title="<%= boss.boss_name %>" data-boss-fighters-target="name"><%= boss.boss_name %></span></span>
-            <span class="stage__plate"><span class="stage__plate-text" data-boss-fighters-target="plate"><%= boss.health_text %></span></span>
-          </div>
-        </div>
-        <span class="progress__text visually-hidden" data-boss-fighters-target="healthText"><%= boss.health_text %></span>
-        <p id="stage-boss-summary" class="visually-hidden" data-boss-fighters-target="summary"><%= boss.stage_summary %></p>
-      </div>
-      <%# Under the bar, never on it: the note that the last boss fell and the next one arrived. Live from boss_fighters_controller.js; on load it
-          carries the note for a boss that took over within the last day (empty otherwise: the CSS hides an empty one). -%>
-      <p class="stage__announce" role="status" aria-live="polite" data-boss-fighters-target="announce"><%= boss.spawn_note %></p>
-    <% end %>
-  </div>
+  <%# The boss bar and the arena are shared with the v2 stage (dashboard/v2/_stage); the two render calls start at column 0 and trim their newline so the HTML stays byte for byte what it was before they were extracted. -%>
+<%= render "dashboard/boss_bar", boss: boss, prize_link: prize_link -%>
 
   <div class="<%= class_names("stage__prize-area", "stage__prize-area--boosts": d.boosts_enabled?) %>">
     <%# The coin balance: always there, prize or no prize; plain information, not a link (the prize is the way into the armoury). The Armoury's own coin tag (shop/_item_tag), with the balance in place of an item. -%>
@@ -92,47 +52,7 @@
   </div>
 
   <% if boss.state != :none %>
-    <% art_path, art_width, art_height = boss.stage_art %>
-    <div class="stage__arena">
-      <%= prize_link %>
-      <%# The people who coded in the last 24 hours, at most 12, around the boss: an avatar each (their Slack picture, or their initial on a colour),
-          a link to their profile page. Size says how much they coded, the lunge how they hit the
-          boss (see Bosses::Fighters). Hover or focus shows a card; boss_fighters_controller.js keeps it all live. -%>
-      <%# The ring is the boss's picture box (the circles' places are measured from its edges, and the lunge stops at them): the circles
-          sit in a ring around it, outside it, never over the picture. -%>
-      <%# The order on the ground (Bosses::Presenter#stage_lineup): you in front of the boss's feet (place 0), then your team beside you, alternately left and right (places c1
-          to c4: everybody in it, one who has not coded in the last day dimmed), then the "+" places for the rest of the team, and everybody else who coded in the two clusters
-          (places p1 to p12, odd on the left and even on the right). -%>
-      <% crew_slots = crew_stage_slots %>
-      <% you, crew, others = crew_on ? boss.stage_lineup(crew_user_ids) : [ nil, [], boss.stage_fighters.reject(&:you) ] %>
-      <% you ||= boss.stage_fighters.find(&:you) %>
-      <% crew_slots = [ crew_slots, TeamsHelper::STAGE_CREW_PLACES - crew.size, 1 ].min.clamp(0, 1) %> <%# one "+" at a time (Armand, 2026-12-04), however many places are open %>
-      <div class="stage__ring<%= " stage__ring--cutout" if art_path.start_with?("design/") %><%= " stage__ring--crew" if crew_on && you %>" data-boss-fighters-target="ring">
-        <ul class="stage__crowd" aria-label="People fighting the boss" tabindex="-1" data-boss-fighters-target="crowd">
-          <% if you %><%= render "dashboard/fighter", circle: you, slot: 0, crew: crew_on %><% end %>
-          <% crew.each_with_index do |(circle, rest), index| %><%= render "dashboard/fighter", circle: circle, slot: "c#{index + 1}", crew: true, rest: rest %><% end %>
-          <% others.each_with_index do |circle, index| %><%= render "dashboard/fighter", circle: circle, slot: index + 1, crew: false %><% end %>
-        </ul>
-        <%# Empty team places (flag `team`): white "+" circles right after your teammates, each opening the invite pop-up (crew_invites/_dialog, rendered by the page). -%>
-        <% if crew_slots.positive? %>
-          <ul class="stage__slots" aria-label="Empty places in your team">
-            <% crew_slots.times do |index| %>
-              <li class="stage__slot-item stage__fan--c<%= crew.size + index + 1 %>">
-                <%= link_to new_crew_invite_path, class: "stage__slot", data: { turbo_frame: "crew_invite" }, "aria-label": "Invite someone to your team" do %>
-                  <%= render "crew_invites/plus" %>
-                <% end %>
-              </li>
-            <% end %>
-          </ul>
-        <% end %>
-        <%# The built-in cut-out has empty space above the boss; the page trims it so the boss stands close under the health bar. -%>
-        <%# The wrapper is as big as the picture, so the shadow under the feet is placed against the picture (the built-in boss's feet are left of its middle). -%>
-        <span class="stage__art-box"><%= image_tag art_path, alt: boss.art_alt, class: "stage__art", width: art_width, height: art_height, data: { boss_fighters_target: "art" } %></span>
-      </div>
-      <%# Said once in words for assistive tech, including "Nobody has coded in the last day" when the arena is empty. Nothing on screen: any
-          text here sits over the boss's feet. -%>
-      <p class="visually-hidden" data-boss-fighters-target="arena"><%= boss.arena_text %></p>
-    </div>
+<%= render "dashboard/arena", boss: boss, prize_link: prize_link, crew_on: crew_on -%>
   <% end %>
 
   <%= render "dashboard/next", d: d %>

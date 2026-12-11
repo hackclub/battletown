@@ -23,6 +23,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     returning: [],
     earning_boosts: [],
     dashboard_tour: [], # the tour markup and its gear-menu item only; its seen-endpoint is not flagged (it only sets a timestamp)
+    dashboard_v2: [], # the redesigned dashboard: DashboardController picks the v2 view (dashboard/v2/show); no routes of its own
     plinko: [ %w[GET /plinko], %w[PATCH /plinko/leaderboard], %w[POST /plinko/nickname], %w[POST /plinko/drops], %w[GET /admin/plinko] ],
     ship_screenshots: [ %w[GET /ships/:ship_id/images/:position], %w[DELETE /admin/ships/:ship_id/images/:position], %w[POST /admin/ships/:ship_id/images], %w[PATCH /admin/ships/:ship_id/images/order], %w[POST /ships/:ship_id/images] ],
     merch_track: [ %w[GET /merch], %w[POST /merch/weeks/:starts_on/claim], %w[GET /admin/merch], %w[PATCH /admin/merch/:id/fulfill],

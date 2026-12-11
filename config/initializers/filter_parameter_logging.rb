@@ -26,6 +26,8 @@ Rails.application.config.filter_parameters += [
   :airtable,
   # Staff-written text stored with an audit event (`metadata`, a JSON object with the reason) and in a private staff note (`body`): keep both out of the SQL log's bind values.
   :metadata, /\Abody\z/,
+  # The Block Kit pasted into an engine DM's variant (message[variants][n][blocks_json], stored in `blocks`): staff-written wording, like `body`, in params and in the SQL bind values.
+  /\Ablocks_json\z/, /\Ablocks\z/,
   # Screenshot uploads: an uploaded file's log line would carry its original file name (often a real name); the alt text is free text.
   :images,
   # The boss library (/admin/bosses/images, /names): the files of an upload (their original names travel in the multipart params), a

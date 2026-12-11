@@ -41,6 +41,24 @@ class Dms::Pacing::LivingFatigueTest < ActiveSupport::TestCase
     assert_nil newer.reload.retired_at
   end
 
+  test "a delight card made of pasted Block Kit keeps its look when superseded: only its buttons go" do
+    cheer = DmMessage.find_by!(key: "cheer")
+    variant = cheer.variants.first
+    variant.update!(body: "Nice one, {name}", blocks: [ { "type" => "header", "text" => { "type" => "plain_text", "text" => "Nice one" } },
+                              { "type" => "section", "text" => { "type" => "mrkdwn", "text" => "*Go on*" },
+                                "accessory" => { "type" => "button", "text" => { "type" => "plain_text", "text" => "Open" }, "url" => "https://x.example" } },
+                              { "type" => "actions", "elements" => [ { "type" => "button", "text" => { "type" => "plain_text", "text" => "Keep them" }, "action_id" => "keep_alerts" } ] } ])
+    old = card!("cheer", at: at(9), dm_variant: variant, vars: { "name" => "Sam", "dashboard_url" => "#{APP}/dashboard" })
+    newer = card!("commit_reminder", at: at(11))
+    living { Dms::Pacing::Living.supersede(@user, except: newer, now: at(11, 1)) }
+    update = adapter.updates.sole
+    assert_equal "Nice one, Sam", update[:text]
+    assert_equal %w[header section], update[:blocks].map { |block| block[:type] }
+    assert_equal "Nice one", update[:blocks].first[:text][:text]
+    assert_not update[:blocks].second.key?(:accessory)
+    assert old.reload.retired_at
+  end
+
   test "a retired card is not edited twice, and the intro keeps its button for good" do
     intro = card!("intro", at: at(8))
     old = card!("commit_reminder", at: at(9), subject: "commit:1:0:0", retired_at: at(10))
