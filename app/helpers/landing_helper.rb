@@ -42,7 +42,11 @@ module LandingHelper
   # "More loot" below the steps: eight other real prizes with a picture, four columns by two rows.
   MORE_LOOT_KEYS = %w[ugee_drawing_tablet pinetime pinecil steam_gift_card_50 logitech_g_pro_x_superlight_2_black 8bitdo_ultimate_2 credits_3d_printing free_domain].freeze
 
-  # One real prize by key, for the ?loot=1..10 options.
+  # DEV PLACEHOLDER for the ?loot=11..13 options: a real approved ship goes here only after Armand picks one and handles consent. The numbers are plain math
+  # (10 coins per shipped hour); the screenshot is a labeled stand-in image, never a real person's work.
+  LOOT_EXAMPLE = { name: "Example project", hours: 13, coins: 130, image: "landing/dev-example-screenshot.png" }.freeze
+
+  # One real prize by key, for the ?loot=11..13 options.
   def loot_prize(prizes, key) = landing_prizes(prizes).find { |prize| prize.key == key && prize_art(prize) }
 
   def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }

@@ -1,0 +1,7 @@
+<%# locals: (example:) -%>
+<%# The "for example" project card: a real approved ship (screenshot, name, hours) once Armand picks one and handles consent. Until then it is LandingHelper::LOOT_EXAMPLE,
+    a dev placeholder, and the screenshot is a labeled stand-in. -%>
+<figure class="lcl-proj">
+  <%= image_tag example[:image], alt: "", class: "lcl-proj__shot", width: 1600, height: 904, loading: "eager", decoding: "async" %>
+  <figcaption><b><%= example[:name] %></b><span><%= example[:hours] %> hours shipped</span></figcaption>
+</figure>
