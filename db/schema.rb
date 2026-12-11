@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1025,6 +1025,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_170000) do
     t.index ["user_id", "created_at"], name: "index_ships_on_user_id_and_created_at"
     t.check_constraint "(status::text <> ALL (ARRAY['approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR reviewed_at IS NOT NULL", name: "ships_reviewed_at_check"
     t.check_constraint "(status::text = 'approved'::text) = (approved_seconds IS NOT NULL)", name: "ships_approved_seconds_presence_check"
+    t.check_constraint "(status::text = ANY (ARRAY['draft'::character varying, 'withdrawn'::character varying]::text[])) OR description IS NOT NULL AND char_length(btrim(description)) >= 1", name: "ships_description_required_check"
+    t.check_constraint "(status::text = ANY (ARRAY['draft'::character varying, 'withdrawn'::character varying]::text[])) OR repo_url IS NOT NULL", name: "ships_repo_required_check"
     t.check_constraint "(status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text])) = (rejection_reason IS NOT NULL)", name: "ships_rejection_reason_presence_check"
     t.check_constraint "NOT boss_counted OR status::text = 'changes_needed'::text", name: "ships_boss_counted_check"
     t.check_constraint "NOT hours_spent OR (status::text = ANY (ARRAY['rejected'::character varying::text, 'changes_needed'::character varying::text]))", name: "ships_hours_spent_rejected_check"
@@ -1041,8 +1043,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_170000) do
     t.check_constraint "rejection_reason IS NULL OR char_length(btrim(rejection_reason::text)) >= 1", name: "ships_rejection_reason_blank_check"
     t.check_constraint "repo_url IS NULL OR char_length(repo_url::text) <= 300 AND (repo_url::text ~ '^https://github\\.com/[a-z0-9-]{1,39}/(?!\\.+$)[a-z0-9._-]{1,100}$'::text OR repo_url::text !~ '^https://([a-z0-9-]+\\.)*github\\.com(/|$)'::text AND repo_url::text ~ '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(/[A-Za-z0-9._~-]+){2,6}$'::text)", name: "ships_repo_url_check"
     t.check_constraint "status::text <> 'rejected'::text OR char_length(rejection_reason::text) <= 1000", name: "ships_rejected_reason_length_check"
-    t.check_constraint "status::text = 'draft'::text OR description IS NOT NULL AND char_length(btrim(description)) >= 1", name: "ships_description_required_check"
-    t.check_constraint "status::text = 'draft'::text OR repo_url IS NOT NULL", name: "ships_repo_required_check"
     t.check_constraint "status::text = 'draft'::text OR submitted_at IS NOT NULL", name: "ships_submitted_at_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text, 'withdrawn'::character varying::text])", name: "ships_status_check"
     t.check_constraint "tutorial_based IS NOT TRUE OR (status::text <> ALL (ARRAY['submitted'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'changes_needed'::character varying::text])) OR made_it_own IS NOT NULL AND char_length(btrim(made_it_own)) >= 1", name: "ships_made_it_own_required_check"
