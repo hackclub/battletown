@@ -18,13 +18,13 @@ class LandingEventsTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = was
   end
 
-  test "a press on the hero or final button is recorded with which one it was" do
+  test "a press on the hero or dock button is recorded with which one it was" do
     get "/", headers: browser_headers
     post_event({ event: "landing_cta_clicked", cta: "hero" })
-    post_event({ event: "landing_cta_clicked", cta: "final" })
+    post_event({ event: "landing_cta_clicked", cta: "dock" })
 
     assert_response :no_content
-    assert_equal [ { "cta" => "final" }, { "cta" => "hero" } ], AnalyticsEvent.where(name: "landing_cta_clicked").map(&:props).sort_by(&:to_s)
+    assert_equal [ { "cta" => "dock" }, { "cta" => "hero" } ], AnalyticsEvent.where(name: "landing_cta_clicked").map(&:props).sort_by(&:to_s)
     assert_equal AnalyticsVisit.sole.id, AnalyticsEvent.where(name: "landing_cta_clicked").first.visit_id
   end
 
@@ -60,7 +60,7 @@ class LandingEventsTest < ActionDispatch::IntegrationTest
     get "/", headers: browser_headers
 
     assert_select "[data-landing-cta=hero]", 1
-    assert_select "[data-landing-cta=final]", 1
+    assert_select "[data-landing-cta=dock]", 1
     assert_select "[data-landing-section]", %w[hero how faq final].size # the "prizes" section (more loot) shows only when the catalogue has those prizes
   end
 end

@@ -8,7 +8,7 @@
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
@@ -43,7 +43,7 @@
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
         <div class="lc-hero__actions"><div class="lc-combo">
           <%# The three Hack Club stickers fan out from behind the button's right end, from one pivot (decorative: aria-hidden, no clicks). -%>
-          <div class="lc-btn">
+          <div class="lc-btn" data-landing-dock-target="watch">
             <% if @program %>
               <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
               <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
@@ -134,46 +134,45 @@
     </section>
   <% end %>
 
-  <div class="lc-wrap lc-stack">
-    <section class="lc-card lc-faq" aria-labelledby="faq-title" data-landing-section="faq">
-      <h2 id="faq-title">FAQ</h2>
-      <div class="lc-faq__list">
-        <details name="landing-faq" open>
-          <summary><span>Who can join?</span><%= icon "chevron-down", size: 24 %></summary>
-          <p>Any teen aged 13 to 18. You sign in with your Hack Club account.</p>
-        </details>
-        <details name="landing-faq">
-          <summary><span>What counts as coding time?</span><%= icon "chevron-down", size: 24 %></summary>
-          <p>The time Hackatime tracks while you build your project. It has to be real time you spent, and a few limits apply. <%= link_to "Read the full rules", coding_time_docs_path %>.</p>
-        </details>
-        <details name="landing-faq">
-          <summary><span>How do I earn prizes?</span><%= icon "chevron-down", size: 24 %></summary>
-          <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the boss. Keeping a daily streak earns you bonuses.</p>
-        </details>
-        <details name="landing-faq">
-          <summary><span>Is it free?</span><%= icon "chevron-down", size: 24 %></summary>
-          <p>Yes. Battletown is free for teens, run by Hack Club.</p>
-        </details>
-        <details name="landing-faq">
-          <summary><span>How long does it run?</span><%= icon "chevron-down", size: 24 %></summary>
-          <p>It runs for at least a month. We may extend it if it goes well.</p>
-        </details>
-      </div>
-    </section>
-  </div>
 
-  <%# The closing section is his own hills drawing (footer-hills.svg, white backdrop removed so the page's light blue shows above its wave): the words and button
-      over the sky, the footer links on the hills at the bottom. The layout's own footer is left out on this page (content_for :hide_footer) and rendered in here. -%>
-  <section id="join" class="lc-final" aria-labelledby="final-title" data-landing-section="final">
+  <%= render "landing/dock" %>
+
+  <%# The closing section: the FAQ card sits in the pale sky of his hills drawing (footer-hills.svg, split in two so the sky between the wave and the hills can grow with the card: the wave band
+      on top, the hills with the flag and the footer links at the bottom). The page's call to action is the dock (landing/dock) while the hero's button is out of view. The layout's own footer is left out on this page
+      (content_for :hide_footer) and rendered in here. -%>
+  <div id="join" class="lc-final" data-landing-section="final">
+    <span class="lc-final__sky" aria-hidden="true"></span>
+    <span class="lc-final__wave" aria-hidden="true"></span>
+    <span class="lc-final__hills" aria-hidden="true"></span>
     <%= image_tag "landing/footer-flag.svg", alt: "", class: "lc-final__flag", width: 410, height: 260, loading: "lazy", decoding: "async" %>
     <div class="lc-wrap lc-final__copy">
-      <h2 id="final-title">Ready to join the fight?</h2>
-      <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
-      <div class="lc-combo">
-        <%= render "landing/cta", label: "Sign up for free stickers", extra_class: "cta--big", cta: "final" %>
-        <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
-      </div>
+      <section class="lc-card lc-faq" aria-labelledby="faq-title" data-landing-section="faq">
+        <h2 id="faq-title">FAQ</h2>
+        <div class="lc-faq__list">
+          <details name="landing-faq" open>
+            <summary><span>Who can join?</span><%= icon "chevron-down", size: 24 %></summary>
+            <p>Any teen aged 13 to 18. You sign in with your Hack Club account.</p>
+          </details>
+          <details name="landing-faq">
+            <summary><span>What counts as coding time?</span><%= icon "chevron-down", size: 24 %></summary>
+            <p>The time Hackatime tracks while you build your project. It has to be real time you spent, and a few limits apply. <%= link_to "Read the full rules", coding_time_docs_path %>.</p>
+          </details>
+          <details name="landing-faq">
+            <summary><span>How do I earn prizes?</span><%= icon "chevron-down", size: 24 %></summary>
+            <p>Your hours go toward the prize you picked. When you ship a project, those hours also hit the boss. Keeping a daily streak earns you bonuses.</p>
+          </details>
+          <details name="landing-faq">
+            <summary><span>Is it free?</span><%= icon "chevron-down", size: 24 %></summary>
+            <p>Yes. Battletown is free for teens, run by Hack Club.</p>
+          </details>
+          <details name="landing-faq">
+            <summary><span>How long does it run?</span><%= icon "chevron-down", size: 24 %></summary>
+            <p>It runs for at least a month. We may extend it if it goes well.</p>
+          </details>
+        </div>
+      </section>
     </div>
+    <span class="lc-final__end" aria-hidden="true" data-landing-dock-target="watch"></span>
     <%= render "layouts/footer" %>
-  </section>
+  </div>
 </div>

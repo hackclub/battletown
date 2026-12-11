@@ -51,13 +51,12 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal 1, levels.count(1)
     levels.each_cons(2) { |a, b| assert_operator b - a, :<=, 1, "heading levels jump from h#{a} to h#{b}" }
     [ "How Battletown works", "What is Battletown?", "More loot", "FAQ" ].each { |text| assert_select "h2", text: text }
-    assert_select "h2#final-title", text: /Ready to join\s+the fight\?/
   end
 
   test "sections run in the wireframe's order" do
     seed_loot
     get "/"
-    assert_equal %w[landing-title how-title what-title more-title faq-title final-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
+    assert_equal %w[landing-title how-title what-title more-title faq-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
   end
 
   test "the three steps are code a project, deal damage, get prizes, linked by hand-drawn arrows, and the banner closes the loop" do
@@ -75,8 +74,9 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
     get "/"
     assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
-    assert_select ".lc-final a.cta.cta--big[href='#{onboarding_path}']", 1
-    assert_select ".landing a.cta", 2 # hero and last call
+    assert_select ".lc-dock a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
+    assert_select ".lc-final a.cta", 0 # no closing button: the dock carries the call to action
+    assert_select ".landing a.cta", 2 # hero and dock
     assert_select "form[action='/auth/hack_club']", 0
   end
 
@@ -298,20 +298,20 @@ class LandingTest < ActionDispatch::IntegrationTest
     add_users_until(User.count + 5) # people who have not finished onboarding do not count
     get "/"
     assert_select ".hero a.cta .cta__label", text: "Sign up for free stickers"
-    assert_select ".lc-final a.cta--big .cta__label", text: "Sign up for free stickers"
     assert_select ".lc-pill", 0
     onboard_users_until(51)
     ProcessCache.clear if ProcessCache.respond_to?(:clear)
     get "/"
     assert_select ".lc-hero .lc-combo .lc-pill", text: "Join 51 others"
-    assert_select ".lc-final .lc-combo .lc-pill", text: "Join 51 others"
+    assert_select ".lc-dock .lc-dock__label", text: "51 others joined"
     assert_select ".hero a.cta[href='/onboarding']", 1
   end
 
-  test "the closing section is his hills drawing with the words, the button and tab, and the footer links on it" do
+  test "the closing section is his hills drawing with the FAQ in its sky and the footer links on it, and no closing button" do
     get "/"
-    assert_select ".lc-final h2", text: "Ready to join the fight?"
-    assert_select ".lc-final .lc-combo a.cta--big", 1
+    assert_select ".lc-final .lc-faq", 1
+    assert_select ".lc-final h2", text: "FAQ"
+    assert_select ".lc-final a.cta", 0
     assert_select ".lc-final .site-footer a[href='https://security.hackclub.com']", 1
     assert_select "body > footer.site-footer", 0
     get "/", params: { end: "b" }
@@ -323,4 +323,12 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_redirected_to dashboard_path
   end
+
+  test "the dock carries the call to action with a real label, hidden until the script shows it" do
+    get "/"
+    assert_select ".lc-dock.is-away[inert][data-landing-dock-target=dock]", 1
+    assert_select ".lc-dock a.cta[data-landing-cta=dock][href='#{onboarding_path}']", 1
+    assert_select ".lc-hero [data-landing-dock-target=watch], .lc-final__end[data-landing-dock-target=watch]", 2
+  end
+
 end

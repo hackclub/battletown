@@ -265,25 +265,24 @@ body.page--landing:has(.landing--lc) { background: #acc7f2; }
 .landing--lc .lc-faq details p { max-width: 42rem; padding: 0 1.5rem 1.25rem; font: 600 clamp(1.0625rem, 1.3vw, 1.2rem)/1.5 var(--font-body); }
 .landing--lc .lc-faq details a { color: inherit; text-decoration-color: currentColor; }
 
-/* ---- Last call: his hills drawing (footer-hills.svg, 1440x1024, no backdrop) as the section's ground, bottom-aligned and scaled to cover, never stretched, mirrored or tiled. Its top is
-   transparent, so the page's light blue runs straight into the pale wave. The words and button sit over the sky; the footer links sit on the hills at the bottom, white. ---- */
-/* One unit of his 1440x1024 drawing is --s on screen: the art is bottom-left aligned and sized by the section's width on a desktop (100cqw / 1440), by its fixed 50rem height
-   on a phone. Everything placed on the art (the flag, the middle of the sky) is computed from it, so it holds as the section scales. The sky runs from the bottom of the white
-   wave (about y 362) to the top of the green hills (about y 805), its middle at y 583, which is 441 units above the art's bottom. On a phone the flag's pole is in the way of the lower sky, so the block is centered between the wave and the flag's top (499 units). */
+/* ---- Last section: the FAQ card in the pale sky of his hills drawing (footer-hills.svg, 1440x1024), then the hills with the flag and the footer links. The drawing is cut in two so the sky
+   between the wave and the hills can grow with the card without stretching the art: the wave band (art rows 220 to 560) is pinned to the top, the hills (rows 640 to 1024) to the bottom,
+   both at the art's own scale, and the sky colour (#CEEEFD, what the drawing is below its wave) fills between them. One unit of the drawing is --s on screen: 100cqw / 1440 on a desktop, a fixed
+   50rem / 1024 on a phone (the art is left-aligned there). The sky runs from the wave's lowest point (row 362) to the hills' highest (row 704). ---- */
 .landing--lc .lc-final {
-  --s: calc(50rem / 1024); --mid: 499; position: relative; container-type: inline-size; min-height: 50rem; text-align: center;
-  background: url("landing/footer-hills.svg") left bottom / auto 50rem no-repeat;
+  --s: calc(50rem / 1024); position: relative; container-type: inline-size;
 }
 @media (min-width: 48rem) {
-  .landing--lc .lc-final { --mid: 441; aspect-ratio: 1440 / 900; min-height: 34rem; background-size: 100% auto; }
   .landing--lc .lc-final > * { --s: calc(100cqw / 1440); } /* cqw reads the section, so it is set on its children */
 }
+.landing--lc .lc-final > * { --art: calc(1440 * var(--s)) calc(1024 * var(--s)); }
+.landing--lc .lc-final__sky { position: absolute; z-index: 0; inset: calc(300 * var(--s)) 0 0; background: #CEEEFD; pointer-events: none; }
+.landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: var(--art); pointer-events: none; }
+.landing--lc .lc-final__wave { top: 0; height: calc(340 * var(--s)); background-position: left calc(-220 * var(--s)); }
+.landing--lc .lc-final__hills { bottom: 0; height: calc(384 * var(--s)); background-position: left bottom; }
 .landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(76 * var(--s)); width: calc(410 * var(--s)); height: auto; max-width: none; pointer-events: none; }
-.landing--lc .lc-final__copy { position: absolute; z-index: 1; left: 0; right: 0; top: calc(100% - var(--mid) * var(--s)); translate: 0 -50%; display: flex; flex-direction: column; align-items: center; }
-.landing--lc .lc-final h2 { color: var(--lc-ink); letter-spacing: -0.04em; text-wrap: balance; font: 400 clamp(2.4rem, 4.8vw, 4.5rem)/1.05 var(--font-display); }
-.landing--lc .lc-final__sub { margin-top: 1rem; font: 600 clamp(1.05rem, 1.5vw, 1.25rem)/1.5 var(--font-body); }
-.landing--lc .lc-final .lc-combo { margin-top: clamp(1.25rem, 2.4vw, 1.75rem); }
-.landing--lc .lc-final .cta { margin-top: 0; }
+.landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(360 * var(--s)); }
+.landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding-bottom: 0.5rem; }
 /* The footer is on the dark green hills now, so its links are white (the page-wide navy would be about 2:1 there). */
 body.page--landing:has(.landing--lc) .lc-final .site-footer, body.page--landing:has(.landing--lc) .lc-final .site-footer a { color: #fff; }
@@ -324,7 +323,6 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-bg="4"] .lc-what::before { left: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
 .landing--lc[data-bg="4"] .lc-more::before { right: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='720 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
 .landing--lc[data-bg="4"] .lc-stack::before { left: calc(50% - 50vw); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 232 720 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23ffffff' fill-opacity='0.55'/%3E%3C/svg%3E"); }
-.landing--lc[data-bg="3"] .lc-final { background-color: #c3d8f8; } /* the last band runs straight into the closing section: the art's transparent sky sits on the same tint */
 .landing--lc[data-bg="3"] .lc-stack { padding-bottom: 0; }
 /* Clouds: the wave's cut edges are feathered away with masks so each bank fades out toward the page, leaving only the soft curve of his wave at the screen edge. */
 .landing--lc[data-bg="4"] :is(.lc-what, .lc-more, .lc-stack)::before {
@@ -333,3 +331,29 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .landing--lc[data-bg="4"] .lc-more::before { --fade: left; }
+
+/* ---- The dock: a navy pill bar at the bottom of the screen with a real fact on the left and the pink button on the right (landing/_dock, landing_dock_controller.js). It slides up when the hero's
+   button has left the screen and away again when that button or the footer is on screen. Hard shadow only. ---- */
+.landing--lc .lc-dock {
+  position: fixed; z-index: 30; left: 0; right: 0; bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; padding-inline: 0.75rem; pointer-events: none;
+}
+.landing--lc .lc-dock.is-away { translate: 0 calc(100% + 1.5rem); opacity: 0; visibility: hidden; }
+.landing--lc .lc-dock__bar {
+  pointer-events: auto; display: flex; align-items: center; gap: 1rem; max-width: 100%; padding: 0.5rem 0.5rem 0.5rem 1.25rem; border-radius: 1.25rem;
+  background: var(--lc-ink); color: #fff; box-shadow: 0 0.3rem 0 rgb(8 14 48 / 0.45);
+}
+.landing--lc .lc-dock__bar:not(:has(.lc-dock__label)) { padding-left: 0.5rem; }
+.landing--lc .lc-dock__label { margin: 0; min-width: 0; font: 700 0.95rem/1.2 var(--font-body); }
+.landing--lc .lc-dock__label strong { font-weight: 800; font-variant-numeric: tabular-nums; }
+.landing--lc .lc-dock .cta, .landing--lc .lc-dock form { font-size: 1.1rem; margin: 0; flex: none; }
+.landing--lc .lc-dock .cta .slab-btn__face { padding-inline: 0.9em 0.8em; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing--lc .lc-dock { transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease, visibility 0s linear 0s; }
+  .landing--lc .lc-dock.is-away { transition: translate 220ms ease-in, opacity 180ms ease, visibility 0s linear 220ms; }
+}
+@media (max-width: 30rem) {
+  .landing--lc .lc-dock__bar { gap: 0.6rem; padding-left: 0.85rem; }
+  .landing--lc .lc-dock__label { font-size: 0.8rem; }
+  .landing--lc .lc-dock__label strong { display: block; font-size: 1.15rem; line-height: 1; }
+  .landing--lc .lc-dock .cta, .landing--lc .lc-dock form { font-size: 0.95rem; }
+}
