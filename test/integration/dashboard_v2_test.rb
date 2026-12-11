@@ -14,7 +14,11 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
   include HackatimeHelper
   include QuestsHelper
 
+  # The clock is pinned (the program ends on 31 Dec 2026: on the real date after it, the strip's days and the prize's need are not what these tests describe).
+  NOW = Time.utc(2026, 12, 10, 12)
+
   setup do
+    travel_to NOW
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
     @today = Hours::Days.today(@user)
@@ -350,6 +354,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
   # --- the Quests card ---
 
   test "the Quests card (flag quests): a visible Quests heading over the same rows, and nothing without the flag" do
+    travel_back # the quests have their own clock (travel_to with a block cannot nest)
     travel_to QuestsHelper::NOW do
       today = Hours::Days.today(@user)
       @user.update_columns(created_at: (today - 30).in_time_zone("UTC"), signed_up_on: today - 30)

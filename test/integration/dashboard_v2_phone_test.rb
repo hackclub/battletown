@@ -13,7 +13,11 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
   include HackatimeHelper
   include ShipsTestSupport
 
+  # The clock is pinned (the program ends on 31 Dec 2026: on the real date after it, the strip's days and the prize's need are not what these tests describe).
+  NOW = Time.utc(2026, 12, 10, 12)
+
   setup do
+    travel_to NOW
     OmniAuth.config.test_mode = true
     @user = users(:onboarded)
     @today = Hours::Days.today(@user)
@@ -103,6 +107,7 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
   # --- the markup ---
 
   test "the Quests marker stands in the top row between the streak chip and the gear, and the sheet it opens is the one in the Quests card" do
+    travel_back # the quests have their own clock (travel_to with a block cannot nest)
     travel_to QuestsHelper::NOW do
       today = Hours::Days.today(@user)
       @user.update_columns(created_at: (today - 30).in_time_zone("UTC"), signed_up_on: today - 30)
@@ -125,6 +130,7 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
   end
 
   test "the Quests marker shows the count of quests set active" do
+    travel_back # the quests have their own clock (travel_to with a block cannot nest)
     travel_to QuestsHelper::NOW do
       today = Hours::Days.today(@user)
       @user.update_columns(created_at: (today - 30).in_time_zone("UTC"), signed_up_on: today - 30)
