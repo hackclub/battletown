@@ -423,7 +423,7 @@
 .stage--v2 .pace-chart__dot--goal { fill: var(--color-yellow); stroke: var(--color-success); stroke-width: 3; }
 .stage--v2 .pace-chart__dot--fast { fill: var(--color-blue); }
 .stage--v2 .pace-chart__now { fill: var(--color-pink); stroke: var(--color-bg); stroke-width: 2.5; }
-.stage--v2 .pace-chart__text { font: 700 11px/1 var(--font-body); fill: var(--color-text-muted); }
+.stage--v2 .pace-chart__text { font: 700 12px/1 var(--font-body); /* user units of the 330-wide viewBox: about 11px where the card is 298px wide (64rem and up) */ fill: var(--color-text-muted); }
 .stage--v2 .pace-chart__text--frame { fill: var(--color-pink-deep); }
 .stage--v2 .pace-chart__text--goal { fill: var(--color-success-ink); }
 .stage--v2 .pace-chart__text--fast { fill: var(--color-blue-edge); }
