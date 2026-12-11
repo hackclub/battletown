@@ -191,6 +191,20 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     assert_match(/grid-template-areas:\s*"hud gear" "week week"/, rule(media(sheet, UNDER_DESKTOP), ".stage.stage--v2"), "the strip has a row of its own under 64rem")
   end
 
+  test "at 320px the strip (three days, the dots and the prize's cell) fits the 18rem inside the stage's edges, so the prize's cell is not clipped" do
+    sheet = css("dashboard_v2")
+    small = rule(media(sheet, SMALL_PHONE), ".stage.stage--v2")
+    day, today, prize = %w[--day --day-today-w --prize-cell].map { |property| rem(small, property) }
+    assert day && today && prize, "the small phone sets the strip's sizes"
+    assert_operator day, :>=, 2.75, "a day is still at least the tap size"
+    phone = media(sheet, PHONE)
+    gap = rem(rule(phone, ".stage--v2 .week__days"), "gap")
+    outer = rem(rule(phone, ".stage--v2 .stage__week"), "gap")
+    dots = 3 * rem(rule(phone, ".stage--v2 .week__dots i"), "inline-size") + 2 * rem(rule(phone, ".stage--v2 .week__dots"), "gap") + 2 * 0.1875
+    total = 2 * day + today + 2 * gap + 2 * outer + dots + prize
+    assert_operator total, :<=, 18.0, "the strip is #{total}rem wide"
+  end
+
   test "the Quests marker is a 44px round button below 64rem, and nothing outside that block can show it on a desktop (quests.css hides it there)" do
     sheet = css("dashboard_v2")
     marker = rule(media(sheet, UNDER_DESKTOP), ".stage--v2 .stage__quests-open")

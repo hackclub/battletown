@@ -56,7 +56,8 @@
   background: var(--color-bg); box-shadow: 0 0.25rem 0 var(--color-cream-edge); color: var(--color-navy); font: inherit; text-align: center; cursor: pointer;
 }
 .stage--v2 .week-day__cell:hover { filter: brightness(1.03); }
-.stage--v2 .week-day__cell:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* The stage is on the map, where the focus colour is cream: this ring sits on the sky, so it is two-tone (a cream band against the control, a navy ring outside it, 9.9:1 on the sky). */
+.stage--v2 .week-day__cell:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; box-shadow: 0 0 0 3px var(--color-bg); }
 .stage--v2 .week-day__dow { display: block; font: 700 var(--text-xs)/1 var(--font-body); letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-muted-on-light); white-space: nowrap; } /* the stage's own muted text is cream (on the map): the day cell is cream, so it takes the dark muted token */
 .stage--v2 .week-day__value { display: block; margin-block-start: 0.3125rem; font: 400 1.1875rem/1 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; }
 .stage--v2 .week-day--met .week-day__value { color: var(--color-success); } /* a goal-met day: green hours, no badge, no bar (and the words say so) */
@@ -68,9 +69,9 @@
 .stage--v2 .week-day--today .week-day__value { font-size: 1.5625rem; }
 .stage--v2 .week-day__tag {
   position: absolute; inset-block-start: -1.75rem; inset-inline-start: 50%; translate: -50% 0; padding: 0.125rem 0.625rem 0.1875rem; border-radius: var(--radius-full);
-  background: var(--color-pink); box-shadow: 0 0.1875rem 0 var(--color-pink-edge); color: var(--color-primary-contrast); font: 400 var(--text-sm)/1.2 var(--font-display); white-space: nowrap;
+  background: var(--color-pink-edge); box-shadow: 0 0.1875rem 0 var(--color-pink-deep); color: var(--color-primary-contrast); font: 400 var(--text-sm)/1.2 var(--font-display); white-space: nowrap; /* small cream text: on the darker pink, 4.88:1 (the plain pink is 3.14:1, large text only) */
 }
-.stage--v2 .week-day__tag::after { content: ""; position: absolute; inset-inline-start: 50%; inset-block-end: -0.375rem; margin-inline-start: -0.375rem; border: 0.375rem solid transparent; border-block-end: 0; border-block-start-color: var(--color-pink); }
+.stage--v2 .week-day__tag::after { content: ""; position: absolute; inset-inline-start: 50%; inset-block-end: -0.375rem; margin-inline-start: -0.375rem; border: 0.375rem solid transparent; border-block-end: 0; border-block-start-color: var(--color-pink-edge); }
 /* A day to come: dashed, glassy, with the time it needs. */
 .stage--v2 .week-day--future .week-day__cell { padding-block-start: 0.4375rem; border: 2px dashed var(--glass-edge); background: var(--glass); box-shadow: none; color: var(--color-bg); }
 .stage--v2 .week-day--future .week-day__dow, .stage--v2 .week-day__need { color: var(--color-bg); }
@@ -90,14 +91,11 @@
   padding: 0.5625rem 0.25rem 0; border: 2px dashed var(--glass-edge); border-radius: 1rem; background: var(--glass); color: var(--color-bg); text-align: center; text-decoration: none;
   translate: none; -webkit-mask: none; mask: none;
 }
-.stage--v2 .stage__prize--cell:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: 1rem; }
+.stage--v2 .stage__prize--cell:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 4px; box-shadow: 0 0 0 4px var(--color-bg); border-radius: 1rem; }
 .stage--v2 .stage__prize-date { display: block; font: 700 var(--text-xs)/1 var(--font-body); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
 .stage--v2 .stage__prize--cell .stage__prize-box { place-items: center; min-block-size: 0; margin-block-start: var(--space-2); }
 .stage--v2 .stage__prize--cell .stage__prize-image { max-inline-size: 5rem; object-position: center; }
-@media (prefers-reduced-motion: no-preference) {
-  .stage--v2 .stage__prize--cell { transition: translate 0.15s ease; }
-  .stage--v2 .stage__prize--cell:hover { translate: 0 -0.2rem; }
-}
+.stage--v2 .stage__prize--cell:hover { filter: brightness(1.08); } /* no lift on hover: the app's buttons only ever move through --press (button_press_stylesheet_test) */
 
 /* ---- The gear, with the streak chip beside it ---- */
 .stage--v2 .stage__gear-bar { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
@@ -106,7 +104,7 @@
   background: var(--color-yellow); box-shadow: 0 0.25rem 0 var(--color-yellow-edge); color: var(--color-navy); font: inherit; text-align: start; rotate: -1.5deg; cursor: pointer;
 }
 .stage--v2 .streak-chip:hover { filter: brightness(1.04); }
-.stage--v2 .streak-chip:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.stage--v2 .streak-chip:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 3px; box-shadow: 0 0 0 3px var(--color-bg); }
 .stage--v2 .streak-chip__disc {
   flex: none; display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem; border-radius: var(--radius-full); background: var(--color-navy);
   box-shadow: 0 0.125rem 0 color-mix(in srgb, var(--color-navy) 40%, transparent); font-size: 1.5625rem;
@@ -146,12 +144,12 @@
 .stage.stage--v2 .stage__next--v2 {
   align-content: start; --next-gap: var(--space-2); padding-block: var(--space-2) var(--space-6); padding-inline: max(var(--space-6), calc(50% - 30rem));
 }
-.stage--v2 .stage__next--v2 .stage__edit { justify-content: flex-start; margin-block-end: 0; font-size: var(--text-lg); }
+.stage--v2 .stage__next--v2 .stage__edit { justify-content: flex-start; min-block-size: var(--tap-size); margin-block-end: 0; font-size: var(--text-lg); }
 .stage--v2 .stage__edit-note { font: 700 var(--text-sm)/1 var(--font-body); opacity: 0.85; text-shadow: none; }
 .stage--v2 .ship-bar { margin-block: 3.25rem 2.25rem; } /* the room above is for the marks' labels, under it for "now" */
 .stage--v2 .progress--ship {
   --progress-height: 1.625rem; --progress-rim: 2px; --progress-edge: color-mix(in srgb, var(--color-bg) 70%, var(--color-ink-blue)); --progress-track: var(--color-progress-track);
-  --progress-fill: repeating-linear-gradient(135deg, var(--color-progress) 0 0.75rem, var(--color-progress-stripe) 0 1.5rem); --progress-shadow: inset 0 2px 3px rgb(16 40 90 / 0.18);
+  --progress-fill: repeating-linear-gradient(135deg, var(--color-progress) 0 0.75rem, var(--color-progress-stripe) 0 1.5rem); --progress-shadow: inset 0 2px 3px color-mix(in srgb, var(--color-navy) 18%, transparent);
 }
 .stage--v2 .ship-bar__track { position: relative; }
 .stage--v2 .ship-marks { margin: 0; padding: 0; list-style: none; }
@@ -168,8 +166,7 @@
 }
 .stage--v2 .ship-mark__label b { display: inline-flex; align-items: center; font: 400 0.9375rem/1.1 var(--font-display); text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-ink-blue) 70%, transparent); }
 .stage--v2 .ship-mark__label small { font: 700 var(--text-xs)/1.1 var(--font-body); opacity: 0.9; }
-.stage--v2 .ship-mark.is-done .ship-mark__label { color: var(--color-yellow); }
-.stage--v2 .ship-mark.is-done .ship-mark__label small { opacity: 1; }
+.stage--v2 .ship-mark.is-done .ship-mark__label small { opacity: 1; } /* a done mark keeps the cream label (yellow on the stone is under 4.5:1 for small print); its gold tick and its words say it is done */
 .stage--v2 .ship-mark--streak .ship-mark__label { translate: -25% 0; justify-items: start; text-align: start; } /* the first label never runs off the bar's left end */
 .stage--v2 .ship-mark--ship .ship-mark__label { translate: -100% 0; justify-items: end; text-align: end; margin-inline-start: 0.125rem; } /* and the last one ends with the bar */
 .stage--v2 .ship-mark__flame { flex: none; min-inline-size: 0.875rem; inline-size: 0.875rem; block-size: 0.875rem; margin-inline-end: 0.1875rem; vertical-align: -0.125rem; }
@@ -178,7 +175,7 @@
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 0.1875rem; justify-items: start; }
 .stage--v2 .ship-mark__label:has(.ship-mark__flame) small { grid-column: 1 / -1; }
 .stage--v2 .ship-mark__due {
-  display: inline-block; margin-inline-start: 0.3125rem; padding: 0 0.4375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 2px 0 var(--color-pink-edge);
+  display: inline-block; margin-inline-start: 0.3125rem; padding: 0 0.4375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink-edge); box-shadow: 0 2px 0 var(--color-pink-deep);
   color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
 }
 /* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
@@ -269,8 +266,15 @@
   .stage--v2 .stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; font-size: 1.0625rem; }
   .stage--v2 .stage__next .next-step__note { font-size: var(--text-xs); }
 }
-/* A small phone (under 380px): the marks' second lines would touch, so only the Ship mark keeps its own; and the top row gives up a little width. */
+
+/* A small phone (under 380px): the marks' second lines would touch, so only the Ship mark keeps its own; and the top row gives up a little width. The strip shrinks too: at 320px
+   there are 288px inside the stage's edges, and yesterday, today, tomorrow, the dots and the prize's cell at the sizes above came to about 310px, so the prize's cell was clipped;
+   these come to about 280px (only a browser can tell, see the widths asserted in test/integration/dashboard_v2_phone_test.rb). */
 @media (max-width: 23.74rem) {
+  .stage.stage--v2 { --day: 2.75rem; --day-today-w: 3.75rem; --day-today-h: 4rem; --prize-cell: 4.5rem; }
+  .stage--v2 .week-day__value { font-size: 0.875rem; }
+  .stage--v2 .week-day--today .week-day__value { font-size: 1.125rem; }
+  .stage--v2 .stage__prize--cell .stage__prize-image { max-inline-size: 3.25rem; }
   .stage--v2 .ship-mark:not(.ship-mark--ship) .ship-mark__label small { display: none; }
   .stage--v2 .stage__coins { --coin: 2.75rem; }
   .stage--v2 .stage__coins .item-tag { min-inline-size: 6rem; padding-inline-end: var(--space-3); }
@@ -306,7 +310,7 @@
 .ship-reward__face svg { inline-size: 1.25rem; block-size: 1.25rem; }
 /* The Ship button: the shared slab, full width, in pink with cream type and a round arrow. */
 .ship-cta { --slab-face: var(--color-pink); --slab-base: var(--color-pink-edge); --slab-fg: var(--color-bg); --slab-radius: 1.375rem; display: flex; inline-size: 100%; font-size: 1.5625rem; text-decoration: none; }
-.ship-cta .slab-btn__face { flex: 1; justify-content: center; gap: 0.5em; min-block-size: 2.25em; padding-inline: 0.64em; color: var(--slab-fg); font-family: var(--font-display); line-height: 1.2; text-shadow: 0 0.08em 0 rgb(134 13 65 / 0.35); }
+.ship-cta .slab-btn__face { flex: 1; justify-content: center; gap: 0.5em; min-block-size: 2.25em; padding-inline: 0.64em; color: var(--slab-fg); font-family: var(--font-display); line-height: 1.2; text-shadow: 0 0.08em 0 color-mix(in srgb, var(--color-pink-deep) 35%, transparent); }
 .ship-cta__label { overflow-wrap: anywhere; }
 .ship-cta__arrow { display: grid; place-items: center; flex: none; inline-size: 1.36em; block-size: 1.36em; border-radius: 50%; background: var(--color-bg); color: var(--color-pink); text-shadow: none; }
 .ship-cta__arrow svg { inline-size: 0.88em; block-size: 0.88em; }
@@ -385,7 +389,7 @@
 }
 .stage--v2 .cal-cell--today { overflow: visible; padding: 0.625rem 0.3125rem 0; border: 3px solid var(--color-pink); box-shadow: 0 0.25rem 0 var(--color-pink-edge); }
 .stage--v2 .cal-cell__tag {
-  position: absolute; inset-block-start: -0.625rem; inset-inline-end: 0.375rem; padding: 0 0.375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink);
+  position: absolute; inset-block-start: -0.625rem; inset-inline-end: 0.375rem; padding: 0 0.375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink-edge);
   color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.4 var(--font-body);
 }
 .stage--v2 .cal-cell__prize { display: block; inline-size: 2.5rem; max-block-size: 2.25rem; margin-block-start: 0.1875rem; object-fit: contain; }
