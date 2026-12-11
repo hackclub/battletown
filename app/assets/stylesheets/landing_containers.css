@@ -431,8 +431,10 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* ---- voyage (voyage.hackclub.com's layout, his original hero painting with the fighter and the boss): logo, one big line, a compact card with the button. ---- */
 /* the new, more saturated painting fills the whole hero at full height (cover, anchored right so the boss and the fighter stay in view) and is dimmed with a navy tint: even over all of it, a bit deeper behind the words */
 .landing--lc[data-hero="voyage"] .lc-backdrop { background: #1c2a66; }
-.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; }
-.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / 0.62), rgb(10 22 64 / 0.44) 45%, rgb(10 22 64 / 0.36)); }
+/* darkened by the image itself (brightness down, saturation up), so the sky and the star get deeper instead of greying out under a flat overlay */
+.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; filter: brightness(0.56) saturate(1.45) contrast(1.1); }
+/* only a deep navy multiply, strongest behind the words (multiply keeps contrast and color; a see-through overlay would milk it) */
+.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, #5a6aa8, #8d9ccc 45%, #fff 75%); mix-blend-mode: multiply; }
 .landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
 /* the original three lines, stacked: white with a thick bright-blue outline, pink and yellow with thick white outlines, each with its soft light drop glow; together about as tall as the logo */
@@ -468,7 +470,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 
 @media (min-width: 48rem) {
   /* an even dim over everything, deeper behind the words on the left */
-  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, rgb(10 22 64 / 0.6), rgb(10 22 64 / 0.4) 40%, rgb(10 22 64 / 0.32)); }
+  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, #4f5f9e, #7f8fc4 42%, #fff 72%); mix-blend-mode: multiply; }
   .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(38rem, 100svh, 64rem); padding-top: clamp(3.5rem, 7cqw, 6rem); padding-bottom: calc(110 * var(--hs)); }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
