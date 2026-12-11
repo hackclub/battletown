@@ -157,7 +157,6 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
   .landing--lc .lc-loot__item:nth-child(3) { z-index: 3; left: 49%; bottom: 7%; width: clamp(7rem, 11cqw, 14rem); }
   .landing--lc .lc-loot__item:nth-child(4) { z-index: 3; left: 87%; bottom: 7%; width: clamp(5.5rem, 8.5cqw, 11rem); }
 }
-}
 
 /* ---- Steps: three white cards in a zigzag, hand-drawn arrows making it a loop ---- */
 .landing--lc .lc-steps { position: relative; z-index: 1; max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: 1.5rem auto 0; padding: 0 var(--lc-edge); display: grid; gap: 0.25rem; justify-items: center; }
@@ -183,7 +182,7 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-scribble-cell--down2 { rotate: 4deg; }
 
 @media (min-width: 64rem) {
-  .landing--lc .lc-steps { margin-top: 1rem; padding-bottom: 1rem; }
+  .landing--lc .lc-steps { margin-top: 1rem; padding-bottom: 1rem; max-width: calc(49rem + var(--lc-edge) * 2); }
   /* five columns (13 + 10 + 3 + 10 + 13 rem): card 1 spans the middle three, centered over the 3rem gap that cards 2 and 3 leave between them */
   .landing--lc .lc-steps__grid { grid-template-columns: 13rem 10rem 3rem 10rem 13rem; grid-template-rows: auto 2.5rem auto; max-width: 49rem; margin-inline: auto; gap: 0; }
   .landing--lc .lc-step { width: 23rem; }
