@@ -27,12 +27,15 @@ class LandingController < ApplicationController
     track_event(:landing_viewed, once_per_visit: true)
     @referral = Referral.find(session[:referral_source])
     @prizes = Prize.paid
-    @hill = HILLS.include?(params[:hill]) ? params[:hill] : DEFAULT_HILL
-    @bg = BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
-    @tag_style = TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
-    @hero = if params[:hero] == "current" then nil else HERO_STYLES.include?(params[:hero]) ? params[:hero] : DEFAULT_HERO end
-    @loot = params[:loot].to_i if (11..13).cover?(params[:loot].to_i) # ?loot=11..13: three replacements for the More loot grid, for comparing
-    @proof = PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
+    # The style previews (?hill= ?bg= ?tag= ?hero= ?proof= ?loot=) are for comparing designs while building: development and test only. Production always shows the defaults,
+    # and ?loot=11..13 use a dev placeholder project, so they must never be reachable there.
+    preview = Rails.env.development? || Rails.env.test?
+    @hill = preview && HILLS.include?(params[:hill]) ? params[:hill] : DEFAULT_HILL
+    @bg = preview && BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
+    @tag_style = preview && TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
+    @hero = if preview && params[:hero] == "current" then nil else preview && HERO_STYLES.include?(params[:hero]) ? params[:hero] : DEFAULT_HERO end
+    @loot = params[:loot].to_i if preview && (11..13).cover?(params[:loot].to_i) # ?loot=11..13: three replacements for the More loot grid, for comparing
+    @proof = preview && PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN
   end

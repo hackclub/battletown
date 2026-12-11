@@ -23,6 +23,7 @@ class PrivacySchemaGuardTest < ActiveSupport::TestCase
     "dm_sends.slack_channel" => "the opaque id of the DM channel Slack put an engine DM in, not a person's identity; the row cascades from users (dm_sends.user_id)",
     "dm_sends.gif_url" => "the public GIPHY address of the picture an engine DM carried, not a person's identity; the row cascades from users (dm_sends.user_id)",
     "dm_sends.slack_ts" => "the timestamp Slack gave an engine DM, not a person's identity; the row cascades from users (dm_sends.user_id)",
+    "signup_leads.email" => "the address typed into the landing sign-up box, before any account; Privacy::Deleter deletes every lead whose address matches the subject's accounts or emails (and user_id cascades), so none is left",
     "slack_profiles.display_name" => "the Slack display name of a player who uses it (sanitised, 30 characters); the row cascades from users (slack_profiles.user_id) and is wiped when the choice is turned off"
   }.freeze
 

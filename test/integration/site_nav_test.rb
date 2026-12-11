@@ -261,7 +261,7 @@ class SiteNavTest < ActionDispatch::IntegrationTest
     assert_select "footer nav[aria-label=Legal] a", 4
     assert_select "footer nav[aria-label='Your account']", 0
     assert_select "form[action='/auth/hack_club'], form[action='#{logout_path}']", 0
-    assert_select ".hero a.cta[href='#{onboarding_path}']", 1
+    assert_select ".hero form[action='#{signup_leads_path}']", 1
   end
 
   test "a visitor sent home by a sign-in-to-continue alert still gets a Sign in button, inside the alert" do

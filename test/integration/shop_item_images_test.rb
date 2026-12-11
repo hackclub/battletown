@@ -1,8 +1,10 @@
 require "test_helper"
 require_relative "../support/ship_images_helper"
+require_relative "../support/shop_helper"
 
 class ShopItemImagesTest < ActionDispatch::IntegrationTest
   include ShipImagesHelper
+  include ShopTestHelper
 
   setup do
     OmniAuth.config.test_mode = true
@@ -57,8 +59,10 @@ class ShopItemImagesTest < ActionDispatch::IntegrationTest
   end
 
   test "the landing page uses the cutout for a prize that has a picture" do
+    key = LandingHelper::MORE_LOOT_KEYS.first
+    landing_prize!(key).tap { |item| item.attach_image(@processed) }.save!
     get "/"
-    assert_select ".lc-prize img[src*='#{@item.key}'][src*='cutout=1']" if Prize.paid.any? { |prize| prize.key == @item.key }
+    assert_select ".lc-more__item img[src*='#{key}'][src*='cutout=1']"
   end
 
   test "a repeat request with the ETag gets a 304 and no body" do

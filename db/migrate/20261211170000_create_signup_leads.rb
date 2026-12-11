@@ -9,7 +9,7 @@ class CreateSignupLeads < ActiveRecord::Migration[8.1]
       t.datetime :first_seen_at, null: false
       t.datetime :last_seen_at, null: false
       t.datetime :converted_at
-      t.references :user, foreign_key: { on_delete: :nullify }, index: true
+      t.references :user, foreign_key: { on_delete: :cascade }, index: true
       t.timestamps
     end
     add_index :signup_leads, :email, unique: true

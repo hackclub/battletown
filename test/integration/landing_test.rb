@@ -433,6 +433,26 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select "h2#how-title.visually-hidden", 0
   end
 
+  test "in production the design-preview parameters (?loot, ?hero, ?tag, ?proof, ?bg, ?hill) change nothing, so the dev placeholder project never shows" do
+    seed_loot
+    get "/"
+    default_body = response.body
+    original_env = Rails.method(:env)
+    Rails.define_singleton_method(:env) { ActiveSupport::EnvironmentInquirer.new("production") }
+    begin
+      %w[loot=11 loot=12 loot=13 hero=flat hero=current tag=2 proof=2 bg=b hill=b].each do |query|
+        get "/?#{query}"
+        assert_response :success
+        assert_not_includes response.body, "Example project", query
+        assert_not_includes response.body, "dev-example-screenshot", query
+        assert_not_includes response.body, "DEV PLACEHOLDER", query
+      end
+    ensure
+      Rails.define_singleton_method(:env, original_env)
+    end
+    assert_includes default_body, "lc-more__item"
+  end
+
   test "?loot=11..13 renders an option built from real prizes (nothing when the prizes are missing) and never breaks the page" do
     (11..13).each do |n|
       get "/?loot=#{n}"

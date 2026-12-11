@@ -44,7 +44,7 @@ module LandingHelper
 
   # DEV PLACEHOLDER for the ?loot=11..13 options: a real approved ship goes here only after Armand picks one and handles consent. The numbers are plain math
   # (10 coins per shipped hour); the screenshot is a labeled stand-in image, never a real person's work.
-  LOOT_EXAMPLE = { name: "Example project", hours: 13, coins: 130, image: "landing/dev-example-screenshot.png" }.freeze
+  LOOT_EXAMPLE = { name: "Example project", hours: 13, coins: 130 }.freeze
 
   # One real prize by key, for the ?loot=11..13 options.
   def loot_prize(prizes, key) = landing_prizes(prizes).find { |prize| prize.key == key && prize_art(prize) }
