@@ -243,6 +243,109 @@ class AdminMessagesTest < ActionDispatch::IntegrationTest
     assert_equal [ GIF, 1, 1, 0 ], [ row.url, row.sent, row.clicked, row.converted ]
   end
 
+  BUILDER = { "blocks" => [
+    { "type" => "header", "text" => { "type" => "plain_text", "text" => "Big day, {name}", "emoji" => true } },
+    { "type" => "section", "text" => { "type" => "mrkdwn", "text" => "You *shipped* it" },
+      "accessory" => { "type" => "button", "text" => { "type" => "plain_text", "text" => "Open" }, "url" => "{dashboard_url}", "action_id" => "button-action" } },
+    { "type" => "rich_text", "elements" => [ { "type" => "rich_text_list", "style" => "bullet", "indent" => 0,
+                                               "elements" => [ { "type" => "rich_text_section", "elements" => [ { "type" => "text", "text" => "first", "style" => { "bold" => true } } ] } ] } ] }
+  ] }.freeze
+
+  test "a variant can be only pasted Block Kit: the notification text is taken from it, and the audit trail has no wording" do
+    as_admin(@admin)
+    post admin_messages_path, params: { message: { key: "kit_one", name: "Kit", trigger: "after_sync", audience: "players", cooldown_hours: "6", holdout_percent: "0", enabled: "0",
+                                                   variants: { "1" => { label: "only", body: "", blocks_json: JSON.pretty_generate(BUILDER), weight: "1", active: "1" } } } }
+    message = DmMessage.find_by!(key: "kit_one")
+    assert_redirected_to edit_admin_message_path(message)
+    variant = message.variants.sole
+    assert_equal BUILDER["blocks"], variant.blocks
+    assert_equal "Big day, {name}", variant.body
+    assert_no_match(/Big day|shipped/, AdminAuditEvent.order(:id).last.metadata.to_json)
+
+    get edit_admin_message_path(message)
+    assert_select "details.dm-blocks[open] textarea[name='message[variants][0][blocks_json]']", text: /Big day, \{name\}/
+  end
+
+  test "the notification text taken from the blocks follows them when they change, until staff type their own" do
+    as_admin(@admin)
+    kit = ->(header) { JSON.generate({ blocks: [ BUILDER["blocks"].first.merge("text" => { "type" => "plain_text", "text" => header }) ] }) }
+    patch admin_message_path(@message), params: form(variants: { "1" => { body: "", blocks_json: kit.call("Big day, {name}") } })
+    assert_equal "Big day, {name}", @a.reload.body
+    patch admin_message_path(@message), params: form(variants: { "1" => { body: "Big day, {name}", blocks_json: kit.call("Huge news, {name}") } })
+    assert_equal "Huge news, {name}", @a.reload.body, "the box still held the words from the old blocks"
+    patch admin_message_path(@message), params: form(variants: { "1" => { body: "My own words", blocks_json: kit.call("Other news") } })
+    assert_equal "My own words", @a.reload.body
+  end
+
+  test "Block Kit with no words to take the notification text from, or a button nothing answers, is refused on save and in the preview" do
+    as_admin(@admin)
+    picture = JSON.generate([ { "type" => "image", "image_url" => "https://x.example/a.png", "alt_text" => "a cat" } ])
+    patch admin_message_path(@message), params: form(variants: { "1" => { body: "", blocks_json: picture } })
+    assert_response :unprocessable_content
+    assert_select ".error-summary li", text: "Variant a: Message text is needed: the Block Kit has no words to take the notification text from"
+    post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "a", body: "", blocks_json: picture, active: "1" } } } }
+    assert_select ".dm-preview__problems li", text: /Message text is needed/
+
+    click_me = JSON.generate({ blocks: [ { "type" => "section", "text" => { "type" => "mrkdwn", "text" => "Hi" },
+                                           "accessory" => { "type" => "button", "text" => { "type" => "plain_text", "text" => "Click Me" }, "value" => "click_me_123", "action_id" => "button-action" } } ] })
+    patch admin_message_path(@message), params: form(variants: { "1" => { blocks_json: click_me } })
+    assert_response :unprocessable_content
+    assert_select ".error-summary li", text: /Block Kit has a button with no url \("Click Me"\), and nothing answers it in a DM: give it a url/
+    post preview_admin_messages_path, params: { message_id: @message.id, player_id: "sample", message: { variants: { "1" => { label: "a", body: "Hi", blocks_json: click_me, active: "1" } } } }
+    assert_select ".dm-preview__problems li", text: /button with no url/
+    assert_select ".dm-preview__ok", count: 0
+  end
+
+  test "Block Kit that is not valid JSON is refused with the reason, and the box keeps what was typed" do
+    as_admin(@admin)
+    patch admin_message_path(@message), params: form(variants: { "1" => { blocks_json: '{"blocks": [ {"type": "divider",} ]}' } })
+    assert_response :unprocessable_content
+    assert_select ".error-summary li", text: /Variant a: Block Kit could not be read\. That is not valid JSON/
+    assert_select "details.dm-blocks[open] textarea", text: '{"blocks": [ {"type": "divider",} ]}'
+    assert_nil @a.reload.blocks
+
+    patch admin_message_path(@message), params: form(variants: { "1" => { blocks_json: JSON.generate([ { "type" => "actions", "elements" => [ { "type" => "static_select" } ] } ]) } })
+    assert_response :unprocessable_content
+    assert_select ".error-summary li", text: /static_select, but nothing answers it in a DM/
+  end
+
+  test "the preview draws pasted Block Kit like Slack and links to Block Kit Builder with the filled-in blocks" do
+    as_admin(@admin)
+    post preview_admin_messages_path, params: { message_id: @message.id, player_id: @player.id,
+                                                message: { variants: { "1" => { label: "a", body: "", blocks_json: JSON.generate(BUILDER), active: "1" } } } }
+    assert_response :success
+    assert_select ".slack-blocks .slack-block--header", text: "Big day, Pat"
+    assert_select ".slack-blocks .slack-block--section strong", text: "shipped"
+    assert_select ".slack-blocks .slack-block__accessory .slack-msg__button", text: "Open"
+    assert_select ".slack-blocks ul.slack-rich__list li strong", text: "first"
+    assert_select ".slack-msg__text--raw", count: 0
+    link = css_select(".dm-preview__builder a").sole
+    assert_equal [ "_blank", "noopener noreferrer" ], [ link["target"], link["rel"] ]
+    assert link["href"].start_with?("https://app.slack.com/block-kit-builder/#")
+    assert_equal "Big day, Pat", JSON.parse(CGI.unescape(link["href"].split("#", 2).last))["blocks"].first["text"]["text"]
+    assert_select ".dm-preview__notification", text: "Notification text: Big day, Pat"
+    assert_select ".dm-preview__ok"
+  end
+
+  test "the preview escapes a player's values and the pasted JSON, and never links or shows a non-web address" do
+    as_admin(@admin)
+    @player.update_columns(display_name: "<script>alert(1)</script> Teen")
+    hostile = [ { "type" => "header", "text" => { "type" => "plain_text", "text" => "Hi {name}" } },
+                { "type" => "section", "text" => { "type" => "mrkdwn", "text" => "Hey {name} <img src=x onerror=alert(1)>" } },
+                { "type" => "image", "image_url" => "javascript:alert(1)", "alt_text" => "\"><script>alert(2)</script>" },
+                { "type" => "rich_text", "elements" => [ { "type" => "rich_text_section", "elements" => [ { "type" => "link", "url" => "javascript:alert(3)", "text" => "<b>click</b>" },
+                                                                                                        { "type" => "text", "text" => "{name}", "style" => { "code" => true } } ] } ] },
+                { "type" => "actions", "elements" => [ { "type" => "button", "text" => { "type" => "plain_text", "text" => "<i>go</i>" }, "url" => "javascript:alert(4)" } ] } ]
+    post preview_admin_messages_path, params: { message_id: @message.id, player_id: @player.id,
+                                                message: { variants: { "1" => { label: "a", body: "", blocks_json: JSON.generate(hostile), active: "1" } } } }
+    assert_response :success
+    assert_no_match(/<script|<img src=x|<b>click|<i>go/, response.body)
+    assert_select "[href^='javascript'], [src^='javascript'], [title^='javascript']", count: 0
+    assert_select ".slack-block--header", text: "Hi <script>alert(1)</script>"
+    assert_select ".slack-block--rich code", text: "<script>alert(1)</script>"
+    assert_select ".slack-block--rich a", count: 0
+  end
+
   test "send test to me goes only to the signed-in admin's Slack id, makes a test send, and works with the message off" do
     as_admin(@admin)
     @admin.update_columns(slack_id: "UADMINONE") # signing in refreshes the account, so set it after

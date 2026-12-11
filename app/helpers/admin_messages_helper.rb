@@ -50,4 +50,82 @@ module AdminMessagesHelper
 
   # Slack-style HTML of a message text (see Dms::SlackMarkup).
   def slack_html(text) = Dms::SlackMarkup.to_html(text)
+
+  # --- pasted Block Kit in the preview (admin/messages/_block_kit). Everything goes through tag helpers or slack_html, so it is escaped. ---
+
+  RICH_STYLES = { "code" => :code, "bold" => :strong, "italic" => :em, "strike" => :s }.freeze
+  BROADCASTS = %w[here channel everyone].freeze
+
+  # Slack's Block Kit Builder with these blocks loaded, to see Slack's exact look.
+  def block_kit_builder_url(blocks) = "#{Dms::BlockKit::BUILDER_URL}/##{ERB::Util.url_encode(JSON.generate({ blocks: blocks }))}"
+
+  # An address that may become a link or a picture here: http(s) only, anything else is dropped (nil).
+  def block_kit_url(url) = url.is_a?(String) && url.match?(%r{\Ahttps?://[^\s"'<>]+\z}i) ? url : nil
+
+  # A text object: mrkdwn drawn like message text, plain_text as it is (line breaks kept).
+  def block_kit_text(object)
+    return "" unless object.is_a?(Hash)
+    return slack_html(object["text"].to_s) if object["type"] == "mrkdwn"
+
+    safe_join(object["text"].to_s.split("\n", -1), tag.br)
+  end
+
+  # A button, a picture or a text inside a section, context or actions block. Anything else is named, muted.
+  def block_kit_element(element, small: false)
+    return "" unless element.is_a?(Hash)
+
+    case element["type"]
+    when "button"
+      style = element["style"].presence_in(DmVariant::STYLES)
+      tag.span(block_kit_text(element["text"]).presence || "(no text)", class: [ "slack-msg__button", ("slack-msg__button--#{style}" if style) ],
+                                                                         title: block_kit_url(element["url"]) || element["action_id"].to_s)
+    when "image"
+      src = block_kit_url(element["image_url"])
+      src ? tag.img(src: src, alt: element["alt_text"].to_s, class: (small ? "slack-block__icon" : "slack-block__thumb"), loading: "lazy", referrerpolicy: "no-referrer") : ""
+    when "mrkdwn", "plain_text" then tag.span(block_kit_text(element), class: "slack-block__words")
+    else tag.span("(a #{element['type'].presence || 'untyped'} element)", class: "slack-block__other")
+    end
+  end
+
+  # The parts of a rich_text block: paragraphs, lists (bullet or numbered, indented), quotes and code blocks.
+  def block_kit_rich_text(parts)
+    safe_join(Array(parts).filter_map do |part|
+      next unless part.is_a?(Hash)
+
+      case part["type"]
+      when "rich_text_section" then tag.p(block_kit_rich_inline(part["elements"]), class: "slack-msg__text")
+      when "rich_text_quote" then tag.blockquote(block_kit_rich_inline(part["elements"]), class: "slack-rich__quote")
+      when "rich_text_preformatted" then tag.pre(block_kit_rich_inline(part["elements"]), class: "slack-rich__pre")
+      when "rich_text_list"
+        items = Array(part["elements"]).map { |item| tag.li(block_kit_rich_inline(item.is_a?(Hash) ? item["elements"] : nil)) }
+        content_tag(part["style"] == "ordered" ? :ol : :ul, safe_join(items), class: "slack-rich__list", data: { indent: part["indent"].to_i.clamp(0, 4) })
+      end
+    end)
+  end
+
+  # The pieces of one rich text line: styled text, links, :emoji:, and @someone / #channel chips (Slack shows the names; the ids are what we have).
+  def block_kit_rich_inline(elements)
+    safe_join(Array(elements).filter_map do |element|
+      next unless element.is_a?(Hash)
+
+      case element["type"]
+      when "text" then block_kit_styled(safe_join(element["text"].to_s.split("\n", -1), tag.br), element["style"])
+      when "link"
+        words = element["text"].presence || element["url"].to_s
+        href = block_kit_url(element["url"])
+        block_kit_styled(href ? link_to(words, href, rel: "noreferrer noopener") : words, element["style"])
+      when "emoji" then ":#{element['name']}:"
+      when "user" then tag.span("@#{element['user_id']}", class: "slack-rich__chip")
+      when "usergroup" then tag.span("@#{element['usergroup_id']}", class: "slack-rich__chip")
+      when "channel" then tag.span("##{element['channel_id']}", class: "slack-rich__chip")
+      when "broadcast" then tag.span("@#{element['range'].presence_in(BROADCASTS) || 'here'}", class: "slack-rich__chip")
+      end
+    end)
+  end
+
+  def block_kit_styled(html, style)
+    return html unless style.is_a?(Hash)
+
+    RICH_STYLES.reduce(html) { |inner, (name, wrapper)| style[name] == true ? content_tag(wrapper, inner) : inner }
+  end
 end

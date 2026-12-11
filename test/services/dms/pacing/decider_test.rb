@@ -115,6 +115,17 @@ class Dms::Pacing::DeciderTest < ActiveSupport::TestCase
     assert send.vars["_lead"].present?
   end
 
+  test "a delight made of pasted Block Kit never rides as a line of another message: its card would be lost" do
+    DmMessage.find_by!(key: "milestone_first_session").variants.each do |variant|
+      variant.update!(blocks: [ { "type" => "header", "text" => { "type" => "plain_text", "text" => "First session!" } } ], body: "First session!")
+    end
+    code_until(at(10), 65)
+    send = decide_at(@user, at(10, 30))
+    assert_equal "commit_reminder", send.dm_message.key
+    assert_not DmSend.exists?(host_send_id: send.id)
+    assert_nil send.vars["_lead"]
+  end
+
   test "a delight that is alone goes alone, but only once the player is idle" do
     code_until(at(10), 40)
     assert_nil decide_at(@user, at(10, 3)), "still coding: the milestone waits"

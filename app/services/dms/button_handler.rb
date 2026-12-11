@@ -12,6 +12,8 @@ module Dms
   module ButtonHandler
     LINK_METHOD = "confirmed".freeze
     NOT_ACTIVE = "That button isn't active any more.".freeze
+    OWN_ACTIONS = { LinkNudge::KEY => %w[confirm none], Intro::KEY => %w[unsubscribe] }.freeze
+    PACING_ACTIONS = [ Pacing::ShipLadder::LATER, Pacing::ShipLadder::STOP, "critical_only", "keep_alerts" ].freeze
 
     module_function
 
@@ -43,6 +45,13 @@ module Dms
       end
     end
     private_class_method :dispatch
+
+    # Whether a press of "dm:<key>:<kind>" does something here: what .dispatch and .pacing_action answer (keep the three in step). Dms::BlockKit refuses a
+    # pasted button without a url that nothing would answer.
+    def answers?(key, kind)
+      kind = kind.to_s.sub(/_\d+\z/, "")
+      PACING_ACTIONS.include?(kind) || OWN_ACTIONS.fetch(key.to_s, []).include?(kind)
+    end
 
     # The buttons pacing adds to a message (Dms::Pacing::Extras): snooze or stop a ship cycle's reminders, and the critical-only offer.
     def pacing_action(send, action, kind)
