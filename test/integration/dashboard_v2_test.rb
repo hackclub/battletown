@@ -399,6 +399,18 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     bar = css_select("progress#ship-progress").first
     assert_equal bar["max"], bar["value"]
     assert_select ".ship-now", text: "4h 35m"
+    assert_select "li.ship-mark--ship.is-due .ship-mark__due", text: "due", count: 1
+    assert_select "li.ship-mark--streak .ship-mark__due", 0, "the streak mark never says due"
+  end
+
+  # What the browser showed at 1440x900 (S7): the stage is on the map, where the page's muted text and focus colours are cream, so a light surface in it must
+  # bring its own, and the Quests card keeps the narrow column's type at every width. A stylesheet cannot be rendered here, so these read the rules.
+  test "the light surfaces of the v2 stage do not take the map's cream muted text" do
+    sheet = Rails.root.join("app/assets/stylesheets/dashboard_v2.css").read
+    assert_match(/\.stage--v2 \.week-day__dow \{[^}]*color: var\(--color-muted-on-light\)/, sheet, "the weekday over a cream day cell is dark")
+    assert_match(/\.stage--v2 \.cal__panel \{[^}]*--color-text-muted: var\(--color-muted-on-light\)/, sheet, "the calendar panel's small print is dark")
+    assert_match(/\.stage--v2 \.stage__quest-rows \.quest-row__title \{ font-size: 1rem; \}/, sheet, "the Quests card's titles fit its narrow column")
+    assert_match(/\.stage--v2 \.ship-spot \.next-step__row \{[^}]*inline-size: auto/, sheet, "the Ship button is the small one under the bar")
   end
 
   test "the project's name is a link to its page above the bar" do

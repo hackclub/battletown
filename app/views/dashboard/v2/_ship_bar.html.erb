@@ -13,7 +13,7 @@
           <li class="<%= class_names("ship-mark", "ship-mark--#{mark.key}", "is-done": mark.state == :done, "is-due": mark.state == :due) %>" data-controller="goal-mark" data-goal-mark-percent-value="<%= mark.percent %>">
             <span class="ship-mark__label">
               <% if mark.key == :streak %><%= render "shared/flame", filled: mark.state == :done, css: "ship-mark__flame" %><% end %>
-              <b><%= mark.label %><% if mark.key == :commit && mark.state == :due %><span class="ship-mark__due">due</span><% end %></b>
+              <b><%= mark.label %><% if mark.key != :streak && mark.state == :due %><span class="ship-mark__due">due</span><% end %></b>
               <%# The streak's line is "15m · +6.7%": a phone keeps the bonus only (the part before it is .ship-mark__long). -%>
               <% length, bonus = mark.sub.split(" · ", 2) if mark.key == :streak %>
               <small><% if bonus %><span class="ship-mark__long"><%= length %> · </span><%= bonus %><% else %><%= mark.sub %><% end %></small>

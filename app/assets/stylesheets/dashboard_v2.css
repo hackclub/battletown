@@ -57,7 +57,7 @@
 }
 .stage--v2 .week-day__cell:hover { filter: brightness(1.03); }
 .stage--v2 .week-day__cell:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.stage--v2 .week-day__dow { display: block; font: 700 var(--text-xs)/1 var(--font-body); letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-text-muted); white-space: nowrap; }
+.stage--v2 .week-day__dow { display: block; font: 700 var(--text-xs)/1 var(--font-body); letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-muted-on-light); white-space: nowrap; } /* the stage's own muted text is cream (on the map): the day cell is cream, so it takes the dark muted token */
 .stage--v2 .week-day__value { display: block; margin-block-start: 0.3125rem; font: 400 1.1875rem/1 var(--font-display); letter-spacing: -0.02em; white-space: nowrap; }
 .stage--v2 .week-day--met .week-day__value { color: var(--color-success); } /* a goal-met day: green hours, no badge, no bar (and the words say so) */
 /* A day before the player joined: an empty cell, dimmer, not a day of theirs. */
@@ -125,6 +125,14 @@
 @media (min-width: 64rem) {
   .stage--v2 .stage__quests { inline-size: clamp(22rem, 27.5vw, 26rem); }
   .stage--v2 .stage__quest-rows { margin-block-start: 0; } /* the gear now stands at the foot of the top row, so the card starts right under it */
+  /* The card is the width of the 1024 to 1280 layout at every size (22 to 26rem), so it keeps that layout's type: at 90rem quests.css sets the roomy type of its 32vw column, which cut the titles to "Make it acces..." */
+  .stage--v2 .stage__quest-rows .quest-row__percent { font-size: 1.125rem; }
+  .stage--v2 .stage__quest-rows .quest-row__title { font-size: 1rem; }
+  .stage--v2 .stage__quest-rows .quest-row__desc { font-size: 0.75rem; }
+  .stage--v2 .stage__quest-rows .quest-row__btn { font-size: 0.875rem; padding-inline: 0.55em; min-inline-size: 5.25rem; }
+  .stage--v2 .stage__quest-rows .quest-row__tab { min-inline-size: 5.375rem; padding-inline-end: calc(var(--quest-gap) + 0.5rem); } /* 86px, as in the frame: "+10%" stays off the wave's edge */
+  .stage--v2 .stage__quest-rows .quest-row { --quest-row-h: 4.6rem; min-block-size: var(--quest-row-h); }
+  .stage--v2 .stage__quest-rows .quest-list { gap: 0.75rem; }
 }
 
 /* ---- The band: the project's name, the bar with its marks, the one button ---- */
@@ -166,6 +174,10 @@
   display: inline-block; margin-inline-start: 0.3125rem; padding: 0 0.4375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink); box-shadow: 0 2px 0 var(--color-pink-edge);
   color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
 }
+/* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. */
+.stage--v2 .ship-spot { display: grid; justify-items: center; }
+.stage--v2 .ship-spot .next-step { justify-items: center; }
+.stage--v2 .ship-spot .next-step__row { inline-size: auto; min-inline-size: 14.25rem; justify-content: center; justify-self: center; }
 .stage--v2 .ship-now {
   position: absolute; inset-block-start: calc(100% + 0.4375rem); inset-inline-start: clamp(2.5rem, calc(var(--mark, 0) * 1%), calc(100% - 2.875rem)); translate: -50% 0;
   padding: 0.0625rem 0.625rem 0.125rem; border-radius: var(--radius-full); background: var(--color-navy); color: var(--color-bg); font: 700 var(--text-xs)/1.5 var(--font-body); white-space: nowrap;
@@ -311,6 +323,7 @@
   --tail: 1.5rem;
   position: absolute; z-index: 22; inset-block-start: var(--cal-top, 9rem); inset-inline: var(--space-4); inline-size: min(63rem, calc(100% - 2 * var(--space-4))); margin-inline: auto;
   color: var(--color-navy); font-family: var(--font-body);
+  --color-text-muted: var(--color-muted-on-light); --color-focus: var(--color-focus-on-light); /* on the map the page's muted text and focus ring are cream: this light panel needs its own (the account menu does the same) */
 }
 .stage--v2 .cal__tail {
   position: absolute; z-index: 1; inset-block-start: calc(var(--tail) / -2 + 0.0625rem); inset-inline-start: var(--cal-tail, 50%); inline-size: var(--tail); block-size: var(--tail);
