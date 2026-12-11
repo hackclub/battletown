@@ -1,6 +1,7 @@
 module Pace
-  # The one rule for "how long do I need to code each day to get my prize by the end of the program?". Pure: numbers in, numbers out
-  # (no presenter, no database, no clock of its own), so onboarding (a new player, the full price) and the dashboard (coins still
+  # The one rule for "how long do I need to code each day to get my prize by the end of the program?". The sums are pure (numbers in,
+  # numbers out: no presenter, no database); the entry points (`call`, `options`, `reaching`, `program_days`) take `today:` and `ends_on:` and default them to the real day and
+  # the configured end (Onboarding::DailyTime.ends_on), so a caller or a test can pass its own. Onboarding (a new player, the full price) and the dashboard (coins still
   # missing) read the very same sum.
   #
   #   * `seconds_left` is the coding time still to earn, in seconds at whatever rate the caller values it (onboarding: the price as
