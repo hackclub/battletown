@@ -1,13 +1,14 @@
 <% content_for :meta_description, "Battletown is a free Hack Club You Ship We Ship program for teens aged 13 to 18. Build projects, take down the boss with the community and earn prizes." %>
 <% content_for :share_title, "Battletown: build projects, fight the boss, earn prizes" %>
 <% content_for :body_class, "page--landing" %>
+<% content_for :hide_footer, true %>
 
 <%# Armand's own mock (2026-12-10, tmp/landing-refs/7.webp): his painting (town on the left, hill on the right, no characters) fading into flat light blue; the logo, three big
     outlined lines and the pink button on the left; five prizes stuck on the hill like loot, each a sticker (white die-cut outline, hard shadow) with its sale tag; three
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc lc-end--<%= @end_style %>" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-controller="landing-events" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
@@ -51,8 +52,8 @@
             <% end %>
             <span class="lc-fan" aria-hidden="true">
               <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "lc-fan__card lc-fan__card--1", width: 586, height: 311 %>
-              <%= image_tag "landing/sticker-hack-macintosh.svg", alt: "", class: "lc-fan__card lc-fan__card--2", width: 335, height: 432 %>
-              <%= image_tag "landing/sticker-stay-determined.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 399, height: 173 %>
+              <%= image_tag "landing/sticker-boba.png", alt: "", class: "lc-fan__card lc-fan__card--2", width: 492, height: 616 %>
+              <%= image_tag "landing/sticker-hack-to-the-future.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 661, height: 376 %>
             </span>
           </div>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
@@ -161,24 +162,17 @@
     </section>
   </div>
 
-  <section id="join" class="lc-final lc-final--<%= @end_style %>" aria-labelledby="final-title" data-landing-section="final">
-    <% if @end_style == "b" %>
-      <%# The hero's painting again, a lower crop of it (hill and town below, open sky above) scaled to cover, never stretched, mirrored or tiled. %>
-      <div class="lc-final__paint" aria-hidden="true">
-        <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, loading: "lazy", decoding: "async",
-              srcset: { "landing/backdrop/hill-#{@hill}-1920.webp" => "1920w", "landing/backdrop/hill-#{@hill}-3840.webp" => "3840w" }, sizes: "100vw" %>
-      </div>
-    <% end %>
+  <%# The closing section is his own hills drawing (footer-hills.svg, white backdrop removed so the page's light blue shows above its wave): the words and button
+      over the sky, the footer links on the hills at the bottom. The layout's own footer is left out on this page (content_for :hide_footer) and rendered in here. -%>
+  <section id="join" class="lc-final" aria-labelledby="final-title" data-landing-section="final">
     <div class="lc-wrap lc-final__copy">
-      <div class="lc-final__card">
-        <% if @end_style == "a" %><%= image_tag "landing/orpheus.webp", alt: "", class: "lc-final__art", width: 1300, height: 1093, loading: "lazy", decoding: "async" %><% end %>
-        <h2 id="final-title">Ready to join the fight?</h2>
-        <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
-        <div class="lc-combo">
-          <%= render "landing/cta", label: "Sign up for free stickers", extra_class: "cta--big", cta: "final" %>
-          <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
-        </div>
+      <h2 id="final-title">Ready to join the fight?</h2>
+      <p class="lc-final__sub">Make projects, get prizes, and help your team win!</p>
+      <div class="lc-combo">
+        <%= render "landing/cta", label: "Sign up for free stickers", extra_class: "cta--big", cta: "final" %>
+        <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
       </div>
     </div>
+    <%= render "layouts/footer" %>
   </section>
 </div>
