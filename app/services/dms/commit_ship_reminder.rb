@@ -23,6 +23,7 @@ module Dms
     def commit_candidate(state)
       project = state.project
       return nil unless project
+      return nil if unseen_in_redesign?(state.user, project)
 
       result = state.next_step
       return nil unless result.certain? && result.uncommitted_seconds.positive?
@@ -35,6 +36,15 @@ module Dms
       subject = "commit:#{project.id}:#{last_ship}:#{commit_boundary(state.user, project)}"
       Pacing::Candidate.build(key: COMMIT_KEY, lane: "comfort", need: :commit, subject_key: subject, vars: vars(state.user, project, result), buttons_vars: links(project),
                               meta: { "uncommitted_seconds" => result.uncommitted_seconds })
+    end
+
+    # True for a player on the redesigned dashboard (flag `dashboard_v2`) whose commits can never be found (opted out of GitHub, or the project's git link is on another
+    # host). That page has no "I've committed" button, so the commit DM's button would land on a pop-up with nothing to press and its boundary could never move.
+    def unseen_in_redesign?(user, project)
+      return false unless Features.enabled?(:dashboard_v2, user)
+
+      link = project.repo_url
+      user.github_opted_out? || (link.present? && !Projects::RepoUrl.github?(link))
     end
 
     # True while the new ship reminder is switched on: it replaces the old hours-based one (Notifications::ShipReminders), so the two never both DM.

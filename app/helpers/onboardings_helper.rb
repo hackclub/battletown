@@ -267,8 +267,24 @@ module OnboardingsHelper
 
   # The pace question's choices, in minutes a coding day (all are in User::PACES).
   ONBOARDING_PACES = Onboarding::DailyTime::PACES
-  # The paces the first-run pace step offers for this prize (Onboarding::DailyTime.offered_paces).
-  def onboarding_offered_paces(prize) = Onboarding::DailyTime.offered_paces(prize&.hours)
+  # The paces the pace question offers. The first-run step: the six stops that finish this prize at its full price (Onboarding::DailyTime.offered_paces).
+  # A player who is onboarded (Change goal, Settings) is judged on what they still have to earn, on the whole grid (`plan`, from
+  # onboarding_pace_plan; User::PACES with no prize to judge).
+  def onboarding_offered_paces(prize, plan: nil)
+    return plan.paces if plan
+    return User::PACES if current_user&.onboarded? && prize.nil?
+
+    Onboarding::DailyTime.offered_paces(prize&.hours)
+  end
+
+  # The player's prize plan (Dashboard::PrizePlan) once they are onboarded: Change goal and Settings judge a pace on the coins still missing, not the
+  # full price. Nil for the first-run steps (a fresh prize is judged at full price) and when there is no prize to judge.
+  def onboarding_pace_plan
+    return unless current_user&.onboarded?
+
+    @onboarding_pace_plan = Dashboard::Presenter.new(user: current_user).prize_plan unless defined?(@onboarding_pace_plan)
+    @onboarding_pace_plan
+  end
 
   # What the days and time are before the person has chosen any: every day at 6 pm. The pace step does not ask for them
   # but the schedule still needs them (see OnboardingsController REQUIRED), so they are sent with the answer.
@@ -285,8 +301,11 @@ module OnboardingsHelper
 
   # The slider's second line: "You'll get your 8BitDo Ultimate 2C by December 2", the same date the plan repeats. When the pace cannot earn the prize
   # by the end of the program it says nothing (such a pace is never offered); nil when there is no paid prize to count toward.
-  def onboarding_days_text(prize, minutes)
+  # With a `plan` (an onboarded player's, onboarding_pace_plan) the date is from the time still to earn, the one the dashboard shows.
+  def onboarding_days_text(prize, minutes, plan: nil)
     return unless prize && prize.hours.to_f.positive? && minutes.is_a?(Numeric) && minutes.positive?
+    return "You'll get your #{prize.name} by #{Onboarding::Story.date_text(plan.eta(minutes))}" if plan && !plan.reached? && plan.reaches?(minutes)
+    return if plan
     return unless Onboarding::DailyTime.reachable?(prize.hours, minutes)
 
     "You'll get your #{prize.name} by #{Onboarding::Story.date_text(Onboarding::Story.date_at(prize.hours, minutes))}"

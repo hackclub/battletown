@@ -180,7 +180,12 @@ export default class extends Controller {
     const rest = (box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2, r: Math.min(box.width, box.height) / 2 })
     const circles = fans.map((fan) => rest(fan.getBoundingClientRect()))
     const base = circles.map((circle) => ({ x: circle.x, y: circle.y }))
-    const cards = [".stage__quest-rows", ".stage__quests-open", ".stage__gear"].map((selector) => document.querySelector(selector)).filter((el) => el?.offsetParent).map((el) => el.getBoundingClientRect()).filter((box) => box.width)
+    const boxes = (selectors) => selectors.map((selector) => document.querySelector(selector)).filter((el) => el?.offsetParent).map((el) => el.getBoundingClientRect()).filter((box) => box.width)
+    const cards = boxes([".stage__quest-rows", ".stage__quests-open", ".stage__gear"])
+    // The v2 stage has more to keep clear of: the day strip and the streak chip stand above the arena (a circle that reaches them goes down), the ship bar and its button
+    // (the parked Ship button too) under it (a circle that reaches them goes up). Each only exists on the v2 stage.
+    const above = boxes([".stage--v2 .stage__week", ".stage--v2 .stage__hud", ".stage--v2 .streak-chip"])
+    const below = boxes([".stage--v2 .ship-bar", ".stage--v2 .stage__next .next-step__row"])
     const boss = this.hasRingTarget ? this.ringTarget.getBoundingClientRect() : null
     const heart = boss && boss.width ? rest(boss) : null
     for (let pass = 0; pass < 60; pass++) {
@@ -210,6 +215,9 @@ export default class extends Controller {
           const hit = circle.x + circle.r > card.left - gap && circle.x - circle.r < card.right && circle.y + circle.r > card.top - gap && circle.y - circle.r < card.bottom + gap
           if (hit) { circle.x = card.left - gap - circle.r; moved = true }
         })
+        const meets = (box) => circle.x + circle.r > box.left - gap && circle.x - circle.r < box.right + gap && circle.y + circle.r > box.top - gap && circle.y - circle.r < box.bottom + gap
+        above.forEach((box) => { if (meets(box)) { circle.y = box.bottom + gap + circle.r; moved = true } })
+        below.forEach((box) => { if (meets(box)) { circle.y = box.top - gap - circle.r; moved = true } })
         const left = gap + circle.r, right = width - gap - circle.r
         if (circle.x < left) { circle.x = left; moved = true }
         if (circle.x > right) { circle.x = right; moved = true }

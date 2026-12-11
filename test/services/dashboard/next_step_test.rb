@@ -91,6 +91,51 @@ class Dashboard::NextStepTest < ActiveSupport::TestCase
   end
 end
 
+# The v2 mode (flag `dashboard_v2`): no commit step, no goal-met ship, the ship only at the mark. The default mode above is untouched, so the jobs read what they always did.
+class Dashboard::NextStepV2Test < ActiveSupport::TestCase
+  H = 3600
+
+  def step(readiness: :ready, ship_status: nil, window: 0, uncommitted: 0, goal: 3600, today: 0, linkable: false, mode: :v2)
+    Dashboard::NextStep.call(readiness: readiness, ship_status: ship_status, window_seconds: window, uncommitted_seconds: uncommitted,
+                             goal_seconds: goal, today_seconds: today, linkable: linkable, mode: mode)
+  end
+
+  test "the first four rules are the same: link or guide, rejected, fix, open ship" do
+    assert_equal :link, step(readiness: :no_link, linkable: true).step
+    assert_equal :guide, step(readiness: nil).step
+    assert_equal :rejected, step(ship_status: "rejected", window: 6 * H).step
+    assert_equal :fix, step(ship_status: "changes_needed", window: 6 * H).step
+    assert_equal :open_ship, step(readiness: :ship_open, ship_status: "draft", window: 6 * H).step
+  end
+
+  test "ship only from the ship mark, at it and over it, and never below it" do
+    mark = Dashboard::NextStep::LONG_WINDOW
+    assert_equal :keep_working, step(window: mark - 1).step
+    assert_equal :ship, step(window: mark).step
+    assert_equal :ship, step(window: mark + 1).step
+  end
+
+  test "a met goal does not ship, and nothing is done or commit: a long day with a short window keeps working" do
+    assert_equal :keep_working, step(window: 90 * 60, today: 3 * H, goal: H, uncommitted: 2 * H).step
+    assert_equal :keep_working, step(window: 0, today: 3 * H, goal: H).step
+    assert_equal :keep_working, step(window: 30 * 60, uncommitted: 3 * H).step
+  end
+
+  test "the uncommitted time is never asked, so GitHub is never asked" do
+    asked = false
+    result = step(window: 5 * H, uncommitted: -> { asked = true; 100 })
+    assert_not asked
+    assert_equal :ship, result.step
+    assert result.certain?
+  end
+
+  test "the default mode is unchanged: a met goal still ships and an hour of uncommitted time still commits" do
+    assert_equal :ship, step(mode: :v1, window: 10 * 60, today: H, goal: H).step
+    assert_equal :commit, step(mode: :v1, window: 10 * 60, uncommitted: 2 * H).step
+    assert_equal :keep_working, step(window: 10 * 60, today: H, goal: H, mode: :v2).step
+  end
+end
+
 # The loader a job uses: reads the database, never Hackatime.
 class Dashboard::NextStepForUserTest < ActiveSupport::TestCase
   test "for_user answers :guide for a player with nothing linked, and makes no HTTP call" do

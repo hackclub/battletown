@@ -1,0 +1,42 @@
+<%# The redesigned dashboard (flag `dashboard_v2`, see DashboardController#show). It mirrors dashboard/show.html.erb: the same instance variables, the same
+    pop-ups under the same guards, the stage in dashboard/v2/_stage. Styles: dashboard_v2.css (everything under .stage--v2). -%>
+<% content_for :hide_footer, true %>
+<%# Orpheus stands bottom right; on a window where that would be on top of the next-step band it moves up above the band (controllers/nps_orpheus_controller.js). -%>
+<% content_for :nps_orpheus_lift, ".stage__next" %>
+<%# The goal as aimed at (User#goal): the picked choice's picture, its price and its name with the choice. -%>
+<% prize_record = current_user.goal %>
+<%# Today's quests (flag `quests`) stay on the stage, behind their flag: the player's own state, never anyone else's. -%>
+<% quest_items = feature?(:quests, current_user) && !turbo_frame_request? && !@orders_requested ? (board = Quests::Board.for(current_user)).today_items + board.held_items : nil %>
+<%# The dashboard tour (flag `dashboard_tour`). -%>
+<% tour_on = Features.enabled?(:dashboard_tour, current_user) && !turbo_frame_request? %>
+<div class="dashboard dashboard--v2" data-controller="shop-item">
+  <h1 class="visually-hidden">Dashboard</h1>
+  <%= render "dashboard/v2/stage", d: @dashboard, prize_record: prize_record, sticker_unlock: @sticker_unlock, quest_items: quest_items, tour: tour_on %>
+  <%# The Change goal pop-up of the calendar panel (its pace choices' link): right after the stage, so closing it finds the link again (data-modal-return-focus-value looks in earlier siblings). -%>
+  <%= render "dashboard/pace_dialog", return_focus: ".cal-change" if @dashboard.pace_changeable? && !turbo_frame_request? %>
+  <%# The streak pop-up, opened by the streak chip: here whether or not the earning-boosts flag is on (it is the v2 stage's own streak, not the boost card's). -%>
+  <% unless turbo_frame_request? %>
+    <%= render "dashboard/streak_dialog", d: @dashboard %>
+  <% end %>
+  <%# The commit pop-up is not part of the v2 stage (commits are found by themselves) but stays available: for the Connect GitHub step (the pop-up's own Connect GitHub and Pick your repo steps) and for /dashboard?commit=1, which Connect GitHub and Check again return to. -%>
+  <% if Github::Config.enabled? && !turbo_frame_request? && (@dashboard.stage.cta == :connect_github || params[:commit] == "1") %>
+    <%= render "dashboard/commit_dialog", d: @dashboard, open: params[:commit] == "1" %>
+  <% end %>
+  <% if prize_record && @dashboard.prize && !@dashboard.prize.free && !turbo_frame_request? %>
+    <%= render "shop/item_dialog", prize: prize_record.prize, total: @dashboard.coin_total, goal: prize_record, swap: true %>
+  <% end %>
+</div>
+<%= render "crew_invites/dialog" if Features.enabled?(:team) && !turbo_frame_request? %>
+<%= render "dashboard/tour", d: @dashboard, quest_items: quest_items, auto: current_user.dashboard_tour_seen_at.nil?, v2: true if tour_on %>
+<%= render "dashboard/guide_modal", d: @dashboard if @dashboard.guide_offer? && !@orders_requested %>
+<%= render "dashboard/sticker_modal", sticker: @sticker, spend_state: current_user.spend_state if @sticker && !turbo_frame_request? %>
+<%# The ship pop-up (at the ship mark): it opens by itself once any pop-up that is already open has closed (ship_prompt_controller.js); the Ship button in the band is there
+    either way. Last of the pop-ups, so it is never the one underneath. -%>
+<% if (ship_prompt = @dashboard.ship_prompt) && !turbo_frame_request? && !@orders_requested %>
+  <%= render "dashboard/v2/ship_modal", prompt: ship_prompt %>
+<% end %>
+<%# Development only, local database only: the event simulator panel (bottom-left corner). -%>
+<%= render "dashboard/simulator" if dev_simulator? %>
+<%# Staff only: the "simulated time on your account" chip (StaffSimulation), so a screenshot is never mistaken for real data. -%>
+<% simulated = current_user.admin? && !turbo_frame_request? ? StaffSimulation.net_seconds(current_user) : 0 %>
+<%= render "admin/simulated_times/chip", seconds: simulated if simulated.positive? %>

@@ -10,9 +10,13 @@
 <% stage = d.stage %>
 <% check = d.commit_check %>
 <% project = d.project %>
-<% due = stage.cta == :commit %>
+<%# In the redesign (flag `dashboard_v2`) the step is :connect_github while commits cannot be seen: the pop-up's own Connect GitHub and Pick your repo steps. -%>
+<%# v2 never has :commit, and :connect_github is only the keep-working step: a player whose commits cannot be seen (not connected, no repository, opted out or another git host) still gets the pop-up's own steps when the commit DM's ?commit=1 lands here. -%>
+<% v2 = d.dashboard_v2? %>
+<% step_due = stage.cta.in?(%i[commit connect_github]) %>
+<% due = step_due || (v2 && project && (d.manual_commit? || check.status.in?(%i[no_connection no_repo]))) %>
 <% zone = Hours::Days.zone(current_user.time_zone) %>
-<% title = due ? stage.cta_label : "Commit" %>
+<% title = step_due ? stage.cta_label : "Commit" %>
 <% manual = due && d.manual_commit? %>
 <%= render layout: "dashboard/boost_sheet", locals: { id: "commit-dialog", title: title, open: open } do %>
   <section class="boosts__group" data-testid="commit-dialog">
@@ -35,6 +39,14 @@
         <%= form.url_field :repo_url, class: "input", required: true, maxlength: Project::URL_MAX, placeholder: "https://gitlab.com/you/your-repo", autocomplete: "off" %>
         <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>
       <% end %>
+      <% if current_user.github_opted_out? %>
+        <%= button_to "Connect GitHub instead", "/auth/github", method: :post, class: "btn btn--sm btn--ghost", form: { data: { turbo: false } } %>
+      <% end %>
+    <% elsif manual && v2 %>
+      <%# There is no "I've committed" in the redesign: commits on another host (or with GitHub switched off) are not looked for, and the ship needs no commit first. -%>
+      <p class="boosts__big">Nothing to commit here.</p>
+      <p class="muted">Your git link: <%= current_user.active_project.repo_url.delete_prefix("https://") %></p>
+      <p>Battletown can't see commits there, so it doesn't ask for one. Keep coding and ship when the bar is full.</p>
       <% if current_user.github_opted_out? %>
         <%= button_to "Connect GitHub instead", "/auth/github", method: :post, class: "btn btn--sm btn--ghost", form: { data: { turbo: false } } %>
       <% end %>

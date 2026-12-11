@@ -225,6 +225,44 @@ class Ships::WindowTest < ActiveSupport::TestCase
     assert_equal 600, Ships::Window.seconds_after(@project, commit)
   end
 
+  # --- positions: where commits fall in the window, for the bar's commit marks ---
+
+  test "positions is the window's coded seconds before each time, the complement of seconds_after, for every time at once" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(1800, commit - 2.hours)
+    credited(1200, commit - 1.hour)
+    credited(600, commit + 2.hours)
+    times = [ commit - 3.hours, commit - 90.minutes, commit, commit + 5.hours ]
+    positions = Ships::Window.positions(@project, times)
+    assert_equal [ 0, 1800, 3000, 3600 ], positions
+    times.each_with_index { |time, index| assert_equal 3600 - Ships::Window.seconds_after(@project, time), positions[index] }
+  end
+
+  test "positions cuts a late sync the same way seconds_after does: a sync a minute after the time carries at most a minute past it" do
+    commit = Time.utc(2026, 11, 10, 12)
+    credited(3 * HOUR, commit + 1.minute)
+    assert_equal [ 3 * HOUR - 60 ], Ships::Window.positions(@project, [ commit ])
+  end
+
+  test "positions is empty for no times, zeros with nothing linked or no coding, and in the order of the times" do
+    assert_equal [], Ships::Window.positions(@project, [])
+    assert_equal [ 0, 0 ], Ships::Window.positions(@project, [ Time.utc(2026, 11, 10), Time.utc(2026, 11, 11) ])
+    bare = make_project(@user, name: "Bare", hackatime: nil)
+    assert_equal [ 0 ], Ships::Window.positions(bare, [ Time.utc(2026, 11, 10) ])
+    early = Time.utc(2026, 11, 10, 8)
+    credited(900, early)
+    assert_equal [ 900, 0 ], Ships::Window.positions(@project, [ early + 1.day, early - 1.day ])
+  end
+
+  test "positions reads the ledger once however many times it is given: the ships that matter and the rows, two queries with the names at hand" do
+    credited(900, Time.utc(2026, 11, 10, 8))
+    times = Array.new(20) { |index| Time.utc(2026, 11, 10, 9) + index.hours }
+    queries = []
+    counter = ->(*, payload) { queries << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { Ships::Window.positions(@project, times, names: [ "space-farm" ]) }
+    assert_equal 2, queries.size, queries.inspect
+  end
+
   # Time coded on the previous ship's last date AFTER it was sent belongs to the next window (the ledger is append-only, so the ship's frozen day
   # holds only what was recorded before it was submitted).
   def record(date, seconds, at, hackatime: "space-farm")

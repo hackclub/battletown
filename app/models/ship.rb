@@ -143,6 +143,17 @@ class Ship < ApplicationRecord
 
   def open? = OPEN_STATUSES.include?(status)
 
+  # The same rule as the `window_taken` scope, for a ship already in hand: its window is spoken for (submitted, approved or rejected, or its hours spent).
+  def window_taken? = WINDOW_STATUSES.include?(status) || status == "rejected" || hours_spent
+
+  # The player's changes-needed ships that kept their place in a fallen boss's kill (`boss_counted`) and whose hours overlap `names`: matched by Hackatime name, or by project for a
+  # legacy ship with none. Rows of [project_id, hackatime_projects, *extra], one read. Ships::Submit freezes the damage they already dealt (`boss_hit_seconds`); the ship pop-up
+  # leaves its damage card out when there is any overlap.
+  def self.boss_counted_overlapping(user_id:, project_id:, names:, extra: [])
+    where(user_id: user_id, status: "changes_needed", boss_counted: true).pluck(:project_id, :hackatime_projects, *extra)
+      .select { |held_project_id, held_names, *| held_names.empty? ? held_project_id == project_id : (held_names & names).any? }
+  end
+
   # Sent back by a reviewer, either way.
   def sent_back? = SENT_BACK_STATUSES.include?(status)
 

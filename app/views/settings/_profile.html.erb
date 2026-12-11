@@ -25,7 +25,7 @@
 
   <%# The same pace slider as the onboarding schedule step (onboardings/_pace_slider and its pace-slider controller), saved with this form. -%>
   <% pace_prize = current_user.goal %>
-  <% paces = onboarding_offered_paces(pace_prize) %>
+  <% paces = onboarding_offered_paces(pace_prize, plan: onboarding_pace_plan) %>
   <% if paces.size > 1 %>
     <fieldset class="settings__pace" id="settings-pace">
       <legend class="settings__pace-title">How long can you code each day?</legend>

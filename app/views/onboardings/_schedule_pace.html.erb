@@ -2,7 +2,8 @@
     the answer (the days the person already has, else every day; the time they have, else 6 pm) so the same back end
     accepts them. The pace is a slider with a Continue button (the shared single-choice rows when only one pace is left). The time zone is the browser's own, sent in a hidden field. %>
 <% prize = onboarding_saved_prize if subject.prize_key_in_database.present? %>
-<% paces = onboarding_offered_paces(prize) %>
+<% plan = onboarding_pace_plan %>
+<% paces = onboarding_offered_paces(prize, plan: plan) %>
 <% preselect = (Onboarding::Story.pace_for(onboarding_wish, prize.hours, paces) if prize && onboarding_wish) %>
 <% days = User::DAYS %>
 <%= form_with model: subject, scope: :user, url: onboarding_step_path("schedule"), method: :patch, data: { controller: "browser-time-zone" } do |f| %>
@@ -20,7 +21,7 @@
     <% else %>
       <%# One pace is all that is left (none finishes in time): nothing to slide, so the one row, as before. %>
       <%= render "onboardings/choice_group", name: "user[pace_minutes]", options: paces.each_with_index.map { |minutes, index|
-            { value: minutes, label: pace_text(minutes), detail: onboarding_days_text(prize, minutes), checked: (subject.pace_minutes || preselect) == minutes,
+            { value: minutes, label: pace_text(minutes), detail: onboarding_days_text(prize, minutes, plan: plan), checked: (subject.pace_minutes || preselect) == minutes,
               id: (index.zero? ? "user_pace_minutes" : "user_pace_minutes_#{minutes}") } } %>
     <% end %>
   <% end %>

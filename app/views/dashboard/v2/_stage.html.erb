@@ -1,0 +1,47 @@
+<%# locals: (d:, prize_record: nil, sticker_unlock: nil, quest_items: nil, tour: false) -%>
+<%# The v2 stage (flag `dashboard_v2`): one section, like the stage it replaces, carrying the same boss controllers so the live health bar, the fighters and the
+    live pushes work unchanged. Its children, in reading order: the heading for assistive tech; the top row (the coin tag, the day strip, the prize's cell); the gear with
+    the streak chip and the Quests marker beside it and the sticker and the Quests card hanging under it; the boss bar; the arena; and the band along the bottom with the bar, its marks and
+    the one button. The boss bar and the arena are the very partials dashboard/_stage renders (dashboard/_boss_bar, _arena), so both stages draw the same HTML; the prize
+    stands in the strip, not on the hill. The calendar panel (dashboard/v2/_calendar) hangs under the strip and follows it in the markup. Styles: dashboard_v2.css. -%>
+<% boss = d.boss %>
+<%# Your own circle and your teammates' open the team pop-up (flag `team`), so it opens even when the team is full and has no "+" places. -%>
+<% crew_on = Features.enabled?(:team) && boss.boss? %>
+<% crew_keys = crew_on ? crew_stage_keys(boss) : [] %>
+<% live = boss.boss? && Bosses::Live.enabled? %>
+<% controllers = [ ("boss-fighters" if boss.boss?), ("boss-live" if live), "calendar-panel" ].compact.join(" ") %>
+<% actions = [ ("turbo:before-cache@document->boss-fighters#stop" if boss.boss?), ("turbo:before-cache@document->boss-live#disconnect" if live),
+               "keydown@document->calendar-panel#keydown click@document->calendar-panel#clickOutside focusin@document->calendar-panel#focusOutside turbo:before-cache@document->calendar-panel#reset" ].compact.join(" ") %>
+<section class="stage stage--v2 on-map stage--<%= boss.state.to_s.dasherize %>" aria-labelledby="stage-title" data-controller="<%= controllers %>" data-action="<%= actions %>"
+         <% if boss.boss? %>data-boss-fighters-url-value="<%= boss_fighters_path %>" data-boss-id="<%= boss.boss_id %>" data-damage-text="<%= boss.contributed_text %>" data-boss-live-own-key-value="<%= boss.own_key %>"<% if crew_on %> <%= tag.attributes(data: { boss_fighters_crew_url_value: new_crew_invite_path, boss_fighters_crew_keys_value: crew_keys.to_json }) %><% end %><% end %>>
+  <%# What the page is about, said once in words for assistive tech (the section is named by it). -%>
+  <h2 id="stage-title" class="visually-hidden"><%= d.stage.headline %></h2>
+
+  <%# The top row: the coin balance (the Armoury's own tag, information only), then the day strip with the prize's cell at its end. -%>
+  <div class="stage__prize-area stage__hud">
+    <div class="stage__coins">
+      <span class="visually-hidden">You have </span><%= render "shop/item_tag", amount: d.coin_total %><span class="visually-hidden">.</span>
+    </div>
+    <%= render "dashboard/v2/week", d: d, strip: d.week_strip, prize_cell: render("dashboard/v2/prize_cell", d: d, prize_record: prize_record).presence %>
+  </div>
+
+  <%# The calendar panel (hidden until a day of the strip is clicked): it hangs under the strip, so it follows the top row in reading order. -%>
+  <%= render "dashboard/v2/calendar", d: d, prize_record: prize_record %>
+
+  <%# The settings gear (top right) with the streak chip beside it: the account menu, with the free sticker's progress bar and the Quests card (flag `quests`) hanging under it, as before. -%>
+  <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/v2/quests", items: quest_items if quest_items %></div><% end %>
+  <%# One quest-sheet controller for the Quests marker in the bar and the sheet in the Quests card. -%>
+  <% quests_on = quest_items&.any? %>
+  <div class="stage__gear"<%= tag.attributes(data: { controller: "quest-sheet" }) if quests_on %>>
+    <div class="stage__gear-bar"><%= render "dashboard/v2/streak_chip", d: d, chip: d.streak_chip %><%= render "dashboard/v2/quests_marker", items: quest_items if quests_on %><%= render "layouts/account_menu", name: account_menu_name, admin: true, tour: tour %></div>
+    <%= flow %>
+  </div>
+
+<%= render "dashboard/boss_bar", boss: boss, prize_link: "" -%>
+
+  <% if boss.state != :none %>
+<%= render "dashboard/arena", boss: boss, prize_link: "", crew_on: crew_on -%>
+  <% end %>
+
+  <%= render "dashboard/v2/band", d: d %>
+</section>

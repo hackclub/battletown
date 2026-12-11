@@ -1,0 +1,44 @@
+<%# locals: (boss:, prize_link:) -%>
+<%# The boss's health bar and what hangs on it (shared by the stage and the v2 stage, so both draw the same HTML). With no boss, the message and the prize. -%>
+  <div class="stage__top">
+    <% if boss.state == :none %>
+      <p class="stage__none">A boss is on its way.</p>
+      <div class="stage__prize-flow"><%= prize_link %></div>
+    <% else %>
+      <div class="progress progress--boss stage__health">
+        <label for="stage-boss-health" class="visually-hidden" data-boss-fighters-target="bossLabel"><%= boss.boss_name %>, boss, health</label>
+        <%# The bar and what sits on it, and nothing else: the plates are positioned over this box, so they can never land on the note below it. -%>
+        <div class="stage__bar-wrap">
+          <progress id="stage-boss-health" class="progress__bar stage__bar" max="100" value="<%= boss.health_percent %>" aria-describedby="stage-boss-summary" data-boss-fighters-target="bar"><%= boss.health_text %></progress>
+          <%# The lighter segment at the right end of the health left: what everybody's unshipped hours would deal if they were all shipped now
+              (Bosses::Preview). Decoration for the eyes only (the same fact is in words in the summary below), shown while it has a value. Its place
+              and width are custom properties that boss_fighters_controller.js sets from these two data attributes (the CSP has no style attributes). -%>
+          <% preview = boss.preview %>
+          <span class="stage__preview-lane" aria-hidden="true">
+            <span class="stage__preview" data-boss-fighters-target="preview" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>></span>
+          </span>
+          <%# The same segment as something to point at: a button over it (focusable, so a tap on a phone and the keyboard open it as well as the pointer) with
+              a card that says in words what it is and how much (Bosses::Presenter#preview_tip, one short line, kept current by boss_fighters_controller.js). The segment itself
+              is clipped to the bar's shape, so the card cannot live inside it. Hidden with the segment. Its place is the segment's (--left, --preview, set by the controller). -%>
+          <div class="stage__preview-tip-lane" data-boss-fighters-target="previewHit" data-left="<%= boss.health_percent %>" data-percent="<%= preview&.fetch(:percent) %>" <%= "hidden" unless preview %>>
+            <button type="button" class="stage__preview-hit" aria-label="<%= boss.preview_text || "Coded but not shipped yet" %>" aria-describedby="stage-preview-tip"></button>
+            <span class="stage__tip stage__preview-tip" id="stage-preview-tip" role="tooltip">
+              <span data-boss-fighters-target="previewTip"><%= boss.preview_tip %></span>
+            </span>
+          </div>
+          <%# The boss's name and what is left (as on a fighting game's health bar). Said once for assistive tech, in the label and the summary. On a wide
+              screen both sit on the bar (a long name is cut short with an ellipsis, its whole text in the tooltip); on a phone the name takes its own
+              lines above the bar, so even a 60-letter name is read in full, and only the short "HP left" stays on the bar. -%>
+          <div class="stage__plates" aria-hidden="true">
+            <span class="stage__plate stage__plate--name"><span class="stage__plate-text" title="<%= boss.boss_name %>" data-boss-fighters-target="name"><%= boss.boss_name %></span></span>
+            <span class="stage__plate"><span class="stage__plate-text" data-boss-fighters-target="plate"><%= boss.health_text %></span></span>
+          </div>
+        </div>
+        <span class="progress__text visually-hidden" data-boss-fighters-target="healthText"><%= boss.health_text %></span>
+        <p id="stage-boss-summary" class="visually-hidden" data-boss-fighters-target="summary"><%= boss.stage_summary %></p>
+      </div>
+      <%# Under the bar, never on it: the note that the last boss fell and the next one arrived. Live from boss_fighters_controller.js; on load it
+          carries the note for a boss that took over within the last day (empty otherwise: the CSS hides an empty one). -%>
+      <p class="stage__announce" role="status" aria-live="polite" data-boss-fighters-target="announce"><%= boss.spawn_note %></p>
+    <% end %>
+  </div>

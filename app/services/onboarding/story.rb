@@ -59,8 +59,7 @@ module Onboarding
 
     # The day the prize is earned at that pace (day one is today).
     def date_at(hours, minutes, from: today)
-      days = days_to_earn(hours, minutes)
-      from + (days - 1) if days
+      Pace::Needed.eta(hours.to_r * 3600, minutes, from: from)
     end
 
     def date_text(date) = date.strftime("%B %-d")
@@ -110,8 +109,7 @@ module Onboarding
       days = DailyTime.days_left(today: today, ends_on: ends_on) if days == :program
       return unless days.is_a?(Integer) && days.positive? && hours.to_f.positive?
 
-      needed = (hours.to_r * 60 / days).ceil
-      paces.find { |pace| pace >= needed } || paces.max
+      Pace::Needed.call(seconds_left: hours.to_r * 3600, days_left: days, grid: paces).minutes
     end
 
     def hours_phrase(hours) = "#{hours} #{hours == 1 ? 'hour' : 'hours'}"

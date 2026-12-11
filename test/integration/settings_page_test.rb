@@ -73,6 +73,17 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
     assert_equal 120, @user.reload.pace_minutes, "a pace that is not one of the stops is ignored"
   end
 
+  test "the pace slider offers the whole grid for what is still to earn, and a 45 or 90 minute pace saves" do
+    sign_in_as @user
+    get settings_path
+    assert_select "#profile .slider__stop", User::PACES.size
+    assert_select "#profile .slider__stop[data-minutes='45']", 1
+    [ 15, 45, 90 ].each do |minutes|
+      patch settings_profile_path, params: { user: { pace_minutes: minutes } }
+      assert_equal minutes, @user.reload.pace_minutes, "#{minutes} is on the grid"
+    end
+  end
+
   test "the profile section has a display name and the Slack choice, and no visibility switch" do
     sign_in_as @user
     get settings_path
