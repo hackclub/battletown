@@ -300,6 +300,9 @@ module Dashboard
 
     # --- the active project (nil when the user has none) ---
 
+    # The player's active project, read once for the whole dashboard.
+    def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
+
     def project
       return @project if defined?(@project)
 
@@ -531,10 +534,6 @@ module Dashboard
       Dashboard::CommitProgress.load(user: user, project: active, window_seconds: project.window_seconds, now: now, fresh: @fresh_commits, quick: !@fresh_commits)
     end
 
-    # The player's active project, read once for the whole dashboard.
-    def active_project = defined?(@active_project) ? @active_project : (@active_project = user.active_project)
-    public :active_project
-
     def build_project
       active = active_project
       return unless active
@@ -555,12 +554,9 @@ module Dashboard
                        readiness: readiness, reason: readiness_reason(readiness),
                        can_ship: readiness == :ready, ship: shown && ship_summary(shown),
                        details_needed: active.repo_url.blank?, first_ship: window.first_ship, window_start: window.start_date,
-                       last_ship_id: recent.find { |ship| window_taken?(ship) }&.id, hackatime_names: links,
+                       last_ship_id: recent.find(&:window_taken?)&.id, hackatime_names: links,
                        window_today_seconds: window.seconds_by_date[today_date].to_i)
     end
-
-    # The same rule as Ship.window_taken: the ship's window is spoken for (submitted, approved or rejected, or its hours spent).
-    def window_taken?(ship) = Ship::WINDOW_STATUSES.include?(ship.status) || ship.status == "rejected" || ship.hours_spent
 
     # A waiting ship does not stop the next one: while the hours for another ship are there, the step is to ship them. With nothing to ship yet it stays the
     # waiting ship's step (view it). A draft already started, or two ships waiting, leaves nothing to ship.

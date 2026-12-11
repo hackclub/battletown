@@ -25,11 +25,9 @@ module Dashboard
     end
     private_class_method :hp_for
 
-    # The same ships Ships::Submit reads for `boss_hit_seconds` (by Hackatime name, or by project for a legacy ship with none), one read. Whole ships, not days: any overlap hides the card.
+    # The same ships Ships::Submit reads for `boss_hit_seconds` (Ship.boss_counted_overlapping), one read. Whole ships, not days: any overlap hides the card.
     def self.boss_hit_before?(user, project)
-      Ship.where(user_id: user.id, status: "changes_needed", boss_counted: true).pluck(:project_id, :hackatime_projects).any? do |project_id, names|
-        names.empty? ? project_id == project.id : (names & project.hackatime_names).any?
-      end
+      Ship.boss_counted_overlapping(user_id: user.id, project_id: project.id, names: project.hackatime_names).any?
     end
     private_class_method :boss_hit_before?
   end

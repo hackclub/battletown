@@ -18,6 +18,28 @@ class ShipTest < ActiveSupport::TestCase
                submitted_at: Time.current }.merge(attrs))
   end
 
+  test "window_taken? is the window_taken scope's rule for a ship in hand: submitted, approved and rejected ships, and any ship whose hours are spent" do
+    taken = %w[submitted approved rejected]
+    Ship::STATUSES.each do |status|
+      assert_equal taken.include?(status), Ship.new(status: status, hours_spent: false).window_taken?, status
+      assert Ship.new(status: status, hours_spent: true).window_taken?, "#{status} with its hours spent"
+    end
+  end
+
+  test "boss_counted_overlapping finds the changes-needed ships that kept their place in a kill, by Hackatime name or by project for a legacy ship" do
+    other = make_project(@user, name: "Other", hackatime: nil)
+    named = build_ship(status: "changes_needed", rejection_reason: "Fix it.", reviewed_at: Time.current, boss_counted: true, hackatime_projects: [ "space-farm" ], project: @project)
+    named.save!(validate: false)
+    legacy = build_ship(status: "changes_needed", rejection_reason: "Fix it.", reviewed_at: Time.current, boss_counted: true, hackatime_projects: [], project: other)
+    legacy.save!(validate: false)
+    build_ship(status: "changes_needed", rejection_reason: "Fix it.", reviewed_at: Time.current, boss_counted: false, hackatime_projects: [ "uncounted" ]).save!(validate: false)
+    rows = ->(project, names) { Ship.boss_counted_overlapping(user_id: @user.id, project_id: project.id, names: names, extra: [ :coded_seconds ]) }
+    assert_equal [ [ @project.id, [ "space-farm" ], 3600 ] ], rows.call(@project, [ "space-farm", "other" ])
+    assert_empty rows.call(@project, [ "elsewhere" ])
+    assert_equal [ other.id ], rows.call(other, []).map(&:first), "a legacy ship with no names matches by project"
+    assert_empty Ship.boss_counted_overlapping(user_id: @other_user.id, project_id: @project.id, names: [ "space-farm" ])
+  end
+
   test "a complete ship is valid and keeps its snapshot" do
     ship = build_ship
     assert ship.valid?, ship.errors.full_messages.to_sentence
