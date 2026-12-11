@@ -49,9 +49,18 @@ class AdminChartHelperTest < ActionView::TestCase
 
   test "paired series read as one number a day, in legend order; the hours format reads 12.5 h" do
     html = admin_columns(dates(3), [ { name: "Sent", values: [ 2, 0, 6 ] }, { name: "Approved", values: [ 1, 0, 3 ] } ], label: "x")
-    assert_equal %w[2/1 0/0 6/3], texts(html).map(&:text)
+    assert_equal %w[2 1 0 6 3], texts(html).map(&:text)
     hours = admin_columns(dates(2), [ { name: "Hours", values: [ 12.5, 0.4 ] } ], label: "x", on_bar: ->(amount) { "#{admin_compact_number(amount)} h" }) # a caller may still add a unit
     assert_equal [ "12.5 h", "0.4 h" ], texts(hours).map(&:text)
+  end
+
+  test "a pair's labels sit over their own bars, and an empty day has one 0 centered on its slot" do
+    html = admin_columns(dates(2), [ { name: "Sent", values: [ 0, 8 ] }, { name: "Approved", values: [ 0, 4 ] } ], label: "x")
+    nodes = texts(html)
+    assert_equal %w[0 8 4], nodes.map(&:text)
+    assert_equal "25.0%", nodes[0]["x"].sub(/\.0+%/, ".0%")
+    assert_operator nodes[1]["x"].to_f, :<, nodes[2]["x"].to_f
+    assert_operator nodes[1]["x"].to_f, :>, 50
   end
 
   test "ten thousand sign-ups on 28 slots still produce finite figures" do

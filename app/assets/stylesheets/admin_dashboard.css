@@ -63,7 +63,14 @@
 .admin-chart__name { font-size: var(--text-sm); font-weight: 700; }
 .admin-chart figcaption strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
 .admin-chart figcaption small, .admin-split figcaption small { color: var(--color-text-muted); }
-.admin-chart__scroll { display: flex; flex-direction: row-reverse; overflow-x: auto; padding-block-start: var(--space-1); } /* row-reverse starts the scroll at the newest day */
+.admin-chart__scroll { display: flex; flex-direction: row-reverse; overflow-x: auto; scroll-snap-type: x mandatory; padding-block-start: var(--space-1); }
+.admin-chart__snaps { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.admin-chart__snap { flex: 1; scroll-snap-align: end; }
+/* A chart too narrow for its numbers scrolls; where the browser can tie an animation to the scroll, the old edge fades while there is more to scroll to, so no number shows half cut.
+   The timeline only exists while the chart really scrolls, so a chart that fits is never faded. */
+@keyframes admin-chart-fade { from { mask-image: linear-gradient(to right, transparent, #000 1.25rem); } 99% { mask-image: linear-gradient(to right, transparent, #000 1.25rem); } to { mask-image: none; } }
+@supports (animation-timeline: scroll()) { .admin-chart__scroll { animation: admin-chart-fade linear both; animation-timeline: scroll(self inline); } }
+@media (min-width: 48rem) { .admin-chart:has(.admin-chart__scroll) { grid-column: 1 / -1; } } /* a bar chart takes its whole row, so every day's number fits with no scrolling */ /* row-reverse starts the scroll at the newest day */
 .admin-chart__plot { position: relative; flex: 0 0 auto; inline-size: max-content; min-inline-size: 100%; }
 .admin-chart__sizer { display: block; max-inline-size: none; }
 .admin-chart__values { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
