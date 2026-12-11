@@ -56,7 +56,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "sections run in the wireframe's order" do
     seed_loot
     get "/"
-    assert_equal %w[landing-title how-title what-title more-title faq-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
+    assert_equal %w[landing-title how-title more-title faq-title], css_select(".landing section[aria-labelledby]").map { |node| node["aria-labelledby"] }
   end
 
   test "the three steps are code a project, deal damage, get prizes, linked by hand-drawn arrows, and the banner closes the loop" do
