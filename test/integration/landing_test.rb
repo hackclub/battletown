@@ -401,7 +401,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "voyage uses his original hero painting (with the boss and the fighter) at four widths, and no separate boss picture" do
     get "/?hero=voyage"
     art = css_select(".lc-backdrop img").first
-    assert_match(%r{hero-art-v2-1920}, art["src"])
+    assert_match(%r{hero-art-v3-1920}, art["src"])
     %w[1280w 1920w 2880w 3840w].each { |w| assert_match(/#{w}/, art["srcset"]) }
     assert_equal "100vw", art["sizes"]
     assert_select ".lc-boss", 0

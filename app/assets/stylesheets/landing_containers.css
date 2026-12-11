@@ -433,8 +433,8 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* the new, more saturated painting fills the whole hero at full height (cover, anchored right so the boss and the fighter stay in view) and is dimmed with a navy tint: even over all of it, a bit deeper behind the words */
 .landing--lc[data-hero="voyage"] .lc-backdrop { background: #1c2a66; }
 .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; }
-/* The darkening (his pick, formerly ?dim=2): a navy tint, deeper behind the words, over the painting with a little contrast and no saturation boost. --p* are the phone's top, middle and bottom tint, --d* the desktop's left, middle and right. */
-.landing--lc[data-hero="voyage"] { --dim-filter: contrast(1.1) saturate(0.97); --pa: 0.56; --pb: 0.3; --pc: 0.2; --da: 0.56; --db: 0.28; --dc: 0.16; }
+/* The darkening (his pick, version A, as at 5f88f0a1): a flat navy tint, deeper behind the words, no filters. --p* are the phone's top, middle and bottom tint, --d* the desktop's left, middle and right. */
+.landing--lc[data-hero="voyage"] { --dim-filter: none; --pa: 0.62; --pb: 0.44; --pc: 0.36; --da: 0.6; --db: 0.4; --dc: 0.32; }
 .landing--lc[data-hero="voyage"] .lc-backdrop img { filter: var(--dim-filter); }
 .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / var(--pa)), rgb(10 22 64 / var(--pb)) 45%, rgb(10 22 64 / var(--pc))); mix-blend-mode: normal; }
 .landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
