@@ -8,7 +8,7 @@
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" data-hero="<%= @hero %>" data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
@@ -42,13 +42,19 @@
         </p>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
         <div class="lc-hero__actions"><div class="lc-combo">
-                    <div class="lc-btn" data-landing-dock-target="watch">
+          <%# The three Hack Club stickers fan out from behind the button's right end, from one pivot (decorative: aria-hidden, no clicks). -%>
+          <div class="lc-btn" data-landing-dock-target="watch">
             <% if @program %>
               <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
               <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
             <% else %>
               <%= render "landing/cta", label: "Sign up for free stickers", cta: "hero" %>
             <% end %>
+            <span class="lc-fan" aria-hidden="true">
+              <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "lc-fan__card lc-fan__card--1", width: 586, height: 311 %>
+              <%= image_tag "landing/sticker-boba.png", alt: "", class: "lc-fan__card lc-fan__card--2", width: 492, height: 616 %>
+              <%= image_tag "landing/sticker-hack-to-the-future.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 661, height: 376 %>
+            </span>
           </div>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div></div>

@@ -235,15 +235,10 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-tag--1", minimum: 1
   end
 
-  test "?hero=1..3 picks the hero layout and the button is the one entry point" do
-    %w[1 2 3].each do |v|
-      get "/", params: { hero: v }
-      assert_select ".landing[data-hero='#{v}']"
-      assert_select ".lc-hero .lc-btn a.cta", 1
-      assert_select ".lc-fan", 0
-    end
-    get "/", params: { hero: "x" }
-    assert_select ".landing[data-hero='1']"
+  test "the three Hack Club stickers fan out behind the hero button, decorative only" do
+    get "/"
+    assert_select ".lc-hero .lc-btn a.cta", 1
+    assert_select ".lc-hero .lc-btn .lc-fan[aria-hidden=true] img.lc-fan__card", 3
   end
 
   test "no loot, no tags and no more-loot section when the catalogue has none of those prizes" do

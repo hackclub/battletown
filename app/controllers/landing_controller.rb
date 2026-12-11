@@ -16,9 +16,6 @@ class LandingController < ApplicationController
   # Slashed-price tag styles on the prizes (?tag=1..3, 1 the default), for comparing: 1 one white pill, 2 a two-tier tag, 3 hand-marked.
   TAG_STYLES = %w[1 2 3].freeze
 
-  # Hero layouts for comparing (?hero=1..3, 1 the default): 1 tagline-led split, 2 centered, 3 text panel.
-  HERO_STYLES = %w[1 2 3].freeze
-
   def show
     return redirect_to dashboard_path if signed_in? && current_user.onboarded?
 
@@ -28,7 +25,6 @@ class LandingController < ApplicationController
     @hill = HILLS.include?(params[:hill]) ? params[:hill] : DEFAULT_HILL
     @bg = BG_STYLES.include?(params[:bg]) ? params[:bg] : BG_STYLES.first
     @tag_style = TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
-    @hero = HERO_STYLES.include?(params[:hero]) ? params[:hero] : HERO_STYLES.first
     @proof = PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN
