@@ -52,7 +52,7 @@ module Dashboard
 
     def weeks
       @weeks ||= begin
-        last = [ week_start + (MAX_WEEKS - 1) * 7, (prize_date || ends_on || today).beginning_of_week(:monday) ].min
+        last = [ week_start + (MAX_WEEKS - 1) * 7, ([ ends_on, prize_date ].compact.max || today).beginning_of_week(:monday) ].min
         count = [ (last - week_start).to_i / 7, 0 ].max + 1
         (0...count).map { |index| week(week_start + index * 7, index) }
       end

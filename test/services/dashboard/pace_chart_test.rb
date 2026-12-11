@@ -24,23 +24,21 @@ class Dashboard::PaceChartTest < ActiveSupport::TestCase
     assert_nil chart
   end
 
-  test "one line for each pace the calendar offers: the goal pace, a faster one that gets there, and one too slow" do
+  test "one line for each pace the calendar offers: the lowest that gets there and the goal pace, never one too slow" do
     result = chart
-    assert_equal [ 30, 45, 60 ], result.lines.map(&:minutes)
-    assert_equal [ :slow, :fast, :goal ], result.lines.map(&:kind)
+    assert_equal [ 45, 60 ], result.lines.map(&:minutes)
+    assert_equal [ :fast, :goal ], result.lines.map(&:kind)
     assert_equal "0 0 330 215", result.view_box
     assert_equal 50, result.price_coins
   end
 
-  test "everything stays inside the frame, a line that lands ends on the price line, one that does not stops short of it" do
+  test "everything stays inside the frame and every line lands: it ends on the price line" do
     result = chart
     coordinates = result.lines.flat_map { |line| [ line.end_x.to_f, line.label_x.to_f ] } + result.labels.map { |label| label.x.to_f }
     assert(coordinates.all? { |x| x.between?(0, Dashboard::PaceChart::WIDTH) })
-    landing = result.lines.select { |line| line.kind != :slow }
+    landing = result.lines
     assert(landing.all? { |line| line.end_y.to_f == result.price_y.to_f })
-    slow = result.lines.find { |line| line.kind == :slow }
-    assert_operator slow.end_y.to_f, :>, result.price_y
-    assert_equal Dashboard::PaceChart::RIGHT.to_f, slow.end_x.to_f, "to the program's last day"
+    assert_nil result.lines.find { |line| line.kind == :slow }
     assert_operator result.start_y, :>, result.price_y, "they start below the price"
     assert_operator result.start_y, :<, result.base_y, "and above the floor"
     assert_operator landing.map { |line| line.end_x.to_f }, :==, landing.map { |line| line.end_x.to_f }.sort.reverse, "the slower the pace the further right it lands"
@@ -49,9 +47,9 @@ class Dashboard::PaceChartTest < ActiveSupport::TestCase
   test "the words say where they are, the price and every line, and no dollars" do
     sentences = chart.description
     assert_match(/\AYou started today at about \d+ coins\. The .+ costs 50 coins\.\z/, sentences.first)
-    assert_equal 4, sentences.size
+    assert_equal 3, sentences.size
     assert(sentences.any? { |text| text.match?(/\AAt 1 hour a day you get it around 29 Dec\.\z/) })
-    assert(sentences.any? { |text| text.match?(/\AAt 30 minutes a day you would not get it by 31 Dec\.\z/) })
+    assert(sentences.none? { |text| text.include?("would not get it") })
     assert_not(sentences.any? { |text| text.include?("$") })
   end
 

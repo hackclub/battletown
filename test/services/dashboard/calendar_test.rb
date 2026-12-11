@@ -27,12 +27,12 @@ class Dashboard::CalendarTest < ActiveSupport::TestCase
     assert_nil presenter.week_strip
   end
 
-  test "weeks run Monday to Sunday from this week through the prize week" do
-    weeks = calendar.weeks # 5 hours at an hour a day lands on Mon 14 Dec
-    assert_equal [ Date.new(2026, 12, 7), Date.new(2026, 12, 14) ], weeks.map(&:start_date)
-    assert_equal [ Date.new(2026, 12, 13), Date.new(2026, 12, 20) ], weeks.map(&:end_date)
-    assert_equal [ "This week", "Next week" ], weeks.map(&:label)
-    assert_equal [ "Dec 7–13", "Dec 14–20" ], weeks.map(&:range_text)
+  test "weeks run Monday to Sunday from this week through the week the program ends" do
+    weeks = calendar.weeks # 5 hours at an hour a day lands on Mon 14 Dec; the program ends Thu 31 Dec
+    assert_equal [ Date.new(2026, 12, 7), Date.new(2026, 12, 14), Date.new(2026, 12, 21), Date.new(2026, 12, 28) ], weeks.map(&:start_date)
+    assert_equal [ Date.new(2026, 12, 13), Date.new(2026, 12, 20), Date.new(2026, 12, 27), Date.new(2027, 1, 3) ], weeks.map(&:end_date)
+    assert_equal [ "This week", "Next week" ], weeks.first(2).map(&:label)
+    assert_equal [ "Dec 7–13", "Dec 14–20", "Dec 21–27", "Dec 28 – Jan 3" ], weeks.map(&:range_text)
     assert(weeks.all? { |week| week.days.size == 7 && week.days.first.date.monday? })
   end
 

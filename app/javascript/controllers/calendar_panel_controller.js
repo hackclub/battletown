@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { REOPEN_KEY } from "controllers/goal_autosave_controller"
 
 // The calendar panel on the v2 dashboard (dashboard/v2/_calendar), opened from any day of the strip. It sits on the stage, which holds both the strip's day buttons
 // (the "day" targets) and the panel (the "root" and "panel" targets). It is a panel, not a modal pop-up: the strip stays lit and in reach above a soft veil, and the
@@ -10,7 +11,7 @@ import { Controller } from "@hotwired/stimulus"
 //     panel, a day or a pop-up) closes it too, so focus is never on a control that sits dimmed under the veil with the panel still open.
 //   - Where the panel hangs, and where its tail points, are measured and written as two custom properties on the root (--cal-top, --cal-tail) through the CSSOM:
 //     the CSP has no inline style attributes, and the properties are all the stylesheet needs. They are measured again when the window is resized.
-//   - While a pop-up is open on top (the Change goal pop-up opens from inside the panel), Escape and clicks belong to that pop-up and leave the panel alone.
+//   - While a pop-up is open on top, Escape and clicks belong to that pop-up and leave the panel alone.
 //   - The stage gets stage--calendar-open while the panel shows, which lifts the strip above the veil. The page cache never keeps it open (turbo:before-cache).
 // Without JavaScript the panel stays hidden and the days do nothing, as they do before the page has loaded.
 const GAP = 14 // px between the strip and the panel: room for the tail
@@ -22,6 +23,19 @@ export default class extends Controller {
   connect() {
     this.opener = null
     this.onResize = () => this.place()
+    this.reopenAfterSave()
+  }
+
+  // The goal slider saves by itself and the page comes back new (goal_autosave_controller.js leaves a flag): the panel the player was in opens again, on today.
+  reopenAfterSave() {
+    let flagged = false
+    try { flagged = sessionStorage.getItem(REOPEN_KEY) === "1"; sessionStorage.removeItem(REOPEN_KEY) } catch { return }
+    if (!flagged) return
+
+    requestAnimationFrame(() => {
+      const today = this.dayTargets.find((button) => button.closest(".week-day--today")) || this.dayTargets[0]
+      if (today && !this.isOpen) this.show(today)
+    })
   }
 
   disconnect() {
@@ -62,14 +76,14 @@ export default class extends Controller {
 
     const target = event.target
     if (!(target instanceof Element)) return
-    // Inside the panel, on a day (toggle's job), or in a pop-up of its own (the Change goal pop-up opened from here): not outside.
+    // Inside the panel, on a day (toggle's job), or in a pop-up of its own: not outside.
     if (this.panelTarget.contains(target) || target.closest("[data-calendar-panel-target~='day']") || target.closest("dialog")) return
 
     this.hide({ refocus: false })
   }
 
   // Focus moved to something else (Tab went on past the panel, to the gear or the fighters sitting under the veil): the panel closes, and focus stays where it went. The days (toggle's
-  // job) and a pop-up of their own (the Change goal pop-up) are not "something else".
+  // job) and a pop-up of their own are not "something else".
   focusOutside(event) {
     if (!this.isOpen) return
 

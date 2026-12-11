@@ -114,25 +114,20 @@ module DashboardHelper
 
     hours = plan.hours_to_go
     ends = needed.ends_on&.then { |date| calendar_date_text(date) }
-    about = "About #{hours} #{'hour'.pluralize(hours)} of coding to go for the #{prize.name}"
+    about = "About #{hours} #{'hour'.pluralize(hours)} to go for the #{prize.name}."
     case needed.state
     when :on_chosen
-      [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.", "You chose #{calendar_pace_words(needed.chosen_minutes)}, and that gets you there in time." ]
+      [ about, nil ] # the badge says they are on track, and the goal slider has the day
     when :raised
-      [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.",
-        "You chose #{calendar_pace_words(needed.chosen_minutes)}, which would not make it#{" by #{ends}" if ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
+      [ about, "#{calendar_pace_words(needed.chosen_minutes)} won't make it#{" by #{ends}" if ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
     else
-      [ "#{about}.", "Even #{calendar_pace_words(needed.minutes)} would land around #{calendar_date_text(needed.eta_date)}, after the program ends#{" on #{ends}" if ends}." ]
+      [ about, "Even #{calendar_pace_words(needed.minutes)} lands after the program ends#{" on #{ends}" if ends}." ]
     end
   end
 
-  # What a pace card says under its pace (Pace::Needed::Option): the day it lands, and where it stands for the player.
-  def calendar_card_words(card, ends_on)
-    if card.reaches
-      "around #{calendar_date_text(card.eta_date)} · #{card.chosen && card.effective ? 'your goal' : (card.chosen ? 'your pick' : 'the least that gets it')}"
-    else
-      [ "won't make it#{" by #{calendar_date_text(ends_on)}" if ends_on}", ("your pick" if card.chosen) ].compact.join(" · ")
-    end
+  # The day the prize lands at a pace, short ("Wed 30 Dec") for the goal slider, judged on the coins still missing (PrizePlan).
+  def goal_slider_date(plan, minutes)
+    plan.eta(minutes).strftime("%a %-d %b") if plan.reaches?(minutes)
   end
 
   # "Follow a guide" goes to Hack Club Jams, the app's one guide destination (Jams::URL; the app has no guide pages of its own).

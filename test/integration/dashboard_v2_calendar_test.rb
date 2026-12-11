@@ -64,7 +64,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
       assert_equal "day", button["data-calendar-panel-target"]
     end
     assert_select "section.stage--v2[data-action~='keydown@document->calendar-panel#keydown'][data-action~='click@document->calendar-panel#clickOutside']", 1
-    assert_select "#calendar-dialog .cal__foot", text: /approved coding at today's rate/
+    assert_select "#calendar-dialog .cal__foot", text: /Dates are estimates/
   end
 
   test "the boss controllers and the panel's share the stage's data-controller" do
@@ -76,8 +76,10 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
   test "the lead is plain words with soft numbers: about, around, and the pace they chose" do
     dashboard
     lead = css_select(".cal__lead").first.text.squish
-    assert_match(/\AAbout 5 hours of coding to go for the .+, so around 14 Dec at 1 hour a day\./, lead)
-    assert_match(/You chose 1 hour a day, and that gets you there in time\./, lead)
+    assert_match(/About 5 hours to go\z/, lead, "short: the badge says on track and the goal slider has the day")
+    assert_select ".cal-prize .cal-prize__name", text: @user.goal.prize.name
+    assert_select ".cal-prize progress#cal-prize-bar[max='50'][value]", 1
+    assert_select ".cal-prize label[for=cal-prize-bar]", 1
     assert_no_match(/\$/, lead)
   end
 
@@ -86,8 +88,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     @user.update_columns(pace_minutes: 15)
     dashboard
     lead = css_select(".cal__lead").first.text.squish
-    assert_match(/so around 31 Dec at 2 hours a day\./, lead)
-    assert_match(/You chose 15 minutes a day, which would not make it by 31 Dec\. 2 hours a day is the least that does\./, lead)
+    assert_match(/15 minutes a day won't make it by 31 Dec\. 2 hours a day is the least that does\./, lead)
     assert_select ".cal-badge--behind", text: /Behind/
   end
 
@@ -101,7 +102,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     dashboard
     assert_match(/You have enough coins for the .+\./, css_select(".cal__lead").first.text)
     assert_select ".pace-chart", 0
-    assert_select ".pace-card", 0
+    assert_select ".cal-goal", 0
     assert_select ".cal-badge", text: /Enough for it/
     assert_select ".cal__body--solo", 1
     assert_select ".cal-grid", 1
@@ -118,20 +119,20 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
 
   # --- the weeks ---
 
-  test "the weeks are a table, Monday first, a row for each week from this one to the prize's" do
+  test "the weeks are a table, Monday first, a row for each week from this one to the end of the program" do
     dashboard
     assert_select "table.cal-grid caption.visually-hidden", text: /Monday to Sunday/
     assert_equal %w[Week Mon Tue Wed Thu Fri Sat Sun], css_select(".cal-grid thead th[scope=col]").map { |th| th.text.strip }
     rows = css_select(".cal-grid tbody tr")
-    assert_equal 2, rows.size, "this week and the one the prize lands in (Mon 14 Dec)"
+    assert_equal 4, rows.size, "this week to the week the program ends (Thu 31 Dec)"
     rows.each do |row|
       days = row.css("td").map { |td| Date.iso8601(td["data-date"]) }
       assert_equal 7, days.size
       assert_predicate days.first, :monday?
       assert_equal days.first.step(days.first + 6).to_a, days, "seven days in a row"
     end
-    assert_equal [ "This week", "Next week" ], css_select(".cal-grid tbody th[scope=row] b").map(&:text)
-    assert_equal [ "This week Dec 7–13", "Next week Dec 14–20" ], css_select(".cal-grid tbody th[scope=row]").map { |th| th.text.squish }
+    assert_equal [ "This week", "Next week" ], css_select(".cal-grid tbody th[scope=row] b").map(&:text).first(2)
+    assert_equal [ "This week Dec 7–13", "Next week Dec 14–20", "Dec 21–27" ], css_select(".cal-grid tbody th[scope=row]").map { |th| th.text.squish }.first(3)
     assert_equal Date.new(2026, 12, 7), Date.iso8601(rows.first.at_css("td")["data-date"])
   end
 
@@ -209,7 +210,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 30, 12)
     get dashboard_path
     assert_select ".cal-cell--prize-day", 0
-    assert_match(/\AAbout \d+ hours of coding to go for the .+\. Even 5 hours a day would land around \d+ \w+, after the program ends on 31 Dec\./, css_select(".cal__lead").first.text.squish)
+    assert_match(/About \d+ hours to go Even 5 hours a day lands after the program ends on 31 Dec\./, css_select(".cal__lead").first.text.squish)
     assert_includes cell(Date.new(2027, 1, 1))["class"], "cal-cell--off-program"
     assert_nil cell(Date.new(2027, 1, 1)).at_css(".cal-cell__value")
     assert_match(/after the program/, words(cell(Date.new(2027, 1, 1))))
@@ -234,11 +235,12 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select "svg text", text: /coins at today's start/
   end
 
-  test "a pace too slow is a dashed red line in the picture and a sentence about not making it" do
+  test "a pace too slow is never drawn: no dashed red line, no sentence about not making it" do
     travel_to Time.utc(2026, 12, 29, 12)
     dashboard
-    assert_select "svg path.pace-chart__line--slow", 1
-    assert_select "ul.pace-chart__words li", text: /would not get it by 31 Dec/
+    assert_select "svg path.pace-chart__line--slow", 0
+    assert_select "ul.pace-chart__words li", text: /would not get it/, count: 0
+    assert_select "svg path.pace-chart__line--goal", 1
   end
 
   test "no chart when nothing is left to earn" do
@@ -247,33 +249,55 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select ".pace-chart", 0
   end
 
-  # --- the pace choices and Change goal ---
+  # --- the goal slider ---
 
-  test "the pace choices: the chosen pace, the lowest that reaches, one too slow, each with its day or its 'won't make it'" do
+  test "the goal is a slider with a stop for each pace that gets the prize, and no pace that cannot is offered" do
     travel_to Time.utc(2026, 12, 25, 12) # seven days left: 45 minutes a day is the lowest that gets five hours
     dashboard
-    cards = css_select(".cal-paces__list .pace-card")
-    assert_equal [ "30 minutes a day", "45 minutes a day", "1 hour a day" ], cards.map { |card| card.at_css("b").text }
-    assert_equal [ "won't make it by 31 Dec", "around 31 Dec · the least that gets it", "around 29 Dec · your goal" ], cards.map { |card| card.at_css("span").text }
-    assert_equal [ "pace-card pace-card--short", "pace-card", "pace-card pace-card--needed" ], cards.map { |card| card["class"] }
-    assert_select ".cal-paces ul[aria-label='Daily pace choices']", 1
-    assert_select ".cal-paces a.cal-change[href='/onboarding/schedule?edit=1'][data-turbo-frame=pace]", text: "Change goal"
+    stops = css_select(".cal-goal .slider__stop").map { |stop| stop["data-minutes"].to_i }
+    assert_equal [ 45, 60, 90, 120, 180, 240, 300 ], stops
+    assert_select ".cal-goal input[type=range]#cal_pace_minutes[min='0'][max='6'][value='1']", 1, "it starts on their own pace (an hour)"
+    assert_select ".cal-goal form[action='/onboarding/schedule'][method=post] input[name=_method][value=patch]", 1
+    assert_select ".cal-goal input[name='user[pace_minutes]'][value='60']", 1
+    assert_select ".cal-goal button, .cal-goal input[type=submit]", 0, "no Save button: it saves by itself"
+    assert_select ".cal-goal form[data-controller=goal-autosave][data-action*='change->goal-autosave#queue']", 1
+    assert_select ".cal-goal .slider__stop[data-minutes='45'] .slider__label", text: "45m"
+    assert_select ".cal-goal .slider__stop[data-minutes='90'] .slider__label", text: "1h 30m", count: 1
+    assert_select ".cal-goal .slider__lands", text: /\AYou'll get your .+ on Tue 29 Dec\z/
+    assert_select ".cal-goal .slider__finish", text: "Tue 29 Dec", count: 1, message: "the readout starts on their own pace's day"
+    assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thu 31 Dec']", 1
   end
 
-  test "the Change goal pop-up is the existing one, here to return focus to the panel's link" do
+  test "a pace that does not get the prize is not the slider's start: it starts on the lowest that does" do
+    travel_to Time.utc(2026, 12, 25, 12)
+    @user.update_columns(pace_minutes: 15)
     dashboard
-    assert_select "#pace-dialog[data-modal-return-focus-value='.cal-change']", 1
-    assert_select "#pace-dialog turbo-frame#pace", 1
-    assert_select ".dashboard--v2 > .stage--v2 + #pace-dialog", 1, "right after the stage, so the modal controller finds the link among its earlier siblings"
+    assert_select ".cal-goal input[type=range][value='0']", 1
+    assert_select ".cal-goal input[name='user[pace_minutes]'][value='45']", 1
+  end
+
+  test "there is no Change goal link or pop-up on the new dashboard, and no pace card" do
+    dashboard
+    assert_select ".cal-change, .pace-card, .cal-paces, #pace-dialog", 0
+    assert_select "a", text: "Change goal", count: 0
     ids = css_select("[id]").map { |node| node["id"] }
     assert_equal [], ids.tally.select { |_id, count| count > 1 }.keys
+  end
+
+  test "no slider when only one pace gets the prize, or when nothing is left to earn" do
+    travel_to Time.utc(2026, 12, 31, 12)
+    dashboard
+    assert_select ".cal-goal", 0
+    travel_back
+    give_coins(@user, 60)
+    dashboard
+    assert_select ".cal-goal", 0
   end
 
   test "flag off: the old page's Change goal pop-up is untouched and there is no panel" do
     Flipper.disable(:dashboard_v2)
     dashboard
-    assert_select ".cal, #calendar-dialog, .cal-grid", 0
-    assert_select ".cal-change", 0
+    assert_select ".cal, #calendar-dialog, .cal-grid, .cal-goal", 0
   end
 
   # --- CSP, privacy and the query budget ---

@@ -2,7 +2,7 @@
 <%# The calendar panel, opened from any day of the strip (controllers/calendar_panel_controller.js). It is not a modal pop-up: the strip stays lit and in reach above it, the panel
     hangs under the strip with a tail pointing at the day that was clicked, and a soft veil dims the rest of the stage. Closed (hidden), it is out of the way for everyone, so
     it costs no reading and no tab stop. Top to bottom: the title with how the chosen pace stands, a lead in plain words (about how long is to go and around when), the weeks
-    Monday to Sunday from this week to the prize's, the pace chart with its words, the legend, the pace choices with Change goal, and the note about estimates.
+    Monday to Sunday from this week to the end of the program, the pace chart with its words, the legend, the goal slider (only paces that get the prize), and the note about estimates.
     Everything is the player's own and worked out on the server (Dashboard::Calendar, PrizePlan, PaceChart): the same read-models the strip uses, so the panel asks the
     database for nothing more. Styles: dashboard_v2.css (.cal*). -%>
 <% plan = d.prize_plan %>
@@ -10,8 +10,7 @@
 <% lead, lead_more = calendar_lead(plan, prize) %>
 <% badge, badge_kind = calendar_badge(plan) %>
 <% chart = d.pace_chart %>
-<% cards = plan ? plan.cards : [] %>
-<% ends_on = plan&.needed&.ends_on %>
+<% paces = plan && !plan.reached? ? plan.paces : [] %>
 <div class="cal" data-calendar-panel-target="root" hidden>
   <div class="cal__veil" aria-hidden="true"></div>
   <section id="calendar-dialog" class="cal__panel" role="dialog" aria-labelledby="calendar-title" tabindex="-1" data-calendar-panel-target="panel">
@@ -28,7 +27,22 @@
         </button>
       </header>
       <div class="cal__body<%= " cal__body--solo" unless chart %>">
-        <p class="cal__lead"><%= lead %><% if lead_more %> <span><%= lead_more %></span><% end %></p>
+        <% if plan && prize && !prize.free && !plan.reached? %>
+          <%# Where the prize stands, as a picture rather than a sentence: its art and name, the coins so far on a bar, and the hours still to go. -%>
+          <div class="cal__lead cal-prize">
+            <span class="cal-prize__art" aria-hidden="true"><%= render "shared/prize_art", image: (prize_record&.cutout_image.presence || prize.image), emoji: prize.emoji, image_class: "cal-prize__image", emoji_class: "cal-prize__emoji" %></span>
+            <div class="cal-prize__body">
+              <p class="cal-prize__name"><%= prize.name %></p>
+              <label class="visually-hidden" for="cal-prize-bar">Coins towards the <%= prize.name %></label>
+              <progress id="cal-prize-bar" class="cal-prize__bar" max="<%= prize.price_coins %>" value="<%= prize.progress_value %>" aria-describedby="cal-prize-coins"><%= prize.progress_text %></progress>
+              <p class="cal-prize__coins" id="cal-prize-coins"><%= prize.progress_text %></p>
+            </div>
+            <p class="cal-prize__togo"><span>About</span> <b><%= plan.hours_to_go %> <%= "hour".pluralize(plan.hours_to_go) %></b> <span>to go</span></p>
+            <% if lead_more %><p class="cal-prize__note"><%= lead_more %></p><% end %>
+          </div>
+        <% else %>
+          <p class="cal__lead"><%= lead %><% if lead_more %> <span><%= lead_more %></span><% end %></p>
+        <% end %>
         <%= render "dashboard/v2/calendar_grid", d: d, prize_record: prize_record %>
         <%= render "dashboard/v2/pace_chart", chart: chart, prize: prize if chart %>
         <ul class="cal-legend" aria-label="What the days mean">
@@ -37,22 +51,8 @@
           <li><i class="cal-legend__swatch" aria-hidden="true"></i>needed each day</li>
           <li><%= render "shared/flame", filled: true, css: "cal-legend__flame" %>streak day (<%= Game::Config.current.quick_seconds / 60 %>m or more)</li>
         </ul>
-        <% if cards.any? || d.pace_changeable? %>
-          <div class="cal-paces">
-            <% if cards.any? %>
-              <ul class="cal-paces__list" aria-label="Daily pace choices">
-                <% cards.each do |card| %>
-                  <li class="<%= class_names("pace-card", "pace-card--needed": card.effective, "pace-card--short": !card.reaches) %>">
-                    <b><%= calendar_pace_words(card.minutes) %></b>
-                    <span><%= calendar_card_words(card, ends_on) %></span>
-                  </li>
-                <% end %>
-              </ul>
-            <% end %>
-            <%= link_to "Change goal", onboarding_step_path("schedule", edit: 1), class: "cal-change", data: { turbo_frame: "pace" } if d.pace_changeable? %>
-          </div>
-        <% end %>
-        <p class="cal__foot">Hours are approved coding at today's rate, so they move as reviewers approve your ships.</p>
+        <%= render "dashboard/v2/goal_slider", d: d, plan: plan, prize: prize, paces: paces if paces.size > 1 %>
+        <p class="cal__foot">Dates are estimates. They can shift as your ships get approved.</p>
       </div>
     </div>
   </section>

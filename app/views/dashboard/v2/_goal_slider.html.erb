@@ -1,0 +1,42 @@
+<%# locals: (d:, plan:, prize:, paces:) -%>
+<%# The daily goal as a slider in the calendar panel, in place of the old pace choices and their Change goal pop-up. One stop for each pace that gets the prize in
+    time (PrizePlan#paces), so a goal that cannot make it is never offered. It is the onboarding pace step's own slider (the pace-slider controller and its markup,
+    onboardings/_pace_slider) on the same save: PATCH /onboarding/schedule with the days, time and time zone the player already has, which answers an onboarded
+    player with a redirect back to the dashboard, so the page comes back with the new goal. There is no Save button: goal_autosave_controller.js sends the form a moment
+    after the slider stops, and the panel opens again on the new page. The player's own pace is the stop it starts on; when theirs does not get
+    the prize it starts on the lowest that does. Every stop can be picked, but only the first and last are labelled (the readout says the rest). The readout's date is short ("Wed 30 Dec"), in a chip.
+    Styles: dashboard.css (.slider), dashboard_v2.css (.cal-goal). -%>
+<% user = d.user %>
+<% current = paces.include?(user.pace_minutes) ? user.pace_minutes : paces.first %>
+<% index = paces.index(current) %>
+<section class="cal-goal" aria-labelledby="cal-goal-title">
+  <h3 class="cal-goal__title" id="cal-goal-title">Your daily goal</h3>
+  <%= form_with scope: :user, url: onboarding_step_path("schedule"), method: :patch, class: "cal-goal__form",
+                 data: { controller: "goal-autosave", action: "change->goal-autosave#queue turbo:before-cache@document->goal-autosave#cancel" } do %>
+    <% User::DAYS.each do |day| %><%= hidden_field_tag "user[coding_day_names][]", day, id: nil %><% end %>
+    <%= hidden_field_tag "user[coding_time]", user.coding_time.presence || OnboardingsHelper::DEFAULT_CODING_TIME, id: nil %>
+    <%= hidden_field_tag "user[time_zone]", user.time_zone, id: nil %>
+    <div class="slider" data-controller="pace-slider">
+      <%= hidden_field_tag "user[pace_minutes]", paces[index], id: nil, data: { pace_slider_target: "field" } %>
+      <div class="slider__body" hidden data-pace-slider-target="body">
+        <p class="slider__readout" aria-live="polite" data-pace-slider-target="readout">
+          <strong class="slider__pace" data-pace-slider-target="pace"><%= pace_text(paces[index]) %> a day</strong>
+          <span class="slider__lands">You'll get your <%= prize.name %> on <b class="slider__finish cal-goal__date" data-pace-slider-target="finish"><%= goal_slider_date(plan, paces[index]) %></b></span>
+        </p>
+        <div class="slider__track" data-pace-slider-target="track">
+          <span class="slider__fill" aria-hidden="true"></span>
+          <input type="range" class="slider__input" id="cal_pace_minutes" min="0" max="<%= paces.size - 1 %>" step="1" value="<%= index %>"
+                 aria-label="Minutes you code on a coding day" data-pace-slider-target="input" data-action="input->pace-slider#change change->pace-slider#change pointerdown->pace-slider#press">
+          <span class="slider__thumb" aria-hidden="true"></span>
+        </div>
+        <ol class="slider__stops" aria-hidden="true">
+          <% paces.each do |minutes| %>
+            <li class="slider__stop" data-pace-slider-target="stop" data-minutes="<%= minutes %>" data-pace="<%= pace_text(minutes) %> a day" data-finish="<%= goal_slider_date(plan, minutes) %>">
+              <span class="slider__mark"></span><span class="slider__label"><%= Dashboard::Duration.compact(minutes * 60) %></span>
+            </li>
+          <% end %>
+        </ol>
+      </div>
+    </div>
+  <% end %>
+</section>
