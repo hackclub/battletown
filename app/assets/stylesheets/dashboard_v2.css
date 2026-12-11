@@ -2,7 +2,7 @@
    `stylesheet_link_tag :app` loads this file on every page, so nothing here may touch a page that has neither. It loads after dashboard.css, which still
    draws the boss bar, the arena, the fighters and the gear; this file re-maps the stage's grid and adds the top row (coin tag, day strip, prize cell, streak chip),
    the Quests heading and the band's bar with its marks. Sizes are rem or follow the window (clamp); nothing is a pixel or an inline style (the CSP has none).
-   The ship pop-up is at the end of this file; the calendar panel and the phone layout's finishing touches come in the next slices. */
+   The Quests marker and the phone layout (under 48rem; the 64rem and 23.74rem steps) follow the strip's rules; the ship pop-up and the calendar panel come after them. */
 
 /* ---- The stage: the top row, the boss bar under it, the arena, the band ---- */
 .stage.stage--v2 {
@@ -178,9 +178,38 @@
 .stage--v2 .stage__next .next-step__row { inline-size: auto; min-inline-size: 14rem; justify-content: center; padding-inline: 1.375rem; font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: -0.02em; }
 .stage--v2 .stage__next .stage__link { justify-self: center; inline-size: min(100%, 36rem); }
 
-/* ---- A phone: the coin tag, the day strip and the gear are smaller (the rest of the phone layout comes with its own slice) ---- */
+/* ---- The Quests marker of the top row (dashboard/v2/_quests_marker): a round blue button beside the streak chip and the gear that opens the Quests sheet. From 64rem the
+   rows stand in the right-hand column and quests.css hides the button, so every rule here is under 64rem (a rule outside would beat quests.css's `display: none`). ---- */
+@media (max-width: 63.99rem) {
+  .stage--v2 .stage__quests-open {
+    position: relative; display: grid; place-items: center; flex: none; inline-size: var(--tap-size); block-size: var(--tap-size); padding: 0; border-radius: 50%;
+    background: var(--color-blue); box-shadow: 0 0.1875rem 0 var(--color-blue-edge); color: var(--color-bg);
+  }
+  .stage--v2 .stage__quests-open:hover { background: var(--color-blue); filter: brightness(1.08); }
+  .stage--v2 .stage__quests-glyph { font: 800 1.5rem/1 var(--font-body); }
+  /* The word under the button, on a deep pill (a part of the button, so it is tapped too). */
+  .stage--v2 .stage__quests-label {
+    position: absolute; inset-block-start: 100%; inset-inline-start: 50%; translate: -50% 0; margin-block-start: 0.3125rem; padding: 0.125rem 0.4375rem 0.1875rem; border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-ink-blue) 72%, transparent); font: 700 var(--text-xs)/1 var(--font-body); white-space: nowrap;
+  }
+  /* The count: a green badge on the button's corner, ringed in the sky's colour. quests.css's [hidden] rule keeps it away at zero, so no display is set here. Dark type: white on this green is under 2:1. */
+  .stage--v2 .stage__quests-count {
+    position: absolute; inset-block-start: -0.375rem; inset-inline-end: -0.375rem; color: var(--color-navy); box-shadow: 0 0 0 2px var(--world-sky-top);
+  }
+  /* With the free-sticker plate under the gear, the word under the marker would stand on it: the bar makes room. */
+  .stage--v2 .stage__gear:has(.sticker-gate) .stage__gear-bar:has(.stage__quests-open) { margin-block-end: 0.875rem; }
+}
+
+/* ---- A phone (under 48rem): the top row is the coin tag on the left and, on the right, the streak chip (compact), the Quests marker and the gear; the strip has a row of its
+   own (yesterday, today, tomorrow and the prize's cell: the container queries above drop the other days); the boss's name stands on a pill over a shorter bar; the band is
+   tighter, with the Ship button the full width of the band under the bar. Nothing is wider than the window: the stage clips what it must (dashboard.css), and these sizes
+   leave room for it at 360px. Only a browser can tell that, see test/integration/dashboard_v2_phone_test.rb. ---- */
 @media (max-width: 47.99rem) {
-  .stage.stage--v2 { --day: 3.125rem; --day-today-w: 4.25rem; --day-today-h: 4.25rem; --prize-cell: 5.25rem; }
+  .stage.stage--v2 {
+    --day: 3.125rem; --day-today-w: 4.25rem; --day-today-h: 4.25rem; --prize-cell: 5.25rem;
+    --bar-h: 2.125rem; --slot-h: clamp(10rem, 24dvh, 14rem);
+    column-gap: var(--space-2);
+  }
   .stage--v2 .stage__coins { --coin: 3.125rem; }
   .stage--v2 .stage__coins .item-tag { min-inline-size: 7rem; padding-block: var(--space-2); padding-inline-end: var(--space-4); }
   .stage--v2 .stage__coins .item-tag__price { font-size: var(--text-md); }
@@ -194,11 +223,37 @@
   .stage--v2 .week__dots { gap: 0.3125rem; padding-inline: 0.1875rem; }
   .stage--v2 .week__dots i { inline-size: 0.375rem; block-size: 0.375rem; }
   .stage--v2 .stage__prize--cell .stage__prize-image { max-inline-size: 4.125rem; }
+  /* The right of the top row. */
+  .stage--v2 .stage__gear-bar { gap: var(--space-2); }
   .stage--v2 .streak-chip { padding-inline: 0.3125rem 0.625rem; gap: 0.375rem; border-radius: 0.875rem; }
   .stage--v2 .streak-chip__disc { inline-size: 2.125rem; block-size: 2.125rem; font-size: 1.3125rem; }
   .stage--v2 .streak-chip__mult { font-size: 1.3125rem; }
   .stage--v2 .streak-chip__sub { display: none; }
+  /* The boss: the name's pill (dashboard.css) over a bar about 300px wide. */
+  .stage.stage--v2 .stage__top { inline-size: min(100%, 18.75rem); }
+  .stage--v2 .stage__plate:not(.stage__plate--name) { font-size: var(--text-base); }
+  /* The band. */
+  .stage.stage--v2 .stage__next--v2 { padding-block: var(--space-2) var(--space-4); padding-inline: var(--space-4); }
+  .stage--v2 .stage__next--v2 .stage__edit { font-size: 1.0625rem; }
   .stage--v2 .stage__edit-note { display: none; }
+  .stage--v2 .ship-bar { margin-block: 2.75rem 2rem; }
+  .stage--v2 .progress--ship { --progress-height: 1.375rem; }
+  .stage--v2 .ship-mark__label b { font-size: 0.78125rem; }
+  .stage--v2 .ship-mark__label small { font-size: 0.6875rem; }
+  .stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long { display: none; } /* "due" stays in the mark's colour and in the words for assistive tech */
+  .stage--v2 .ship-now { font-size: 0.6875rem; }
+  /* The one button: the band's width, a column with its note under it. */
+  .stage--v2 .stage__next .next-step:not(.next-step--open) { justify-items: stretch; }
+  .stage--v2 .stage__next .next-step__row { inline-size: 100%; min-inline-size: 0; font-size: 1.0625rem; }
+  .stage--v2 .stage__next .next-step__note { font-size: var(--text-xs); }
+}
+/* A small phone (under 380px): the marks' second lines would touch, so only the Ship mark keeps its own; and the top row gives up a little width. */
+@media (max-width: 23.74rem) {
+  .stage--v2 .ship-mark:not(.ship-mark--ship) .ship-mark__label small { display: none; }
+  .stage--v2 .stage__coins { --coin: 2.75rem; }
+  .stage--v2 .stage__coins .item-tag { min-inline-size: 6rem; padding-inline-end: var(--space-3); }
+  .stage--v2 .stage__gear-bar { gap: 0.375rem; }
+  .stage--v2 .streak-chip__mult { font-size: 1.125rem; }
 }
 
 /* ---- The ship pop-up (dashboard/v2/_ship_modal): the Change goal sheet's shell (.modal--goal: a sheet from the top on a phone, centred from 40rem), with two reward

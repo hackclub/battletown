@@ -1,7 +1,7 @@
 <%# locals: (d:, prize_record: nil, sticker_unlock: nil, quest_items: nil, tour: false) -%>
 <%# The v2 stage (flag `dashboard_v2`): one section, like the stage it replaces, carrying the same boss controllers so the live health bar, the fighters and the
     live pushes work unchanged. Its children, in reading order: the heading for assistive tech; the top row (the coin tag, the day strip, the prize's cell); the gear with
-    the streak chip beside it and the sticker and the Quests card hanging under it; the boss bar; the arena; and the band along the bottom with the bar, its marks and
+    the streak chip and the Quests marker beside it and the sticker and the Quests card hanging under it; the boss bar; the arena; and the band along the bottom with the bar, its marks and
     the one button. The boss bar and the arena are the very partials dashboard/_stage renders (dashboard/_boss_bar, _arena), so both stages draw the same HTML; the prize
     stands in the strip, not on the hill. The calendar panel (dashboard/v2/_calendar) hangs under the strip and follows it in the markup. Styles: dashboard_v2.css. -%>
 <% boss = d.boss %>
@@ -30,8 +30,10 @@
 
   <%# The settings gear (top right) with the streak chip beside it: the account menu, with the free sticker's progress bar and the Quests card (flag `quests`) hanging under it, as before. -%>
   <% flow = capture do %><div class="stage__gear-flow"><%= render "dashboard/sticker_gate", unlock: sticker_unlock if sticker_unlock %><%= render "dashboard/v2/quests", items: quest_items if quest_items %></div><% end %>
-  <div class="stage__gear">
-    <div class="stage__gear-bar"><%= render "dashboard/v2/streak_chip", d: d, chip: d.streak_chip %><%= render "layouts/account_menu", name: account_menu_name, admin: true, tour: tour %></div>
+  <%# One quest-sheet controller for the Quests marker in the bar and the sheet in the Quests card. -%>
+  <% quests_on = quest_items&.any? %>
+  <div class="stage__gear"<%= tag.attributes(data: { controller: "quest-sheet" }) if quests_on %>>
+    <div class="stage__gear-bar"><%= render "dashboard/v2/streak_chip", d: d, chip: d.streak_chip %><%= render "dashboard/v2/quests_marker", items: quest_items if quests_on %><%= render "layouts/account_menu", name: account_menu_name, admin: true, tour: tour %></div>
     <%= flow %>
   </div>
 

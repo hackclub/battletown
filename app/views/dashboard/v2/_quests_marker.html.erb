@@ -1,0 +1,10 @@
+<%# locals: (items:) -%>
+<%# The Quests marker of the top row (flag `quests`), beside the streak chip and the gear: a round blue button with an "!", a green count of the quests set active and the word
+    "Quests" under it. From 64rem the rows stand in the right-hand column and the marker is gone (quests.css); narrower it opens the sheet of the same rows (the dialog in
+    dashboard/v2/_quests, one quest-sheet controller on .stage__gear for both). The "!" is decoration: the button's name is "Quests" and the count. Styles: dashboard_v2.css. -%>
+<% active_count = items.count(&:active?) %>
+<button type="button" class="stage__quests-open" data-action="quest-sheet#open" aria-haspopup="dialog">
+  <span class="stage__quests-glyph" aria-hidden="true">!</span>
+  <span class="stage__quests-label">Quests</span>
+  <span class="stage__quests-count" data-quest-count <%= "hidden" if active_count.zero? %>><%= active_count %></span>
+</button>
