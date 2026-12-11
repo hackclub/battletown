@@ -55,8 +55,8 @@
         <% end %>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
         <% if @hero == "voyage" %>
-        <%# One cream bar: an email box and the pink button. Signing in goes through Hack Club Auth, which asks for the email itself, so the box is a first step only: it is checked
-            (type=email, required) but never sent anywhere or stored, and the button opens the normal sign-up start. Signed-in people and program landings get just the button. -%>
+        <%# One cream bar: an email box and the pink button. The box posts to /signup_leads: the address is stored (to follow up with people who drop off) and prefills Hack Club
+            Auth, then the normal sign-up start opens. Signed-in people and program landings get just the button. -%>
         <% email_bar = !@program && !signed_in? %>
         <div class="lc-hero__actions">
           <span class="lc-hero__note" aria-hidden="true">Free stickers!</span>
@@ -65,8 +65,8 @@
             <%= image_tag "landing/sticker-boba.png", alt: "", class: "lc-fan__card lc-fan__card--2", width: 492, height: 616 %>
             <%= image_tag "landing/sticker-hack-to-the-future.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 661, height: 376 %>
           </span>
-          <%= content_tag(email_bar ? :form : :div, class: "lc-bar", **(email_bar ? { action: onboarding_path, method: "get" } : {})) do %>
-            <% if email_bar %><input class="lc-bar__input" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Your email address"><% end %>
+          <%= content_tag(email_bar ? :form : :div, class: "lc-bar", **(email_bar ? { action: signup_leads_path, method: "post" } : {})) do %>
+            <% if email_bar %><%= hidden_field_tag :authenticity_token, form_authenticity_token, autocomplete: "off" %><input class="lc-bar__input" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com" aria-label="Your email address"><% end %>
             <div class="lc-btn" data-landing-dock-target="watch">
               <% if email_bar %>
                 <button type="submit" class="slab-btn cta" data-landing-cta="hero"><%= render "landing/cta_face", label: "Sign up" %></button>

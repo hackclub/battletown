@@ -94,7 +94,7 @@ class LandingTest < ActionDispatch::IntegrationTest
 
   test "the call to action opens onboarding, and the landing offers no sign-in button" do
     get "/"
-    assert_select ".hero form[action='#{onboarding_path}'] .cta .cta__label", text: "Sign up"
+    assert_select ".hero form[action='#{signup_leads_path}'] .cta .cta__label", text: "Sign up"
     assert_select ".lc-dock a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
     assert_select ".lc-final .lc-faq a.cta", 0 # no closing button: the dock (resting in the sky under the FAQ) carries the call to action
     assert_select ".landing .cta", 2 # hero and dock
@@ -324,7 +324,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select ".lc-hero .lc-pill", text: "Join 51 others"
     assert_select ".lc-dock .lc-dock__label", text: "51 others joined"
-    assert_select ".hero form[action='/onboarding'] .cta", 1
+    assert_select ".hero form[action='/signup_leads'] .cta", 1
   end
 
   test "the closing section is his hills drawing with the FAQ in its sky and the footer links on it, and no closing button" do
@@ -376,11 +376,10 @@ class LandingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the voyage hero's call to action is one cream bar with a required email box and the sign-up button, and the email goes nowhere" do
+  test "the voyage hero's call to action is one cream bar with a required email box posting to /signup_leads, and the sign-up button" do
     get "/"
-    assert_select ".lc-hero form.lc-bar[action='/onboarding'][method=get]", 1 do
-      assert_select "input[type=email][required]", 1
-      assert_select "input[name]", 0 # unnamed, so the address never reaches the URL or the server
+    assert_select ".lc-hero form.lc-bar[action='/signup_leads'][method=post]", 1 do
+      assert_select "input[type=email][required][name=email]", 1
       assert_select ".lc-btn[data-landing-dock-target=watch] button.cta[type=submit][data-landing-cta=hero]", 1
     end
     assert_select ".lc-hero .lc-fan .lc-fan__card", 3

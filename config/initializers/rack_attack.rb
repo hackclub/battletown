@@ -27,6 +27,11 @@ class Rack::Attack
     req.ip if req.post? && (path.start_with?("/auth/") || path == "/dev_login")
   end
 
+  # The landing email box stores an address per press: a small human-sized limit per address (a classroom shares one, so not tiny).
+  throttle("signup-leads/ip", limit: 30, period: 1.minute) do |req|
+    req.ip if req.post? && path_of(req).chomp("/") == "/signup_leads"
+  end
+
   # Hackatime linking: the callback is a GET (the POST that starts it is covered by auth/ip above), and connect /
   # disconnect are the only calls that reach out to Hackatime, so keep them to a small, human-sized rate.
   throttle("hackatime/ip", limit: 20, period: 1.minute) do |req|

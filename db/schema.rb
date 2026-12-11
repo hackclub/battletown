@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1179,6 +1179,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
     t.check_constraint "slug::text ~ '^[a-z0-9][a-z0-9-]{0,31}$'::text", name: "short_links_slug_check"
   end
 
+  create_table "signup_leads", force: :cascade do |t|
+    t.string "email", limit: 254, null: false
+    t.string "source", limit: 40, default: "landing_hero", null: false
+    t.datetime "first_seen_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "converted_at"
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_signup_leads_on_email", unique: true
+    t.index ["user_id"], name: "index_signup_leads_on_user_id"
+    t.check_constraint "email::text = lower(email::text)", name: "signup_leads_email_lower_check"
+  end
+
   create_table "slack_profiles", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.boolean "use_name", default: true, null: false
@@ -1468,6 +1482,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_100200) do
   add_foreign_key "shop_item_costs", "shop_items", on_delete: :restrict
   add_foreign_key "shop_option_groups", "shop_items", column: ["shop_item_id", "shop_item_kind"], primary_key: ["id", "kind"], on_delete: :restrict
   add_foreign_key "shop_options", "shop_option_groups", on_delete: :restrict
+  add_foreign_key "signup_leads", "users", on_delete: :nullify
   add_foreign_key "slack_profiles", "users", on_delete: :cascade
   add_foreign_key "team_cooldowns", "users", on_delete: :cascade
   add_foreign_key "team_join_requests", "teams", on_delete: :cascade

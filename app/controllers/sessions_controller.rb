@@ -24,7 +24,9 @@ class SessionsController < ApplicationController
       Notifications::Scheduler.refresh(user)
       Dms::Intro.offer(user) # the intro DM, once a Slack id first appears (nothing if they are not onboarded yet: finishing onboarding offers it)
     end
+    typed_email = session[:signup_email] # read before sign_in, which resets the session
     sign_in(user)
+    SignupLead.mark_converted(user, typed_email) # the landing email box's lead, now a player
     keep_hca_credential(user, request.env["omniauth.auth"]&.credentials)
     SlackCommunityInviteJob.enqueue_for(user) if user.saved_change_to_slack_id? # joins #battletown in the background; never fails the sign-in
     SlackProfiles.refresh_later(user) # a background fetch when one is due; never waits, never fails the sign-in

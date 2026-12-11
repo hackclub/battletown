@@ -83,6 +83,9 @@ Rails.application.config.middleware.use OmniAuth::Builder do
     response_type: :code,
     pkce: true,
     client_auth_method: :post,
+    # Prefill Hack Club Auth's email box (its normal /oauth/authorize takes login_hint): the address typed into the landing page (SignupLeadsController keeps it in
+    # the session) or an explicit login_hint param, only when it is a plausible email. Never logged.
+    setup: ->(env) { SignupLead.apply_login_hint(env) },
     client_options: {
       identifier: ENV["HCA_CLIENT_ID"] || Rails.application.credentials.dig(:hca, :client_id),
       secret: ENV["HCA_CLIENT_SECRET"] || Rails.application.credentials.dig(:hca, :client_secret),
