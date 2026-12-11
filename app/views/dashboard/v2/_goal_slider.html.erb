@@ -4,7 +4,7 @@
     onboardings/_pace_slider) on the same save: PATCH /onboarding/schedule with the days, time and time zone the player already has, which answers an onboarded
     player with a redirect back to the dashboard, so the page comes back with the new goal. There is no Save button: goal_autosave_controller.js sends the form a moment
     after the slider stops, and the panel opens again on the new page. The player's own pace is the stop it starts on; when theirs does not get
-    the prize it starts on the lowest that does. Every stop can be picked, but only the first and last are labelled (the readout says the rest). The readout's date is written in full.
+    the prize it starts on the lowest that does. Every stop can be picked, but only the first and last are labelled (the readout says the rest). The readout's date is short ("Wed 30 Dec"), in a chip.
     Styles: dashboard.css (.slider), dashboard_v2.css (.cal-goal). -%>
 <% user = d.user %>
 <% current = paces.include?(user.pace_minutes) ? user.pace_minutes : paces.first %>

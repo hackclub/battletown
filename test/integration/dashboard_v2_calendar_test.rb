@@ -260,9 +260,9 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select ".cal-goal form[data-controller=goal-autosave][data-action*='change->goal-autosave#queue']", 1
     assert_select ".cal-goal .slider__stop[data-minutes='45'] .slider__label", text: "45m"
     assert_select ".cal-goal .slider__stop[data-minutes='90'] .slider__label", text: "1h 30m", count: 1
-    assert_select ".cal-goal .slider__lands", text: /\AYou'll get your .+ on Tuesday 29 December\z/
-    assert_select ".cal-goal .slider__finish", text: "Tuesday 29 December", count: 1, message: "the readout starts on their own pace's day"
-    assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thursday 31 December']", 1
+    assert_select ".cal-goal .slider__lands", text: /\AYou'll get your .+ on Tue 29 Dec\z/
+    assert_select ".cal-goal .slider__finish", text: "Tue 29 Dec", count: 1, message: "the readout starts on their own pace's day"
+    assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thu 31 Dec']", 1
   end
 
   test "a pace that does not get the prize is not the slider's start: it starts on the lowest that does" do

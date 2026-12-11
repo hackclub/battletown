@@ -125,9 +125,9 @@ module DashboardHelper
     end
   end
 
-  # The day the prize lands at a pace, written out in full ("Wednesday 30 December") for the goal slider, judged on the coins still missing (PrizePlan).
+  # The day the prize lands at a pace, short ("Wed 30 Dec") for the goal slider, judged on the coins still missing (PrizePlan).
   def goal_slider_date(plan, minutes)
-    plan.eta(minutes).strftime("%A %-d %B") if plan.reaches?(minutes)
+    plan.eta(minutes).strftime("%a %-d %b") if plan.reaches?(minutes)
   end
 
   # "Follow a guide" goes to Hack Club Jams, the app's one guide destination (Jams::URL; the app has no guide pages of its own).
