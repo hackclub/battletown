@@ -254,52 +254,49 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: 50rem auto; pointer-events: none; }
 .landing--lc .lc-final__wave { top: 0; height: calc(340 * 50rem / 1024); background-position: left calc(-220 * 50rem / 1024); }
 /* The hills are cropped to their own height from the bottom (the empty sky rows at the top of the drawing are cut away, nothing is stretched), so they start just under the resting dock. */
-.landing--lc .lc-final__hills { bottom: 0; height: calc(350 * 50rem / 1024); background-position: left bottom; }
+.landing--lc .lc-final__hills { bottom: var(--band); height: calc(350 * 50rem / 1024); background-position: left bottom; }
 @media (min-width: 48rem) {
   .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { background-size: 100% auto; height: auto; }
   .landing--lc .lc-final__wave { aspect-ratio: 1440 / 340; background-position: 0 32.164%; } /* 220 / (1024 - 340) of the free height: the art's row 220 at the top */
   .landing--lc .lc-final__hills { aspect-ratio: 1440 / 350; background-position: left bottom; }
 }
-.landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
-.landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s)); }
+.landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s) + var(--band)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
+.landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s) + var(--band)); }
 .landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
-/* The footer block stands on the hills, clear of the flag on the left: three columns on a desktop (logo and credit, the links, a short Hack Club paragraph), stacked on a phone. White on the green. */
-body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: 0 0 0.75rem; background: none; border: 0; color: #fff; }
+/* The footer is a flat band of the art's own bottom green (sampled from the drawing: #1FA46B at the left edge, #21A26C elsewhere) that continues straight down from the hills, so there is no seam.
+   The hills sit on top of it with the flag, untouched; the footer's three columns stand in the band on one top line, in white. */
+.landing--lc .lc-final { --band: 10.5rem; }
+body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--band); padding: 1.75rem 1.25rem 0; background: linear-gradient(to right, #1FA46B 0, #21A26C 30%); border: 0; color: #fff; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer a, body.page--landing:has(.landing--lc) .lc-final .site-footer__credit { color: #fff; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { outline-color: #fff; }
-.landing--lc .lc-foot { text-align: left; text-shadow: 0 0.08em 0.2em rgb(8 96 84 / 0.7); }
-.landing--lc .lc-foot__cols { display: grid; gap: 1.25rem; padding-inline: 1.25rem; font: 600 1rem/1.5 var(--font-body); }
-.landing--lc .lc-foot__logo { display: block; width: 8rem; height: auto; margin-bottom: 0.5rem; }
+.landing--lc .lc-foot { text-align: left; }
+.landing--lc .lc-foot__cols { display: grid; gap: 1rem; max-width: 60rem; margin-inline: auto; font: 600 1rem/1.5 var(--font-body); }
+.landing--lc .lc-foot__logo { display: none; }
 .landing--lc .lc-foot__made { margin: 0; font-weight: 800; }
 .landing--lc .lc-foot .site-footer__credit { margin: 0; justify-content: flex-start; }
 .landing--lc .lc-foot__links { display: grid; gap: 0.1rem; align-content: start; }
 .landing--lc .lc-foot__links a { min-height: 1.75rem; text-decoration-thickness: 0.08em; text-underline-offset: 0.15em; }
-.landing--lc .lc-foot__about { margin: 0; max-width: 26rem; }
-.landing--lc .lc-foot .site-footer__inner, .landing--lc .lc-foot nav[aria-label="Your account"] { padding-inline: 1.25rem; }
+.landing--lc .lc-foot__about { margin: 0; max-width: 26rem; font-size: 0.9375rem; line-height: 1.5; }
+.landing--lc .lc-foot .site-footer__inner, .landing--lc .lc-foot nav[aria-label="Your account"] { max-width: 60rem; margin-inline: auto; padding-inline: 0; }
+.landing--lc .lc-foot > .site-footer__inner, .landing--lc .lc-foot > div:last-child { margin-top: 0.75rem; }
 @media (min-width: 48rem) {
-  body.page--landing:has(.landing--lc) .lc-final .site-footer { left: calc(430 * var(--s)); right: auto; width: min(60rem, calc(100% - 430 * var(--s) - 3rem)); }
-  .landing--lc .lc-foot__cols { grid-template-columns: 1.3fr 0.7fr 1.3fr; gap: 2rem; padding-inline: 0; align-items: end; }
+  .landing--lc .lc-foot__cols { grid-template-columns: 1.3fr 0.7fr 1.3fr; gap: 2rem; align-items: start; }
   .landing--lc .lc-foot__made { white-space: nowrap; }
-  .landing--lc .lc-foot__logo { width: 10rem; }
 }
 /* The laptop's hours pill sits to the right of its bottom edge, where the boss's weapon does not cover it. */
 .landing--lc .lc-loot__item:nth-child(2) .lc-tag__pill { left: auto; right: 0; translate: 0 -58%; }
 /* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
 @media (max-width: 47.99rem) {
   /* the footer's rows are tall here and the cloth must stay above them, so the flag keeps its full size and the hills a little more height than on a desktop */
+  .landing--lc .lc-final { --band: 14rem; }
   .landing--lc .lc-final__hills { height: calc(384 * 50rem / 1024); }
-  .landing--lc .lc-final__flag { bottom: calc(132 * var(--s)); width: calc(366 * var(--s)); }
-  .landing--lc .lc-final__copy { padding-bottom: calc(318 * var(--s)); }
-  body.page--landing:has(.landing--lc) .lc-final .site-footer { padding-left: 3.75rem; padding-bottom: 0.25rem; }
-  .landing--lc .lc-foot__cols { grid-template-columns: 1fr 0.8fr; gap: 0.5rem 0.75rem; padding-inline: 0.25rem 1rem; font-size: 0.9rem; line-height: 1.35; }
-  .landing--lc .lc-foot__logo { display: none; }
+  .landing--lc .lc-final__flag { bottom: calc(74 * var(--s) + var(--band)); width: calc(366 * var(--s)); }
+  .landing--lc .lc-final__copy { padding-bottom: calc(280 * var(--s) + var(--band)); }
+  body.page--landing:has(.landing--lc) .lc-final .site-footer { padding: 1.5rem 1.25rem 0; }
+  .landing--lc .lc-foot__cols { gap: 0.5rem; font-size: 0.9375rem; line-height: 1.4; }
   .landing--lc .lc-foot__links { grid-template-columns: 1fr 1fr; column-gap: 0.75rem; }
-  .landing--lc .lc-foot__cols { grid-template-columns: 1fr; }
-  .landing--lc .lc-foot__made { font-size: 0.8rem; white-space: nowrap; }
-  .landing--lc .lc-foot__links a { min-height: 1.4rem; font-size: 0.9rem; }
-  .landing--lc .lc-foot__cols { gap: 0.15rem; font-size: 0.85rem; }
-  .landing--lc .lc-foot__about { display: none; }
   .landing--lc .lc-foot__links a { min-height: 1.6rem; }
+  .landing--lc .lc-foot__about { display: none; }
 }
 
 /* ---- Page backgrounds under the hero (?bg=1..4, 1 the default), for comparing. All of them end on the closing section's own sky. ---- */
