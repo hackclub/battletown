@@ -146,15 +146,7 @@ module Dashboard
       Day.new(date: date, state: state, seconds: 0, minutes_text: nil, needed_minutes: nil, goal_met: false, quick_met: false, today: false, counted: counted)
     end
 
-    # "1h 15m", "1h", "31m", "0m": whole minutes, rounded down.
-    def minutes_text(seconds)
-      hours, rest = seconds.divmod(3600)
-      minutes = rest / 60
-      if hours.zero? then "#{minutes}m"
-      elsif minutes.zero? then "#{hours}h"
-      else "#{hours}h #{minutes}m"
-      end
-    end
+    def minutes_text(seconds) = Dashboard::Duration.compact(seconds) # "1h 15m", "1h", "31m", "0m"
 
     # The range every read covers: from the earliest day the strip or the first week shows, to today (nothing past it is worked yet).
     def read_range = [ week_start, today - STRIP_BACK ].min..today

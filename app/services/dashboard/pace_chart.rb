@@ -111,10 +111,7 @@ module Dashboard
     end
 
     # "1h", "1h 30m", "45m".
-    def short(minutes)
-      hours, rest = minutes.divmod(60)
-      [ ("#{hours}h" if hours.positive?), ("#{rest}m" if rest.positive?) ].compact.join(" ")
-    end
+    def short(minutes) = Dashboard::Duration.compact(minutes * 60)
 
     def truncate(text) = text.length > 22 ? "#{text[0, 21].strip}…" : text
 

@@ -36,14 +36,7 @@ module Dashboard
     end
 
     # "15m", "1h", "4h 30m", "2h 05m": whole minutes, rounded down.
-    def self.duration_text(seconds)
-      hours, rest = [ seconds.to_i, 0 ].max.divmod(HOUR)
-      minutes = rest / 60
-      if hours.zero? then "#{minutes}m"
-      elsif minutes.zero? then "#{hours}h"
-      else format("%dh %02dm", hours, minutes)
-      end
-    end
+    def self.duration_text(seconds) = Dashboard::Duration.compact(seconds, pad: true)
 
     def self.percent(part, whole) = [ part * 100.0 / whole, 100.0 ].min.round(2)
 
