@@ -386,7 +386,7 @@ class LandingTest < ActionDispatch::IntegrationTest
   test "voyage uses his original hero painting (with the boss and the fighter) at four widths, and no separate boss picture" do
     get "/?hero=voyage"
     art = css_select(".lc-backdrop img").first
-    assert_match(%r{hero-art-1920}, art["src"])
+    assert_match(%r{hero-art-v2-1920}, art["src"])
     %w[1280w 1920w 2880w 3840w].each { |w| assert_match(/#{w}/, art["srcset"]) }
     assert_equal "100vw", art["sizes"]
     assert_select ".lc-boss", 0
@@ -400,7 +400,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-backdrop img", 1
     get "/?hero=voyage"
     assert_select ".lc-backdrop img", 1
-    assert_select ".lc-hero__badge", 1
+    assert_select ".lc-hero__badge, .lc-hero img[src*=footer-flag]", 0 # the flag lives only in the footer
     assert_select ".lc-hero__note", text: "Free stickers!"
     assert_select ".lc-hero__edge", 1
     assert_select ".lc-hero__tagline", text: "Make projects, fight bosses, get loot!"

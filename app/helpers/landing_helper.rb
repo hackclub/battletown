@@ -6,6 +6,11 @@ module LandingHelper
     HERO_ART_WIDTHS.to_h { |w| [ "landing/hero-art-#{w}.webp", "#{w}w" ] }
   end
 
+  # The voyage hero's painting, his more saturated version, at the same four widths (landing/hero-art-v2-*.webp).
+  def hero_art_v2_srcset
+    HERO_ART_WIDTHS.to_h { |w| [ "landing/hero-art-v2-#{w}.webp", "#{w}w" ] }
+  end
+
   # Armand's product photos for the podiums (app/assets/images/landing/prizes/). They were made for another program's
   # lineup (8BitDo, Keychron ... from Savepoint), so only a photo that honestly shows a catalogue prize is wired up, by
   # its key in config/prizes.yml. The rest of the photos wait in that folder for the final lineup: give a prize an

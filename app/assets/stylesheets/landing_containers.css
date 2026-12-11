@@ -428,13 +428,12 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="haven"] .lc-hero__tagline { font-size: clamp(1.25rem, 6.2cqw, 2rem); line-height: 1.15; }
 .landing--lc[data-hero="haven"] .lc-hero__tagline span { display: block; white-space: nowrap; }
 
-/* ---- voyage (voyage.hackclub.com's layout, his original hero painting with the fighter and the boss): badge top left, logo, one big line, a compact card with the button. ---- */
-.landing--lc .lc-hero__badge { position: absolute; z-index: 2; top: clamp(1rem, 2.4cqw, 2rem); left: var(--lc-edge); width: clamp(3.5rem, 15cqw, 6rem); height: auto; }
-/* phone: deep blue at the top where the words are; the painting is a band along the bottom, fading in from the blue, so the fighter and the boss stand clear below the card */
-.landing--lc[data-hero="voyage"] .lc-backdrop { background: #4a68b4; }
-.landing--lc[data-hero="voyage"] .lc-backdrop img { position: absolute; left: 0; bottom: 0; height: 80%; object-position: 80% 100%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%); mask-image: linear-gradient(to bottom, transparent, #000 22%); }
-.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, #4a62b0 0%, #4a62b0 36%, #b7c6ec 56%, #fff 70%); mix-blend-mode: multiply; }
-.landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(4.5rem, 20cqw, 6.5rem); padding-bottom: clamp(15rem, 84cqw, 23rem); }
+/* ---- voyage (voyage.hackclub.com's layout, his original hero painting with the fighter and the boss): logo, one big line, a compact card with the button. ---- */
+/* the new, more saturated painting fills the whole hero at full height (cover, anchored right so the boss and the fighter stay in view) and is dimmed with a navy tint: even over all of it, a bit deeper behind the words */
+.landing--lc[data-hero="voyage"] .lc-backdrop { background: #1c2a66; }
+.landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 78% 50%; }
+.landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to bottom, rgb(10 22 64 / 0.62), rgb(10 22 64 / 0.44) 45%, rgb(10 22 64 / 0.36)); }
+.landing--lc[data-hero="voyage"] .lc-stage { padding-top: clamp(2.5rem, 12cqw, 4rem); padding-bottom: 5rem; min-height: clamp(40rem, 100svh, 62rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(8.5rem, 44cqw, 12rem); }
 .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.6rem, 7.6cqw, 2.2rem); line-height: 1.12; max-width: 24rem; }
 .landing--lc[data-hero="voyage"] .lc-hero__copy { gap: clamp(0.9rem, 2cqw, 1.4rem); }
@@ -452,7 +451,8 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 5deg; --w: 4em; --x: 0.2em; }
 .landing--lc[data-hero="voyage"] .lc-fan__card--3 { --turn: 16deg; --w: 6.4em; --x: 4.2em; }
 /* the wave: his footer wave at the art's own ratio, always the section's full width (on a phone a fixed 50rem, cropped on the right), with solid page blue under it */
-.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 180; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 180' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
+/* shallow: only the crest and trough of his wave, at its own ratio, so just the bottom strip of the hero is page blue */
+.landing--lc .lc-hero__edge { position: absolute; z-index: 1; left: 0; bottom: -1px; width: max(100%, 50rem); aspect-ratio: 1440 / 150; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 236 1440 150' preserveAspectRatio='xMidYMin slice'%3E%3Cpath d='M52.854 240.139C-86.5534 240.139 -236.43 270.285 -389.523 358.673V1486.5H1583.67V432.47C1497.22 382.556 1430.05 295.574 1281.55 295.574C1133.04 295.574 992.388 362.626 770.643 362.626C548.899 362.626 192.261 240.139 52.854 240.139Z' fill='%23b1ddfd' fill-opacity='1'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none; }
 
 /* ---- haven (haven.hackclub.com's layout): the darkened painting framed by a thin light line, words left, the boss as the feature with a hand-lettered label and arrow, "more info" at the bottom. ---- */
 .landing--lc[data-hero="haven"] .lc-hero::after { content: ""; position: absolute; z-index: 1; inset: 0.75rem; border: 2px solid rgb(255 255 255 / 0.5); border-radius: 1rem; pointer-events: none; }
@@ -465,15 +465,15 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lc-hero__more:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 0.5rem; }
 
 @media (min-width: 48rem) {
-  /* strong behind the words on the left, light over the boss and the fighter on the right */
-  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, #26397f 0%, #3a56a8 30%, #8ea3d8 48%, #fff 64%); }
-  .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(36rem, 54cqw, 54rem); padding-top: clamp(4.5rem, 9cqw, 7rem); padding-bottom: calc(110 * var(--hs)); }
+  /* an even dim over everything, deeper behind the words on the left */
+  .landing--lc[data-hero="voyage"] .lc-backdrop::after { background: linear-gradient(to right, rgb(10 22 64 / 0.6), rgb(10 22 64 / 0.4) 40%, rgb(10 22 64 / 0.32)); }
+  .landing--lc[data-hero="voyage"] .lc-stage { min-height: clamp(38rem, 100svh, 64rem); padding-top: clamp(3.5rem, 7cqw, 6rem); padding-bottom: calc(110 * var(--hs)); }
   .landing--lc[data-hero="voyage"] .lc-hero__logo { width: clamp(9rem, 22cqw, 19rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__copy { width: auto; padding-bottom: 0; }
   .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(1.7rem, 3.2cqw, 3.2rem); max-width: none; white-space: nowrap; }
   .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: clamp(1.2rem, 2cqw, 1.9rem); }
   .landing--lc[data-hero="voyage"] .lc-fan { font-size: clamp(0.9rem, 1.6cqw, 1.5rem); right: 2.4rem; }
-  .landing--lc[data-hero="voyage"] .lc-backdrop img { inset: 0; height: 100%; -webkit-mask-image: none; mask-image: none; object-position: 78% 45%; }
+  .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 76% 40%; }
   .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(11rem, 26cqw, 24rem); }
   .landing--lc[data-hero="haven"] .lc-stage { min-height: clamp(38rem, 53cqw, 56rem); }
   .landing--lc[data-hero="haven"] .lc-hero__copy { width: 46%; padding-bottom: 0; }
