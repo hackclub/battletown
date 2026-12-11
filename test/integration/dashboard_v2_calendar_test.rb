@@ -76,8 +76,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
   test "the lead is plain words with soft numbers: about, around, and the pace they chose" do
     dashboard
     lead = css_select(".cal__lead").first.text.squish
-    assert_match(/\AAbout 5 hours of coding to go for the .+, so around 14 Dec at 1 hour a day\./, lead)
-    assert_match(/You chose 1 hour a day, and that gets you there in time\./, lead)
+    assert_match(/\AAbout 5 hours to go for the .+\.\z/, lead, "short: the badge says on track and the goal slider has the day")
     assert_no_match(/\$/, lead)
   end
 
@@ -86,8 +85,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     @user.update_columns(pace_minutes: 15)
     dashboard
     lead = css_select(".cal__lead").first.text.squish
-    assert_match(/so around 31 Dec at 2 hours a day\./, lead)
-    assert_match(/You chose 15 minutes a day, which would not make it by 31 Dec\. 2 hours a day is the least that does\./, lead)
+    assert_match(/15 minutes a day won't make it by 31 Dec\. 2 hours a day is the least that does\./, lead)
     assert_select ".cal-badge--behind", text: /Behind/
   end
 
@@ -209,7 +207,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 30, 12)
     get dashboard_path
     assert_select ".cal-cell--prize-day", 0
-    assert_match(/\AAbout \d+ hours of coding to go for the .+\. Even 5 hours a day would land around \d+ \w+, after the program ends on 31 Dec\./, css_select(".cal__lead").first.text.squish)
+    assert_match(/\AAbout \d+ hours to go for the .+\. Even 5 hours a day lands after the program ends on 31 Dec\./, css_select(".cal__lead").first.text.squish)
     assert_includes cell(Date.new(2027, 1, 1))["class"], "cal-cell--off-program"
     assert_nil cell(Date.new(2027, 1, 1)).at_css(".cal-cell__value")
     assert_match(/after the program/, words(cell(Date.new(2027, 1, 1))))
@@ -258,9 +256,11 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select ".cal-goal input[type=range]#cal_pace_minutes[min='0'][max='6'][value='1']", 1, "it starts on their own pace (an hour)"
     assert_select ".cal-goal form[action='/onboarding/schedule'][method=post] input[name=_method][value=patch]", 1
     assert_select ".cal-goal input[name='user[pace_minutes]'][value='60']", 1
-    assert_select ".cal-goal button", text: "Save goal"
+    assert_select ".cal-goal button, .cal-goal input[type=submit]", 0, "no Save button: it saves by itself"
+    assert_select ".cal-goal form[data-controller=goal-autosave][data-action*='change->goal-autosave#queue']", 1
     assert_select ".cal-goal .slider__stop[data-minutes='45'] .slider__label", text: "45m"
     assert_select ".cal-goal .slider__stop[data-minutes='90'] .slider__label", text: "1h 30m", count: 1
+    assert_select ".cal-goal .slider__lands", text: /\AYou'll get your .+ on Tuesday 29 December\z/
     assert_select ".cal-goal .slider__finish", text: "Tuesday 29 December", count: 1, message: "the readout starts on their own pace's day"
     assert_select ".cal-goal .slider__stop[data-minutes='45'][data-finish='Thursday 31 December']", 1
   end

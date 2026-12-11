@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { REOPEN_KEY } from "controllers/goal_autosave_controller"
 
 // The calendar panel on the v2 dashboard (dashboard/v2/_calendar), opened from any day of the strip. It sits on the stage, which holds both the strip's day buttons
 // (the "day" targets) and the panel (the "root" and "panel" targets). It is a panel, not a modal pop-up: the strip stays lit and in reach above a soft veil, and the
@@ -22,6 +23,19 @@ export default class extends Controller {
   connect() {
     this.opener = null
     this.onResize = () => this.place()
+    this.reopenAfterSave()
+  }
+
+  // The goal slider saves by itself and the page comes back new (goal_autosave_controller.js leaves a flag): the panel the player was in opens again, on today.
+  reopenAfterSave() {
+    let flagged = false
+    try { flagged = sessionStorage.getItem(REOPEN_KEY) === "1"; sessionStorage.removeItem(REOPEN_KEY) } catch { return }
+    if (!flagged) return
+
+    requestAnimationFrame(() => {
+      const today = this.dayTargets.find((button) => button.closest(".week-day--today")) || this.dayTargets[0]
+      if (today && !this.isOpen) this.show(today)
+    })
   }
 
   disconnect() {

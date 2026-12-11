@@ -11,10 +11,10 @@ class DashboardHelperTest < ActionView::TestCase
   test "the raised lead names the program's end when there is one, and never ends on a bare 'by'" do
     prize = Prize.new("T-shirt")
     with_end = Plan.new(Needed.new(:raised, 90, 60, Date.new(2026, 12, 30), Date.new(2026, 12, 31)), 5)
-    assert_includes calendar_lead(with_end, prize).last, "which would not make it by 31 Dec."
+    assert_includes calendar_lead(with_end, prize).last, "won't make it by 31 Dec."
     without_end = Plan.new(Needed.new(:raised, 90, 60, Date.new(2026, 12, 30), nil), 5)
     second = calendar_lead(without_end, prize).last
-    assert_includes second, "which would not make it. 1 hour 30 minutes a day is the least that does."
+    assert_includes second, "1 hour a day won't make it. 1 hour 30 minutes a day is the least that does."
     assert_not_includes second, " by ."
   end
 end

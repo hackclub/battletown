@@ -114,15 +114,14 @@ module DashboardHelper
 
     hours = plan.hours_to_go
     ends = needed.ends_on&.then { |date| calendar_date_text(date) }
-    about = "About #{hours} #{'hour'.pluralize(hours)} of coding to go for the #{prize.name}"
+    about = "About #{hours} #{'hour'.pluralize(hours)} to go for the #{prize.name}."
     case needed.state
     when :on_chosen
-      [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.", "You chose #{calendar_pace_words(needed.chosen_minutes)}, and that gets you there in time." ]
+      [ about, nil ] # the badge says they are on track, and the goal slider has the day
     when :raised
-      [ "#{about}, so around #{calendar_date_text(needed.eta_date)} at #{calendar_pace_words(needed.minutes)}.",
-        "You chose #{calendar_pace_words(needed.chosen_minutes)}, which would not make it#{" by #{ends}" if ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
+      [ about, "#{calendar_pace_words(needed.chosen_minutes)} won't make it#{" by #{ends}" if ends}. #{calendar_pace_words(needed.minutes)} is the least that does." ]
     else
-      [ "#{about}.", "Even #{calendar_pace_words(needed.minutes)} would land around #{calendar_date_text(needed.eta_date)}, after the program ends#{" on #{ends}" if ends}." ]
+      [ about, "Even #{calendar_pace_words(needed.minutes)} lands after the program ends#{" on #{ends}" if ends}." ]
     end
   end
 
