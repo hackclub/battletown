@@ -64,7 +64,7 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
       assert_equal "day", button["data-calendar-panel-target"]
     end
     assert_select "section.stage--v2[data-action~='keydown@document->calendar-panel#keydown'][data-action~='click@document->calendar-panel#clickOutside']", 1
-    assert_select "#calendar-dialog .cal__foot", text: /approved coding at today's rate/
+    assert_select "#calendar-dialog .cal__foot", text: /Dates are estimates/
   end
 
   test "the boss controllers and the panel's share the stage's data-controller" do
@@ -116,20 +116,20 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
 
   # --- the weeks ---
 
-  test "the weeks are a table, Monday first, a row for each week from this one to the prize's" do
+  test "the weeks are a table, Monday first, a row for each week from this one to the end of the program" do
     dashboard
     assert_select "table.cal-grid caption.visually-hidden", text: /Monday to Sunday/
     assert_equal %w[Week Mon Tue Wed Thu Fri Sat Sun], css_select(".cal-grid thead th[scope=col]").map { |th| th.text.strip }
     rows = css_select(".cal-grid tbody tr")
-    assert_equal 2, rows.size, "this week and the one the prize lands in (Mon 14 Dec)"
+    assert_equal 4, rows.size, "this week to the week the program ends (Thu 31 Dec)"
     rows.each do |row|
       days = row.css("td").map { |td| Date.iso8601(td["data-date"]) }
       assert_equal 7, days.size
       assert_predicate days.first, :monday?
       assert_equal days.first.step(days.first + 6).to_a, days, "seven days in a row"
     end
-    assert_equal [ "This week", "Next week" ], css_select(".cal-grid tbody th[scope=row] b").map(&:text)
-    assert_equal [ "This week Dec 7–13", "Next week Dec 14–20" ], css_select(".cal-grid tbody th[scope=row]").map { |th| th.text.squish }
+    assert_equal [ "This week", "Next week" ], css_select(".cal-grid tbody th[scope=row] b").map(&:text).first(2)
+    assert_equal [ "This week Dec 7–13", "Next week Dec 14–20", "Dec 21–27" ], css_select(".cal-grid tbody th[scope=row]").map { |th| th.text.squish }.first(3)
     assert_equal Date.new(2026, 12, 7), Date.iso8601(rows.first.at_css("td")["data-date"])
   end
 

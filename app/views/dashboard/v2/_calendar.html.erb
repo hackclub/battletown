@@ -2,7 +2,7 @@
 <%# The calendar panel, opened from any day of the strip (controllers/calendar_panel_controller.js). It is not a modal pop-up: the strip stays lit and in reach above it, the panel
     hangs under the strip with a tail pointing at the day that was clicked, and a soft veil dims the rest of the stage. Closed (hidden), it is out of the way for everyone, so
     it costs no reading and no tab stop. Top to bottom: the title with how the chosen pace stands, a lead in plain words (about how long is to go and around when), the weeks
-    Monday to Sunday from this week to the prize's, the pace chart with its words, the legend, the goal slider (only paces that get the prize), and the note about estimates.
+    Monday to Sunday from this week to the end of the program, the pace chart with its words, the legend, the goal slider (only paces that get the prize), and the note about estimates.
     Everything is the player's own and worked out on the server (Dashboard::Calendar, PrizePlan, PaceChart): the same read-models the strip uses, so the panel asks the
     database for nothing more. Styles: dashboard_v2.css (.cal*). -%>
 <% plan = d.prize_plan %>
