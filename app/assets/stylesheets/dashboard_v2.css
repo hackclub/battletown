@@ -130,9 +130,16 @@
   .stage--v2 .stage__quest-rows .quest-row__title { font-size: 1rem; }
   .stage--v2 .stage__quest-rows .quest-row__desc { font-size: 0.75rem; }
   .stage--v2 .stage__quest-rows .quest-row__btn { font-size: 0.875rem; padding-inline: 0.55em; min-inline-size: 5.25rem; }
-  .stage--v2 .stage__quest-rows .quest-row__tab { min-inline-size: 5.375rem; padding-inline-end: calc(var(--quest-gap) + 0.5rem); } /* 86px, as in the frame: "+10%" stays off the wave's edge */
+  .stage--v2 .stage__quest-rows .quest-row__tab { padding-inline-end: calc(var(--quest-gap) + 0.5rem); }
   .stage--v2 .stage__quest-rows .quest-row { --quest-row-h: 4.6rem; min-block-size: var(--quest-row-h); }
   .stage--v2 .stage__quest-rows .quest-list { gap: 0.75rem; }
+}
+@media (min-width: 80rem) {
+  .stage--v2 .stage__quest-rows .quest-row__tab { min-inline-size: 5.375rem; } /* 86px, as in the frame: "+10%" stays off the wave's edge (narrower, the titles need the room) */
+}
+/* Up to about 1170px the card's left edge is under the centred boss bar (400px wide): the card starts below the bar, as quests.css does for the old stage. */
+@media (min-width: 64rem) and (max-width: 73.99rem) {
+  .stage--v2 .stage__quest-rows { margin-block-start: 3.75rem; }
 }
 
 /* ---- The band: the project's name, the bar with its marks, the one button ---- */

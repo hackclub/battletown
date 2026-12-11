@@ -410,6 +410,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_match(/\.stage--v2 \.week-day__dow \{[^}]*color: var\(--color-muted-on-light\)/, sheet, "the weekday over a cream day cell is dark")
     assert_match(/\.stage--v2 \.cal__panel \{[^}]*--color-text-muted: var\(--color-muted-on-light\)/, sheet, "the calendar panel's small print is dark")
     assert_match(/\.stage--v2 \.stage__quest-rows \.quest-row__title \{ font-size: 1rem; \}/, sheet, "the Quests card's titles fit its narrow column")
+    assert_match(/@media \(min-width: 64rem\) and \(max-width: 73\.99rem\) \{\s*\.stage--v2 \.stage__quest-rows \{ margin-block-start: 3\.75rem; \}/, sheet, "up to about 1170px the card starts under the centred boss bar, not beside it")
     assert_match(/\.stage--v2 \.ship-spot \.next-step__row \{[^}]*inline-size: auto/, sheet, "the Ship button is the small one under the bar")
   end
 
