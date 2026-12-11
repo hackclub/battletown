@@ -67,12 +67,19 @@ module Dashboard
            uncommitted_seconds: progress.uncommitted_seconds, goal_seconds: today.goal_minutes * 60, today_seconds: today.seconds, commit_known: progress.known)
     end
 
-    def decide(readiness, ship_status, window, uncommitted_of, goal, today, linkable)
-      goal_met = today >= goal
+    # The first four rules, shared by both cascades (a change to them is made once): link / guide, rejected, fix, open_ship. nil when none applies.
+    def blocker(readiness, ship_status, linkable)
       if readiness.nil? || readiness == :no_link then (linkable.respond_to?(:call) ? linkable.call : linkable) ? :link : :guide
       elsif ship_status == "rejected" then :rejected
       elsif ship_status == "changes_needed" then :fix
       elsif readiness == :ship_open then :open_ship
+      end
+    end
+    private_class_method :blocker
+
+    def decide(readiness, ship_status, window, uncommitted_of, goal, today, linkable)
+      goal_met = today >= goal
+      if (step = blocker(readiness, ship_status, linkable)) then step
       elsif window > LONG_WINDOW then (uncommitted_of.call.positive? ? :commit_and_ship : :ship)
       elsif goal_met && window.positive? then (uncommitted_of.call.positive? ? :commit_and_ship : :ship)
       elsif goal_met && uncommitted_of.call.zero? then :done
@@ -84,10 +91,7 @@ module Dashboard
 
     # The v2 cascade (see the top of the file): the same first four rules, then the ship at the mark, else keep working. `commit_known` stays true: no step here rests on a guess.
     def decide_v2(readiness, ship_status, window, linkable)
-      if readiness.nil? || readiness == :no_link then (linkable.respond_to?(:call) ? linkable.call : linkable) ? :link : :guide
-      elsif ship_status == "rejected" then :rejected
-      elsif ship_status == "changes_needed" then :fix
-      elsif readiness == :ship_open then :open_ship
+      if (step = blocker(readiness, ship_status, linkable)) then step
       elsif window >= LONG_WINDOW then :ship
       else :keep_working
       end
