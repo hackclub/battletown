@@ -61,4 +61,19 @@ class ShopSaleDisplayTest < ActionDispatch::IntegrationTest
     assert_equal 30, Prize.find("tshirt").coins
     assert_not Prize.find("tshirt").on_sale?
   end
+
+  test "the prize section is headed by the sale line while a sale is live, with the real percent and date, and has none after it ends" do
+    travel_to Time.utc(2026, 12, 20, 12)
+    delete "/logout"
+    bytes = File.binread(Rails.root.join("app/assets/images/landing/backdrop/hill-a-1920.webp"))
+    ShopItem.create!(key: "pinecil", name: "Pinecil", description: "", coins: 50, was_coins: 120, tier: "shop", kind: "regular", position: 991, image_content: bytes,
+                     image_byte_size: bytes.bytesize, image_width: 1920, image_height: 1235, image_sha256: Digest::SHA256.hexdigest(bytes))
+    get "/"
+    assert_select ".lc-more [data-testid=landing-sale-head]", text: "Up to 58% off until Battletown ends December 31!!"
+    get "/?loot=11"
+    assert_response :success
+    travel_to Time.utc(2027, 1, 1, 5)
+    get "/"
+    assert_select "[data-testid=landing-sale-head]", 0
+  end
 end

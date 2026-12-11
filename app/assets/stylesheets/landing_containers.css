@@ -650,3 +650,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc .lcl-hero { margin: -6rem 0; }
   .landing--lc .lcl-band { margin-block: 6rem 4rem; }
 }
+
+/* the sale line above the prize section's heading: a pink pill, white text (between the heading and body sizes), hard tinted shadow, centered */
+.landing--lc .lc-salehead { width: fit-content; max-width: 100%; margin: 0 auto 1.5rem; padding: 0.3em 1em 0.4em; border-radius: 1.5rem; background: var(--color-pink); color: #fff; box-shadow: 0.15rem 0.25rem 0 var(--lc-shadow); font: 400 1.5rem/1.2 var(--font-display); text-align: center; text-wrap: balance; rotate: -1.5deg; }
+@media (min-width: 48rem) { .landing--lc .lc-salehead { font-size: 1.75rem; } }

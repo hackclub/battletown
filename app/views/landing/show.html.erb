@@ -171,6 +171,7 @@
     <%= render "landing/loot", n: @loot %>
   <% elsif more_loot.any? %>
     <section class="lc-more" aria-labelledby="more-title" data-landing-section="prizes">
+      <%= render "landing/sale_head" %>
       <h2 id="more-title">More loot</h2>
       <ul class="lc-more__row">
         <% more_loot.each do |prize| %>

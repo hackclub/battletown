@@ -5,6 +5,7 @@
 <% example = LandingHelper::LOOT_EXAMPLE %>
 <% if [bambu, aula, mx, pinecil, pinetime, bit].all? %>
 <section class="lc-more lcl lcl--<%= n %>" aria-labelledby="more-title" data-landing-section="prizes">
+  <%= render "landing/sale_head" %>
   <% case n %>
   <% when 11 %>
     <h2 id="more-title">For example</h2>
