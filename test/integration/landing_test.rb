@@ -83,7 +83,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select ".lc-step--1 .lc-chip--blue", text: "code"
     assert_select ".lc-step--2 .lc-chip--pink", text: "damage"
     assert_select ".lc-step--3 .lc-chip--yellow", text: "prizes"
-    assert_select ".lc-step__body", text: /every hour you coded hits the boss and earns you 10 coins/
+    assert_select ".lc-step--2 .lc-step__body", text: "Ship your project so other people can experience it to deal damage. More damage = more prizes"
+    assert_select ".lc-step--3 .lc-step__body", 0 # step 3 is its title only
     assert_select ".lc-scribble-cell[aria-hidden='true'] svg path", minimum: 12
     assert_select ".lc-scribble path[opacity]", 0 # one navy stroke, no lighter second stroke
     assert_select ".lc-banner", 0
