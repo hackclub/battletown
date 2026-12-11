@@ -184,14 +184,14 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     assert_match(/display:\s*none/, rule(phone, ".stage--v2 .streak-chip__sub"), "the compact chip drops its second line")
   end
 
-  test "the strip keeps three days on a phone and the prize's cell is the biggest thing in it after today" do
+  test "the strip keeps three days on a phone and the prize's cell is the same size as a day (its picture hangs below it)" do
     sheet = css("dashboard_v2")
     # The container queries that drop the other days (the strip's own row on a phone is narrower than 36rem).
     assert_match(/@container stage-week \(max-width: 36rem\) \{ \.stage--v2 \.week-day--mid \{ display: none; \} \}/, sheet)
     assert_match(/@container stage-week \(max-width: 45rem\) \{ \.stage--v2 \.week-day--far \{ display: none; \} \}/, sheet)
     stage = rule(media(sheet, PHONE), ".stage.stage--v2")
     day, today, prize = %w[--day --day-today-w --prize-cell].map { |property| rem(stage, property) }
-    assert_operator prize, :>, today, "the prize's cell is bigger than a day, today included"
+    assert_equal day, prize, "the prize's cell is the size of a day, so it pushes nothing down"
     assert_operator today, :>, day
     assert_operator day, :>=, 2.75, "a day is a button: at least the tap size"
     assert_match(/grid-template-areas:\s*"hud gear" "week week"/, rule(media(sheet, UNDER_DESKTOP), ".stage.stage--v2"), "the strip has a row of its own under 64rem")
