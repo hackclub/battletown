@@ -214,10 +214,14 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
   test "the Quests marker is a 44px round button below 64rem, and nothing outside that block can show it on a desktop (quests.css hides it there)" do
     sheet = css("dashboard_v2")
     marker = rule(media(sheet, UNDER_DESKTOP), ".stage--v2 .stage__quests-open")
-    assert_match(/inline-size:\s*var\(--tap-size\)/, marker)
-    assert_match(/block-size:\s*var\(--tap-size\)/, marker)
-    assert_match(/border-radius:\s*50%/, marker)
+    # One size and one corner for the whole corner family (the chip, the gear, this marker): --chip-h, never under the tap size (dashboard.css, `.stage__gear`).
+    assert_match(/inline-size:\s*var\(--chip-h\)/, marker)
+    assert_match(/block-size:\s*var\(--chip-h\)/, marker)
+    assert_match(/border-radius:\s*var\(--chip-radius\)/, marker)
     assert_equal "2.75rem", css("tokens")[/--tap-size:\s*([\d.]+rem)/, 1]
+    chip_sizes = css("dashboard").scan(/--chip-h:\s*([\d.]+)rem/).flatten.map(&:to_f)
+    assert_equal 2, chip_sizes.size, "a desktop size and a phone size"
+    assert_operator chip_sizes.min, :>=, 2.75, "the corner's controls stay 44px or taller"
     # A rule for the marker outside the under-64rem block would beat quests.css's `display: none` from 64rem.
     assert_no_match(/\.stage__quests-open/, outside_media(sheet), "marker rules sit inside the under-64rem block")
     assert_match(/\.stage__quests-open \{ display: none; \}/, css("quests"), "from 64rem the rows stand in the column and the button is gone")
@@ -231,7 +235,8 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
   test "the other controls of the top row stay at the tap size on a phone: the gear, the chip, the days" do
     assert_match(/width:\s*var\(--tap-size\)/, rule(css("account_menu"), ".account-menu__button"))
     sheet = css("dashboard_v2")
-    assert_match(/min-block-size:\s*var\(--tap-size\)/, rule(sheet, ".stage--v2 .streak-chip"))
+    assert_match(/block-size:\s*var\(--chip-h\)/, rule(sheet, ".stage--v2 .streak-chip"), "the chip is as tall as the gear (--chip-h, 44px or more: see the Quests marker test)")
+    assert_match(/inline-size:\s*var\(--chip-h\)/, rule(css("dashboard"), ".stage__gear .account-menu__button--gear"))
     phone = media(sheet, PHONE)
     assert_no_match(/(?:min-)?block-size/, rule(phone, ".stage--v2 .streak-chip"), "the phone's compact chip only trims its padding")
     assert_operator rem(rule(phone, ".stage--v2 .streak-chip__disc"), "block-size"), :<=, 2.75

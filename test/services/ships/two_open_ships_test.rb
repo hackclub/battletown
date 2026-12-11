@@ -90,6 +90,23 @@ class Ships::TwoOpenShipsTest < ActiveSupport::TestCase
     assert_equal @first, @project.rejected_ship
   end
 
+  test "rejecting succeeds when the project has an unfinished draft with no description and no repository link, and the draft is discarded" do
+    @second.update_columns(status: "withdrawn")
+    code(@user, D[11], HOUR)
+    draft = submit_ship(@project, submit: false, description: nil, repo_url: nil)
+    assert_predicate draft, :status_draft?
+    assert_nil draft.description
+    assert_nil draft.repo_url
+
+    result = Ships::Reject.call(ship: @first, reviewer: @reviewer, reason: "Not your own work")
+
+    assert_predicate result, :rejected?
+    assert_equal "rejected", @first.reload.status
+    draft.reload
+    assert_equal "withdrawn", draft.status
+    assert_not_nil draft.submitted_at, "ships_submitted_at_check wants it on every non-draft ship"
+  end
+
   test "a second ship whose boss has already fallen cannot be withdrawn, so it stays for a reviewer" do
     @boss.update_columns(defeated_at: Time.current, ended_at: Time.current)
     make_boss(hp: 5000)
