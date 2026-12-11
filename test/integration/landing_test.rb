@@ -90,7 +90,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select ".hero a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
     assert_select ".lc-dock a.cta[href='#{onboarding_path}'] .cta__label", text: "Sign up for free stickers"
-    assert_select ".lc-final a.cta", 0 # no closing button: the dock carries the call to action
+    assert_select ".lc-final .lc-faq a.cta", 0 # no closing button: the dock (resting in the sky under the FAQ) carries the call to action
     assert_select ".landing a.cta", 2 # hero and dock
     assert_select "form[action='/auth/hack_club']", 0
   end
@@ -224,9 +224,26 @@ class LandingTest < ActionDispatch::IntegrationTest
     seed_loot
     get "/"
     assert_select ".lc-more__name span", 0
-    get "/", params: { tag: "4" } # the old ?tag switch is gone
-    assert_select ".lc-tag__burst", 0
-    assert_select ".lc-tag__pill s", minimum: 1
+    assert_select ".lc-tag--1 .lc-tag__pill s", minimum: 1
+    get "/", params: { tag: "2" }
+    assert_select ".lc-tag--2 .lc-tag__pill s", minimum: 1
+    assert_select ".lc-more__name span", 0
+    get "/", params: { tag: "3" } # hand-marked: the old hours written above the pill with a scribbled strike
+    assert_select ".lc-tag--3 .lc-tag__old svg.lc-tag__scribble", minimum: 1
+    assert_select ".lc-tag__badge", 0
+    get "/", params: { tag: "nope" }
+    assert_select ".lc-tag--1", minimum: 1
+  end
+
+  test "?hero=1..3 picks the hero layout and the button is the one entry point" do
+    %w[1 2 3].each do |v|
+      get "/", params: { hero: v }
+      assert_select ".landing[data-hero='#{v}']"
+      assert_select ".lc-hero .lc-btn a.cta", 1
+      assert_select ".lc-fan", 0
+    end
+    get "/", params: { hero: "x" }
+    assert_select ".landing[data-hero='1']"
   end
 
   test "no loot, no tags and no more-loot section when the catalogue has none of those prizes" do
@@ -313,7 +330,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select ".lc-final .lc-faq", 1
     assert_select ".lc-final h2", text: "FAQ"
-    assert_select ".lc-final a.cta", 0
+    assert_select ".lc-final .lc-faq a.cta", 0
     assert_select ".lc-final .site-footer a[href='https://security.hackclub.com']", 1
     assert_select "body > footer.site-footer", 0
     get "/", params: { end: "b" }
@@ -330,7 +347,8 @@ class LandingTest < ActionDispatch::IntegrationTest
     get "/"
     assert_select ".lc-dock.is-away[inert][data-landing-dock-target=dock]", 1
     assert_select ".lc-dock a.cta[data-landing-cta=dock][href='#{onboarding_path}']", 1
-    assert_select ".lc-hero [data-landing-dock-target=watch], .lc-final__end[data-landing-dock-target=watch]", 2
+    assert_select ".lc-hero [data-landing-dock-target=watch]", 1
+    assert_select ".lc-final .lc-dock-slot[data-landing-dock-target=slot] .lc-dock", 1 # the dock rests in a slot under the FAQ card
   end
 
 end

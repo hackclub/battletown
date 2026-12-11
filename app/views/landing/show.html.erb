@@ -8,7 +8,7 @@
     white step cards linked by hand-drawn arrows; a small "more loot" row; the FAQ; the last call. Real prizes and real sale hours only. -%>
 <% hero_loot = landing_loot(@prizes, LandingHelper::HERO_LOOT_KEYS) %>
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" data-hero="<%= @hero %>" data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <%= image_tag "landing/backdrop/hill-#{@hill}-1920.webp", alt: "", width: 1920, height: 1235, fetchpriority: "high", decoding: "async",
@@ -42,19 +42,13 @@
         </p>
         <% if @program %><p class="lc-hero__program"><%= @program.landing_tagline %> <span>Keep building here.</span></p><% end %>
         <div class="lc-hero__actions"><div class="lc-combo">
-          <%# The three Hack Club stickers fan out from behind the button's right end, from one pivot (decorative: aria-hidden, no clicks). -%>
-          <div class="lc-btn" data-landing-dock-target="watch">
+                    <div class="lc-btn" data-landing-dock-target="watch">
             <% if @program %>
               <%# Hack Club sign-in, then straight on to Hackatime (SessionsController); "via" only tells a no-match sign-in where they came from. %>
               <%= button_to "/auth/hack_club", method: :post, params: { SessionsController::IMPORT_VIA_PARAM => @program.key }, class: "slab-btn cta", data: { landing_cta: "hero_sign_in" }, form: { data: { turbo: false } } do %><%= render "landing/cta_face", label: "Sign in with Hack Club" %><% end %>
             <% else %>
               <%= render "landing/cta", label: "Sign up for free stickers", cta: "hero" %>
             <% end %>
-            <span class="lc-fan" aria-hidden="true">
-              <%= image_tag "landing/sticker-enjoy-hack-club.svg", alt: "", class: "lc-fan__card lc-fan__card--1", width: 586, height: 311 %>
-              <%= image_tag "landing/sticker-boba.png", alt: "", class: "lc-fan__card lc-fan__card--2", width: 492, height: 616 %>
-              <%= image_tag "landing/sticker-hack-to-the-future.svg", alt: "", class: "lc-fan__card lc-fan__card--3", width: 661, height: 376 %>
-            </span>
           </div>
           <% if @onboarded_fighters %><p class="lc-pill">Join <strong><%= number_with_delimiter(@onboarded_fighters) %></strong> others</p><% end %>
         </div></div>
@@ -74,7 +68,7 @@
           <% hero_loot.each do |prize| %>
             <li class="lc-loot__item">
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: prize.name, loading: "eager", decoding: "async" } %></span>
-              <%= render "landing/sale_tag", prize: prize, hero: true %>
+              <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: true %>
             </li>
           <% end %>
         </ul>
@@ -118,7 +112,7 @@
           <li class="lc-more__item">
             <span class="lc-more__stage">
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: "", loading: "eager", decoding: "async" } %></span>
-              <%= render "landing/sale_tag", prize: prize, hero: false %>
+              <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: false %>
             </span>
             <p class="lc-more__name"><%= prize.name %><% unless prize.on_sale? %> <span><%= hours_short(prize.hours_text) %></span><% end %></p>
           </li>
@@ -128,7 +122,6 @@
   <% end %>
 
 
-  <%= render "landing/dock" %>
 
   <%# The closing section: the FAQ card sits in the pale sky of his hills drawing (footer-hills.svg, split in two so the sky between the wave and the hills can grow with the card: the wave band
       on top, the hills with the flag and the footer links at the bottom). The page's call to action is the dock (landing/dock) while the hero's button is out of view. The layout's own footer is left out on this page
@@ -164,8 +157,9 @@
           </details>
         </div>
       </section>
+      <%# The dock is fixed to the bottom of the screen while you scroll; this slot in the sky under the FAQ card is where it comes to rest, above the hills, so it never covers them (landing_dock_controller.js). -%>
+      <div class="lc-dock-slot" data-landing-dock-target="slot"><%= render "landing/dock" %></div>
     </div>
-    <span class="lc-final__end" aria-hidden="true" data-landing-dock-target="watch"></span>
     <%= render "layouts/footer" %>
   </div>
 </div>
