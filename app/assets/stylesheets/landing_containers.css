@@ -8,6 +8,7 @@
  */
 .landing--lc {
   --lc-w: 72rem;
+  --lc-col: 58rem; /* the one center column every section below the hero shares */
   --lc-r: 2.25rem;
   --lc-pad: clamp(1rem, 2.4vw, 1.5rem);
   --lc-inner: max(0.625rem, calc(var(--lc-r) - var(--lc-pad)));
@@ -24,7 +25,7 @@
   background: none;
 }
 body.page--landing:has(.landing--lc) { background: #b1ddfd; }
-.landing--lc .lc-wrap { width: 100%; max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin-inline: auto; padding-inline: var(--lc-edge); }
+.landing--lc .lc-wrap { width: 100%; max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin-inline: auto; padding-inline: var(--lc-edge); }
 
 /* White text on the site's pink, everywhere. */
 .landing--lc .cta { --slab-fg: #fff; }
@@ -154,17 +155,17 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 }
 
 /* ---- Steps: three white cards in a zigzag, hand-drawn arrows making it a loop ---- */
-.landing--lc .lc-steps { position: relative; z-index: 1; max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin: 1.5rem auto 0; padding: 0 var(--lc-edge); display: grid; gap: 0.25rem; justify-items: center; }
+.landing--lc .lc-steps { position: relative; z-index: 1; max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: 1.5rem auto 0; padding: 0 var(--lc-edge); display: grid; gap: 0.25rem; justify-items: center; }
 .landing--lc .lc-steps__title { color: var(--lc-ink); font: 400 clamp(1.4rem, 2vw, 1.75rem)/1.2 var(--font-display); letter-spacing: -0.02em; text-align: center; margin-bottom: 0.75rem; }
 .landing--lc .lc-steps__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; width: 100%; max-width: 34rem; }
 .landing--lc .lc-step {
   position: relative; padding: clamp(1.1rem, 2.4vw, 1.5rem) clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 2.6vw, 1.75rem); border-radius: 1.75rem; background: #fff; color: var(--lc-ink);
   box-shadow: 0 0.3rem 0 var(--lc-card-edge);
 }
-.landing--lc .lc-step__title { font: 400 clamp(1.6rem, 2.6vw, 2rem)/1.35 var(--font-display); letter-spacing: -0.01em; padding-right: 3rem; }
+.landing--lc .lc-step__title { font: 400 clamp(1.4rem, 2.1vw, 1.75rem)/1.35 var(--font-display); letter-spacing: -0.01em; padding-right: 3rem; }
 .landing--lc .lc-step__title .lc-chip { font-size: 1em; }
 .landing--lc .lc-step__body { margin-top: 0.35rem; max-width: 30rem; font: 500 clamp(1.05rem, 1.5vw, 1.2rem)/1.5 var(--font-body); }
-.landing--lc .lc-step__n { position: absolute; top: 0.5rem; right: 1.25rem; color: #dccfc9; font: 400 clamp(3rem, 5vw, 4.25rem)/1 var(--font-display); }
+.landing--lc .lc-step__n { position: absolute; top: 0.5rem; right: 1.25rem; color: #dccfc9; font: 400 clamp(2.5rem, 4vw, 3.5rem)/1 var(--font-display); }
 .landing--lc .lc-chip { display: inline-block; padding: 0.02em 0.55em 0.08em; border-radius: var(--radius-full); line-height: 1.3; }
 .landing--lc .lc-chip--blue { background: var(--color-blue); color: #fff; }
 .landing--lc .lc-chip--pink { background: var(--color-pink); color: #fff; }
@@ -177,7 +178,7 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 
 @media (min-width: 64rem) {
   .landing--lc .lc-steps { margin-top: 1rem; padding-bottom: 1rem; }
-  .landing--lc .lc-steps__grid { grid-template-columns: repeat(12, 1fr); grid-template-rows: auto clamp(2.5rem, 4vw, 3.5rem) auto auto; max-width: var(--lc-w); margin-inline: auto; gap: 0; }
+  .landing--lc .lc-steps__grid { grid-template-columns: repeat(12, 1fr); grid-template-rows: auto clamp(2.5rem, 4vw, 3.5rem) auto auto; max-width: var(--lc-col); margin-inline: auto; gap: 0; }
   .landing--lc .lc-step--1 { grid-column: 4 / 10; grid-row: 1; }
   .landing--lc .lc-step--2 { grid-column: 7 / 13; grid-row: 3; margin-left: 0.5rem; }
   .landing--lc .lc-step--3 { grid-column: 1 / 7; grid-row: 3; margin-right: 0.5rem; }
@@ -192,9 +193,9 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 
 
 /* ---- More loot ---- */
-.landing--lc .lc-more { max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin: clamp(2.5rem, 6vw, 4.5rem) auto 0; padding: 0 var(--lc-edge); }
+.landing--lc .lc-more { max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: clamp(2.5rem, 6vw, 4.5rem) auto 0; padding: 0 var(--lc-edge); }
 .landing--lc .lc-more h2 { color: var(--lc-ink); font: 400 var(--lc-h2)/1 var(--font-display); letter-spacing: -0.04em; text-align: center; }
-.landing--lc .lc-more__row { list-style: none; margin: clamp(1.5rem, 3vw, 2.25rem) auto 0; padding: 0.75rem 0.5rem 1rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.75rem 1rem; max-width: 56rem; }
+.landing--lc .lc-more__row { list-style: none; margin: clamp(1.5rem, 3vw, 2.25rem) auto 0; padding: 0.75rem 0 1rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.75rem 1rem; max-width: var(--lc-col); }
 .landing--lc .lc-more__item { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; min-width: 0; rotate: var(--r, 0deg); }
 .landing--lc .lc-more__item:nth-child(1) { --r: -4deg; }
 .landing--lc .lc-more__item:nth-child(2) { --r: 3deg; }
@@ -338,7 +339,7 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 }
 
 /* ---- What's Hack Club? (?proof=1..3): real event photos as white-bordered stickers with the same hard shadow as the prizes; tilts are classes (no inline styles). ---- */
-.landing--lc .lc-proof { max-width: calc(var(--lc-w) + var(--lc-edge) * 2); margin: clamp(3rem, 7vw, 5.5rem) auto 0; padding: 0 var(--lc-edge); }
+.landing--lc .lc-proof { max-width: calc(var(--lc-col) + var(--lc-edge) * 2); margin: clamp(3rem, 7vw, 5.5rem) auto 0; padding: 0 var(--lc-edge); }
 .landing--lc .lc-snap { margin: 0; border: 0.4rem solid #fff; border-radius: 0.6rem; background: #fff; box-shadow: 0.2rem 0.3rem 0 var(--lc-shadow); line-height: 0; overflow: hidden; }
 .landing--lc .lc-snap img { display: block; width: 100%; height: auto; max-width: none; }
 .landing--lc .lc-tilt-1 { rotate: -4deg; } .landing--lc .lc-tilt-2 { rotate: 3deg; } .landing--lc .lc-tilt-3 { rotate: -2deg; }
@@ -447,18 +448,21 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
    stand up from behind its top edge, inside its width, and the "Join" line sits under it in white. */
 .landing--lc[data-hero="voyage"] .lc-hero__actions { position: relative; isolation: isolate; align-self: flex-start; align-items: stretch; width: min(100%, 40rem); margin-top: 2.2rem; }
 .landing--lc[data-hero="voyage"] .lc-bar { position: relative; z-index: 2; display: flex; flex-direction: column; --bar-pad: 0.5rem; --bar-r: 0.8rem; gap: 0.5rem; padding: var(--bar-pad); border-radius: calc(var(--bar-r) + var(--bar-pad)); background: var(--lc-card); box-shadow: 0 0.3rem 0 var(--lc-card-edge); }
-.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.7rem 0.9rem; border: 0; border-radius: var(--bar-r); background: var(--lc-row); color: var(--lc-ink); font: 600 1rem/1.3 var(--font-body); min-height: 0; box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); } /* recessed: a shadow along the top edge only; resets the base input's raised cream bottom edge */
+.landing--lc[data-hero="voyage"] .lc-bar__input { width: 100%; min-width: 0; padding: 0.7rem 0.9rem; border: 0; border-radius: var(--bar-r); background: var(--lc-row); color: var(--lc-ink); font: 600 1.15rem/1.3 var(--font-body); min-height: 0; box-shadow: inset 0 0.2rem 0 rgb(60 80 160 / 0.14); } /* recessed: a shadow along the top edge only; resets the base input's raised cream bottom edge */
 .landing--lc[data-hero="voyage"] .lc-bar__input::placeholder { color: #6b7399; }
 .landing--lc[data-hero="voyage"] .lc-bar__input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .landing--lc[data-hero="voyage"] .lc-btn { position: static; isolation: auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: 1 1 auto; display: flex; }
 .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { flex: 1 1 auto; justify-content: center; }
 .landing--lc[data-hero="voyage"] .lc-btn .cta { --slab-radius: var(--bar-r); font-size: 1.15rem; }
-.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.1rem/1.1 var(--font-display); }
-.landing--lc[data-hero="voyage"] .lc-pill { display: block; margin: 0.7rem 0 0; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 700 clamp(1rem, 1.4vw, 1.25rem)/1.3 var(--font-body); text-align: left; white-space: normal; }
-.landing--lc[data-hero="voyage"] .lc-hero__eligibility { margin: 0.1rem 0 0; font-size: 0.95rem; white-space: nowrap; }
+.landing--lc[data-hero="voyage"] .lc-hero__note { position: absolute; z-index: 1; left: 1.3rem; top: 0; translate: 0 -74%; rotate: -4deg; padding: 0.3rem 0.9rem 0.7rem; border-radius: 0.75rem 0.75rem 0.3rem 0.3rem; background: var(--color-yellow); color: var(--lc-ink); font: 400 1.15rem/1.1 var(--font-display); }
+/* the two captions under the bar are one style: same size, weight and color */
+.landing--lc[data-hero="voyage"] .lc-pill, .landing--lc[data-hero="voyage"] .lc-hero__eligibility { display: block; width: auto; max-width: none; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font: 800 0.95rem/1.3 var(--font-body); text-align: left; white-space: nowrap; }
+.landing--lc[data-hero="voyage"] .lc-pill { margin: 0.7rem 0 0; }
+.landing--lc[data-hero="voyage"] .lc-pill strong { font-weight: 800; }
+.landing--lc[data-hero="voyage"] .lc-hero__eligibility { margin: 0.1rem 0 0; }
 /* the stickers: a fan from one pivot just above the bar's top-right, inside the bar's width, lower parts hidden by the bar */
-.landing--lc[data-hero="voyage"] .lc-fan { right: 4.6rem; top: 0; z-index: 0; font-size: 0.8rem; }
+.landing--lc[data-hero="voyage"] .lc-fan { right: 6rem; top: 0; z-index: 0; font-size: 0.72rem; }
 .landing--lc[data-hero="voyage"] .lc-fan__card { left: var(--x); transform-origin: 50% 100%; translate: -50% -72%; filter: drop-shadow(0.07em 0 0 #fff) drop-shadow(-0.07em 0 0 #fff) drop-shadow(0 0.07em 0 #fff) drop-shadow(0 -0.07em 0 #fff) drop-shadow(0.1em 0.16em 0 var(--lc-shadow)); }
 .landing--lc[data-hero="voyage"] .lc-fan__card--1 { --turn: -16deg; --w: 6em; --x: -3.4em; }
 .landing--lc[data-hero="voyage"] .lc-fan__card--2 { --turn: 4deg; --w: 3.8em; --x: 0.1em; }
@@ -486,12 +490,12 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
   .landing--lc[data-hero="voyage"] .lc-hero__tagline { font-size: clamp(2.5rem, 4.2cqw, 4.75rem); }
   .landing--lc[data-hero="voyage"] .lc-hero__actions { width: 21rem; max-width: 100%; }
   .landing--lc[data-hero="voyage"] .lc-bar { flex-direction: row; align-items: stretch; gap: 0.5rem; --bar-pad: 0.5rem; }
-  .landing--lc[data-hero="voyage"] .lc-bar__input { flex: 1 1 auto; font-size: 1rem; padding-block: 0.8rem; }
+  .landing--lc[data-hero="voyage"] .lc-bar__input { flex: 1 1 auto; padding-block: 0.8rem; }
   .landing--lc[data-hero="voyage"] .lc-btn { flex: none; }
   .landing--lc[data-hero="voyage"] .lc-btn .cta { flex: none; }
   .landing--lc[data-hero="voyage"] .lc-btn .slab-btn__face { padding-block: 0; }
   .landing--lc[data-hero="voyage"] .lc-btn .cta { font-size: 1.15rem; }
-  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 0.8rem; right: 2.6rem; }
+  .landing--lc[data-hero="voyage"] .lc-fan { font-size: 0.72rem; right: 6rem; }
   .landing--lc[data-hero="voyage"] .lc-backdrop img { object-position: 76% 40%; }
   .landing--lc[data-hero="haven"] .lc-hero__logo { width: clamp(11rem, 26cqw, 24rem); }
   .landing--lc[data-hero="haven"] .lc-stage { min-height: clamp(38rem, 53cqw, 56rem); }
@@ -505,3 +509,4 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 
 /* voyage: like the live site, the first step card peeks up over the bottom of the hero (over the wave and the art's lower edge), so the first screen shows there is more below. */
 .landing--lc[data-hero="voyage"] .lc-steps { margin-top: -3.4rem; z-index: 2; }
+
