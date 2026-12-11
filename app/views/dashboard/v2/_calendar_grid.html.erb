@@ -18,7 +18,7 @@
       <tr>
         <th scope="row" class="cal-grid__week">
           <% range = safe_join(week.range_text.split(" – ").map { |part| tag.span(part, class: "cal-grid__range") }, " – ") %>
-          <% if week.label %><b><%= week.label %></b> <%= range %><% else %><b><%= range %></b><% end %>
+          <% if week.label %><b class="cal-grid__label"><%= week.label %></b> <%= range %><% else %><b><%= range %></b><% end %>
         </th>
         <% week.days.each do |day| %>
           <td class="<%= calendar_cell_classes(day) %>"<%= tag.attributes(aria: { current: "date" }) if day.today %> data-date="<%= day.date.iso8601 %>">
