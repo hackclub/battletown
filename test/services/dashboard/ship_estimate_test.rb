@@ -24,7 +24,6 @@ class Dashboard::ShipEstimateTest < ActiveSupport::TestCase
     presenter = Dashboard::Presenter.new(user: user.reload, now: Time.utc(2026, 11, 14, 12))
     coins = Dashboard::ShipEstimate.coins(presenter)
     assert_equal Dashboard::ShipEstimate.for_seconds(2 * 3600, first_ship: true, bonus_bps: presenter.active_bonus_bps), coins
-    assert_equal coins, Dashboard::PrizePlan.coded_unshipped_coins(presenter)
     assert_operator coins, :>=, 20
   end
 

@@ -29,9 +29,6 @@ module Dashboard
       new(presenter, prize) unless prize.nil? || prize.free
     end
 
-    # The coins the time coded since the last ship turns into once approved at today's bonus (Dashboard::ShipEstimate, which the ship pop-up shows too).
-    def self.coded_unshipped_coins(presenter) = Dashboard::ShipEstimate.coins(presenter)
-
     attr_reader :needed, :seconds_to_go, :plan_seconds, :to_go_coins, :price_coins
 
     delegate :eta_date, to: :needed
@@ -39,7 +36,7 @@ module Dashboard
     def initialize(presenter, prize)
       @presenter = presenter
       @price_coins = prize.price_coins
-      progress_coins = prize.balance + self.class.coded_unshipped_coins(presenter)
+      progress_coins = prize.balance + Dashboard::ShipEstimate.coins(presenter) # the time coded since the last ship, as coins once approved (what the ship pop-up shows too)
       @to_go_coins = [ prize.price_coins - progress_coins, 0 ].max
       @seconds_to_go = seconds_for(@to_go_coins)
       @plan_seconds = @to_go_coins.zero? ? 0 : [ @seconds_to_go + window_today_seconds, seconds_for(prize.price_coins) ].min

@@ -45,9 +45,6 @@ module Dashboard
 
     def bonus_bps = @presenter.active_bonus_bps
 
-    # The coins the time coded since the last ship turns into once approved (PrizePlan.coded_unshipped_coins).
-    def coded_unshipped_coins = PrizePlan.coded_unshipped_coins(@presenter)
-
     def state_for(plan)
       return :reached if plan.reached?
       return :starting if days_counted < 2

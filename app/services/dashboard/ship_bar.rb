@@ -89,9 +89,5 @@ module Dashboard
     end
 
     private_class_method :commits_for, :commit_hours_with_commit, :marks
-
-    def commits_known? = commits_state == :ok
-
-    def ship_due? = seconds >= ship_at_seconds
   end
 end

@@ -64,7 +64,6 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_equal 100.0, result.fill_percent
     assert_equal "4h 35m", result.now_text
     assert_equal :due, marks(result, :ship).first.state
-    assert_predicate result, :ship_due?
   end
 
   test "the streak mark carries the bonus and is done once today's streak day counts" do
