@@ -250,9 +250,10 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-final__sky { position: absolute; z-index: 0; inset: calc(300 * var(--s)) 0 0; background: #CEEEFD; pointer-events: none; }
 .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: var(--art); pointer-events: none; }
 .landing--lc .lc-final__wave { top: 0; height: calc(340 * var(--s)); background-position: left calc(-220 * var(--s)); }
-.landing--lc .lc-final__hills { bottom: 0; height: calc(384 * var(--s)); background-position: left bottom; }
-.landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(76 * var(--s)); width: calc(410 * var(--s)); height: auto; max-width: none; pointer-events: none; }
-.landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(360 * var(--s)); }
+/* The hills are cropped to their own height from the bottom (the empty sky rows at the top of the drawing are cut away, nothing is stretched), so they start just under the resting dock. */
+.landing--lc .lc-final__hills { bottom: 0; height: calc(350 * var(--s)); background-position: left bottom; }
+.landing--lc .lc-final__flag { position: absolute; z-index: 0; left: calc(74 * var(--s)); bottom: calc(58 * var(--s)); width: calc(330 * var(--s)); height: auto; max-width: none; pointer-events: none; }
+.landing--lc .lc-final__copy { position: relative; z-index: 1; text-align: left; padding-block: calc(180 * var(--s)) calc(280 * var(--s)); }
 .landing--lc .lc-final__end { position: absolute; left: 0; right: 0; bottom: 0; height: 5rem; pointer-events: none; }
 body.page--landing:has(.landing--lc) .lc-final .site-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding-bottom: 0.5rem; }
 /* The footer is on the dark green hills now, so its links are white (the page-wide navy would be about 2:1 there). */
@@ -267,6 +268,10 @@ body.page--landing:has(.landing--lc) .lc-final .site-footer :focus-visible { out
 .landing--lc .lc-loot__item:nth-child(2) .lc-tag__pill { left: auto; right: 0; translate: 0 -58%; }
 /* On a phone the flag's pole and cloth run behind the lower part of the section, so the footer drops below the cloth and keeps right of the pole. */
 @media (max-width: 47.99rem) {
+  /* the footer's rows are tall here and the cloth must stay above them, so the flag keeps its full size and the hills a little more height than on a desktop */
+  .landing--lc .lc-final__hills { height: calc(384 * var(--s)); }
+  .landing--lc .lc-final__flag { bottom: calc(74 * var(--s)); width: calc(366 * var(--s)); }
+  .landing--lc .lc-final__copy { padding-bottom: calc(318 * var(--s)); }
   body.page--landing:has(.landing--lc) .lc-final .site-footer__inner { padding: 0 0.5rem 0.25rem 3.75rem; }
   body.page--landing:has(.landing--lc) .lc-final .site-footer a { min-height: 2rem; }
 }
@@ -302,8 +307,8 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lc-dock {
   position: fixed; z-index: 30; left: 0; right: 0; bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; padding-inline: 0.75rem; pointer-events: none;
 }
-.landing--lc .lc-dock-slot { position: relative; height: 4.75rem; margin-top: 1.25rem; }
-.landing--lc .lc-dock.is-anchored { position: absolute; left: 0; right: 0; bottom: 0.75rem; padding-inline: 0; }
+.landing--lc .lc-dock-slot { position: relative; height: 4.25rem; margin-top: 0.5rem; }
+.landing--lc .lc-dock.is-anchored { position: absolute; left: 0; right: 0; bottom: 0.5rem; padding-inline: 0; }
 .landing--lc .lc-dock.is-away { translate: 0 calc(100% + 1.5rem); opacity: 0; visibility: hidden; }
 .landing--lc .lc-dock__bar {
   pointer-events: auto; display: flex; align-items: center; gap: 1rem; max-width: 100%; padding: 0.5rem 0.5rem 0.5rem 1.25rem; border-radius: 1.25rem;
