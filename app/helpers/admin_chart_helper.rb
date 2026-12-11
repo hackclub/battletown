@@ -9,16 +9,18 @@ module AdminChartHelper
   SPLIT_PARTS = 5
   # The tallest bar stops here (of COLUMN_HEIGHT), leaving room above it for its number.
   BAR_SCALE = 0.74
-  # Roughly the width of one character of a bar's number at the label size, and its padding, in px; used to decide how many numbers fit.
-  VALUE_CHAR_PX = 6.6
-  VALUE_PAD_PX = 8
-  VALUE_WIDTH_STEPS = 14 # the stylesheet has one container-query rule a 100px step up to this
+  # Roughly the width of one character of a bar's number at the label size, and its padding, in px. A slot is never narrower than its longest number
+  # plus the padding (and never under MIN_SLOT_PX), so every number fits side by side; a chart that needs more than the room it has scrolls sideways.
+  VALUE_CHAR_PX = 7.2
+  VALUE_PAD_PX = 6
+  MIN_SLOT_PX = 22
 
   # Columns, one slot a day, one bar a series in the slot (one or two series). `dates` are the days, oldest first and the last is today (still
   # filling in, so it is drawn lighter); `series` is [{ name:, values: [numbers], tone: 1..N }], the values aligned with the dates; `unit` and `format` say
   # how a value reads in its tooltip ("people", ->(value) { admin_hours(value) }).
-  # `on_bar` is how a number reads on its bar (admin_compact_number by default; pass ->(v) { "#{admin_compact_number(v)} h" } for hours). Zero is never
-  # labelled: an empty slot is an empty slot, in every chart.
+  # Two series: each bar has its own number, and a day where both are zero has one "0" centered on its slot.
+  # `on_bar` is how a number reads on its bar (admin_compact_number by default; pass a lambda for another format). Every day has its
+  # number, zero included.
   def admin_columns(dates, series, label:, unit: "", format: ->(value) { number_with_delimiter(value) }, on_bar: method(:admin_compact_number))
     top = [ series.flat_map { |one| one[:values] }.max.to_f, 1 ].max
     width = COLUMN_SLOT * dates.size
@@ -33,38 +35,45 @@ module AdminChartHelper
       end
     end
     summary = "#{label}, #{dates.first.strftime('%-d %b')} to #{dates.last.strftime('%-d %b')}: peak #{format.call(series.flat_map { |one| one[:values] }.max.to_i)} #{unit}".squish
+    slot_px = column_slot_px(dates.size, series, on_bar)
+    # The sizer's width attribute is the least width the plot can have (the stylesheet stretches the plot to the card when the card is wider); the CSP allows it where it refuses `style`.
+    sizer = tag.svg(nil, width: (slot_px * dates.size).round, height: 0, class: "admin-chart__sizer", "aria-hidden": "true", focusable: "false")
     bars = tag.svg(safe_join(shapes), viewBox: "0 0 #{width} #{COLUMN_HEIGHT}", preserveAspectRatio: "none", class: "admin-chart__svg", role: "img", "aria-label": summary, focusable: "false")
-    tag.div(safe_join([ bars, admin_column_values(dates.size, series, top, on_bar) ]), class: "admin-chart__plot")
+    tag.div(tag.div(safe_join([ sizer, bars, admin_column_snaps(dates.size), admin_column_values(dates.size, series, top, on_bar) ]), class: "admin-chart__plot"), class: "admin-chart__scroll")
   end
 
-  # The same chart's numbers, one <text> above each day that has any, in an SVG that is not stretched (two series read "8/4", in the order of the legend).
-  # x and y are percents of the chart, so they follow the bars at any width. Which numbers show depends on the width the chart has (container queries,
-  # in steps of 100px, class `wN`): the last day's and the tallest day's always; then every fourth, every second and finally all of them, as soon as
-  # they fit side by side. Hidden from screen readers (aria-hidden): the same figures are in the summary and in each bar's title. A day with nothing
-  # on it has no number.
+  # What a day's slot says, as [[label, which-bar-or-nil]]: one number over each bar, or a single "0" centered on the slot when every bar of the day is zero.
+  def column_labels(index, series, on_bar)
+    return [ [ on_bar.call(0), nil ] ] if series.all? { |one| one[:values][index].to_f.zero? }
+
+    series.each_with_index.map { |one, which| [ on_bar.call(one[:values][index]), which ] }
+  end
+
+  # The width one slot needs so that the longest number in the chart fits over its own bar, in px. A bar of a pair is a bit under half the slot wide.
+  def column_slot_px(count, series, on_bar)
+    longest = Array.new(count) { |index| column_labels(index, series, on_bar).map { |label, _| label.length }.max }.max.to_i
+    own = longest * VALUE_CHAR_PX + VALUE_PAD_PX
+    [ own * series.size / (series.size > 1 ? 0.9 : 1.0), MIN_SLOT_PX ].max.ceil
+  end
+
+  # The same chart's numbers, in an SVG that is not stretched: each day's slot has one <text> per bar (one over each bar of a pair), or one "0" centered on the slot
+  # when the day is empty. x and y are percents of the chart, so they follow the bars at any width. Hidden from screen readers (aria-hidden): the same figures are
+  # in the summary and in each bar's title.
   def admin_column_values(count, series, top, on_bar)
     width = (COLUMN_SLOT * count).to_f
-    days = Array.new(count) { |index| series.map { |one| one[:values][index] } }
-    peak_at = days.each_index.select { |index| days[index].max.to_f.positive? }.max_by { |index| [ days[index].max.to_f, index ] }
-    peak_far = peak_at && (!days.last.max.to_f.positive? || count - 1 - peak_at >= 3) # an empty last day has no number to crowd the tallest
-    texts = []
-    days.each_with_index do |amounts, index|
-      tallest = amounts.map(&:to_f).max
-      next unless tallest.positive?
-
-      distance = count - 1 - index
-      shown = amounts.map { |amount| on_bar.call(amount) }.join("/")
-      px = shown.length * VALUE_CHAR_PX + VALUE_PAD_PX
-      # The last day is always labelled (if it has anything), and so is the tallest day when it is not next to a labelled last one; beside the tallest day the neighbours wait
-      # for full width, so nothing ever sits against an always-on number.
-      always = distance.zero? || (peak_far && index == peak_at)
-      spread = (peak_far && (index - peak_at).abs == 1) ? 1 : (distance % 4).zero? ? 4 : (distance % 2).zero? ? 2 : 1
-      steps = always ? 0 : (count * px / spread / 100.0).ceil.clamp(1, VALUE_WIDTH_STEPS + 1)
-      texts << tag.text(shown, x: "#{((index + 0.5) * COLUMN_SLOT / width * 100).round(2)}%", y: "#{(100.0 - tallest / top * 100.0 * BAR_SCALE).round(2)}%",
-                        dy: "-0.4em", "text-anchor": "middle", class: "admin-chart__value w#{steps}")
+    bar = (COLUMN_SLOT - 2.0) / series.size
+    texts = (0...count).flat_map do |index|
+      column_labels(index, series, on_bar).map do |label, which|
+        centre = which ? index * COLUMN_SLOT + 1 + which * bar + (bar - (series.size > 1 ? 0.4 : 0)) / 2 : (index + 0.5) * COLUMN_SLOT
+        tall = which ? series[which][:values][index].to_f : 0.0
+        tag.text(label, x: "#{(centre / width * 100).round(2)}%", y: "#{(100.0 - tall / top * 100.0 * BAR_SCALE).round(2)}%", dy: "-0.4em", "text-anchor": "middle", class: "admin-chart__value")
+      end
     end
     tag.svg(safe_join(texts), class: "admin-chart__values", "aria-hidden": "true", focusable: "false")
   end
+
+  # One empty marker per slot, spread over the plot: the scroll container snaps to them, so a chart that scrolls always rests on a whole day at its left edge.
+  def admin_column_snaps(count) = tag.div(safe_join(Array.new(count) { tag.span(class: "admin-chart__snap") }), class: "admin-chart__snaps", "aria-hidden": "true")
 
   # 950 as 950, 1,234 as 1.2k, 12,345 as 12k, 1,234,567 as 1.2M; one decimal under 100 when the number has one (12.5), none above.
   def admin_compact_number(number)

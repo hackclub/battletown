@@ -63,25 +63,18 @@
 .admin-chart__name { font-size: var(--text-sm); font-weight: 700; }
 .admin-chart figcaption strong { font-family: var(--font-display); font-weight: 400; font-size: var(--text-xl); }
 .admin-chart figcaption small, .admin-split figcaption small { color: var(--color-text-muted); }
-.admin-chart { container-type: inline-size; }
-.admin-chart__plot { position: relative; }
+.admin-chart__scroll { display: flex; flex-direction: row-reverse; overflow-x: auto; scroll-snap-type: x mandatory; padding-block-start: var(--space-1); }
+.admin-chart__snaps { position: absolute; inset: 0; display: flex; pointer-events: none; }
+.admin-chart__snap { flex: 1; scroll-snap-align: end; }
+/* A chart too narrow for its numbers scrolls; where the browser can tie an animation to the scroll, the old edge fades while there is more to scroll to, so no number shows half cut.
+   The timeline only exists while the chart really scrolls, so a chart that fits is never faded. */
+@keyframes admin-chart-fade { from { mask-image: linear-gradient(to right, transparent, #000 1.25rem); } 99% { mask-image: linear-gradient(to right, transparent, #000 1.25rem); } to { mask-image: none; } }
+@supports (animation-timeline: scroll()) { .admin-chart__scroll { animation: admin-chart-fade linear both; animation-timeline: scroll(self inline); } }
+@media (min-width: 48rem) { .admin-chart:has(.admin-chart__scroll) { grid-column: 1 / -1; } } /* a bar chart takes its whole row, so every day's number fits with no scrolling */ /* row-reverse starts the scroll at the newest day */
+.admin-chart__plot { position: relative; flex: 0 0 auto; inline-size: max-content; min-inline-size: 100%; }
+.admin-chart__sizer { display: block; max-inline-size: none; }
 .admin-chart__values { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
-.admin-chart__value { display: none; font-size: 0.7rem; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
-.admin-chart__value.w0 { display: inline; }
-@container (min-width: 100px) { .admin-chart__value.w1 { display: inline; } }
-@container (min-width: 200px) { .admin-chart__value.w2 { display: inline; } }
-@container (min-width: 300px) { .admin-chart__value.w3 { display: inline; } }
-@container (min-width: 400px) { .admin-chart__value.w4 { display: inline; } }
-@container (min-width: 500px) { .admin-chart__value.w5 { display: inline; } }
-@container (min-width: 600px) { .admin-chart__value.w6 { display: inline; } }
-@container (min-width: 700px) { .admin-chart__value.w7 { display: inline; } }
-@container (min-width: 800px) { .admin-chart__value.w8 { display: inline; } }
-@container (min-width: 900px) { .admin-chart__value.w9 { display: inline; } }
-@container (min-width: 1000px) { .admin-chart__value.w10 { display: inline; } }
-@container (min-width: 1100px) { .admin-chart__value.w11 { display: inline; } }
-@container (min-width: 1200px) { .admin-chart__value.w12 { display: inline; } }
-@container (min-width: 1300px) { .admin-chart__value.w13 { display: inline; } }
-@container (min-width: 1400px) { .admin-chart__value.w14 { display: inline; } }
+.admin-chart__value { font-size: 0.75rem; font-weight: 700; fill: var(--color-text); paint-order: stroke; stroke: var(--color-surface); stroke-width: 3px; stroke-linejoin: round; }
 .admin-chart__svg { display: block; inline-size: 100%; block-size: 6rem; border-bottom: 2px solid var(--color-border); overflow: visible; }
 .admin-chart__bar { fill: var(--tone, var(--color-admin)); }
 .admin-chart__bar--today { opacity: 0.5; }
