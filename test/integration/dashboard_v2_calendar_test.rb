@@ -224,11 +224,11 @@ class DashboardV2CalendarTest < ActionDispatch::IntegrationTest
     assert_select "svg path.pace-chart__line", plan.cards.size, "a line for each pace on offer"
     assert_select "svg path.pace-chart__line--goal", 1
     words = css_select("ul.pace-chart__words.visually-hidden li").map { |li| li.text.squish }
-    assert_equal "You are at about #{plan.chart.start_coins} coins now. The #{@user.goal.prize.name} costs 50 coins.", words.first
+    assert_equal "You started today at about #{plan.chart.start_coins} coins. The #{@user.goal.prize.name} costs 50 coins.", words.first
     assert_equal plan.cards.size + 1, words.size
     assert_includes words.join(" "), "At 1 hour a day you get it around"
     assert_match(/around \d+ Dec\.\z/, words.second)
-    assert_select "svg text", text: /coins now/
+    assert_select "svg text", text: /coins at today's start/
   end
 
   test "a pace too slow is a dashed red line in the picture and a sentence about not making it" do

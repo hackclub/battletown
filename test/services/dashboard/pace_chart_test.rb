@@ -48,7 +48,7 @@ class Dashboard::PaceChartTest < ActiveSupport::TestCase
 
   test "the words say where they are, the price and every line, and no dollars" do
     sentences = chart.description
-    assert_match(/\AYou are at about \d+ coins now\. The .+ costs 50 coins\.\z/, sentences.first)
+    assert_match(/\AYou started today at about \d+ coins\. The .+ costs 50 coins\.\z/, sentences.first)
     assert_equal 4, sentences.size
     assert(sentences.any? { |text| text.match?(/\AAt 1 hour a day you get it around 29 Dec\.\z/) })
     assert(sentences.any? { |text| text.match?(/\AAt 30 minutes a day you would not get it by 31 Dec\.\z/) })
@@ -60,6 +60,6 @@ class Dashboard::PaceChartTest < ActiveSupport::TestCase
     assert_includes texts, "today"
     assert_includes texts, "program ends 31 Dec"
     assert(texts.any? { |text| text.match?(/ · 50 coins\z/) })
-    assert(texts.any? { |text| text.match?(/\A\d+ coins now\z/) })
+    assert(texts.any? { |text| text.match?(/\A\d+ coins at today's start\z/) })
   end
 end

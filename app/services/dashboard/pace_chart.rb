@@ -2,7 +2,7 @@ module Dashboard
   # The calendar's pace chart ("Coins to your prize"), worked out as plain numbers for an inline SVG, so the view has nothing to calculate and the picture needs no script
   # and no inline style: every coordinate is an attribute. It draws Dashboard::PrizePlan#chart, one line for each pace the calendar offers (PrizePlan#cards):
   #
-  #   * the left edge is today at the coins they are at now, the top is the price (a dashed line), the right edge is the program's last day (a dotted line);
+  #   * the left edge is today at the coins they started the day with, the top is the price (a dashed line), the right edge is the program's last day (a dotted line);
   #   * a pace that gets the prize runs from today to the day it lands, where it meets the price (a dot, with the pace and the date); the pace the plan needs
   #     (Pace::Needed's result) is the :goal line, any other that gets there is :fast;
   #   * a pace that does not get there runs to the last day short of the price and is :slow.
@@ -50,13 +50,13 @@ module Dashboard
 
     def ends_on = @plan.needed.ends_on
 
-    # The labels around the frame: the prize and its price over the price line, today and the program's end under the floor, and where they are now.
+    # The labels around the frame: the prize and its price over the price line, today and the program's end under the floor, and where today starts.
     def labels
       @labels ||= [
         Label.new(x: fmt(LEFT), y: fmt(PRICE_Y - 7), anchor: "start", text: "#{truncate(@prize_name)} · #{price_coins} coins"),
         Label.new(x: fmt(LEFT), y: fmt(BASE_Y + 16), anchor: "start", text: "today"),
         (Label.new(x: fmt(RIGHT), y: fmt(BASE_Y + 16), anchor: "end", text: "program ends #{ends_on.strftime('%-d %b')}") if ends_on),
-        Label.new(x: fmt(LEFT + 12), y: fmt(@start_y + 17), anchor: "start", text: "#{start_coins} coins now")
+        Label.new(x: fmt(LEFT + 12), y: fmt(@start_y + 17), anchor: "start", text: "#{start_coins} coins at today's start")
       ].compact
     end
 
@@ -75,7 +75,7 @@ module Dashboard
 
     # The picture in words: where they are, the price, and for each line its pace and its day.
     def description
-      sentences = [ "You are at about #{start_coins} coins now. The #{@prize_name} costs #{price_coins} coins." ]
+      sentences = [ "You started today at about #{start_coins} coins. The #{@prize_name} costs #{price_coins} coins." ]
       lines.each { |line| sentences << "#{line.words}." }
       sentences
     end
