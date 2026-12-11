@@ -211,32 +211,39 @@ body:has(.dashboard) .page { min-height: 0; padding: 0; }
 .stage__announce:empty { display: none; }
 @media (max-width: 47.99rem) { .stage__announce { font-size: var(--text-sm); } }
 
-/* The gear: the account menu's button, top right. */
-.stage__gear { grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; display: grid; justify-items: end; gap: var(--space-2); }
+/* The gear: the account menu's button, top right. The corner's three pieces (the streak chip, this gear, and the free-sticker bar under them) are one family: the same
+   height for the chip and the gear, one corner radius, and one hard lift (a solid darker shade of each piece's own fill, no blur). The chip is the reference (yellow,
+   dashboard_v2.css); the gear and the sticker bar share the stage blue. */
+.stage__gear { --chip-h: 3.25rem; --chip-radius: 1rem; --chip-lift: 0.25rem; --chip-pad: 0.625rem; grid-area: gear; justify-self: end; align-self: start; position: relative; z-index: 6; display: grid; justify-items: end; gap: var(--space-3); }
+@media (max-width: 47.99rem) { .stage__gear { --chip-h: 2.875rem; --chip-radius: 0.875rem; --chip-pad: 0.5rem; } }
+.stage__gear .account-menu__button--gear { inline-size: var(--chip-h); block-size: var(--chip-h); border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge); color: var(--color-primary-contrast); }
+.stage__gear .account-menu__button--gear:hover, .stage__gear .account-menu--gear[open] > .account-menu__button--gear { background: var(--color-blue); filter: brightness(1.08); }
+.stage__gear .account-menu__gear { inline-size: 1.875rem; block-size: 1.875rem; }
 
-/* The free sticker, under the gear: a small translucent plate like the gear's own button, with the "Free sticker" label, the shared .progress__bar and
-   "7 of 15 min" (dashboard/_sticker_gate). Once unlocked it is one link in the same plate. Narrow on a phone, so it never reaches the coin tag; from 64rem it
-   hangs under the gear without taking any room from the row (the right-hand column below the banner is open sky). */
-.sticker-gate { inline-size: 7.5rem; color: var(--color-bg); }
+/* The free sticker, under the gear: a plate in the gear's blue, the same corner radius and hard lift, with the "Free sticker" label, the shared .progress__bar and
+   "7 of 15 min" (dashboard/_sticker_gate). Once unlocked it is one link in the same plate, in pink. It is as wide as the row above it (the chip, the gap and the gear):
+   in the gear's own column on a phone, and from 64rem hung under the gear with both edges on that row's. The track's radius is the plate's minus its padding. */
+.sticker-gate { inline-size: 100%; color: var(--color-primary-contrast); }
 .sticker-gate[hidden], .sticker-gate [hidden] { display: none; }
 .sticker-gate__locked, .sticker-gate__claim {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-2) var(--space-3);
-  box-sizing: border-box; border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-ink-blue) 62%, transparent); /* the gear's open shade: cream text on it reads on the sky */
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--chip-pad);
+  box-sizing: border-box; border-radius: var(--chip-radius); background: var(--color-blue); box-shadow: 0 var(--chip-lift) 0 var(--color-blue-edge);
 }
-.sticker-gate__locked { --progress-track: color-mix(in srgb, var(--color-ink-blue) 70%, transparent); --progress-fill: var(--color-primary-contrast); --progress-height: 0.625rem; --progress-rim: 0px; --progress-shadow: none; }
-.sticker-gate .progress__head { justify-content: flex-end; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
+.sticker-gate__locked { --progress-track: var(--color-navy); --progress-fill: var(--color-primary-contrast); --progress-radius: calc(var(--chip-radius) - var(--chip-pad)); --progress-rim: 0px; --progress-shadow: none; }
+.sticker-gate .sticker-gate__locked .progress__bar { block-size: calc(2 * (var(--chip-radius) - var(--chip-pad))); border-width: 0; } /* a full pill: its radius is the plate's minus the plate's padding */
+.sticker-gate .progress__head { justify-content: space-between; gap: 0 var(--space-2); font-size: var(--text-xs); line-height: 1.25; }
 .sticker-gate .progress__label, .sticker-gate .progress__text { color: inherit; font-weight: 700; white-space: nowrap; }
+@media (max-width: 47.99rem) { .sticker-gate .sticker-gate__locked .progress__head { column-gap: var(--space-1); } .sticker-gate .sticker-gate__claim { font-size: var(--text-xs); } } /* a phone's row is narrow: the plate must not be wider than it */
 /* Unlocked: the one pink call to action of the corner. */
-.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 0.2rem 0 var(--color-hp-outline); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
+.sticker-gate__claim { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: 0 var(--chip-lift) 0 var(--color-pink-edge); font-weight: 700; font-size: var(--text-sm); line-height: 1.2; text-align: center; text-decoration: none; }
 .sticker-gate__claim:hover { background: color-mix(in srgb, var(--color-primary) 88%, var(--color-ink-blue)); }
 .sticker-gate__claim:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-/* The corner's column under the gear (the sticker, then today's quests): in the gear's own column on a phone; from 64rem it hangs under the gear
+/* The corner's column under the gear (the sticker, then today's quests): in the gear's own column on a phone, as wide as the row above; from 64rem it hangs under the gear
    without taking any room from the row (the right-hand column below the banner is open sky). */
-.stage__gear-flow { display: grid; justify-items: end; gap: var(--space-2); }
+.stage__gear-flow { display: grid; justify-items: end; justify-self: stretch; gap: var(--space-2); }
 @media (min-width: 64rem) {
   .stage__gear { display: block; }
-  .stage__gear-flow { position: absolute; inset-block-start: calc(100% + var(--space-2)); inset-inline-end: 0; }
-  .sticker-gate { inline-size: 14rem; }
+  .stage__gear-flow { position: absolute; inset-block-start: calc(100% + var(--space-3)); inset-inline: 0; }
   .sticker-gate .progress__head { font-size: var(--text-sm); }
 }
 
