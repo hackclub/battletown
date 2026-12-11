@@ -8,7 +8,7 @@
  */
 .landing--lc {
   --lc-w: 72rem;
-  --lc-col: 58rem; /* the one center column every section below the hero shares */
+  --lc-col: 46rem; /* the one center column every section below the hero shares */
   --lc-r: 2.25rem;
   --lc-pad: clamp(1rem, 2.4vw, 1.5rem);
   --lc-inner: max(0.625rem, calc(var(--lc-r) - var(--lc-pad)));
@@ -346,24 +346,27 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 .landing--lc .lc-tilt-4 { rotate: 4deg; } .landing--lc .lc-tilt-5 { rotate: -5deg; } .landing--lc .lc-tilt-6 { rotate: 2.5deg; }
 .landing--lc .lc-proof ul { list-style: none; margin: 0; padding: 0; }
 .landing--lc .lc-proof__card h2 { text-align: left; }
-.landing--lc .lc-proof__text { margin-top: 1rem; display: grid; gap: 0.8rem; font: 500 clamp(1rem, 1.3vw, 1.15rem)/1.5 var(--font-body); }
+.landing--lc .lc-proof__text { margin-top: 1rem; display: grid; gap: 0.8rem; font: 600 clamp(1.0625rem, 1.3vw, 1.2rem)/1.5 var(--font-body); } /* the same body type as the FAQ answers */
 .landing--lc .lc-proof__text p { margin: 0; }
 .landing--lc .lc-proof__text a { color: var(--lc-ink); text-decoration-thickness: 0.1em; text-underline-offset: 0.15em; }
 .landing--lc .lc-proof__stats { display: flex; flex-wrap: wrap; gap: 0.6rem 1.75rem; margin-top: 0.4rem !important; }
-.landing--lc .lc-stat { display: inline-flex; align-items: baseline; gap: 0.4rem; font: 700 1rem/1 var(--font-body); }
-.landing--lc .lc-stat b { font: 400 clamp(2rem, 3vw, 2.6rem)/1 var(--font-display); letter-spacing: -0.03em; }
+.landing--lc .lc-stat { display: inline-flex; align-items: baseline; gap: 0.3rem; color: #6b7399; font: 600 0.95rem/1.3 var(--font-body); } /* the numbers are a quiet muted line, not a feature */
+.landing--lc .lc-stat b { font-weight: 800; }
 /* 1: the card, then a three-across photo grid on a phone; the card between a column of photos each side from 62rem. */
 .landing--lc .lc-proof--1 .lc-proof__layout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.75rem; align-items: start; }
 .landing--lc .lc-proof--1 .lc-proof__card { grid-column: 1 / -1; }
 .landing--lc .lc-proof--1 .lc-proof__side { display: contents; }
-@media (min-width: 62rem) {
-  .landing--lc .lc-proof--1 .lc-proof__layout { grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr); gap: 2rem; align-items: center; }
-  .landing--lc .lc-proof--1 .lc-proof__card { grid-column: 2; grid-row: 1; }
-  .landing--lc .lc-proof--1 .lc-proof__side { display: flex; flex-direction: column; gap: 1.5rem; grid-row: 1; }
-  .landing--lc .lc-proof--1 .lc-proof__side--l { grid-column: 1; }
-  .landing--lc .lc-proof--1 .lc-proof__side--r { grid-column: 3; }
-  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(2) { margin-inline: 1.75rem -1.75rem; }
-  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { margin-inline: -1.75rem 1.75rem; }
+/* from 75rem the card is exactly the center column and the photos stand in the gutters beside it, three a side, stacked tight and bleeding off the page edge; they never count toward the card's width. */
+@media (min-width: 75rem) {
+  .landing--lc .lc-proof--1 .lc-proof__layout { --snap-w: clamp(12rem, calc((100vw - var(--lc-col)) / 2 + 4rem), 20.6rem); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: calc(var(--snap-w) * 2.2); gap: 0; }
+  .landing--lc .lc-proof--1 .lc-proof__card { grid-column: 1; grid-row: 1; width: 100%; }
+  .landing--lc .lc-proof--1 .lc-proof__side { position: absolute; top: 50%; translate: 0 -50%; width: var(--snap-w); display: flex; flex-direction: column; }
+  .landing--lc .lc-proof--1 .lc-proof__side--l { right: calc(100% + 1rem); }
+  .landing--lc .lc-proof--1 .lc-proof__side--r { left: calc(100% + 1rem); }
+  .landing--lc .lc-proof--1 .lc-proof__side li + li { margin-top: -1.1rem; }
+  .landing--lc .lc-proof--1 .lc-proof__side li:nth-child(2) { margin-inline: 1.25rem -1.25rem; }
+  .landing--lc .lc-proof--1 .lc-proof__side--r li:nth-child(2) { margin-inline: -1.25rem 1.25rem; }
+}
 }
 /* 2: a wall of overlapping tilted photos over a wide text block. */
 .landing--lc .lc-proof--2 .lc-proof__wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.75rem; }
