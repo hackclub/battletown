@@ -17,7 +17,7 @@ The app writes these nine plain columns of the `Users` table (the sync's only fi
 | Airtable column (exact name) | Type | In Loops | What it holds |
 | --- | --- | --- | --- |
 | `Email` | Single line text (see below) | the contact | The player's email, lowercased. The key rows are matched on. |
-| `first_name` | Single line text | (feeds the formula below) | The player's first name from Hack Club Auth (`users.first_name`, the `given_name` claim, kept at every sign-in). A player who has not signed in since the names were kept has neither name stored, so their display name goes here until they do. |
+| `first_name` | Single line text | (feeds the formula below) | The player's first name from Hack Club Auth (`users.first_name`, the `given_name` claim, kept at every sign-in). **Blank until they have signed in since names were stored**: the display name is never used in its place (it can be a handle). A blank cell leaves the name Loops already has. |
 | `last_name` | Single line text | (feeds the formula below) | Their last name (`users.last_name`, the `family_name` claim). |
 | `Loops - Override - battletownCurrentProject` | Single line text | a value, `{battletownCurrentProject}` in campaigns | The name of the player's active project; blank when they have none. `Override`, so a blank clears it instead of leaving the old name. |
 | `Loops - battletownLastShippedAt` | Date, with time (UTC) | the event `battletownLastShippedAt` | When they last sent a ship in (`submitted_at` of their newest ship that is not a draft or withdrawn). |
@@ -103,7 +103,7 @@ players: that stops the run too and turns it red.
 
 ## Things to know
 
-- Names reach `users` only at sign-in (the claims come with the sign-in token), so existing players get theirs the next time they sign in; there is no backfill, because there is nothing to read them with otherwise.
+- Names reach `users` only at sign-in (the claims come with the sign-in token), so existing players get theirs the next time they sign in, and until then their two name cells are blank.
 - Two players with the same email become one row (the one who signed in last speaks for it): all of a due player's namesakes are claimed and read together.
 - The 5 requests a second Airtable allows per base is shared with the approved-ships push, so the sync stays at 2 (`min_interval_seconds: 0.5`).
 - email-tools' own limit toward Loops is 10 requests a second for the whole Hack Club team; a big first backfill is paced by the 200-players-per-run cap rather than by this app.
