@@ -262,7 +262,8 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { position: absolute; z-index: 0; left: 0; right: 0; background-repeat: no-repeat; background-image: url("landing/footer-hills.svg"); background-size: 50rem auto; pointer-events: none; }
 .landing--lc .lc-final__wave { top: 0; height: calc(340 * 50rem / 1024); background-position: left calc(-220 * 50rem / 1024); }
 /* The hills are cropped to their own height from the bottom (the empty sky rows at the top of the drawing are cut away, nothing is stretched), so they start just under the resting dock. */
-.landing--lc .lc-final__hills { bottom: var(--band); height: calc(350 * 50rem / 1024); background-position: left bottom; }
+/* The hills overlap the band by 2px: with both edges on the same fractional pixel, each antialiased against the pale sky behind and left a thin light line. */
+.landing--lc .lc-final__hills { bottom: calc(var(--band) - 2px); height: calc(350 * 50rem / 1024); background-position: left bottom; }
 @media (min-width: 48rem) {
   .landing--lc .lc-final__wave, .landing--lc .lc-final__hills { background-size: 100% auto; height: auto; }
   .landing--lc .lc-final__wave { aspect-ratio: 1440 / 340; background-position: 0 32.164%; } /* 220 / (1024 - 340) of the free height: the art's row 220 at the top */
