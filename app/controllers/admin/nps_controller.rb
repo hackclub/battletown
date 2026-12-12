@@ -24,6 +24,7 @@ module Admin
       @answer = NpsResponse.with_free_text.find_by(id: params[:id]) or not_found
       AdminAudit.record!(actor: current_user, action: "nps_comment_author_viewed", subject: @answer)
       @author = @answer.user.display_name.presence || "No display name on file"
+      @slack_id = @answer.user.slack_id.presence
     end
 
     # Every answer Airtable refused goes back in the queue (the push job tries each once more). Does nothing to Airtable itself.

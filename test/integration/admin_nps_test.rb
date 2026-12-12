@@ -143,6 +143,19 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_not_equal other.id, log.subject_id
   end
 
+  test "the reveal links to the person's Slack profile when they have a Slack ID, and shows no link when they do not" do
+    wanted = answer(@teen, 2, "I am confused about coins")
+    sign_in_admin
+    @teen.update_columns(slack_id: nil)
+    post admin_nps_reveal_path(wanted)
+    assert_response :success
+    assert_select ".admin-nps__meta a", 0
+
+    @teen.update_columns(slack_id: "U0TESTSLACK")
+    post admin_nps_reveal_path(wanted)
+    assert_select ".admin-nps__meta a[href=?]", "https://hackclub.slack.com/team/U0TESTSLACK", text: "Slack"
+  end
+
   test "every reveal is logged, including a repeat" do
     wanted = answer(@teen, 2, "words")
     sign_in_admin

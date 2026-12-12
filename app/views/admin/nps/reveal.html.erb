@@ -13,6 +13,9 @@
         <%= tag.time(@answer.answered_at.utc.strftime("%-d %b %Y"), datetime: @answer.answered_at.utc.iso8601) %>
         <%= render "added_later", answer: @answer %>
         <strong>Display name: <%= @author %></strong>
+        <% if @slack_id %>
+          <%= link_to "Slack", "https://hackclub.slack.com/team/#{@slack_id}", target: "_blank", rel: "noopener noreferrer", "aria-label": "Message #{@author} on Slack" %>
+        <% end %>
       </p>
     </div>
   <% end %>
