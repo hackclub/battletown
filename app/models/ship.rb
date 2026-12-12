@@ -75,6 +75,9 @@ class Ship < ApplicationRecord
   attr_accessor :boss_required
 
   before_validation :normalize_fields
+  # The time of their last ship goes to Loops (Loops::UserSync), and it is the newest ship that is not a draft or withdrawn: a ship sent in, withdrawn
+  # or put back moves it, so a change of submitted_at, or of status to anything but a new draft, makes the player due for the next run (rare, and one cheap UPDATE).
+  after_commit -> { user&.flag_loops_resync! }, if: -> { saved_change_to_submitted_at? || (saved_change_to_status? && !status_draft?) }
 
   validates :status, inclusion: { in: STATUSES }
   validates :description, length: { maximum: DESCRIPTION_MAX }

@@ -8,7 +8,8 @@ require "uri"
 # It behaves like the NPS table: a POST to the records path creates rows (up to 10, each with only fields the table has), a PATCH there
 # changes the sent fields of rows it names by id (and leaves the rest), a GET with a FIND(...) filter reads them back, and it answers 401
 # without the right token. It records every request, and anything that is not a POST, PATCH or GET on the NPS records path is a violation
-# (`violations`), which AirtableStubHelper fails the test on; PATCH is a violation with any other config. Given an
+# (`violations`), which AirtableStubHelper fails the test on; PATCH is a violation with any other config but the Loops users table's, which is ONLY
+# ever PATCHed (an upsert matched on Email, `upserts`): a POST or GET there is a violation. Given an
 # Airtable::UnifiedConfig it behaves like the Approved Projects table instead: the GET is the code URL lookup, and `seed` puts in rows that
 # are already there (another program's).
 #
@@ -63,9 +64,15 @@ class FakeAirtable
   # A read-only config (the Unified lookup) may only be read; only the NPS table (Airtable::Config) may be updated.
   def allowed_verbs
     return %w[GET] if config.respond_to?(:read_only?) && config.read_only?
+    return %w[PATCH] if loops_table? # the Loops users table is only ever upserted into: no create, no read
 
     config.instance_of?(Airtable::Config) ? %w[GET POST PATCH] : %w[GET POST]
   end
+
+  def loops_table? = config.instance_of?(Airtable::LoopsConfig)
+
+  # The PATCH requests that upserted (the Loops users table).
+  def upserts = updates
 
   # A row that is already in the table (another program's, say), as a hash of field id => value. Returns its id.
   def seed(fields)
@@ -141,7 +148,38 @@ class FakeAirtable
     return handler.call(request, self) if handler
     return [ 401, { "error" => { "type" => "AUTHENTICATION_REQUIRED" } } ] unless request.headers["authorization"] == "Bearer #{TOKEN}"
 
-    { "POST" => :create, "PATCH" => :update }.fetch(request.verb, :lookup).then { |action| send(action, request) }
+    { "POST" => :create, "PATCH" => (loops_table? ? :upsert : :update) }.fetch(request.verb, :lookup).then { |action| send(action, request) }
+  end
+
+  # The Loops users table: Airtable's upsert. Rows are matched on the merge field (Email, any letter case), a match has the sent fields changed and
+  # keeps the rest, no match makes a new row. As the real API does, a request that names the same merge value twice is refused, as is a merge field
+  # that is not the table's Email, and a field the table does not have.
+  def upsert(request)
+    records = request.json&.fetch("records", nil)
+    merge_on = request.json&.dig("performUpsert", "fieldsToMergeOn")
+    return [ 422, { "error" => { "type" => "INVALID_REQUEST_BODY" } } ] unless records.is_a?(Array) && records.size.between?(1, 10) && merge_on == [ config.field(:email) ]
+
+    unknown = records.flat_map { |record| record.fetch("fields").keys } - config.fields.values
+    return [ 422, { "error" => { "type" => "UNKNOWN_FIELD_NAME", "message" => "Unknown field name: #{unknown.first}" } } ] if unknown.any?
+
+    keys = records.map { |record| record.fetch("fields")[config.field(:email)].to_s.strip.downcase }
+    return [ 422, { "error" => { "type" => "INVALID_REQUEST_BODY" } } ] if keys.any?(&:empty?) || keys.uniq.size != keys.size
+    return [ 422, { "error" => { "type" => "INVALID_VALUE_FOR_COLUMN", "message" => "bad value" } } ] if refuse_if && records.any? { |record| refuse_if.call(record["fields"]) }
+
+    ids = records.zip(keys).map do |record, key|
+      @mutex.synchronize do
+        row = @rows.find { |candidate| candidate[:fields][config.field(:email)].to_s.strip.downcase == key }
+        if row
+          row[:fields] = row[:fields].merge(record.fetch("fields"))
+        else
+          @counter += 1
+          row = { id: "rec#{@counter.to_s.rjust(14, '0')}", fields: record.fetch("fields") }
+          @rows << row
+        end
+        row[:id]
+      end
+    end
+    [ 200, { "records" => ids.map { |id| { "id" => id, "createdTime" => "2026-12-11T12:00:00.000Z", "fields" => {} } } } ]
   end
 
   # Changes the sent fields of the named rows, all or none, as Airtable's PATCH does. A row that is not in the table refuses the request.

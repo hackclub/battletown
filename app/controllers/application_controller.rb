@@ -40,6 +40,7 @@ class ApplicationController < ActionController::Base
     session[Onboarding::Answers::SESSION_KEY] = quiz if quiz
     session[:user_id] = user.id
     @current_user = user
+    user.record_sign_in! # last_signed_in_at, and due for the Loops sync
     analytics_link_visit(user, previous_token)
   end
 

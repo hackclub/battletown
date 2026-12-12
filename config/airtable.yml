@@ -136,3 +136,32 @@ shared:
     min_interval_seconds: 1.0
     open_timeout_seconds: 5
     read_timeout_seconds: 20
+
+  # Loops. Battletown never calls Loops itself: it keeps one row per player current in the "Users" table of Battletown's own base, and Hack Club's
+  # email-tools (hackclub/email-tools, which polls the bases it is told to) turns every `Loops - <name>` column into a value on the
+  # Email's Loops contact (Loops::UserSync, flag `loops_sync`; docs/loops-sync.md says how to make the columns). The ONE place the app upserts: rows are
+  # matched on the Email field (Airtable::Client#sync_contacts), only the eight fields below are ever sent, never a delete or a schema call.
+  #
+  # Every field id is blank until the owner has made the columns; while ANY id is blank the sync does nothing (the run says not_configured).
+  # Ids, not names: they survive a rename. The names follow the handbook's rules (Loops - Airtable Integration): camelCase, prefixed with the program's name.
+  loops_users:
+    base_id: appLrhe5U9KVflXZJ   # "Battletown" base, the one the approved ships go to
+    table_id: tbl6bqzTHBkHzcCIB  # its "Users" table
+    fields:
+      email: fldzJSNSDneV162KP                  # "Email" (single line text: Airtable's docs for the merge field list text types, not Email): the key rows are matched on, and the Loops contact's address
+      full_name: fldEo3JDEdecnTAIM              # "Loops - Special - setFullName" (single line text): the player's name; email-tools splits it into first and last name
+      current_project: fldHvmqOs4NnNVE8L        # "Loops - Override - battletownCurrentProject" (single line text): the active project's name, blank when there is none (Override, so a blank clears it)
+      last_shipped_at: fldvjhwX1qnrtn33h        # "Loops - battletownLastShippedAt" (date time, with time): when they last sent a ship in; a timestamp column syncs to Loops as an event, so "shipped today" is a segment on it (see docs/loops-sync.md)
+      last_signed_in_at: fldfCHTejvmJU6DBY      # "Loops - battletownLastSignedInAt" (date time, with time): their last sign-in
+      unshipped_project: fld9fXgNOlm5xhTtz      # "Loops - Override - battletownUnshippedProject" (single line text): the live project with the most coded time not on any ship yet, blank when none
+      unshipped_hours: fldMjyY1l8w61Lr70        # "Loops - Override - battletownUnshippedHours" (number, 1 decimal): those hours (Ships::Window), blank when none
+      started_coding_at: fld3jFalMfuQdhaBq # "Loops - battletownStartedCodingAt" (date time, with time): the first time Hackatime time arrived on a project they linked; blank = never coded on a connected project
+    # Airtable allows 10 records per request and 5 requests a second per base, shared with the submissions and every other writer. We stay at 2.
+    batch_size: 10
+    min_interval_seconds: 0.5
+    # Players sent in one run; a big backlog drains over several runs (every 5 minutes).
+    run_cap: 200
+    # A player already sent is sent again after this long, so a change no commit hook saw (a project made active by another route) still arrives.
+    refresh_hours: 24
+    open_timeout_seconds: 5
+    read_timeout_seconds: 20

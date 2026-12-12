@@ -50,6 +50,7 @@ class User < ApplicationRecord
   validates :hca_uid, presence: true, uniqueness: true
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, length: { maximum: 254 }, allow_blank: true
   validates :display_name, length: { maximum: 100 }
+  validates :first_name, :last_name, length: { maximum: 100 }
   validates :prize_key, inclusion: { in: ->(_) { Prize.keys } }, allow_nil: true
   # Every key ever offered stays valid for people who already picked it (archived items included), but a NEW pick must be an
   # item that is still on offer.
@@ -81,6 +82,8 @@ class User < ApplicationRecord
   before_save :set_signed_up_on, if: :signed_up_on_open?
   # Becoming verified / eligible releases the ships the Unified YSWS push is holding back for it (never raises, never touches the save).
   after_commit -> { UnifiedYsws::Push.eligibility_changed(self) }, if: -> { saved_change_to_verification_status? || saved_change_to_ysws_eligible? }
+  # What Loops shows about them changed (the name or email from Hack Club Auth, the "no email" switch): they are due for the Loops sync (Loops::UserSync).
+  after_commit :flag_loops_resync!, if: -> { saved_change_to_email? || saved_change_to_display_name? || saved_change_to_first_name? || saved_change_to_last_name? || saved_change_to_email_opted_out_at? }
   # A new daily pace is an analytics event (the onboarding choice, or a later change); it never fails the save.
   after_save -> { Analytics::Product.pace_set(self) }, if: :saved_change_to_pace_minutes?
 
@@ -112,6 +115,10 @@ class User < ApplicationRecord
   def apply_hca_claims(claims)
     self.email = claims["email"]
     self.display_name = (claims["name"].presence || claims["nickname"].presence || display_name)&.to_s&.first(100)
+    # Their real first and last name (`given_name` and `family_name`, the `profile` scope). Kept as they are on Hack Club Auth; a claim that is missing or blank
+    # leaves what we have, so a sign-in whose claims are thin never erases a name.
+    self.first_name = claim_name(claims["given_name"]) || first_name
+    self.last_name = claim_name(claims["family_name"]) || last_name
     self.slack_id = claims["slack_id"]
     status = claims["verification_status"].to_s
     self.verification_status = status if self.class.verification_statuses.key?(status)
@@ -154,6 +161,18 @@ class User < ApplicationRecord
   # The "no email at all" switch (Notifications::Email, behind the `email` flag): set by the settings page and by the
   # one-click unsubscribe link in every email.
   def email_opted_out? = email_opted_out_at.present?
+
+  # They came back through Hack Club Auth (ApplicationController#sign_in). One UPDATE, no callbacks. Also due for the Loops sync, which sends the time.
+  def record_sign_in!(now = Time.current) = update_columns(last_signed_in_at: now, loops_synced_at: nil)
+
+  # Something Loops shows about this person changed (Loops::UserSync): the next run sends them first. One cheap UPDATE, no callbacks. It does not
+  # check the copy in memory, which may be older than the row (a run may have sent them since it was loaded). Called from the models' commit
+  # hooks, so it never raises into a save.
+  def flag_loops_resync!
+    self.class.where(id: id).update_all(loops_synced_at: nil) # not update_columns: a user being deleted with their projects is fine, it just finds no row
+  rescue StandardError => error
+    Rails.logger.warn("loops.sync flag failed (#{error.class})")
+  end
 
   # Where this person stands on spending coins, the one place that decides it (Shop::Spendable and every note, banner
   # and staff page read it; nothing else looks at verification_status or ysws_eligible for this). One of:
@@ -217,6 +236,9 @@ class User < ApplicationRecord
   def goal_in_database = Goal.for(Prize.find(prize_key_in_database), prize_options_in_database)
 
   private
+
+  # A name claim as stored: squished, at most 100 characters, nil when blank or not text.
+  def claim_name(value) = (value.is_a?(String) ? value.squish.first(100).presence : nil)
 
   def drop_unused_coding_times
     self.coding_times = coding_times.slice(*coding_day_names) if coding_times.keys.any? { |day| coding_day_names.exclude?(day) }

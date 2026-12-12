@@ -49,6 +49,17 @@ class HourEntry < ApplicationRecord
   # the transaction has committed, never inside it.
   after_commit(on: :create) { Bosses::Live.hours_changed }
 
+  # The first Hackatime time a player ever gets is a Loops event (Loops::UserSync, "started coding"): they are due for the next run. Only that first row asks,
+  # with one cheap EXISTS, so the hourly sync does not send everyone to Airtable.
+  after_commit(on: :create) { user&.flag_loops_resync! if first_hackatime_time? }
+
   # Immutable once persisted (see above).
   def readonly? = persisted? || super
+
+  private
+
+  def first_hackatime_time?
+    source == "hackatime" && seconds.to_i.positive? && hackatime_project.present? &&
+      !HourEntry.where(user_id: user_id, source: "hackatime").where("seconds > 0").where.not(id: id).exists?
+  end
 end
