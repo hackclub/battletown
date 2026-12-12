@@ -16,10 +16,13 @@ class HourEntry < ApplicationRecord
   # not Hackatime time (manual credits and admin adjustments are deliberate staff corrections, so they stay counted). A Hackatime
   # row with no project name is unlinked. Hours::Totals applies this to every player-facing read; the sticker-unlock work can call
   # `HourEntry.counted_toward_play` (or go through Hours::Totals) for linked-only time.
-  scope :counted_toward_play, lambda {
-    where("hour_entries.source <> 'hackatime' OR EXISTS (SELECT 1 FROM hackatime_links " \
-          "WHERE hackatime_links.user_id = hour_entries.user_id AND hackatime_links.hackatime_project = hour_entries.hackatime_project)")
-  }
+  scope :counted_toward_play, -> { where(counted_toward_play_sql) }
+
+  # The same rule as a SQL condition for raw queries (admin figures); `table` is the alias the ledger has in the query.
+  def self.counted_toward_play_sql(table = "hour_entries")
+    "(#{table}.source <> 'hackatime' OR EXISTS (SELECT 1 FROM hackatime_links " \
+      "WHERE hackatime_links.user_id = #{table}.user_id AND hackatime_links.hackatime_project = #{table}.hackatime_project))"
+  end
 
   # Staff simulation (StaffSimulation, /admin/users/simulated-time): time a staff member put on their OWN account to see what players see. Those
   # rows are `adjustment` rows tagged `created_by` "staff:simulation:<user id>" (the add and the reset alike, so they net out). They count for

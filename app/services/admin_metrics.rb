@@ -67,12 +67,12 @@ class AdminMetrics
   # Where Analytics::Exclusion.included_sql goes in a query (put in after the binds, so a uid is never read as a bind name).
   MEASURED = "/*measured*/".freeze
 
-  # Every measured user's ledger rows on counted dates (the same rule as Hours::Totals.counted), read in place of hour_entries.
+  # Every measured user's ledger rows on counted dates, linked Hackatime projects only (the same rule as Hours::Totals.counted), read in place of hour_entries.
   COUNTED_ENTRIES = <<~SQL.squish.freeze
     (SELECT hour_entries.user_id, hour_entries.local_date, hour_entries.seconds
      FROM hour_entries
      JOIN users ON users.id = hour_entries.user_id
-     WHERE hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer) AND #{MEASURED}) AS counted_entries
+     WHERE hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer) AND #{HourEntry.counted_toward_play_sql} AND #{MEASURED}) AS counted_entries
   SQL
 
   # One row per (person, date) that could be active between :first and :last, with whether they used the platform that date and their net Hackatime
@@ -128,7 +128,7 @@ class AdminMetrics
         either_min_coded_seconds: either_min_coded_seconds).daily_active(days)
   end
 
-  # `minimum_seconds` is the 15-minute streak rule of the funnel and the last-active table (every project); `min_coded_seconds` is the headline's
+  # `minimum_seconds` is the 15-minute streak rule of the funnel and the last-active table (linked projects); `min_coded_seconds` is the headline's
   # linked Hackatime time (also 15 minutes today, but its own setting); `either_min_coded_seconds` is the coding side of the secondary "either way".
   def initialize(today:, minimum_seconds:, min_coded_seconds: Config.current.dau_min_coded_seconds, either_min_coded_seconds: Config.current.dau_either_min_coded_seconds)
     @today = today
@@ -148,7 +148,7 @@ class AdminMetrics
   end
 
   # The last `days` (DAYS by default) dates, oldest first, zero-filled: active people (the headline, and the two secondary figures above) and the sum of each user's net
-  # ledger seconds that day, every project (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
+  # ledger seconds that day, linked projects only (a user-day below zero, from a correction, counts as zero, like Hours::Totals).
   def daily(days = DAYS)
     first = @today - (days - 1)
     day_rows(first, people(first).first, hours(first).first)
@@ -207,6 +207,7 @@ class AdminMetrics
              COUNT(*) FILTER (WHERE EXISTS (
                SELECT 1 FROM hour_entries
                WHERE hour_entries.user_id = users.id AND hour_entries.local_date >= users.signed_up_on - CAST(:days_before AS integer)
+                 AND #{HourEntry.counted_toward_play_sql}
                GROUP BY hour_entries.local_date HAVING SUM(hour_entries.seconds) >= :minimum
              )) AS coded,
              COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM ships WHERE ships.user_id = users.id AND ships.submitted_at IS NOT NULL)) AS shipped,

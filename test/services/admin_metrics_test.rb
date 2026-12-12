@@ -50,7 +50,20 @@ class AdminMetricsTest < ActiveSupport::TestCase
     assert days.all? { |day| day.active_users.zero? && day.visited.zero? && day.active_either.zero? && day.seconds.zero? }
   end
 
-  test "the hours column sums every user's net seconds for the day, whatever the source or project" do
+  test "the hours column, the funnel's first coded day and the last-active table leave out Hackatime time on projects not linked to Battletown" do
+    person = dau_person("unlinked")
+    link_hackatime(person, "linked-one")
+    hackatime_time(person, TODAY - 1, 20 * MINUTE, project: "linked-one")
+    hackatime_time(person, TODAY - 1, 3 * HOUR, project: "not-linked")
+    only_unlinked = dau_person("only-unlinked")
+    hackatime_time(only_unlinked, TODAY - 1, 2 * HOUR, project: "not-linked")
+
+    assert_equal 20 * MINUTE, daily_on(TODAY - 1).seconds
+    assert_equal 1, funnel["First coded day"]
+    assert_equal 1, dropout["1 day ago"]
+  end
+
+  test "the hours column sums every user's net seconds for the day, whatever the source" do
     add(@teen, TODAY - 1, 15 * MINUTE)
     add(@vet, TODAY - 1, 14 * MINUTE)
     add(@vet, TODAY - 2, 10 * MINUTE)

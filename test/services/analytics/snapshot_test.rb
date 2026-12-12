@@ -55,7 +55,7 @@ class AnalyticsSnapshotTest < ActiveSupport::TestCase
     assert_equal 1, value("people.visited")
     assert_equal 3, value("people.active_either"), "the visitor, the 2 minute coder and the 15 minute coder"
     assert_equal 1, value("people.site_day")
-    assert_equal 1020 + 7200, value("hours.coded_seconds"), "the hours figure is every project, linked or not"
+    assert_equal 1020, value("hours.coded_seconds"), "the hours figure counts linked projects only, not the unlinked 2 hours"
     today = AdminMetrics.new(today: DAY, minimum_seconds: 900).daily.last
     assert_equal [ today.active_users, today.visited, today.active_either ], %w[people.active people.visited people.active_either].map { |key| value(key) }
   end

@@ -29,6 +29,21 @@ class AdminOverviewTest < ActiveSupport::TestCase
     assert_equal [ 2, 1 ], [ row.signed_up, row.coded ]
   end
 
+  test "the sign-up day figure and the first-coded-day condition ignore time on Hackatime projects not linked to Battletown" do
+    date = NOW.to_date - 2
+    person = User.create!(hca_uid: "d1-u-#{SecureRandom.hex(3)}", display_name: "U", email: "u-#{SecureRandom.hex(3)}@example.test", created_at: date.in_time_zone(AdminClock.zone_name) + 10.hours,
+                          time_zone: "UTC", onboarded_at: NOW - 40.hours)
+    hackatime_time(person, person.created_at.to_date, 2 * 3600, project: "not-linked")
+    row = AdminOverview.people(today: NOW.to_date).day_one.find { |day| day.date == person.created_at.to_date }
+    assert_equal [ 1, 0 ], [ row.signed_up, row.coded ]
+    assert_not User.where(id: person.id).where("EXISTS (#{AdminOverview.coded_day_sql})").exists?
+
+    link_hackatime(person, "now-linked")
+    hackatime_time(person, person.created_at.to_date, 40 * 60, project: "now-linked")
+    row = AdminOverview.people(today: NOW.to_date).day_one.find { |day| day.date == person.created_at.to_date }
+    assert_equal 1, row.coded
+  end
+
   test "the warm task and its schedule are registered" do
     schedule = YAML.load_file(Rails.root.join("config/job_schedule.yml"), aliases: true)
     assert_equal 5, schedule.values.filter_map { |value| value.is_a?(Hash) ? value["admin:warm"] : nil }.first&.fetch("interval_minutes")
