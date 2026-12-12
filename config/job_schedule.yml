@@ -22,6 +22,8 @@ jobs:
   nps:push_airtable: { interval_minutes: 5, flag: nps_airtable }
   # Every 5 minutes from cron (a job also runs seconds after each approval); the cron job exists only once unified_airtable is on.
   unified:push: { interval_minutes: 5, flag: unified_airtable }
+  # Every 5 minutes from cron; the monitor expects it only once loops_sync is on (the cron line itself is in the deploy runbook, not here). Sends the players who are due to the Loops users table (Loops::UserSync).
+  loops:sync: { interval_minutes: 5, flag: loops_sync }
   ship_images:prune: { interval_minutes: 1440, flag: ship_screenshots }
   privacy:purge_tokens: { interval_minutes: 1440 }
   orders:purge_address_offers: { interval_minutes: 1440 }

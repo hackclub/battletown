@@ -35,6 +35,9 @@ module Features
     # The push of approved ships to the YSWS submission base in Airtable (Save Point's path into Unified), create only (UnifiedYsws::Push). Off: no outbox rows, no requests;
     # waiting rows stay. The staff page /admin/unified shows its state either way.
     unified_airtable: "Approved ships push to the Unified YSWS DB",
+    # The sync of players to the Loops users table in Airtable (Loops::UserSync): email, name, current project, last ship and last sign-in, which Hack Club's
+    # email-tools turns into Loops contact values and events. Off: no requests and no cron job; nothing is sent, and the staleness monitor does not expect the task.
+    loops_sync: "Player sync to Loops (through Airtable)",
     # Choices (colour, size) on shop items. Off: players see none and orders ignore them; staff still set them up and read the pick list.
     shop_options: "Shop item options",
     eligibility_gate: "Eligibility gate",

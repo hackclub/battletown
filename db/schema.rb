@@ -1356,8 +1356,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_180000) do
     t.jsonb "prize_options", default: {}, null: false
     t.datetime "dm_muted_at"
     t.datetime "dm_critical_only_at"
+    t.datetime "last_signed_in_at"
+    t.datetime "loops_synced_at"
+    t.string "first_name", limit: 100
+    t.string "last_name", limit: 100
     t.index ["analytics_id"], name: "index_users_on_analytics_id", unique: true
     t.index ["hca_uid"], name: "index_users_on_hca_uid", unique: true
+    t.index ["loops_synced_at"], name: "index_users_on_loops_synced_at"
     t.index ["public_slug"], name: "index_users_on_public_slug", unique: true, where: "(public_slug IS NOT NULL)"
     t.index ["slack_id"], name: "index_users_on_slack_id"
     t.check_constraint "char_length(project_idea) <= 500", name: "users_project_idea_length_check"

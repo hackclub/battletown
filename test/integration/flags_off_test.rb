@@ -34,6 +34,7 @@ class FlagsOffTest < ActionDispatch::IntegrationTest
     nps_prompt: [ %w[POST /nps], %w[POST /nps/dismiss] ],
     nps_airtable: [], # the Airtable push: no routes of its own, the job and the submit read the flag
     unified_airtable: [], # the push of approved ships to the Unified YSWS DB: the job and the approval subscriber read the flag; /admin/unified shows its state either way
+    loops_sync: [], # the player sync to Loops through Airtable: only the rake task reads the flag; there is no page
     eligibility_gate: [],
     analytics_paused: [], # the analytics kill switch: no routes, it just stops collection (ON means paused, so it is off while tracking runs)
     live_updates_paused: [], # the live boss stage kill switch: no routes, the channel rejects and the pages poll (ON means paused)

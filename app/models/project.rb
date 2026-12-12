@@ -31,6 +31,10 @@ class Project < ApplicationRecord
 
   before_validation :normalize_fields
   before_validation :claim_active_slot, on: :create
+  # The current project (the active one) and its name go to Loops (Loops::UserSync): the owner is due for the next run when either changes.
+  after_commit -> { user&.flag_loops_resync! }, if: -> { saved_change_to_active? || (active? && saved_change_to_name?) }
+  # Deleting the active project, when no other takes its place (nothing is saved then), leaves them with none.
+  after_destroy_commit -> { user&.flag_loops_resync! }, if: :active?
 
   validates :name, length: { maximum: NAME_RANGE.max }
   validates :kind, inclusion: { in: KINDS }
@@ -90,7 +94,9 @@ class Project < ApplicationRecord
   def adopt_name_from(hackatime_project)
     return false if name.present?
 
-    update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
+    named = update_columns(name: hackatime_project.to_s.squish.first(NAME_RANGE.max), updated_at: Time.current)
+    user&.flag_loops_resync! if active? # update_columns runs no hooks, and the current project's name is a Loops property
+    named
   end
 
   # A project with a ship waiting for review or already approved is kept (its history backs the coins); archive it instead. So is one with a rejected
