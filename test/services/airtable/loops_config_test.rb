@@ -27,7 +27,7 @@ class Airtable::LoopsConfigTest < ActiveSupport::TestCase
 
     assert_equal Airtable::LoopsConfig::LOGICAL_FIELDS.sort, names.keys.sort
     assert_equal "Email", names[:email]
-    names.except(:email).each_value { |name| assert_match(/\ALoops - (Special - |Override - )?(setFullName|battletown[A-Z][A-Za-z]+)\z/, name) }
+    names.except(:email, :first_name, :last_name).each_value { |name| assert_match(/\ALoops - (Override - )?battletown[A-Z][A-Za-z]+\z/, name) }
   end
 
   test "the client only syncs with this config, only its Loops fields, only one email at a time, and nothing else is possible with it" do
@@ -38,7 +38,7 @@ class Airtable::LoopsConfigTest < ActiveSupport::TestCase
 
     assert_raises(ArgumentError) { client.create_records([ row ]) } # a create would be refused: there is no create for this table
     assert_raises(ArgumentError) { client.sync_contacts([]) }
-    assert_raises(ArgumentError) { client.sync_contacts([ { ids[:full_name] => "No Email" } ]) }
+    assert_raises(ArgumentError) { client.sync_contacts([ { ids[:first_name] => "No Email" } ]) }
     assert_raises(ArgumentError) { client.sync_contacts([ row.merge("fldNOTOURFIELD0000" => "x") ]) }
     assert_raises(ArgumentError) { client.sync_contacts([ row, { ids[:email] => "A@example.com" } ]) }
     assert_raises(ArgumentError) { client.sync_contacts(Array.new(11) { |i| { ids[:email] => "p#{i}@example.com" } }) }

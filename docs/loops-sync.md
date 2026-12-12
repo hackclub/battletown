@@ -8,16 +8,17 @@ says "Direct use of the Loops API is strictly forbidden", and to sync data from 
 
 Code: `Loops::UserSync` (`app/services/loops/user_sync.rb`), `rake loops:sync` (cron, every 5 minutes), feature flag `loops_sync`, config
 `loops_users:` in `config/airtable.yml`. The upsert is `Airtable::Client#sync_contacts`, the one place the app upserts; `test/services/airtable/create_only_test.rb`
-pins it to this table, these eight fields and Email as the key.
+pins it to this table, these nine fields and Email as the key.
 
 ## What goes to Loops
 
-The app writes these eight columns of the `Users` table (the sync's only fields; the config maps each to a field id):
+The app writes these nine plain columns of the `Users` table (the sync's only fields; the config maps each to a field id). One more column, a formula, is **never written** by the app and is listed after the table:
 
 | Airtable column (exact name) | Type | In Loops | What it holds |
 | --- | --- | --- | --- |
 | `Email` | Single line text (see below) | the contact | The player's email, lowercased. The key rows are matched on. |
-| `Loops - Special - setFullName` | Single line text | the contact's first and last name | "First Last" from Hack Club Auth (`users.first_name`, `users.last_name`, the `given_name` and `family_name` claims, kept at every sign-in); email-tools splits it. A player who has not signed in since the names were kept is sent their display name until they do. |
+| `first_name` | Single line text | (feeds the formula below) | The player's first name from Hack Club Auth (`users.first_name`, the `given_name` claim, kept at every sign-in). A player who has not signed in since the names were kept has neither name stored, so their display name goes here until they do. |
+| `last_name` | Single line text | (feeds the formula below) | Their last name (`users.last_name`, the `family_name` claim). |
 | `Loops - Override - battletownCurrentProject` | Single line text | a value, `{battletownCurrentProject}` in campaigns | The name of the player's active project; blank when they have none. `Override`, so a blank clears it instead of leaving the old name. |
 | `Loops - battletownLastShippedAt` | Date, with time (UTC) | the event `battletownLastShippedAt` | When they last sent a ship in (`submitted_at` of their newest ship that is not a draft or withdrawn). |
 | `Loops - battletownLastSignedInAt` | Date, with time (UTC) | the event `battletownLastSignedInAt` | Their last sign-in through Hack Club Auth (`users.last_signed_in_at`). |
@@ -31,6 +32,9 @@ The app writes these eight columns of the `Users` table (the sync's only fields;
 values, not events, so unlike the timestamps they carry no "does a changed value fire again" question. They are refreshed when someone ships, links or unlinks a Hackatime project,
 or signs in, and otherwise at the 24-hour refresh, so the hours can be up to a day behind what they have coded since. If working them out fails for a player, those two fields are left
 out of that player's row (Loops keeps what it had) and the rest still goes.
+
+**`Loops - Special - setFullName` is a formula, like Stardance's:** `TRIM(CONCATENATE({first_name}, " ", {last_name}))`. The app never writes it (Airtable refuses a write to a
+computed column); `email-tools` reads it and, per its README, uses AI to split the full name into the contact's first and last name. It is made already, so it is not one of the nine.
 
 **The Email column's type.** Airtable's upsert docs say the merge field "must be one of the following types: number, text, long text, single select,
 multiple select, date": Email is not on the list. Stardance's `_users` table does upsert on an Email-typed column in production, so it evidently works, but make
@@ -66,7 +70,7 @@ and that CSV import must never be used, so only put the list id in the formula f
 
 The code does nothing until every id below is filled in, so these can be done in any order. Nothing in the app creates or changes Airtable columns.
 
-1. **The columns are made** (2026-12-12): the eight above exist in the `Users` table of the base `appLrhe5U9KVflXZJ` (table `tbl6bqzTHBkHzcCIB`), as plain fields, and their ids
+1. **The columns are made** (2026-12-12): the nine above, and the setFullName formula, exist in the `Users` table of the base `appLrhe5U9KVflXZJ` (table `tbl6bqzTHBkHzcCIB`), as plain fields, and their ids
    are in `config/airtable.yml` under `loops_users.fields`, so the sync is configured. The table's sample columns (`Name`, `Notes`, `Assignee`, `Status`, `Attachments`) are
    untouched; the sync never uses them. The two optional columns above (`Loops - battletownSignUpAt`, `Loops List - Battletown`) are NOT made yet.
    - Making a `Loops - …` column is what makes email-tools create the matching value or event in Hack Club's Loops team, so those exist now. Nothing is in them until the sync runs.
