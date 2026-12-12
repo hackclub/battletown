@@ -124,7 +124,7 @@ module Dashboard
       @streak_chip ||= StreakChip.for(self)
     end
 
-    # The active project's ship bar: the coding since its last ship against the ship mark, with the streak, commit and ship marks (Dashboard::ShipBar). Nil with no project.
+    # The active project's ship bar: the coding today against the ship mark, with the streak, commit and ship marks (Dashboard::ShipBar). Nil with no project.
     def ship_bar
       return unless dashboard_v2?
       return @ship_bar if defined?(@ship_bar)

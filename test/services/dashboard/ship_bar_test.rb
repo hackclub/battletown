@@ -23,6 +23,13 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
                       recorded_at: Time.utc(2026, 12, 10, hour, minute))
   end
 
+  # `seconds` of coding on an earlier local date of the same window (recorded then).
+  def credit_earlier(seconds, days_ago: 1)
+    date = TODAY - days_ago
+    HourEntry.create!(user: @user, local_date: date, seconds: seconds, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8),
+                      recorded_at: Time.utc(date.year, date.month, date.day, 15))
+  end
+
   def bar(commits: nil, status: :ok, now: NOW)
     presenter = Dashboard::Presenter.new(user: @user.reload, now: now)
     return presenter.ship_bar unless commits || status != :ok
@@ -58,6 +65,35 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_equal "4h 30m", marks(result, :ship).first.sub
   end
 
+  test "the bar counts only today's coding: time from earlier days of the window never fills it" do
+    credit_earlier(3 * 3600)
+    result = bar
+    assert_equal 0, result.seconds
+    assert_equal 0.0, result.fill_percent
+    assert_equal "0m", result.now_text
+    assert_equal :pending, marks(result, :streak).first.state, "an earlier day never reads as a done streak"
+    credit(34 * 60, 11)
+    result = bar
+    assert_equal 34 * 60, result.seconds
+    assert_equal "34m", result.now_text
+  end
+
+  test "the bar's today is the player's own local date" do
+    @user.update_columns(time_zone: "Pacific/Auckland") # NOW is 01:00 on the 11th there
+    HourEntry.create!(user: @user, local_date: TODAY, seconds: 1800, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8),
+                      recorded_at: Time.utc(2026, 12, 10, 8))
+    assert_equal 0, bar.seconds
+    assert_equal 1800, bar(now: Time.utc(2026, 12, 10, 12) - 14.hours).seconds
+  end
+
+  test "the ship mark stays due on the whole window, as the ship button is, though the bar is only today's" do
+    credit_earlier(4 * 3600 + 40 * 60)
+    credit(10 * 60, 11)
+    result = bar
+    assert_equal 600, result.seconds
+    assert_equal :due, marks(result, :ship).first.state
+  end
+
   test "past the mark the fill stops at the end and the time keeps counting, and the ship mark is due" do
     credit(4 * 3600 + 35 * 60, 11)
     result = bar
@@ -82,6 +118,15 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_equal :ok, result.commits_state
     assert_equal %i[due done pending], marks(result, :commit).map(&:state)
     assert_nil result.connect_step
+  end
+
+  test "a commit is placed in today's coding: one from an earlier day is on no mark, and earlier hours do not push today's commit to a later one" do
+    credit_earlier(3600)
+    credit(1800, 11)
+    result = bar(commits: [ Time.utc(2026, 12, 9, 15, 30), Time.utc(2026, 12, 10, 11, 30) ])
+    assert_equal %i[done pending pending], marks(result, :commit).map(&:state)
+    result = bar(commits: [ Time.utc(2026, 12, 9, 15, 30) ])
+    assert_equal %i[pending pending pending], marks(result, :commit).map(&:state)
   end
 
   test "a commit while the hour is still running is gold at once" do
