@@ -31,6 +31,7 @@ class OnboardingFunnel
   Step = Data.define(:key, :label, :kind, :count, :percent, :lost, :lost_percent, :biggest_drop)
   # value: seconds, or whole days when unit is :days; nil when nobody got there
   Median = Data.define(:key, :label, :value, :people, :unit)
+  # Cached by AdminCache: bump AdminCache::VERSION whenever this struct's members change, or a cached older Result cannot be read back.
   Result = Data.define(:week, :weeks, :steps, :medians, :linked_only, :today, :other_route)
 
   # Visitor steps: key, label, SQL for "this event row is that step".
@@ -147,21 +148,32 @@ class OnboardingFunnel
   # The same for the account a visit belongs to, aliased `u` (a visit nobody has signed up on has none, and is never excluded).
   VISITOR_MEASURED = "/*measured_visitor*/".freeze
 
+  # Each player step's own test, per player (the order is PLAYER_STEPS' order).
+  def player_flags_sql
+    {
+      signed_up: "TRUE",
+      onboarded: "users.onboarded_at IS NOT NULL",
+      hackatime: "(EXISTS (SELECT 1 FROM hackatime_connections WHERE hackatime_connections.user_id = users.id) " \
+                 "OR EXISTS (SELECT 1 FROM hour_entries WHERE hour_entries.user_id = users.id AND hour_entries.source = 'hackatime'))",
+      coded: "EXISTS (#{coded_days_sql('users')})",
+      shipped: "EXISTS (SELECT 1 FROM ships WHERE ships.user_id = users.id AND ships.submitted_at IS NOT NULL)",
+      approved: "EXISTS (SELECT 1 FROM ships WHERE ships.user_id = users.id AND ships.status = 'approved')",
+      purchased: "EXISTS (SELECT 1 FROM orders WHERE orders.user_id = users.id AND orders.kind = 'purchase' AND orders.status <> 'cancelled')"
+    }
+  end
+
+  # A player step counts only people who also passed every player step before it (as the visitor steps do), so the order of PLAYER_STEPS is the
+  # order of the cascade and no step is ever larger than the one before: someone who connected Hackatime but never finished onboarding is not counted.
   def player_counts
     cohort = @week ? "AND users.signed_up_on BETWEEN :first_day AND :last_day" : ""
+    keys = player_flags_sql.keys
+    flags = player_flags_sql.map { |key, test| "#{test} AS #{key}" }
+    selects = keys.each_with_index.map { |key, index| "COUNT(*) FILTER (WHERE #{keys.first(index + 1).join(' AND ')}) AS #{key}" }
     sql = <<~SQL.squish
-      SELECT COUNT(*) AS signed_up,
-             COUNT(*) FILTER (WHERE users.onboarded_at IS NOT NULL) AS onboarded,
-             COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM hackatime_connections WHERE hackatime_connections.user_id = users.id)
-                                 OR EXISTS (SELECT 1 FROM hour_entries WHERE hour_entries.user_id = users.id AND hour_entries.source = 'hackatime')) AS hackatime,
-             COUNT(*) FILTER (WHERE EXISTS (#{coded_days_sql('users')})) AS coded,
-             COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM ships WHERE ships.user_id = users.id AND ships.submitted_at IS NOT NULL)) AS shipped,
-             COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM ships WHERE ships.user_id = users.id AND ships.status = 'approved')) AS approved,
-             COUNT(*) FILTER (WHERE EXISTS (
-               SELECT 1 FROM orders WHERE orders.user_id = users.id AND orders.kind = 'purchase' AND orders.status <> 'cancelled'
-             )) AS purchased
-      FROM users
-      WHERE #{MEASURED} AND users.id IN (#{river_users_sql}) #{cohort}
+      SELECT #{selects.join(', ')} FROM (
+        SELECT #{flags.join(', ')} FROM users
+        WHERE #{MEASURED} AND users.id IN (#{river_users_sql}) #{cohort}
+      ) players
     SQL
     row = select(sql, **cohort_dates).first
     PLAYER_STEPS.to_h { |key, _| [ key, row[key.to_s].to_i ] }

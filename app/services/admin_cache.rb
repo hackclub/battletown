@@ -17,7 +17,7 @@ module AdminCache
   TTL = 5.minutes
   KEEP = 1.hour
   REFRESH_LOCK = 2.minutes
-  VERSION = "v5".freeze
+  VERSION = "v6".freeze
 
   Entry = Data.define(:value, :computed_at) do
     def fresh?(now = Time.current) = computed_at > now - TTL
