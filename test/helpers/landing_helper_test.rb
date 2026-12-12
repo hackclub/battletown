@@ -99,6 +99,18 @@ class LandingHelperTest < ActionView::TestCase
     assert_equal "Logitech G PRO X SUPERLIGHT 2", landing_prizes([ white ]).first.name.sub(LandingHelper::VERSION_SUFFIX, "")
   end
 
+  test "the landing's loot uses plain names: brand and what it is, not the model" do
+    base = Prize.paid.first.with(image: "x.webp")
+    mouse = base.with(key: "logitech_g_pro_x_superlight_2_black", name: "Logitech G PRO X SUPERLIGHT 2 (black)")
+    printer = base.with(key: "bambu_a1_mini", name: "Bambu Lab A1 mini 3D printer")
+    other = base.with(key: "pinecil", name: "Pinecil soldering iron")
+
+    loot = landing_loot([ mouse, printer, other ], %w[logitech_g_pro_x_superlight_2_black bambu_a1_mini pinecil])
+    assert_equal [ "Logitech gaming mouse", "Bambu Lab 3D printer", "Pinecil soldering iron" ], loot.map(&:name)
+    assert_equal "Logitech gaming mouse", loot_prize([ mouse ], "logitech_g_pro_x_superlight_2_black").name
+    assert_equal "Logitech G PRO X SUPERLIGHT 2 (black)", mouse.name, "the catalogue name the shop uses is untouched"
+  end
+
   test "a prize's podium art is its own image, then a matching photo, else nothing" do
     prize = Prize.find("mechanical_keyboard")
     assert_equal "landing/prizes/keychron-k2.webp", prize_art(prize)

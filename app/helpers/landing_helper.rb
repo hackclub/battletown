@@ -47,9 +47,21 @@ module LandingHelper
   LOOT_EXAMPLE = { name: "Example project", hours: 13, coins: 130 }.freeze
 
   # One real prize by key, for the ?loot=11..13 options.
-  def loot_prize(prizes, key) = landing_prizes(prizes).find { |prize| prize.key == key && prize_art(prize) }
+  def loot_prize(prizes, key) = landing_prizes(prizes).find { |prize| prize.key == key && prize_art(prize) }&.then { |prize| landing_named(prize) }
 
-  def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }
+  def landing_loot(prizes, keys) = landing_prizes(prizes).then { |all| keys.filter_map { |key| all.find { |prize| prize.key == key && prize_art(prize) } } }.map { |prize| landing_named(prize) }
+
+  # Plain names on the landing page: the brand and what the thing is, not the model number (Armand, 2026-12-11: "Logitech gaming mouse
+  # instead of logitech g pro"). Only the landing uses these; the shop and the Armoury keep the catalogue's full names.
+  LANDING_PRIZE_NAMES = {
+    "bambu_a1_mini" => "Bambu Lab 3D printer",
+    "aula_f75" => "AULA mechanical keyboard",
+    "logitech_mx_master_4" => "Logitech mouse",
+    "logitech_g_pro_x_superlight_2_black" => "Logitech gaming mouse",
+    "8bitdo_ultimate_2" => "8BitDo controller"
+  }.freeze
+
+  def landing_named(prize) = LANDING_PRIZE_NAMES[prize.key] ? prize.with(name: LANDING_PRIZE_NAMES[prize.key]) : prize
 
   # Real photos from Hack Club events (the same six Save Point uses), in app/assets/images/landing/hackclub/: [file, alt].
   HACKCLUB_PHOTOS = {

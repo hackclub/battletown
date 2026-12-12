@@ -204,7 +204,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_equal LandingHelper::MORE_LOOT_KEYS.size, css_select(".lc-more__item").size
     assert_select ".lc-shelf, .lc-prize, .lc-deals", 0
     hero = css_select(".lc-loot .lc-sticker__img").map { |img| img["alt"] }
-    assert_equal LandingHelper::HERO_LOOT_KEYS.map { |key| "Loot #{key}" }, hero
+    assert_equal LandingHelper::HERO_LOOT_KEYS.map { |key| LandingHelper::LANDING_PRIZE_NAMES.fetch(key, "Loot #{key}") }, hero
     css_select(".lc-more__name").each { |node| hero.each { |name| assert_no_match(/#{Regexp.escape(name)}/, node.text) } }
     assert_select ".lc-more a", 0
   end
@@ -372,7 +372,7 @@ class LandingTest < ActionDispatch::IntegrationTest
       assert_operator names, :>, 0
       all = LandingHelper::HERO_LOOT_KEYS + LandingHelper::MORE_LOOT_KEYS
       assert_equal all.size, css_select(".lc-more__item").size
-      assert_equal LandingHelper::HERO_LOOT_KEYS.map { |key| "Loot #{key}" }, css_select(".lc-more__name").first(4).map { |n| n.text.sub(/\s+[\d.]+ hrs\z/, "").strip }
+      assert_equal LandingHelper::HERO_LOOT_KEYS.map { |key| LandingHelper::LANDING_PRIZE_NAMES.fetch(key, "Loot #{key}") }, css_select(".lc-more__name").first(4).map { |n| n.text.sub(/\s+[\d.]+ hrs\z/, "").strip }
     end
   end
 
