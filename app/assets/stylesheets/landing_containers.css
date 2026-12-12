@@ -654,3 +654,77 @@ body.page--landing:has(.landing--lc[data-bg="2"]) { background: url("data:image/
 /* the sale line above the prize section's heading: a pink pill, white text (between the heading and body sizes), hard tinted shadow, centered */
 .landing--lc .lc-salehead { width: fit-content; max-width: 100%; margin: 0 auto 0.5rem; padding: 0.3em 1em 0.4em; border-radius: 1.5rem; background: var(--color-pink); color: #fff; box-shadow: 0.15rem 0.25rem 0 var(--lc-shadow); font: 400 1.5rem/1.2 var(--font-display); text-align: center; text-wrap: balance; rotate: -1.5deg; }
 @media (min-width: 48rem) { .landing--lc .lc-salehead { font-size: 1.75rem; } }
+
+/* ---- The prize pop-up (?modal=1..3, development and test only; landing/_prize_modal). A native <dialog> per prize, opened by an invisible button laid over the prize.
+   Real data only. White cards, hard tinted shadows, no dark strokes, white text on pink. ---- */
+.landing--lc .lc-more__item { position: relative; }
+.landing--lc .lc-pz-open { position: absolute; inset: -0.25rem; z-index: 5; padding: 0; border: 0; border-radius: 1.5rem; background: transparent; cursor: pointer; }
+.landing--lc .lc-pz-open:focus-visible { outline: 0.2rem solid var(--color-blue); outline-offset: 0.1rem; }
+
+html:has(dialog.lc-pz[open]) { overflow: hidden; }
+.landing--lc dialog.lc-pz {
+  --tag-fs: 1.5rem; width: min(26rem, calc(100vw - var(--lc-edge) * 2)); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; overflow: visible;
+  background: transparent; color: var(--lc-ink); font-family: var(--font-body);
+}
+.landing--lc dialog.lc-pz::backdrop { background: rgb(20 114 213 / 0.42); }
+.landing--lc dialog.lc-pz[open] { animation: lc-pz-pop 0.38s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.landing--lc dialog.lc-pz[open]::backdrop { animation: lc-pz-fade 0.25s ease-out both; }
+@keyframes lc-pz-pop { from { opacity: 0; transform: translateY(1.5rem) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes lc-pz-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .landing--lc dialog.lc-pz[open], .landing--lc dialog.lc-pz[open]::backdrop { animation: none; } .landing--lc .lc-pz__rays { animation: none; } }
+
+.landing--lc .lc-pz__card { position: relative; max-height: calc(100dvh - 2rem); overflow: auto; border-radius: var(--lc-r); background: var(--lc-card); box-shadow: 0.3rem 0.5rem 0 var(--lc-shadow); }
+.landing--lc .lc-pz__name { margin: 0; font: 400 clamp(1.6rem, 6vw, 2rem)/1.1 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.landing--lc .lc-pz__about { margin: 0; font-size: var(--lc-small); line-height: 1.4; text-wrap: pretty; }
+.landing--lc .lc-pz__art .lc-sticker { --o: 3px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 100%; height: 100%; }
+.landing--lc .lc-pz__art .lc-sticker__img { width: auto; height: auto; max-width: 100%; max-height: 100%; min-height: 0; }
+.landing--lc .lc-pz__card:focus { outline: 0; }
+.landing--lc .lc-pz__art .lc-sticker__emoji { font-size: 7rem; }
+/* The sale tag partial's pill sits in the flow here, not against a prize. */
+.landing--lc .lc-pz__tagbox { position: relative; display: inline-flex; }
+.landing--lc .lc-pz .lc-tag__pill { position: static; translate: none; box-shadow: 0 0.16em 0 var(--lc-card-edge); background: #fff; }
+.landing--lc .lc-pz__x {
+  display: inline-grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; padding: 0; border: 0; border-radius: 1.1rem; background: var(--lc-row); color: var(--lc-ink); cursor: pointer;
+}
+.landing--lc .lc-pz__x:hover { background: var(--lc-card-edge); }
+.landing--lc .lc-pz__x:focus-visible { outline: 0.2rem solid var(--color-blue); outline-offset: 0.15rem; }
+.landing--lc .lc-pz .cta { flex: 1 1 auto; justify-content: center; font-size: 1.15rem; }
+.landing--lc .lc-pz .cta .slab-btn__face { width: 100%; justify-content: center; }
+
+/* 1: Save Point's structure: a coloured top (name, line, the prize on turning rays), a wave, then the price and two buttons. */
+.landing--lc .lc-pz--1 .lc-pz__top { position: relative; display: grid; justify-items: center; gap: 0.5rem; padding: 1.75rem 1.5rem 3.25rem; background: var(--lc-sky); text-align: center; overflow: hidden; }
+.landing--lc .lc-pz--1 .lc-pz__rays {
+  position: absolute; left: 50%; bottom: -4rem; z-index: 0; width: 34rem; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; animation: lc-pz-turn 40s linear infinite;
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.5) 0deg 12deg, transparent 12deg 30deg); mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+}
+@keyframes lc-pz-turn { to { rotate: 360deg; } }
+.landing--lc .lc-pz--1 .lc-pz__name, .landing--lc .lc-pz--1 .lc-pz__about, .landing--lc .lc-pz--1 .lc-pz__art { position: relative; z-index: 1; }
+.landing--lc .lc-pz--1 .lc-pz__art { width: 100%; height: 10rem; margin: 0.5rem 0 0.5rem; }
+.landing--lc .lc-pz--1 .lc-pz__wave { position: absolute; left: 0; bottom: -1px; z-index: 2; width: 100%; height: 2.2rem; fill: var(--lc-card); }
+.landing--lc .lc-pz--1 .lc-pz__bottom { display: grid; justify-items: center; gap: 1rem; padding: 0.25rem 1.5rem 1.5rem; }
+.landing--lc .lc-pz--1 .lc-pz__actions { display: flex; align-items: stretch; gap: 0.75rem; width: 100%; }
+
+/* 2: one white sticker card: the prize on a tilted blue panel, the words beside it (below it on a phone), the pink close at the corner. */
+.landing--lc dialog.lc-pz--2 { width: min(40rem, calc(100vw - var(--lc-edge) * 2)); }
+.landing--lc .lc-pz--2 .lc-pz__card { display: grid; padding: 1rem; gap: 1rem; }
+.landing--lc .lc-pz--2 .lc-pz__x { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 3; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-pink); color: #fff; }
+.landing--lc .lc-pz--2 .lc-pz__x:hover { background: #e63a85; }
+.landing--lc .lc-pz--2 .lc-pz__art { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; box-sizing: border-box; height: 13rem; padding: 1.25rem; border-radius: var(--lc-inner); background: var(--lc-sky); }
+.landing--lc .lc-pz--2 .lc-pz__art .lc-sticker { rotate: -4deg; }
+.landing--lc .lc-pz--2 .lc-pz__body { display: grid; align-content: center; justify-items: start; gap: 0.85rem; padding: 0.25rem 0.5rem 0.5rem; }
+.landing--lc .lc-pz--2 .lc-pz__body .cta { width: 100%; }
+@media (min-width: 40rem) {
+  .landing--lc .lc-pz--2 .lc-pz__card { grid-template-columns: 1fr 1.1fr; align-items: stretch; padding: 1.25rem; gap: 1.25rem; }
+  .landing--lc .lc-pz--2 .lc-pz__art { height: auto; min-height: 17rem; }
+  .landing--lc .lc-pz--2 .lc-pz__body { padding: 1.75rem 0.5rem 0.25rem 0; }
+}
+
+/* 3: a pink head with white text, the prize standing on its edge, then a white body with the hours and the button on one row. */
+.landing--lc .lc-pz--3 .lc-pz__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.5rem 1.25rem 5.5rem 1.75rem; border-radius: var(--lc-r) var(--lc-r) 0 0; background: var(--color-pink); color: #fff; }
+.landing--lc .lc-pz--3 .lc-pz__x { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #fff; color: var(--color-pink); }
+.landing--lc .lc-pz--3 .lc-pz__x:hover { background: var(--lc-row); }
+.landing--lc .lc-pz--3 .lc-pz__art { position: relative; z-index: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 11rem; margin: -4.75rem 1.5rem 0; }
+.landing--lc .lc-pz--3 .lc-pz__art .lc-sticker { rotate: 3deg; }
+.landing--lc .lc-pz--3 .lc-pz__body { display: grid; gap: 1rem; padding: 1rem 1.5rem 1.5rem; text-align: center; }
+.landing--lc .lc-pz--3 .lc-pz__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.9rem 1rem; }
+.landing--lc .lc-pz--3 .lc-pz__row .cta { flex: 1 1 11rem; }

@@ -433,6 +433,26 @@ class LandingTest < ActionDispatch::IntegrationTest
     assert_select "h2#how-title.visually-hidden", 0
   end
 
+  test "?modal=1..3 gives every shown prize a button and a dialog with its own name, description, whole hours and the sign-up button; without it there is none" do
+    seed_loot
+    ShopItem.where(key: LandingHelper::MORE_LOOT_KEYS.first).update_all(description: "A real description.")
+    Prize.reload!
+    get "/"
+    assert_select "dialog.lc-pz, .lc-pz-open", 0
+    %w[1 2 3].each do |style|
+      get "/", params: { modal: style }
+      shown = LandingHelper::HERO_LOOT_KEYS.size + LandingHelper::MORE_LOOT_KEYS.size
+      assert_select ".lc-more__item .lc-pz-open[data-landing-prize-modal-id-param]", shown
+      assert_select "dialog.lc-pz.lc-pz--#{style}", shown
+      key = LandingHelper::MORE_LOOT_KEYS.first
+      assert_select "dialog#lc-pz-#{key} .lc-pz__name", text: "Loot #{key}"
+      assert_select "dialog#lc-pz-#{key} .lc-pz__about", text: "A real description."
+      assert_select "dialog#lc-pz-#{key} a.cta[href='#{onboarding_path}']", 1
+      assert_select "dialog#lc-pz-#{key} .lc-tag__pill", text: /\A\d+ hrs\d+ hrs\z|\d+ hrs\s*\d+ hrs/
+      assert_select "dialog#lc-pz-#{LandingHelper::HERO_LOOT_KEYS.first} .lc-pz__about", 0 # no description, none shown
+    end
+  end
+
   test "in production the design-preview parameters (?loot, ?hero, ?tag, ?proof, ?bg, ?hill) change nothing, so the dev placeholder project never shows" do
     seed_loot
     get "/"
@@ -440,7 +460,7 @@ class LandingTest < ActionDispatch::IntegrationTest
     original_env = Rails.method(:env)
     Rails.define_singleton_method(:env) { ActiveSupport::EnvironmentInquirer.new("production") }
     begin
-      %w[loot=11 loot=12 loot=13 hero=flat hero=current tag=2 proof=2 bg=b hill=b].each do |query|
+      %w[modal=1 modal=2 modal=3 loot=11 loot=12 loot=13 hero=flat hero=current tag=2 proof=2 bg=b hill=b].each do |query|
         get "/?#{query}"
         assert_response :success
         assert_not_includes response.body, "Example project", query

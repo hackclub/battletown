@@ -15,6 +15,7 @@ class LandingController < ApplicationController
 
   # Slashed-price tag styles on the prizes (?tag=1..3, 1 the default), for comparing: 1 one white pill, 2 a two-tier tag, 3 hand-marked.
   TAG_STYLES = %w[1 2 3].freeze
+  MODAL_STYLES = %w[1 2 3].freeze # ?modal=1..3: the prize pop-up in three looks, for comparing (development and test only)
 
   # Calm hero versions for comparing (?hero=flat, soft, voyage or haven; no param keeps the busy hero): both hold only the logo, the three lines, the button, the stickers, the
   # eligibility line and the boss, and move the four hero prizes into More loot. flat: flat sky and his hills as the ground. soft: his painting washed far back. voyage and haven keep the painting at full strength, darkened (the layouts of voyage.hackclub.com and haven.hackclub.com).
@@ -35,6 +36,7 @@ class LandingController < ApplicationController
     @tag_style = preview && TAG_STYLES.include?(params[:tag]) ? params[:tag] : TAG_STYLES.first
     @hero = if preview && params[:hero] == "current" then nil else preview && HERO_STYLES.include?(params[:hero]) ? params[:hero] : DEFAULT_HERO end
     @loot = params[:loot].to_i if preview && (11..13).cover?(params[:loot].to_i) # ?loot=11..13: three replacements for the More loot grid, for comparing
+    @modal = params[:modal] if preview && MODAL_STYLES.include?(params[:modal])
     @proof = preview && PROOF_STYLES.include?(params[:proof]) ? params[:proof] : PROOF_STYLES.first
     onboarded = onboarded_count
     @onboarded_fighters = onboarded if onboarded > FIGHTERS_LINE_MIN

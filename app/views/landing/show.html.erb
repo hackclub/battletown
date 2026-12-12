@@ -10,7 +10,7 @@
 <% more_loot = landing_loot(@prizes, LandingHelper::MORE_LOOT_KEYS) %>
 <%# ?hero=flat|soft: a calm hero with no prizes; the four hero prizes join More loot, first. -%>
 <% more_loot = hero_loot + more_loot if @hero %>
-<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero }) if @hero %> data-controller="landing-events landing-dock" data-landing-events-url-value="<%= landing_events_path %>">
+<div class="landing landing--lc" data-bg="<%= @bg %>" <%= tag.attributes(data: { hero: @hero }) if @hero %> data-controller="landing-events landing-dock<%= " landing-prize-modal" if @modal %>" data-landing-events-url-value="<%= landing_events_path %>">
   <section class="hero lc-hero" aria-labelledby="landing-title" data-landing-section="hero">
     <div class="lc-backdrop" aria-hidden="true">
       <% if @hero == "flat" %>
@@ -126,6 +126,7 @@
         <ul class="lc-loot" aria-label="Prizes you can get with coding hours">
           <% hero_loot.each do |prize| %>
             <li class="lc-loot__item">
+              <% if @modal %><button type="button" class="lc-pz-open" aria-haspopup="dialog" data-action="landing-prize-modal#open" data-landing-prize-modal-id-param="lc-pz-<%= prize.key %>"><span class="visually-hidden">More about <%= prize.name %></span></button><% end %>
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: prize.name, loading: "eager", decoding: "async" } %></span>
               <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: true %>
             </li>
@@ -177,6 +178,7 @@
       <ul class="lc-more__row">
         <% more_loot.each do |prize| %>
           <li class="lc-more__item">
+            <% if @modal %><button type="button" class="lc-pz-open" aria-haspopup="dialog" data-action="landing-prize-modal#open" data-landing-prize-modal-id-param="lc-pz-<%= prize.key %>"><span class="visually-hidden">More about <%= prize.name %></span></button><% end %>
             <span class="lc-more__stage">
               <span class="lc-sticker"><%= render "shared/prize_art", image: prize_art(prize), emoji: prize.emoji, image_class: "lc-sticker__img", emoji_class: "lc-sticker__emoji", image_options: { alt: "", loading: "eager", decoding: "async" } %></span>
               <%= render "landing/sale_tag", prize: prize, style: @tag_style, hero: false %>
@@ -228,5 +230,6 @@
       <div class="lc-dock-slot" data-landing-dock-target="slot"><%= render "landing/dock" %></div>
     </div>
     <%= render "landing/footer" %>
+    <% if @modal %><% (hero_loot + more_loot).uniq(&:key).each do |prize| %><%= render "landing/prize_modal", prize: prize, style: @modal %><% end %><% end %>
   </div>
 </div>
