@@ -67,6 +67,36 @@ class CommitsController < ApplicationController
     back
   end
 
+  # "Save" under "Repo not in the list? Paste its link": for a public repository GitHub leaves out of the player's own list (one an organisation owns). Takes
+  # a github.com link or owner/name, asks GitHub with the player's token whether it is public, and saves the repository's own name. At most one lookup per
+  # PASTE_GAP per player, so the form cannot be used to spend GitHub's allowance.
+  PASTE_GAP = 3.seconds
+  PASTE_REFUSALS = {
+    not_found: "GitHub can't show us that repository. It may be private, or the name may be misspelt. Only public repositories work.",
+    busy: "GitHub is busy right now. Try again in a minute.",
+    no_connection: "Connect GitHub again, then paste the link."
+  }.freeze
+
+  def repo_paste
+    project = current_user.active_project
+    url = pasted_repo_url(params[:repo_input])
+    if project.nil?
+      flash[:alert] = "Pick a project first."
+    elsif url.nil?
+      flash[:alert] = "Paste a link to a GitHub repository, like https://github.com/your-org/your-repo, or its name, like your-org/your-repo."
+    elsif !Rails.cache.write("github-repo-paste/#{current_user.id}", 1, unless_exist: true, expires_in: PASTE_GAP)
+      flash[:alert] = "Hold on a few seconds before trying again."
+    else
+      found = Github::Repos.public_repo(user: current_user, name: url.delete_prefix("https://github.com/"))
+      if found.status != :ok
+        flash[:alert] = PASTE_REFUSALS.fetch(found.status)
+      elsif !project.update(repo_url: "https://github.com/#{found.name}")
+        flash[:alert] = project.errors.full_messages.to_sentence
+      end
+    end
+    back
+  end
+
   # Development only (with the fake GitHub): adds a commit made now.
   def fake
     return head :not_found unless Github::Config.dev_fake?
@@ -78,6 +108,15 @@ class CommitsController < ApplicationController
   private
 
   def dashboard = @dashboard ||= Dashboard::Presenter.new(user: current_user)
+
+  # "https://github.com/Octo/Cat", "github.com/octo/cat" or "octo/cat" -> "https://github.com/octo/cat"; nil for any other host, a deep link or anything else.
+  def pasted_repo_url(input)
+    text = input.to_s.strip
+    text = "https://#{text}" if text.match?(%r{\A(?:www\.)?github\.com/}i)
+    text = "https://github.com/#{text}" if text.match?(%r{\A[\w.-]+/[\w.-]+\z})
+    url = Projects::RepoUrl.normalize(text)
+    url if Projects::RepoUrl.github?(url)
+  end
 
   def back = redirect_to(dashboard_path(commit: 1), status: :see_other)
 end

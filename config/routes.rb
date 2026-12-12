@@ -17,6 +17,8 @@ Rails.application.routes.draw do
   get "dashboard/commit/poll", to: "commits#poll", as: :poll_commits
   post "dashboard/commit/fake", to: "commits#fake", as: :fake_commit
   post "dashboard/commit/repo", to: "commits#repo", as: :commit_repo
+  # A public repository GitHub leaves out of that list (an organisation's), pasted as a link or owner/name.
+  post "dashboard/commit/repo_paste", to: "commits#repo_paste", as: :commit_repo_paste
   # The same pop-up for a player who does not use GitHub: say so, paste the project's git link, press "I've committed".
   post "dashboard/commit/opt_out", to: "commits#opt_out", as: :commit_opt_out
   post "dashboard/commit/link", to: "commits#link", as: :commit_link
