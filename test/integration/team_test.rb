@@ -15,9 +15,9 @@ class TeamTest < ActionDispatch::IntegrationTest
     @detailed = Rails.application.env_config["action_dispatch.show_detailed_exceptions"]
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     @ann = users(:onboarded)
-    @ann.update_columns(display_name: "Ann Example", email: "ann.private@example.com", slack_id: "UANNPRIVATE1")
+    @ann.update_columns(display_name: "Ann Example", profile_name: "Annie", email: "ann.private@example.com", slack_id: "UANNPRIVATE1")
     @ben = users(:new_user)
-    @ben.update_columns(display_name: "Ben Example", email: "ben.private@example.com", slack_id: "UBENPRIVATE2", onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
+    @ben.update_columns(display_name: "Ben Example", profile_name: "Benny", email: "ben.private@example.com", slack_id: "UBENPRIVATE2", onboarded_at: Time.utc(2026, 11, 2), onboarding_step: 4)
   end
 
   teardown do
@@ -123,8 +123,9 @@ class TeamTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "ul[aria-labelledby=crew-invite-people] li", 2
-    assert_match(/Ann Example \(you\)/, response.body)
-    assert_match(/Ben Example/, response.body)
+    assert_match(/Annie \(you\)/, response.body)
+    assert_match(/Benny/, response.body)
+    assert_no_match(/Ann Example|Ben Example/, response.body) # the real name Hack Club Auth gives is never shown to a teammate
     # Look at what a person reads (visible text), not the markup: CSRF tokens, nonces and invite links in it are random
     # base64 and could contain "5h" or "4321" by chance.
     visible = Nokogiri::HTML(response.body).tap { |doc| doc.css("script, style, input, form").remove }.text
@@ -140,7 +141,7 @@ class TeamTest < ActionDispatch::IntegrationTest
     sign_in_as @ben
     get new_crew_invite_path
     assert_response :success
-    assert_no_match(/Ann's secret team|Ann Example/, response.body)
+    assert_no_match(/Ann's secret team|Annie|Ann Example/, response.body)
     %w[/team/1 /teams /teams/1 /team/members /team/1/leave /team/invite].each do |path|
       get path
       assert_response :not_found, "GET #{path}"
@@ -172,8 +173,9 @@ class TeamTest < ActionDispatch::IntegrationTest
     get team_join_path(team.invite_token)
 
     assert_response :success
-    assert_select "h1", "Ask to join Ann Example's team?"
-    assert_match(/display name/, response.body)
+    assert_select "h1", "Ask to join Annie's team?"
+    assert_match(/name other players see/, response.body)
+    assert_no_match(/Ann Example/, response.body)
     assert_match(/no hours, coins, Slack id or email/, response.body)
     assert_no_match(/ann.private@example.com|UANNPRIVATE1/, response.body)
     assert_equal 1, team.memberships.count, "just opening the link joins nothing"
@@ -185,14 +187,14 @@ class TeamTest < ActionDispatch::IntegrationTest
     assert_equal 1, team.memberships.count, "the general link only asks: someone in the team has to accept"
     assert_equal [ @ben.id ], TeamJoinRequest.pending.where(team_id: team.id).pluck(:user_id)
     follow_redirect!
-    assert_select "h1", "Waiting for Ann Example to accept you"
+    assert_select "h1", "Waiting for Annie to accept you"
   end
 
   test "the invite link needs a signed-in, onboarded person and shows nothing to anyone else" do
     team = start_crew
     get team_join_path(team.invite_token)
     assert_redirected_to root_path
-    assert_no_match(/Ann Example/, flash.to_h.to_s)
+    assert_no_match(/Ann Example|Annie/, flash.to_h.to_s)
 
     post team_join_path(team.invite_token)
     assert_redirected_to root_path
@@ -215,7 +217,7 @@ class TeamTest < ActionDispatch::IntegrationTest
     end
     assert_equal 1, bodies.uniq.size, "an expired link must look exactly like one that never existed"
     assert_match(/does not work/, bodies.first)
-    assert_no_match(/Ann Example/, bodies.first)
+    assert_no_match(/Ann Example|Annie/, bodies.first)
 
     [ "short", "a" * 40, "ab%20cd" + "e" * 12 ].each do |token|
       get "/team/join/#{token}"

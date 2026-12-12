@@ -14,7 +14,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     Rails.application.env_config["action_dispatch.show_detailed_exceptions"] = false
     Flipper.enable(:team)
     @ann = users(:onboarded)
-    @ann.update_columns(display_name: "Ann Example", slack_id: "UANN00000001")
+    @ann.update_columns(display_name: "Ann Example", profile_name: "Annie", slack_id: "UANN00000001")
     @ben = onboarded_user("Ben Builder", "UBEN00000002")
     @cat = onboarded_user("Cat Coder", "UCAT00000003")
     @dan = onboarded_user("Dan Dev", "UDAN00000004")
@@ -135,7 +135,7 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
       post team_join_path(team.invite_token)
     end
     follow_redirect!
-    assert_select "h1", "Waiting for Ann Example to accept you"
+    assert_select "h1", "Waiting for Annie to accept you"
   end
 
   test "the Slack message names who asked and has a See your team button to the dashboard with the team pop-up open" do

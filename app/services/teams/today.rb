@@ -19,7 +19,7 @@ module Teams
         mate = row.user
         date = Hours::Days.today(mate, now: now)
         coded = Hours::Totals.seconds_by_date(mate, date..date, simulated: false).fetch(date, 0) >= threshold
-        Member.new(name: mate.display_name.presence || "A teammate", you: mate.id == user.id, coded: coded)
+        Member.new(name: mate.public_name, you: mate.id == user.id, coded: coded)
       end
       new(team: membership.team, members: rows, config: config)
     end
