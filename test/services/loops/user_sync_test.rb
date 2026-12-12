@@ -69,17 +69,17 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
     assert_equal [ F[:email] ], @fake.requests.sole.json.dig("performUpsert", "fieldsToMergeOn")
   end
 
-  test "the name goes in two plain columns, first and last from Hack Club Auth, and a player with neither is sent their display name as the first" do
+  test "the name goes in two plain columns, first and last from Hack Club Auth, and a player with none stored is sent blank, never their display name" do
     player(email: "both@example.com", name: "pat_the_coder", first_name: "Pat", last_name: "Example")
     player(email: "first@example.com", name: "Display Only", first_name: "Solo", last_name: nil)
     player(email: "last@example.com", name: "Display Only", first_name: nil, last_name: "Surname")
-    player(email: "none@example.com", name: "Display Name", first_name: nil, last_name: " ")
+    player(email: "none@example.com", name: "battle blob", first_name: nil, last_name: " ")
     player(email: "nothing@example.com", name: nil)
 
     sync
 
     parts = %w[both first last none nothing].map { |who| row_of("#{who}@example.com").values_at(F[:first_name], F[:last_name]) }
-    assert_equal [ %w[Pat Example], [ "Solo", nil ], [ nil, "Surname" ], [ "Display Name", nil ], [ nil, nil ] ], parts
+    assert_equal [ %w[Pat Example], [ "Solo", nil ], [ nil, "Surname" ], [ nil, nil ], [ nil, nil ] ], parts
   end
 
   test "the current project is the active one, blank when there is none" do
@@ -216,8 +216,8 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
   end
 
   test "two players with one email make one row, from whoever signed in last, and both count as sent" do
-    older = player(email: "shared@example.com", name: "Older")
-    newer = player(email: "Shared@example.com", name: "Newer")
+    older = player(email: "shared@example.com", first_name: "Older")
+    newer = player(email: "Shared@example.com", first_name: "Newer")
     older.update_columns(last_signed_in_at: NOW - 3.days)
     newer.update_columns(last_signed_in_at: NOW - 1.day)
 
@@ -518,8 +518,8 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
   end
 
   test "players who share an email are one row from whoever signed in last, even when only one of them is due and when the batches are one player wide" do
-    older = player(email: "twin@example.com", name: "Older Twin")
-    newer = player(email: "TWIN@example.com", name: "Newer Twin")
+    older = player(email: "twin@example.com", first_name: "Older Twin")
+    newer = player(email: "TWIN@example.com", first_name: "Newer Twin")
     older.update_columns(last_signed_in_at: NOW - 3.days, loops_synced_at: nil)
     newer.update_columns(last_signed_in_at: NOW - 1.day, loops_synced_at: NOW - 1.hour) # not due: only the older one is
     @config = @config.with(batch_size: 1)

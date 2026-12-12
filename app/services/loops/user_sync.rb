@@ -233,13 +233,9 @@ module Loops
     end
 
     # [first name, last name] from Hack Club Auth, written to two plain Airtable columns; a formula column there ("Loops - Special - setFullName", never written by
-    # the app) joins them and email-tools splits the result into the contact's first and last name. A player who has not signed in since the names were kept has
-    # neither, so their display name goes in the first column alone (the formula then reads it as the whole name) until their next sign-in fills both.
-    def name_parts(user)
-      first = user.first_name.to_s.strip.presence
-      last = user.last_name.to_s.strip.presence
-      first || last ? [ first, last ] : [ user.display_name.to_s.strip.presence, nil ]
-    end
+    # the app) joins them and email-tools splits the result into the contact's first and last name. A player whose names are not stored yet (they have not signed
+    # in since the names were kept) is sent BLANK, never their display name, which can be a handle or a nickname: a blank cell leaves the name Loops already has.
+    def name_parts(user) = [ user.first_name, user.last_name ].map { |part| part.to_s.strip.presence }
 
     # One run at a time, across processes: a session advisory lock on the database.
     def with_lock

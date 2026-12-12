@@ -149,7 +149,7 @@ shared:
     table_id: tbl6bqzTHBkHzcCIB  # its "Users" table
     fields:
       email: fldzJSNSDneV162KP                  # "Email" (single line text: Airtable's docs for the merge field list text types, not Email): the key rows are matched on, and the Loops contact's address
-      first_name: fld3wbAskRwAN6JSh            # "first_name" (single line text): the player's first name from Hack Club Auth (their display name here until they sign in again)
+      first_name: fld3wbAskRwAN6JSh            # "first_name" (single line text): the player's first name from Hack Club Auth (blank until they have signed in since names were stored)
       last_name: fldrOxenb9SDgxUUS             # "last_name" (single line text): their last name. A formula column "Loops - Special - setFullName" joins the two for email-tools and is never written by the app
       current_project: fldHvmqOs4NnNVE8L        # "Loops - Override - battletownCurrentProject" (single line text): the active project's name, blank when there is none (Override, so a blank clears it)
       last_shipped_at: fldvjhwX1qnrtn33h        # "Loops - battletownLastShippedAt" (date time, with time): when they last sent a ship in; a timestamp column syncs to Loops as an event, so "shipped today" is a segment on it (see docs/loops-sync.md)
