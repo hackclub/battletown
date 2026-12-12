@@ -211,6 +211,14 @@ class DashboardV2PhoneTest < ActionDispatch::IntegrationTest
     assert_operator total, :<=, 18.0, "the strip is #{total}rem wide"
   end
 
+  test "from 64rem the Quests card hangs to the left of its column: the flow's one track is the column wide, so the card (22 to 26rem) never runs off the window's right edge" do
+    desktop = media(css("dashboard_v2"), "(min-width: 64rem)")
+    flow = rule(desktop, ".stage--v2 .stage__gear-flow")
+    assert_match(/grid-template-columns:\s*minmax\(0, 1fr\)/, flow, "one track exactly as wide as the column, not as wide as the card")
+    assert_match(/justify-items:\s*unsafe end/, flow, "an overflowing card hangs leftwards from the column's right edge")
+    assert_match(/justify-self:\s*end/, rule(desktop, ".stage--v2 .stage__quests"))
+  end
+
   test "the Quests marker is a 44px round button below 64rem, and nothing outside that block can show it on a desktop (quests.css hides it there)" do
     sheet = css("dashboard_v2")
     marker = rule(media(sheet, UNDER_DESKTOP), ".stage--v2 .stage__quests-open")

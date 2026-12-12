@@ -124,7 +124,11 @@
   -webkit-text-stroke: 0.2em color-mix(in srgb, var(--color-hp-outline) 92%, transparent); text-shadow: 0 0.06em 0 color-mix(in srgb, var(--color-hp-outline) 80%, transparent);
 }
 @media (min-width: 64rem) {
-  .stage--v2 .stage__quests { inline-size: clamp(22rem, 27.5vw, 26rem); }
+  /* The card (22 to 26rem) is wider than the gear column it hangs from (the streak chip and the gear), so it is let hang to the left of it: the flow's one track is
+     exactly the column wide and the card's right edge stays on the column's. Without this the track grew to the card's width and the card hung off the window's right edge,
+     with its "Set active" buttons out of reach. */
+  .stage--v2 .stage__gear-flow { grid-template-columns: minmax(0, 1fr); justify-items: unsafe end; }
+  .stage--v2 .stage__quests { inline-size: clamp(22rem, 27.5vw, 26rem); max-inline-size: none; justify-self: end; }
   .stage--v2 .stage__quest-rows { margin-block-start: 0; } /* the gear now stands at the foot of the top row, so the card starts right under it */
   /* The card is the width of the 1024 to 1280 layout at every size (22 to 26rem), so it keeps that layout's type: at 90rem quests.css sets the roomy type of its 32vw column, which cut the titles to "Make it acces..." */
   .stage--v2 .stage__quest-rows .quest-row__percent { font-size: 1.125rem; }
