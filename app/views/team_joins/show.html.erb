@@ -1,4 +1,4 @@
-<%# The invite confirmation. Names the inviter's display name (and only that) because the person chose to open the link. -%>
+<%# The invite confirmation. Names the inviter by the name other players see (and only that) because the person chose to open the link. -%>
 <% content_for :title, "Join a team" %>
 <% percent = team_bonus_percent_text %>
 <div class="container team stack stack--lg">
@@ -11,8 +11,8 @@
   <section class="card stack" aria-labelledby="share-title">
     <h2 id="share-title" class="card__title">What the team can see</h2>
     <ul class="list">
-      <li><span>Everyone in the team sees your <strong>display name</strong>, the same name shown on your Battletown dashboard, and whether you have coded today (a yes or no). Nothing else: no hours, coins, Slack id or email.</span></li>
-      <li>You see the display names of the others the same way.</li>
+      <li><span>Everyone in the team sees the <strong>name other players see</strong> (your profile name, else your Slack name), never your real name, and whether you have coded today (a yes or no). Nothing else: no hours, coins, Slack id or email.</span></li>
+      <li>You see the others' names the same way.</li>
       <li>You can leave at any time. Coins you already earned stay yours. After you leave there is a <%= Teams::Config.current.leave_cooldown_seconds / 3600 %> hour wait before joining another team.</li>
     </ul>
     <p class="muted small">Joining needs a yes from someone in the team. This team has <%= @member_count %> of <%= Teams::Config.current.max_size %> people.</p>

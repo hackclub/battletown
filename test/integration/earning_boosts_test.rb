@@ -234,7 +234,7 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
 
   test "you coded and no teammate has: the nudge; a teammate coded too: today's bonus is unlocked, shown as a yes or no and never minutes" do
     mate = users(:new_user)
-    mate.update_columns(display_name: "Ben Example", created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
+    mate.update_columns(display_name: "Ben Example", profile_name: "Benny", created_at: Time.utc(2026, 11, 1), signed_up_on: Date.new(2026, 11, 1))
     crew_of(@user, mate)
     travel_to(MID_WEEK) do
       with_feature(:team) do
@@ -247,7 +247,8 @@ class EarningBoostsTest < ActionDispatch::IntegrationTest
         get dashboard_path
         assert_select "[data-testid=boost-crew] .boosts__big", "+5% unlocked today"
         assert_select "[data-testid=boost-crew] .boosts__member.is-coded", 2
-        assert_select "[data-testid=boost-crew] .boosts__member", text: /Ben Example\s*coded today/
+        assert_select "[data-testid=boost-crew] .boosts__member", text: /Benny\s*coded today/
+        assert_no_match(/Ben Example/, css_select("[data-testid=boost-crew]").to_s, "a teammate is shown by the name other players see, never the real name")
         assert_select ".boost-card [data-testid=crew-row] .track__clock:not(.track__clock--muted)", /\+5% today/
         assert_no_match(/\b40 min|2400/, css_select("[data-testid=boost-crew]").to_s, "no minutes about a teammate")
       end
