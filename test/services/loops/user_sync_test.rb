@@ -52,7 +52,7 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
   # --- what a row carries ---
 
   test "a player's row carries their email, name, current project, last ship and last sign-in, and they are marked sent" do
-    user = player(email: "Pat.Example@Example.com", name: "Pat Example")
+    user = player(email: "Pat.Example@Example.com", name: "pat_the_coder", first_name: "Pat", last_name: "Example")
     project = Project.create!(user: user, name: "Space Farm", kind: "game")
     ship(user, project, status: "approved", at: Time.utc(2026, 12, 11, 9, 30))
     user.update_columns(last_signed_in_at: Time.utc(2026, 12, 11, 14, 5), loops_synced_at: nil)
@@ -60,7 +60,7 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
     result = sync
 
     assert_equal [ 1, 1, 0 ], [ result[:sent], result[:requests], result[:halted] ]
-    assert_equal({ F[:email] => "pat.example@example.com", F[:full_name] => "Pat Example", F[:current_project] => "Space Farm",
+    assert_equal({ F[:email] => "pat.example@example.com", F[:first_name] => "Pat", F[:last_name] => "Example", F[:current_project] => "Space Farm",
                    F[:last_shipped_at] => "2026-12-11T09:30:00Z", F[:last_signed_in_at] => "2026-12-11T14:05:00Z",
                    F[:unshipped_project] => nil, F[:unshipped_hours] => nil, F[:started_coding_at] => nil }, @fake.rows.sole[:fields])
     assert_equal NOW, user.reload.loops_synced_at
@@ -69,16 +69,17 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
     assert_equal [ F[:email] ], @fake.requests.sole.json.dig("performUpsert", "fieldsToMergeOn")
   end
 
-  test "the name sent is their real first and last name from Hack Club Auth, else the display name" do
+  test "the name goes in two plain columns, first and last from Hack Club Auth, and a player with neither is sent their display name as the first" do
     player(email: "both@example.com", name: "pat_the_coder", first_name: "Pat", last_name: "Example")
     player(email: "first@example.com", name: "Display Only", first_name: "Solo", last_name: nil)
+    player(email: "last@example.com", name: "Display Only", first_name: nil, last_name: "Surname")
     player(email: "none@example.com", name: "Display Name", first_name: nil, last_name: " ")
     player(email: "nothing@example.com", name: nil)
 
     sync
 
-    assert_equal [ "Pat Example", "Solo", "Display Name", nil ],
-                 %w[both first none nothing].map { |who| row_of("#{who}@example.com")[F[:full_name]] }
+    parts = %w[both first last none nothing].map { |who| row_of("#{who}@example.com").values_at(F[:first_name], F[:last_name]) }
+    assert_equal [ %w[Pat Example], [ "Solo", nil ], [ nil, "Surname" ], [ "Display Name", nil ], [ nil, nil ] ], parts
   end
 
   test "the current project is the active one, blank when there is none" do
@@ -223,7 +224,7 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
     result = sync
 
     assert_equal [ 2, 1 ], [ result[:sent] + result[:duplicates], @fake.rows.size ]
-    assert_equal "Newer", @fake.rows.sole[:fields][F[:full_name]]
+    assert_equal "Newer", @fake.rows.sole[:fields][F[:first_name]]
     assert_equal [ NOW, NOW ], [ older.reload.loops_synced_at, newer.reload.loops_synced_at ]
   end
 
@@ -526,7 +527,7 @@ class Loops::UserSyncTest < ActiveSupport::TestCase
     result = sync
 
     assert_equal [ 1, 1 ], [ result[:requests], @fake.rows.size ]
-    assert_equal "Newer Twin", @fake.rows.sole[:fields][F[:full_name]]
+    assert_equal "Newer Twin", @fake.rows.sole[:fields][F[:first_name]]
     assert_equal [ NOW, NOW ], [ older.reload.loops_synced_at, newer.reload.loops_synced_at ]
   end
 

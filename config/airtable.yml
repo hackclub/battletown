@@ -140,7 +140,7 @@ shared:
   # Loops. Battletown never calls Loops itself: it keeps one row per player current in the "Users" table of Battletown's own base, and Hack Club's
   # email-tools (hackclub/email-tools, which polls the bases it is told to) turns every `Loops - <name>` column into a value on the
   # Email's Loops contact (Loops::UserSync, flag `loops_sync`; docs/loops-sync.md says how to make the columns). The ONE place the app upserts: rows are
-  # matched on the Email field (Airtable::Client#sync_contacts), only the eight fields below are ever sent, never a delete or a schema call.
+  # matched on the Email field (Airtable::Client#sync_contacts), only the nine fields below are ever sent, never a delete or a schema call.
   #
   # Every field id is blank until the owner has made the columns; while ANY id is blank the sync does nothing (the run says not_configured).
   # Ids, not names: they survive a rename. The names follow the handbook's rules (Loops - Airtable Integration): camelCase, prefixed with the program's name.
@@ -149,7 +149,8 @@ shared:
     table_id: tbl6bqzTHBkHzcCIB  # its "Users" table
     fields:
       email: fldzJSNSDneV162KP                  # "Email" (single line text: Airtable's docs for the merge field list text types, not Email): the key rows are matched on, and the Loops contact's address
-      full_name: fldEo3JDEdecnTAIM              # "Loops - Special - setFullName" (single line text): the player's name; email-tools splits it into first and last name
+      first_name: fld3wbAskRwAN6JSh            # "first_name" (single line text): the player's first name from Hack Club Auth (their display name here until they sign in again)
+      last_name: fldrOxenb9SDgxUUS             # "last_name" (single line text): their last name. A formula column "Loops - Special - setFullName" joins the two for email-tools and is never written by the app
       current_project: fldHvmqOs4NnNVE8L        # "Loops - Override - battletownCurrentProject" (single line text): the active project's name, blank when there is none (Override, so a blank clears it)
       last_shipped_at: fldvjhwX1qnrtn33h        # "Loops - battletownLastShippedAt" (date time, with time): when they last sent a ship in; a timestamp column syncs to Loops as an event, so "shipped today" is a segment on it (see docs/loops-sync.md)
       last_signed_in_at: fldfCHTejvmJU6DBY      # "Loops - battletownLastSignedInAt" (date time, with time): their last sign-in

@@ -7,11 +7,12 @@ module Airtable
   class LoopsConfig < Data.define(:base_id, :table_id, :fields, :batch_size, :min_interval, :run_cap, :refresh_hours, :open_timeout,
                                   :read_timeout, :base_url)
     # What a row can carry, by logical name. Nothing else is ever sent. `email` is the key rows are matched on.
-    LOGICAL_FIELDS = %i[email full_name current_project last_shipped_at last_signed_in_at unshipped_project unshipped_hours started_coding_at].freeze
-    # The exact column NAMES (docs/loops-sync.md and the admin banner read them; the sync only ever uses ids). The `Loops - ` ones are what
+    LOGICAL_FIELDS = %i[email first_name last_name current_project last_shipped_at last_signed_in_at unshipped_project unshipped_hours started_coding_at].freeze
+    # The exact column NAMES (docs/loops-sync.md and the admin banner read them; the sync only ever uses ids). `Email`, `first_name` and `last_name` are plain data
+    # columns (a formula column, `Loops - Special - setFullName`, joins the two names for email-tools, and is never written). The `Loops - ` ones are what
     # hackclub/email-tools picks up; the part after it is the Loops value or event name (camelCase, prefixed with the program: "battletown").
     FIELD_NAMES = {
-      email: "Email", full_name: "Loops - Special - setFullName", current_project: "Loops - Override - battletownCurrentProject",
+      email: "Email", first_name: "first_name", last_name: "last_name", current_project: "Loops - Override - battletownCurrentProject",
       last_shipped_at: "Loops - battletownLastShippedAt", last_signed_in_at: "Loops - battletownLastSignedInAt",
       unshipped_project: "Loops - Override - battletownUnshippedProject", unshipped_hours: "Loops - Override - battletownUnshippedHours",
       started_coding_at: "Loops - battletownStartedCodingAt"

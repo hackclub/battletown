@@ -3,8 +3,8 @@ require "zlib"
 module Loops
   # Keeps one row per player current in the Loops users table of Battletown's Airtable base (feature flag `loops_sync`), the way Stardance feeds
   # Loops: Battletown never calls Loops. Hack Club's email-tools polls the base and turns each `Loops - <name>` column into a value on the Loops
-  # contact with that Email, or, for a timestamp column, an event (docs/loops-sync.md, handbook: Loops - Airtable Integration). What a row carries (Airtable::LoopsConfig): the player's email (the key), their name (first and
-  # last, from Hack Club Auth), the name of their current (active) project, when they last sent a ship in, when they last signed in, and the project they have coded
+  # contact with that Email, or, for a timestamp column, an event (docs/loops-sync.md, handbook: Loops - Airtable Integration). What a row carries (Airtable::LoopsConfig): the player's email (the key), their first and last name
+  # (from Hack Club Auth, in two plain columns that a formula column joins for email-tools), the name of their current (active) project, when they last sent a ship in, when they last signed in, and the project they have coded
   # the most on that is not on any ship yet, with those hours (Ships::Window, the figure the ship page and the reminder DMs use), and when Hackatime time
   # FIRST arrived on a project they linked (blank for someone who has never coded on one: in Loops, "has not done the event"). Times are
   # timestamps, not "shipped today" booleans, as the handbook and email-tools ask: a segment on "within the last day" never goes stale, a boolean would
@@ -190,9 +190,11 @@ module Loops
     end
 
     def fields_for(user, email, project_name, shipped_at, started)
+      first, last = name_parts(user)
       fields = {
         @config.field(:email) => email,
-        @config.field(:full_name) => full_name(user),
+        @config.field(:first_name) => first,
+        @config.field(:last_name) => last,
         @config.field(:current_project) => project_name.to_s.strip.presence,
         @config.field(:last_shipped_at) => shipped_at&.utc&.iso8601,
         @config.field(:last_signed_in_at) => user.last_signed_in_at&.utc&.iso8601
@@ -230,9 +232,14 @@ module Loops
       {}
     end
 
-    # Their real name from Hack Club Auth ("First Last"), which email-tools' setFullName turns into the contact's first and last name; the display name for
-    # a player who has not signed in since the names were kept (their next sign-in fills them, and makes them due).
-    def full_name(user) = [ user.first_name, user.last_name ].filter_map { |part| part.to_s.strip.presence }.join(" ").presence || user.display_name.to_s.strip.presence
+    # [first name, last name] from Hack Club Auth, written to two plain Airtable columns; a formula column there ("Loops - Special - setFullName", never written by
+    # the app) joins them and email-tools splits the result into the contact's first and last name. A player who has not signed in since the names were kept has
+    # neither, so their display name goes in the first column alone (the formula then reads it as the whole name) until their next sign-in fills both.
+    def name_parts(user)
+      first = user.first_name.to_s.strip.presence
+      last = user.last_name.to_s.strip.presence
+      first || last ? [ first, last ] : [ user.display_name.to_s.strip.presence, nil ]
+    end
 
     # One run at a time, across processes: a session advisory lock on the database.
     def with_lock
