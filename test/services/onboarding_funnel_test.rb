@@ -35,8 +35,11 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   def step(result, key) = result.steps.find { |row| row.key == key }
 
   # A player who signed up in the week starting WEEK_START (on its Saturday), unless another time is given.
-  def player(name, at: Time.utc(2026, 11, 7, 12))
-    User.create!(hca_uid: "funnel-#{name}", created_at: at, time_zone: "UTC")
+  # By default they came down the river (their visit reached the sign-up page); `through: false` is someone who joined another way.
+  def player(name, at: Time.utc(2026, 11, 7, 12), through: true)
+    User.create!(hca_uid: "funnel-#{name}", created_at: at, time_zone: "UTC").tap do |user|
+      walk(:signup, started_at: at - 1.hour, user: user) if through
+    end
   end
 
   def visit(started_at: Time.utc(2026, 11, 8, 10), user: nil)
@@ -130,14 +133,38 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
     assert_equal [ :age ], result.steps.select(&:biggest_drop).map(&:key)
   end
 
-  test "a step reached by more people than the one before it loses no one" do
-    player("early-1")
-    player("early-2")
+  test "a player who skipped the sign-up page is not in the river: counted apart, so no step is bigger than the one before" do
+    player("through")
+    player("early-1", through: false)
+    player("early-2", through: false)
     walk(:signup)
     result = funnel
-    assert_equal [ 1, 2 ], [ step(result, :signup).count, step(result, :signed_up).count ]
-    assert_equal 0, step(result, :signed_up).lost
-    assert_equal 0.0, step(result, :signed_up).lost_percent
+    assert_equal [ 2, 1 ], [ step(result, :signup).count, step(result, :signed_up).count ]
+    assert_equal 2, result.other_route
+    assert_equal 1, step(result, :signed_up).lost # the visitor who never signed up; the two who skipped are not a drop
+  end
+
+  test "no step is ever larger than the one before it, whoever skipped what" do
+    walk(:schedule)
+    player("full").then { |user| user.update_columns(onboarded_at: Time.utc(2026, 11, 8)); connect_hackatime(user) }
+    skipper = player("skipper", through: false)
+    skipper.update_columns(onboarded_at: Time.utc(2026, 11, 8))
+    connect_hackatime(skipper, uid: "5151")
+    other = visit(user: player("no-signup-page", through: false))
+    event(other, "onboarding_step_completed", "schedule") # they have a later step but never the earlier ones
+    result = funnel
+    counts = result.steps.map(&:count)
+    assert_equal counts.sort.reverse, counts
+    assert_equal 2, result.other_route
+    assert_equal [ 1, 1, 1 ], [ step(result, :signed_up).count, step(result, :onboarded).count, step(result, :hackatime).count ]
+  end
+
+  test "a visitor with a later step but not the one before it is not carried into it" do
+    v = visit
+    event(v, "landing_viewed")
+    event(v, "onboarding_step_completed", "prize") # never viewed the age question
+    result = funnel
+    assert_equal [ 1, 0, 0 ], [ step(result, :visited).count, step(result, :age).count, step(result, :prize).count ]
   end
 
   test "players are counted from the tables, each milestone on its own" do
@@ -187,8 +214,6 @@ class OnboardingFunnelServiceTest < ActiveSupport::TestCase
   test "a sign-up week keeps only that week's players and visitors" do
     inside = player("inside", at: Time.utc(2026, 11, 9, 12))
     player("outside", at: Time.utc(2026, 10, 31, 12))
-    walk(:signup, started_at: Time.utc(2026, 11, 9, 12))
-    walk(:signup, started_at: Time.utc(2026, 10, 31, 12))
     code(inside, inside.signed_up_on, 20 * MINUTE)
 
     all = funnel

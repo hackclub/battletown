@@ -81,6 +81,8 @@ class AdminDashboardTest < ActionDispatch::IntegrationTest
   end
 
   test "the onboarding funnel is a river: one shape, a column and a row a step, the biggest drop marked, stuck groups linked" do
+    visit = AnalyticsVisit.create!(visit_key: SecureRandom.urlsafe_base64(16), started_at: Time.current)
+    AnalyticsEvent.create!(name: "landing_viewed", props: {}, occurred_at: visit.started_at, visit_id: visit.id)
     as_admin(@admin)
     get admin_overview_path(:pipeline)
     assert_response :success

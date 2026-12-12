@@ -11,9 +11,10 @@
 #    one person (key: the user when the visit has one, else the visit). A visitor who never signs in and returns after 30 idle minutes counts again.
 #  * From sign-up on (kind :player): distinct PLAYERS, read from the product tables, so it also covers everyone who signed up before any event existed.
 #
-# Each step counts everyone who reached it on its own (not only people who passed every earlier step), like the old funnel. The drop-off on a row is
-# what the step before it had that this one did not (never below zero: a step can be reached without the one before, for example a player who
-# signed up before tracking began has no visitor row).
+# A true cohort: a step counts only people who also reached every step before it, so no step is ever larger than the one before. Players who signed
+# up without passing the sign-up page (the hours ledger and orders know them, the visitor events do not: Crescent referrals, accounts made before
+# tracking, direct links) are not in the river. They are counted apart as Result#other_route ("joined another way"), and every player step after
+# sign-up counts only the people who came down the river. The drop-off on a row is what the step before it had that this one did not.
 #
 # Cohort: pass `week:` (the Friday a Game::Weeks week starts on) to count only that week. Players: users.signed_up_on (the player's own local date).
 # Visitors: the UTC start of their visit. nil means all time.
@@ -30,7 +31,7 @@ class OnboardingFunnel
   Step = Data.define(:key, :label, :kind, :count, :percent, :lost, :lost_percent, :biggest_drop)
   # value: seconds, or whole days when unit is :days; nil when nobody got there
   Median = Data.define(:key, :label, :value, :people, :unit)
-  Result = Data.define(:week, :weeks, :steps, :medians, :linked_only, :today)
+  Result = Data.define(:week, :weeks, :steps, :medians, :linked_only, :today, :other_route)
 
   # Visitor steps: key, label, SQL for "this event row is that step".
   VISITOR_STEPS = [
@@ -77,7 +78,8 @@ class OnboardingFunnel
   end
 
   def call
-    Result.new(week: @week, weeks: self.class.weeks(today: @today), steps: steps, medians: medians, linked_only: @linked_only, today: @today)
+    Result.new(week: @week, weeks: self.class.weeks(today: @today), steps: steps, medians: medians, linked_only: @linked_only, today: @today,
+                other_route: other_route)
   end
 
   private
@@ -103,25 +105,40 @@ class OnboardingFunnel
 
   # ---- Visitors (before sign-up) ----
 
-  # One grouped query over the visit's events. The person key is the account once the visit has one, so two sittings of one player are one.
-  def visitor_counts
-    selects = VISITOR_STEPS.map { |key, _, condition| "COUNT(DISTINCT person) FILTER (WHERE #{condition}) AS #{key}" }
+  # The person's own flags: did they ever do each visitor step. The person key is the account once the visit has one, so two sittings of one player
+  # are one; `uid` is that account (nil for someone who never signed in). Uses :from and :to when a week is picked.
+  def people_sql
+    flags = VISITOR_STEPS.map { |key, _, condition| "bool_or(#{condition}) AS #{key}" }
     cohort = @week ? "AND v.started_at >= :from AND v.started_at < :to" : ""
-    sql = <<~SQL.squish
-      SELECT #{selects.join(', ')}
-      FROM (
-        SELECT COALESCE('u' || v.user_id, 'v' || v.id) AS person, e.name, e.props
-        FROM analytics_events e
-        JOIN analytics_visits v ON v.id = e.visit_id
-        LEFT JOIN users u ON u.id = v.user_id
-        WHERE e.name IN ('landing_viewed', 'onboarding_step_viewed', 'onboarding_step_completed')
-          AND (u.id IS NULL OR #{VISITOR_MEASURED})
-          #{cohort}
-      ) e
+    <<~SQL.squish
+      SELECT COALESCE('u' || v.user_id, 'v' || v.id) AS person, MAX(v.user_id) AS uid, #{flags.join(', ')}
+      FROM analytics_events e
+      JOIN analytics_visits v ON v.id = e.visit_id
+      LEFT JOIN users u ON u.id = v.user_id
+      WHERE e.name IN ('landing_viewed', 'onboarding_step_viewed', 'onboarding_step_completed')
+        AND (u.id IS NULL OR #{VISITOR_MEASURED})
+        #{cohort}
+      GROUP BY 1
     SQL
-    row = select(sql, from: @week&.window&.begin, to: @week&.window&.end).first
+  end
+
+  # Each step's test is its own flag AND every flag before it, so the counts only ever shrink.
+  def cascade(upto)
+    VISITOR_STEPS.first(upto + 1).map { |key, _, _| key.to_s }.join(" AND ")
+  end
+
+  # The accounts that came down the whole visitor river (through the sign-up page): the only players the funnel counts.
+  def river_users_sql
+    "SELECT uid FROM (#{people_sql}) people WHERE uid IS NOT NULL AND #{cascade(VISITOR_STEPS.size - 1)}"
+  end
+
+  def visitor_counts
+    selects = VISITOR_STEPS.each_with_index.map { |(key, _, _), index| "COUNT(*) FILTER (WHERE #{cascade(index)}) AS #{key}" }
+    row = select("SELECT #{selects.join(', ')} FROM (#{people_sql}) people", **window).first
     VISITOR_STEPS.to_h { |key, _, _| [ key, row[key.to_s].to_i ] }
   end
+
+  def window = @week ? { from: @week.window.begin, to: @week.window.end } : {}
 
   # ---- Players (from sign-up) ----
 
@@ -144,7 +161,7 @@ class OnboardingFunnel
                SELECT 1 FROM orders WHERE orders.user_id = users.id AND orders.kind = 'purchase' AND orders.status <> 'cancelled'
              )) AS purchased
       FROM users
-      WHERE #{MEASURED} #{cohort}
+      WHERE #{MEASURED} AND users.id IN (#{river_users_sql}) #{cohort}
     SQL
     row = select(sql, **cohort_dates).first
     PLAYER_STEPS.to_h { |key, _| [ key, row[key.to_s].to_i ] }
@@ -183,7 +200,7 @@ class OnboardingFunnel
                  (SELECT MIN(day.local_date) FROM (#{coded_days_sql('users')}) AS day) AS first_coded,
                  (SELECT MIN(ships.submitted_at) FROM ships WHERE ships.user_id = users.id) AS first_ship
         ) AS firsts
-        WHERE #{MEASURED} #{cohort}
+        WHERE #{MEASURED} AND users.id IN (#{river_users_sql}) #{cohort}
       ) per_player
     SQL
     row = select(sql, **cohort_dates).first
@@ -196,7 +213,14 @@ class OnboardingFunnel
 
   def number(value) = value.nil? ? nil : value.to_f.round
 
-  def cohort_dates = @week ? { first_day: @week.starts_on, last_day: @week.ends_on } : {}
+  def cohort_dates = (@week ? { first_day: @week.starts_on, last_day: @week.ends_on } : {}).merge(window)
+
+  # Players of the cohort who did not come down the visitor river: they joined another way.
+  def other_route
+    cohort = @week ? "AND users.signed_up_on BETWEEN :first_day AND :last_day" : ""
+    sql = "SELECT COUNT(*) AS total FROM users WHERE #{MEASURED} AND users.id NOT IN (SELECT uid FROM (#{people_sql}) people WHERE uid IS NOT NULL AND #{cascade(VISITOR_STEPS.size - 1)}) #{cohort}"
+    select(sql, **cohort_dates).first["total"].to_i
+  end
 
   def select(sql, **binds)
     sql = ActiveRecord::Base.sanitize_sql_array([ sql, binds.merge(days_before: @days_before, minimum: @minimum) ])

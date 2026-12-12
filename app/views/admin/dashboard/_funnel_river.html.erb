@@ -74,4 +74,7 @@
       </li>
     <% end %>
   </ol>
+  <% if funnel.other_route.positive? %>
+    <p class="admin-river__aside" data-other-route><b>+<%= number_with_delimiter(funnel.other_route) %></b> joined another way (Crescent, a direct link, or before visits were tracked). They did not come through the sign-up page, so they are not in the river or the steps after it.</p>
+  <% end %>
 </div>

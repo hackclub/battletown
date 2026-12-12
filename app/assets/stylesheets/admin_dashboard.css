@@ -130,6 +130,7 @@
 .admin-river__lost { font-weight: 700; color: var(--color-danger-ink); }
 .admin-river__flag { font-weight: 700; color: var(--color-danger-ink); }
 .admin-river a { color: inherit; }
+.admin-river__aside { margin: var(--space-3) 0 0; font-size: var(--text-sm); color: var(--color-muted-ink, inherit); }
 .admin-river__rows { display: none; }
 @container (max-width: 56rem) {
   .admin-river__wide { display: none; }
