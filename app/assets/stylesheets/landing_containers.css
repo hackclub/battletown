@@ -93,19 +93,24 @@ body.page--landing:has(.landing--lc) { background: #b1ddfd; }
 .landing--lc .lc-fan__card--2 { --turn: 0deg; --w: 3.5em; --x: 1.6em; z-index: 3; }
 .landing--lc .lc-fan__card--3 { --turn: 36deg; --w: 5.2em; --x: 0; z-index: 2; }
 
-/* ---- Prizes as stickers: the product's own silhouette gets a thick white die-cut border (stacked zero-blur drop shadows in eight directions, which render the
-   same in Safari, Chrome and Firefox), then one hard shadow under all of it. The sale tag is a small tilted yellow label stuck on a corner. ---- */
+/* ---- Prizes as stickers: the product's own silhouette gets a thick white die-cut border (an SVG filter in landing/_sticker_filters: blur, then a hard
+   cut, so the edge is smooth; one filter per border width, picked below by the same container width var(--o) follows), then one hard shadow under all of it. The sale tag is a small tilted yellow label stuck on a corner. ---- */
 .landing--lc .lc-sticker {
   --o: max(2px, 0.2cqw); display: block; width: 100%; line-height: 0;
 }
 .landing--lc .lc-sticker__img {
   display: block; width: 100%; height: auto; max-width: none;
-  filter:
-    drop-shadow(var(--o) 0 0 #fff) drop-shadow(calc(var(--o) * -1) 0 0 #fff) drop-shadow(0 var(--o) 0 #fff) drop-shadow(0 calc(var(--o) * -1) 0 #fff)
-    drop-shadow(calc(var(--o) * 0.75) calc(var(--o) * 0.75) 0 #fff) drop-shadow(calc(var(--o) * -0.75) calc(var(--o) * 0.75) 0 #fff)
-    drop-shadow(calc(var(--o) * 0.75) calc(var(--o) * -0.75) 0 #fff) drop-shadow(calc(var(--o) * -0.75) calc(var(--o) * -0.75) 0 #fff)
-    drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow));
+  --cut: url(#lc-cut-2);
+  filter: var(--cut) drop-shadow(0.2rem 0.3rem 0 var(--lc-shadow));
 }
+/* var(--o) is max(2px, 0.2cqw): 2px until the container is 1000px wide, then 0.2% of it. Each step takes the filter nearest that width. */
+@container (min-width: 1125px) { .landing--lc .lc-sticker__img { --cut: url(#lc-cut-2-5); } }
+@container (min-width: 1375px) { .landing--lc .lc-sticker__img { --cut: url(#lc-cut-3); } }
+@container (min-width: 1625px) { .landing--lc .lc-sticker__img { --cut: url(#lc-cut-3-5); } }
+@container (min-width: 1875px) { .landing--lc .lc-sticker__img { --cut: url(#lc-cut-4); } }
+@container (min-width: 2250px) { .landing--lc .lc-sticker__img { --cut: url(#lc-cut-5); } }
+@container (min-width: 2750px) { .landing--lc .lc-sticker__img { --cut: url(#lc-cut-6); } }
+.lc-sticker-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .landing--lc .lc-sticker__emoji { display: grid; place-items: center; font-size: 5rem; line-height: 1.2; }
 /* Sale tag: the wrapper has no box of its own; its one white pill (old hours struck through, then the sale hours) is placed against the prize (the nearest positioned
    ancestor). Real data only; the words for screen readers are in .visually-hidden. */

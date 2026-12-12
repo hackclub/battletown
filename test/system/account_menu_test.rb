@@ -165,6 +165,8 @@ class AccountMenuSystemTest < ApplicationSystemTestCase
   test "Sign out ends the session and the page goes back to the signed-out one" do
     button.click
     click_button "Sign out"
+    # Wait until the sign-out request has finished and the signed-out page is up; visiting at once could race it in CI.
+    assert_current_path root_path
     assert_no_selector ".account-menu"
     visit dashboard_path
     assert_current_path root_path
