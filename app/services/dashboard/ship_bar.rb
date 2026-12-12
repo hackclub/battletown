@@ -1,14 +1,17 @@
 module Dashboard
-  # The bar on the redesigned stage: the active project's coding since its last ship (the ship window, Ships::Window) against the ship mark, with the marks along it.
+  # The bar on the redesigned stage: the active project's coding TODAY (the player's own local date, Presenter#today_date; the part of the ship window, Ships::Window, coded
+  # today, simulated staff time included like the window itself) against the ship mark, with the marks along it. Earlier days of the window never fill it.
   # The scale runs from nothing to the ship mark (NextStep::LONG_WINDOW, 4h 30m, the one constant the ship step uses too); past the mark the fill stops at the end and
-  # `now_text` still says the real time.
+  # `now_text` still says the real time. The ship mark itself is :due on the whole window (not just today), the same test as the ship button (NextStep), so the button
+  # and the mark never disagree.
   #
   #   * The streak mark sits at the streak's own minutes (game.yml streaks.quick_minutes, 15m) with today's bonus ("15m · +6.7%"). It is :done once TODAY's streak day counts
   #     (Presenter#today.quick_met, the cooldown after the last counted day included), not once the window has passed it: the window may be short while today is long (right
   #     after a ship), and the streak is about the day.
   #   * The commit marks sit at 1h, 2h and 3h. Commits are found by themselves (Github::Commits), never pressed. Mark k owns the hour (k-1)h to kh of the window: it is :done
-  #     (gold) when a commit landed in that hour, even while the hour is still running; :due when the window has gone past kh with no commit in it; else :pending. A commit's
-  #     place in the window is worked out from the ledger (Ships::Window.positions), which only knows when each sync credited time, so a mark can turn gold a sync late.
+  #     (gold) when a commit landed in that hour of today's coding, even while the hour is still running; :due when today's coding has gone past kh with no commit in it; else
+  #     :pending. A commit's place is worked out from the ledger (Ships::Window.positions, less what the window held before today), which only knows when each sync credited
+  #     time, so a mark can turn gold a sync late. A commit from an earlier day is on no mark.
   #   * The marks are all :pending, never :due, while the commits cannot be seen (`commits_state` is :unknown: the ship needs changes (GitHub is not asked), no GitHub app, not connected, no repository, another git host,
   #     "I don't use GitHub", GitHub 404 or not answering). `connect_step` then says what would let them be seen: :connect_github (not connected) or :pick_repo (connected, no repository).
   #   * The ship mark is :due once the window has reached it.
@@ -27,7 +30,7 @@ module Dashboard
       return unless project
 
       ship_at = Dashboard::NextStep::LONG_WINDOW.to_i
-      seconds = project.window_seconds
+      seconds = project.window_today_seconds
       status, commits = commits_for(presenter, project)
       known = status == :ok
       new(project_name: project.name, seconds: seconds, ship_at_seconds: ship_at, fill_percent: percent(seconds, ship_at), now_text: duration_text(seconds),
@@ -55,13 +58,15 @@ module Dashboard
       [ lookup.status, lookup.commits ]
     end
 
-    # The commit hours (1, 2 or 3) that have a commit in them: the hour a commit landed in is the hour of its place in the window.
+    # The commit hours (1, 2 or 3) that have a commit in them: the hour a commit landed in is the hour of its place in today's coding (its place in the window, less the
+    # window's time from before today).
     def self.commit_hours_with_commit(presenter, project, commits)
-      return [] if commits.empty? || project.window_seconds.zero?
+      return [] if commits.empty? || project.window_today_seconds.zero?
 
       times = commits.map { |commit| Time.zone.at(commit.fetch(:at)) }
       places = Ships::Window.positions(presenter.active_project, times, names: project.hackatime_names)
-      places.select(&:positive?).map { |place| (place / HOUR.to_f).ceil }.select { |hour| COMMIT_HOURS.include?(hour) }.uniq
+      before_today = project.window_seconds - project.window_today_seconds
+      places.map { |place| place - before_today }.select(&:positive?).map { |place| (place / HOUR.to_f).ceil }.select { |hour| COMMIT_HOURS.include?(hour) }.uniq
     end
 
     # `committed` is the commit hours with a commit, or nil while commits cannot be seen.
@@ -77,7 +82,7 @@ module Dashboard
         end
         Mark.new(key: :commit, at_seconds: hour * HOUR, percent: percent(hour * HOUR, ship_at), label: "Commit", sub: duration_text(hour * HOUR), state: state)
       end
-      ship = Mark.new(key: :ship, at_seconds: ship_at, percent: 100.0, label: "Ship", sub: duration_text(ship_at), state: seconds >= ship_at ? :due : :pending)
+      ship = Mark.new(key: :ship, at_seconds: ship_at, percent: 100.0, label: "Ship", sub: duration_text(ship_at), state: project.window_seconds >= ship_at ? :due : :pending)
       [ streak, *commits, ship ]
     end
 

@@ -376,15 +376,16 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
   # --- the band: the bar and its marks ---
 
   test "the bar is one native progress with a label, a text and a description in words; the marks are placed by goal-mark, never by a style" do
-    coding(2 * 3600 + 5 * 60)
+    coding(0)
+    code(@user, @today, 2 * 3600 + 5 * 60)
     v2_dashboard
     assert_select ".stage__next[data-step='wait'] .ship-bar", 1
     bar = css_select("progress#ship-progress").first
     assert_equal Dashboard::NextStep::LONG_WINDOW.to_i.to_s, bar["max"]
     assert_equal "7500", bar["value"]
     assert_equal "ship-marks-words", bar["aria-describedby"]
-    assert_select "label[for=ship-progress].visually-hidden", text: "Coding on Space Farm since your last ship"
-    assert_match(/\A2h 05m coded on Space Farm since your last ship, of 4h 30m to ship\z/, bar.text.strip)
+    assert_select "label[for=ship-progress].visually-hidden", text: "Coding on Space Farm today"
+    assert_match(/\A2h 05m coded on Space Farm today, of 4h 30m to ship\z/, bar.text.strip)
     assert_select "p#ship-marks-words.visually-hidden", text: /Streak mark, 15m.*Commit mark, 1h.*Commit mark, 2h.*Commit mark, 3h.*Ship mark, 4h 30m: not yet\./
     marks = css_select("ol.ship-marks > li.ship-mark")
     assert_equal %w[streak commit commit commit ship], marks.map { |li| li["class"][/ship-mark--(\w+)/, 1] }
@@ -426,8 +427,18 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "li.ship-mark--streak.is-done", 1
   end
 
-  test "the ship mark is pink once the window reaches 4h 30m, and the bar's value stops at its end" do
+  test "the bar shows only today's coding: a day before fills nothing, and the ship mark is pink once the window reaches 4h 30m" do
     coding(Dashboard::NextStep::LONG_WINDOW.to_i + 300)
+    v2_dashboard
+    bar = css_select("progress#ship-progress").first
+    assert_equal "0", bar["value"]
+    assert_select ".ship-now", text: "0m"
+    assert_select "li.ship-mark--ship.is-due", 1, "the ship button and the mark go by the whole window"
+  end
+
+  test "the ship mark is pink once today's coding reaches 4h 30m, and the bar's value stops at its end" do
+    coding(0)
+    code(@user, @today, Dashboard::NextStep::LONG_WINDOW.to_i + 300)
     v2_dashboard
     assert_select "li.ship-mark--ship.is-due", 1
     bar = css_select("progress#ship-progress").first
