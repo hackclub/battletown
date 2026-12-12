@@ -94,4 +94,4 @@ gem "flipper-ui", "~> 1.5"
 gem "tailwindcss-rails", "~> 4.7"
 
 # The admin MCP server: Model Context Protocol over Streamable HTTP, at POST /admin/mcp (Admin::McpController, AdminMcp).
-gem "mcp", "1.7.0"
+gem "mcp", "1.13.1"
