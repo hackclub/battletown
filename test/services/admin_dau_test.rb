@@ -226,13 +226,13 @@ class AdminDauTest < ActiveSupport::TestCase
     assert_equal [ 1, 0, 1 ], figures, "time on the linked project does"
   end
 
-  test "the hours column still counts every project, the headline does not" do
+  test "the hours column counts only linked projects, like the headline" do
     person = dau_person("hours")
     link_hackatime(person, "linked-proj")
     hackatime_time(person, DAY, 1800, project: "linked-proj")
     hackatime_time(person, DAY, 1800, project: "unlinked-proj")
     day = AdminMetrics.call(today: TODAY).daily.find { |row| row.date == DAY }
-    assert_equal [ 1, 3600 ], [ day.active_users, day.seconds ]
+    assert_equal [ 1, 1800 ], [ day.active_users, day.seconds ]
     only_unlinked = dau_person("only-unlinked-hours")
     link_hackatime(only_unlinked, "linked-proj")
     hackatime_time(only_unlinked, DAY, 1000, project: "unlinked-proj") # nearly 17 minutes, none of it on a linked project
