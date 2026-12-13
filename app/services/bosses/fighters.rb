@@ -115,6 +115,18 @@ module Bosses
       seconds >= goal ? :code : :idle
     end
 
+    # One person's own coded time in the rolling day, by the very rules `load` uses for the circles, and whether they shipped to this boss in it:
+    # [seconds, shipped]. For the page's own circle when the viewer is not one of the twelve drawn (a busy day: only the twelve most active are), so it
+    # says what they really coded instead of "haven't coded in the last day yet". One small query for the person, never the whole day's people.
+    def own_totals(user, boss, now: Time.current)
+      since = now - WINDOW
+      day = now.utc.to_date
+      shipped_sql = boss ? "EXISTS (#{Damage.ships_in(boss).where(user_id: user.id).where('ships.submitted_at > ?', since).select(1).to_sql})" : "FALSE"
+      seconds, shipped = Hours::Totals.counted.without_staff_simulation.where(user_id: user.id, local_date: (day - 1)..(day + 1)).where("hour_entries.recorded_at > ?", since)
+                                      .pick(Arel.sql("COALESCE(SUM(hour_entries.seconds), 0)"), Arel.sql(shipped_sql))
+      [ [ seconds.to_i, 0 ].max, shipped ? true : false ]
+    end
+
     # Drops every cached snapshot (the development event simulator, so a change shows at once instead of in up to 20 seconds).
     def forget = Rails.cache.delete_matched("bosses/fighters/*")
 

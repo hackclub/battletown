@@ -105,6 +105,7 @@ class PaceGoalPopupTest < ActionDispatch::IntegrationTest
   end
 
   test "nine stops: the whole pace grid, as the onboarding step shows its slider" do
+    travel_to Time.utc(2026, 12, 1, 12) # the whole grid is offered only while there are days enough left; the real clock would shrink it every day
     sign_in
     get onboarding_step_path("schedule", edit: 1), headers: FRAME
     assert_select "turbo-frame#pace .slider__stop", User::PACES.size

@@ -213,15 +213,23 @@ module Bosses
       @user && boss && circles.none?(&:you) ? [ own_circle, *circles ] : circles
     end
 
-    # The viewer's own circle when they have not coded in the last 24 hours (so Bosses::Fighters has none for them): the same name, color and picture
-    # as everybody sees on their profile, no coded time, no hit.
-    def own_circle = circle_for(@user, viewer_key, you: true)
+    # The viewer's own circle when Bosses::Fighters has none for them: they have not coded in the last 24 hours, OR they did but were not among the twelve
+    # most active (a busy day), so it carries their own real coded time and shipping (Fighters.own_totals), never "haven't coded" for someone who has.
+    # The same name, color and picture as everybody sees on their profile.
+    def own_circle
+      # Only when the twelve are a cut of more people (`total` counts everybody who coded): then the viewer may have coded and not made the cut. Otherwise
+      # everyone who coded is drawn, so the viewer who is not has nothing to say, and the page asks nothing more.
+      cut = @facts.fighters.total > @facts.fighters.circles.size
+      seconds, shipped = cut ? Fighters.own_totals(@user, boss, now: @now) : [ 0, false ]
+      circle_for(@user, viewer_key, you: true, seconds: seconds, shipped: shipped)
+    end
 
-    # A circle for somebody who has not coded in the last 24 hours (a teammate, or you): their name, color and picture, no coded time, no hit.
-    def circle_for(user, key, you: false)
+    # A circle for somebody who is not among the drawn (a teammate who has not coded, or you): their name, color and picture. Without `seconds` no coded time, no hit.
+    def circle_for(user, key, you: false, seconds: 0, shipped: false)
       row = SlackProfile.for(user)
       slug = user.public_slug
-      Fighters::Circle.new(key: key, name: user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), size: 1, tier: :idle, minutes: 0, you: you,
+      Fighters::Circle.new(key: key, name: user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), you: you,
+                           size: seconds.zero? ? 1 : Fighters.size_for(seconds), tier: seconds.zero? && !shipped ? :idle : Fighters.tier_for(seconds, shipped), minutes: seconds / 60,
                            avatar: row&.picture_version, slack_id: user.slack_id.presence)
     end
 
