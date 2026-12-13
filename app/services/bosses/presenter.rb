@@ -65,9 +65,17 @@ module Bosses
 
       keys = ids.to_h { |id| [ Fighters.key_for(id, boss), id ] }
       users = User.where(id: ids).index_by(&:id)
+      drawn = circles.map(&:key)
+      # A teammate the twelve left out because others did more is not "at rest" if they coded: they say what they coded (crew_totals), and rest only below the 15 minutes
+      # that make a fighter.
+      totals = crew_totals(keys.reject { |key, _| drawn.include?(key) }.values)
       crew = keys.filter_map do |key, id|
         circle = circles.find { |candidate| candidate.key == key }
-        circle ? [ circle, false ] : (users[id] && [ circle_for(users[id], key), true ])
+        next [ circle, false ] if circle
+        next unless users[id]
+
+        seconds, shipped = totals.fetch(id, [ 0, false ])
+        [ circle_for(users[id], key, seconds: seconds, shipped: shipped), seconds < Hours::Config.current.active_seconds ]
       end
       [ you, crew, circles.reject { |circle| circle.you || keys.key?(circle.key) } ]
     end
@@ -213,15 +221,43 @@ module Bosses
       @user && boss && circles.none?(&:you) ? [ own_circle, *circles ] : circles
     end
 
-    # The viewer's own circle when they have not coded in the last 24 hours (so Bosses::Fighters has none for them): the same name, color and picture
-    # as everybody sees on their profile, no coded time, no hit.
-    def own_circle = circle_for(@user, viewer_key, you: true)
+    # The viewer's own circle when Bosses::Fighters has none for them: they have not coded in the last 24 hours, OR they did but were not among the twelve
+    # most active (a busy day), so it carries their own real coded time and shipping (Fighters.own_totals), never "haven't coded" for someone who has.
+    # The same name, color and picture as everybody sees on their profile.
+    def own_circle
+      seconds, shipped = cut? ? Fighters.own_totals(@user, boss, now: @now) : [ 0, false ]
+      circle_for(@user, viewer_key, you: true, seconds: seconds, shipped: shipped)
+    end
 
-    # A circle for somebody who has not coded in the last 24 hours (a teammate, or you): their name, color and picture, no coded time, no hit.
-    def circle_for(user, key, you: false)
+    # Whether the twelve are a cut of more people (`total` counts everybody who coded): then somebody not drawn may have coded and not made the cut. Otherwise everyone
+    # who coded is drawn, so somebody who is not has nothing to say, and the page asks nothing more.
+    def cut? = @facts.fighters.total > @facts.fighters.circles.size
+
+    # { user_id => [seconds, shipped] } of these people (not among the circles drawn) from their own coded time; {} when nobody was cut.
+    def crew_totals(user_ids)
+      boss && cut? && user_ids.any? ? Fighters.totals_for(user_ids, boss, now: @now) : {}
+    end
+
+    # The viewer's teammates who coded 15 minutes or more but were left out of the twelve, as circle payloads: what the live poll adds so the page does not put
+    # them to rest with the words "has not coded". Only for the viewer's own poll (a push has nobody's team in it).
+    def crew_payload(crew_user_ids)
+      ids = crew_user_ids.reject { |id| id == @user&.id }
+      return [] if ids.empty? || !boss
+
+      drawn = fighters.map(&:key)
+      totals = crew_totals(ids.reject { |id| drawn.include?(Fighters.key_for(id, boss)) })
+      active = Hours::Config.current.active_seconds
+      totals = totals.select { |_, (seconds, _)| seconds >= active }
+      users = User.where(id: totals.keys).index_by(&:id)
+      totals.filter_map { |id, (seconds, shipped)| users[id] && circle_payload(circle_for(users[id], Fighters.key_for(id, boss), seconds: seconds, shipped: shipped)) }
+    end
+
+    # A circle for somebody who is not among the drawn (a teammate who has not coded, or you): their name, color and picture. Without `seconds` no coded time, no hit.
+    def circle_for(user, key, you: false, seconds: 0, shipped: false)
       row = SlackProfile.for(user)
       slug = user.public_slug
-      Fighters::Circle.new(key: key, name: user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), size: 1, tier: :idle, minutes: 0, you: you,
+      Fighters::Circle.new(key: key, name: user.public_name(row), slug: slug, tone: Profiles::Presenter.tone_for(slug), you: you,
+                           size: seconds.zero? ? 1 : Fighters.size_for(seconds), tier: seconds.zero? && !shipped ? :idle : Fighters.tier_for(seconds, shipped), minutes: seconds / 60,
                            avatar: row&.picture_version, slack_id: user.slack_id.presence)
     end
 
@@ -248,8 +284,8 @@ module Bosses
     # Everything the live stage redraws from (GET /boss/fighters, boss_fighters_controller.js), as plain values: the public payload plus the
     # parts that are the viewer's own. Only the public bits of a circle: no id, no email, no real name, no exact minutes. `damage_text` is the
     # viewer's own total and `own_key` the key of their own circle.
-    def live_payload
-      public_payload.merge(damage_text: contributed_text, own_key: own_key, arena_text: arena_text)
+    def live_payload(crew_user_ids: [])
+      public_payload.merge(damage_text: contributed_text, own_key: own_key, arena_text: arena_text, crew: crew_payload(crew_user_ids))
     end
 
     # What is pushed to EVERY open dashboard (Bosses::Live, BossStageChannel): the stage without anything about the viewer. Build it with

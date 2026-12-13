@@ -57,7 +57,7 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "application/json", response.media_type
     assert_includes response.headers["Cache-Control"], "private"
-    assert_equal %w[arena_text art boss_id boss_name community_text damage_percent damage_text fighters health_percent health_text hp_left hp_per_hour hp_text hp_total own_key preview preview_text preview_tip shippers state sticker summary total], json.keys.sort
+    assert_equal %w[arena_text art boss_id boss_name community_text crew damage_percent damage_text fighters health_percent health_text hp_left hp_per_hour hp_text hp_total own_key preview preview_text preview_tip shippers state sticker summary total], json.keys.sort
     assert_equal [ "in_progress", @boss.name, 90, "90/100", 2, 1 ], json.values_at("state", "boss_name", "health_percent", "health_text", "total", "shippers")
     assert_equal [ 100, 90, "1", "90 of 100 HP left", 10 ], json.values_at("hp_total", "hp_left", "hp_per_hour", "hp_text", "damage_percent")
     assert_match(/2 people coded in the last day\. 1 of them shipped\./, json["arena_text"])
@@ -124,6 +124,39 @@ class BossFightersEndpointTest < ActionDispatch::IntegrationTest
     mine = json["fighters"].find { |circle| circle["you"] }
     assert_equal "You", mine["title"]
     assert_equal 1, json["fighters"].count { |circle| circle["you"] }
+  end
+
+  test "a teammate who coded but was left out of the twelve is in the poll's `crew`, with what they coded, and nobody else's team is" do
+    Flipper.enable(:team)
+    mate = fighter("mate", seconds: 1920, name: "Mate", now: Time.current) # 32 minutes: less than all thirteen below
+    team = Teams::Crew.create!(user: @user)
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    13.times { |index| live("busy#{index}", seconds: 3600 + (index * 600)) }
+
+    sign_in_as @user
+    get boss_fighters_path
+    assert_equal 1, json["crew"].size
+    mate_circle = json["crew"].first
+    assert_equal "Mate: coded about 30 min in the last day.", mate_circle["label"]
+    assert_equal "coded about 30 min in the last day", mate_circle["detail"]
+    assert_not_includes json["fighters"].map { |circle| circle["key"] }, mate_circle["key"], "the twelve do not hold them"
+
+    other = users(:new_user)
+    other.update_columns(onboarded_at: Time.current, onboarding_step: 6)
+    sign_in_as other
+    get boss_fighters_path
+    assert_equal [], json["crew"], "somebody with no team is told nothing about another team"
+  end
+
+  test "nobody is left out of the twelve: `crew` is empty and costs no query" do
+    Flipper.enable(:team)
+    mate = fighter("mate", seconds: nil)
+    team = Teams::Crew.create!(user: @user)
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    3.times { |index| live("few#{index}", seconds: 3600) }
+    sign_in_as @user
+    get boss_fighters_path
+    assert_equal [], json["crew"]
   end
 
   test "nobody coded: no circles, and the arena sentence says so (no separate visible text)" do

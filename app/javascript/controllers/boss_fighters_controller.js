@@ -407,7 +407,8 @@ export default class extends Controller {
     if (this.hasNameTarget && typeof data.boss_name === "string") this.nameTarget.title = data.boss_name // the whole name where the bar cuts it short
     if (typeof data.boss_name === "string") this.setText(this.hasBossLabelTarget && this.bossLabelTarget, `${data.boss_name}, boss, health`)
     this.setText(this.hasArenaTarget && this.arenaTarget, data.arena_text)
-    if (this.hasCrowdTarget) this.drawFighters(Array.isArray(data.fighters) ? data.fighters.slice(0, SLOTS) : [])
+    // `crew` (a poll only): teammates who coded but were left out of the twelve. A push has nobody's team in it, so it never puts a teammate to rest.
+    if (this.hasCrowdTarget) this.drawFighters(Array.isArray(data.fighters) ? data.fighters.slice(0, SLOTS) : [], Array.isArray(data.crew) ? data.crew : [], "own_key" in data)
     this.announceChange(data, { swapped, previousState, previousName })
     // A push has nothing about the viewer: ask once for their own circle and sentence on the new boss (a poll's answer already has them).
     if (swapped && !("own_key" in data)) this.refresh()
@@ -617,7 +618,7 @@ export default class extends Controller {
     this.hitTimer = setTimeout(() => this.barTarget.classList.remove("stage__bar--hit"), 700)
   }
 
-  drawFighters(fighters) {
+  drawFighters(fighters, crew = [], poll = true) {
     const crowd = this.crowdTarget
     const present = new Map()
     crowd.querySelectorAll(":scope > .stage__fan").forEach((li) => {
@@ -627,14 +628,16 @@ export default class extends Controller {
     // Your own circle stays even when a push (which has nobody marked `you`) does not list you: you are always in front of the boss's feet.
     const own = this.element.dataset.bossLiveOwnKeyValue
     if (own) wanted.add(own)
-    // Your teammates stay on the ground whether or not they coded in the last day (the page draws them at rest); one who is not listed any more goes to rest.
-    const listed = new Set(fighters.map((fighter) => fighter.key))
+    // Your teammates stay on the ground whether or not they coded in the last day (the page draws them at rest); on a poll, one who is not listed (nor in `crew`) any more goes to rest.
+    const listed = new Set([ ...fighters, ...crew ].map((fighter) => fighter.key))
     const crewKeys = new Set(this.crewKeysValue)
     crewKeys.forEach((key) => wanted.add(key))
     present.forEach((li, key) => {
       if (!wanted.has(key)) this.leave(li)
-      else if (crewKeys.has(key) && key !== own && !listed.has(key)) this.rest(li)
+      else if (poll && crewKeys.has(key) && key !== own && !listed.has(key)) this.rest(li)
     })
+    // A teammate left out of the twelve who coded: their circle is already on the ground (the page draws the team), so it just takes the words and the size.
+    crew.forEach((fighter) => { const li = present.get(fighter.key); if (li) this.fill(li, fighter) })
     // Places in use: the ones kept (`used`), and the ones kept or still shrinking away (`busy`). A newcomer takes a place nobody holds; only when every
     // place is busy with a circle that is on its way out does it take that circle's place (they overlap for a moment). Counting the leaving ones as
     // taken made a crowd that changed all at once (a tab left open for hours) fall back to one place and pile up.

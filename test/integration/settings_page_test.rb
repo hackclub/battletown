@@ -74,6 +74,7 @@ class SettingsPageTest < ActionDispatch::IntegrationTest
   end
 
   test "the pace slider offers the whole grid for what is still to earn, and a 45 or 90 minute pace saves" do
+    travel_to Time.utc(2026, 12, 1, 12) # the whole grid is offered only while there are days enough left; the real clock would shrink it every day
     sign_in_as @user
     get settings_path
     assert_select "#profile .slider__stop", User::PACES.size

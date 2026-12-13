@@ -322,6 +322,42 @@ class CrewInvitesTest < ActionDispatch::IntegrationTest
     assert boss
   end
 
+  test "a teammate who coded but was left out of the twelve (a busy day) says what they coded and is not dimmed" do
+    make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    team = Teams::Crew.create!(user: @ann)
+    mate = build_user
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    now = Time.current
+    HourEntry.create!(user: mate, local_date: now.utc.to_date, seconds: 1920, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    13.times do |index|
+      busy = build_user
+      HourEntry.create!(user: busy, local_date: now.utc.to_date, seconds: 3600 + (index * 600), source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    end
+    sign_in_as @ann
+    get dashboard_path
+    assert_select ".stage__crowd .stage__fan--c1", 1
+    assert_select ".stage__fan--c1.stage__fan--rest", 0, "they coded 32 minutes: not at rest"
+    assert_select ".stage__fan--c1 [aria-label=?]", "Your team: #{mate.public_name}: coded about 30 min in the last day."
+    assert_no_match(/has not coded in the last day yet/, response.body)
+  end
+
+  test "a teammate who coded less than 15 minutes is at rest, with the words for what they did" do
+    make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
+    team = Teams::Crew.create!(user: @ann)
+    mate = build_user
+    Teams::Crew.join!(user: mate, token: team.invite_token)
+    now = Time.current
+    HourEntry.create!(user: mate, local_date: now.utc.to_date, seconds: 600, source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    13.times do |index|
+      busy = build_user
+      HourEntry.create!(user: busy, local_date: now.utc.to_date, seconds: 3600 + (index * 600), source: "manual", note: "test", idempotency_key: SecureRandom.hex(8), recorded_at: now - 1.hour)
+    end
+    sign_in_as @ann
+    get dashboard_path
+    assert_select ".stage__fan--c1.stage__fan--rest", 1
+    assert_select ".stage__fan--c1 [aria-label=?]", "Your team: #{mate.public_name}: coded about 10 min in the last day."
+  end
+
   test "a full team of five stands beside you on four places, with no + places" do
     make_boss(name: "Gary the Garbage Collector", hp: 100, hp_per_hour_milli: 1_000)
     team = Teams::Crew.create!(user: @ann)

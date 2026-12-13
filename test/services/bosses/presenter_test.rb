@@ -17,7 +17,7 @@ class Bosses::PresenterTest < ActiveSupport::TestCase
   X10 = 10_000
 
   PUBLIC_KEYS = %i[state boss_id boss_name art health_percent damage_percent health_text hp_total hp_left hp_per_hour hp_text summary community_text total shippers fighters preview preview_text preview_tip].freeze
-  VIEWER_KEYS = %i[damage_text own_key arena_text].freeze
+  VIEWER_KEYS = %i[damage_text own_key arena_text crew].freeze
 
   setup do
     @user = users(:onboarded)
