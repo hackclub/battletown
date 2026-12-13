@@ -115,17 +115,23 @@ module Bosses
       seconds >= goal ? :code : :idle
     end
 
-    # One person's own coded time in the rolling day, by the very rules `load` uses for the circles, and whether they shipped to this boss in it:
-    # [seconds, shipped]. For the page's own circle when the viewer is not one of the twelve drawn (a busy day: only the twelve most active are), so it
-    # says what they really coded instead of "haven't coded in the last day yet". One small query for the person, never the whole day's people.
-    def own_totals(user, boss, now: Time.current)
+    # Several people's own coded time in the rolling day, by the very rules `load` uses for the circles, and whether each shipped to this boss in it:
+    # { user_id => [seconds, shipped] }, only for people with entries in the window. For the circles the page has to draw although they are not among the twelve
+    # the stage keeps (a busy day: only the twelve most active are), so they say what the person really coded instead of "has not coded in the last day yet".
+    # One grouped query for all of them, never the whole day's people.
+    def totals_for(user_ids, boss, now: Time.current)
+      return {} if user_ids.blank?
+
       since = now - WINDOW
       day = now.utc.to_date
-      shipped_sql = boss ? "EXISTS (#{Damage.ships_in(boss).where(user_id: user.id).where('ships.submitted_at > ?', since).select(1).to_sql})" : "FALSE"
-      seconds, shipped = Hours::Totals.counted.without_staff_simulation.where(user_id: user.id, local_date: (day - 1)..(day + 1)).where("hour_entries.recorded_at > ?", since)
-                                      .pick(Arel.sql("COALESCE(SUM(hour_entries.seconds), 0)"), Arel.sql(shipped_sql))
-      [ [ seconds.to_i, 0 ].max, shipped ? true : false ]
+      shipped_sql = boss ? "EXISTS (#{Damage.ships_in(boss).where('ships.submitted_at > ?', since).where('ships.user_id = users.id').select(1).to_sql})" : "FALSE"
+      Hours::Totals.counted.without_staff_simulation.where(user_id: user_ids, local_date: (day - 1)..(day + 1)).where("hour_entries.recorded_at > ?", since)
+                   .group("users.id").pluck(Arel.sql("users.id"), Arel.sql("SUM(hour_entries.seconds)"), Arel.sql(shipped_sql))
+                   .to_h { |id, seconds, shipped| [ id, [ [ seconds.to_i, 0 ].max, shipped ? true : false ] ] }
     end
+
+    # One person's: [seconds, shipped], [0, false] for somebody with nothing in the window.
+    def own_totals(user, boss, now: Time.current) = totals_for([ user.id ], boss, now: now).fetch(user.id, [ 0, false ])
 
     # Drops every cached snapshot (the development event simulator, so a change shows at once instead of in up to 20 seconds).
     def forget = Rails.cache.delete_matched("bosses/fighters/*")

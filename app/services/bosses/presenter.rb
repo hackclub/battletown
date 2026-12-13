@@ -65,9 +65,17 @@ module Bosses
 
       keys = ids.to_h { |id| [ Fighters.key_for(id, boss), id ] }
       users = User.where(id: ids).index_by(&:id)
+      drawn = circles.map(&:key)
+      # A teammate the twelve left out because others did more is not "at rest" if they coded: they say what they coded (crew_totals), and rest only below the 15 minutes
+      # that make a fighter.
+      totals = crew_totals(keys.reject { |key, _| drawn.include?(key) }.values)
       crew = keys.filter_map do |key, id|
         circle = circles.find { |candidate| candidate.key == key }
-        circle ? [ circle, false ] : (users[id] && [ circle_for(users[id], key), true ])
+        next [ circle, false ] if circle
+        next unless users[id]
+
+        seconds, shipped = totals.fetch(id, [ 0, false ])
+        [ circle_for(users[id], key, seconds: seconds, shipped: shipped), seconds < Hours::Config.current.active_seconds ]
       end
       [ you, crew, circles.reject { |circle| circle.you || keys.key?(circle.key) } ]
     end
@@ -217,11 +225,31 @@ module Bosses
     # most active (a busy day), so it carries their own real coded time and shipping (Fighters.own_totals), never "haven't coded" for someone who has.
     # The same name, color and picture as everybody sees on their profile.
     def own_circle
-      # Only when the twelve are a cut of more people (`total` counts everybody who coded): then the viewer may have coded and not made the cut. Otherwise
-      # everyone who coded is drawn, so the viewer who is not has nothing to say, and the page asks nothing more.
-      cut = @facts.fighters.total > @facts.fighters.circles.size
-      seconds, shipped = cut ? Fighters.own_totals(@user, boss, now: @now) : [ 0, false ]
+      seconds, shipped = cut? ? Fighters.own_totals(@user, boss, now: @now) : [ 0, false ]
       circle_for(@user, viewer_key, you: true, seconds: seconds, shipped: shipped)
+    end
+
+    # Whether the twelve are a cut of more people (`total` counts everybody who coded): then somebody not drawn may have coded and not made the cut. Otherwise everyone
+    # who coded is drawn, so somebody who is not has nothing to say, and the page asks nothing more.
+    def cut? = @facts.fighters.total > @facts.fighters.circles.size
+
+    # { user_id => [seconds, shipped] } of these people (not among the circles drawn) from their own coded time; {} when nobody was cut.
+    def crew_totals(user_ids)
+      boss && cut? && user_ids.any? ? Fighters.totals_for(user_ids, boss, now: @now) : {}
+    end
+
+    # The viewer's teammates who coded 15 minutes or more but were left out of the twelve, as circle payloads: what the live poll adds so the page does not put
+    # them to rest with the words "has not coded". Only for the viewer's own poll (a push has nobody's team in it).
+    def crew_payload(crew_user_ids)
+      ids = crew_user_ids.reject { |id| id == @user&.id }
+      return [] if ids.empty? || !boss
+
+      drawn = fighters.map(&:key)
+      totals = crew_totals(ids.reject { |id| drawn.include?(Fighters.key_for(id, boss)) })
+      active = Hours::Config.current.active_seconds
+      totals = totals.select { |_, (seconds, _)| seconds >= active }
+      users = User.where(id: totals.keys).index_by(&:id)
+      totals.filter_map { |id, (seconds, shipped)| users[id] && circle_payload(circle_for(users[id], Fighters.key_for(id, boss), seconds: seconds, shipped: shipped)) }
     end
 
     # A circle for somebody who is not among the drawn (a teammate who has not coded, or you): their name, color and picture. Without `seconds` no coded time, no hit.
@@ -256,8 +284,8 @@ module Bosses
     # Everything the live stage redraws from (GET /boss/fighters, boss_fighters_controller.js), as plain values: the public payload plus the
     # parts that are the viewer's own. Only the public bits of a circle: no id, no email, no real name, no exact minutes. `damage_text` is the
     # viewer's own total and `own_key` the key of their own circle.
-    def live_payload
-      public_payload.merge(damage_text: contributed_text, own_key: own_key, arena_text: arena_text)
+    def live_payload(crew_user_ids: [])
+      public_payload.merge(damage_text: contributed_text, own_key: own_key, arena_text: arena_text, crew: crew_payload(crew_user_ids))
     end
 
     # What is pushed to EVERY open dashboard (Bosses::Live, BossStageChannel): the stage without anything about the viewer. Build it with
