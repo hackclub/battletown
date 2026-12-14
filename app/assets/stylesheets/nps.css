@@ -27,8 +27,8 @@
 .admin-nps__flags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
 .admin-nps__views { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
 .admin-nps__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
-/* A row's "Reason to send anyway": the field takes the room left on the line, the button sits beside it, and both wrap below the other buttons when narrow. */
-.admin-unified__reason { display: flex; flex-wrap: wrap; flex: 1 1 18rem; gap: var(--space-2); margin: 0; }
+/* A row's "Reason to send anyway": on its own line under the row's other buttons, the field taking the room and the button beside it (below it when narrow). */
+.admin-unified__reason { display: flex; flex-wrap: wrap; flex: 1 1 100%; min-inline-size: 16rem; gap: var(--space-2); margin: 0; }
 .admin-unified__reason .input { flex: 1 1 12rem; min-inline-size: 0; }
 /* The Airtable push has stopped: words and a border, never colour alone. */
 .admin-nps__halt { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-danger); border-radius: var(--radius-md); background: var(--color-danger-bg); color: var(--color-danger-ink); }

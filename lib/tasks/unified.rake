@@ -30,7 +30,7 @@ namespace :unified do
   task audit_double_claims: :environment do
     config = Airtable::UnifiedLookupConfig.current
     totals = Hash.new(0)
-    Ship.where(status: %w[submitted approved]).order(:id).find_each do |ship|
+    Ship.where(status: %w[submitted approved]).find_each do |ship|
       verdict = UnifiedYsws::DoubleClaim.check(ship, force: true)
       window = UnifiedYsws::Row.date_range(ship)
       result = if verdict.unchecked?
