@@ -9,8 +9,8 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
   L = UnifiedAirtableHelper::LOOKUP
   URL = "https://r2.example.invalid/signed?X-Amz-Signature=abc".freeze
 
-  def row(ship, who: identity, url: URL, lookup: nil, app_url: APP_URL, config: @config)
-    UnifiedYsws::Row.fields(ship, identity: who, screenshot_url: url, lookup: lookup, config: config, app_url: app_url)
+  def row(ship, who: identity, url: URL, lookup: nil, config: @config)
+    UnifiedYsws::Row.fields(ship, identity: who, screenshot_url: url, lookup: lookup, config: config)
   end
 
   def lookup_for(ship, records, email: "pat.example@example.com")
@@ -47,9 +47,8 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_equal "space-farm 11/20/2026-11/24/2026", fields[F[:justification_hackatime]]
     assert_equal "4242", fields[F[:justification_hackatime_id]]
     assert_equal "Deflated from 5 hours to 4.5 hours. No reason was recorded when it was approved.", fields[F[:justification_deflation]]
-    assert_equal "Reviewed in Battletown by #{ship.reviewer.display_name} on 12/2/2026. Approved 4.5 hours of the 5 hours of Hackatime time coded on this project from " \
-                 "11/20/2026 to 11/24/2026. Each Battletown ship counts only the time since the project's previous ship.\n" \
-                 "Review in Battletown: https://battletown.example.org/admin/ships/#{ship.id}",
+    assert_equal "Reviewed in Battletown by Veteran on 12/2/2026. Approved 4.5 hours of the 5 hours of Hackatime time coded on this project from " \
+                 "11/20/2026 to 11/24/2026. Each Battletown ship counts only the time since the project's previous ship.",
                  fields[F[:justification_additional]]
     assert_equal true, fields[F[:submit_to_unified]]
     assert_not fields.key?(F[:duplicate_justification]), "nothing to justify"
@@ -73,7 +72,7 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_equal "ship-#{ship.id}-bt", UnifiedYsws::Row.marker(ship)
     assert_not fields.key?(F[:ship_id])
     assert fields[F[:justification_additional]].end_with?("Battletown reference: ship-#{ship.id}-bt.")
-    assert_includes fields[F[:justification_additional]], "Review in Battletown:"
+    assert_includes fields[F[:justification_additional]], "\n\nBattletown reference: ship-"
     assert_not_includes row(ship)[F[:justification_additional]], "Battletown reference"
     assert_equal "ship-#{ship.id}", row(ship)[F[:ship_id]]
     assert_equal "Battletown reference: ship-5-bt.", UnifiedYsws::Row.with_reference(nil, Struct.new(:id).new(5), unmapped)
@@ -109,15 +108,13 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_not fields.key?(F[:justification_deflation])
   end
 
-  test "without Hackatime projects, a connection or APP_URL those are left out" do
+  test "without Hackatime projects or a connection those are left out" do
     ship = approved_ship(hackatime: [])
 
-    fields = row(ship, app_url: nil)
+    fields = row(ship)
 
     assert_not fields.key?(F[:justification_hackatime])
     assert_not fields.key?(F[:justification_hackatime_id])
-    assert_not_includes fields[F[:justification_additional]], "Review in Battletown"
-    assert_nil UnifiedYsws::Row.review_link(ship, "http://insecure.example.org")
   end
 
   test "the description is rich text: Markdown punctuation is escaped line by line" do
@@ -210,36 +207,75 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_not_includes text, "review form"
   end
 
-  test "the additional justification names the reviewer, the checks answered yes, commits per hour, AI and art, and says when nothing was cut" do
+  test "the additional justification is three paragraphs: the review, the figures, the reference; first name only, no checks list, no link" do
     ship = approved_ship(coded: 4 * 3600, approved: 4 * 3600)
     ship.update_columns(ai_coding_seconds: 3600, art_seconds: 1800)
-    review_facts(ship, checks: { "name" => "yes", "readme" => "yes", "demo" => "yes", "public_repo" => "yes", "original" => "yes", "time" => "no", "asked_0" => "yes" },
-                       commits: 14, repo: "public", originality: "clear")
+    ship.reviewer.update_columns(first_name: "Armand", display_name: "Armand Packham-McGuiness")
+    review_facts(ship, checks: { "name" => "yes", "readme" => "yes", "demo" => "yes" }, commits: 14, repo: "public", originality: "clear")
+    unmapped = @config.with(fields: UnifiedAirtableHelper::SUBMISSION_FIELDS.except(:ship_id))
 
-    text = row(ship)[F[:justification_additional]]
+    text = row(ship, config: unmapped)[F[:justification_additional]]
 
-    assert_includes text, "Reviewed in Battletown by #{ship.reviewer.display_name} on 12/2/2026. Approved 4 hours of the 4 hours of Hackatime time coded"
-    assert_includes text, "Checks the reviewer answered yes: the player's name is a first and last name; the README describes the project and how to run it; " \
-                          "opened the playable link and it runs; the repository is public; original (not a fork, a template, a copy or already shipped elsewhere); " \
-                          "the changes asked for on the previous ship were made."
-    assert_not_includes text, "the hours fit", "a No is not listed"
-    assert_includes text, "14 commits by the player in the window (3.5 per approved hour)."
-    assert_includes text, "AI coding time is 1 hour of the coded time (25%), counted at a third."
-    assert_includes text, "Art time (designing and Lapse) is 0.5 hours of the coded time, counted up to 30% of the approved hours."
-    assert_includes text, "No deflation was applied."
-    assert_match %r{\nReview in Battletown: https://battletown\.example\.org/admin/ships/#{ship.id}\z}, text
+    assert_equal "Reviewed in Battletown by Armand on 12/2/2026. Approved 4 hours of the 4 hours of Hackatime time coded on this project from 11/20/2026 to 11/24/2026. " \
+                 "Each Battletown ship counts only the time since the project's previous ship.\n\n" \
+                 "14 commits by the user for this ship (3.5 per approved hour). AI coding time is 1 hour of the coded time (25%), counted at a third. " \
+                 "Art time (designing and Lapse) is 0.5 hours of the coded time, counted up to 30% of the approved hours. No deflation was applied.\n\n" \
+                 "Battletown reference: ship-#{ship.id}-bt.", text
+    assert_no_match(/Checks the reviewer|Review in Battletown:|player/, text)
+    assert_no_match(/ \n|\n |  |\A\s|\s\z/, text)
+    assert text.end_with?("Battletown reference: ship-#{ship.id}-bt.")
   end
 
-  test "an older approval keeps only the answers it carried, and says nothing it did not store" do
+  test "one commit is singular" do
+    ship = approved_ship(coded: 2 * 3600, approved: 2 * 3600)
+    review_facts(ship, commits: 1)
+
+    assert_includes row(ship)[F[:justification_additional]], "\n\n1 commit by the user for this ship (0.5 per approved hour)."
+  end
+
+  test "the reviewer is named by first name, then by the first word of the display name, then not at all" do
+    ship = approved_ship
+    opening = ->(text) { text.lines.first.strip }
+
+    ship.reviewer.update_columns(first_name: " Pat ", display_name: "Somebody Else")
+    assert_match(/\AReviewed in Battletown by Pat on 12\/2\/2026\./, opening.call(UnifiedYsws::Row.additional(ship)))
+    ship.reviewer.update_columns(first_name: nil, display_name: "Ada Lovelace")
+    assert_match(/\AReviewed in Battletown by Ada on 12\/2\/2026\./, opening.call(UnifiedYsws::Row.additional(ship)))
+    ship.reviewer.update_columns(first_name: " ", display_name: "")
+    assert_match(/\AReviewed in Battletown on 12\/2\/2026\./, opening.call(UnifiedYsws::Row.additional(ship)))
+  end
+
+  test "a cut ship with no commit count and no AI figure is one paragraph, then the reference with no empty paragraph between" do
+    ship = approved_ship
+    unmapped = @config.with(fields: UnifiedAirtableHelper::SUBMISSION_FIELDS.except(:ship_id))
+
+    text = row(ship, config: unmapped)[F[:justification_additional]]
+
+    assert_equal "#{UnifiedYsws::Row.additional(ship)}\n\nBattletown reference: ship-#{ship.id}-bt.", text
+    assert_not_includes UnifiedYsws::Row.additional(ship), "\n", "paragraph one only, no trailing blank line"
+    assert_equal 2, text.split("\n\n").size
+  end
+
+  test "an older approval says nothing it did not store" do
     ship = approved_ship
     ship.update_columns(review_record: { "answers" => { "name" => "yes", "demo" => "yes" }, "inputs" => {} })
 
     text = row(ship)[F[:justification_additional]]
 
-    assert_includes text, "Checks the reviewer answered yes: the player's name is a first and last name; opened the playable link and it runs."
-    assert_not_includes text, "commits by the player"
+    assert_not_includes text, "Checks the reviewer"
+    assert_not_includes text, "commits by the user"
     assert_not_includes text, "AI coding"
     assert_not_includes text, "No deflation was applied.", "this ship was cut"
+  end
+
+  test "a self-reported commit count says so in the user's words" do
+    ship = approved_ship(coded: 4 * 3600, approved: 4 * 3600)
+    review_facts(ship, commits: 5)
+    record = ship.review_record.deep_dup
+    record["facts"]["commits_self_reported"] = true
+    ship.update_columns(review_record: record)
+
+    assert_includes row(ship)[F[:justification_additional]], "The user does not use GitHub: these are the times they pressed \"I've committed\", not GitHub commits."
   end
 
   test "a ship that counted Lapse time lists the figures in the additional justification and in the alternate tracking method" do

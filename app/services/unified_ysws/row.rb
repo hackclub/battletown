@@ -14,7 +14,7 @@ module UnifiedYsws
   #   Justification - Specific Technical Features   the reviewer's box on approval (the field id is optional in airtable.yml)
   #   Justification - Deflation ...         only when fewer hours were approved than coded: from how many to how many, and the reviewer's reason
   #   Justification - Alternate Tracking ...  only when Lapse time was counted (optional field id)
-  #   Justification - Additional ...        who reviewed and when, the checks answered yes, commits, AI, art and Lapse figures, a link to the ship's staff page
+  #   Justification - Additional ...        who reviewed (their first name) and when, the hours approved, then commits, AI, art and Lapse figures, in two paragraphs
   #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
   #   Automation - Submit to Unified YSWS   true only when `tick_submit` is on AND the row is complete; otherwise an explicit false (a person looks the row
   #                                         over in Airtable and ticks it, which is what makes the base's automation copy it)
@@ -27,7 +27,7 @@ module UnifiedYsws
 
     # `identity` is a Hca::Me::Identity, `screenshot_url` the signed link, `lookup` the read-only lookup of the code URL in the Unified YSWS DB
     # (UnifiedYsws::Lookup), or nil when it found nothing to say.
-    def fields(ship, identity:, screenshot_url:, lookup: nil, config: Airtable::SubmissionConfig.current, app_url: ENV["APP_URL"])
+    def fields(ship, identity:, screenshot_url:, lookup: nil, config: Airtable::SubmissionConfig.current)
       address = identity&.address
       row = {
         ship_id: key(ship),
@@ -51,7 +51,7 @@ module UnifiedYsws
         justification_deflation: deflation(ship),
         justification_technical: ship.technical_features.presence,
         justification_alternate: alternate_tracking(ship),
-        justification_additional: with_reference(additional(ship, app_url), ship, config),
+        justification_additional: with_reference(additional(ship), ship, config),
         duplicate_justification: duplicate_justification(ship, lookup)
       }
       fields = row.each_with_object({}) do |(name, value), mapped|
@@ -83,12 +83,12 @@ module UnifiedYsws
     # "ship-12-bt" from ever matching inside "ship-123-bt".
     def marker(ship) = "ship-#{ship.id}-bt"
 
-    # With no Ship ID column, the last sentence of Additional Justification is the key a lookup after an unclear failure searches for.
+    # With no Ship ID column, the last sentence of Additional Justification, after a blank line, is the key a lookup after an unclear failure searches for.
     def with_reference(text, ship, config)
       return text if config.field(:ship_id).present?
 
       sentence = "Battletown reference: #{marker(ship)}."
-      text.present? ? "#{text}\n#{sentence}" : sentence
+      text.present? ? "#{text}\n\n#{sentence}" : sentence
     end
 
     # The ship's approved hours, rounded to two decimals as Save Point rounds them.
@@ -124,7 +124,7 @@ module UnifiedYsws
     # The three justification texts are UnifiedYsws::Justification (the handbook's standard for the hours justification).
     def deflation(ship) = Justification.deflation(ship)
 
-    def additional(ship, app_url) = Justification.additional(ship, app_url)
+    def additional(ship) = Justification.additional(ship)
 
     def alternate_tracking(ship) = Justification.alternate(ship)
 
@@ -166,16 +166,6 @@ module UnifiedYsws
     def parse_date(value)
       Date.iso8601(value.to_s)
     rescue Date::Error
-      nil
-    end
-
-    # The ship's staff page, as Save Point links its own: only when the app's public URL is set (production), never a made-up host.
-    def review_link(ship, app_url)
-      base = URI.parse(app_url.to_s.strip)
-      return unless base.is_a?(URI::HTTPS) && base.host.present?
-
-      Rails.application.routes.url_helpers.admin_ship_url(ship, host: base.host, protocol: "https", port: base.port == 443 ? nil : base.port)
-    rescue URI::InvalidURIError
       nil
     end
   end

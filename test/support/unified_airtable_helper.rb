@@ -13,7 +13,6 @@ module UnifiedAirtableHelper
   extend ActiveSupport::Concern
 
   NOW = Time.utc(2026, 12, 3, 15, 0, 0)
-  APP_URL = "https://battletown.example.org".freeze
   # Made-up, well-formed ids for the submission table (the real ones are blank in config/airtable.yml until the owner makes the base).
   SUBMISSION_FIELDS = Airtable::SubmissionConfig::LOGICAL_FIELDS.each_with_index.to_h { |name, index| [ name, "fld#{format('%014d', index + 1)}" ] }.freeze
   FIELD = ->(name) { SUBMISSION_FIELDS.fetch(name) }
@@ -106,7 +105,7 @@ module UnifiedAirtableHelper
   def unified_run(**options)
     options[:client] ||= Airtable::Client.new(config: @config, pacer: @pacer)
     options[:lookup_client] ||= Airtable::Client.new(config: @lookup_config, pacer: @pacer)
-    UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: NOW, app_url: APP_URL, **options)
+    UnifiedYsws::Push.run(config: @config, lookup_config: @lookup_config, now: NOW, **options)
   end
 
   def identity(**changes) = Hca::Me::Identity.new(**{ first_name: "Pat", last_name: "Example", email: "pat.example@example.com", birthday: Date.new(2010, 5, 4),
