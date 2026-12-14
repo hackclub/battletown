@@ -123,7 +123,7 @@ module Analytics
     end
 
     # The short link this request is for (GET /<slug>, ShortLinksController): its tags count as if they were typed in the address, because the
-    # visit starts on this redirect, before the landing page and its query string are ever requested.
+    # visit starts on this redirect, and the redirect carries no query string for the landing page to read.
     def short_link
       return unless @request.path_parameters[:controller] == "short_links"
 

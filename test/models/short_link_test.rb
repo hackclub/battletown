@@ -68,12 +68,6 @@ class ShortLinkTest < ActiveSupport::TestCase
     assert build(destination_path: "/").valid?
   end
 
-  test "redirect_path appends the tags to the destination" do
-    link = build(destination_path: "/shop", utm_content: "top")
-    link.valid?
-    assert_equal "/shop?utm_source=poster&utm_medium=flyer&utm_campaign=launch&utm_content=top", link.redirect_path
-  end
-
   test "known_values lists the typed tag values, for the analytics reader" do
     build(utm_source: "zine").save!
     assert_includes ShortLink.known_values(:utm_source), "zine"

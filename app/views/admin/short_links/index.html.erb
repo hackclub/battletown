@@ -3,7 +3,7 @@
   <%= admin_tool(:div, class: "admin-dashboard admin-page") do %>
     <header class="page-header">
       <h1>Short links</h1>
-      <p class="admin-dashboard__note">A short link is an address like <code><%= request.base_url %>/xyz</code> that sends people to a page with the utm tags added. A visit through it is counted in the analytics exactly like the same address written by hand. Clicks count people only (not bots or previews). A link is never deleted: switch it off and its address shows the normal 404.</p>
+      <p class="admin-dashboard__note">A short link is an address like <code><%= request.base_url %>/xyz</code> that sends people to a page and tags their visit with the utm values, without showing them in the address. A visit through it is counted in the analytics exactly like the same address written by hand. Clicks count people only (not bots or previews). A link is never deleted: switch it off and its address shows the normal 404.</p>
     </header>
 
     <p><%= link_to "Add a short link", new_admin_short_link_path, class: "btn btn--primary" %></p>
