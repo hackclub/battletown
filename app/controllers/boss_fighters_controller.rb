@@ -4,6 +4,7 @@
 # "max-age=0, private, must-revalidate"): an unchanged stage is a bodyless 304. Rack::Attack limits it per signed-in person (config/initializers/rack_attack.rb).
 class BossFightersController < ApplicationController
   before_action :require_login, :require_onboarded
+  background_endpoint :show # polled every 30 s; see BackgroundRequests
 
   def show
     # `sticker` is the viewer's own free-sticker progress (Shop::StickerUnlock, nil once claimed), so the bar on the stage fills without a reload.
