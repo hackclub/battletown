@@ -33,7 +33,7 @@ module UnifiedAirtableHelper
       # (`blank_submission_config`). None depends on what is committed in config/airtable.yml, so pasting the real ids there changes no test.
       @config_was = Airtable::SubmissionConfig.instance_variable_get(:@current)
       base = Airtable::SubmissionConfig.from_hash(Rails.application.config_for(:airtable).fetch(:unified_submissions))
-      @config = base.with(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION", fields: SUBMISSION_FIELDS)
+      @config = base.with(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION", fields: SUBMISSION_FIELDS, tick_submit: true)
       @fake = FakeAirtable.new(@config)
       @config = @config.with(base_url: @fake.url, min_interval: 0.0, open_timeout: 1, read_timeout: 1, settle_seconds: 120)
       Airtable::SubmissionConfig.instance_variable_set(:@current, @config)

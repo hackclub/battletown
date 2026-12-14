@@ -1,7 +1,8 @@
 module UnifiedYsws
   # An approved ship as the new row of Battletown's "YSWS Project Submission" table: a hash of FIELD ID => value, and nothing else, built at push
   # time and sent in one request. It mirrors Save Point's row (hackclub/savepoint, AirtableFields.ship) field for field:
-  #   Battletown Ship ID                    "ship-<id>": the exact key a lookup after an unclear failure uses (our addition, Save Point's is save_point_id)
+  #   Battletown Ship ID                    optional column "ship-<id>": the exact key a lookup after an unclear failure uses (our addition). With the column
+  #                                         unmapped the key rides at the end of Additional Justification as "Battletown reference: ship-<id>-bt." (Row.marker)
   #   Code URL, Playable URL, Description   the ship's repo link, demo link and description (Markdown escaped: the field is rich text)
   #   First Name, Last Name, Email,         from Hack Club Auth at push time (Hca::Me.identity, the player's stored sign-in token), never stored
   #   Birthday, Address (Line 1/2), City,
@@ -15,7 +16,8 @@ module UnifiedYsws
   #   Justification - Alternate Tracking ...  only when Lapse time was counted (optional field id)
   #   Justification - Additional ...        who reviewed and when, the checks answered yes, commits, AI, art and Lapse figures, a link to the ship's staff page
   #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
-  #   Automation - Submit to Unified YSWS   true when the row is complete (always, unless `allow_incomplete` lets an incomplete one through unticked)
+  #   Automation - Submit to Unified YSWS   true only when `tick_submit` is on AND the row is complete; otherwise an explicit false (a person looks the row
+  #                                         over in Airtable and ticks it, which is what makes the base's automation copy it)
   # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else) and
   # "Justification - Lapse Links" (Battletown keeps Lapse totals per ship, not each recording's link), and "Optional - Override Hours Spent
   # Justification" (left empty, as Save Point leaves it, so the template's formula joins the Justification fields). Never sent anywhere: the
@@ -49,15 +51,15 @@ module UnifiedYsws
         justification_deflation: deflation(ship),
         justification_technical: ship.technical_features.presence,
         justification_alternate: alternate_tracking(ship),
-        justification_additional: additional(ship, app_url),
+        justification_additional: with_reference(additional(ship, app_url), ship, config),
         duplicate_justification: duplicate_justification(ship, lookup)
       }
       fields = row.each_with_object({}) do |(name, value), mapped|
         id = config.field(name)
         mapped[id] = value if id && !value.nil?
       end
-      # A checkbox goes after the nil filter, as Save Point puts it after compact_blank: false is a value.
-      fields[config.field(:submit_to_unified)] = missing(ship, identity, screenshot_url).empty? if config.field(:submit_to_unified)
+      # A checkbox goes after the nil filter, as Save Point puts it after compact_blank: false is a value. Ticked only when the config says so.
+      fields[config.field(:submit_to_unified)] = config.tick_submit && missing(ship, identity, screenshot_url).empty? if config.field(:submit_to_unified)
       fields
     end
 
@@ -76,6 +78,18 @@ module UnifiedYsws
     end
 
     def key(ship) = "ship-#{ship.id}"
+
+    # The key as it rides inside Additional Justification when the Ship ID column is not mapped. The trailing "-bt" keeps a text search for
+    # "ship-12-bt" from ever matching inside "ship-123-bt".
+    def marker(ship) = "ship-#{ship.id}-bt"
+
+    # With no Ship ID column, the last sentence of Additional Justification is the key a lookup after an unclear failure searches for.
+    def with_reference(text, ship, config)
+      return text if config.field(:ship_id).present?
+
+      sentence = "Battletown reference: #{marker(ship)}."
+      text.present? ? "#{text}\n#{sentence}" : sentence
+    end
 
     # The ship's approved hours, rounded to two decimals as Save Point rounds them.
     def hours(ship) = (ship.approved_seconds.to_i / 3600.0).round(2)

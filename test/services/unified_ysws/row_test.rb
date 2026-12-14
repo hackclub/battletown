@@ -55,6 +55,30 @@ class UnifiedYsws::RowTest < ActiveSupport::TestCase
     assert_not fields.key?(F[:duplicate_justification]), "nothing to justify"
   end
 
+  test "with tick_submit off a complete row still carries the box, as an explicit false" do
+    ship = approved_ship(unified_player)
+    unticked = @config.with(tick_submit: false)
+
+    assert_empty UnifiedYsws::Row.missing(ship, identity, URL)
+    assert row(ship, config: unticked).key?(F[:submit_to_unified]), "present, not missing"
+    assert_equal false, row(ship, config: unticked)[F[:submit_to_unified]]
+    assert_equal true, row(ship)[F[:submit_to_unified]]
+  end
+
+  test "with no Ship ID column the key ends Additional Justification as a reference sentence; with the column, it does not" do
+    ship = approved_ship(unified_player)
+    unmapped = @config.with(fields: UnifiedAirtableHelper::SUBMISSION_FIELDS.except(:ship_id))
+
+    fields = row(ship, config: unmapped)
+    assert_equal "ship-#{ship.id}-bt", UnifiedYsws::Row.marker(ship)
+    assert_not fields.key?(F[:ship_id])
+    assert fields[F[:justification_additional]].end_with?("Battletown reference: ship-#{ship.id}-bt.")
+    assert_includes fields[F[:justification_additional]], "Review in Battletown:"
+    assert_not_includes row(ship)[F[:justification_additional]], "Battletown reference"
+    assert_equal "ship-#{ship.id}", row(ship)[F[:ship_id]]
+    assert_equal "Battletown reference: ship-5-bt.", UnifiedYsws::Row.with_reference(nil, Struct.new(:id).new(5), unmapped)
+  end
+
   test "never sent: the GitHub username (not the repo owner), the phone number, the Slack id, the display name, the account email" do
     user = unified_player(email: "account-only@example.com")
     ship = approved_ship(user)

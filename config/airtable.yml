@@ -54,44 +54,49 @@ shared:
 
 
   # Approved ships go to Battletown's OWN submission base, the way Save Point's do (app/services/unified_ysws/push.rb, flag `unified_airtable`):
-  # one new row per approved ship in a "YSWS Project Submission" table with Save Point's field set (docs/unified-airtable-setup.md says how to make
-  # it). The row is created with "Automation - Submit to Unified YSWS" ticked, and the automation of that base (owned by the Unified YSWS admins)
-  # copies it into the Unified YSWS Projects DB. CREATE ONLY here too: never an update or a delete, so a row is only ever sent complete.
+  # one new row per approved ship in a "YSWS Project Submission" table with Save Point's field set (docs/unified-airtable-setup.md). The base's
+  # automation (owned by the Unified YSWS admins) copies a row whose "Automation - Submit to Unified YSWS" box is ticked into the Unified YSWS
+  # Projects DB; `tick_submit` below says whether rows are created ticked. CREATE ONLY here too: never an update or a delete, so a row is only
+  # ever sent complete.
   #
-  # THE BASE DOES NOT EXIST YET. Every id below is blank until the owner makes the base and pastes them in; while ANY of them is blank the push
+  # The ids below were read from the live base "YSWS - Battletown" on 2026-12-14. Nothing may be added to that table, so the "Battletown Ship ID"
+  # column is not used (ship_id stays blank): the key rides as the last sentence of Additional Justification instead. If any id is blank the push
   # does nothing (rows wait, the log says not_configured, /admin/unified shows a banner). Ids, not names: they survive a rename.
   unified_submissions:
-    base_id: ""   # app... of the new base ("YSWS - Battletown")
-    table_id: ""  # tbl... of its "YSWS Project Submission" table
+    base_id: appLrhe5U9KVflXZJ   # "YSWS - Battletown" base
+    table_id: tblLZOAyrtB5c6mhO  # its "YSWS Project Submission" table
     fields:
-      ship_id: ""                    # "Battletown Ship ID" (single line text): "ship-<id>", the exact key a lookup after an unclear failure uses
-      code_url: ""                   # "Code URL" (url)
-      playable_url: ""               # "Playable URL" (url)
-      first_name: ""                 # "First Name" (single line text), from Hack Club Auth at push time
-      last_name: ""                  # "Last Name" (single line text), from Hack Club Auth at push time
-      email: ""                      # "Email" (email), from Hack Club Auth at push time
-      screenshot: ""                 # "Screenshot" (attachments): a one-hour signed link to the ship's first screenshot in R2, copied by Airtable
-      description: ""                # "Description" (rich text)
-      github_username: ""            # "GitHub Username" (single line text): Hack Club Auth has none, so it is never filled (a gap)
-      address_line_1: ""             # "Address (Line 1)" (single line text), from Hack Club Auth at push time
-      address_line_2: ""             # "Address (Line 2)"
-      city: ""                       # "City"
-      state: ""                      # "State / Province"
-      country: ""                    # "Country"
-      zip: ""                        # "ZIP / Postal Code"
-      birthday: ""                   # "Birthday" (date), from Hack Club Auth at push time
-      hours: ""                      # "Optional - Override Hours Spent" (number)
-      justification_hackatime: ""    # "Justification - Hackatime Project Name(s) + Date Range(s)" (long text)
-      justification_hackatime_id: "" # "Justification - Submitter Hackatime ID" (single line text)
-      justification_deflation: ""    # "Justification - Deflation Justification" (long text)
-      justification_additional: ""   # "Justification - Additional Justification" (long text)
-      duplicate_justification: ""    # "Optional - Override Duplicate Justification" (long text)
-      justification_alternate: ""    # "Justification - Alternate Tracking Method" (long text): filled only when Lapse time was counted on the ship; optional
-      justification_technical: ""    # "Justification - Specific Technical Features" (long text), from the reviewer's box on approval; optional
-      submit_to_unified: ""          # "Automation - Submit to Unified YSWS" (checkbox): ticked when the row is complete
+      ship_id: ""                    # "Battletown Ship ID" stays UNMAPPED on purpose: nothing may be added to the table. The key then rides as the last sentence of "Additional Justification" ("Battletown reference: ship-<id>-bt."), and a lookup after an unclear failure searches for it
+      code_url: fldvvoCgGC5BqIFZE    # "Code URL" (url)
+      playable_url: fldLOnR17WHQeMsla # "Playable URL" (url)
+      first_name: fldBQYZSpxIvWNND0  # "First Name" (single line text), from Hack Club Auth at push time
+      last_name: fld8AbmghqoWpu5Sn   # "Last Name" (single line text), from Hack Club Auth at push time
+      email: fldpGLDLHz8cEVjXi       # "Email" (email), from Hack Club Auth at push time
+      screenshot: fld6V8GQLSteaexsd  # "Screenshot" (attachments): a one-hour signed link to the ship's first screenshot in R2, copied by Airtable
+      description: fldUG5GdbeUgGq79Z # "Description" (rich text)
+      github_username: fldj05FaL4VcvXho1 # "GitHub Username" (single line text): Hack Club Auth has none, so it is never filled (a gap)
+      address_line_1: fldG3i5xNmUzneiG5 # "Address (Line 1)" (single line text), from Hack Club Auth at push time
+      address_line_2: fldNYIR7ebJOTejym # "Address (Line 2)"
+      city: fldlAMh4SJKrOIqoI        # "City"
+      state: fldqSkuTNsKyuZODX       # "State / Province"
+      country: fldt1e58XtmP26etg     # "Country"
+      zip: fldMWVUBWYyi555oB         # "ZIP / Postal Code"
+      birthday: fldGt3QlkHoTYum8W    # "Birthday" (date), from Hack Club Auth at push time
+      hours: fldQs8QbINF11Z78v       # "Optional - Override Hours Spent" (number)
+      justification_hackatime: fld2oYpAiKvPRUGfW    # "Justification - Hackatime Project Name(s) + Date Range(s)" (long text)
+      justification_hackatime_id: fld7ZQGgHKvnM6Wie # "Justification - Submitter Hackatime ID" (single line text)
+      justification_deflation: fldcnwWOjZmrOSlLe    # "Justification - Deflation Justification" (long text)
+      justification_additional: fldsp3y7mb7UqhzZg   # "Justification - Additional Justification" (long text); also carries the Battletown reference sentence while ship_id is unmapped
+      duplicate_justification: fldbGOMAEGqPvrK4g    # "Optional - Override Duplicate Justification" (long text)
+      justification_alternate: fld72HYEzkqgVOsDc    # "Justification - Alternate Tracking Method" (long text): filled only when Lapse time was counted on the ship; optional
+      justification_technical: fldFPwoY57LWoyLkk    # "Justification - Specific Technical Features" (long text), from the reviewer's box on approval; optional
+      submit_to_unified: fldo5oextCJ5SwRPN          # "Automation - Submit to Unified YSWS" (checkbox): ticked only when tick_submit is true and the row is complete
     # false: a row missing anything Save Point's rows have (name, email, birthday, address, screenshot, demo link) is never sent. true would send it
     # with the box unticked, and nothing could tick it later but a person in Airtable (there is no update). The owner decides; keep false.
     allow_incomplete: false
+    # false: every row is created with the "Automation - Submit to Unified YSWS" box unticked, so nothing reaches the Unified YSWS DB until a person
+    # looks the row over in Airtable and ticks it. true: a complete row is created ticked and the automation copies it at once. Armand, 2026-12-14: false.
+    tick_submit: false
     # How long the signed link to the screenshot lives (Airtable copies the file when it makes the row, within seconds).
     screenshot_url_ttl_seconds: 3600
     # A ship whose player has to sign in again (no usable Hack Club Auth token, or a detail missing there) is tried again daily, and goes to a
@@ -104,7 +109,7 @@ shared:
     run_cap: 40
     open_timeout_seconds: 5
     read_timeout_seconds: 20
-    # A create that timed out or got a 5xx may still have landed: wait this long, then look it up by "Battletown Ship ID" before creating again.
+    # A create that timed out or got a 5xx may still have landed: wait this long, then look it up (by the Ship ID column when mapped, else by the reference sentence in Additional Justification) before creating again.
     settle_seconds: 120
     max_attempts: 8
     # A ship whose own requests Airtable refuses as a whole (a 4xx) this many runs in a row, while other ships went through meanwhile, goes to a

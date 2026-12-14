@@ -121,7 +121,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   test "while any id of the submission base is blank the push does nothing but say not_configured once, and the rows wait" do
     ship = approved_ship
-    blank = @config.with(fields: SUBMISSION_FIELDS.except(:ship_id))
+    blank = @config.with(fields: SUBMISSION_FIELDS.except(:code_url))
 
     log = capture_log { @result = UnifiedYsws::Push.run(config: blank, lookup_config: @lookup_config, now: NOW) }
 
@@ -406,6 +406,40 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
     assert_equal "pushed", push_of(ship).status
     assert_equal 3, @fake.rows.size, "a new row: neither near miss was taken"
+  end
+
+  test "with no Ship ID column: a lost create is found by the reference sentence in Additional Justification and adopted" do
+    @config = @config.with(fields: SUBMISSION_FIELDS.except(:ship_id))
+    ship = approved_ship
+    landed_but_unanswered
+
+    unified_run(client: slow_client)
+    creates = @fake.creates.size
+    later = later_run(NOW + 3.minutes)
+
+    assert_equal [ 1, 0 ], [ later[:adopted], later[:pushed] ]
+    assert_equal creates, @fake.creates.size, "nothing was created again"
+    assert_equal %(FIND("ship-#{ship.id}-bt", {#{F[:justification_additional]}})), @fake.lookups.last.query["filterByFormula"]
+    assert_equal [ "pushed", @fake.rows.sole[:id] ], push_of(ship).then { |row| [ row.status, row.airtable_record_id ] }
+  end
+
+  test "with no Ship ID column: no row found means create once; two rows go to a person; a near miss is not adopted" do
+    @config = @config.with(fields: SUBMISSION_FIELDS.except(:ship_id))
+    none = approved_ship(in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes, attempts: 1)
+    @fake.seed(F[:justification_additional] => "Battletown reference: ship-#{none.id}0-bt.")
+
+    unified_run
+
+    assert_equal "pushed", push_of(none).status
+    assert_equal 2, @fake.rows.size, "created: ship-#{none.id}0-bt is a different ship"
+    assert_equal 1, @fake.creates.size
+
+    twice = approved_ship(in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes, attempts: 1)
+    2.times { @fake.seed(F[:justification_additional] => "Text.\nBattletown reference: ship-#{twice.id}-bt.") }
+
+    assert_equal 1, unified_run[:needs_review]
+    assert_equal %w[needs_review duplicate_rows], [ push_of(twice).status, push_of(twice).last_error_code ]
+    assert_equal 1, @fake.creates.size
   end
 
   test "a lookup that keeps failing while a create may have landed sends the row to a person, never to a blind create" do

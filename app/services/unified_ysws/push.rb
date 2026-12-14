@@ -3,8 +3,8 @@ require "zlib"
 module UnifiedYsws
   # Pushes approved ships to Battletown's own YSWS submission base (feature flag `unified_airtable`), the way Save Point does: one new row per
   # approved ship in a "YSWS Project Submission" table with Save Point's field set (UnifiedYsws::Row; docs/unified-airtable-setup.md), created
-  # with "Automation - Submit to Unified YSWS" ticked when it is complete. That base's automation (owned by the Unified YSWS admins) then copies
-  # the row into the Unified YSWS Projects DB. Battletown never writes to the Unified base: it only READS its Approved Projects table, as Save
+  # with "Automation - Submit to Unified YSWS" ticked only when `tick_submit` is on and the row is complete (otherwise unticked, and a person ticks it
+  # in Airtable). That base's automation (owned by the Unified YSWS admins) then copies the row into the Unified YSWS Projects DB. Battletown never writes to the Unified base: it only READS its Approved Projects table, as Save
   # Point does, to write the duplicate justification.
   #
   # CREATE ONLY. Airtable::Client has no other write, and a row is never changed after it is created: so a row is sent only when it is complete
@@ -21,7 +21,7 @@ module UnifiedYsws
   # 4xx from a lookup or a create halts the run: the table or the formula is not what we think), a dead network, Hack Club Auth down.
   #
   # Never a second row. Once a create has been sent for a ship (`create_attempted_at`, never cleared), EVERY later try of it begins with the exact
-  # lookup by "Battletown Ship ID" (read only): one row found is adopted, none means create, two go to a person. That holds after a timeout or a
+  # lookup (read only) by "Battletown Ship ID", or when that column is unmapped by the reference sentence at the end of Additional Justification: one row found is adopted, none means create, two go to a person. That holds after a timeout or a
   # 5xx (the row also waits `settle_seconds`), and after a person presses "try again" on the admin page. A lookup that keeps failing goes to a person.
   #
   # One bad ship never blocks the queue. A request Airtable refuses as a whole (any 4xx) halts the run and shows on the admin page, and that ship
@@ -314,11 +314,15 @@ module UnifiedYsws
       true
     end
 
-    # Before any create for a ship a create was ever sent for: the exact "Battletown Ship ID" lookup in our own base. One row: adopt it. None: go on
+    # Before any create for a ship a create was ever sent for: the exact lookup in our own base (by "Battletown Ship ID" when mapped, else by the reference sentence in Additional Justification). One row: adopt it. None: go on
     # to create. Two or more: a duplicate already exists, a person sorts it out. True when the row was settled (or the lookup failed).
     def adopted?(push, ship)
       @tally[:requests] += 1
-      ids = client.find_by_field_value(:ship_id, Row.key(ship))
+      ids = if @config.field(:ship_id).present?
+        client.find_by_field_value(:ship_id, Row.key(ship))
+      else
+        client.find_by_text(:justification_additional, Row.marker(ship))
+      end
       self.class.clear_halt
       case ids.size
       when 0

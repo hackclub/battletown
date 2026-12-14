@@ -215,6 +215,7 @@ class FakeAirtable
   def lookup(request)
     return code_url_lookup(request) if config.respond_to?(:code_url_field_name)
     return exact_lookup(request) if request.query["filterByFormula"].to_s.match?(EXACT)
+    return text_lookup(request) if request.query["filterByFormula"].to_s.match?(CONTAINS)
 
     wanted = request.query["filterByFormula"].to_s[/FIND\("([^"]+)"/, 1]
     marker_id = config.field(:marker)
@@ -223,6 +224,16 @@ class FakeAirtable
   end
 
   EXACT = /\A\{(fld[A-Za-z0-9]{14})\} = "((?:[^"\\]|\\.)*)"\z/
+
+  CONTAINS = /\AFIND\("([a-z0-9-]+)", \{(fld[A-Za-z0-9]{14})\}\)\z/
+
+  # The submission table without a Ship ID column: FIND("marker", {fldID}) (the reference sentence in Additional Justification), at most maxRecords rows.
+  def text_lookup(request)
+    marker, field = request.query["filterByFormula"].to_s.match(CONTAINS).captures
+    found = @rows.select { |row| row[:fields][field].to_s.include?(marker) }
+    found = found.first(request.query["maxRecords"].to_i) if request.query["maxRecords"].to_i.positive?
+    [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => row[:fields].slice(*Array(request.query["fields"])) } } } ]
+  end
 
   # The submission table: {fldID} = "value" (the exact "Battletown Ship ID" lookup), at most maxRecords rows, only the asked field back.
   def exact_lookup(request)

@@ -20,10 +20,25 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
 
     assert_not config.configured?
     assert_equal [ "base_id", "table_id", *(Airtable::SubmissionConfig::LOGICAL_FIELDS - Airtable::SubmissionConfig::OPTIONAL_FIELDS).map(&:to_s) ], config.blanks
-    assert_equal [ "table_id", "ship_id" ], Airtable::SubmissionConfig.from_hash(blank_raw.merge(base_id: "appTESTSUBMISSION",
-                                                                                                   fields: SUBMISSION_FIELDS.merge(ship_id: ""))).blanks
+    assert_equal [ "table_id", "code_url" ], Airtable::SubmissionConfig.from_hash(blank_raw.merge(base_id: "appTESTSUBMISSION",
+                                                                                                    fields: SUBMISSION_FIELDS.merge(code_url: ""))).blanks
+    assert_empty Airtable::SubmissionConfig.from_hash(blank_raw.merge(base_id: "appTESTSUBMISSION", table_id: "tblTESTSUBMISSION",
+                                                                      fields: SUBMISSION_FIELDS.merge(ship_id: ""))).blanks, "the Ship ID column is optional"
     assert @config.configured?, "the test's made-up ids fill every blank"
     assert_raises(ArgumentError) { Airtable::Client.new(config: config) }
+  end
+
+  test "the committed config: the live base and table, rows left unticked, incomplete rows never sent, no Ship ID column, configured" do
+    committed = Airtable::SubmissionConfig.from_hash(raw)
+
+    assert_equal [ "appLrhe5U9KVflXZJ", "tblLZOAyrtB5c6mhO" ], [ committed.base_id, committed.table_id ]
+    assert_equal false, committed.tick_submit
+    assert_equal false, committed.allow_incomplete
+    assert_nil committed.field(:ship_id)
+    assert_equal "fldsp3y7mb7UqhzZg", committed.field(:justification_additional)
+    assert_equal "fldo5oextCJ5SwRPN", committed.field(:submit_to_unified)
+    assert committed.configured?
+    assert_empty committed.blanks
   end
 
   test "the committed config file has exactly the documented keys, each id blank or well formed (it does not have to be blank)" do
@@ -41,7 +56,8 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     assert_equal "Automation - Submit to Unified YSWS", Airtable::SubmissionConfig::FIELD_NAMES[:submit_to_unified]
     assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(raw.merge(base_id: "Battletown")) }
     assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(raw.merge(fields: raw[:fields].merge(email: "Email"))) }
-    assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(raw.merge(fields: raw[:fields].except(:ship_id))) }
+    assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(raw.merge(fields: raw[:fields].except(:code_url))) }
+    assert_raises(KeyError) { Airtable::SubmissionConfig.from_hash(raw.except(:tick_submit)) }
     assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(raw.merge(min_interval_seconds: 0.1)) }
     assert_raises(ArgumentError) { Airtable::SubmissionConfig.from_hash(raw.merge(batch_size: 2)) }
   end
@@ -66,6 +82,26 @@ class Airtable::UnifiedConfigsTest < ActiveSupport::TestCase
     assert_equal [ F[:ship_id] ], request.query["fields"]
     [ %(ship-1" OR TRUE()), "ship_1", "" ].each { |value| assert_raises(ArgumentError, value) { client.find_by_field_value(:ship_id, value) } }
     assert_raises(ArgumentError) { client.find_by_field_value(:nope, "ship-1") }
+  end
+
+  test "find_by_text: a FIND on the field id, only that field asked back; bad markers and unmapped fields refused" do
+    @fake.seed(F[:justification_additional] => "Reviewed.\nBattletown reference: ship-42-bt.", F[:email] => "pat.example@example.com")
+    @fake.seed(F[:justification_additional] => "Battletown reference: ship-420-bt.")
+    client = Airtable::Client.new(config: @config, pacer: @pacer)
+
+    assert_equal 1, client.find_by_text(:justification_additional, "ship-42-bt").size
+    request = @fake.lookups.sole
+    assert_equal %(FIND("ship-42-bt", {#{F[:justification_additional]}})), request.query["filterByFormula"]
+    assert_equal [ F[:justification_additional] ], request.query["fields"]
+    assert_equal "2", request.query["maxRecords"]
+    assert_equal "true", request.query["returnFieldsByFieldId"]
+    assert_empty client.find_by_text(:justification_additional, "ship-4-bt"), "ship-4-bt is not inside ship-42-bt"
+    [ %(ship-1-bt"), "SHIP-1-BT", "ship_1", "" ].each { |value| assert_raises(ArgumentError, value) { client.find_by_text(:justification_additional, value) } }
+    assert_raises(ArgumentError) { client.find_by_text(:nope, "ship-1-bt") }
+    unmapped = Airtable::Client.new(config: @config.with(fields: @config.fields.except(:justification_additional)), pacer: @pacer)
+    assert_raises(ArgumentError) { unmapped.find_by_text(:justification_additional, "ship-1-bt") }
+    assert_raises(ArgumentError) { Airtable::Client.new(config: @lookup_config, pacer: @pacer).find_by_text(:nope, "ship-1-bt") }
+    assert_empty @unified.requests, "refused before the network"
   end
 
   test "find_by_code_url refuses a key that could break the formula" do

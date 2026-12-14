@@ -21,6 +21,8 @@ module Airtable
   #   Airtable::Client.new(config: Airtable::UnifiedLookupConfig.current).find_by_code_url("github.com/someone/game")
   #                                                    # => [ { "id" => "rec...", "fields" => { "fld..." => ... } } ] (read only)
   #
+  # Also: Airtable::Client.new(config: Airtable::SubmissionConfig.current).find_by_text(:justification_additional, "ship-42-bt") # => [ "rec..." ]
+  #
   # This app only ever CREATES rows (NPS answers, approved ships), UPDATES the NPS rows it created, and makes those read-only look-ups. It never
   # deletes, and never uses the token for anything else: the token is shared with other uses outside this app (ENV["AIRTABLE_TOKEN"], the one
   # and only name it is read from).
@@ -145,6 +147,25 @@ module Airtable
       escaped = value.to_s.gsub("\\") { "\\\\" }.gsub('"') { '\\"' }
       query = URI.encode_www_form(
         [ [ "filterByFormula", %({#{id}} = "#{escaped}") ], [ "maxRecords", 2 ], [ "returnFieldsByFieldId", "true" ], [ "fields[]", id ] ]
+      )
+      records_in(send_request("GET", query: query)).map do |record|
+        record_id = record["id"]
+        raise Error::ServerError.new(code: "bad_response", status: 200) unless record_id.to_s.match?(RECORD_ID)
+
+        record_id
+      end
+    end
+
+    # Read-only: the ids of the rows whose text field `logical` contains `marker`, at most 2. Used when the table has no Ship ID column: the key is
+    # the last sentence of Additional Justification ("Battletown reference: ship-12-bt.", UnifiedYsws::Row.marker, whose "-bt" end keeps ship-12-bt
+    # from matching inside ship-123-bt). The formula names the field by its ID; only that one field is asked for back.
+    def find_by_text(logical, marker)
+      id = @config.respond_to?(:fields) && @config.field(logical)
+      raise ArgumentError, "no field is mapped for #{logical}" unless id.to_s.match?(/\Afld[A-Za-z0-9]{14}\z/)
+      raise ArgumentError, "the marker must be lowercase letters, digits and dashes" unless marker.to_s.match?(MARKER)
+
+      query = URI.encode_www_form(
+        [ [ "filterByFormula", %(FIND("#{marker}", {#{id}})) ], [ "maxRecords", 2 ], [ "returnFieldsByFieldId", "true" ], [ "fields[]", id ] ]
       )
       records_in(send_request("GET", query: query)).map do |record|
         record_id = record["id"]
