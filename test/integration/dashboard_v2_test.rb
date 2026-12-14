@@ -395,7 +395,7 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select ".stage__next [style]", 0
   end
 
-  test "the commit marks: gold for a commit found in its hour, pink due when the hour passed with none, neutral while GitHub cannot be seen" do
+  test "the commit marks: gold for a commit found for them, pink due for the latest passed with none, grey missed for an earlier one, neutral while GitHub cannot be seen" do
     Rails.configuration.x.github.client_id = "test-client"
     coding(0)
     code_at = ->(hour, minute) { HourEntry.create!(user: @user, local_date: @today, seconds: 3600, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: Time.utc(@today.year, @today.month, @today.day, hour, minute)) }
@@ -415,7 +415,15 @@ class DashboardV2Test < ActionDispatch::IntegrationTest
     assert_select "p#ship-marks-words", text: /Commit mark, 1h: commit found\..*Commit mark, 2h: due, no commit found yet\..*Commit mark, 3h: not yet\./
     unseen = Github::Result.new(status: :no_connection, commits: [], repo: nil)
     stub_method(Github::Commits, :since, ->(**) { unseen }) { get dashboard_path }
-    assert_select "li.ship-mark--commit.is-due, li.ship-mark--commit.is-done", 0, "no commits can be seen: no mark is pink or gold"
+    assert_select "li.ship-mark--commit.is-due, li.ship-mark--commit.is-done, li.ship-mark--commit.is-missed", 0, "no commits can be seen: no mark is pink, gold or grey"
+    # No commit at all, and coding has passed the 2h mark: the 1h mark is missed (a quiet grey pill, same place as "due"), the 2h mark is the one due.
+    none = Github::Result.new(status: :ok, commits: [], repo: "octo/cat")
+    HourEntry.create!(user: @user, local_date: @today, seconds: 600, source: "manual", note: "test", hackatime_project: "space-farm", idempotency_key: SecureRandom.hex(8), recorded_at: Time.utc(@today.year, @today.month, @today.day, 11))
+    stub_method(Github::Commits, :since, ->(**) { none }) { get dashboard_path }
+    assert_equal [ [ "is-missed" ], [ "is-due" ], [] ], css_select("li.ship-mark--commit").map { |li| li["class"].split & %w[is-done is-due is-missed] }
+    assert_select "li.ship-mark--commit.is-missed .ship-mark__due--missed", text: "missed", count: 1
+    assert_select "li.ship-mark--commit.is-due .ship-mark__due", text: "due", count: 1
+    assert_select "p#ship-marks-words", text: /Commit mark, 1h: missed, no commit found\..*Commit mark, 2h: due, no commit found yet\..*Commit mark, 3h: not yet\./
   end
 
   test "the streak mark turns gold once today's streak day counts" do
