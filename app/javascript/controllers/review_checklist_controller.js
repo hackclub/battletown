@@ -97,7 +97,9 @@ export default class extends Controller {
 
     const original = data.originality || {}
     const lines = [...(original.flags || []), ...(original.notes || [])]
-    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${lines.join("; ")}.` : `Nothing found against it.${lines.length ? ` (${lines.join("; ")}.)` : ""}`)
+    const continued = (original.notes || []).filter((line) => line.startsWith("Continued project:"))
+    const others = [...(original.flags || []), ...(original.notes || []).filter((line) => !continued.includes(line))]
+    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${lines.join("; ")}.` : `${continued.length ? continued.join(" ") : "Nothing found against it."}${others.length ? ` (${others.join("; ")}.)` : ""}`)
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 

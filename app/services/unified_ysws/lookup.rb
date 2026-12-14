@@ -14,6 +14,9 @@ module UnifiedYsws
 
     attr_reader :entries
 
+    # Two emails are the same person's when both are present and equal, ignoring case. Compared in memory only, never kept or shown.
+    def self.same_email?(one, other) = one.to_s.strip.present? && other.to_s.strip.present? && one.to_s.strip.casecmp?(other.to_s.strip)
+
     def initialize(records, ship:, key:, email:, config: Airtable::UnifiedLookupConfig.current)
       @ship = ship
       @email = email.to_s.strip
@@ -31,7 +34,7 @@ module UnifiedYsws
 
     def ours?(entry) = entry.program_ids.include?(@config.program_record_id)
 
-    def same_person?(entry) = @email.present? && entry.email.casecmp?(@email)
+    def same_person?(entry) = self.class.same_email?(entry.email, @email)
 
     # Only rows whose code URL is exactly this one once normalised: FIND matched a substring, so "github.com/a/b" also found "github.com/a/bc".
     def entry(record, key)

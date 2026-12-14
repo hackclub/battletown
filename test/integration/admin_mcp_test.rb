@@ -248,6 +248,16 @@ class AdminMcpTest < ActionDispatch::IntegrationTest
     assert_nil ship.dig("repository", "commits", 0, "coded_hours_before")
   end
 
+  test "get_ship answers the originality check Yes for a project the same person continued from another program, with the note and no email" do
+    earlier = UnifiedYsws::Lookup::Entry.new(record_id: "rec1", program_ids: [ "recOther" ], program_names: [ "beest" ], approved_at: "2026-07-23", hours: 12.0, email: @teen.email)
+    ship = nil
+    stub_method(Ships::Originality, :unified_others, ->(*) { [ earlier ] }) { ship = with_review_sources { mcp_tool(@token, "get_ship", { ship_id: @ship.id }) } }
+    assert_equal "clear", ship.dig("originality", "status")
+    assert ship.dig("originality", "notes").any? { it.match?(/\AContinued project: .*beest \(approved 2026-07-23, 12 h\)/) }, ship.dig("originality", "notes").inspect
+    assert_equal "yes", ship["checklist"].index_by { it["key"] }.dig("original", "auto_answer")
+    assert_not_includes ship.to_json, @teen.email
+  end
+
   test "get_ship works out the longest stretch and idle gap from the Hackatime spans" do
     base = Time.utc(2026, 11, 9, 9).to_f
     spans = [ [ base, base + 3600 ], [ base + 3600 + 4 * 3600, base + 3600 + 4 * 3600 + 7200 ] ]
