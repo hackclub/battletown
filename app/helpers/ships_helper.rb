@@ -1,8 +1,8 @@
 module ShipsHelper
-  # A reviewer's to-do line with its links made real (Ships::TodoText): each opens in a new tab. Everything else is escaped text. Put the result OUTSIDE a
-  # <label> that toggles a tick box, or the click toggles the box too.
+  # A reviewer's to-do with its links made real (Ships::TodoText): each opens in a new tab. Everything else is escaped text, and a line break inside the
+  # to-do ("\n") is a <br>. Put the result OUTSIDE a <label> that toggles a tick box, or the click toggles the box too.
   def todo_html(text, link_options = {})
-    safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : piece })
+    safe_join(Ships::TodoText.parts(text).map { |piece| piece.is_a?(Array) ? link_to(piece[0], piece[1], target: "_blank", rel: "noopener noreferrer", **link_options) : safe_join(piece.split("\n", -1), tag.br) })
   end
 
   # "usually about 2 days" (Ships::TypicalWait), or nil when there is too little data to say.

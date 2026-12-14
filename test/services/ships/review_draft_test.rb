@@ -128,4 +128,12 @@ class Ships::ReviewDraftTest < ActiveSupport::TestCase
     assert_kind_of Ships::ReviewDraft::Saved, Ships::ReviewDraft.save(@ship, { "answers" => { "name" => "no" } }, by: @reviewer, base: 1.hour.ago.iso8601, force: true)
     assert_raises(Ships::ReviewDraft::TooLarge) { Ships::ReviewDraft.save(@ship, { "note" => "x" * 20_000 }, by: @reviewer, force: true) }
   end
+
+  test "a to-do with a line break goes into the note as U+2028, and the page's note reads back as the same to-do" do
+    result = suggest(todos: [ "Fix the demo\nand say where", "Add a README\r\nwith a\ttab", "  ", "Plain" ])
+    assert_equal "saved", result.note
+    note = @ship.reload.review_draft["note"]
+    assert_equal "- Fix the demo\u2028and say where\n- Add a README\u2028with a tab\n- Plain", note
+    assert_equal [ "Fix the demo\nand say where", "Add a README\nwith a tab", "Plain" ], Ships::RequestChanges.todos_from(preset: "", note: note)
+  end
 end

@@ -133,6 +133,15 @@ class Notifications::EventDeliveryTest < ActiveSupport::TestCase
     assert_not_includes text, APP # the link is a Slack button, never in the text
   end
 
+  test "a to-do with a line break is one line in Slack and in the email" do
+    code(@user, D[7], HOUR)
+    ship = submit_ship(@project)
+    Ships::RequestChanges.call(ship: ship, reviewer: @reviewer, todos: [ "Make the demo link open\nand say which browser", "Add a README" ])
+    notification = Notification.find_by!(kind: "ship_changes_needed")
+    assert_includes text_for(notification), "\u2022 Make the demo link open and say which browser\n\u2022 Add a README\n"
+    assert_equal [ "Make the demo link open and say which browser", "Add a README" ], Notifications::Email::Content.build(notification, @user)[:todos]
+  end
+
   test "Slack lists at most five to-dos, then says how many more are on the ship page" do
     code(@user, D[7], HOUR)
     ship = submit_ship(@project)

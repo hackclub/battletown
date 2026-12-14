@@ -46,7 +46,7 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     find(".review-check[data-key=#{key}] [data-answer=#{answer}]").click
   end
 
-  def todo_values = all(".todo-list__row input", visible: :all).map(&:value).reject(&:empty?)
+  def todo_values = all(".todo-list__row textarea", visible: :all).map(&:value).reject(&:empty?)
 
   # The rows are rebuilt by script after an answer, so wait until they say what is expected (a row's value is not something Capybara can wait on).
   def assert_todos(expected)
@@ -67,7 +67,7 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     answer("name", "no")
     assert_todos [ NAME_TODO ]
 
-    find(".todo-list__row input").fill_in(with: "Use your real name on Hack Club Auth")
+    find(".todo-list__row textarea").fill_in(with: "Use your real name on Hack Club Auth")
     assert_todos [ "Use your real name on Hack Club Auth" ]
 
     answer("readme", "no")
@@ -92,7 +92,7 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     long = "CLI's must be released as either a package on a package host (PyPI, crates.io, npm, etc.), or built and attached to a release. #{"x" * 300}"
     assert_todos [ NAME_TODO, README_TODO ]
     find(".todo-list:not([hidden]) [data-todo-list-add]").click
-    all(".todo-list__row input").last.fill_in(with: long)
+    all(".todo-list__row textarea").last.fill_in(with: long)
     assert_todos [ NAME_TODO, README_TODO, long ]
     accept_confirm { find("[data-review-checklist-target=send]").click }
     assert_no_selector "[data-review-checklist-target=problem]:not([hidden])"
@@ -100,5 +100,42 @@ class ReviewTodosAfterEditTest < ApplicationSystemTestCase
     sleep 0.1 until @ship.reload.status_changes_needed? || Time.now > deadline
     assert @ship.status_changes_needed?, "the ship should be waiting on changes"
     assert_equal [ NAME_TODO, README_TODO, long ], @ship.review_todos
+  end
+
+  test "Shift+Return breaks a line inside a to-do and the row grows to hold it, Return still starts the next to-do, and the break is kept when it is sent" do
+    visit admin_ship_path(@ship)
+    assert_no_text "Checking GitHub..."
+    assert_no_text "Checking..."
+    all(".review-check[data-state=no]").map { |item| item["data-key"] }.each do |key|
+      find(".review-check[data-key=#{key}] [data-action='review-checklist#change']").click
+      answer(key, "yes")
+    end
+    answer("name", "no")
+    assert_todos [ NAME_TODO ]
+
+    row = find(".todo-list:not([hidden]) .todo-list__row textarea")
+    row.set("")
+    row.send_keys "Fix the demo link"
+    one_line = row.native.rect.height
+    row.send_keys [ :shift, :enter ]
+    row.send_keys "then check it on a phone"
+    assert_equal "Fix the demo link\nthen check it on a phone", row.value
+    assert_operator find(".todo-list:not([hidden]) .todo-list__row textarea").native.rect.height, :>, one_line + 10, "two lines are taller than one"
+    assert_equal "Fix the demo link\u2028then check it on a phone", find("#review-bar-note", visible: :all).value
+
+    row.send_keys :enter
+    assert_equal 2, all(".todo-list:not([hidden]) .todo-list__row textarea").size, "Return alone adds a row below"
+    send_keys "Add a README"
+
+    all(".todo-list:not([hidden]) .todo-list__row").last.hover
+    find(".todo-list:not([hidden]) .todo-list__row:last-child .todo-list__remove").click
+    assert_equal 1, all(".todo-list:not([hidden]) .todo-list__row textarea").size, "the x takes its own row away"
+    find(".todo-list:not([hidden]) [data-todo-list-add]").click
+    send_keys "Add a README"
+
+    accept_confirm { find("[data-review-checklist-target=send]").click }
+    deadline = Time.now + Capybara.default_max_wait_time
+    sleep 0.1 until @ship.reload.status_changes_needed? || Time.now > deadline
+    assert_equal [ "Fix the demo link\nthen check it on a phone", "Add a README" ], @ship.review_todos
   end
 end
