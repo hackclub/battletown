@@ -54,6 +54,11 @@ module ActiveSupport
     setup { @environment_before_test = ENV.to_h }
     teardown { ENV.replace(@environment_before_test) if @environment_before_test && ENV.to_h != @environment_before_test }
 
+    # The Unified YSWS DB search for a possible double claim (UnifiedYsws::DoubleClaim) never reaches Airtable from a test: by default it finds nothing, so a
+    # test that approves a ship is not stopped by "could not be checked". A test of the check itself sets a `searcher` (or passes a client of a stand-in).
+    setup { UnifiedYsws::DoubleClaim.searcher = ->(_ship, _email) { [] } }
+    teardown { UnifiedYsws::DoubleClaim.searcher = nil }
+
     # A ship submitted on an empty chain starts it (Bosses::Assign), and a test that cannot run inside a rolled-back transaction commits that
     # first boss, its settings row and the week figure. Left behind they would be the live boss of every test after it on this worker, and
     # `bosses_one_live` would refuse the next `make_boss`. The test's own teardown has already removed its users (and so its ships).

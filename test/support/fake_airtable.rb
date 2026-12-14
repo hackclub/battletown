@@ -10,8 +10,9 @@ require "uri"
 # without the right token. It records every request, and anything that is not a POST, PATCH or GET on the NPS records path is a violation
 # (`violations`), which AirtableStubHelper fails the test on; PATCH is a violation with any other config but the Loops users table's, which is ONLY
 # ever PATCHed (an upsert matched on Email, `upserts`): a POST or GET there is a violation. Given an
-# Airtable::UnifiedConfig it behaves like the Approved Projects table instead: the GET is the code URL lookup, and `seed` puts in rows that
-# are already there (another program's).
+# Airtable::UnifiedConfig it behaves like the Approved Projects table instead: the GET is the code URL lookup, the POST to its listRecords path is
+# the search with a formula in the body (Airtable::Client#search_unified: code URL, playable link or email, in any mix), and `seed` puts in rows that
+# are already there (another program's). Nothing else is allowed there.
 #
 #   fake = FakeAirtable.new(config)
 #   fake.on_post { |request, fake| [ 429, { "error" => "RATE_LIMIT_REACHED" }, { "Retry-After" => "7" } ] }
@@ -53,13 +54,29 @@ class FakeAirtable
   def on_get(&block) = @get_handlers << block
   def on_patch(&block) = @patch_handlers << block
 
-  def creates = requests.select { |request| request.verb == "POST" }
+  def creates = requests.select { |request| request.verb == "POST" && request.path == config.records_path }
+
+  # The searches a read-only config answered (POST to listRecords).
+  def searches = requests.select { |request| request.verb == "POST" && request.path == search_path }
   def lookups = requests.select { |request| request.verb == "GET" }
   def updates = requests.select { |request| request.verb == "PATCH" }
 
   def violations
-    requests.reject { |request| allowed_verbs.include?(request.verb) && request.path == config.records_path }
+    requests.reject { |request| allowed?(request) }
   end
+
+  def allowed?(request)
+    return true if search?(request)
+
+    allowed_verbs.include?(request.verb) && request.path == config.records_path
+  end
+
+  def read_only? = config.respond_to?(:read_only?) && config.read_only?
+
+  def search_path = "#{config.records_path}/listRecords"
+
+  # The one POST a read-only config may get: the search.
+  def search?(request) = read_only? && request.verb == "POST" && request.path == search_path
 
   # A read-only config (the Unified lookup) may only be read; only the NPS table (Airtable::Config) may be updated.
   def allowed_verbs
@@ -141,12 +158,14 @@ class FakeAirtable
   end
 
   def respond(request)
-    return [ 405, { "error" => "METHOD_NOT_ALLOWED" } ] unless allowed_verbs.include?(request.verb) && request.path == config.records_path
+    return [ 405, { "error" => "METHOD_NOT_ALLOWED" } ] unless allowed?(request)
 
     handlers = { "POST" => @post_handlers, "PATCH" => @patch_handlers }.fetch(request.verb, @get_handlers)
     handler = @mutex.synchronize { handlers.shift }
     return handler.call(request, self) if handler
     return [ 401, { "error" => { "type" => "AUTHENTICATION_REQUIRED" } } ] unless request.headers["authorization"] == "Bearer #{TOKEN}"
+
+    return search(request) if search?(request)
 
     { "POST" => :create, "PATCH" => (loops_table? ? :upsert : :update) }.fetch(request.verb, :lookup).then { |action| send(action, request) }
   end
@@ -242,6 +261,25 @@ class FakeAirtable
     found = @rows.select { |row| row[:fields][field] == value }
     found = found.first(request.query["maxRecords"].to_i) if request.query["maxRecords"].to_i.positive?
     [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => row[:fields].slice(*Array(request.query["fields"])) } } } ]
+  end
+
+  # The Approved Projects table's search: OR(FIND("key", LOWER({Code URL})), FIND("key", LOWER({Playable URL})), LOWER({Email}) = "email") in the JSON
+  # body, any term may be missing, at most maxRecords rows, only the fields asked for, by id. A formula it does not understand is a 422, as Airtable's would be.
+  def search(request)
+    body = request.json
+    formula = body.is_a?(Hash) ? body["filterByFormula"].to_s : ""
+    names = { config.code_url_field_name => config.field(:code_url), config.playable_url_field_name => config.field(:playable_url), config.email_field_name => config.field(:email) }
+    finds = formula.scan(/FIND\("([^"]+)", LOWER\(\{([^}]+)\}\)\)/)
+    equals = formula.scan(/LOWER\(\{([^}]+)\}\) = "([^"]+)"/)
+    return [ 422, { "error" => { "type" => "INVALID_FILTER_BY_FORMULA" } } ] unless formula.start_with?("OR(") && (finds + equals).any? && (finds.map(&:last) + equals.map(&:first)).all? { |name| names.key?(name) }
+    return [ 422, { "error" => { "type" => "INVALID_REQUEST_BODY" } } ] unless body["returnFieldsByFieldId"] == true
+
+    value = ->(row, name) { Array(row[:fields][names.fetch(name)]).join(" ").downcase }
+    found = @rows.select do |row|
+      finds.any? { |key, name| value.call(row, name).include?(key) } || equals.any? { |name, email| value.call(row, name) == email }
+    end
+    found = found.first(body["maxRecords"].to_i) if body["maxRecords"].to_i.positive?
+    [ 200, { "records" => found.map { |row| { "id" => row[:id], "createdTime" => "2026-12-02T12:00:00.000Z", "fields" => row[:fields].slice(*Array(body["fields"])) } } } ]
   end
 
   # The Approved Projects table: FIND("key", LOWER({Code URL})), at most maxRecords rows, only the fields[] asked for (like the real API).

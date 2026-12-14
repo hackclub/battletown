@@ -121,9 +121,11 @@ shared:
     default_retry_after_seconds: 30
     halt_cooldown_minutes: 10
 
-  # READ ONLY, as Save Point does it (Ship::EarlierShip): before a ship is sent, the rows of the Unified YSWS Projects DB's "Approved Projects"
-  # table that already carry its code URL are read, to write "Optional - Override Duplicate Justification". GET only: the client refuses any write
-  # with this config. Field ids verified against the table on 2026-12-03 (read only).
+  # READ ONLY, as Save Point does it (Ship::EarlierShip): the rows of the Unified YSWS Projects DB's "Approved Projects" table that carry a ship's
+  # code URL, its playable link, or the player's email are read (one search: Airtable::Client#search_unified, a POST to the table's listRecords
+  # path, which only reads), to find a possible double claim before approval (Ships::ApprovalBlockers) and to write "Optional - Override Duplicate
+  # Justification" before a ship is sent. Nothing is written with this config: the client refuses every create, update and other path.
+  # Field ids verified against the table on 2026-12-03 and 2026-12-14 (read only).
   unified_lookup:
     base_id: app3A5kJwYqxMLOgh
     table_id: tblzWWGUYHVH7Zyqf
@@ -136,8 +138,14 @@ shared:
       hours: fldX6BuA83jPVMH3N         # "Override Hours Spent"
       email: fldmqHE7RIvjvglfX         # "Email": only compared in memory to tell a teammate from the same person, never stored or logged
       program_name: fldVa0pJbIqczqwVM  # "YSWS–Name" (rollup)
-    # The code URL field's NAME: Save Point's formula names it.
+      playable_url: fld5plJTA93ugLnI2  # "Playable URL": compared in memory to the ship's demo link (possible double claim, Ships::ApprovalBlockers)
+      hours_justification: fldSMvlh1LIe3m7AX # "Override Hours Spent Justification": read in memory only, to see whether it names the ship's Hackatime project; never stored or logged
+      description: fldoLo6I6AhKO0clK   # "Description": same, in memory only
+      created: fldh8rUhEKOM0uFPt       # "Created": the record's creation time, used when it has no "Approved At"
+    # The code URL field's NAME: Save Point's formula names it. The two names below are the ones the double-claim search's formula needs (a formula can only name a field).
     code_url_field_name: "Code URL"
+    playable_url_field_name: "Playable URL"
+    email_field_name: "Email"
     lookup_max_records: 20
     min_interval_seconds: 1.0
     open_timeout_seconds: 5

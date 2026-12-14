@@ -101,7 +101,7 @@
         <p class="alert__title">Something stands in the way of approving</p>
         <% blockers.each do |blocker| %>
           <div class="field" data-review-checklist-target="blocker" data-overridable="<%= blocker.overridable %>">
-            <p><%= blocker.message %></p>
+            <p><%= blocker.message %><% blocker.links.each do |label, url| %> <%= link_to label, url, target: "_blank", rel: "noopener noreferrer" %><% end %></p>
             <% if blocker.overridable %>
               <label for="override-<%= blocker.key %>">Reason to approve anyway</label>
               <% earlier = (local_assigns[:history] || []).select { |other| other.id != ship.id && other.submitted_at && other.submitted_at < ship.submitted_at && other.approval_overrides[blocker.key.to_s].present? }.max_by(&:submitted_at) %>

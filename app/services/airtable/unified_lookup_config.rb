@@ -1,12 +1,13 @@
 module Airtable
-  # The READ-ONLY duplicate lookup in the Unified YSWS Projects DB's "Approved Projects" table, as Save Point makes it (Ship::EarlierShip in
-  # hackclub/savepoint): before an approved ship is sent, the rows that already carry its code URL are read, so the submission row can say why the
-  # code URL is there already ("Optional - Override Duplicate Justification"). From the `unified_lookup:` part of config/airtable.yml.
+  # The READ-ONLY lookup in the Unified YSWS Projects DB's "Approved Projects" table, as Save Point makes it (Ship::EarlierShip in
+  # hackclub/savepoint) and one step further: the rows that carry a ship's code URL, its playable link or the player's email are read (Airtable::Client
+  # #search_unified), before approval (a possible double claim, Ships::ApprovalBlockers) and before an approved ship is sent, so the submission row can
+  # say why the code URL is there already ("Optional - Override Duplicate Justification"). From the `unified_lookup:` part of config/airtable.yml.
   #
   # `read_only?` is true: Airtable::Client refuses to create anything with this config. Battletown writes nothing to this table.
-  class UnifiedLookupConfig < Data.define(:base_id, :table_id, :program_record_id, :fields, :code_url_field_name, :lookup_max_records, :min_interval,
+  class UnifiedLookupConfig < Data.define(:base_id, :table_id, :program_record_id, :fields, :code_url_field_name, :playable_url_field_name, :email_field_name, :lookup_max_records, :min_interval,
                                     :open_timeout, :read_timeout, :base_url)
-    LOGICAL_FIELDS = %i[code_url program approved_at hours email program_name].freeze
+    LOGICAL_FIELDS = %i[code_url program approved_at hours email program_name playable_url hours_justification description created].freeze
 
     def self.current
       @current ||= from_hash(Rails.application.config_for(:airtable).fetch(:unified_lookup))
@@ -22,7 +23,9 @@ module Airtable
         table_id: pattern(raw, :table_id, /\Atbl[A-Za-z0-9]{14}\z/),
         program_record_id: pattern(raw, :program_record_id, /\Arec[A-Za-z0-9]{14}\z/),
         fields: field_ids(raw.fetch(:fields)),
-        code_url_field_name: field_name(raw.fetch(:code_url_field_name)),
+        code_url_field_name: field_name(raw.fetch(:code_url_field_name), :code_url_field_name),
+        playable_url_field_name: field_name(raw.fetch(:playable_url_field_name), :playable_url_field_name),
+        email_field_name: field_name(raw.fetch(:email_field_name), :email_field_name),
         lookup_max_records: whole(raw, :lookup_max_records, max: 100),
         min_interval: interval(raw.fetch(:min_interval_seconds)),
         open_timeout: whole(raw, :open_timeout_seconds),
@@ -68,9 +71,9 @@ module Airtable
     private_class_method :field_ids
 
     # The name goes inside a formula's braces, so no character that could end it or the string around it.
-    def self.field_name(value)
+    def self.field_name(value, key)
       name = value.to_s
-      raise ArgumentError, "airtable.yml: unified_lookup.code_url_field_name must be a plain field name" unless name.match?(/\A[^{}"\\\p{Cntrl}]{1,100}\z/)
+      raise ArgumentError, "airtable.yml: unified_lookup.#{key} must be a plain field name" unless name.match?(/\A[^{}"\\\p{Cntrl}]{1,100}\z/)
 
       name
     end
@@ -78,7 +81,7 @@ module Airtable
 
     def field(logical) = fields[logical.to_sym]
 
-    # Reads only: the client creates nothing with this config.
+    # Reads only (a GET, or the POST to listRecords that searches): the client creates nothing with this config.
     def read_only? = true
 
     def marker? = false

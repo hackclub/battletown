@@ -25,4 +25,30 @@ namespace :unified do
   task retry_failed: :environment do
     puts "unified:retry_failed requeued=#{UnifiedYsws::Push.retry_failed}"
   end
+
+  desc "Read only: for every submitted or approved ship, ask the Unified YSWS DB whether another program already holds a record that could include its time (a possible double claim: the same code URL, the same playable link, or the same person naming one of its Hackatime projects). One line per ship and a totals line. Prints no email, name or address, reads fresh (not the cache) and writes nothing to the database or to Airtable; it waits the lookup interval between ships."
+  task audit_double_claims: :environment do
+    config = Airtable::UnifiedLookupConfig.current
+    totals = Hash.new(0)
+    Ship.where(status: %w[submitted approved]).order(:id).find_each do |ship|
+      verdict = UnifiedYsws::DoubleClaim.check(ship, force: true)
+      window = UnifiedYsws::Row.date_range(ship)
+      result = if verdict.unchecked?
+        totals[:not_checked] += 1
+        "not checked (#{verdict.reason})"
+      elsif verdict.possible.empty?
+        totals[:clear] += 1
+        "clear"
+      else
+        totals[:possible] += 1
+        verdict.possible.map do |claim|
+          "possible double claim #{claim.record_id} #{claim.program}, #{claim.approved_at ? "approved #{claim.approved_at}" : 'no approval date'}, " \
+            "#{claim.hours ? UnifiedYsws::Row.hours_text(claim.hours) : 'hours unknown'}, #{claim.ties.join(' and ')}"
+        end.join("; ")
+      end
+      puts "ship #{ship.id} #{ship.status} #{window}: #{result}"
+      sleep(config.min_interval) if config.min_interval.positive?
+    end
+    puts "unified:audit_double_claims ships=#{totals.values.sum} clear=#{totals[:clear]} possible_double_claims=#{totals[:possible]} not_checked=#{totals[:not_checked]}"
+  end
 end

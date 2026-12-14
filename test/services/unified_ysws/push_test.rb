@@ -35,7 +35,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     result = unified_run
 
     assert_equal [ 1, 2 ], [ result[:pushed], result[:requests] ]
-    assert_equal %w[GET], @unified.requests.map(&:verb)
+    assert_equal %w[POST], @unified.requests.map(&:verb), "one read-only search of the Unified table"
     assert_equal %w[POST], @fake.requests.map(&:verb)
     assert_equal 1, @hca.requests_for("GET", "/api/v1/me").size
     fields = @fake.creates.sole.records.sole["fields"]
@@ -76,18 +76,98 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_includes log, "unified.airtable run pushed=2"
   end
 
-  test "the Unified lookup is a GET of the code URL with a handful of fields by id; another program's row is named in the duplicate justification" do
+  test "the Unified search is one POST to listRecords with the formula in the body and a handful of fields by id; an older other-program row is named in the duplicate justification" do
     @unified.seed(L[:code_url] => "https://github.com/octo/space-farm", L[:program] => [ "recJAMEGAM000000" ], L[:program_name] => "jame gam",
                   L[:approved_at] => "2026-10-31", L[:hours] => 13.48, L[:email] => "someone@example.com")
     approved_ship
 
     unified_run
 
-    lookup = @unified.lookups.sole
-    assert_equal %(FIND("github.com/octo/space-farm", LOWER({Code URL}))), lookup.query["filterByFormula"]
-    assert_equal %i[code_url program approved_at hours email program_name].map { |name| L[name] }.sort, lookup.query["fields"].sort
+    search = @unified.searches.sole
+    assert_empty @unified.lookups, "no GET"
+    assert_empty search.query, "nothing, the email least of all, travels in the URL"
+    assert_equal %(OR(FIND("github.com/octo/space-farm", LOWER({Code URL})), FIND("octo.example.org/space-farm", LOWER({Playable URL})), LOWER({Email}) = "pat.example@example.com")),
+                 search.json["filterByFormula"]
+    assert_equal Airtable::UnifiedLookupConfig::LOGICAL_FIELDS.map { |name| L[name] }.sort, search.json["fields"].sort
     assert_includes @fake.rows.sole[:fields][F[:duplicate_justification]], "jame gam (approved 10/31/2026, 13.48 hours)"
     assert_equal 1, @unified.rows.size, "nothing was added to the Unified table"
+  end
+
+  # A ship in the shape of ship 21 (a different repository, the same playable link as another program's record): its window is 11/20 to 11/24.
+  def other_program_record(approved: "2026-11-25", name: "Scraps v2", code: "https://github.com/someone/elsewhere", playable: "https://octo.example.org/space-farm/", hours: 5.3, **extra)
+    @unified.seed({ L[:code_url] => code, L[:playable_url] => playable, L[:program] => [ "recSCRAPSV20000000" ], L[:program_name] => name, L[:approved_at] => approved, L[:hours] => hours,
+                    L[:email] => "pat.example@example.com" }.merge(extra).compact)
+  end
+
+  test "a possible double claim with no reason typed at approval is not sent: the row waits for a person as possible_double_claim, and a try again searches again" do
+    id = other_program_record
+    ship = approved_ship
+
+    result = unified_run
+
+    assert_equal [ 1, 0 ], [ result[:needs_review], result[:pushed] ]
+    assert_empty @fake.requests, "nothing was sent to the submission table"
+    assert_equal [ "needs_review", "possible_double_claim" ], [ push_of(ship).status, push_of(ship).last_error_code ]
+    assert_equal 1, @unified.searches.size
+
+    # The record goes away (or the person looks), then "Try again": the same path, searched afresh.
+    @unified.rows.clear
+    push_of(ship).resolve_as_missing!(now: NOW)
+    assert_equal 1, unified_run[:pushed]
+    assert_equal 2, @unified.searches.size
+    assert_not_includes @fake.rows.sole[:fields].to_s, id
+  end
+
+  test "a possible double claim with the reviewer's typed reason is sent with its facts and that reason, and without the automatic sentence" do
+    id = other_program_record
+    ship = approved_ship
+    ship.update_columns(approval_overrides: { "double_claim" => "Scraps v2 paid only the art; this ship is the code" })
+
+    assert_equal 1, unified_run[:pushed]
+
+    text = @fake.rows.sole[:fields][F[:duplicate_justification]]
+    assert_includes text, "Scraps v2 (approved 11/25/2026, 5.3 hours, same playable link)"
+    assert_includes text, "Reviewer's reason for approving: Scraps v2 paid only the art; this ship is the code."
+    assert_not_includes text, "is not claimed again"
+    assert_not_includes text, id
+  end
+
+  test "an older record and a possible double claim together: both are named, the reviewer's reason follows, and no sentence says the earlier time is not claimed again" do
+    other_program_record(approved: "2026-11-19", name: "Older")
+    other_program_record(approved: "2026-11-26", name: "Newer", hours: 2)
+    ship = approved_ship
+    ship.update_columns(approval_overrides: { "double_claim" => "Different hours, checked" })
+
+    assert_equal 1, unified_run[:pushed]
+
+    text = @fake.rows.sole[:fields][F[:duplicate_justification]]
+    assert_includes text, "Older (approved 11/19/2026, 5.3 hours)"
+    assert_includes text, "Newer (approved 11/26/2026, 2 hours, same playable link)"
+    assert_includes text, "Reviewer's reason for approving: Different hours, checked."
+    assert_not_includes text, "not claimed again"
+  end
+
+  test "an older record with the same playable link (approved before the window) gets the automatic sentence, and the row is sent" do
+    other_program_record(approved: "2026-11-19", name: "Older")
+    approved_ship
+
+    assert_equal 1, unified_run[:pushed]
+
+    text = @fake.rows.sole[:fields][F[:duplicate_justification]]
+    assert_includes text, "This playable link is already in the Unified YSWS DB: Older (approved 11/19/2026, 5.3 hours)."
+    assert_includes text, "so time those records counted before then is not claimed again"
+  end
+
+  test "the same code URL and an older record keeps today's wording, and a record of Battletown's own program is never a double claim" do
+    other_program_record(approved: "2026-10-31", name: "Older", code: "https://github.com/octo/space-farm", playable: nil)
+    @unified.seed(L[:code_url] => "https://github.com/octo/space-farm", L[:program] => [ @lookup_config.program_record_id ], L[:program_name] => "Battletown", L[:approved_at] => "2026-11-25",
+                  L[:hours] => 2, L[:email] => "pat.example@example.com")
+    approved_ship
+
+    assert_equal 1, unified_run[:pushed]
+    text = @fake.rows.sole[:fields][F[:duplicate_justification]]
+    assert_includes text, "This code URL is already in the Unified YSWS DB: Older (approved 10/31/2026, 5.3 hours)."
+    assert_not_includes text, "Battletown (approved"
   end
 
   test "settled rows are never sent again, and a row that is not due yet waits" do
@@ -314,7 +394,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
   test "a 422 on the Unified lookup (a formula it will not take) halts the run as schema drift: no create, the row waits, the page says so" do
     ship = approved_ship
     approved_ship(repo: "https://github.com/octo/moon-base")
-    @unified.on_get { [ 422, { "error" => { "type" => "INVALID_FILTER_BY_FORMULA", "message" => "bad formula" } } ] }
+    @unified.on_post { [ 422, { "error" => { "type" => "INVALID_FILTER_BY_FORMULA", "message" => "bad formula" } } ] }
 
     result = unified_run
 
@@ -339,7 +419,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   test "429 releases the row until Retry-After and ends the run; 401 halts and the next good run sends" do
     ship = approved_ship
-    @unified.on_get { [ 429, { "error" => "RATE_LIMIT_REACHED" }, { "Retry-After" => "7" } ] }
+    @unified.on_post { [ 429, { "error" => "RATE_LIMIT_REACHED" }, { "Retry-After" => "7" } ] }
     unified_run
     assert_equal [ "pending", 0, NOW + 7.seconds, "rate_limited" ], push_of(ship).then { |push| [ push.status, push.attempts, push.next_attempt_at, push.last_error_code ] }
 
@@ -579,7 +659,7 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
   # --- create only ---
 
-  test "only GET and POST on the submission path and only GET on the Unified path: never PATCH, PUT or DELETE, never a write to Unified" do
+  test "only GET and POST on the submission path and only the read-only search on the Unified path: never PATCH, PUT or DELETE, never a write to Unified" do
     approved_ship
     approved_ship(repo: "https://github.com/octo/moon-base", attempts: 1, in_flight_at: NOW - 10.minutes, create_attempted_at: NOW - 10.minutes)
     refuses(503)
@@ -590,7 +670,8 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
 
     assert_operator @hca.requests_for("GET", "/api/v1/me").size, :>, calls, "Hack Club Auth was consulted again"
     assert_equal %w[GET POST], @fake.requests.map(&:verb).uniq.sort
-    assert_equal %w[GET], @unified.requests.map(&:verb).uniq
+    assert_equal %w[POST], @unified.requests.map(&:verb).uniq, "only the search"
+    assert_equal [ @unified.search_path ], @unified.requests.map(&:path).uniq
     assert_raises(ArgumentError) { Airtable::Client.new(config: @lookup_config, pacer: @pacer).create_records([ { L[:code_url] => "x" } ]) }
     assert_equal [ :update_records ], Airtable::Client.public_instance_methods(false).grep(/update|delete|upsert|patch|put|destroy/), "the one update is for NPS rows"
     [ @config, @lookup_config ].each do |config|

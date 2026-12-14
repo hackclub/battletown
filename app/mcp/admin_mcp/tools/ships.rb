@@ -65,7 +65,7 @@ module AdminMcp::Tools::Ships
                   reviewer_ai_hours: ship.reviewer_ai_hours&.to_f, reviewer_ai_reason: ship.reviewer_ai_reason, reviewer_art_hours: ship.reviewer_art_hours&.to_f },
         repository: repository(activity, Ships::Readme.call(ship, format: :text), Ships::RepoOwnership.call(ship, activity)), hackatime: hackatime(activity), code_range: Ships::CodeRange.call(ship, activity), originality: originality, lapse_recordings: lapse.rows.map { it.slice(:name, :at, :duration, :url) }, lapse_checked: lapse.known,
         screenshots: screenshots(ship), quests: quests(review),
-        approval_blockers: Ships::ApprovalBlockers.call(ship).map { { key: it.key, message: it.message, overridable: it.overridable } },
+        approval_blockers: Ships::ApprovalBlockers.call(ship).map { { key: it.key, message: it.message, overridable: it.overridable, links: it.links.map(&:last) } },
         checklist: checklist(ship, review, activity, originality),
         review_draft: ship.review_draft, review_draft_updated_at: ship.review_draft_updated_at, review_draft_updated_by: AdminMcp::Present.staff(ship.review_draft_updated_by),
         decision: decision(ship),
