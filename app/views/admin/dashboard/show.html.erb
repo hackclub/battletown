@@ -1,7 +1,8 @@
 <% content_for :title, "Admin" %>
 <%# What waits on staff, live, straight under the heading and before anything that has to be worked out. A tile is a link to its filtered queue;
     big and warm while something is in it, quiet at zero. The NPS tile is the survey score, not a queue: quiet, and red only while answers are not
-    reaching Airtable (failed, needs review or a halted push), with the score kept plain so it does not read as the thing in trouble. %>
+    reaching Airtable (failed, needs review or a halted push), with the score kept plain so it does not read as the thing in trouble. Next to it, the score over the last 10 days (every answer),
+    which is never red: the sync problems show on the 30-day tile. %>
 <% tiles = [
      { label: "Ships waiting", count: @waiting.ships, path: admin_ships_path, hint_always: true, hint: (@waiting.oldest_at ? ["oldest #{admin_wait_text(@waiting.oldest_at)}", ("#{@waiting.ships_flagged} on a flagged project" if @waiting.ships_flagged.positive?)].compact.join(" · ") : "none waiting"), tone: :hot },
      { label: "Orders requested", count: @waiting.orders_requested, path: admin_orders_path(status: "requested"), tone: :hot },
@@ -14,7 +15,11 @@
         shown: (@nps.score.nil? ? safe_join([ tag.span("–", aria: { hidden: true }), tag.span("no score yet", class: "visually-hidden") ]) : @nps.score.to_s),
         on: @waiting.nps.positive?, path: admin_nps_path(view: "latest", anchor: ("nps-airtable" if @waiting.nps.positive?)), tone: :alert, score: true,
         hint: (@waiting.nps.positive? ? pluralize(@waiting.nps, "Airtable sync problem") : "#{pluralize(@nps.promoters + @nps.passives + @nps.detractors, 'person')}, last 30 days"),
-        hint_always: true } if @nps)
+        hint_always: true } if @nps),
+     ({ label: safe_join([ tag.abbr("NPS", title: "Net Promoter Score: promoters minus detractors, as a percent of answers. Every answer from the last #{Nps::Stats::RECENT_DAYS} days."), ", #{Nps::Stats::RECENT_DAYS} days" ]),
+        shown: (@nps_recent.nps.nil? ? safe_join([ tag.span("–", aria: { hidden: true }), tag.span("no score yet", class: "visually-hidden") ]) : @nps_recent.nps.to_s),
+        on: false, path: admin_nps_path(view: "10d"), tone: :alert, score: true,
+        hint: pluralize(@nps_recent.responses, "answer"), hint_always: true } if @nps_recent)
    ].compact %>
 <div class="container container--wide admin-dashboard">
   <header class="admin-dashboard__head">

@@ -498,6 +498,24 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_select "a.admin-tile[href=?]", admin_nps_path(view: "latest"), text: /no score yet\s*NPS\s*0 people, last 30 days/m
   end
 
+  test "the dashboard has a 10-day card: every recent answer, older ones left out, never red" do
+    answer(@teen, 10, at: 2.days.ago)
+    answer(@teen, 3, at: 1.day.ago, window: 1.day.ago.to_date)
+    answer(@teen, 2, at: 20.days.ago)
+    queued_answer(status: "failed", last_error_code: "invalid_value")
+    sign_in_admin
+    get admin_root_path
+    assert_select "a.admin-tile[href=?]", admin_nps_path(view: "10d"), text: /0\s*NPS, 10 days\s*2 answers/m
+    assert_select "a.admin-tile--alert[href=?]", admin_nps_path(view: "10d"), 0
+  end
+
+  test "the 10-day card shows a dash with no recent answers" do
+    answer(@teen, 9, at: 20.days.ago)
+    sign_in_admin
+    get admin_root_path
+    assert_select "a.admin-tile[href=?]", admin_nps_path(view: "10d"), text: /no score yet\s*NPS, 10 days\s*0 answers/m
+  end
+
   test "the dashboard card does not read the outbox while the survey flag is off" do
     queued_answer(status: "failed", last_error_code: "invalid_value")
     sign_in_admin
