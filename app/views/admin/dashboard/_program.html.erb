@@ -57,7 +57,7 @@
     <% nps = data.nps %>
     <% svg, legend = admin_split([ { label: "Promoters", count: nps.promoters }, { label: "Passives", count: nps.passives }, { label: "Detractors", count: nps.detractors } ], label: "Survey answers") %>
     <figure class="admin-split admin-split--chart">
-      <figcaption><span class="admin-chart__name"><abbr title="Net Promoter Score: promoters minus detractors, as a percent of answers. The big score counts one per person, their newest answer in the last 30 days. The 10 days score counts every answer from the last 10 days.">Survey</abbr></span><strong><%= nps.score.nil? ? "–" : nps.score %></strong><small>score</small><small><%= link_to "10 days: #{nps.recent_score.nil? ? '–' : (nps.recent_score.positive? ? '+' : '') + nps.recent_score.to_s}", admin_nps_path(view: "10d") %></small></figcaption>
+      <figcaption><span class="admin-chart__name"><abbr title="Net Promoter Score: promoters minus detractors, as a percent of answers. The big score counts one per person, their newest answer in the last 30 days. The 10 days score counts every answer from the last 10 days.">Survey</abbr></span><strong><%= nps.score.nil? ? "–" : nps.score %></strong><small>score</small><small><%= link_to "10 days: #{nps.recent_score.nil? ? '–' : nps.recent_score}", admin_nps_path(view: "10d") %></small></figcaption>
       <%= svg %>
       <ul class="admin-split__legend">
         <% legend.each do |row| %><li><i class="admin-split__swatch admin-tone-<%= row[:tone] %>" aria-hidden="true"></i><span><%= row[:label] %></span><b><%= number_with_precision(row[:percent], precision: 0) %>%</b><small><%= number_with_delimiter(row[:count]) %></small></li><% end %>
