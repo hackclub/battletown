@@ -29,6 +29,7 @@ module Ships
         notes << "The Unified YSWS DB was not checked"
       else
         flags.concat(unified_flags(ship, verdict))
+        notes << verdict.more_note if verdict.more_note
         notes << "This player also had #{verdict.recent} #{'record'.pluralize(verdict.recent)} approved in other programs since this ship's window began (#{UnifiedYsws::Row.us_date(ship.window_start_date)})" if verdict.recent.positive?
       end
       { status: flags.any? ? "flagged" : "clear", flags: flags, notes: notes }

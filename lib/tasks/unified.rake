@@ -46,6 +46,7 @@ namespace :unified do
             "#{claim.hours ? UnifiedYsws::Row.hours_text(claim.hours) : 'hours unknown'}, #{claim.ties.join(' and ')}"
         end.join("; ")
       end
+      result += " (#{verdict.more_note})" if verdict.more_note
       puts "ship #{ship.id} #{ship.status} #{window}: #{result}"
       sleep(config.min_interval) if config.min_interval.positive?
     end

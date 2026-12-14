@@ -141,13 +141,23 @@ class UnifiedYsws::DoubleClaimTest < ActiveSupport::TestCase
     assert_empty blockers
   end
 
-  test "a check that cannot run is the double_claim_unchecked blocker, never an exception: no token, a 5xx, a 429, a 422, a timeout" do
+  test "no token blocks approval only in production: elsewhere there is no blocker, and Originality still says the DB was not checked" do
     ENV.delete("AIRTABLE_TOKEN")
-    assert_equal [ "double_claim_unchecked" ], blockers
     assert_equal "no_token", verdict.reason
-    assert_empty @unified.requests
-    ENV["AIRTABLE_TOKEN"] = FakeAirtable::TOKEN
+    assert_not Ships::ApprovalBlockers.enforce_without_token?, "the test environment is not production"
+    assert_empty blockers
+    assert_includes Ships::Originality.call(@ship, info: { fork: false })[:notes], "The Unified YSWS DB was not checked"
 
+    # Production only, and only for the block: Rails.env is put back exactly as it was.
+    stub_method(Rails, :env, -> { ActiveSupport::EnvironmentInquirer.new("production") }) do
+      assert Ships::ApprovalBlockers.enforce_without_token?
+      assert_equal [ "double_claim_unchecked" ], blockers
+    end
+    assert_not Rails.env.production?
+    assert_empty @unified.requests
+  end
+
+  test "a check that cannot run is the double_claim_unchecked blocker, never an exception: a 5xx, a 429, a 422, a timeout" do
     { 500 => "server_error", 429 => "rate_limited", 422 => "invalid_request", :hang => "timeout" }.each do |status, code|
       2.times { @unified.on_post { status == :hang ? :hang : [ status, { "error" => "X" } ] } }
       result = verdict
@@ -162,6 +172,49 @@ class UnifiedYsws::DoubleClaimTest < ActiveSupport::TestCase
     assert_equal [ "double_claim_unchecked", "The Unified YSWS DB could not be checked for an earlier claim on this work. Try again, or type a reason to approve anyway.", true ],
                  [ blocker.key, blocker.message, blocker.overridable ]
     assert_includes Ships::Originality.call(@ship, info: { fork: false })[:notes], "The Unified YSWS DB was not checked"
+  end
+
+  test "the review path reads with short timeouts (3 s to open, 6 s to read) and the push and the audit with the config's own (5 s and 20 s)" do
+    config = Airtable::UnifiedLookupConfig.from_hash(Rails.application.config_for(:airtable).fetch(:unified_lookup)) # the committed file, not this test's quick ones
+    assert_equal [ 3, 6, 5, 20 ], [ config.review_open_timeout, config.review_read_timeout, config.open_timeout, config.read_timeout ]
+    used = []
+    spy = Class.new do
+      define_method(:initialize) { |config:, sink:| (@config = config) && (@sink = sink) }
+      define_method(:search_unified) { |**| @sink << [ @config.open_timeout, @config.read_timeout ] && [] }
+    end
+    searcher = ->(config) { spy.new(config: config, sink: used) }
+    stub_method(Airtable::Client, :new, ->(config:, **) { searcher.call(config) }) do
+      UnifiedYsws::DoubleClaim.check(@ship.reload, config: config)  # the review page and the approve request
+      UnifiedYsws::DoubleClaim.check(@ship, force: true, config: config) # the push and the audit task
+    end
+    assert_equal [ [ 3, 6 ], [ 5, 20 ] ], used
+  end
+
+  test "a read that outlasts the review timeout is an unchecked verdict, kept for about half a minute, not a hang" do
+    config = @lookup_config.with(read_timeout: 20, review_read_timeout: 1)
+    @unified.on_post { :hang }
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    result = UnifiedYsws::DoubleClaim.check(@ship.reload, config: config)
+    assert_equal [ "timeout", true ], [ result.reason, result.unchecked? ]
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5
+  end
+
+  test "a search that fills lookup_max_records (100) or comes back with an offset is read as far as it goes, with a note, and is not paged" do
+    assert_equal 100, Airtable::UnifiedLookupConfig.from_hash(Rails.application.config_for(:airtable).fetch(:unified_lookup)).lookup_max_records
+    seed
+    @unified.on_post { |_request, fake| [ 200, { "records" => fake.rows.first(1).map { |row| { "id" => row[:id], "createdTime" => "2026-12-14T10:00:00.000Z", "fields" => row[:fields] } }, "offset" => "itrNEXT/recNEXT" } ] }
+
+    result = verdict
+
+    assert_equal [ :checked, true ], [ result.status, result.more ]
+    assert_equal "more than 100 records matched; only the first 100 were read", result.more_note
+    assert_equal 1, @unified.searches.size, "the offset is not followed"
+    assert_includes Ships::Originality.call(@ship, info: { fork: false }, lookup: ->(_ship) { result })[:notes], "more than 100 records matched; only the first 100 were read"
+    assert_equal true, UnifiedYsws::DoubleClaim::Verdict.from_cache(result.to_cache).more
+
+    @unified.rows.clear
+    seed
+    assert_not verdict.more, "a short answer with no offset carries no note"
   end
 
   test "one approval makes one Airtable request: the verdict is cached for a few minutes, an unchecked one only for about half a minute" do
@@ -200,7 +253,7 @@ class UnifiedYsws::DoubleClaimTest < ActiveSupport::TestCase
     assert_includes cached, "same playable link"
     [ EMAIL, "private words", "private description", "Hackatime projects submitted", "zanethedev", "zane" ].each { |secret| assert_not_includes cached.downcase, secret.downcase, secret }
     assert_equal %w[approved_at created_at hours kinds phrases possible programs record_id ties], UnifiedYsws::DoubleClaim.check(@ship).to_cache["claims"].sole.keys.sort
-    assert_equal [ "reason", "recent", "status", "claims" ].sort, UnifiedYsws::DoubleClaim.check(@ship).to_cache.keys.sort
+    assert_equal [ "reason", "recent", "status", "claims", "more" ].sort, UnifiedYsws::DoubleClaim.check(@ship).to_cache.keys.sort
   end
 
   test "the search sends the email only in the body, and the player is never named in a log line" do
@@ -245,6 +298,10 @@ class UnifiedYsws::DoubleClaimTest < ActiveSupport::TestCase
     assert_equal 3, @unified.searches.size, "every ship read fresh (the stale cached verdict was ignored)"
     assert_equal "stale", Rails.cache.read(cache_key)["reason"], "and the cache was left alone"
     assert_empty @unified.violations
+
+    @unified.on_post { |_request, fake| [ 200, { "records" => [], "offset" => "itrNEXT/recNEXT" } ] }
+    out, = capture_io { Rake::Task["unified:audit_double_claims"].tap(&:reenable).invoke }
+    assert_includes out, "ship #{@ship.id} approved 12/11/2026-12/12/2026: clear (more than 100 records matched; only the first 100 were read)"
 
     ENV.delete("AIRTABLE_TOKEN")
     out, = capture_io { Rake::Task["unified:audit_double_claims"].tap(&:reenable).invoke }

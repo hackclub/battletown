@@ -135,7 +135,7 @@ module Admin
                                        quest_ids: done.quests.paid.map(&:quest_id).join(","), quest_coins: done.quests.coins })
           if done.ship.approval_overrides.any?
             AdminAudit.record!(actor: current_user, action: "ship_approval_overridden", subject: @ship,
-                               metadata: done.ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: @ship.id))
+                               metadata: Ships::ApprovalBlockers.audit_metadata(done.ship))
           end
           @ship.update_columns(review_record: Ships::ReviewCarry.record(@ship), review_draft: {}, review_draft_updated_at: nil, review_draft_updated_by_id: nil)
           Ships::Claim.release(@ship)
