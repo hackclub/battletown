@@ -141,7 +141,7 @@
           submission table for <code>ship-&lt;ship number&gt;-bt</code> in Additional Justification (or "Battletown Ship ID" <code>ship-&lt;ship number&gt;</code> when that column exists). <code>refused_422</code>: Airtable kept refusing this one
           ship while others went through. <code>simulated_time</code>: the ship's dates hold a staff member's simulated time; it is never sent.
           <code>possible_double_claim</code>: the Unified YSWS DB has a record from another program for the same code URL, playable link, or the same person and Hackatime project, approved on or after this ship's first day, and the reviewer gave no reason for approving anyway
-          (the ship was approved before that check existed, or the other record appeared after). Nothing is sent. Open the ship's review page to see the record; if it is fine, add the row to Airtable by hand and press "It is in Airtable". "Try again" searches Unified again and sends the row once the record is gone. <code>no_screenshot</code>, <code>screenshot_not_in_r2</code>,
+          (the ship was approved before that check existed, or the other record appeared after). Nothing is sent. Open the ship's review page to see the record; if it is fine, add the row to Airtable by hand and press "It is in Airtable". "Try again" searches Unified again and sends the row once the record is gone. To send it anyway, type why in "Reason to send anyway" and press "Send with this reason": the reason is kept on the ship, written in the audit log like an approval reason, and goes into the row as the reviewer's reason. <code>no_screenshot</code>, <code>screenshot_not_in_r2</code>,
           <code>no_playable_url</code>, <code>no_email</code>, <code>signin_expired</code>: something the row needs is missing. Fix the cause, then
           press "Try again". A try never creates blindly: a ship a create was ever sent for is first looked up by its Ship ID, and created only if
           it is not there. "It is in Airtable" just marks it done. Neither button changes Airtable.
@@ -160,6 +160,14 @@
                   <td class="admin-nps__actions">
                     <%= button_to "It is in Airtable", admin_unified_resolve_path(id: row.id, outcome: "pushed"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: it is in Airtable" %>
                     <%= button_to "Try again", admin_unified_resolve_path(id: row.id, outcome: "missing"), class: "btn btn--sm", form: { data: { turbo: false } }, "aria-label": "Outbox #{row.id}: try once more (looks it up by its Ship ID reference first)" %>
+                    <% if row.error_code == "possible_double_claim" %>
+                      <%= form_with url: admin_unified_send_with_reason_path, method: :post, local: true, class: "admin-unified__reason", data: { turbo: false } do |form| %>
+                        <%= form.hidden_field :id, value: row.id, id: nil %>
+                        <%= form.label :reason, "Reason to send anyway", for: "unified-reason-#{row.id}", class: "visually-hidden" %>
+                        <%= form.text_field :reason, id: "unified-reason-#{row.id}", class: "input", required: true, maxlength: Ships::ApprovalBlockers::REASON_MAX, placeholder: "Reason to send anyway", autocomplete: "off" %>
+                        <%= form.submit "Send with this reason", class: "btn btn--sm", "aria-label": "Outbox #{row.id}: send with this reason", data: { disable_with: false } %>
+                      <% end %>
+                    <% end %>
                   </td>
                 </tr>
               <% end %>

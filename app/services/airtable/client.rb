@@ -51,6 +51,12 @@ module Airtable
     EMAIL_KEY = /\A[a-z0-9._%+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\z/
     # The one path (after the table's records path) a read-only config may POST to: Airtable's search, which never changes a row.
     LIST_RECORDS = "listRecords"
+
+    # What search_unified returns: the rows (an Array), and `more` when Airtable says others matched too (an offset came back) or the search filled
+    # lookup_max_records (so there may be more). Not paged: the caller says so.
+    class Results < Array
+      attr_accessor :more
+    end
     LOOPBACK = %w[127.0.0.1 ::1 localhost].freeze
     # Raised before a connection exists: nothing was sent.
     CONNECT_ERRORS = [ SocketError, SystemCallError, Net::OpenTimeout, OpenSSL::SSL::SSLError, IOError ].freeze
@@ -229,12 +235,14 @@ module Airtable
 
       wanted = @config.fields.values
       body = { "filterByFormula" => "OR(#{terms.join(', ')})", "maxRecords" => @config.lookup_max_records, "returnFieldsByFieldId" => true, "fields" => wanted }
-      records_in(send_request("POST", body: JSON.generate(body), path: "#{@config.records_path}/#{LIST_RECORDS}")).map do |record|
+      response = send_request("POST", body: JSON.generate(body), path: "#{@config.records_path}/#{LIST_RECORDS}")
+      rows = records_in(response).map do |record|
         id = record["id"]
         raise Error::ServerError.new(code: "bad_response", status: 200) unless id.to_s.match?(RECORD_ID)
 
         { "id" => id, "createdTime" => record["createdTime"].to_s.first(30).presence, "fields" => record["fields"].is_a?(Hash) ? record["fields"].slice(*wanted) : {} }
       end
+      Results.new(rows).tap { |results| results.more = parse(response)&.fetch("offset", nil).present? || rows.size >= @config.lookup_max_records }
     end
 
     # Read-only: every row of the approved-projects table whose program name (a rollup) contains `program`, as { "id" => ..., "fields" => {...} }.

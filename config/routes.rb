@@ -286,6 +286,7 @@ Rails.application.routes.draw do
     get "unified", to: "unified#show", as: :unified, format: false
     post "unified/retry", to: "unified#retry_failed", as: :unified_retry, format: false
     post "unified/resolve", to: "unified#resolve", as: :unified_resolve, format: false
+    post "unified/send_with_reason", to: "unified#send_with_reason", as: :unified_send_with_reason, format: false
     # Each program's matches (/admin/crescent, /admin/terra): find someone's ships by the email they used there and attach them to a Battletown
     # account by hand; the lookup's status.
     YswsImport::PROGRAMS.each do |program|

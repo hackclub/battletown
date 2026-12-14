@@ -6,7 +6,7 @@ module Airtable
   #
   # `read_only?` is true: Airtable::Client refuses to create anything with this config. Battletown writes nothing to this table.
   class UnifiedLookupConfig < Data.define(:base_id, :table_id, :program_record_id, :fields, :code_url_field_name, :playable_url_field_name, :email_field_name, :lookup_max_records, :min_interval,
-                                    :open_timeout, :read_timeout, :base_url)
+                                    :open_timeout, :read_timeout, :review_open_timeout, :review_read_timeout, :base_url)
     LOGICAL_FIELDS = %i[code_url program approved_at hours email program_name playable_url hours_justification description created].freeze
 
     def self.current
@@ -30,6 +30,8 @@ module Airtable
         min_interval: interval(raw.fetch(:min_interval_seconds)),
         open_timeout: whole(raw, :open_timeout_seconds),
         read_timeout: whole(raw, :read_timeout_seconds),
+        review_open_timeout: whole(raw, :review_open_timeout_seconds),
+        review_read_timeout: whole(raw, :review_read_timeout_seconds),
         base_url: Config::DEFAULT_BASE_URL
       )
     end

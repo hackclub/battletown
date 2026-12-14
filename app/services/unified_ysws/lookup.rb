@@ -39,10 +39,11 @@ module UnifiedYsws
       def code_or_playable? = ties.any? { |tie| tie.kind != :person_project }
     end
 
-    attr_reader :entries, :count_recent
+    attr_reader :entries, :count_recent, :more
 
     # `key` is the ship's code URL key and `playable_key` its playable link's key (either may be nil), `email` the player's.
-    def initialize(records, ship:, key:, email:, config: Airtable::UnifiedLookupConfig.current, playable_key: nil)
+    def initialize(records, ship:, key:, email:, config: Airtable::UnifiedLookupConfig.current, playable_key: nil, more: false)
+      @more = more
       @ship = ship
       @email = email.to_s.strip.downcase
       @config = config

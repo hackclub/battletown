@@ -96,8 +96,10 @@ export default class extends Controller {
     if (data.repo === "private") this.auto("public_repo", "no")
 
     const original = data.originality || {}
-    const lines = [...(original.flags || []), ...(original.notes || [])]
-    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${lines.join("; ")}.` : `Nothing found against it.${lines.length ? ` (${lines.join("; ")}.)` : ""}`)
+    // The flags are one sentence ("a; b."), and each note (what could not be checked, the player's other records) is a sentence of its own.
+    const flags = original.flags || []
+    const notes = (original.notes || []).map((note) => ` ${note}.`).join("")
+    this.evidence("original", original.status === "flagged" ? `Flagged automatically: ${flags.join("; ")}.${notes}` : `Nothing found against it.${notes}`)
     if (original.status === "flagged") this.auto("original", "no")
     if (original.status === "clear") this.auto("original", "yes")
 
