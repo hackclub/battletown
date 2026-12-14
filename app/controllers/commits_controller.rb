@@ -2,6 +2,7 @@
 class CommitsController < ApplicationController
   before_action :require_login
   before_action :require_onboarded
+  background_endpoint :poll # the commit-watch controller's once-a-minute check; see BackgroundRequests
 
   # "I don't use GitHub" (step 1, or any state where GitHub gives no usable answer): the player stays in the manual mode (a git link, then "I've committed")
   # until they connect GitHub. A player who is connected but has no usable repository may choose it too, so nobody is stuck.
