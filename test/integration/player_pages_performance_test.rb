@@ -77,7 +77,7 @@ class PlayerPagesPerformanceTest < ActionDispatch::IntegrationTest
     assert_statements_at_most BOUNDS[:avatar], player_avatar_path(other.public_slug)
   end
 
-  test "a dashboard with no project yet asks Hackatime once, not once for the auto-link and again for the list" do
+  test "a dashboard with no project yet asks Hackatime once, for the list" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "space-farm" }, { "name" => "second" } ] } ] }
     connect_hackatime(@user)
@@ -92,7 +92,7 @@ class PlayerPagesPerformanceTest < ActionDispatch::IntegrationTest
     assert_equal 0, @user.projects.count, "two names: nothing is linked behind the player's back"
   end
 
-  test "a dashboard that links the only Hackatime project asks again for the list, which no longer offers it" do
+  test "a dashboard with one Hackatime project links nothing, offers that name, and asks Hackatime once" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "only-one" } ] } ] }
     connect_hackatime(@user)
@@ -100,8 +100,9 @@ class PlayerPagesPerformanceTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     fake.requests.clear
     get dashboard_path
-    assert_equal 1, @user.projects.count
-    assert_operator fake.requests_for("GET", "/api/v1/authenticated/projects").size, :<=, 2
+    assert_equal 0, @user.projects.count
+    assert_select "input[value='only-one'][checked]"
+    assert_equal 1, fake.requests_for("GET", "/api/v1/authenticated/projects").size
   end
 
   test "a warm process serves a shop picture again without reading its bytes" do
