@@ -44,19 +44,26 @@ module UnifiedYsws
 
     # status: :checked or :unchecked; claims: every other-program record tied to the ship (`possible` says which could include its time); recent: how many of
     # the player's other-program records approved since the window began no tie names (information only); reason: why it was not checked (a short code).
-    Verdict = Data.define(:status, :claims, :recent, :reason) do
+    MORE_NOTE = "more than %d records matched; only the first %d were read".freeze
+
+    Verdict = Data.define(:status, :claims, :recent, :reason, :more) do
+      def initialize(status:, claims:, recent:, reason:, more: false) = super
+
       def unchecked? = status == :unchecked
+
+      # Said by Originality and the audit when the search filled its page: only the first rows were read.
+      def more_note(config = Airtable::UnifiedLookupConfig.current) = (format(MORE_NOTE, config.lookup_max_records, config.lookup_max_records) if more)
 
       def possible = claims.select(&:possible)
 
-      def to_cache = { "status" => status.to_s, "reason" => reason, "recent" => recent, "claims" => claims.map { |claim| claim.to_h.transform_keys(&:to_s) } }
+      def to_cache = { "status" => status.to_s, "reason" => reason, "recent" => recent, "more" => more, "claims" => claims.map { |claim| claim.to_h.transform_keys(&:to_s) } }
 
       def self.from_cache(hash)
         claims = Array(hash["claims"]).map do |raw|
           Claim.new(record_id: raw["record_id"], programs: raw["programs"], approved_at: raw["approved_at"], created_at: raw["created_at"], hours: raw["hours"],
                     kinds: raw["kinds"], ties: raw["ties"], phrases: raw["phrases"], possible: raw["possible"])
         end
-        new(status: hash["status"].to_sym, claims: claims, recent: hash["recent"].to_i, reason: hash["reason"])
+        new(status: hash["status"].to_sym, claims: claims, recent: hash["recent"].to_i, reason: hash["reason"], more: hash["more"] == true)
       end
 
       def self.unchecked(reason) = new(status: :unchecked, claims: [], recent: 0, reason: reason.to_s)
@@ -72,6 +79,8 @@ module UnifiedYsws
           cached = Rails.cache.read(cache_key(ship))
           return Verdict.from_cache(cached) if cached.is_a?(Hash)
         end
+        # The reviewer is waiting on the check made from the review path: shorter timeouts (the audit and the push keep the config's own).
+        config = config.with(open_timeout: [ config.open_timeout, config.review_open_timeout ].min, read_timeout: [ config.read_timeout, config.review_read_timeout ].min) unless force
         verdict = fresh(ship, client: client, config: config)
         Rails.cache.write(cache_key(ship), verdict.to_cache, expires_in: verdict.unchecked? ? UNCHECKED_FOR : LIVE_FOR) unless force
         verdict
@@ -91,7 +100,7 @@ module UnifiedYsws
         else
           (client || Airtable::Client.new(config: config)).search_unified(code_key: code_key, playable_key: playable_key, email: email)
         end
-        Lookup.new(records, ship: ship, key: code_key, playable_key: playable_key, email: email, config: config)
+        Lookup.new(records, ship: ship, key: code_key, playable_key: playable_key, email: email, config: config, more: records.respond_to?(:more) && records.more)
       end
 
       # The Verdict for a Lookup already made.
@@ -100,7 +109,7 @@ module UnifiedYsws
           Claim.new(record_id: entry.record_id, programs: entry.program_names, approved_at: entry.approved_at, created_at: entry.created_at, hours: entry.hours,
                     kinds: entry.ties.map { |tie| tie.kind.to_s }.uniq, ties: entry.ties.map(&:label), phrases: entry.ties.map { |tie| phrase(tie) }, possible: lookup.possible.include?(entry))
         end
-        Verdict.new(status: :checked, claims: claims.sort_by { |claim| [ claim.approved_at.to_s, claim.record_id ] }, recent: lookup.count_recent, reason: nil)
+        Verdict.new(status: :checked, claims: claims.sort_by { |claim| [ claim.approved_at.to_s, claim.record_id ] }, recent: lookup.count_recent, reason: nil, more: lookup.more)
       end
 
       private

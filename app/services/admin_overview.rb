@@ -34,7 +34,7 @@ module AdminOverview
   # total_seconds: all approved time; per_day_seconds: the average of the 7 complete days before today; days_left: to the program end (nil when unset).
   Pace = Data.define(:total_seconds, :per_day_seconds, :days_left, :ends_on, :projected_seconds)
   Shop = Data.define(:orders, :coins, :buyers)
-  Nps = Data.define(:promoters, :passives, :detractors, :score)
+  Nps = Data.define(:promoters, :passives, :detractors, :score, :recent_score)
 
   module_function
 
@@ -154,12 +154,14 @@ module AdminOverview
     Shop.new(orders: orders_count.to_i, coins: coins.to_i, buyers: buyers.to_i)
   end
 
-  # The survey as it is now: one score per person (their newest answer in the last 30 days), split into the usual three groups. nil while the survey is off.
+  # The survey as it is now: one score per person (their newest answer in the last 30 days), split into the usual three groups, plus the
+  # score over every answer in the last 10 days. nil while the survey is off.
   def nps
     return unless Features.enabled?(:nps)
 
     tally = ::Nps::Stats.tally(::Nps::Stats.latest_per_person)
-    Nps.new(promoters: tally.promoters, passives: tally.passives, detractors: tally.detractors, score: tally.nps)
+    Nps.new(promoters: tally.promoters, passives: tally.passives, detractors: tally.detractors, score: tally.nps,
+            recent_score: ::Nps::Stats.recent.nps)
   end
 
   def boss

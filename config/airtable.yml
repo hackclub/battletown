@@ -146,10 +146,13 @@ shared:
     code_url_field_name: "Code URL"
     playable_url_field_name: "Playable URL"
     email_field_name: "Email"
-    lookup_max_records: 20
+    lookup_max_records: 100   # Airtable's page maximum; a search that fills it says more rows may exist (no paging)
     min_interval_seconds: 1.0
     open_timeout_seconds: 5
     read_timeout_seconds: 20
+    # The check made while a reviewer waits (the review page, the approve request) uses these shorter timeouts; the push and the audit use the two above.
+    review_open_timeout_seconds: 3
+    review_read_timeout_seconds: 6
 
   # Loops. Battletown never calls Loops itself: it keeps one row per player current in the "Users" table of Battletown's own base, and Hack Club's
   # email-tools (hackclub/email-tools, which polls the bases it is told to) turns every `Loops - <name>` column into a value on the

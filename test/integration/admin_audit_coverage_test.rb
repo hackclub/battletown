@@ -75,11 +75,19 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
   end
 
   # An approved ship the Unified YSWS push could not be sure about (the outbox only: nothing is sent anywhere).
-  def a_doubtful_unified_push
-    ship = a_ship(name: "Doubtful one", hackatime: "doubtful-one")
-    ship.update_columns(status: "approved", approved_seconds: ship.coded_seconds, reviewed_at: Time.current, reviewer_id: @admin.id)
-    UnifiedAirtablePush.create!(ship: ship, status: "needs_review", last_error_code: "ambiguous_no_lookup")
+  # One such row for the whole test (a person has at most ten projects), put back to waiting for a person each time it is asked for.
+  def a_doubtful_unified_push(code: "ambiguous_no_lookup")
+    unless @doubtful_push
+      ship = a_ship(name: "Doubtful one", hackatime: "doubtful-one")
+      ship.update_columns(status: "approved", approved_seconds: ship.coded_seconds, reviewed_at: Time.current, reviewer_id: @admin.id)
+      @doubtful_push = UnifiedAirtablePush.create!(ship: ship)
+    end
+    @doubtful_push.update_columns(status: "needs_review", last_error_code: code)
+    @doubtful_push
   end
+
+  # The same row, held as a possible double claim.
+  def a_held_unified_push = a_doubtful_unified_push(code: "possible_double_claim")
 
   def an_order(prize = "tshirt") = buy(@teen, prize, address: true)
 
@@ -97,6 +105,7 @@ class AdminAuditCoverageTest < ActionDispatch::IntegrationTest
       "POST /admin/nps/:id/reveal" => [ "nps_comment_author_viewed", -> { post admin_nps_reveal_path(NpsResponse.create!(user: @teen, score: 3, comment: "words", answered_at: Time.current, prompt_window_date: Date.current)) } ],
       "POST /admin/nps/airtable_retry" => [ "nps_airtable_retry", -> { post admin_nps_airtable_retry_path } ],
       "POST /admin/nps/airtable_resolve" => [ "nps_airtable_resolve", -> { post admin_nps_airtable_resolve_path(id: a_doubtful_push.id, outcome: "missing") } ],
+      "POST /admin/unified/send_with_reason" => [ "ship_approval_overridden", -> { post admin_unified_send_with_reason_path, params: { id: a_held_unified_push.id, reason: "Checked by hand" } } ],
       "POST /admin/unified/retry" => [ "unified_airtable_retry", -> { post admin_unified_retry_path } ],
       "POST /admin/unified/resolve" => [ "unified_airtable_resolve", -> { post admin_unified_resolve_path(id: a_doubtful_unified_push.id, outcome: "missing") } ],
       "POST /admin/orders/export" => [ "order_exported", -> { post export_admin_orders_path } ],

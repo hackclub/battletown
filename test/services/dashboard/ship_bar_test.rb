@@ -110,14 +110,65 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_equal :done, marks(bar, :streak).first.state, "even though the ship window is short"
   end
 
-  test "commit marks: gold for a commit in that hour of the window, pink when the window passed it with none, else neutral" do
+  test "commit marks: gold for a commit that fills them, pink for the latest mark passed with none, else neutral" do
     credit(3600, 9)
     credit(3600, 10, 15)
     credit(900, 11, 30)
     result = bar(commits: [ Time.utc(2026, 12, 10, 9, 30), Time.utc(2026, 12, 10, 8) ]) # the second is before any coding: ignored
     assert_equal :ok, result.commits_state
-    assert_equal %i[due done pending], marks(result, :commit).map(&:state)
+    assert_equal %i[done due pending], marks(result, :commit).map(&:state)
     assert_nil result.connect_step
+  end
+
+  # Coding is credited so that a commit at a given time has a known place: the credit recorded at or before it is its place.
+  def commit_states(*credits, commits: [])
+    credits.each { |seconds, hour, minute| credit(seconds, hour, minute || 0) }
+    marks(bar(commits: commits), :commit).map(&:state)
+  end
+
+  test "a late commit clears the due mark and does not light the next one" do
+    # 3h of coding by 11:00; one commit 85 seconds after the 1h line (place 3685): it answers the 1h mark, not the second hour.
+    assert_equal %i[done due pending], commit_states([ 3685, 9 ], [ 3600, 10 ], [ 1500, 11 ], commits: [ Time.utc(2026, 12, 10, 9) ])
+  end
+
+  test "a commit before a mark still counts for it, while the hour is still running" do
+    assert_equal %i[done pending pending], commit_states([ 2400, 9 ], commits: [ Time.utc(2026, 12, 10, 9) ])
+  end
+
+  test "a missed mark and a due mark together: only the latest passed is due" do
+    assert_equal %i[missed due pending], commit_states([ 7800, 9 ])
+  end
+
+  test "a commit after the second mark fills it, and the first stays missed" do
+    # 2h 20m coded, a commit at 2h 15m (8100): it fills the 2h mark. The 1h mark has no commit and a later mark has been reached: missed.
+    assert_equal %i[missed done pending], commit_states([ 8100, 9 ], [ 300, 10 ], commits: [ Time.utc(2026, 12, 10, 9) ])
+  end
+
+  test "a commit after 3h clears a due 3h mark" do
+    assert_equal %i[missed missed done], commit_states([ 3600, 9 ], [ 3600, 10 ], [ 3600, 11 ], [ 600, 11, 30 ], commits: [ Time.utc(2026, 12, 10, 11, 30) ])
+    assert_equal %i[missed missed due], commit_states([ 12_000, 9 ]), "with no commit at all the 3h mark stays due while the bar runs on to the ship mark"
+  end
+
+  test "several commits minutes apart fill the marks in order, one each" do
+    # The real case: one commit at 3685 s, then three at about 7641 s, with 10148 s coded: all three marks are done.
+    result = commit_states([ 3685, 9 ], [ 3956, 10 ], [ 2507, 11 ], commits: [ Time.utc(2026, 12, 10, 9), Time.utc(2026, 12, 10, 10), Time.utc(2026, 12, 10, 10), Time.utc(2026, 12, 10, 10) ])
+    assert_equal %i[done done done], result
+  end
+
+  test "two commits in the same late hour fill that mark and then the hour they landed in" do
+    assert_equal %i[missed done done], commit_states([ 7300, 9 ], [ 400, 10 ], commits: [ Time.utc(2026, 12, 10, 9), Time.utc(2026, 12, 10, 9) ])
+  end
+
+  test "three quick commits just after the 1h line fill only marks 1 and 2: the third finds both filled and counts for nothing" do
+    t = Time.utc(2026, 12, 10, 9)
+    assert_equal %i[done done pending], commit_states([ 3900, 9 ], commits: [ t, t, t ]), "marks 1 and 2 are gold, mark 3 is not lit by the third commit"
+  end
+
+  test "when commits cannot be seen every commit mark stays pending, however long the player has coded" do
+    credit(8000, 9)
+    unseen = bar(commits: nil, status: :no_connection)
+    assert_equal :unknown, unseen.commits_state
+    assert_equal %i[pending pending pending], marks(unseen, :commit).map(&:state)
   end
 
   test "a commit is placed in today's coding: one from an earlier day is on no mark, and earlier hours do not push today's commit to a later one" do

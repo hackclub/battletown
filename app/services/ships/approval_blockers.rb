@@ -29,10 +29,22 @@ module Ships
       list.concat(double_claim(ship))
     end
 
+    # What the audit row for typed reasons holds (action `ship_approval_overridden`): one reason_<key> per reason, plus the ship id. Written by the approve
+    # request and by Admin::UnifiedController#send_with_reason, so both rows read the same.
+    def audit_metadata(ship) = ship.approval_overrides.transform_keys { |key| "reason_#{key}" }.merge(ship_id: ship.id)
+
+    # Only production holds the token, so only there is "no token" a fault worth stopping an approval for.
+    def enforce_without_token? = Rails.env.production?
+
     # The Unified YSWS DB's possible double claims for the ship (UnifiedYsws::DoubleClaim: one cached search), or the unchecked blocker when it could not be read.
     def double_claim(ship)
       verdict = UnifiedYsws::DoubleClaim.check(ship)
-      return [ Blocker.new("double_claim_unchecked", UNCHECKED_MESSAGE, true) ] if verdict.unchecked?
+      if verdict.unchecked?
+        # No token is how a local or preview server always looks: it blocks only in production. Every other reason (a timeout, an Airtable error) blocks everywhere.
+        return [] if verdict.reason == "no_token" && !enforce_without_token?
+
+        return [ Blocker.new("double_claim_unchecked", UNCHECKED_MESSAGE, true) ]
+      end
 
       claims = verdict.possible
       return [] if claims.empty?

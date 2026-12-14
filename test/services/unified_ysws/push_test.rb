@@ -118,6 +118,18 @@ class UnifiedYsws::PushTest < ActiveSupport::TestCase
     assert_not_includes @fake.rows.sole[:fields].to_s, id
   end
 
+  test "a ship approved with only the unchecked-check reason still parks when the push finds a possible double claim: that reason is not one for the double claim" do
+    other_program_record
+    ship = approved_ship
+    ship.update_columns(approval_overrides: { "double_claim_unchecked" => "Looked in Airtable by hand, nothing there" })
+
+    result = unified_run
+
+    assert_equal [ 1, 0 ], [ result[:needs_review], result[:pushed] ]
+    assert_equal [ "needs_review", "possible_double_claim" ], [ push_of(ship).status, push_of(ship).last_error_code ]
+    assert_empty @fake.requests
+  end
+
   test "a possible double claim with the reviewer's typed reason is sent with its facts and that reason, and without the automatic sentence" do
     id = other_program_record
     ship = approved_ship
