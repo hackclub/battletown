@@ -10,7 +10,9 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     @window = Date.new(2026, 11, 11)
   end
 
+  # A score needs some text, so an answer with none given gets a line in "How can we improve?". Pass `improve: nil` to send no text at all.
   def submit(score: 9, source: "orpheus", window: @window, now: NOW, user: @user, **texts)
+    texts = { improve: "More bosses." } if texts.empty?
     Nps::Submit.call(user: user, score: score, source: source, window_date: window, now: now, **texts)
   end
 
@@ -34,13 +36,18 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     assert Nps::Cadence.verdict(@user, state: state, now: NOW + 3.days).due?
   end
 
-  test "a score alone is fine, and so is either answer on its own" do
-    assert submit(score: 1).created?
+  test "a score needs text in at least one box: either answer on its own is fine, none (or only spaces) is refused with nothing saved" do
+    [ { improve: nil }, { doing_well: "  ", improve: "\n" } ].each do |texts|
+      result = submit(score: 1, **texts)
+      assert result.invalid?
+      assert_equal [ Nps::Submit::FEEDBACK_MESSAGE ], result.errors
+    end
+    assert_equal 0, NpsResponse.count
+    assert_nil NpsState.find_by(user_id: @user.id)&.last_answered_at, "a refused score does not restart the clock"
+    assert submit(score: 1, doing_well: "The bosses.").created?
     window, at = prompt(1)
     assert submit(score: 7, window: window, now: at, improve: "Faster pages.").created?
-    assert_equal [ 1, 7 ], NpsResponse.order(:score).pluck(:score)
-    assert_nil NpsResponse.find_by(score: 1).doing_well
-    assert_equal [ nil, "Faster pages." ], NpsResponse.find_by(score: 7).then { |row| [ row.doing_well, row.improve ] }
+    assert_equal [ [ 1, "The bosses.", nil ], [ 7, nil, "Faster pages." ] ], NpsResponse.order(:score).pluck(:score, :doing_well, :improve)
   end
 
   test "the two in-app channels may be the source; an unknown one, and the retired Slack link, are refused" do
@@ -74,10 +81,19 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     assert_equal NOW, state.last_answered_at
   end
 
+  test "a second tab's answer to a prompt that was already answered is already: its score is dropped, its text kept in the day's entry" do
+    assert submit(score: 8, doing_well: "The bosses.").created?
+    second = submit(score: 3, now: NOW + 1.minute, improve: "The map is confusing.")
+    assert second.already?
+    assert_equal [ [ 8, "The bosses.", "The map is confusing." ] ], NpsResponse.pluck(:score, :doing_well, :improve)
+    assert_equal NOW, state.last_answered_at, "the dropped score does not restart the clock"
+    assert_equal 1, AnalyticsEvent.where(name: "nps_answered").count
+  end
+
   test "a window that already has a score is already, even on another day" do
     NpsResponse.create!(user: @user, score: 5, answered_at: NOW - 1.day, prompt_window_date: @window)
     assert submit(score: 1).already?
-    assert_equal [ 5 ], NpsResponse.pluck(:score)
+    assert_equal [ 5 ], NpsResponse.scored.pluck(:score), "the score is dropped (its text is kept as today's feedback)"
   end
 
   test "a lost race on the day index merges into the entry that won, instead of losing the answer" do
@@ -135,22 +151,23 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     other = users(:new_user)
     other.update_columns(onboarded_at: Time.utc(2026, 11, 10, 12))
     Nps::Dismiss.call(user: other, now: NOW)
-    assert Nps::Submit.call(user: other, score: 5, source: "orpheus", window_date: @window, now: NOW + 1.second).already?
-    assert_equal 0, NpsResponse.where(user_id: other.id).count
+    assert Nps::Submit.call(user: other, score: 5, source: "orpheus", window_date: @window, now: NOW + 1.second, improve: "More bosses.").already?
+    assert_equal [ [ nil, "More bosses." ] ], NpsResponse.where(user_id: other.id).pluck(:score, :improve), "the loser's score is dropped, its text kept"
   end
 
   # --- which window ---
 
-  test "a prompt that is not due is already: nothing is stored" do
+  test "a prompt that is not due is already: no score is stored, only the text, and the clock is left alone" do
     NpsState.create!(user: @user, last_answered_at: NOW - 1.day)
     assert submit.already?
-    assert_equal 0, NpsResponse.count
+    assert_equal [ [ nil, "More bosses." ] ], NpsResponse.pluck(:score, :improve)
+    assert_equal NOW - 1.day, state.last_answered_at
   end
 
   test "a stale form cannot answer a later window, and a made-up window cannot answer this one" do
     assert submit(window: @window - 3).already?
     assert submit(window: @window + 3).already?
-    assert_equal 0, NpsResponse.count
+    assert_equal 0, NpsResponse.scored.count
   end
 
   test "someone who dismissed the prompt cannot answer it from an old form, only after the next one opens" do
@@ -187,8 +204,9 @@ class Nps::SubmitTest < ActiveSupport::TestCase
     assert_nil row.improve
   end
 
-  test "both answers blank is allowed" do
-    assert submit(doing_well: "", improve: nil).created?
+  test "both answers blank is refused" do
+    assert submit(doing_well: "", improve: nil).invalid?
+    assert_equal 0, NpsResponse.count
   end
 
   test "an invalid answer stores nothing and leaves the clock alone" do

@@ -172,8 +172,8 @@ class AnalyticsProductEventsIntegrationTest < ActionDispatch::IntegrationTest
     Flipper.enable(:nps_prompt)
     { 1 => "detractor", 6 => "detractor", 7 => "passive", 8 => "passive", 9 => "promoter", 10 => "promoter" }.each_with_index do |(score, band), index|
       user = User.create!(hca_uid: "ident!nps-#{index}-#{SecureRandom.hex(3)}", onboarded_at: 10.days.ago)
-      Nps::Submit.call(user: user, score: score, source: "strip", window_date: Nps::Cadence.verdict(user, state: nil).window_date)
-      assert_equal [ score, band, false, "strip" ], events(:nps_answered).where(user_id: user.id).sole.props.values_at("score", "band", "has_comment", "source")
+      Nps::Submit.call(user: user, score: score, source: "strip", window_date: Nps::Cadence.verdict(user, state: nil).window_date, improve: "More.")
+      assert_equal [ score, band, true, "strip" ], events(:nps_answered).where(user_id: user.id).sole.props.values_at("score", "band", "has_comment", "source")
     end
   end
 end

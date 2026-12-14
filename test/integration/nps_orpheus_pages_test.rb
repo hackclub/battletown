@@ -174,9 +174,9 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get dashboard_path
     assert_select "dialog.nps-sheet[aria-labelledby=nps-dialog-title]:not([open])", 1
-    assert_select "#nps-dialog-title", "Thanks! Want to tell us more?"
+    assert_select "#nps-dialog-title", "Tell us a bit more"
     assert_select "dialog[data-action~='cancel->nps-orpheus#cancel'][data-action~='close->nps-orpheus#closed'][data-action~='click->nps-orpheus#backdrop']"
-    assert_select "dialog button[aria-label='Close and send my score only'][data-action='nps-orpheus#close']"
+    assert_select "dialog button[aria-label='Close without sending'][data-action='nps-orpheus#close']"
     js = File.read(Rails.root.join("app/javascript/controllers/nps_orpheus_controller.js"))
     assert_match(/dialogTarget\.showModal\(\)/, js)
     assert_no_match(/dialogTarget\.show\(\)/, js, "the pop-up is modal")
@@ -184,7 +184,7 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_match(/\.focus\(\{ preventScroll: true \}\)/, js)
   end
 
-  test "the pop-up shows the chosen score with a Change control, two optional questions with counters, the disclosure and Send as the only button" do
+  test "the pop-up shows the chosen score with a Change control, two questions (answer at least one) with counters, the disclosure and Send as the only button" do
     sign_in_as @user
     get dashboard_path
     assert_select ".nps-sheet form[action='#{nps_responses_path}'][method=post]" do
@@ -193,17 +193,19 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
       assert_select "button[data-action='nps-orpheus#change']", /Change/
       assert_select "label[for=nps_orpheus_doing_well]", /What are we doing well\?/
       assert_select "label[for=nps_orpheus_improve]", /How can we improve\?/
-      assert_select "textarea[name='nps[doing_well]'][maxlength='300'][aria-describedby=nps_orpheus_doing_well_count]"
-      assert_select "textarea[name='nps[improve]'][maxlength='300'][aria-describedby=nps_orpheus_improve_count]"
+      assert_select "textarea[name='nps[doing_well]'][maxlength='300'][aria-describedby='nps_orpheus_need nps_orpheus_doing_well_count']"
+      assert_select "textarea[name='nps[improve]'][maxlength='300'][aria-describedby='nps_orpheus_need nps_orpheus_improve_count']"
       assert_select "#nps_orpheus_doing_well_count", "300 left"
+      assert_select "#nps_orpheus_need.nps-sheet__note", "Answer at least one to send your score."
       assert_select ".nps-sheet__note", "Please don't include personal details."
+      assert_no_match(/optional/i, css_select(".nps-sheet").text, "neither question is marked optional")
     assert_no_match(/e-?mail/i, css_select(".nps-ask").text, "no copy in the prompt mentions an email address (the Airtable push still reads it, but the player is not told it is asked for)")
       assert_select "button[type=submit][data-nps-orpheus-target=send]", "Send"
       assert_select "button[type=submit]", 1, "Send is the only submit button"
       assert_select ".nps-sheet__actions button", 1, "and the only button in the action row"
       assert_select "p[role=alert][hidden]"
       assert_select "input[type=radio]", 0, "the score is not a form field the person can edit: it was picked on the bubble"
-      assert_select "textarea[required]", 0, "both questions are optional"
+      assert_select "textarea[required]", 0, "either one will do, so neither is required on its own (the script and the server check for one)"
     end
   end
 
@@ -288,10 +290,14 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_select ".nps-ask a[href='/feedback']", 0
   end
 
-  test "every number opens the pop-up, and closing it sends the score alone" do
+  test "every number opens the pop-up, and closing it sends nothing" do
     js = File.read(Rails.root.join("app/javascript/controllers/nps_orpheus_controller.js"))
-    assert_no_match(/briefValue|moreTarget|problemTarget/, js)
+    assert_no_match(/briefValue|moreTarget|problemTarget|sendAlone|withText/, js)
     assert_match(/this\.dialogTarget\.showModal\(\)/, js[js.index("  pick(event)")..])
+    %w[close() cancel(event) backdrop(event) closed()].each do |handler|
+      body = js[js.index("  #{handler} {")..][/\{.*?\n  \}/m]
+      assert_no_match(/post\(|fetch\(/, body, "#{handler} never sends")
+    end
     assert_not Nps::Copy.current.key?("more_label")
   end
 
@@ -332,10 +338,13 @@ class NpsOrpheusPagesTest < ActionDispatch::IntegrationTest
     assert_no_match(/just send my score/i, Dir[Rails.root.join("app/views/nps/**/*")].select { |f| File.file?(f) }.map { |f| File.read(f) }.join)
   end
 
-  test "the script sends only the answers that were typed, so Send with both fields empty posts the score alone" do
+  test "the script sends only the answers that were typed, and Send with both fields empty sends nothing and says why" do
     js = File.read(Rails.root.join("app/javascript/controllers/nps_orpheus_controller.js"))
-    assert_match(/if \(text\.value\.trim\(\)\) body\.set\(text\.name, text\.value\)/, js)
-    assert_match(/send\(event\) \{\s*event\.preventDefault\(\)\s*this\.post\(\{ withText: true \}\)/, js)
+    send = js[js.index("  send(event) {")..][/\{.*?\n  \}/m]
+    assert_match(/textTargets\.filter\(\(text\) => text\.value\.trim\(\)\)/, send)
+    assert_match(/if \(typed\.length === 0\) \{\s*this\.fail\(this\.copyValue\.need_text\)/, send)
+    assert_match(/typed\.forEach\(\(text\) => body\.set\(text\.name, text\.value\)\)/, js)
+    assert_equal Nps::Submit::FEEDBACK_MESSAGE, Nps::Copy.for_script["need_text"], "the script says what the server would"
   end
 
   test "the scripts never write markup or inline styles" do

@@ -49,7 +49,7 @@ class Nps::DismissTest < ActiveSupport::TestCase
     assert Nps::Cadence.verdict(@user, state: state, now: last + 7.days).due?
 
     window = Nps::Cadence.verdict(@user, state: state, now: last + 7.days).window_date
-    assert Nps::Submit.call(user: @user, score: 8, source: "orpheus", window_date: window, now: last + 7.days).created?
+    assert Nps::Submit.call(user: @user, score: 8, source: "orpheus", window_date: window, now: last + 7.days, improve: "More bosses.").created?
     assert_equal 0, state.dismissals_in_a_row
     assert_equal 3, Nps::Cadence.verdict(@user, state: state, now: last + 7.days).interval
   end

@@ -383,7 +383,7 @@ class Nps::AirtablePushTest < ActiveSupport::TestCase
   test "a failure while queueing the push never touches the answer" do
     user = users(:onboarded)
     stub_method(NpsAirtablePush, :create_or_find_by!, ->(*) { raise ActiveRecord::StatementInvalid, "outbox down" }) do
-      result = Nps::Submit.call(user: user, score: 8, source: "orpheus", window_date: Date.new(2026, 11, 11), now: Time.utc(2026, 11, 12, 12))
+      result = Nps::Submit.call(user: user, score: 8, source: "orpheus", window_date: Date.new(2026, 11, 11), now: Time.utc(2026, 11, 12, 12), improve: "More.")
       assert result.created?
     end
     assert_equal 1, NpsResponse.count

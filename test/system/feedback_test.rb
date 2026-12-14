@@ -43,12 +43,12 @@ class FeedbackSystemTest < ApplicationSystemTestCase
     assert_equal "More quests. / A dark mode.", NpsResponse.sole.improve
   end
 
-  test "an empty send is refused with the message next to the question, and focus moves to the summary" do
+  test "an empty send is refused with the message next to the first box, and focus moves to the summary" do
     visit feedback_path
     click_sign_in_in_alert
     assert_current_path feedback_path, wait: 10
     click_button "Send feedback"
-    assert_selector "#feedback_score_error", text: Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_selector "#feedback_doing_well_error", text: Nps::Feedback::EMPTY_MESSAGE
     wait_until("focus on the error summary") { page.evaluate_script("document.activeElement.classList.contains('error-summary')") }
     assert_equal 0, NpsResponse.count
   end

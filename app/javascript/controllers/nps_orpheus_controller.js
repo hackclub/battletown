@@ -6,10 +6,10 @@ import { Controller } from "@hotwired/stimulus"
 // numbered boxes. The bubble is never modal: nothing takes focus by itself, the page behind keeps working, and Escape does nothing there.
 //
 // Picking a number opens a real modal <dialog> (showModal: the page behind is inert, focus stays inside and goes back to the number on close)
-// for the two optional questions. The click was an answer, so:
-//   - "Send" (the only button) sends the score and whatever was typed; both questions are optional, so Send with both empty sends the score alone;
-//   - closing the pop-up any other way (the X, Escape, a click outside) sends the score alone, and asks nothing more;
-//   - "Change" is the one way out that sends nothing: it closes the pop-up and goes back to the boxes.
+// for the two questions. A score never goes alone (Amber, 2026-12-14), so:
+//   - "Send" (the only button) sends the score and whatever was typed, but only with text in at least one box; with both empty (or only
+//     spaces) it says so and sends nothing (the server refuses a score with no text too);
+//   - every other way out ("Change", the X, Escape, a click outside) sends nothing: it closes the pop-up and goes back to the boxes.
 // The score is never sent twice: one request at a time (the buttons are disabled while it is out) and the server keeps one answer per
 // prompt, so a repeat is a no-op there too. A failed send keeps the pop-up open with a message; nothing typed is lost. After a send Orpheus
 // says thanks in the bubble (with confetti) and leaves after a few seconds. "Not now" is one server write that lets the clock run for the
@@ -152,22 +152,25 @@ export default class extends Controller {
     first.focus({ preventScroll: true })
   }
 
-  // "Change": back to the boxes, nothing sent. What was typed stays until the next pick.
+  // "Change", the X, Escape and a click outside: back to the boxes, nothing sent. What was typed stays until the next pick.
   change() {
-    if (this.busy) return
-
-    this.leaving = "change"
-    this.dialogTarget.close()
+    this.back()
   }
 
-  // Closing the pop-up (the X, Escape, a click outside) sends the score alone.
   close() {
-    this.sendAlone()
+    this.back()
   }
 
   cancel(event) { // Escape
     event.preventDefault()
-    this.sendAlone()
+    this.back()
+  }
+
+  back() {
+    if (this.busy) return
+
+    this.leaving = "back"
+    this.dialogTarget.close()
   }
 
   // A click on the backdrop lands on the dialog element itself (its sheet fills the dialog), but only count a press that started there too, so
@@ -177,19 +180,19 @@ export default class extends Controller {
   }
 
   backdrop(event) {
-    if (event.target === this.dialogTarget && this.downOnBackdrop) this.sendAlone()
+    if (event.target === this.dialogTarget && this.downOnBackdrop) this.back()
     this.downOnBackdrop = false
   }
 
-  // The browser closed it itself (a second Escape without a click in between ignores the cancel above): treat it as the same close.
+  // However it closed (also by the browser itself: a second Escape without a click in between ignores the cancel above), nothing is sent:
+  // focus goes back to the number, unless the answer was sent and Orpheus is saying thanks.
   closed() {
     const how = this.leaving
     this.leaving = null
     this.element.classList.remove("nps-ask--open")
-    if (how === "change") return this.returnFocus()
-    if (how === "sent" || this.finished || this.busy) return
+    if (how === "sent" || this.finished) return
 
-    this.sendAlone()
+    this.returnFocus()
   }
 
   returnFocus() {
@@ -223,20 +226,22 @@ export default class extends Controller {
 
   // ---- answering ----
 
-  // "Send": the score and what was typed (a field left empty, or only spaces, is not sent at all).
+  // "Send": the score and what was typed (a field left empty, or only spaces, is not sent at all). With nothing typed, nothing is sent.
   send(event) {
     event.preventDefault()
-    this.post({ withText: true })
-  }
-
-  // Every way of closing the pop-up but Change: the score alone.
-  sendAlone() {
-    this.post({ withText: false })
-  }
-
-  async post({ withText }) {
     if (this.busy || this.finished || !this.score) return
 
+    const typed = this.textTargets.filter((text) => text.value.trim())
+    if (typed.length === 0) {
+      this.fail(this.copyValue.need_text)
+      this.errorTarget.scrollIntoView({ block: "nearest" }) // the sheet's body scrolls: Send may be far below the message
+      this.textTargets[0].focus({ preventScroll: true })
+      return
+    }
+    this.post(typed)
+  }
+
+  async post(typed) {
     this.busy = true
     this.clearError()
     this.setSending(true)
@@ -245,9 +250,7 @@ export default class extends Controller {
       body.set("window", this.windowValue)
       body.set("nps[score]", this.score)
       body.set("source", this.source || "orpheus")
-      if (withText) {
-        this.textTargets.forEach((text) => { if (text.value.trim()) body.set(text.name, text.value) })
-      }
+      typed.forEach((text) => body.set(text.name, text.value))
       const response = await fetch(this.urlValue, { method: "POST", headers: this.headers(), body, credentials: "same-origin" })
       if (response.status === 201 || response.status === 200) return this.thank()
 
@@ -269,8 +272,10 @@ export default class extends Controller {
 
   // The send did not go: the pop-up stays (or comes back) with the message and everything typed, and Send tries again.
   fail(message) {
-    this.errorTarget.textContent = message
+    // Cleared first, then set on the next frame: the same message twice in a row is announced again (a live region only speaks a change).
+    this.errorTarget.textContent = ""
     this.errorTarget.hidden = false
+    requestAnimationFrame(() => { this.errorTarget.textContent = message })
     if (!this.dialogTarget.open) {
       this.element.classList.add("nps-ask--open")
       this.dialogTarget.showModal()

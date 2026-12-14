@@ -54,20 +54,24 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_tracked(:nps_answered, score: 8, band: "passive", source: "link", has_comment: true)
 
     assert_nil Nps::Feedback.asked_window(@user, state, now: NOW + 1.minute), "no more score asked: not due"
-    assert Nps::Submit.call(user: @user, score: 3, source: "orpheus", window_date: @window, now: NOW + 1.minute).already?, "Orpheus cannot answer it again"
+    assert Nps::Submit.call(user: @user, score: 3, source: "orpheus", window_date: @window, now: NOW + 1.minute, improve: "More bosses.").already?,
+           "Orpheus cannot answer it again"
   end
 
-  test "a score alone is enough while one is asked, and a bad one is refused with nothing saved" do
+  test "a score alone is refused while one is asked, and so is a bad one, with nothing saved; a score with text is taken" do
     [ "0", "11", "abc", "5.5" ].each do |score|
       assert_equal [ Nps::Submit::SCORE_MESSAGE ], feedback(score: score, improve: "Words.").errors, score
     end
+    assert_equal [ Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE ], feedback(score: "10").errors
+    assert_equal [ Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE ], feedback(score: "10", doing_well: " ", improve: "\n").errors, "spaces are not text"
     assert_equal 0, NpsResponse.count
-    assert feedback(score: "10").created?
-    assert_equal [ [ 10, nil, nil ] ], NpsResponse.pluck(:score, :doing_well, :improve)
+    assert_nil state&.last_answered_at, "a refused score does not restart the clock"
+    assert feedback(score: "10", doing_well: "The bosses.").created?
+    assert_equal [ [ 10, "The bosses.", nil ] ], NpsResponse.pluck(:score, :doing_well, :improve)
   end
 
   test "nothing at all is refused, saying what is missing" do
-    assert_equal [ Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE ], feedback(doing_well: " ", improve: "\n").errors
+    assert_equal [ Nps::Feedback::EMPTY_MESSAGE ], feedback(doing_well: " ", improve: "\n").errors, "while a score is asked too: the boxes are what is missing"
     answered_recently!
     assert_equal [ Nps::Feedback::EMPTY_MESSAGE ], feedback.errors
     assert_equal 0, NpsResponse.count
@@ -76,7 +80,7 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
   test "feedback with no score leaves the prompt window open for Orpheus, even on the day the window opened" do
     feedback(improve: "Day one thoughts.", now: Time.utc(2026, 11, 11, 18)) # due already, no score given
     assert_equal [ Date.new(2026, 11, 11) ], NpsResponse.pluck(:prompt_window_date)
-    assert Nps::Submit.call(user: @user, score: 9, source: "orpheus", window_date: @window, now: NOW).created?
+    assert Nps::Submit.call(user: @user, score: 9, source: "orpheus", window_date: @window, now: NOW, improve: "More bosses.").created?
     assert_equal [ [ Date.new(2026, 11, 11), nil ], [ NOW.to_date, 9 ] ], NpsResponse.order(:answered_on).pluck(:answered_on, :score)
   end
 
@@ -96,7 +100,7 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
   test "text added later the same day leaves the score's time alone, so the stats and the clock keep the day it was given" do
     @user.update_columns(time_zone: "Pacific Time (US & Canada)")
     scored_at = Time.utc(2026, 11, 12, 23, 30) # 15:30 on the 12th in California
-    assert feedback(score: "9", now: scored_at).created?
+    assert feedback(score: "9", doing_well: "The bosses.", now: scored_at).created?
     assert feedback(improve: "Faster pages.", now: scored_at + 1.hour).updated? # 00:30 UTC on the 13th, still the 12th there
     row = NpsResponse.sole
     assert_equal [ 9, scored_at, scored_at + 1.hour ], [ row.score, row.answered_at, row.last_answer_at ]
@@ -175,7 +179,7 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
 
   # --- what the pages read ---
 
-  test "text_added_at is set when a later answer adds text, not when it only brings a score or repeats the same words" do
+  test "text_added_at is set when a later answer adds text, not when it repeats the same words, with a score or without" do
     answered_recently!
     feedback(improve: "A.", now: NOW - 2.hours)
     assert_nil NpsResponse.sole.text_added_at, "written once"
@@ -185,8 +189,8 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_equal NOW, NpsResponse.sole.text_added_at
 
     NpsState.for_user(@user).update!(last_answered_at: nil) # the first ask is due again, so a score is taken
-    assert feedback(score: "8", now: NOW + 1.minute).updated?
-    assert_equal [ 8, NOW ], NpsResponse.pluck(:score, :text_added_at).sole, "a score alone adds no text"
+    assert feedback(score: "8", doing_well: "B.", now: NOW + 1.minute).updated?
+    assert_equal [ 8, NOW ], NpsResponse.pluck(:score, :text_added_at).sole, "a score with words already there adds no text"
   end
 
   test "full_columns names the boxes of today's entry this answer would take over the day's cap" do
@@ -197,10 +201,10 @@ class Nps::FeedbackTest < ActiveSupport::TestCase
     assert_empty Nps::DayEntry.full_columns(@user, texts, now: NOW + 1.day), "tomorrow is a new entry"
   end
 
-  test "a score later the same day does not move when the words were written" do
+  test "a score later the same day, with the same words, does not move when the words were written" do
     written_at = Time.utc(2026, 11, 12, 8)
     feedback(improve: "Faster pages.", now: written_at) # a score is due, but none given
-    assert feedback(score: "9", now: written_at + 15.hours).updated?
+    assert feedback(score: "9", improve: "Faster pages.", now: written_at + 15.hours).updated?
     assert_equal written_at + 15.hours, NpsResponse.sole.answered_at
     assert_equal written_at, NpsResponse.sole.text_written_at
   end

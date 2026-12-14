@@ -1,8 +1,9 @@
 # GET /feedback and POST /feedback: the feedback page, a direct link a player can open any time (flag `nps` only; it does not need
 # `nps_prompt`, so it works while Orpheus is off). A plain form, no JavaScript needed.
 #
-# The two boxes ("What are we doing well?", "How can we improve?") are always there. The 1 to 10 question is on the page only while a
-# prompt is due for the person (Nps::Feedback.asked_window: they have not given a score recently), and it is optional there too.
+# The two boxes ("What are we doing well?", "How can we improve?") are always there, and at least one needs text. The 1 to 10 question is
+# on the page only while a prompt is due for the person (Nps::Feedback.asked_window: they have not given a score recently), and it is
+# optional there, but never sent without text.
 # Everything goes through Nps::Feedback: one entry per person per local day, a later answer the same day is added to it, and only a score
 # restarts the 3-day clock.
 #
@@ -63,8 +64,7 @@ class FeedbackController < ApplicationController
     when Nps::DayEntry::FULL_MESSAGE
       full = Nps::DayEntry.full_columns(current_user, texts, now: Time.current)
       full.any? ? full.index_with { message } : { form: message }
-    when Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE then { score: message }
-    when Nps::Feedback::EMPTY_MESSAGE, Nps::Feedback::SCORE_GIVEN_MESSAGE then { doing_well: message }
+    when Nps::Feedback::EMPTY_MESSAGE, Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE, Nps::Feedback::SCORE_GIVEN_MESSAGE then { doing_well: message }
     else { form: message }
     end
   end

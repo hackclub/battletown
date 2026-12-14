@@ -1,13 +1,14 @@
 <%# locals: (verdict:, copy:, script_copy:, window:, avoid: "") -%>
 <%# Orpheus: Battletown's mascot, peeking up from the bottom-right corner of a signed-in page to ask the survey question (app/helpers/nps_helper.rb
     decides when; the words are config/nps_copy.yml and Nps::Copy; behaviour is controllers/nps_orpheus_controller.js; styles are nps.css).
-    The speech bubble IS the question: ten numbered boxes, 1 to 10. Picking one opens a real modal <dialog> (showModal) for the two optional
-    questions; everything before that is non-blocking: the bubble never takes focus on its own, never traps it, and Escape in it does nothing.
+    The speech bubble IS the question: ten numbered boxes, 1 to 10. Picking one opens a real modal <dialog> (showModal) for the two
+    questions, at least one of which must be answered to send the score; everything before that is non-blocking: the bubble never takes focus on its own, never traps it, and Escape in it does nothing.
     Hidden until the script runs (it needs it to answer). On a phone (40rem and under) it is a compact strip along the bottom with a small
     Orpheus head and the same boxes, and the pop-up is a sheet hanging from the top, edge to edge. Everything that moves is animated through classes (the content
     security policy has no style attributes). Only art: landing/orpheus.webp.
     Everyone gets the pop-up after picking a number, also someone who wrote feedback a few days ago (Amber, 2026-12-10: the boxes, not a
-    small link to /feedback). They can close it, and then the score goes alone. -%>
+    small link to /feedback). A score never goes alone (Amber, 2026-12-14: "people cannot submit nps without giving feedback"): closing the
+    pop-up sends nothing and goes back to the numbers. -%>
 <% question = Nps::Copy::QUESTION %>
 <%= tag.div class: class_names("nps-ask", "nps-ask--lifted": avoid.present?), hidden: true,
             data: { controller: "nps-orpheus", nps_orpheus_url_value: nps_responses_path, nps_orpheus_dismiss_url_value: nps_dismiss_path,
@@ -35,8 +36,8 @@
   </div>
 
   <%# The pop-up: a real modal. The page behind is inert, focus stays inside, and it goes back to the number that was picked when it closes.
-      Same sheet family as the Settings pop-up and the Armoury's item pop-up: a blue header panel with the title, a white card below. "Change" closes
-      it WITHOUT sending; closing it any other way (the X, Escape, a click outside) sends the score alone, because picking a number was an answer. -%>
+      Same sheet family as the Settings pop-up and the Armoury's item pop-up: a blue header panel with the title, a white card below. Only "Send"
+      sends, and only with text in at least one box; every way of closing it ("Change", the X, Escape, a click outside) sends nothing. -%>
   <dialog class="modal nps-sheet" aria-labelledby="nps-dialog-title" data-nps-orpheus-target="dialog"
           data-action="cancel->nps-orpheus#cancel close->nps-orpheus#closed pointerdown->nps-orpheus#backdropDown click->nps-orpheus#backdrop">
     <div class="nps-sheet__inner">
@@ -53,14 +54,15 @@
           <button type="button" class="nps-sheet__change" data-nps-orpheus-target="change" data-action="nps-orpheus#change"><%= copy["change_label"] %><span class="visually-hidden"><%= copy["change_hidden"] %></span></button>
         </div>
         <p class="nps-sheet__error" role="alert" data-nps-orpheus-target="error" hidden></p>
+        <p class="nps-sheet__note" id="nps_orpheus_need"><%= copy["need_text_hint"] %></p>
         <% { doing_well: copy["doing_well_label"], improve: copy["improve_label"] }.each do |field, label| %>
           <div class="nps-sheet__field">
             <div class="nps-sheet__label-row">
-              <label for="nps_orpheus_<%= field %>"><%= label %> <span class="nps-sheet__optional">(<%= copy["optional_label"] %>)</span></label>
+              <label for="nps_orpheus_<%= field %>"><%= label %></label>
               <span class="nps-sheet__count" id="nps_orpheus_<%= field %>_count" data-nps-orpheus-target="count" data-for="<%= field %>"><%= NpsResponse::TEXT_MAX %> left</span>
             </div>
             <%= text_area_tag "nps[#{field}]", nil, id: "nps_orpheus_#{field}", rows: 3, maxlength: NpsResponse::TEXT_MAX, autocomplete: "off",
-                              aria: { describedby: "nps_orpheus_#{field}_count" }, data: { nps_orpheus_target: "text", action: "input->nps-orpheus#count" } %>
+                              aria: { describedby: "nps_orpheus_need nps_orpheus_#{field}_count" }, data: { nps_orpheus_target: "text", action: "input->nps-orpheus#count" } %>
           </div>
         <% end %>
         <p class="nps-sheet__note"><%= copy["disclosure"] %></p>

@@ -189,15 +189,27 @@ class FeedbackTest < ActionDispatch::IntegrationTest
 
   # --- errors, next to their fields ---
 
-  test "nothing filled in while a score is asked: the error is on the question, linked from the summary" do
+  test "nothing filled in while a score is asked: the error is on the first box, linked from the summary" do
     sign_in_as @user
     send_feedback(doing_well: "  ", improve: "")
     assert_response :unprocessable_content
-    # The summary links to the first choice: a fieldset cannot take focus.
-    assert_select ".error-summary[role=alert] a[href='#feedback_score_1']", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
-    assert_select "input#feedback_score_1[type=radio]", 1
-    assert_select "fieldset#feedback_score.field--invalid #feedback_score_error", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_select ".error-summary[role=alert] a[href='#feedback_doing_well']", Nps::Feedback::EMPTY_MESSAGE
+    assert_select "#feedback_doing_well_error", Nps::Feedback::EMPTY_MESSAGE
+    assert_select "fieldset#feedback_score.field--invalid", 0
     assert_equal 0, NpsResponse.count
+  end
+
+  test "a score with no text is refused, says why next to the first box, and keeps the picked score" do
+    sign_in_as @user
+    send_feedback(score: "8", doing_well: "", improve: " ")
+    assert_response :unprocessable_content
+    assert_select ".error-summary[role=alert] a[href='#feedback_doing_well']", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_select "#feedback_doing_well_error", Nps::Feedback::EMPTY_WITH_SCORE_MESSAGE
+    assert_select "input#feedback_score_8[checked]", 1
+    assert_equal 0, NpsResponse.count
+    send_feedback(score: "8", improve: "More bosses.")
+    assert_redirected_to dashboard_path
+    assert_equal [ [ 8, "More bosses." ] ], NpsResponse.pluck(:score, :improve)
   end
 
   test "a score alone sent after the question went away (answered in another tab) says why, next to the first box" do

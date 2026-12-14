@@ -70,7 +70,7 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
   test "a change while the create is on its way asks for an update, which follows the create in the same run" do
     push = queued_answer(player, score: 9, improve: "More shop items.")
     push.update_columns(in_flight_at: NOW - 1.second) # claimed: the create left with the old values
-    add(push, score: "6")
+    add(push, score: "6", improve: "Faster pages.")
     assert_equal NOW, push.reload.update_requested_at
 
     # The create lands (the stand-in stores it with the old values) and the run that hears about it then sends the update.
@@ -262,7 +262,7 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
 
   test "an update that may or may not have landed is simply sent again after a backoff (it is safe twice), with no lookup" do
     push = sent_answer
-    add(push, score: "3")
+    add(push, score: "3", improve: "Faster pages.")
     @fake.on_patch { |_request, _fake| [ 503, {} ] }
 
     result = push_run(now: NOW + 1.minute)
@@ -279,7 +279,7 @@ class Nps::AirtablePushUpdateTest < ActiveSupport::TestCase
 
   test "an update that keeps failing is failed with its record id, and a retry sends the update again, never a second create" do
     push = sent_answer
-    add(push, score: "3")
+    add(push, score: "3", improve: "Faster pages.")
     push.update_columns(attempts: @config.max_attempts - 1)
     @fake.on_patch { |_request, _fake| :drop }
 

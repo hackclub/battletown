@@ -186,7 +186,7 @@
 .nps-ask--thanks .nps-orpheus__art { animation: none; }
 
 /* ---- The pop-up: a real modal, the Settings pop-up's and the Armoury item sheet's family. A blue header panel with the paper-cut facet carries the cream
-   display-font title and the round close button; the white card under it holds the score, the two optional questions and the buttons. A sheet hanging from the top, edge to edge, on a
+   display-font title and the round close button; the white card under it holds the score, the two questions (at least one answered to send) and the buttons. A sheet hanging from the top, edge to edge, on a
    phone (as tall as its content), a centred sheet from 40rem. Only the card scrolls, so the title and the close button never leave. ---- */
 .modal.nps-sheet {
   inline-size: 100vw;
@@ -250,7 +250,6 @@
 .nps-sheet__field { display: grid; gap: var(--space-2); }
 .nps-sheet__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .nps-sheet__label-row label { font-weight: 700; }
-.nps-sheet__optional { color: var(--color-text-muted); font-weight: 500; }
 .nps-sheet__count { flex: none; color: var(--color-text-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .nps-sheet textarea { inline-size: 100%; min-block-size: 5rem; resize: vertical; }
 .nps-sheet__note { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
