@@ -2,7 +2,7 @@
 <%# The commit pop-up, opened by the "Commit" or "Commit and ship" step row (dashboard/_next). The shell is the boosts' own (dashboard/_boost_sheet, the site's modal
     controller), and /dashboard?commit=1 opens it on load: Connect GitHub, Save, I don't use GitHub and Check again all come back that way. Three steps, shown as a
     numbered row at the top (dashboard/_commit_steps): 1 Connect GitHub (not connected), 2 Pick your repo (connected, the project has no GitHub link: a list of the
-    player's public repositories and Save), 3 Commit (the newest commits found today, Check again; when GitHub answers 404 it says it can't see the repository, with
+    player's public repositories and Save, with a way to paste a public repository GitHub leaves out of it, such as an organisation's), 3 Commit (the newest commits found today, Check again; when GitHub answers 404 it says it can't see the repository, with
     the small I don't use GitHub link; when no commit shows it says a git email not linked to GitHub can hide one). Nothing due any more shows no steps, only a Ship button
     when the ship is next, or, when GitHub could not be reached, a line saying so and Check again (a GitHub error is never counted as uncommitted time). Every state's one main button is a plain .btn--primary in .boosts__actions, so they are all the same size.
     A player who chose "I don't use GitHub" on step 1 (or whose project's git link is on another host, where no commits can be found) gets two steps instead,
@@ -69,10 +69,12 @@
       <%= render "dashboard/commit_steps", current: 2 %>
       <p class="boosts__big">Pick your repo.</p>
       <% if repos.status == :error %>
-        <p>We couldn't reach GitHub just now. Try again in a minute.</p>
+        <p>We couldn't reach GitHub just now. Try again in a minute, or paste a public repository's link.</p>
+        <%= render "dashboard/commit_repo_paste", open: true %>
         <%= render "dashboard/commit_opt_out" %>
       <% elsif repos.empty? %>
-        <p>We didn't find a public repository on your GitHub account yet. Make one on GitHub, then come back.</p>
+        <p>We didn't find a public repository on your GitHub account. Make one on GitHub and come back, or paste the link to a public repository, such as one your organisation owns.</p>
+        <%= render "dashboard/commit_repo_paste", open: true %>
         <%= render "dashboard/commit_opt_out" %>
       <% else %>
         <p>Choose the repository where you commit <%= project.name %>.</p>
@@ -81,6 +83,7 @@
           <p class="muted">Only public repositories show here.</p>
           <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>
         <% end %>
+        <%= render "dashboard/commit_repo_paste" %>
       <% end %>
     <% else %>
       <%= render "dashboard/commit_steps", current: 3 %>

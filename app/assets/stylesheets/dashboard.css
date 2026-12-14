@@ -1030,6 +1030,9 @@ body:has(.stage__dev) .dashboard { height: calc(100% - var(--dev-strip)); }
 .boosts__actions > form { margin: 0; }
 .boosts__form { display: grid; gap: var(--space-2); }
 .boosts__form > * { margin: 0; }
+/* "Repo not in the list? Paste its link" under the repository step: a native <details>, the form opens beneath its summary. */
+.boosts__paste > summary { cursor: pointer; font-size: var(--text-sm); text-decoration: underline; }
+.boosts__paste[open] > summary { margin-block-end: var(--space-2); }
 /* "Changes from your reviewer": the to-dos above the next step, plain tick boxes (the same look as the ship form's reviewer notes). */
 .changes-todos { inline-size: 100%; margin-block-start: var(--space-3); }
 .changes-todos__box { margin: 0; padding: var(--space-3) var(--space-4); border: 2px solid var(--color-border); border-radius: var(--radius-lg, 1rem); background: var(--color-bg); color: var(--color-text); text-align: start; min-inline-size: 0; }

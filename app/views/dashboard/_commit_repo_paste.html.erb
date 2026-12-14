@@ -1,0 +1,12 @@
+<%# locals: (open: false) -%>
+<%# Under step 2's repository list (dashboard/_commit_dialog), and in its GitHub-error and empty-list states: a public repository GitHub leaves out of the player's own
+    list, such as one an organisation owns, is pasted as a link or owner/name (CommitsController#repo_paste). A plain text field, since owner/name is not a URL. -%>
+<details class="boosts__paste" <%= "open" if open %>>
+  <summary>Repo not in the list? Paste its link</summary>
+  <%= form_with url: commit_repo_paste_path, method: :post, local: true, class: "boosts__form", data: { turbo: false } do |form| %>
+    <%= form.label :repo_input, "Link or owner/name", class: "visually-hidden" %>
+    <%= form.text_field :repo_input, class: "input", required: true, maxlength: Projects::RepoUrl::MAX_LENGTH, placeholder: "https://github.com/your-org/your-repo", autocomplete: "off", autocapitalize: "off", spellcheck: false %>
+    <p class="muted">Public repositories only. Org repos work if the repository is public.</p>
+    <div class="boosts__actions"><%= form.button "Save", type: "submit", class: "btn btn--primary" %></div>
+  <% end %>
+</details>
