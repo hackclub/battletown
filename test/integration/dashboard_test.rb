@@ -529,20 +529,23 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_equal [ names.last ], project.reload.hackatime_links.pluck(:hackatime_project)
   end
 
-  test "with exactly one Hackatime project and no project the dashboard links it by itself" do
+  test "with exactly one Hackatime project and no project the dashboard asks first: nothing is linked, the one row is ticked, and Link it makes the project" do
     fake = start_fake_hackatime
     fake.on("GET", "/api/v1/authenticated/projects") { |_| [ 200, { "projects" => [ { "name" => "only-one", "total_seconds" => 60 } ] } ] }
     connect_hackatime(@user)
     @user.projects.destroy_all
     sign_in_as @user
-    assert_difference -> { @user.projects.count }, 1 do
-      get dashboard_path
-    end
-    assert_equal [ "only-one" ], Project.where(user_id: @user.id).last.hackatime_project_names
-    assert_select ".flash", /Linked only-one/
     assert_no_difference -> { @user.projects.count } do
       get dashboard_path
     end
+    assert_select ".stage__link .next-step__title", "Pick your project"
+    assert_select ".stage__link input[name='hackatime_link[hackatime_projects][]'][value='only-one'][checked]", 1
+    assert_select ".stage__link button", text: "Link it"
+    assert_select ".flash", text: /Linked/, count: 0
+    assert_difference -> { @user.projects.count }, 1 do
+      patch link_projects_path, params: { hackatime_link: { hackatime_projects: [ "only-one" ] } }
+    end
+    assert_equal [ "only-one" ], Project.where(user_id: @user.id).last.hackatime_project_names
   end
 
   test "the guide pop-up is for new coders only (by their saved answer, or with no answer until a Hackatime project is linked), until they choose" do

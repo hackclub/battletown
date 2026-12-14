@@ -46,8 +46,8 @@ module Dashboard
 
     attr_reader :user, :now
 
-    # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard's auto-link asked for it a
-    # moment ago and linked nothing), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
+    # `hackatime_options:` is a Hackatime::ProjectNames result the caller already has for this person (the dashboard asked for it a
+    # moment ago), so the page asks Hackatime once instead of twice. Without it the list is asked for when the page needs it.
     # `fresh_commits:` makes the last-commit lookup skip GitHub's one-minute cache (the commit-watch poll, CommitsController#poll).
     def initialize(user:, now: Time.current, new_coder: false, hackatime_options: nil, fresh_commits: false)
       @user = user
