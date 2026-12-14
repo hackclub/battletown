@@ -165,7 +165,7 @@ class Airtable::ClientTest < ActiveSupport::TestCase
   test "the client can create, look up, update NPS rows and sync Loops users, and has no other way to talk to Airtable" do
     # Creating, updating an NPS row, and read-only calls: the NPS marker look-up, the Unified push's exact Ship ID and code URL look-ups, the
     # approved-projects listing and an attachment download (YswsImport), and the one upsert (the Loops users table, Loops::UserSync).
-    assert_equal %i[create_records download_attachment find_by_code_url find_by_field_value find_by_marker find_by_text inspect list_program_rows sync_contacts update_records].sort,
+    assert_equal %i[create_records download_attachment find_by_code_url find_by_field_value find_by_marker find_by_text inspect list_program_rows search_unified sync_contacts update_records].sort,
                  (Airtable::Client.public_instance_methods(false)).sort
     assert_equal %w[GET POST PATCH], Airtable::Client::VERBS
 

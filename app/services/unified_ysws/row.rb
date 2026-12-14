@@ -15,7 +15,8 @@ module UnifiedYsws
   #   Justification - Deflation ...         only when fewer hours were approved than coded: from how many to how many, and the reviewer's reason
   #   Justification - Alternate Tracking ...  only when Lapse time was counted (optional field id)
   #   Justification - Additional ...        who reviewed (their first name) and when, the hours approved, then commits, AI, art and Lapse figures, in two paragraphs
-  #   Optional - Override Duplicate ...     only when the code URL is already in the Unified YSWS DB, or an earlier Battletown ship of it was approved
+  #   Optional - Override Duplicate ...     only when the code URL or playable link is already in the Unified YSWS DB, or an earlier Battletown ship of it was
+  #                                         approved; and, for a possible double claim, the facts plus the reviewer's typed reason for approving anyway
   #   Automation - Submit to Unified YSWS   true only when `tick_submit` is on AND the row is complete; otherwise an explicit false (a person looks the row
   #                                         over in Airtable and ticks it, which is what makes the base's automation copy it)
   # Never filled: "GitHub Username" (Hack Club Auth has none, and the repo owner may be somebody else) and
@@ -25,8 +26,8 @@ module UnifiedYsws
   module Row
     module_function
 
-    # `identity` is a Hca::Me::Identity, `screenshot_url` the signed link, `lookup` the read-only lookup of the code URL in the Unified YSWS DB
-    # (UnifiedYsws::Lookup), or nil when it found nothing to say.
+    # `identity` is a Hca::Me::Identity, `screenshot_url` the signed link, `lookup` the read-only search of the Unified YSWS DB for the ship's code URL,
+    # playable link and the player's email (UnifiedYsws::Lookup), or nil when it found nothing to say.
     def fields(ship, identity:, screenshot_url:, lookup: nil, config: Airtable::SubmissionConfig.current)
       address = identity&.address
       row = {
@@ -128,20 +129,33 @@ module UnifiedYsws
 
     def alternate_tracking(ship) = Justification.alternate(ship)
 
-    # Filled when the code URL is already on a record, as Save Point does (D-003, D-156): in the Unified YSWS DB from another program, an earlier
-    # approved Battletown ship of the same project, or a Battletown row of another person on the same repo (a teammate, never named).
+    # Filled when the code URL or playable link is already on a record, as Save Point does (D-003, D-156): in the Unified YSWS DB from another program, an
+    # earlier approved Battletown ship of the same project, or a Battletown row of another person on the same repo (a teammate, never named).
+    # Two kinds of other-program record, by UnifiedYsws::Lookup:
+    #   earlier   approved before this ship's window began: it cannot hold this ship's time, so the automatic sentence says the earlier time is not claimed again
+    #   possible  could include this ship's time (a possible double claim): NO such sentence (not for the earlier records either, while one stands), since it would be untrue. The record is named with which tie
+    #             matched, then the reviewer's typed reason for approving anyway (the `double_claim` override, ship.approval_overrides). The push never
+    #             sends a row for a possible double claim that has no reason (UnifiedYsws::Push).
     def duplicate_justification(ship, lookup)
       parts = []
-      others = lookup ? lookup.others : []
-      if others.any?
-        parts << "This code URL is already in the Unified YSWS DB: #{others.map { |entry| record_text(entry) }.join('; ')}."
-        parts << "Battletown counts only Hackatime time from #{us_date(ship.window_start_date)} to #{us_date(ship.window_end_date)}, the dates of this ship, " \
-                 "so time those records counted before then is not claimed again."
-      end
-      earlier = earlier_ships(ship)
+      earlier = lookup ? lookup.earlier : []
       if earlier.any?
-        parts << "This updates #{earlier.size == 1 ? 'an earlier Battletown ship' : "#{earlier.size} earlier Battletown ships"} of this project " \
-                 "(#{earlier.map { |other| "approved #{us_date(other.reviewed_at.utc.to_date)}, #{hours_text(hours(other))} from #{date_range(other)}" }.join('; ')})."
+        parts << "This #{earlier_subject(earlier)} is already in the Unified YSWS DB: #{earlier.map { |entry| record_text(entry) }.join('; ')}."
+      end
+      possible = lookup ? lookup.possible : []
+      # The sentence that the earlier time is not claimed again is left out whenever a possible double claim stands: it would read as covering that record too.
+      parts << "Battletown counts only Hackatime time from #{us_date(ship.window_start_date)} to #{us_date(ship.window_end_date)}, the dates of this ship, " \
+               "so time those records counted before then is not claimed again." if earlier.any? && possible.empty?
+      if possible.any?
+        parts << "The Unified YSWS DB also has #{possible.size == 1 ? 'a record' : "#{possible.size} records"} from another program that may include time from this ship's dates " \
+                 "(#{possible.map { |entry| record_text(entry, with_ties: true) }.join('; ')})."
+        reason = ship.approval_overrides.to_h["double_claim"].to_s.squish
+        parts << "Reviewer's reason for approving: #{reason.sub(/[.!?]*\z/, '.')}" if reason.present?
+      end
+      earlier_battletown = earlier_ships(ship)
+      if earlier_battletown.any?
+        parts << "This updates #{earlier_battletown.size == 1 ? 'an earlier Battletown ship' : "#{earlier_battletown.size} earlier Battletown ships"} of this project " \
+                 "(#{earlier_battletown.map { |other| "approved #{us_date(other.reviewed_at.utc.to_date)}, #{hours_text(hours(other))} from #{date_range(other)}" }.join('; ')})."
         parts << "This record claims only the #{hours_text(hours(ship))} from #{date_range(ship)}, which no earlier ship claimed."
       end
       teammates = lookup ? lookup.teammates : []
@@ -152,14 +166,21 @@ module UnifiedYsws
       parts.join(" ").presence
     end
 
+    # "code URL", "playable link" or "code URL or playable link", for the records the automatic sentence names.
+    def earlier_subject(entries)
+      kinds = entries.flat_map { |entry| entry.ties.map(&:kind) }.uniq
+      [ ("code URL" if kinds.include?(:code_url)), ("playable link" if kinds.include?(:playable_url)) ].compact.join(" or ")
+    end
+
     # Approved Battletown ships of the same project made before this one: their windows never overlap (Ships::Window).
     def earlier_ships(ship)
       Ship.where(project_id: ship.project_id, status: "approved").where(id: ...ship.id).order(:id).to_a
     end
 
-    def record_text(entry)
+    def record_text(entry, with_ties: false)
       date = parse_date(entry.approved_at)
       details = [ (date ? "approved #{us_date(date)}" : "approval date unknown"), (entry.hours ? hours_text(entry.hours) : "hours unknown") ]
+      details.concat(entry.ties.map(&:label)) if with_ties
       "#{entry.program_names.join(', ').presence || 'unknown program'} (#{details.join(', ')})"
     end
 

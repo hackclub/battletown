@@ -65,6 +65,20 @@ class Airtable::CreateOnlyTest < ActiveSupport::TestCase
     assert_equal [ "app/services/loops/user_sync.rb" ], users_of_sync.map { |path| path.delete_prefix("#{Rails.root}/") }
   end
 
+  test "the one read-only POST: search_unified sends a formula to the Unified table's listRecords path, from one place, and nothing else may POST there" do
+    client = code_of(Rails.root.join(CLIENT).to_s)
+
+    assert_equal "listRecords", Airtable::Client::LIST_RECORDS
+    assert_equal 2, client.scan(/send_request\(\s*"POST"/).size, "two POSTs in the client: create_records and the search"
+    assert_equal 1, client.scan(/send_request\("POST", body: JSON\.generate\(body\), path: "\#\{@config\.records_path\}\/\#\{LIST_RECORDS\}"\)/).size, "one search request, to the table's listRecords path"
+    assert_includes client, 'verb != "GET" && read_only? && !(verb == "POST" && path == search_path)'
+    users = code_files.reject { |path| path.include?("/test/") }.select { |path| code_of(path).match?(/\.search_unified\b/) }
+    assert_equal [ "app/services/unified_ysws/double_claim.rb" ], users.map { |path| path.delete_prefix("#{Rails.root}/") }
+    # Still true with the new request: nothing in app/ can PUT, DELETE, PATCH or upsert, however it is spelled.
+    assert_match FORBIDDEN, 'send_request("PATCH", path: "/listRecords")'
+    assert_match FORBIDDEN, "Net::HTTP::Delete.new(path)"
+  end
+
   test "the Loops users config can name nothing but the Loops fields, and only the sync's own table is ever upserted" do
     yaml = YAML.safe_load_file(Rails.root.join("config/airtable.yml"), aliases: true)["shared"]["loops_users"]
 

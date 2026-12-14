@@ -3,11 +3,13 @@ module Ships
   #
   #   another player's ship (waiting or approved) with the same code URL, or the same demo URL (this app's own table)
   #   GitHub says the repository is a fork, a template, or was made from a template (Ships::RepoActivity's `info`)
-  #   the Unified YSWS DB already has the code URL from another program (the read-only lookup Save Point's duplicate check makes; skipped quietly when
-  #   the lookup is not configured or fails, and said so)
+  #   the Unified YSWS DB already has the code URL or the playable link from another program, or has a record of the same person that names one of the
+  #   ship's Hackatime projects and could include its time (UnifiedYsws::DoubleClaim, the same one search the approval blocker `double_claim` uses; said
+  #   so when it could not be read)
   #
   # Result: status "flagged" (something found: the page answers No for the reviewer, who can change it), "clear" (nothing found) and `notes` (what was
-  # checked and what could not be). The Unified rows are read, shown (program, date, hours) and forgotten: nothing here is stored or logged.
+  # checked and what could not be; and, for information only, how many other records of the same player were approved in other programs since the
+  # ship's window began). The Unified rows are read, shown (program, date, hours, which tie matched) and forgotten: nothing here is stored or logged.
   module Originality
     module_function
 
@@ -22,13 +24,28 @@ module Ships
       flags << "GitHub says this repository is a template" if info[:template]
       flags << "GitHub says this repository was made from the template #{info[:from_template]}" if info[:from_template]
       notes << "GitHub's fork and template flags were not available" if info.blank? && Projects::RepoUrl.github?(ship.repo_url)
-      unified = unified_others(ship, lookup)
-      if unified.nil?
+      verdict = unified_verdict(ship, lookup)
+      if verdict.nil? || verdict.unchecked?
         notes << "The Unified YSWS DB was not checked"
       else
-        flags.concat(unified.map { |entry| "The Unified YSWS DB already has this code URL: #{entry.program_names.presence&.join(', ') || 'another program'}#{" (#{entry.approved_at})" if entry.approved_at}" })
+        flags.concat(unified_flags(ship, verdict))
+        notes << "This player also had #{verdict.recent} #{'record'.pluralize(verdict.recent)} approved in other programs since this ship's window began (#{UnifiedYsws::Row.us_date(ship.window_start_date)})" if verdict.recent.positive?
       end
       { status: flags.any? ? "flagged" : "clear", flags: flags, notes: notes }
+    end
+
+    # One line per record from another program that is tied to the ship by its code URL or playable link, or that could be a double claim.
+    def unified_flags(ship, verdict)
+      verdict.claims.filter_map do |claim|
+        where = "#{claim.program}#{" (#{claim.approved_at})" if claim.approved_at}"
+        if claim.possible
+          "The Unified YSWS DB has a possible double claim: #{claim.sentence(ship.window_start_date).delete_suffix(".")}"
+        elsif claim.kinds.include?("code_url")
+          "The Unified YSWS DB already has this code URL: #{where}"
+        elsif claim.kinds.include?("playable_url")
+          "The Unified YSWS DB already has this playable link: #{where}"
+        end
+      end
     end
 
     def demo_duplicates(ship)
@@ -37,17 +54,11 @@ module Ships
       Ship.where.not(user_id: ship.user_id).where(status: %w[submitted approved]).where(demo_url: ship.demo_url).count
     end
 
-    # The other programs' rows for this code URL, or nil when the lookup is not set up or failed.
-    def unified_others(ship, lookup)
+    # The Unified check's Verdict (UnifiedYsws::DoubleClaim, cached for a few minutes), or nil when `lookup` (a callable that tests give) says it was not made.
+    def unified_verdict(ship, lookup)
       return lookup.call(ship) if lookup
 
-      config = Airtable::UnifiedLookupConfig.current
-      key = UnifiedYsws::CodeUrl.key(ship.repo_url)
-      return nil if !Airtable::Client.token? || key.nil? || config.base_id.blank? || config.table_id.blank?
-
-      UnifiedYsws::Lookup.new(Airtable::Client.new(config: config).find_by_code_url(key), ship: ship, key: key, email: nil, config: config).others
-    rescue StandardError
-      nil
+      UnifiedYsws::DoubleClaim.check(ship)
     end
   end
 end

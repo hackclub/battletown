@@ -1,29 +1,65 @@
 module UnifiedYsws
-  # What the READ-ONLY lookup (Airtable::Client#find_by_code_url with Airtable::UnifiedLookupConfig) found in the Unified YSWS DB's Approved Projects
-  # table for one ship's code URL, as Save Point reads it (Ship::EarlierShip), sorted for the duplicate justification. Lives in memory for one ship:
-  # nothing here is stored or logged (the emails it compares are other programs' data).
+  # What the READ-ONLY search (Airtable::Client#search_unified with Airtable::UnifiedLookupConfig) found in the Unified YSWS DB's Approved Projects
+  # table for one ship, sorted. Lives in memory for one ship: nothing here is stored or logged (the emails and the free text it compares are other
+  # programs' data). A row is kept only when it is TIED to the ship, by at least one of:
   #
-  #   others     rows of the same code URL from other programs: named (program, date, hours) in the duplicate justification
-  #   teammates  Battletown rows of the same code URL for another person (a teammate on the same repo), named without the person
+  #   :code_url        the same code URL (UnifiedYsws::CodeUrl.key, compared exactly after the search's substring match)
+  #   :playable_url    the same playable link (UnifiedYsws::CodeUrl.playable_key, compared exactly)
+  #   :person_project  the same person (the row's email is the player's) AND the row's "Override Hours Spent Justification" or "Description" names one
+  #                    of the ship's Hackatime projects as a whole word, in any letter case (names under 3 characters are ignored)
+  #
+  # and then sorted:
+  #
+  #   others         tied rows from other programs (not linked to Battletown's own program record)
+  #   possible       the others that COULD include this ship's time: approved on or after the first day of the ship's window, or with no approval
+  #                  date and created then or later, or with neither date known. A row approved before the window began cannot contain time from it.
+  #   earlier        the others tied by code URL or playable link that are not `possible`: an earlier record of the same project, which the
+  #                  duplicate justification explains (Row.duplicate_justification)
+  #   teammates      Battletown rows of the same code URL for another person (a teammate on the same repo), named without the person
+  #   count_recent   information only: how many of the same person's other-program rows approved since the window began no tie names
   #
   # It is never used to recognise our own row: that is the exact "Battletown Ship ID" lookup in our own base (UnifiedYsws::Push).
   class Lookup
-    Entry = Data.define(:record_id, :program_ids, :program_names, :approved_at, :hours, :email) do
-      def inspect = "#<UnifiedYsws::Lookup::Entry #{record_id}>"
+    NAME_MIN = 3
+
+    # kind is :code_url, :playable_url or :person_project; project is the Hackatime project name for :person_project only.
+    Tie = Data.define(:kind, :project) do
+      def label
+        case kind
+        when :code_url then "same code URL"
+        when :playable_url then "same playable link"
+        else "same person and names the Hackatime project #{project}"
+        end
+      end
     end
 
-    attr_reader :entries
+    Entry = Data.define(:record_id, :program_ids, :program_names, :approved_at, :created_at, :hours, :email, :ties, :same_person) do
+      def inspect = "#<UnifiedYsws::Lookup::Entry #{record_id}>"
 
-    def initialize(records, ship:, key:, email:, config: Airtable::UnifiedLookupConfig.current)
+      def code_or_playable? = ties.any? { |tie| tie.kind != :person_project }
+    end
+
+    attr_reader :entries, :count_recent
+
+    # `key` is the ship's code URL key and `playable_key` its playable link's key (either may be nil), `email` the player's.
+    def initialize(records, ship:, key:, email:, config: Airtable::UnifiedLookupConfig.current, playable_key: nil)
       @ship = ship
-      @email = email.to_s.strip
+      @email = email.to_s.strip.downcase
       @config = config
-      @entries = key ? Array(records).filter_map { |record| entry(record, key) } : []
+      @key = key
+      @playable_key = playable_key
+      @names = Array(ship.hackatime_projects).map { |name| name.to_s.strip }.select { |name| name.length >= NAME_MIN }.uniq
+      @count_recent = 0
+      @entries = Array(records).filter_map { |record| entry(record) }
     end
 
     def others = entries.reject { |entry| ours?(entry) }
 
-    def teammates = entries.select { |entry| ours?(entry) && entry.email.present? && !same_person?(entry) }
+    def possible = others.select { |entry| could_include?(entry) }
+
+    def earlier = others.select { |entry| entry.code_or_playable? && !could_include?(entry) }
+
+    def teammates = entries.select { |entry| ours?(entry) && entry.ties.any? { |tie| tie.kind == :code_url } && entry.email.present? && !entry.same_person }
 
     def inspect = "#<UnifiedYsws::Lookup #{entries.size} rows>"
 
@@ -31,21 +67,60 @@ module UnifiedYsws
 
     def ours?(entry) = entry.program_ids.include?(@config.program_record_id)
 
-    def same_person?(entry) = @email.present? && entry.email.casecmp?(@email)
+    def programs(fields) = Array(fields[@config.field(:program)]).map(&:to_s)
 
-    # Only rows whose code URL is exactly this one once normalised: FIND matched a substring, so "github.com/a/b" also found "github.com/a/bc".
-    def entry(record, key)
+    def same_email?(fields) = @email.present? && first(fields[@config.field(:email)]).to_s.strip.downcase == @email
+
+    def entry(record)
       fields = record["fields"].to_h
-      return unless CodeUrl.key(fields[@config.field(:code_url)]) == key
+      same_person = same_email?(fields)
+      ties = []
+      ties << Tie.new(:code_url, nil) if @key && CodeUrl.key(first(fields[@config.field(:code_url)])) == @key
+      ties << Tie.new(:playable_url, nil) if @playable_key && CodeUrl.playable_key(first(fields[@config.field(:playable_url)])) == @playable_key
+      ties.concat(named_projects(fields).map { |name| Tie.new(:person_project, name) }) if same_person
+      approved = day(fields[@config.field(:approved_at)])
+      created = day(fields[@config.field(:created)]) || day(record["createdTime"])
+      if ties.empty?
+        @count_recent += 1 if same_person && !programs(fields).include?(@config.program_record_id) && could_include_day?(approved || created)
+        return
+      end
 
       Entry.new(
         record_id: record["id"],
-        program_ids: Array(fields[@config.field(:program)]).map(&:to_s),
+        program_ids: programs(fields),
         program_names: Array(fields[@config.field(:program_name)]).flat_map { |name| name.to_s.split(",") }.map(&:strip).compact_blank,
-        approved_at: fields[@config.field(:approved_at)].to_s.first(10).presence,
-        hours: (Float(fields[@config.field(:hours)], exception: false) if fields[@config.field(:hours)]),
-        email: Array(fields[@config.field(:email)]).first.to_s.strip.presence
+        approved_at: approved,
+        created_at: created,
+        hours: (Float(first(fields[@config.field(:hours)]), exception: false) if fields[@config.field(:hours)]),
+        email: first(fields[@config.field(:email)]).to_s.strip.presence,
+        ties: ties,
+        same_person: same_person
       )
+    end
+
+    # A field that may come back as a one-element list (a lookup or rollup): its first value.
+    def first(value) = value.is_a?(Array) ? value.first : value
+
+    def day(value) = first(value).to_s.first(10).presence
+
+    # The ship's Hackatime project names that the row's hours justification or description names as a whole word (letters and digits on either side
+    # make it part of another word), in any letter case. The text is read here and dropped.
+    def named_projects(fields)
+      text = [ @config.field(:hours_justification), @config.field(:description) ].flat_map { |id| Array(fields[id]) }.join(" ")
+      return [] if text.blank?
+
+      @names.select { |name| text.match?(/(?<![[:alnum:]_])#{Regexp.escape(name)}(?![[:alnum:]_])/i) }
+    end
+
+    # Could this row's approved time include the ship's? Its approval date, else its creation date, on or after the window's first day; unknown is possible.
+    def could_include?(entry) = could_include_day?(entry.approved_at || entry.created_at)
+
+    def could_include_day?(text)
+      return true if text.blank?
+
+      Date.iso8601(text) >= @ship.window_start_date
+    rescue Date::Error
+      true
     end
   end
 end

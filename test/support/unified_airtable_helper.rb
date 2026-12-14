@@ -4,11 +4,11 @@ require_relative "r2_stub_helper"
 
 # Everything the Unified YSWS push tests share. NOTHING here reaches the real Airtable, Hack Club Auth or R2:
 #   - @fake    a loopback stand-in for Battletown's submission table (configured with made-up ids: the real config's are blank until the base exists)
-#   - @unified a loopback stand-in for the Unified "Approved Projects" table, which the push may only READ
+#   - @unified a loopback stand-in for the Unified "Approved Projects" table, which the push may only READ (a GET, or the search: a POST to its listRecords path)
 #   - @hca     a loopback Hack Club Auth answering GET /api/v1/me with an example identity (FakeHca)
 #   - @r2      a loopback R2 (R2StubHelper), so screenshot links are signed for a stand-in bucket
 # The flag on, a known token (so a test can look for it), a cache that remembers (the halt state), and after every test the create-only check:
-# anything but a POST or GET on the submission path, or anything but a GET on the Unified path, fails it.
+# anything but a POST or GET on the submission path, or anything but a GET (or the listRecords search) on the Unified path, fails it.
 module UnifiedAirtableHelper
   extend ActiveSupport::Concern
 
@@ -57,7 +57,7 @@ module UnifiedAirtableHelper
       Rails.configuration.x.hca.issuer = @hca_issuer_was
       Rails.cache = @was_cache
       ENV["AIRTABLE_TOKEN"] = @was_env
-      assert_empty violations, "the push may only POST or GET its submission table and only GET the Unified table"
+      assert_empty violations, "the push may only POST or GET its submission table and only read the Unified table (a GET, or the listRecords search)"
     end
   end
 

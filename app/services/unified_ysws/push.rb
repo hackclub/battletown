@@ -5,7 +5,9 @@ module UnifiedYsws
   # approved ship in a "YSWS Project Submission" table with Save Point's field set (UnifiedYsws::Row; docs/unified-airtable-setup.md), created
   # with "Automation - Submit to Unified YSWS" ticked only when `tick_submit` is on and the row is complete (otherwise unticked, and a person ticks it
   # in Airtable). That base's automation (owned by the Unified YSWS admins) then copies the row into the Unified YSWS Projects DB. Battletown never writes to the Unified base: it only READS its Approved Projects table, as Save
-  # Point does, to write the duplicate justification.
+  # Point does, to write the duplicate justification. That search is UnifiedYsws::DoubleClaim's (one request: code URL, playable link or the player's
+  # email), so a record that could hold this ship's time (a possible double claim) is seen here too: with the reviewer's typed `double_claim` reason on
+  # the ship its facts and that reason go in the duplicate justification; without one the row is NOT sent but parked for a person (`possible_double_claim`).
   #
   # CREATE ONLY. Airtable::Client has no other write, and a row is never changed after it is created: so a row is sent only when it is complete
   # (unless the owner sets `allow_incomplete`), and the ship waits until it is. What a row needs and where it comes from:
@@ -269,6 +271,8 @@ module UnifiedYsws
       return unless identity_ok?(push, identity)
 
       lookup = look_up(push, ship, identity.email) or return
+      return review(push, push.attempts, "possible_double_claim") if lookup.possible.any? && ship.approval_overrides.to_h["double_claim"].to_s.squish.empty?
+
       url = source(push) { Sources.screenshot_url(screenshot_key, @config.screenshot_url_ttl) } or return
       fields = build(push, ship, identity, url, lookup) or return
       create(push, fields)
@@ -344,17 +348,14 @@ module UnifiedYsws
       true
     end
 
-    # The read-only lookup of the ship's code URL in the Unified YSWS DB. Nil (and the row handled) when it failed: nothing is sent without it, as
-    # Save Point waits rather than send a row whose duplicate justification it could not write.
+    # The read-only search of the Unified YSWS DB for the ship's code URL, playable link and the player's email (UnifiedYsws::DoubleClaim.lookup: one
+    # request). Nil (and the row handled) when it failed: nothing is sent without it, as Save Point waits rather than send a row whose duplicate
+    # justification it could not write.
     def look_up(push, ship, email)
-      key = CodeUrl.key(ship.snapshot_value(:repo_url))
-      records = []
-      if key
-        @tally[:requests] += 1
-        records = lookup_client.find_by_code_url(key)
-        self.class.clear_halt
-      end
-      Lookup.new(records, ship: ship, key: key, email: email, config: @lookup_config)
+      @tally[:requests] += 1
+      lookup = DoubleClaim.lookup(ship, email: email, client: lookup_client, config: @lookup_config)
+      self.class.clear_halt
+      lookup
     rescue Airtable::Error => error
       refused(push, error, create: false)
       nil

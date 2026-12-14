@@ -2,20 +2,44 @@ module Ships
   # Hard gates on approving a ship (after Save Point's approval_blockers). The checklist itself advises; these stop an approval until each is lifted
   # with a typed reason (`overrides`, by key), kept on the ship and in the audit trail.
   #
-  #   duplicate   another player's waiting or approved ship has the same code URL (the same repository, however it is spelled)
+  #   duplicate                another player's waiting or approved ship has the same code URL (the same repository, however it is spelled)
+  #   double_claim             the Unified YSWS DB has a record from another program that is tied to this ship (same code URL, same playable link, or
+  #                            the same person naming one of its Hackatime projects) and could include its time: approved on or after the window began
+  #                            (UnifiedYsws::DoubleClaim). The same time may already be paid for. The reason typed here goes to Unified in the row's
+  #                            duplicate justification (UnifiedYsws::Row).
+  #   double_claim_unchecked   that search could not run (no token, Airtable down or slow): nothing is known, so a person says why to go ahead
   #
-  # Not built because Battletown has no data for them yet: Hackatime's trust level (red cannot be approved at all) and an earlier record of the player in
-  # the Unified YSWS DB (a "double-dip"). Add each here as a Blocker when its source exists.
+  # Not built because Battletown has no data for it yet: Hackatime's trust level (red cannot be approved at all). Add it here as a Blocker when its source exists.
+  #
+  # A blocker may carry `links` (label, url pairs the review page shows under its message), here the Airtable record of each possible double claim.
   module ApprovalBlockers
-    Blocker = Data.define(:key, :message, :overridable)
+    Blocker = Data.define(:key, :message, :overridable, :links) do
+      def initialize(key:, message:, overridable:, links: [])
+        super
+      end
+    end
     REASON_MAX = 200
+    UNCHECKED_MESSAGE = "The Unified YSWS DB could not be checked for an earlier claim on this work. Try again, or type a reason to approve anyway.".freeze
 
     module_function
 
     def call(ship)
       list = []
       list << Blocker.new("duplicate", "Another player's ship has the same code URL (#{duplicate_ids(ship).size} found), so this may be one project shipped twice.", true) if duplicate_ids(ship).any?
-      list
+      list.concat(double_claim(ship))
+    end
+
+    # The Unified YSWS DB's possible double claims for the ship (UnifiedYsws::DoubleClaim: one cached search), or the unchecked blocker when it could not be read.
+    def double_claim(ship)
+      verdict = UnifiedYsws::DoubleClaim.check(ship)
+      return [ Blocker.new("double_claim_unchecked", UNCHECKED_MESSAGE, true) ] if verdict.unchecked?
+
+      claims = verdict.possible
+      return [] if claims.empty?
+
+      config = Airtable::UnifiedLookupConfig.current
+      [ Blocker.new("double_claim", claims.map { |claim| claim.sentence(ship.window_start_date) }.join(" "), true,
+                    claims.map { |claim| [ "#{claim.program} record in Airtable", claim.link(config) ] }) ]
     end
 
     # Raises Ships::Approve::Invalid (with a message for the reviewer) unless every blocker on the ship has been lifted by a typed reason.

@@ -6,7 +6,9 @@ module Airtable
   # NPS rows it created. There is no delete, upsert or schema method here, and `send_request` refuses every verb but GET, POST and PATCH and
   # every path but the records path of the table its config names: the NPS table of the Unified YSWS Projects DB (Airtable::Config),
   # Battletown's own submission table (Airtable::SubmissionConfig), or the Unified "Approved Projects" table for a read
-  # (Airtable::UnifiedLookupConfig, which is read only: a create with it is refused). PATCH goes to two places only. To the NPS table's records
+  # (Airtable::UnifiedLookupConfig, which is read only: a create with it is refused). That config's one POST is `search_unified`, which sends a filter
+  # in the body to the table's `listRecords` path: Airtable's way to search with a formula that must not travel in a URL (it holds an email). It only
+  # reads, and send_request lets a POST through for that config at that path and nowhere else. PATCH goes to two places only. To the NPS table's records
   # path, from `update_records`, and changes only the fields of a survey answer (UPDATE_FIELDS) in rows named by id: a person's entry for a day is one
   # row, and it is updated when they add to it the same day. And to the Loops users table's records path, from `sync_contacts`, the one upsert: rows
   # matched on Email, only the Loops fields (LoopsConfig::LOGICAL_FIELDS), in Battletown's own base (Loops::UserSync).
@@ -20,6 +22,8 @@ module Airtable
   #   Airtable::Client.new(config: Airtable::SubmissionConfig.current).find_by_field_value(:ship_id, "ship-42") # => [ "rec..." ] (exact key)
   #   Airtable::Client.new(config: Airtable::UnifiedLookupConfig.current).find_by_code_url("github.com/someone/game")
   #                                                    # => [ { "id" => "rec...", "fields" => { "fld..." => ... } } ] (read only)
+  #   Airtable::Client.new(config: Airtable::UnifiedLookupConfig.current).search_unified(code_key: "github.com/a/b", playable_key: "a.github.io/b", email: "pat@example.com")
+  #                                                    # => [ { "id" => "rec...", "createdTime" => "...", "fields" => { ... } } ] (read only, one request)
   #
   # Also: Airtable::Client.new(config: Airtable::SubmissionConfig.current).find_by_text(:justification_additional, "ship-42-bt") # => [ "rec..." ]
   #
@@ -41,6 +45,12 @@ module Airtable
     MARKER = /\A[a-z0-9-]{1,40}\z/
     # A normalised code URL ("github.com/owner/repo", "gitlab.com/group/sub/repo", "git.sr.ht/~user/repo"): it goes inside a formula's quotes, so only characters that cannot end it.
     CODE_KEY = %r{\A[a-z0-9][a-z0-9./_~-]{7,250}\z}
+    # A playable link's key (UnifiedYsws::CodeUrl.playable_key) goes inside the same quotes, so it must fit the same pattern.
+    PLAYABLE_KEY = CODE_KEY
+    # An email in a formula's quotes: lowercase, no quote, backslash, brace, space or control character, so nothing in it can end the string.
+    EMAIL_KEY = /\A[a-z0-9._%+-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\z/
+    # The one path (after the table's records path) a read-only config may POST to: Airtable's search, which never changes a row.
+    LIST_RECORDS = "listRecords"
     LOOPBACK = %w[127.0.0.1 ::1 localhost].freeze
     # Raised before a connection exists: nothing was sent.
     CONNECT_ERRORS = [ SocketError, SystemCallError, Net::OpenTimeout, OpenSSL::SSL::SSLError, IOError ].freeze
@@ -195,6 +205,38 @@ module Airtable
       end
     end
 
+    # Read-only, ONE request: the rows of the Unified "Approved Projects" table that carry this code URL (`code_key`), this playable link
+    # (`playable_key`), or this email (`email`), at most lookup_max_records of them, with only the fields a possible-double-claim check needs. Sent as a
+    # POST of the filter in a JSON body to the table's listRecords path (a search, not a write), so the email is never in a URL or a log line.
+    # A term left out (nil) is left out of the formula; a term that fails its pattern raises ArgumentError (never escaped: a value that could end the
+    # string is refused). No term at all raises too. What comes back is used in memory for one ship and never stored or logged.
+    def search_unified(code_key: nil, playable_key: nil, email: nil)
+      raise ArgumentError, "this config has no search fields" unless @config.respond_to?(:playable_url_field_name) && @config.read_only?
+
+      code_key = code_key.presence
+      playable_key = playable_key.presence
+      email = email.to_s.strip.downcase.presence
+      raise ArgumentError, "the code URL key must be a normalised URL" if code_key && !code_key.to_s.match?(CODE_KEY)
+      raise ArgumentError, "the playable link key must be a normalised URL" if playable_key && !playable_key.to_s.match?(PLAYABLE_KEY)
+      raise ArgumentError, "the email must be a plain address" if email && !email.match?(EMAIL_KEY)
+
+      terms = [
+        (%(FIND("#{code_key}", LOWER({#{@config.code_url_field_name}}))) if code_key),
+        (%(FIND("#{playable_key}", LOWER({#{@config.playable_url_field_name}}))) if playable_key),
+        (%(LOWER({#{@config.email_field_name}}) = "#{email}") if email)
+      ].compact
+      raise ArgumentError, "nothing to search for" if terms.empty?
+
+      wanted = @config.fields.values
+      body = { "filterByFormula" => "OR(#{terms.join(', ')})", "maxRecords" => @config.lookup_max_records, "returnFieldsByFieldId" => true, "fields" => wanted }
+      records_in(send_request("POST", body: JSON.generate(body), path: "#{@config.records_path}/#{LIST_RECORDS}")).map do |record|
+        id = record["id"]
+        raise Error::ServerError.new(code: "bad_response", status: 200) unless id.to_s.match?(RECORD_ID)
+
+        { "id" => id, "createdTime" => record["createdTime"].to_s.first(30).presence, "fields" => record["fields"].is_a?(Hash) ? record["fields"].slice(*wanted) : {} }
+      end
+    end
+
     # Read-only: every row of the approved-projects table whose program name (a rollup) contains `program`, as { "id" => ..., "fields" => {...} }.
     # Only the named fields come back. Follows Airtable's pages (at most MAX_PAGES). Raises Airtable::Error like every other call here.
     MAX_PAGES = 20
@@ -261,6 +303,9 @@ module Airtable
 
     def read_only? = @config.respond_to?(:read_only?) && @config.read_only?
 
+    # Where a read-only config's search goes: the records path plus listRecords. The only POST such a config may send.
+    def search_path = "#{@config.records_path}/#{LIST_RECORDS}"
+
     # The NPS table's config (not the submission table, not the lookup, not a variant of either).
     def nps_table? = @config.instance_of?(Config)
 
@@ -271,7 +316,7 @@ module Airtable
     # read-only import, the path it names), or an update of the NPS table's records path or a sync of the Loops users table's, is refused before the network.
     def send_request(verb, body: nil, query: nil, path: @config.records_path)
       raise ArgumentError, "Airtable::Client only creates, reads, updates NPS rows and syncs Loops users" unless VERBS.include?(verb)
-      raise ArgumentError, "this config is read only" if verb != "GET" && read_only?
+      raise ArgumentError, "this config is read only" if verb != "GET" && read_only? && !(verb == "POST" && path == search_path)
       raise ArgumentError, "only the NPS and Loops users tables' records paths may be changed" if verb == UPDATE && !((nps_table? || loops_table?) && path == @config.records_path && query.nil?)
       raise ArgumentError, "the Loops users table is only synced, never created in or read" if loops_table? && verb != UPDATE
       raise Error::NoToken unless @token
