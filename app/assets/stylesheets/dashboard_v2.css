@@ -186,7 +186,7 @@
   display: inline-block; margin-inline-start: 0.3125rem; padding: 0 0.4375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink-edge); box-shadow: 0 2px 0 var(--color-pink-deep);
   color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
 }
-.stage--v2 .ship-mark__due--missed { background: var(--color-muted-on-light); box-shadow: 0 2px 0 var(--color-navy); font-weight: 400; } /* the same pill as "due" in the same place, in a neutral navy-grey with white text */
+.stage--v2 .ship-mark__due--missed { background: var(--color-muted-on-light); box-shadow: 0 2px 0 var(--color-navy); } /* the same pill as "due" in the same place, in a neutral navy-grey with white text */
 /* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
 @media (min-width: 48rem) {
   .stage--v2 .ship-spot { display: grid; justify-items: center; }

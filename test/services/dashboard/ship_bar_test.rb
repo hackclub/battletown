@@ -159,6 +159,11 @@ class Dashboard::ShipBarTest < ActiveSupport::TestCase
     assert_equal %i[missed done done], commit_states([ 7300, 9 ], [ 400, 10 ], commits: [ Time.utc(2026, 12, 10, 9), Time.utc(2026, 12, 10, 9) ])
   end
 
+  test "three quick commits just after the 1h line fill only marks 1 and 2: the third finds both filled and counts for nothing" do
+    t = Time.utc(2026, 12, 10, 9)
+    assert_equal %i[done done pending], commit_states([ 3900, 9 ], commits: [ t, t, t ]), "marks 1 and 2 are gold, mark 3 is not lit by the third commit"
+  end
+
   test "when commits cannot be seen every commit mark stays pending, however long the player has coded" do
     credit(8000, 9)
     unseen = bar(commits: nil, status: :no_connection)
