@@ -18,7 +18,7 @@ export default class extends Controller {
     this.busy = true
     try {
       const section = this.element.closest(".stage__next")
-      const response = await fetch(window.location.href, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+      const response = await fetch(window.location.href, { headers: { Accept: "text/html", "X-Background-Request": "1" }, credentials: "same-origin" })
       if (!response.ok || response.redirected || !section || !section.isConnected) return
       const fresh = new DOMParser().parseFromString(await response.text(), "text/html").querySelector(".stage__next")
       if (fresh && fresh.dataset.step !== section.dataset.step) section.replaceWith(document.importNode(fresh, true))

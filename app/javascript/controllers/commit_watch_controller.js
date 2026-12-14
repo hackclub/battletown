@@ -33,7 +33,7 @@ export default class extends Controller {
 
   async swap() {
     const section = this.element.closest(".stage__next")
-    const response = await fetch(this.pageUrlValue, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+    const response = await fetch(this.pageUrlValue, { headers: { Accept: "text/html", "X-Background-Request": "1" }, credentials: "same-origin" })
     if (!response.ok || response.redirected || !section || !section.isConnected) return
     const page = new DOMParser().parseFromString(await response.text(), "text/html")
     const freshSection = page.querySelector(".stage__next")
