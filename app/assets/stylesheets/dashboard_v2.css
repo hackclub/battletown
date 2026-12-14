@@ -167,6 +167,7 @@
 }
 .stage--v2 .ship-mark.is-done { background: var(--color-yellow); box-shadow: 0 0 0 1.5px var(--color-yellow-edge); }
 .stage--v2 .ship-mark.is-due { inline-size: 0.4375rem; margin-inline-start: -0.21875rem; background: var(--color-pink); box-shadow: 0 0 0 1.5px var(--color-pink-deep); }
+.stage--v2 .ship-mark.is-missed { background: color-mix(in srgb, var(--color-navy) 45%, var(--color-bg)); } /* quiet: the cream tick turned grey, no ring, nothing to act on */
 .stage--v2 .ship-mark__label {
   position: absolute; inset-block-end: calc(100% + 0.9375rem); inset-inline-start: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 1px; white-space: nowrap;
   color: var(--color-bg); text-align: center;
@@ -185,6 +186,7 @@
   display: inline-block; margin-inline-start: 0.3125rem; padding: 0 0.4375rem 0.0625rem; border-radius: var(--radius-full); background: var(--color-pink-edge); box-shadow: 0 2px 0 var(--color-pink-deep);
   color: var(--color-primary-contrast); font: 700 var(--text-xs)/1.5 var(--font-body); letter-spacing: 0.03em; text-shadow: none;
 }
+.stage--v2 .ship-mark__due--missed { background: var(--color-muted-on-light); box-shadow: 0 2px 0 var(--color-navy); font-weight: 400; } /* the same pill as "due" in the same place, in a neutral navy-grey with white text */
 /* The Ship button (and where "Not now" parks it) is small and centred under the bar, as in the frame, not the full-width row the other steps use. A phone keeps the full-width row. */
 @media (min-width: 48rem) {
   .stage--v2 .ship-spot { display: grid; justify-items: center; }
@@ -263,7 +265,7 @@
   .stage--v2 .ship-mark__label b { font-size: 0.78125rem; }
   .stage--v2 .ship-mark__label small { font-size: 0.6875rem; }
   .stage--v2 .ship-mark--streak .ship-mark__label { translate: -50% 0; } /* centred on its mark, as in the frame: pulled left by a quarter, the flame and "Streak" ran into the 1h Commit label */
-  .stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long { display: none; } /* "due" stays in the mark's colour and in the words for assistive tech */
+  .stage--v2 .ship-mark__due, .stage--v2 .ship-mark__long { display: none; } /* "due" and "missed" stay in the mark's colour and in the words for assistive tech */
   .stage--v2 .ship-now { font-size: 0.6875rem; }
   /* The one button: the band's width, a column with its note under it. */
   .stage--v2 .stage__next .next-step:not(.next-step--open) { justify-items: stretch; }

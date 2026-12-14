@@ -59,7 +59,7 @@ module DashboardHelper
   def ship_mark_words(mark)
     case mark.key
     when :streak then mark.state == :done ? "Streak mark, #{mark.sub.split(' · ').first}: reached." : "Streak mark, #{mark.sub.split(' · ').first}: not yet."
-    when :commit then "Commit mark, #{mark.sub}: #{{ done: "commit found", due: "due, no commit found yet", pending: "not yet" }.fetch(mark.state)}."
+    when :commit then "Commit mark, #{mark.sub}: #{{ done: "commit found", due: "due, no commit found yet", missed: "missed, no commit found", pending: "not yet" }.fetch(mark.state)}."
     else "Ship mark, #{mark.sub}: #{mark.state == :due ? "reached, time to ship" : "not yet"}."
     end
   end
