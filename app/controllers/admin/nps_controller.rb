@@ -7,12 +7,16 @@ module Admin
   # same transaction, before the change. The panels hold counts and ids: no person, no email, no answer text, no token.
   class NpsController < BaseController
     COMMENTS_SHOWN = 30
-    VIEWS = %w[all latest].freeze
+    VIEWS = %w[all latest 10d].freeze
     RESOLUTIONS = { "sent" => :resolve_as_sent!, "missing" => :resolve_as_missing! }.freeze
 
     def index
       @view = VIEWS.include?(params[:view]) ? params[:view] : "all"
-      @overall = @view == "latest" ? Nps::Stats.tally(Nps::Stats.latest_per_person) : Nps::Stats.overall
+      @overall = case @view
+      when "latest" then Nps::Stats.tally(Nps::Stats.latest_per_person)
+      when "10d" then Nps::Stats.recent
+      else Nps::Stats.overall
+      end
       @trend = Nps::Stats.trend
       @answers = NpsResponse.with_free_text.newest_first.limit(COMMENTS_SHOWN).select(:id, :score, :comment, :doing_well, :improve, :answered_at, :text_added_at)
       @retention_days = Nps::Config.current.comment_retention_days
