@@ -75,7 +75,7 @@ module Ships
     end
 
     def readme_check
-      Check.new(key: "readme", question: "Does the README describe the project and how to run it?", fail: "Add to your README what the project is and how to run it")
+      Check.new(key: "readme", question: "Does the README describe the project and how to run it?", fail: "Update your README to explain what the project is and how to run it")
     end
 
     def hackatime_check

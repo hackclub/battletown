@@ -6,7 +6,7 @@ require_relative "../support/ships_test_support"
 class ReviewTodosAfterEditTest < ApplicationSystemTestCase
   include ShipsTestSupport
 
-  README_TODO = "Add to your README what the project is and how to run it".freeze
+  README_TODO = "Update your README to explain what the project is and how to run it".freeze
   NAME_TODO = "Update your first and last name on Hack Club Auth. Don't use a handle, but a preferred name is fine.".freeze
 
   setup do
