@@ -37,7 +37,7 @@ class LandingA11yTest < ActionDispatch::IntegrationTest
     assert_equal 1, text.scan("Hackatime is a free tool that tracks the time you spend coding.").size
     assert_match(/Only time tracked with Hackatime while you build your project counts/, text)
     assert_match(/Never add extra hours/, text)
-    assert_match(/Reading docs or watching videos counts only once you build something with what you learned/, text)
+    assert_match(/Time spent reading docs or watching videos does not count/, text)
     assert_match(/art usually counts only up to about a third of your project time/, text)
     assert_match(/only count toward one You Ship We Ship program/, text)
     assert_match(/before the program started does not count/, text)
