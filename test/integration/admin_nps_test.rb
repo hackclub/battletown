@@ -281,6 +281,22 @@ class AdminNpsTest < ActionDispatch::IntegrationTest
     assert_select "#nps-overall", "All time"
   end
 
+  test "the headline can show every answer from the last 10 days" do
+    busy = User.create!(hca_uid: "nps-ten-busy-#{SecureRandom.hex(3)}")
+    other = User.create!(hca_uid: "nps-ten-other-#{SecureRandom.hex(3)}")
+    [ [ busy, 10, 2 ], [ busy, 2, 4 ], [ other, 9, 9 ], [ other, 1, 12 ] ].each_with_index do |(who, score, days_ago), index|
+      NpsResponse.create!(user: who, score: score, answered_at: days_ago.days.ago, prompt_window_date: Date.current - 40 - index)
+    end
+    sign_in_admin
+    get admin_nps_path(view: "10d")
+    assert_response :success
+    assert_select "#nps-overall", "Last 10 days"
+    assert_select ".admin-nps__views [aria-current] strong", "Last 10 days"
+    assert_select ".admin-nps__views a", count: 2
+    assert_select ".admin-nps__score", "+33" # 2 promoters, 1 detractor of 3: (2 - 1) / 3
+    assert_select ".admin-stat__item", text: /Answers\s*3/
+  end
+
   # --- the cadence panel ---
 
   test "the cadence panel shows the numbers for seeded people, and nothing about any one person" do

@@ -12,13 +12,20 @@
     </header>
 
     <section aria-labelledby="nps-overall">
-      <h2 id="nps-overall"><%= @view == "latest" ? "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days" : "All time" %></h2>
+      <h2 id="nps-overall"><%= { "latest" => "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", "10d" => "Last #{Nps::Stats::RECENT_DAYS} days" }.fetch(@view, "All time") %></h2>
       <p class="admin-nps__views">
+        <% options = [ [ "all", "All answers", admin_nps_path ],
+                       [ "10d", "Last #{Nps::Stats::RECENT_DAYS} days", admin_nps_path(view: "10d") ],
+                       [ "latest", "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", admin_nps_path(view: "latest") ] ] %>
+        <% options.each do |key, label, path| %>
+          <% if key == @view %>
+            <span aria-current="true"><strong><%= label %></strong></span>
+          <% else %>
+            <%= link_to label, path %>
+          <% end %>
+        <% end %>
         <% if @view == "latest" %>
-          <%= link_to "All answers", admin_nps_path %> <span aria-current="true"><strong>Latest answer per person</strong></span>
           <span class="admin-dashboard__note">Everyone counts once, so people who are asked often do not outweigh the rest.</span>
-        <% else %>
-          <span aria-current="true"><strong>All answers</strong></span> <%= link_to "Latest answer per person, last #{Nps::Stats::LATEST_DAYS} days", admin_nps_path(view: "latest") %>
         <% end %>
       </p>
       <dl class="admin-stat grid">
