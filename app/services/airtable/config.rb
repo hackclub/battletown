@@ -1,7 +1,7 @@
 module Airtable
   # The NPS push's settings from config/airtable.yml (`Airtable::Config.current`; `current.with(...)` builds a variant for a test).
   # Validated on load, so a typo in an id fails at boot of the first push instead of as a 422 from Airtable.
-  class Config < Data.define(:base_id, :table_id, :program_record_id, :fields, :marker_field_name, :tag, :marker_prefix, :batch_size,
+  class Config < Data.define(:base_id, :table_id, :program_record_id, :program_name, :fields, :marker_field_name, :tag, :marker_prefix, :batch_size,
                        :min_interval, :run_cap, :open_timeout, :read_timeout, :settle_seconds, :max_attempts, :backoff_cap_minutes,
                        :default_retry_after, :halt_cooldown_minutes, :base_url)
     DEFAULT_BASE_URL = "https://api.airtable.com".freeze
@@ -24,6 +24,7 @@ module Airtable
         base_id: pattern(raw, :base_id, /\Aapp[A-Za-z0-9]{14}\z/),
         table_id: pattern(raw, :table_id, /\Atbl[A-Za-z0-9]{14}\z/),
         program_record_id: pattern(raw, :program_record_id, /\Arec[A-Za-z0-9]{14}\z/),
+        program_name: pattern(raw, :program_name, /\A[A-Za-z0-9 ]{1,40}\z/),
         fields: field_ids(raw.fetch(:fields)),
         marker_field_name: marker_name(raw.fetch(:marker_field_name)),
         tag: pattern(raw, :tag, /\A[a-z0-9-]{1,30}\z/),

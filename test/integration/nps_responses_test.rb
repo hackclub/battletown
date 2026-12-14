@@ -28,7 +28,11 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
 
   def window(user = @user) = Nps::Cadence.verdict(user, state: NpsState.find_by(user_id: user.id)).window_date
 
-  def form(user = @user, score: 9, window_date: window(user), **extra) = { nps: { score: score }.merge(extra.slice(:doing_well, :improve)), window: Nps::WindowToken.generate(user, window_date) }.merge(extra.except(:doing_well, :improve))
+  # A score needs some text, so a form with neither box given carries a line in "How can we improve?". Pass `improve: nil` for none at all.
+  def form(user = @user, score: 9, window_date: window(user), **extra)
+    texts = extra.slice(:doing_well, :improve).presence || { improve: "More bosses." }
+    { nps: { score: score }.merge(texts.compact), window: Nps::WindowToken.generate(user, window_date) }.merge(extra.except(:doing_well, :improve))
+  end
 
   def answer(user = @user, **options) = post(nps_responses_path, params: form(user, **options), headers: JSON_HEADERS)
 
@@ -123,11 +127,15 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_equal [ 9 ], NpsResponse.pluck(:score)
   end
 
-  test "a score alone, the first answer filled, and the second filled are all fine" do
+  test "a score alone is refused as feedback (422, nothing stored); with either answer it is saved" do
     sign_in_as @user
-    answer(score: 1)
+    answer(score: 1, improve: nil)
+    assert_response :unprocessable_content
+    assert_equal [ "feedback", Nps::Submit::FEEDBACK_MESSAGE ], response.parsed_body.values_at("error", "message")
+    assert_equal 0, NpsResponse.count
+    answer(score: 1, doing_well: "The bosses.")
     assert_response :created
-    assert_equal [ 1, nil, nil ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
+    assert_equal [ 1, "The bosses.", nil ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
   end
 
   test "the scale is 1 to 10 for new answers: 1 and 10 are taken, 0 and 11 are not" do
@@ -148,35 +156,35 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_equal [ 1 ], NpsResponse.pluck(:score)
   end
 
-  test "the pop-up's two ways to send are one request each: the score alone (no text keys at all) or the score with both answers" do
+  test "the pop-up's send is one request: the score with what was typed; the score with no text keys at all is refused" do
     sign_in_as @user
     post nps_responses_path, params: { window: Nps::WindowToken.generate(@user, window), nps: { score: "8" }, source: "orpheus" }, headers: JSON_HEADERS
-    assert_response :created
-    assert_equal [ 8, nil, nil, "orpheus" ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve, row.source ] }
-    NpsResponse.delete_all
-    NpsState.delete_all
+    assert_response :unprocessable_content
+    assert_equal 0, NpsResponse.count
     post nps_responses_path, params: { window: Nps::WindowToken.generate(@user, window), nps: { score: "8", doing_well: "The bosses.", improve: "More prizes." }, source: "orpheus" }, headers: JSON_HEADERS
     assert_response :created
     assert_equal [ 8, "The bosses.", "More prizes." ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
   end
 
-  test "Send with both questions left empty (blank or only spaces, as a plain form post sends them) stores the score alone" do
+  test "Send with both questions left empty (blank or only spaces, as a plain form post sends them) stores nothing" do
     sign_in_as @user
     post nps_responses_path, params: { window: Nps::WindowToken.generate(@user, window), nps: { score: "6", doing_well: "", improve: "  " }, source: "orpheus" }, headers: JSON_HEADERS
-    assert_response :created
-    assert_equal [ 6, nil, nil ], NpsResponse.sole.then { |row| [ row.score, row.doing_well, row.improve ] }
+    assert_response :unprocessable_content
+    assert_equal "feedback", response.parsed_body["error"]
+    assert_equal 0, NpsResponse.count
+    assert_nil NpsState.find_by(user_id: @user.id)&.last_answered_at
   end
 
-  test "sending twice (a double click, Escape after Send, a second tab) stores one score and the second is 200 already" do
+  test "sending twice (a double click, a second tab) stores one score and the second is 200 already" do
     sign_in_as @user
     token = Nps::WindowToken.generate(@user, window)
     post nps_responses_path, params: { window: token, nps: { score: "7", doing_well: "kept" } }, headers: JSON_HEADERS
     assert_response :created
-    post nps_responses_path, params: { window: token, nps: { score: "7" } }, headers: JSON_HEADERS
+    post nps_responses_path, params: { window: token, nps: { score: "7", doing_well: "kept" } }, headers: JSON_HEADERS
     assert_response :ok
     post nps_responses_path, params: { window: token, nps: { score: "3", improve: "changed" } }, headers: JSON_HEADERS
     assert_response :ok
-    assert_equal [ [ 7, "kept", nil ] ], NpsResponse.pluck(:score, :doing_well, :improve)
+    assert_equal [ [ 7, "kept", "changed" ] ], NpsResponse.pluck(:score, :doing_well, :improve), "one score; the second tab's new words are kept"
   end
 
   test "an invalid score or an answer over 300 characters is a 422 with a message, and nothing is stored" do
@@ -205,11 +213,11 @@ class NpsResponsesTest < ActionDispatch::IntegrationTest
     assert_equal 0, NpsResponse.count
   end
 
-  test "a form for a window that is no longer due answers 200 already and stores nothing" do
+  test "a form for a window that is no longer due answers 200 already and stores nothing when there is no scored entry today" do
     sign_in_as @user
     stale = Nps::WindowToken.generate(@user, window)
     NpsState.create!(user: @user, last_answered_at: Time.current - 1.hour)
-    post nps_responses_path, params: { nps: { score: 9 }, window: stale }, headers: JSON_HEADERS
+    post nps_responses_path, params: { nps: { score: 9, improve: "More bosses." }, window: stale }, headers: JSON_HEADERS
     assert_response :ok
     assert_equal 0, NpsResponse.count
   end

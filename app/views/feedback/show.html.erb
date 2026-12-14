@@ -1,7 +1,7 @@
 <% content_for :title, "Give feedback" %>
 <%# No footer: after sending, the player is taken back to the dashboard. -%>
 <% content_for :hide_footer, true %>
-<%# The feedback page (FeedbackController): the two boxes any time, the 1 to 10 question only while a prompt is due (@ask_score). A plain
+<%# The feedback page (FeedbackController): the two boxes any time, the 1 to 10 question too: both are required. A plain
     form: real labels, the error next to its field (and a summary on top that links to it), no JavaScript needed. Words for the questions
     come from config/nps_copy.yml and Nps::Copy, the same as Orpheus. Styles in nps.css. -%>
 <%# The landing page's hero scene behind the page, blurred a little (CSS only: nps.css). Decoration, so screen readers skip it. -%>
@@ -23,25 +23,23 @@
         <%= render "shared/error_summary", title: "That wasn't sent", items: @errors.map { |field, message| [ message, { form: nil, score: "feedback_score_1" }.fetch(field, "feedback_#{field}") ] }.uniq(&:first) %>
       <% end %>
 
-      <% if @ask_score %>
-        <% score_error = @errors[:score] %>
-        <fieldset class="field feedback__score <%= "field--invalid" if score_error %>" id="feedback_score"
-                  aria-describedby="<%= [ ("feedback_score_error" if score_error), "feedback_score_hint" ].compact.join(" ") %>">
-          <legend><%= Nps::Copy::QUESTION %> <span class="feedback__optional">(<%= @copy["optional_label"] %>)</span></legend>
-          <% if score_error %>
-            <p class="field__error" id="feedback_score_error"><%= score_error %></p>
+      <% score_error = @errors[:score] %>
+      <fieldset class="field feedback__score <%= "field--invalid" if score_error %>" id="feedback_score"
+                aria-describedby="<%= [ ("feedback_score_error" if score_error), "feedback_score_hint" ].compact.join(" ") %>">
+        <legend><%= Nps::Copy::QUESTION %> <span class="feedback__optional">(<%= @copy["required_label"] %>)</span></legend>
+        <% if score_error %>
+          <p class="field__error" id="feedback_score_error"><%= score_error %></p>
+        <% end %>
+        <div class="feedback__scale">
+          <% NpsResponse::ASKED_SCORES.each do |value| %>
+            <label class="feedback__choice">
+              <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "feedback__radio" %>
+              <span class="feedback__number"><%= value %></span>
+            </label>
           <% end %>
-          <div class="feedback__scale">
-            <% NpsResponse::ASKED_SCORES.each do |value| %>
-              <label class="feedback__choice">
-                <%= radio_button_tag "nps[score]", value, @values[:score] == value.to_s, id: "feedback_score_#{value}", class: "feedback__radio" %>
-                <span class="feedback__number"><%= value %></span>
-              </label>
-            <% end %>
-          </div>
-          <p class="field__hint" id="feedback_score_hint">1 = <%= @copy["low_label"] %>, 10 = <%= @copy["high_label"] %></p>
-        </fieldset>
-      <% end %>
+        </div>
+        <p class="field__hint" id="feedback_score_hint">1 = <%= @copy["low_label"] %>, 10 = <%= @copy["high_label"] %></p>
+      </fieldset>
 
       <% { doing_well: @copy["doing_well_label"], improve: @copy["improve_label"] }.each do |field, label| %>
         <% error = @errors[field] %>

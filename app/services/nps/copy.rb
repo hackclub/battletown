@@ -21,7 +21,7 @@ module Nps
 
     # What the Stimulus controller needs to say after the page has loaded.
     def for_script
-      current.slice("not_now", "gone", "thanks", "sent", "score", "dismiss_failed", "send_failed", "stale")
+      current.slice("not_now", "gone", "thanks", "sent", "score", "need_text", "dismiss_failed", "send_failed", "stale")
     end
   end
 end

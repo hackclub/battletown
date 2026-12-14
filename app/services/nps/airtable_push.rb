@@ -3,6 +3,9 @@ require "zlib"
 module Nps
   # Pushes survey entries to the NPS table of the Unified YSWS Projects DB in Airtable (feature flags `nps` and `nps_airtable`).
   #
+  # ONLY SCORED ENTRIES GO. Unified's category formula counts a blank score as a detractor, so an entry with no 1 to 10 score (written feedback
+  # only) is never queued; it is queued the moment the same day's entry gets a score.
+  #
   # ONE ROW PER PERSON PER DAY, CREATED AND THEN ONLY UPDATED. The base is shared with other programs and is not ours to change. A person's entry
   # for a day (NpsResponse) becomes one new row in the NPS table; when they add to it later that day (more text, a new score), that same row is
   # updated by its record id, sending only the answer's fields (Airtable::Client::UPDATE_FIELDS: score, the two answers and answered_at). Nothing
@@ -45,8 +48,12 @@ module Nps
       # Called after an answer is committed. Writes the outbox row for a person who counts (never staff, simulated players or listed
       # testers) while the flag is on, and nudges the job. Never raises: a failure here must not touch the answer that was just saved, and
       # the backfill picks up any row that was missed.
+      #
+      # Only an entry with a score is ever queued: Unified's NPS formulas read a blank score as 0, so a row without one would count as a
+      # detractor. Written feedback with no score stays in Battletown; when the same day's entry later gets a score (Nps::DayEntry), it is
+      # queued then.
       def enqueue(response)
-        return unless enabled? && !response.user.analytics_excluded?
+        return unless enabled? && response.scored? && !response.user.analytics_excluded?
 
         NpsAirtablePush.create_or_find_by!(nps_response_id: response.id)
         Nps::AirtablePushJob.set(wait: NUDGE_DELAY).perform_later
@@ -82,7 +89,7 @@ module Nps
       # Outbox rows for answers that have none (answers given before the push existed, or while the flag was off). A dry run unless
       # `apply`: it counts and writes nothing. Safe to repeat (one outbox row per answer).
       def backfill(apply: false, since: nil)
-        scope = NpsResponse.where.missing(:airtable_push)
+        scope = NpsResponse.scored.where.missing(:airtable_push)
         scope = scope.where(answered_at: since..) if since
         included = scope.joins(:user).merge(User.analytics_included)
         to_create = included.count

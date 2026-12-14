@@ -176,7 +176,7 @@ shared:
       channel: { enum: *channel }
     email_unsubscribed: {}
     # A score was given (feedback without a score is no event). `has_comment` is true when the person's entry for the day has either free-text
-    # answer; `source` is the channel that took the score (link: the /feedback page). Never the text.
+    # answer (always true from 2026-12-14, when a score stopped being accepted without text); `source` is the channel that took the score (link: the /feedback page). Never the text.
     nps_answered:
       score: { int: { min: 1, max: 10 } }
       band: { enum: [ detractor, passive, promoter ] }

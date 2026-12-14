@@ -50,15 +50,17 @@ class Nps::ConcurrencyTest < ActiveSupport::TestCase
   end
 
   test "two sends from the page and an Orpheus answer at once make one entry for the day, holding every answer once" do
-    page = ->(words) { -> { Nps::Feedback.call(user: User.find(@user.id), improve: words, now: NOW) } }
+    page = ->(words) { -> { Nps::Feedback.call(user: User.find(@user.id), score: "7", improve: words, now: NOW) } }
     outcomes = race(page.call("From tab one."), page.call("From tab two."), answer)
 
     assert(outcomes.all? { |kind, _| kind == :ok }, outcomes.inspect)
-    assert_equal %i[created updated updated], outcomes.map { |_, result| result.status }.sort
+    statuses = outcomes.map { |_, result| result.status }
+    assert_equal 1, statuses.count(:created), "one of them makes the entry: #{statuses.inspect}"
+    assert_empty statuses - %i[created updated already]
     row = NpsResponse.where(user_id: @user.id).sole
-    assert_equal [ "From tab one.", "From tab two.", "More bosses" ].sort, row.improve.split(" / ").sort
-    assert_equal 9, row.score, "the page asked for no score here, so the only one is Orpheus's"
-    assert_equal 1, AnalyticsEvent.where(user_id: @user.id, name: "nps_answered").count
+    assert_equal [ "From tab one.", "From tab two.", "More bosses" ].sort, row.improve.split(" / ").sort, "every answer's words are kept once"
+    assert_includes [ 7, 9 ], row.score, "the newest score wins, whichever answer ran last"
+    assert_equal 1, AnalyticsEvent.where(user_id: @user.id, name: "nps_answered").count, "one event per entry and second: they all ran at the same instant"
   end
 
   test "an answer and a dismissal at once: exactly one closes the prompt and the streak never counts the loser" do

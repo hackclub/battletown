@@ -3,6 +3,9 @@ module Admin
   # answers WITHOUT who wrote them, because free text can identify a teen. Seeing the author is a separate, explicit action (POST reveal)
   # that is written to the staff audit trail first (AdminAudit: who and which row, no content, no name).
   #
+  # The score numbers (all answers, last 10 days, latest per person, the 14-day table) are read from the Unified YSWS DB, the base the program is
+  # judged by (Nps::UnifiedStats); the free text, the cadence and the sync panel are Battletown's own.
+  #
   # The two Airtable actions only change Battletown's own outbox (nps_airtable_pushes), never Airtable, and each writes its audit row in the
   # same transaction, before the change. The panels hold counts and ids: no person, no email, no answer text, no token.
   class NpsController < BaseController
@@ -12,12 +15,7 @@ module Admin
 
     def index
       @view = VIEWS.include?(params[:view]) ? params[:view] : "all"
-      @overall = case @view
-      when "latest" then Nps::Stats.tally(Nps::Stats.latest_per_person)
-      when "10d" then Nps::Stats.recent
-      else Nps::Stats.overall
-      end
-      @trend = Nps::Stats.trend
+      load_scores
       @answers = NpsResponse.with_free_text.newest_first.limit(COMMENTS_SHOWN).select(:id, :score, :comment, :doing_well, :improve, :answered_at, :text_added_at)
       @retention_days = Nps::Config.current.comment_retention_days
       @cadence = Nps::AdminSummary.cadence
@@ -52,6 +50,33 @@ module Admin
         push.public_send(method)
       end
       redirect_to admin_nps_path, notice: (params[:outcome] == "sent" ? "Marked as already in Airtable." : "Queued for one more try."), status: :see_other
+    end
+
+    private
+
+    # The numbers come from the Unified YSWS DB (Nps::UnifiedStats, kept a few minutes by AdminCache, so a slow or failed read never holds the
+    # page up and an old copy is served when Airtable is down). With no copy at all (no token, Airtable down on the first load) the page shows
+    # Battletown's own figures and says so (@unified_error), so it is never empty.
+    def load_scores
+      entry = AdminCache.fetch(:nps_unified)
+      snapshot = entry.value
+      @unified = snapshot
+      @unified_read_at = entry.computed_at
+      @overall = case @view
+      when "latest" then Nps::Stats.tally(snapshot.latest_per_person)
+      when "10d" then snapshot.recent
+      else snapshot.overall
+      end
+      @trend = snapshot.trend
+    rescue Airtable::Error => error
+      @unified = nil
+      @unified_error = error.code
+      @overall = case @view
+      when "latest" then Nps::Stats.tally(Nps::Stats.latest_per_person)
+      when "10d" then Nps::Stats.recent
+      else Nps::Stats.overall
+      end
+      @trend = Nps::Stats.trend
     end
   end
 end
