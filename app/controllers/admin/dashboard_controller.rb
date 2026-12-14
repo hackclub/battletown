@@ -6,6 +6,7 @@ module Admin
     def show
       @waiting = AdminWaiting.call
       @nps = AdminOverview.nps # live too: one indexed read, and nil while the survey is off
+      @nps_recent = (Nps::Stats.recent if @nps) # every answer in the last 10 days, the same figure as /admin/nps?view=10d
     end
 
     # The old metrics and funnel pages moved into the dashboard's People and Onboarding sections.
